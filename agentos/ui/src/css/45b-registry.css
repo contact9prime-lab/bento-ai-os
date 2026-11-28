@@ -192,3 +192,7 @@
 .reg-def{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));background:none;cursor:pointer;overflow:hidden}
 .reg-def:hover,.reg-def:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .reg-def img{width:100%;height:100%;display:block}
+
+/* Bento's own clause: beside the publisher's disclaimer, never part of it */
+.reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
+.reg-terms b{color:var(--txt)}

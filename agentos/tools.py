@@ -614,6 +614,8 @@ SAFE_TOOLS = {
     "mail_read", "calendar_events", "find_tools", "openclaw_report",
     # what this account spent on each LLM, and its quotas (usage.py): numbers, never a key
     "usage_report",
+    # the Bento Registry on the person's own screen: it opens a card, never publishes or installs
+    "open_registry",
     # skills from the open: looking and reading. read_skill is untrusted (agent.py)
     "discover_skills", "read_skill",
     "port_openclaw_plugin", "verify_openclaw_port",
@@ -3047,6 +3049,61 @@ class Toolbox(usersmod.Scoped):
         risk = folder_risk(p, mode)
         return (f"Shared {p} ({mode}) with {', '.join(who) if who else 'everyone'}."
                 + (f"\n⚠ {risk}" if risk else ""))
+
+    async def open_registry(self, action: str = "browse", kind: str = "", name: str = "", query: str = "") -> str:
+        """Open the Bento Registry on this person's screens: the publish card for one thing,
+        or the catalogue with a search. It never publishes and never installs: the card shows
+        the report, the AI review and the claims, and only the person's own press of Publish
+        sends anything (CLAUDE.md, "No agent tool publishes or installs from it")."""
+        from . import registryhub as hub
+        action = (action or "browse").strip().lower()
+        kind = (kind or "").strip().lower()
+        if kind and kind not in hub.KINDS:
+            return f"[error] kind is one of {', '.join(hub.KINDS)}"
+        ev: dict = {"type": "registry_open"}
+        if action == "publish":
+            if not kind:
+                return "[error] say what to publish: kind is " + ", ".join(hub.KINDS)
+            item = (name or "").strip()
+            if kind == "app":
+                want = item.lower()
+                apps = self.store.list_apps()
+                hit = next((a for a in apps if a["id"] == item), None) or next(
+                    (a for a in apps if (a.get("name") or "").lower() == want), None) or next(
+                    (a for a in apps if want and want in (a.get("name") or "").lower()), None)
+                if not hit:
+                    names = ", ".join(a["name"] for a in apps[:12]) or "none yet"
+                    return f"[error] there is no app called '{item}' here. Your apps: {names}"
+                item, shown = hit["id"], hit["name"]
+            elif kind == "skill":
+                if not item or not self.store.get_skill(item):
+                    return f"[error] there is no skill called '{item}' here"
+                shown = item
+            elif kind == "tool":
+                if item not in (self.cfg.get("mcp_servers") or {}):
+                    return f"[error] there is no MCP server called '{item}' here"
+                shown = item
+            else:
+                item, shown = "", "this agent's " + ("soul" if kind == "soul" else "team")
+            ev.update(mode="publish", kind=kind, item=item)
+            said = (f"Opened the Bento Registry's publish card for {kind} '{shown}' on the person's screen. "
+                    "Nothing has been sent: the card checks it, shows the report and the AI review, "
+                    "and the person presses Publish themselves. Tell them that.")
+        elif action == "browse":
+            q = re.sub(r"[^\w\s-]", " ", query or name or "").strip()[:60]
+            ev.update(mode="browse", kind=kind, q=q)
+            said = ("Opened the Bento Registry on the person's screen" + (f", searching for '{q}'" if q else "")
+                    + ". Installing anything from it is the person's own step there.")
+        else:
+            return "[error] action is publish or browse"
+        uid = usersmod.current() or ""
+        if usersmod.enabled() and self.broadcast_user:
+            await self.broadcast_user(ev, uid)
+        elif self.broadcast:
+            await self.broadcast(ev)
+        else:
+            return "[error] no screen is connected to show the registry on"
+        return said
 
     async def usage_report(self, days: float = 1, everyone: bool = False) -> str:
         """What this account spent on each LLM: calls, tokens in, out and in all, dollars (the
@@ -6630,6 +6687,18 @@ TOOL_SCHEMAS = [
         "parameters": {"type": "object", "properties": {
             "days": {"type": "number", "description": "1 = today (the default), 7, 30…"},
             "everyone": {"type": "boolean", "description": "an admin only: every account's usage"}}},
+    }, {
+        "name": "open_registry",
+        "description": ("Open the Bento Registry (bentoboxos.com/registry) on the person's screen. "
+                        "action 'publish' opens the publish card for one of their things (kind app, agent, "
+                        "skill, soul or tool, and its name): the card checks it for secrets and personal "
+                        "details, has an AI review it, and the person presses Publish there. You cannot "
+                        "publish or install yourself. action 'browse' opens the catalogue with a search."),
+        "parameters": {"type": "object", "properties": {
+            "action": {"type": "string", "enum": ["publish", "browse"]},
+            "kind": {"type": "string", "enum": ["app", "agent", "skill", "soul", "tool"]},
+            "name": {"type": "string", "description": "the app's, skill's or tool's name (publish)"},
+            "query": {"type": "string", "description": "search words (browse)"}}},
     }, {
         "name": "set_engine",
         "description": ("Choose the brain for this machine: which executor answers and which "
