@@ -188,3 +188,18 @@ using Bento needs them.
 
 An admin's account (in `public.admins`) can see and unhide reported listings, and is the only one
 that can take a reserved publisher name such as `bento`.
+
+
+## From App Studio and from chat
+
+Right-click an app (App Studio's list or tabs, the desktop, the wall, the dock) and choose
+**Publish to the Bento Registry…**. In chat, ask for it: the agent's `open_registry` opens the
+publish card, or the catalogue with a search, on your screen. The agent can't publish or
+install anything; the card checks it and you press Publish.
+
+## Bento's terms go with every listing
+
+Your disclaimer is yours to write. Bento's own clause (Bento checks for secrets and has an AI
+read it, but doesn't write, test or warrant anything listed, and isn't liable for it) is added
+beside it in every package and printed on every listing page, whatever your text says. A
+disclaimer that says Bento is liable for a listing or warrants it is refused at the check.

@@ -262,6 +262,7 @@ function dockCtxMenu(e,id,a){
   const items=[];
   if(a.multi||!open.length)items.push({label:open.length?'New window':'Open',fn:()=>openAppNew(id)});
   if(open.length)items.push({label:'Close '+(open.length>1?'all windows':'window'),fn:()=>open.forEach(closeWin)});
+  if(id.startsWith('ua_'))items.push(null,{label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
   items.push(null,{label:'Remove from Dock',fn:()=>{
     DOCK=DOCK.filter(x=>x!==id);localStorage.setItem('dock',JSON.stringify(DOCK));buildDock();
     // say the way back: a removed icon stays removed, and "where did the Office go?" was the report

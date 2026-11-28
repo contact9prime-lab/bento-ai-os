@@ -2085,7 +2085,7 @@ STAGE_FILE_TOOLS = ("stage_file",)
 # Claude Code it answered without what the person had told it and wrote what it learned
 # into the CLI's own memory files, which nothing here reads (the owner's record has a reply
 # saying it "recorded these rules in memory": none of them is in this OS's memory).
-MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report")
+MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry")
 DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS
               + MIND_DOOR_TOOLS)
 MIND_CHARS = 6000

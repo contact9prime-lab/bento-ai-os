@@ -6,6 +6,18 @@
 - The ✦ chat beside App Studio now works on the app you picked. Pick another app and the panel moves to that app's own chat and names it in its header; before, every app shared one chat, and a change you asked for landed on the first app that chat had edited.
 - An app's own ✦ panel is told which app it is about. It used to be told it was part of Bento itself.
 - With no app picked in App Studio, the panel builds a new app instead of editing an older one.
+## 0.100.23 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.22 are what changed (`bento update` lists them).
+
+## 0.100.22 — 2026-11-28
+
+- Right-click an app in App Studio's list or tabs, on the desktop, the wall or the dock to publish it to the Bento Registry.
+- Ask in chat ("publish Stock Watch to the registry", "find a PDF skill in the registry") and the agent opens the registry's card on your screen. It can't publish or install anything itself: you press Publish.
+- Bento's own clause now goes beside every listing's disclaimer and can't be edited out. A disclaimer that says Bento is liable for a listing, or warrants it, is refused at the check.
+- The publish card no longer throws when the Store repaints while it loads.
+- **Apps follow the desktop's theme while they're open.** Switching theme (or moving a Theme Builder slider) now recolours every open app window and widget at once, and a light theme gives apps light surfaces. Before, an app took only the accent, once when it loaded, and stayed dark.
+- Apps that draw their own colours can listen for the `apptheme` event, and `appContext().theme` says light or dark.
 
 ## 0.100.21 — 2026-11-28
 

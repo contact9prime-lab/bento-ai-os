@@ -520,6 +520,7 @@ function deckTileMenu(e,id){
     :{label:'Hide from the desktop',fn:()=>deckSetHidden(id,true)});
   if(id.startsWith('ua_')){
     items.push({label:'Pin as widget',fn:()=>{setWidgetPlace(id.slice(3),'');if(DECKFULL)deckTab('widgets')}});
+    items.push({label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
     items.push({label:'Pin as widget (deck)',fn:()=>setWidgetPlace(id.slice(3),'deck')});
   }
   showCtxItems(e,items);
