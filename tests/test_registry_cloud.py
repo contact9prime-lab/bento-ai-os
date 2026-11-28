@@ -468,3 +468,18 @@ def test_two_checks_of_one_app_share_one_review(monkeypatch):
         return await asyncio.gather(ap.review({}, None, "", "<p>x</p>", {}), ap.review({}, None, "", "<p>x</p>", {}))
     a, b = asyncio.run(both())
     assert len(calls) == 1 and a["verdict"] == b["verdict"] == "clean" and a["model"] == "ollama/test"
+
+
+def test_the_card_ends_on_what_to_do_next_and_offers_icons_without_an_image_service():
+    """Reported with a screenshot: "there is no option to publish" (Check it sat at the top and the
+    pictures and README came after it), and "if image generation isn't working it doesn't make the
+    icon; give some default icons"."""
+    js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
+    paint = js[js.index("async function regPubPaint"):js.index("function regFootHTML")]
+    assert "foot()" in paint and "innerHTML=''" not in paint.split("const fill")[1], "the card never ends empty"
+    assert "Check it and continue" in js and "Ready to publish?" in js
+    pics = js[js.index("async function regPicsPaint"):js.index("async function regDocsPaint")]
+    assert "data-def" in pics and "regDrawIcon(512" in pics, "a default icon is drawn here and uploaded like any other"
+    assert "Pick one of the icons under it" in pics, "a failed AI icon points at them"
+    draw = js[js.index("function regDrawIcon"):js.index("/* Asked before it goes")]
+    assert "fetch(" not in draw and "regCall(" not in draw, "drawn in the browser, no service"

@@ -180,3 +180,15 @@
 .reg-req{max-height:160px;overflow:auto;white-space:pre;word-break:normal}
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
+/* the card's last word: what happens next, and where Publish will be */
+.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+  background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-foot .save{flex:none}
+/* icons drawn in the browser, for when no image service answers */
+.reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.reg-def-row{display:flex;gap:8px;flex-wrap:wrap}
+.reg-def{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));background:none;cursor:pointer;overflow:hidden}
+.reg-def:hover,.reg-def:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.reg-def img{width:100%;height:100%;display:block}
