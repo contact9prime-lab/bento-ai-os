@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.28 — 2026-11-29
+
+- **A desktop scene chosen in Settings now draws where it belongs.** The Town and Office HQ, picked while a window was open, were framed into the left third of the screen and stayed there after the window closed. They measure again when the desktop is bare.
+- The Office band, chosen a second time, no longer sits over the home screen's last line.
+- The Mind lays out its ring again once the last window closes.
+
 ## 0.100.27 — 2026-11-29
 
 - **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
