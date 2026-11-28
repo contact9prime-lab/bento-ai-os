@@ -9833,6 +9833,29 @@ APP_BRIEF = ("# Building an AgentOS app\n\nYou are writing ONE self-contained HT
              "Wherever this says create_app, it means the file you were given.\n\n" + APP_CRAFT)
 
 
+def _turn_app(store, cid: str, data: dict) -> tuple[str, dict | None]:
+    """(origin, the user app this turn is about) for a copilot turn.
+
+    The conversation's own origin wins over the request's: a copilot thread is born
+    bound to one app (`copilot:ua_<id>`, an app window's panel, or App Studio's panel
+    on the app picked there) and stays bound, so a follow-up in it can never edit a
+    different app than the one the thread was about. A built-in app or App Studio with
+    nothing picked is (origin, None)."""
+    origin = str(data.get("origin") or "")
+    with contextlib.suppress(Exception):
+        conv = str((store.get_conversation(cid) or {}).get("origin") or "")
+        if conv.startswith("copilot:"):
+            origin = conv
+    if not origin.startswith("copilot:"):
+        return origin, None
+    key = origin.split(":", 1)[1]
+    aid = key[3:] if key.startswith("ua_") else key
+    app = None
+    with contextlib.suppress(Exception):
+        app = store.get_app(aid) if aid else None
+    return origin, app
+
+
 def write_app_brief(folder) -> str:
     """APP_BRIEF.md beside an app being built by an agent CLI; returns its path ('' on failure)."""
     try:
@@ -22961,15 +22984,27 @@ async def _run_chat(cid: str, data: dict):
             # was both false and a dead end, so the kind is resolved here.
             checkout = None
             chat_app = None
-            origin = str(data.get("origin") or "")
+            # The app this panel is about is decided by the THREAD, never by the model:
+            # a copilot thread is bound to one app (`copilot:ua_<id>`), so a follow-up
+            # in it can only edit that app. App Studio's panel switches thread when the
+            # person picks another app; before, every app shared one "copilot:studio"
+            # thread and a follow-up edited whichever app it had touched first.
+            origin, panel_app = _turn_app(store, cid, data)
+            studio_blank = origin == "copilot:studio"   # App Studio with no app picked
             if origin.startswith("copilot:"):
                 app_id = origin.split(":", 1)[1]
                 try:
-                    checkout = execmod.checkout_app(store, app_id, env.workspace)
+                    checkout = (execmod.checkout_app(store, panel_app["id"], env.workspace)
+                                if panel_app else None)
                 except Exception:
                     checkout = None
                 if checkout:
+                    with contextlib.suppress(Exception):
+                        checkout["brief"] = write_app_brief(checkout["dir"])
                     env.context += execmod.app_checkout_note(checkout, env.tools)
+                    env.context += execmod.panel_app_note(checkout)
+                elif studio_blank:
+                    env.context += execmod.STUDIO_BLANK_NOTE
                 elif app_id:
                     env.context += execmod.builtin_app_note(app_id, env.allow_source)
             if not checkout:
@@ -22989,7 +23024,8 @@ async def _run_chat(cid: str, data: dict):
                 # ("make the table sortable"), so it is checked out too, and a change
                 # to it lands as its next version instead of a second app.
                 try:
-                    prev = store.app_for_conversation(cid)
+                    # not in App Studio with nothing picked: what is on screen is a new app
+                    prev = None if studio_blank else store.app_for_conversation(cid)
                     if prev:
                         chat_app = execmod.checkout_app(store, prev["id"], env.workspace)
                         if chat_app:
@@ -23211,6 +23247,12 @@ async def _run_chat(cid: str, data: dict):
             # embedded-panel preamble). Sanitized and capped — it is UI-supplied.
             extra = str(data.get("context") or "")[:4096]
             extra = "".join(ch for ch in extra if ch == "\n" or ch == "\t" or ord(ch) >= 32)
+            # the app a copilot thread is bound to, named by the server with its source
+            _o, _papp = _turn_app(store, cid, data)
+            if _papp:
+                extra = (extra + "\n\n" + execmod.panel_app_builtin_note(_papp)).strip()
+            elif _o == "copilot:studio":
+                extra = (extra + "\n\n" + execmod.STUDIO_BLANK_NOTE.strip()).strip()
             from . import spaces as spacemod
             agent = Agent(cfg, toolbox, model, evsend, approver, conversation_id=cid,
                           surface=surface, extra_system=extra,

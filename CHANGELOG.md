@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.22 — 2026-11-28
+
+- The ✦ chat beside App Studio now works on the app you picked. Pick another app and the panel moves to that app's own chat and names it in its header; before, every app shared one chat, and a change you asked for landed on the first app that chat had edited.
+- An app's own ✦ panel is told which app it is about. It used to be told it was part of Bento itself.
+- With no app picked in App Studio, the panel builds a new app instead of editing an older one.
 ## 0.100.23 — 2026-11-28
 
 No release notes were written for this one; the commits since 0.100.22 are what changed (`bento update` lists them).

@@ -377,6 +377,9 @@ function turnInWindow(cid){
   if(typeof currentConv!=='undefined'&&cid===currentConv&&winsOf('chat').some(w=>winAwake(w)))return true;
   for(const app in COPILOT.cids)
     if(COPILOT.cids[app]===cid&&winsOf(app).some(w=>winAwake(w)&&w.el.querySelector('.copanel.open,.of-chat')))return true;
+  // App Studio's panel shows the picked app's thread, which is keyed by that app
+  for(const p of document.querySelectorAll('.copanel.open[data-thread]'))
+    if(p.dataset.thread===cid&&[...WM.wins.values()].some(w=>w.el.contains(p)&&winAwake(w)))return true;
   return false;
 }
 function aiBubble(){
