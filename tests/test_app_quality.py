@@ -94,7 +94,8 @@ def test_the_theme_travels_only_as_colours_and_only_to_a_frame_we_drew():
     wm = (ROOT / "agentos/ui/src/js/05-apps-registry.js").read_text()
     body = wm[wm.index("agentos!=='theme?'"):]
     assert "f.contentWindow===e.source" in body, "only a frame this page drew is answered"
-    assert "['--acc','--acc2','--on-acc']" in body
+    # the whole palette and the mode travel now (tests/test_app_theme_live.py runs it)
+    assert "appThemeMsg()" in body and "APP_THEME_ASKED.add(e.source)" in body
 
 
 @pytest.mark.parametrize("src", [

@@ -253,6 +253,8 @@ function _applyThemeObj(t){
   if(!st){st=document.createElement('style');st.id='theme-extra';document.head.appendChild(st)}
   st.textContent=t.css||'';
   setExperience(t.shell?'custom':(t.exp||'standard'),t.shell);
+  // open apps and widgets wear the theme too (appThemePush, 05-apps-registry.js)
+  if(typeof appThemePush==='function')appThemePush();
 }
 
 /* ================= experience shells ================= */
