@@ -552,10 +552,17 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
                 break
     security: dict = {}
     perms: list[str] = []
+    needs: dict = {}
     if kind == "app":
         html = pkg.get("html") or ""
-        security = appregistry.scan_block(html)
         man = pkg.get("manifest") or {}
+        # the static scan is run again here; the AI's review is what the manifest carries
+        security = appregistry.scan_block(html)
+        ai = (man.get("security") or {}).get("ai")
+        if isinstance(ai, dict):
+            from . import apppublish
+            security = {**security, "ai": ai, "verdict": apppublish.overall(security["verdict"], ai)}
+        needs = man.get("needs") if isinstance(man.get("needs"), dict) else {}
         perms = sorted({f"{p.get('action')} {p.get('resource')}".strip()
                         for p in (man.get("permissions") or []) if isinstance(p, dict)})
         if pkg.get("checksum") != appregistry.package_checksum(man, html):
@@ -576,8 +583,19 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
         verdict = "review"
     return {"kind": kind, "bytes": len(text.encode()), "ack": hashlib.sha256(text.encode()).hexdigest(),
             "blocking": blocking, "warnings": warnings, "verdict": verdict,
-            "security": {k: security[k] for k in ("verdict", "scanner", "findings") if k in security},
-            "permissions": perms, "ok": not blocking}
+            "security": {k: security[k] for k in ("verdict", "scanner", "findings", "ai") if k in security},
+            "permissions": perms, "needs": needs, "needs_words": _needs_words(needs) if kind == "app" else [],
+            "media": (pkg.get("manifest") or {}).get("media") or [] if kind == "app" else [],
+            "readme": ((pkg.get("manifest") or {}).get("readme") or "") if kind == "app" else "",
+            "dependencies": ((pkg.get("manifest") or {}).get("dependencies") or []) if kind == "app" else [],
+            "requirements": ((pkg.get("manifest") or {}).get("requirements") or "") if kind == "app" else "",
+            "disclaimer": ((pkg.get("manifest") or {}).get("disclaimer") or "") if kind == "app" else "",
+            "ok": not blocking}
+
+
+def _needs_words(n: dict) -> list[str]:
+    from . import apppublish
+    return apppublish.needs_words(n)
 
 
 def _own_words() -> list[tuple[str, str]]:
@@ -603,7 +621,7 @@ def _own_words() -> list[tuple[str, str]]:
 
 
 def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: str = "",
-            summary: str = "", icon: str = "", notes: str = "") -> dict:
+            summary: str = "", icon: str = "", notes: str = "", app_id: str = "") -> dict:
     """Send a package. Refuses before the network when the report blocks, when the
     person hasn't seen the report for these bytes, or when this machine can't sign."""
     if kind not in KINDS:
@@ -630,17 +648,36 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
         raise HubError("choose a publisher name first")
     if not st["registered"]:
         raise HubError("register this machine first")
+    media = rep.get("media") or []
+    files: list[dict] = []
+    if media:
+        from . import apppublish
+        if not app_id:
+            raise HubError("the pictures belong to an app on this machine; check it again from the Store")
+        try:
+            files = apppublish.files_for(home(), app_id, media)
+        except ValueError as e:
+            raise HubError(str(e)) from None
+    ai = (rep.get("security") or {}).get("ai") or {}
     body = {
-        "kind": kind, "slug": slug, "version": version, "package": text,
+        "kind": kind, "slug": slug, "version": version, "package": text, "media": files,
         "key_id": st["key_id"], "signature": _sign(data),
         "name": name, "summary": summary, "icon": icon, "notes": notes,
         "permissions": rep["permissions"],
         "report": {"verdict": rep["verdict"], "warnings": len(rep["warnings"]),
                    "warned": sorted({w["what"] for w in rep["warnings"]}),
                    "security": rep["security"].get("verdict", ""),
-                   "checked_by": "bento " + _version()},
+                   "checked_by": "bento " + _version(),
+                   # who reviewed it, with what and when: inside the signed manifest too
+                   "ai": {k: ai[k] for k in ("model", "at", "verdict", "findings", "why", "format") if k in ai},
+                   "needs": rep.get("needs") or {}, "needs_words": rep.get("needs_words") or [],
+                   "dependencies": rep.get("dependencies") or [], "requirements": rep.get("requirements") or ""},
     }
-    return _call("POST", "/functions/v1/publish", body, token=_token())
+    out = _call("POST", "/functions/v1/publish", body, token=_token())
+    if isinstance(out, dict) and files and not out.get("media"):
+        out["media_note"] = ("the registry kept the app but not its pictures: it needs its update "
+                             "for pictures first")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -648,7 +685,7 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
 # ---------------------------------------------------------------------------
 
 def search(q: str = "", kind: str = "", limit: int = 50) -> list[dict]:
-    params = {"select": "kind,slug,name,summary,icon,downloads,publisher,latest,verdict,version_count,updated_at",
+    params = {"select": "kind,slug,name,summary,icon,icon_url,downloads,publisher,latest,verdict,version_count,updated_at",
               "order": "downloads.desc,updated_at.desc", "limit": str(max(1, min(int(limit), 200)))}
     if kind:
         if kind not in KINDS:
@@ -657,7 +694,14 @@ def search(q: str = "", kind: str = "", limit: int = 50) -> list[dict]:
     q = re.sub(r"[^\w\s-]", " ", (q or "")).strip()[:60]
     if q:
         params["or"] = f"(name.ilike.*{q}*,summary.ilike.*{q}*,slug.ilike.*{q}*)"
-    return _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
+    try:
+        return _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
+    except HubError as e:
+        if e.status != 400:
+            raise
+        # a registry that hasn't had its pictures update has no icon_url yet
+        params["select"] = params["select"].replace("icon_url,", "")
+        return _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
 
 
 def versions(kind: str, slug: str) -> list[dict]:

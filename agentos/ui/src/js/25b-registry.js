@@ -58,6 +58,9 @@ async function regCall(path, body){
   return d || {ok:false, error:'no answer'};
 }
 
+/* A listing's icon is drawn only from the registry's own storage. */
+function regIconUrl(u){ return typeof u==='string' && u.startsWith('https://oaculfexvasryxvopbgw.supabase.co/storage/v1/object/public/media/') }
+
 /* ---- the account: sign in, a name, this machine ---- */
 async function regAcct(){
   const el = document.getElementById('reg-acct'); if(!el) return;
@@ -182,7 +185,7 @@ async function regSearch(){
     el.innerHTML = `<div class="reg-empty"><span aria-hidden="true">◇</span><b>${REG.q?'Nothing matches that':'Nothing here yet'}</b>
       <span>${REG.q?'Try another word, or look under All.':'Be the first: publish something below.'}</span></div>`; return }
   el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
-      <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${esc(it.icon||REG_ICON[it.kind]||'·')}</span>
+      <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
         ${it.publisher==='bento'?'<span class="reg-badge" title="Published by Bento">Bento</span>':''}</div>
       <h3 class="reg-name">${esc(it.name)}</h3>
@@ -202,11 +205,19 @@ async function regVersions(it){
   const out = document.getElementById('reg-get');
   const d = await regCall('versions?kind='+encodeURIComponent(it.kind)+'&slug='+encodeURIComponent(it.slug));
   if(d.error) return toast(d.error,{kind:'err'});
+  const vs = d.versions||[];
+  // each version against the one before it: what it started or stopped asking for
+  const diff = i=>{ const a=((vs[i+1]||{}).report||{}).needs_words, b=((vs[i]||{}).report||{}).needs_words;
+    if(!a||!b) return [];
+    return b.filter(w=>!a.includes(w)).map(w=>'new: '+w).concat(a.filter(w=>!b.includes(w)).map(w=>'no longer: '+w)) };
   out.innerHTML = `<div class="ghint"><b>${esc(it.name)}</b>: versions
-    ${(d.versions||[]).map(v=>`<div class="prow reg-vrow"><b>${esc(v.version)}</b>
+    ${vs.map((v,i)=>{ const ai=(v.report||{}).ai, ch=diff(i);
+      return `<div class="reg-vrow"><div class="prow"><b>${esc(v.version)}</b>
       <span class="mut">${esc((v.created_at||'').slice(0,10))} · ↓ ${Number(v.downloads||0)}${v.yanked?' · withdrawn':''}</span>
+      ${ai?`<span class="reg-pill v-${esc(ai.verdict)}" title="${esc((ai.model||'')+' · '+(ai.at||'').slice(0,10))}">AI: ${esc(REG_AI_WORDS[ai.verdict]||ai.verdict)}</span>`:''}
       <span class="grow">${esc(v.notes||'')}</span>
-      ${v.yanked?'':`<button class="endbtn" data-v="${esc(v.version)}">Get this one</button>`}</div>`).join('')}</div>`;
+      ${v.yanked?'':`<button class="endbtn" data-v="${esc(v.version)}">Get this one</button>`}</div>
+      ${ch.length?`<ul class="reg-changes">${ch.map(c=>`<li class="${c.startsWith('new:')?'up':'down'}">${esc(c)}</li>`).join('')}</ul>`:''}</div>`}).join('')}</div>`;
   out.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>regGet(it, b.dataset.v));
   out.scrollIntoView({block:'nearest'});
 }
@@ -221,7 +232,45 @@ function regReportHTML(rep, title){
     ${(rep.blocking||[]).map(b=>row('bad','✗',b)).join('')}
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
-    ${(rep.permissions||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
+    ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regDocsShownHTML(rep)}`;
+}
+
+/* The Python packages as pip reads them, pinned when published: what an installing machine needs. */
+function regReqHTML(req){
+  if(!req) return '';
+  return `<div class="reg-needs"><b>requirements.txt</b>
+    <pre class="reg-pre reg-req">${esc(req)}</pre>
+    <p class="sub mut">Pinned to the versions it was published with. Nothing is installed for you: install them where its code runs.</p></div>`;
+}
+function regDocsShownHTML(rep){
+  if(rep.kind!=='app') return '';
+  return `<div class="reg-f note"><b aria-hidden="true">·</b> <span>${rep.readme?'README included':'No README'} · disclaimer included${rep.media&&rep.media.length?` · ${rep.media.length} picture${rep.media.length>1?'s':''}`:''}</span></div>`;
+}
+
+/* The AI's review, as it is kept in the signed manifest: who read it, with what, and when. */
+var REG_AI_WORDS = {clean:'No concerns', concerns:'Has concerns', unchecked:'Not reviewed'};
+function regAiHTML(ai, kind){
+  if(!ai) return kind==='app' ? `<div class="reg-ai v-unchecked"><div class="reg-ai-h"><span class="reg-ai-mark" aria-hidden="true">✦</span>
+      <b>AI security review</b><span class="reg-pill">Not reviewed</span></div></div>` : '';
+  const when = ai.at ? new Date(ai.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) : '';
+  return `<div class="reg-ai v-${esc(ai.verdict||'unchecked')}">
+    <div class="reg-ai-h"><span class="reg-ai-mark" aria-hidden="true">✦</span><b>AI security review</b>
+      <span class="reg-pill">${esc(REG_AI_WORDS[ai.verdict]||ai.verdict||'')}</span></div>
+    <div class="reg-ai-by">${ai.model?`by <b>${esc(ai.model)}</b>`:'no model answered'}${when?` · ${esc(when)}`:''}${ai.why?` · ${esc(ai.why)}`:''}</div>
+    ${(ai.findings||[]).map(f=>`<div class="reg-f ${f.severity==='high'?'bad':'warn'}"><b aria-hidden="true">${f.severity==='high'?'✗':'!'}</b>
+      <span>${f.line?`line ${esc(f.line)}: `:''}${esc(f.note)}</span></div>`).join('')}
+    <p class="sub mut">It goes inside the package, so the registry and anyone installing it see the same review.</p>
+  </div>`;
+}
+
+/* What the app will ask for once installed, and what changed since the last version. */
+function regNeedsHTML(words, changes, latest){
+  if(!(words||[]).length) return '';
+  return `<div class="reg-needs"><b>When it’s installed, it</b>
+    <ul>${words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+    ${(changes||[]).length?`<div class="reg-changes"><b>Since ${esc(latest||'the last version')}</b>
+      <ul>${changes.map(c=>`<li class="${c.startsWith('new:')?'up':'down'}">${esc(c)}</li>`).join('')}</ul></div>`:''}
   </div>`;
 }
 
@@ -285,6 +334,8 @@ async function regPubPaint(){
     </div>
     <p class="sub mut">Checking reads the package on this machine. Nothing is sent until you press Publish.</p>
     <p class="sub reg-hint" id="rp-hint"></p>
+    <div id="rp-pics"></div>
+    <div id="rp-docs"></div>
     <div id="rp-rep"></div>`;
   const fill = ()=>{
     const k = el.querySelector('#rp-kind').value;
@@ -296,7 +347,7 @@ async function regPubPaint(){
                       + (list.length?`<optgroup label="Your apps">${opts(list)}</optgroup>`:'')
                     : opts(list))
       : '<option value="">nothing of this kind here yet</option>';
-    hintFor();
+    hintFor(); regPicsPaint(); regDocsPaint();
     el.querySelector('#rp-rep').innerHTML='';
   };
   // The badge line is about Bento's own apps, so it shows only while one of them is chosen.
@@ -305,7 +356,7 @@ async function regPubPaint(){
     if(hint) hint.textContent = v.startsWith('sample:') && st.handle!=='bento'
       ? `Bento's own apps get the Bento badge when published as bento. You publish as ${st.handle}.` : '';
   };
-  el.querySelector('#rp-item').onchange = ()=>{hintFor(); el.querySelector('#rp-rep').innerHTML=''};
+  el.querySelector('#rp-item').onchange = ()=>{hintFor(); regPicsPaint(); regDocsPaint(); el.querySelector('#rp-rep').innerHTML=''};
   // Kept until its check has drawn: opening the Store paints this card more than once,
   // and a later paint replaced the first one's report.
   const want = REG.want;
@@ -314,21 +365,107 @@ async function regPubPaint(){
   el.querySelector('#rp-check').onclick = regCheck;
   if(want){
     const sel = el.querySelector('#rp-item');
-    if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor();
+    if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); regPicsPaint(); regDocsPaint();
       regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
   }
+}
+
+/* Asked before it goes: an icon, and pictures of it working. Both optional; both shown on the
+   registry and on bentoboxos.com, and named by their hashes inside the signed manifest. */
+async function regPicsPaint(){
+  const box = document.getElementById('rp-pics'); if(!box) return;
+  const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
+  if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
+  const d = await regCall('media/'+encodeURIComponent(item));
+  if(d.error){ box.innerHTML=''; return }
+  const src = m=>'/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(m.name)+'?t='+m.sha256.slice(0,8);
+  const icon = (d.media||[]).find(m=>m.role==='icon'), shots = (d.media||[]).filter(m=>m.role==='shot');
+  box.innerHTML = `<div class="reg-pics">
+    <div class="reg-pics-h"><b>Add an icon and pictures?</b>
+      <span class="mut">They show on the registry and on bentoboxos.com. You can skip this.</span></div>
+    <div class="reg-pics-row">
+      <div class="reg-pic-icon">${icon?`<img src="${src(icon)}" alt="Icon">`:'<span aria-hidden="true">▦</span>'}</div>
+      <div class="reg-pics-act"><b>Icon</b>
+        <div class="reg-btns"><button class="endbtn" data-p="up-icon">Upload…</button>
+          <button class="endbtn" data-p="ai-icon">✦ Make one with AI</button>
+          ${icon?`<button class="endbtn" data-p="rm" data-n="${esc(icon.name)}">Remove</button>`:''}</div></div>
+    </div>
+    <div class="reg-pics-row">
+      <div class="reg-shots">${shots.length?shots.map(m=>`<figure><img src="${src(m)}" alt="Picture of the app">
+          <button class="reg-x" data-p="rm" data-n="${esc(m.name)}" aria-label="Remove this picture">×</button></figure>`).join('')
+        :'<span class="mut">No pictures yet</span>'}</div>
+      <div class="reg-pics-act"><b>Pictures of it working</b>
+        <div class="reg-btns">${d.can_shoot?'<button class="endbtn" data-p="shots">Take them for me</button>':''}
+          <button class="endbtn" data-p="up-shot">Upload…</button></div>
+        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}, ${d.max_kb} KB each.</span></div>
+    </div>
+    <input type="file" id="rp-file" accept="image/png,image/jpeg,image/webp" hidden>
+  </div>`;
+  const file = box.querySelector('#rp-file');
+  let role = 'icon';
+  const after = r=>{ if(r.error) return toast(r.error,{kind:'err'}); const rep=document.getElementById('rp-rep');
+    if(rep&&rep.innerHTML.trim()) rep.innerHTML='<p class="mut">The pictures changed, so check it again.</p>'; regPicsPaint() };
+  file.onchange = ()=>{ const f=file.files[0]; if(!f) return; const rd=new FileReader();
+    rd.onload=async()=>after(await regCall('media/'+encodeURIComponent(item),{role, data:rd.result})); rd.readAsDataURL(f) };
+  box.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{
+    const p=b.dataset.p;
+    if(p==='up-icon'||p==='up-shot'){ role=p==='up-icon'?'icon':'shot'; file.value=''; file.click(); return }
+    const old=b.textContent; b.disabled=true;
+    if(p==='rm'){ let r; try{ r=await (await fetch('/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(b.dataset.n),{method:'DELETE'})).json() }catch(e){ r={error:'the server could not be reached'} } return after(r) }
+    b.textContent = p==='shots'?'Photographing it…':'Drawing it…';
+    const r = await regCall('media/'+encodeURIComponent(item)+'/'+(p==='shots'?'shots':'icon'),{});
+    b.disabled=false; b.textContent=old;
+    if(r.why) toast(r.why,{kind:'warn'});
+    after(r);
+  });
+}
+
+/* The README and the disclaimer: the AI drafts, the publisher edits, both go inside the
+   signed package. An empty disclaimer is published as the default one shown. */
+async function regDocsPaint(){
+  const box = document.getElementById('rp-docs'); if(!box) return;
+  const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
+  if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
+  let d; try{ d = await (await fetch('/api/store/registry/docs/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
+  if(d.error){ box.innerHTML=''; return }
+  box.innerHTML = `<div class="reg-pics reg-docs">
+    <div class="reg-pics-h"><b>README and disclaimer</b>
+      <span class="mut">They’re shown on its page. The disclaimer says it comes with no warranty and that you and Bento aren’t liable.</span></div>
+    <label class="reg-doc"><span class="reg-doc-h"><b>README</b>
+        <button class="endbtn" data-d="readme">✦ Draft with AI</button></span>
+      <textarea id="rp-readme" rows="7" maxlength="20000" placeholder="What it does, how to use it, what it asks for. Markdown is fine.">${esc(d.readme||'')}</textarea></label>
+    <label class="reg-doc"><span class="reg-doc-h"><b>Disclaimer</b>
+        <button class="endbtn" data-d="disclaimer">✦ Draft with AI</button></span>
+      <textarea id="rp-disclaimer" rows="5" maxlength="4000">${esc(d.disclaimer||d.default_disclaimer||'')}</textarea></label>
+  </div>`;
+  const save = async which=>{
+    const v = document.getElementById('rp-'+which).value;
+    await fetch('/api/store/registry/docs/'+encodeURIComponent(item),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({[which]:v})});
+    const rep=document.getElementById('rp-rep'); if(rep&&rep.innerHTML.trim()) rep.innerHTML='<p class="mut">The words changed, so check it again.</p>';
+  };
+  ['readme','disclaimer'].forEach(w=>{ document.getElementById('rp-'+w).onchange = ()=>save(w) });
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=async e=>{
+    e.preventDefault(); const w=b.dataset.d, old=b.textContent; b.disabled=true; b.textContent='Drafting…';
+    const r = await regCall('docs/'+encodeURIComponent(item)+'/draft',{which:w});
+    b.disabled=false; b.textContent=old;
+    const ta=document.getElementById('rp-'+w);
+    if(r.error){ toast(r.error,{kind:'err'}); if(r.fallback&&!ta.value.trim()) ta.value=r.fallback; return }
+    ta.value = r.text; save(w); toast((w==='readme'?'README':'Disclaimer')+' drafted'+(r.by?' by '+r.by:'')+'. Read it and change what you like.');
+  });
 }
 
 async function regCheck(){
   const el = document.getElementById('rp-rep');
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
-  el.innerHTML = '<p class="mut">Reading it for anything secret or personal…</p>';
+  el.innerHTML = kind==='app' ? '<p class="mut">Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute…</p>'
+    : '<p class="mut">Reading it for anything secret or personal…</p>';
   const rep = REG.rep = await regCall('report',{kind, item});
   if(!el.isConnected) return;
   REG.want = null;
   if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>`; return }
   const r = rep.report || rep;
   const next = rep.latest ? regBump(rep.latest) : '1.0.0';
+  r.changes = rep.changes; r.latest = rep.latest;
   el.innerHTML = regReportHTML(r) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
@@ -353,7 +490,13 @@ async function regPublish(){
     summary:document.getElementById('rp-sum').value.trim(), notes:document.getElementById('rp-notes').value.trim(),
     understood:!!(document.getElementById('rp-ok')||{}).checked});
   if(d.error){ go.disabled=false; go.textContent='Publish'; return toast(d.error,{kind:'err'}) }
+  const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
+  const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
   document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
-    <a href="${esc(d.page)}" target="_blank" rel="noopener">See it on bentoboxos.com</a></div>`;
+    <a href="${esc(page)}" target="_blank" rel="noopener">See its page on bentoboxos.com</a>
+    ${d.media_note?`<p class="sub reg-hint">${esc(d.media_note)}</p>`:''}
+    <div class="reg-share"><b>Share it</b><span class="sub mut">Put this badge on your site or in your repo's README. It links people straight to it.</span>
+      <pre class="reg-pre" id="rp-badge">${esc(badge)}</pre><button class="endbtn" id="rp-badge-copy">Copy</button></div></div>`;
+  const cb=document.getElementById('rp-badge-copy'); if(cb) cb.onclick=()=>{ try{navigator.clipboard.writeText(badge); cb.textContent='Copied'}catch(e){} };
   REG.rep = null; regSearch();
 }

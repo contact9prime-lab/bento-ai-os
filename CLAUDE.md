@@ -2521,6 +2521,32 @@ email sign in". Six rules:
 - **No agent tool publishes or installs from it.** A model that could publish could be talked into
   it by a fetched page (the agent-sharing rule). If one is ever added it must be ALWAYS_ASK.
 
+**An app goes with its review, its needs, its dependencies, pictures and words, all inside the signed manifest**
+(`agentos/apppublish.py`, `server._hub_add_review`/`_hub_app_package`, `/api/store/registry/media|docs*`, the publish
+card's pictures and README boxes in `25b-registry.js`, App Studio's ⋯ Publish; the site's `registry-page.ts`;
+`tests/test_registry_cloud.py`). Asked for as "publish the security report assessed by AI, with the model and the date",
+"the app may schedule and send to channels … in the manifest", "an icon and working images", "a readme and SEO back
+links", "a disclaimer … wouldn't be Bento either" and "dependencies and their licences … like requirements.txt with frozen
+versions". Six rules:
+- **The AI only raises.** `review` is `ask_fenced` with no tools as `system:registry-review`, the app fenced as data,
+  read strictly (CLEAN / CONCERNS with findings, else `unchecked`); `overall` turns concerns into `caution` and never
+  clears the static scan. One review per (account, app text, needs) at a time (`_RUNNING`): two checks queued on one
+  local model and the second timed out.
+- **Needs are read, never told**: the manifest's permissions, `appsource.asks`, the app's own `tasks` rows, the
+  channel tools and what a schedule's prompt names. `needs_words` is the one sentence list the card, the CLI, the
+  registry and the site all show.
+- **A dependency is what the text loads or imports** (`scan_deps`: CDN addresses, Python imports in strings), pinned to
+  what this machine has, else PyPI's newest and said so, else "not pinned"; a CDN address without a version stays
+  unpinned. Licences from the package's own metadata, then npm/PyPI by name only, classified by
+  `ocplugins.classify_licence`; unknown is said. Nothing is installed for anybody.
+- **Pictures are photographs of the real app** (`screenshots`: the server's own composed page, a token minted for it
+  and dropped after, a throwaway headless Chromium), or the person's upload; a model draws only the icon. Each is
+  named by its hash in the manifest and checked against it at publish and by the registry.
+- **Every app goes with a disclaimer** naming its publisher and Bento (`DEFAULT_DISCLAIMER` when none was written);
+  the site adds `BENTO_CLAUSE` itself, so a publisher can't edit Bento's part away.
+- **Chrome's own sandbox doesn't start inside a test jail**: point `AGENTOS_CHROMIUM` at a wrapper adding
+  `--no-sandbox` there, never in the product.
+
 **Bento publishes its own apps as "bento", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).

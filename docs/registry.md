@@ -86,6 +86,26 @@ Before anything is sent, Bento reads the exact bytes that would go:
 The desktop publishes the bytes it reported on, looked up by the report's hash. The page never
 sends the package itself, so what you read is what goes.
 
+### What goes with an app
+
+When you check an app in the Store's publish card, your Bento also:
+
+- has its AI read the app for security problems. The review keeps the model's name and the date, and goes inside
+  the signed package, so the registry, the site and anyone installing it see the same review. It can only add a
+  caution; it never clears one the scan found.
+- lists what the app will ask for once installed: permissions, the channels it sends to (Telegram, WhatsApp, the
+  desktop), its schedules, the AI, its data and MCP servers.
+- lists what it depends on: libraries it loads from a CDN and Python packages its code imports, each with its
+  licence. Python packages are pinned like a `requirements.txt`, to the version installed here, or to PyPI's newest
+  when this machine doesn't have it (and it says so). Nothing is installed on the machine that gets it.
+- asks whether you'd like an icon and pictures of it working. Bento can photograph the app and its widget for you,
+  you can upload your own, and the AI can draw an icon.
+- offers a README and a disclaimer, both drafted by the AI for you to edit. Every app gets a disclaimer: it is
+  provided as is, and neither you nor Bento is liable.
+
+After publishing, the card gives you a "Get it on Bento" badge for your site or repository. Every listing has its
+own page on bentoboxos.com at `/registry/KIND/NAME/`.
+
 ### Versions
 
 Every publish is a new version, numbers with dots like `1.2.0`. Versions only move forward, and
