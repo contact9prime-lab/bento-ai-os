@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.25 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.24 are what changed (`bento update` lists them).
+
 ## 0.100.22 — 2026-11-28
 
 - **Hot corners fire once, sooner, and only when you mean it.** Resting in a corner used to fire it again and again
