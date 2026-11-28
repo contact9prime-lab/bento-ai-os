@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.28 — 2026-11-29
+
+- When the AI review of an app answers in a way Bento can't read, the card now quotes what it said (often a refusal or an error), instead of only "unchecked".
+
 ## 0.100.27 — 2026-11-29
 
 - **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
