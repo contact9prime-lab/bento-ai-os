@@ -548,9 +548,10 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="locale region country timezone language units clock"><h3>Where and when</h3><div id="loc-box"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
   }
   if(want('keys')){
-    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard.')}</p>`);
+    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard. The Shortcuts app lists them all for a Mac, Windows or Linux.')}</p>`);
     P.push(`<div class="pgroup" data-f="shortcuts keyboard keys bindings hotkeys"><h3>Keys</h3><div id="sc-list"></div></div>`);
     P.push(pGroup('Reset',[
+      pRow('Every shortcut','<button class="endbtn" onclick="openApp(\'shortcuts\')">Open</button>',{desc:'The Shortcuts app lists them for a Mac, Windows and Linux.',f:'shortcuts app list cheat sheet'}),
       pRow('Restore defaults','<button class="endbtn" onclick="scReset()">Restore</button>',{desc:'Put every shortcut back the way it was.',f:'shortcuts reset'}),
       pRow('Re-apply to session','<button class="endbtn" onclick="scApplySession()">Apply</button>',{desc:'Send these shortcuts to the desktop session again.',f:'shortcuts session apply'}),
     ],{f:'shortcuts actions'}));
@@ -1112,11 +1113,11 @@ function setSavedMark(ok){
 let SC_REC=null;
 function scRender(){
   const box=$('#sc-list');if(!box)return;
-  box.innerHTML=Object.keys(SHORTCUTS).map(name=>{
+  box.innerHTML=scBindable().map(name=>{
     const sc=SHORTCUTS[name];
     return `<div class="sc-row" data-n="${esc(name)}">
       <span class="sc-l">${esc(sc.label||name)}${sc.session?'<em>session</em>':''}</span>
-      <button class="sc-k">${esc(sc.keys||'—')}</button></div>`;
+      <button class="sc-k" title="${esc(sc.keys||'')}">${esc(scLabel(name)||'—')}</button></div>`;
   }).join('');
   box.querySelectorAll('.sc-row').forEach(r=>{
     r.querySelector('.sc-k').onclick=()=>scRecord(r.dataset.n,r.querySelector('.sc-k'));
@@ -1139,7 +1140,7 @@ function scRecord(name,btn){
     else if(k.length===1)k=k.toUpperCase();
     parts.push(k);
     const keys=parts.join('+');
-    const clash=Object.keys(SHORTCUTS).find(n=>n!==name&&SHORTCUTS[n].keys===keys);
+    const clash=scBindable().find(n=>n!==name&&SHORTCUTS[n].keys===keys);
     SHORTCUTS[name].keys=keys;
     cleanup();
     scSave().then(()=>{scRender();toast(clash?`${keys} set. It was also ${SHORTCUTS[clash].label}`:`${keys} set`)});
@@ -1149,7 +1150,7 @@ function scRecord(name,btn){
   window.addEventListener('keydown',done,true);
 }
 async function scSave(){
-  const out={};Object.keys(SHORTCUTS).forEach(n=>out[n]=SHORTCUTS[n].keys);
+  const out={};scBindable().forEach(n=>out[n]=SHORTCUTS[n].keys);
   cfg.shortcuts=out;
   try{
     await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({shortcuts:out})});

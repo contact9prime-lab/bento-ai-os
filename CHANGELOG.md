@@ -1,18 +1,19 @@
 # Changelog
 
 
-## 0.100.27 — 2026-11-28
+## 0.100.27 — 2026-11-29
 
-- Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is
-  described. The Store marks them ✓ bentoboxos, and `bento registry browse` prints the name with a tick. `bento` stays
-  reserved beside it.
-- An app got from the registry says who signed it on the consent screen. Before, it read "Unverified", because the
-  package itself carries no signature of its own.
-- `AGENTOS_REGISTRY_BASE` points Bento at a local registry, and `packaging/dev/registry-reel/hub.py` is one, for
-  trying the registry and filming it without the real one.
-- The Registry tab's listing cards no longer draw an empty box around their Get button. Two rules shared the name
-  `.reg-foot`, and the publish card's bordered box won on every card.
-- The guide to building apps shows the build-in-chat screenshots that came with it.
+- **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
+  stayed hidden behind it. Full screen now belongs to the window in front, and the menu bar comes back when you leave it.
+  The switcher is Control+Tab on every computer (⌃Tab on a Mac, where ⌘Tab is the Mac's), and Control+` works in any
+  browser tab. Bento's own full screen also keeps Tab and W for the page in Chrome and Edge.
+- **The app wall opens over your windows.** All apps opened behind any open window. The chat list's drawer is opaque now,
+  so the chat no longer shows through it.
+- **Minimise all.** Ctrl+Shift+H (⌘⇧H) minimises every window on this desktop and brings them back. It's also in the
+  Window menu, the desktop's and the dock's right-click menus, and the prompt bar.
+- **A Shortcuts app.** Every key in one place, shown as your computer labels them, with a switch for Mac, Windows and
+  Linux and a note where a browser or the computer takes a key first. F1, `?` or Ctrl+/ opens it. New keys: snap left
+  and right, a new window, lock Bento and take a screenshot. `bento help keys` lists the terminal's keys.
 
 ## 0.100.26 — 2026-11-28
 

@@ -4895,6 +4895,18 @@ steerable=)`; `tests/test_task_desktops.py`. Four rules:
 
 ## Window chrome: the rules that keep a stack readable
 
+- **Every key is a row in ONE table** (`SC_DEFAULTS` in 29-keyboard-palette.js; `tests/test_shortcuts.py`). The keydown
+  handler, the Shortcuts app (29b) and Settings → Shortcuts all read it, so the app cannot list a key that does nothing.
+  `Ctrl` is ⌘-or-Ctrl, `Control` is the physical key (⌃ on a Mac: ⌘Tab is the Mac's own switcher, so the window
+  switcher is Control+Tab). A browser tab keeps Ctrl+Tab and Ctrl+W; Bento's full screen locks Tab, W and ` for the page
+  (`navigator.keyboard.lock`), and Control+` works in any tab. Say what a browser or OS takes first in a row's `note`.
+- **Full screen belongs to the window in front** (`fullwinSync`, `.win.fullwin.active`). A full-screen window kept
+  z-index 9450 when switched away from, so Ctrl+Tab focused a window that stayed hidden behind it.
+- **The app wall is above every window** (`body.deck-full #deck`, z 1000000: windows climb from 100 and renumber at
+  900000). At 80 it opened behind them. Approval cards and dialogs live outside `#desktop` and stay above it.
+- **Minimise all is `minimiseAll()`, one function** for the key, the menus, the prompt bar and a hot corner
+  (`toggleShowDesktop` delegates). This desktop only; native windows go through the host's show-desktop, which has no undo.
+
 - **A closing window gives up its ids at once** (`closeWin`, then `inert`). It stays on
   the page for its animation, and an app that looks itself up with `$('#…')` and is reopened
   inside that time bound the dying copy: a reopened Chat took your typing and sent nothing.

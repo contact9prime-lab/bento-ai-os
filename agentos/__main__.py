@@ -11275,6 +11275,33 @@ def _audit_cli(args):
               f"{who} via {a['surface'] or '?'} · {stage} ({a['rule']})")
 
 
+def _help_keys() -> int:
+    """`bento help keys` — the terminal's own keys.
+
+    The desktop's shortcuts are a table in the page (SC_DEFAULTS, read by the
+    Shortcuts app), and they are keys a browser receives; a terminal has a
+    different set. These are read from the TUI's own BINDINGS as text, so this
+    works with Textual absent and cannot drift from what `bento tui` binds.
+    """
+    import re as _re
+    src = (Path(__file__).parent / "tui_app.py").read_text()
+    rows = _re.findall(r'Binding\("([^"]+)",\s*"[^"]*",\s*"([^"]+)"', src)
+    print("\nbento tui")
+    for keys, label in rows:
+        pretty = " or ".join(_re.sub(r"ctrl\+(\w)", lambda m: "Ctrl+" + m.group(1).upper(), k)
+                             for k in keys.split(","))
+        if label == "Sign out":
+            label += " (a machine with accounts)"
+        print(f"  {pretty:<22}{label}")
+    print("  Tab / Shift+Tab       move between fields")
+    print("\nthe plain terminal chat (when the full one cannot start)")
+    print("  Enter                 send to the agent")
+    print("  /help                 its commands")
+    print("  Ctrl+C or /quit       leave")
+    print("\nThe desktop's shortcuts are in its Shortcuts app (F1), for a Mac, Windows or Linux.\n")
+    return 0
+
+
 def _help_cli(parser, sub, verbs: dict, everyday, args) -> int:
     """`bento help` — the catalogue, in the two sizes it is actually wanted in.
 
@@ -11283,6 +11310,8 @@ def _help_cli(parser, sub, verbs: dict, everyday, args) -> int:
     that is real but undiscoverable is worse than a long list.
     """
     topic = (args.topic or "").strip()
+    if topic == "keys" and topic not in sub.choices:
+        return _help_keys()
     if topic:
         p = sub.choices.get(topic)
         if not p:

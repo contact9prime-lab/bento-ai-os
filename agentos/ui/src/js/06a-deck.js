@@ -10,7 +10,7 @@ const DECK_DEFAULTS=[
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
   ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','snapshots','logs','tokens']],
-  ['Library',['docs','mission','train','about']],
+  ['Library',['docs','shortcuts','mission','train','about']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to
 const DECK_FOLDED_AT_FIRST=['Intelligence','System','Library'];
@@ -588,7 +588,7 @@ var DGEST={acc:0,at:0,cool:0};
 function deckWheelZone(t){
   if(!t||!t.closest)return '';
   if(t.closest('#deck'))return 'deck';
-  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher,#keyshelp'))return '';
+  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher'))return '';
   return t.closest('#desktop')?'wall':'';
 }
 function deckWheelPx(e){

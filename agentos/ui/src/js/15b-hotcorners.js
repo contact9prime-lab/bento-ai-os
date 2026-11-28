@@ -73,18 +73,10 @@ function hcFire(corner){
   scRun(v);
 }
 
-/* ---- show desktop: get everything out of the way, then put it back ---- */
-let SHOWDESK=null;   // the windows we minimized, so the same corner restores them
-function toggleShowDesktop(){
-  if(SHOWDESK&&SHOWDESK.length){
-    SHOWDESK.forEach(w=>{if(WM.wins.has(w.key))restoreWin(w)});
-    SHOWDESK=null;toast('windows restored');return;
-  }
-  const hide=[];WM.wins.forEach(w=>{if(!w.min&&(w.desk||1)===curDesk)hide.push(w)});
-  if(!hide.length)return toast('the desktop is already clear');
-  hide.forEach(minimizeWin);
-  SHOWDESK=hide;
-}
+/* ---- show desktop: get everything out of the way, then put it back ----
+   One implementation, minimiseAll in 04-wm.js, shared with the keyboard, the
+   menus and the prompt bar, so a corner and Ctrl+Shift+H can never disagree. */
+function toggleShowDesktop(){return minimiseAll()}
 
 /* ---- the trigger: arrive, rest a moment (or push), fire once ----
    Reported as "really weird, very slow". Measured in Chromium at 1440x900:
