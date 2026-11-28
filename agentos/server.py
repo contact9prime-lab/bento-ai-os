@@ -24107,6 +24107,16 @@ async def build_status():
             "prompt": b.get("prompt", ""), "started_at": b.get("started_at", 0)}
 
 
+def _build_title(store, cid: str, name: str):
+    """A build's own chat is named for its app. A chat the person started keeps its name:
+    a Studio change to an app made in Chat continues that chat, and must not rename it."""
+    c = store.get_conversation(cid) or {}
+    if str(c.get("title") or "").startswith("build: "):
+        store.touch_conversation(cid, f"build: {name}")
+    else:
+        store.touch_conversation(cid)
+
+
 async def run_build(data: dict):
     """Agentic App Builder: an agent whose job is to build/refine a UI app via create_app,
     streamed live to App Studio with a preview. Exactly one terminal event
@@ -24121,12 +24131,20 @@ async def _run_build(data: dict):
     owner = str(data.get("uid", "") or "")
 
     async def bcast(ev: dict):
-        # the prompt and the app's source are in these events, so they are the owner's only
+        # the prompt and the app's source are in these events, so they are the owner's only.
+        # Each carries its build conversation once there is one, so Chat can show a build
+        # that is still running when somebody opens "build: <app>" (it showed only the
+        # question, because nothing else of the build reached Chat until it ended).
+        if build.get("cid") and "conversation_id" not in ev:
+            ev = {**ev, "conversation_id": build["cid"]}
         await state["broadcast_user"](ev, owner)
 
     prompt = (data.get("prompt") or "").strip()
-    if not prompt:
+    # a picture of what it should look like travels with the request, as it does in Chat
+    images = _chat_images(data)
+    if not prompt and not images:
         return
+    prompt = prompt or "Build what this picture shows."
     # What an app said about itself, sent on by the page's "Fix it". It reached that page by
     # postMessage, so it is the app's text and never the person's request.
     from .teamlink import plain as _plain
@@ -24155,7 +24173,7 @@ async def _run_build(data: dict):
             await bcast({"type": "build_error_note", "message": err})
         existing = store.get_app(app_id) or existing
     build.update(agent=None, cancel_requested=False, timed_out=False,
-                 prompt=prompt[:200], app_id=app_id, started_at=time.time())
+                 prompt=prompt[:200], app_id=app_id, started_at=time.time(), cid="")
 
     done_sent = False
 
@@ -24173,11 +24191,21 @@ async def _run_build(data: dict):
         # own session once a build succeeds — so iterating never forks a fresh conversation
         title = f"build: {existing['name']}" if existing else "build: new app"
         cid = None
-        for c in store.list_conversations(limit=500):
-            if c["title"] == title:
-                cid = c["id"]
-                break
+        # An app made or changed in Chat carries on in THAT chat, so what is asked here and
+        # what was asked there is one thread on both screens (it was two, and neither showed
+        # the other). Not while a chat turn is running in it: that turn owns the thread.
+        if existing:
+            for c in store.app_conversations(existing["id"]):
+                if c.get("id") and c["id"] not in (state.get("turns") or {}):
+                    cid = c["id"]
+                    break
+        if not cid:
+            for c in store.list_conversations(limit=500):
+                if c["title"] == title:
+                    cid = c["id"]
+                    break
         cid = cid or store.create_conversation(title)
+        build["cid"] = cid
         # refinements need the app's build context; a NEW app must NOT inherit the
         # shared "new app" session's past failures (small models imitate whatever
         # the previous assistant turns did — including failing)
@@ -24197,8 +24225,8 @@ async def _run_build(data: dict):
             ctx = (f"Build this app and name it EXACTLY \"{want_name}\" — that is the user's "
                    f"chosen name, not a suggestion. Do not name it after their request.\n\n"
                    f"{prompt}")
-        store.add_message(cid, "user", prompt)
-        history.append({"role": "user", "content": ctx})
+        store.add_message(cid, "user", prompt, {"images": images} if images else None)
+        history.append({"role": "user", "content": ctx, **({"images": images} if images else {})})
 
         # enough steps to spec → ground → build → fix, but still bounded; builds get a
         # bigger output budget than chat (a whole app must fit in one tool call), and
@@ -24306,7 +24334,10 @@ async def _run_build(data: dict):
                           "A reply without a ```html block is a total failure. Do not describe or "
                           "announce the app — OUTPUT it.\n\n") + extra)
             agent = Agent(bcfg, toolbox, use_model, bemit, bapprove,
-                          extra_system=extra, tool_filter=tf)
+                          extra_system=extra, tool_filter=tf,
+                          # create_app records the chat it was made in, so the app and
+                          # this chat find each other (Studio's Builder, Chat's chip)
+                          conversation_id=cid)
             agent.app_id = build_app_id
             agent.nudge_unfinished = False   # the build path owns its own retries
             if app_error:
@@ -24381,6 +24412,7 @@ async def _run_build(data: dict):
                                        (existing or {}).get("html", ""),
                                        key=(existing or {}).get("id", ""))
             env.context = execmod.context_for("")
+            env.images = tuple(images)     # the picture reaches the CLI that builds
             run = execmod.Run()
             build["executor"] = run
             # Said as a person would. It printed the build folder and the ceiling as
@@ -24399,11 +24431,11 @@ async def _run_build(data: dict):
                 if t == "text_delta":
                     await bcast({"type": "build_text", "text": ev.get("text", "")})
                 elif t == "tool_start":
-                    await bcast({"type": "build_tool", **ev})
+                    await bcast({**ev, "type": "build_tool"})
                 elif t == "tool_end":
-                    await bcast({"type": "build_tool_end", **ev})
+                    await bcast({**ev, "type": "build_tool_end"})
                 elif t == "error":
-                    await bcast({"type": "build_error_note", **ev})
+                    await bcast({**ev, "type": "build_error_note"})
                 elif t == "thinking_delta":
                     # A delegated build can think for a minute before its first
                     # tool call. Dropping this left "working… 45s" as the only
@@ -24412,7 +24444,7 @@ async def _run_build(data: dict):
                 elif t == "engine_info":
                     # Say who is actually building and on what — the Studio was
                     # showing a generic spinner for someone else's agent.
-                    await bcast({"type": "build_engine", **ev})
+                    await bcast({**ev, "type": "build_engine"})
 
             # A heartbeat, because the gaps are the problem. An executor can sit
             # inside one Bash call for minutes with nothing to relay, and silence
@@ -24544,7 +24576,7 @@ async def _run_build(data: dict):
                               f"Built with Claude Code (${run.cost_usd:.2f})." + sched_note(),
                               {"engine": "claude-code", "engine_model": run.model})
             if not existing:
-                store.touch_conversation(cid, f"build: {built['name']}")
+                _build_title(store, cid, built["name"])
             # The same close-out a one-shot build gets. It used to send `app` here
             # and nothing else: the Studio keys on `app_id`, so a build that had
             # actually succeeded printed "no app was produced", left the preview
@@ -24656,7 +24688,7 @@ async def _run_build(data: dict):
             built = store.get_app(built["id"]) or built
         if built and not existing:
             # the "new app" session becomes this app's session — refinements continue it
-            store.touch_conversation(cid, f"build: {built['name']}")
+            _build_title(store, cid, built["name"])
         manifest_status = "none"
         remaining: list[str] = []
         if built:  # builder didn't declare permissions? scan the source and propose them
@@ -24733,7 +24765,10 @@ async def ws_endpoint(ws: WebSocket):
                            if turns.get(c, {}).get("uid", "") == ws_uid},
                 "build_running": bool(build.get("task") and not build["task"].done()),
                 "build_mine": bool(build.get("task") and not build["task"].done()
-                                   and str(build.get("uid", "") or "") == ws_uid)})
+                                   and str(build.get("uid", "") or "") == ws_uid),
+                # which chat that build is writing into, so Chat shows it as running
+                "build_conv": (build.get("cid", "") if build.get("task") and not build["task"].done()
+                               and str(build.get("uid", "") or "") == ws_uid else "")})
     # and every question still waiting for this account: a mission a device started at night
     # asked while no screen was open, and a page opened after that never heard the card
     for entry in list((state.get("pending_approvals") or {}).values()):
@@ -24834,6 +24869,7 @@ async def ws_endpoint(ws: WebSocket):
                     await send({"type": "build_error", "message": "A build is already running — wait for it."})
                 else:
                     build["uid"] = ws_uid   # whose build it is, for the World's "at work"
+                    build["cid"] = ""        # set once this build's conversation exists
                     build["task"] = asyncio.create_task(run_build(data))
             elif t == "build_abort":
                 if not _turn_mine(build, ws_uid):   # one build at a time, and it is its owner's to stop

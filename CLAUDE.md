@@ -2193,6 +2193,17 @@ should have the chat message as well". Four things to keep (`tests/test_chat_app
 - **`app_saved` is the executor's door** (`handoffApp`), because no `create_app` tool_end exists
   for a CLI to hang the chip on.
 
+**A build is a turn in its chat, and the Studio and Chat are one thread** (`buildIntoChat` in 09-websocket.js,
+`studioChatTurn`/`studioConvsFor` in 26-studio.js, `_build_title`, `build["cid"]`; `tests/test_build_in_chat.py`).
+Reported with a screenshot: "build: 3D World" open in Chat showed the question and nothing else, and coming back
+lost what had streamed. Four rules: every build event carries its chat (`bcast` adds `build["cid"]`), and the page
+plays it into Chat as the turn event it stands for, marked `build` so nothing reads it aloud; a CLI build's events
+are `{**ev, "type": "build_tool"}`, never `{"type": …, **ev}` (the CLI's own `tool_start` won, and its steps were
+drawn in whichever chat was open); a Studio change to an app made in Chat continues that chat
+(`app_conversations`) and never renames it; the builder's Agent gets `conversation_id`, or `create_app` saves
+versions with no chat and the Studio can't tell which chats are the app's. The Builder takes pictures
+(`STUDIO.att`), sent as `images` and kept on the stored message.
+
 ## A schedule for an app belongs to the app
 
 `tasks.app_id` names the app a schedule keeps fresh or watches; Missions → Schedule

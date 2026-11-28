@@ -432,17 +432,45 @@ function buildPulse(ev){
   else if(ev.type==='build_tool')movementPulse('tool',ev.name||'tool',ev);
   else if(ev.type==='build_done'||ev.type==='build_error')movementPulse('turnend','build');
 }
+/* A build from App Studio writes into its own chat ("build: <app>"), but its events are
+   build_*, which only the Studio read. Opened in Chat while it ran, that chat showed the
+   question and nothing else, and leaving and coming back lost what had streamed. Each build
+   event names its chat now, and is also played into Chat as the turn event it stands for,
+   so the chat buffers it (STREAMS) like any running turn. `build` on the copy keeps the
+   chat's own side effects off (speaking, the dial, the desktop's done question). */
+var BUILD_CONV='';
+var BUILD_AS_TURN={build_start:'turn_start',build_text:'text_delta',build_thinking:'thinking_delta',
+  build_tool:'tool_start',build_tool_end:'tool_end',build_status:'status',build_error_note:'status',
+  build_error:'error',build_done:'turn_end'};
+function buildIntoChat(ev){
+  const cid=ev.conversation_id,t=BUILD_AS_TURN[ev.type];
+  if(!cid||!t)return;
+  if(t==='turn_start'){BUILD_CONV=cid;handle({type:'turn_start',conversation_id:cid,build:true});return}
+  if(BUILD_CONV!==cid&&!RUNNING.has(cid))return;     // a build this page never saw start
+  if(t==='error'){handle({type:'error',conversation_id:cid,message:ev.message||'the build failed',build:true});
+    buildChatEnd(cid);return}
+  if(t==='turn_end'){buildChatEnd(cid);return}
+  const m={...ev,type:t,build:true};
+  if(t==='status'&&!m.message)m.message=ev.text||'';
+  if(t==='tool_start'&&!m.args)m.args={};
+  handle(m);
+}
+function buildChatEnd(cid){if(BUILD_CONV===cid)BUILD_CONV='';handle({type:'turn_end',conversation_id:cid,build:true})}
 function handle(ev){
   if(ev.type&&ev.type.startsWith('build_')){studioBuildEvent(ev);if(ev.type==='build_thinking')jrPulse=Math.min(1.6,jrPulse+.12);
-    buildPulse(ev);return;}
+    buildPulse(ev);buildIntoChat(ev);return;}
   const _cid=ev.conversation_id, _cur=!_cid||_cid===currentConv, _s=_cid?STREAMS[_cid]:null;
   const _sk=_cid?CHAT_SINKS.get(_cid):null;
+  // a chat turn on a conversation that built an app shows in that app's Builder too
+  if(_cid&&(ev.type==='turn_start'||ev.type==='text_delta'||ev.type==='turn_end')&&typeof studioChatTurn==='function')
+    try{studioChatTurn(ev)}catch(e){}
   if(typeof WORLD!=='undefined'&&WORLD.on)worldHear(ev);   // the World scene, only while it is on
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
       RUNNING.clear();
-      for(const k in ACT)if(!(ev.running||[]).includes(k))actDone(k);
-      (ev.running||[]).forEach(c=>{RUNNING.add(c);if(!STREAMS[c])STREAMS[c]={html:'',text:''};
+      for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
+      BUILD_CONV=ev.build_conv||'';
+      ((ev.running||[]).concat(BUILD_CONV?[BUILD_CONV]:[])).forEach(c=>{RUNNING.add(c);if(!STREAMS[c])STREAMS[c]={html:'',text:''};
         // re-attached to a turn that started before this socket: the clock
         // restarts here, which is honest — we do not know when it began
         if(!ACT[c])actBegin(c)});
@@ -491,7 +519,7 @@ function handle(ev){
       }
       break;}
     case 'turn_start':{
-      if(typeof movementPulse==='function')movementPulse('turn',ev.conversation_id,ev);   // an arc begins on the dial (Movement scene)
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('turn',ev.conversation_id,ev);   // an arc begins on the dial (Movement scene)
       // a new turn: until an engine says otherwise, this is the built-in agent
       if(_cur)CUR_ENGINE={engine:EXEC_TITLES[ev.model]?ev.model:'',
                           model:EXEC_TITLES[ev.model]?'':(ev.model||''),
@@ -517,9 +545,9 @@ function handle(ev){
       if(_sk&&_sk.delta)_sk.delta(ev.text,_s?_s.text:'');
       if(!_cur)break;
       curText+=ev.text;
-      if(typeof speechLiveFeed==='function')speechLiveFeed(_cid,curText);   // said a sentence at a time
+      if(!ev.build&&typeof speechLiveFeed==='function')speechLiveFeed(_cid,curText);   // said a sentence at a time
       WORK_MSG='';removeWorking(); // real text is flowing now — drop the "working" placeholder
-      if(JARVIS.busy){const r=$('#j-reply');if(r){r.textContent=curText;r.scrollTop=r.scrollHeight}}
+      if(!ev.build&&JARVIS.busy){const r=$('#j-reply');if(r){r.textContent=curText;r.scrollTop=r.scrollHeight}}
       if(!curBody)startAssistant();
       if(curBody){curBody.innerHTML=md(curText);curBody.style.transform='translateZ(0)';scrollDown()} break;}
     case 'thinking_delta':{
@@ -531,8 +559,8 @@ function handle(ev){
       if(!curThink){curThink=document.createElement('div');curThink.className='think';curBody.parentNode.insertBefore(curThink,curBody);}
       curThink.textContent+=ev.text; curThink.scrollTop=curThink.scrollHeight; scrollDown(); break;}
     case 'tool_start':{
-      if(typeof movementPulse==='function')movementPulse('tool',ev.name,ev);   // a tick on the dial (Movement scene)
-      if(_cur&&typeof speechLiveTool==='function')speechLiveTool(_cid,ev);    // "Reading that page."
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('tool',ev.name,ev);   // a tick on the dial (Movement scene)
+      if(!ev.build&&_cur&&typeof speechLiveTool==='function')speechLiveTool(_cid,ev);    // "Reading that page."
       // `detail` is the server's few words about what this call is on. Older
       // servers do not send it, so it is recomputed here rather than left blank.
       // remembered for the handoff: tool_end carries no args (see 10a-handoff.js)
@@ -652,15 +680,15 @@ function handle(ev){
       if(_s){if(_s.text.trim()){_s.html+='<div class="body">'+md(_s.text)+'</div>';_s.text='';}
         _s.html+='<div class="errmsg">'+esc(ev.message)+'</div>';}
       if(_sk&&_sk.error){_sk.error(ev);if(!_cur)break}
-      if(!_cur){toast('chat error: '+ev.message);break}
+      if(!_cur){if(!ev.build)toast('chat error: '+ev.message);break}
       if(!curBody)startAssistant();
       if(!curBody){toast('error: '+ev.message);break}
       flushText();
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
     case 'turn_end':{
-      if(typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
+      if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
-      if(typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
       if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];actDone(_cid);agentQueueFlush(_cid);}
       updateSpin();
       // "Aria replied" is for a reply. A turn that ended on an error is not one —
@@ -672,7 +700,8 @@ function handle(ev){
       removeWorking();const reply=curText;
       if(curBody&&typeof fileChips==='function')fileChips(curBody);   // a file it named: Open / Download
       // spoken as it arrived (speechLiveEnd says the rest), or whole, as before
-      if(JARVIS.on&&JARVIS.busy){JARVIS.busy=false;
+      if(ev.build){}   // a build's log is not a reply to read out
+      else if(JARVIS.on&&JARVIS.busy){JARVIS.busy=false;
         if(!speechLiveEnd(_cid,reply,()=>{if(JARVIS.on)jarvisListen();else jarvisSetPhase('idle')}))jarvisSpeakAndListen(reply);}
       else if(!speechLiveEnd(_cid,reply))speak(reply);
       if(curBody&&typeof xrayLive==='function')xrayLive(_cid,curBody.closest('.msg'));

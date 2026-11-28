@@ -110,7 +110,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=r?PLACEHOLDER_BUSY:PLACEHOLDER_IDLE;
+  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. Send when it is done, or stop it':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -167,7 +167,15 @@ function userBubble(text,imgs){
   feed.appendChild(m);
   return m;
 }
+/* A build from App Studio is running in this chat: Stop stops the build, and a message
+   waits for it (the server queues chat turns, never builds), kept in the box. */
+function chatBuildHere(){
+  if(!(running&&currentConv&&currentConv===BUILD_CONV))return false;
+  if(!input.value.trim()){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
+  toast('An app is being built in this chat. Send this when it is done, or stop the build.',{kind:'warn'});return true;
+}
 function send(){
+  if(chatBuildHere())return;
   const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
   // nothing typed while a turn runs → the button is the stop button
   if(running&&!text&&!imgs.length){ws.send(JSON.stringify({type:'abort',conversation_id:currentConv}));return}
