@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.21 — 2026-11-28
+
+- The publish card now ends on **Ready to publish? Check it and continue**, where Publish then appears. The only Check it button was at the top, above the pictures and the README.
+- When no image service can draw an icon, the card offers six icons drawn in your browser from the app's own icon or its initials.
+- Checking shows how long it has been running.
+
 ## 0.100.20 — 2026-11-28
 
 No release notes were written for this one; the commits since 0.100.19 are what changed (`bento update` lists them).

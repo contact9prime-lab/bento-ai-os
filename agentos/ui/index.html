@@ -8696,6 +8696,18 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-req{max-height:160px;overflow:auto;white-space:pre;word-break:normal}
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
+/* the card's last word: what happens next, and where Publish will be */
+.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+  background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-foot .save{flex:none}
+/* icons drawn in the browser, for when no image service answers */
+.reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.reg-def-row{display:flex;gap:8px;flex-wrap:wrap}
+.reg-def{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));background:none;cursor:pointer;overflow:hidden}
+.reg-def:hover,.reg-def:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.reg-def img{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -49765,7 +49777,7 @@ function regReqHTML(req){
   if(!req) return '';
   return `<div class="reg-needs"><b>requirements.txt</b>
     <pre class="reg-pre reg-req">${esc(req)}</pre>
-    <p class="sub mut">Pinned to the versions it was published with. Nothing is installed for you: install them where its code runs.</p></div>`;
+    <p class="sub mut">${/# no version/.test(req)?'Some couldn’t be pinned, because no version could be found for them.':'Pinned to the versions it was published with.'} Nothing is installed for you: install them where its code runs.</p></div>`;
 }
 function regDocsShownHTML(rep){
   if(rep.kind!=='app') return '';
@@ -49861,6 +49873,7 @@ async function regPubPaint(){
     <div id="rp-pics"></div>
     <div id="rp-docs"></div>
     <div id="rp-rep"></div>`;
+  const foot = ()=>{ const r=el.querySelector('#rp-rep'); if(r) r.innerHTML = regFootHTML(); regFootWire() };
   const fill = ()=>{
     const k = el.querySelector('#rp-kind').value;
     const list = can[k]||[];
@@ -49872,7 +49885,7 @@ async function regPubPaint(){
                     : opts(list))
       : '<option value="">nothing of this kind here yet</option>';
     hintFor(); regPicsPaint(); regDocsPaint();
-    el.querySelector('#rp-rep').innerHTML='';
+    foot();
   };
   // The badge line is about Bento's own apps, so it shows only while one of them is chosen.
   const hintFor = ()=>{
@@ -49880,7 +49893,7 @@ async function regPubPaint(){
     if(hint) hint.textContent = v.startsWith('sample:') && st.handle!=='bento'
       ? `Bento's own apps get the Bento badge when published as bento. You publish as ${st.handle}.` : '';
   };
-  el.querySelector('#rp-item').onchange = ()=>{hintFor(); regPicsPaint(); regDocsPaint(); el.querySelector('#rp-rep').innerHTML=''};
+  el.querySelector('#rp-item').onchange = ()=>{hintFor(); regPicsPaint(); regDocsPaint(); foot()};
   // Kept until its check has drawn: opening the Store paints this card more than once,
   // and a later paint replaced the first one's report.
   const want = REG.want;
@@ -49894,6 +49907,40 @@ async function regPubPaint(){
   }
 }
 
+/* The end of the card always says what happens next. Publish appears here once the check has
+   run: reported as "there is no option to publish", because the only Check it was at the top
+   and the pictures and the README came after it. */
+function regFootHTML(note){
+  return `<div class="reg-foot">${note?`<p class="mut">${esc(note)}</p>`:''}
+    <div class="reg-foot-row"><div class="reg-foot-t"><b>Ready to publish?</b>
+      <span class="sub mut">Check it first: your Bento reads it for secrets and personal details${
+        ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
+      <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
+}
+function regFootWire(){ const b=document.getElementById('rp-check2'); if(b) b.onclick=regCheck }
+
+/* A picture to fall back on when no image service answers: drawn here in the browser, from the
+   app's own icon or its initials, so it needs nothing but this page. */
+var REG_PALETTES = [['#6ff0d8','#38bdf8'],['#a78bfa','#6366f1'],['#fb923c','#f43f5e'],
+                    ['#4ade80','#0ea5e9'],['#facc15','#f97316'],['#f472b6','#8b5cf6']];
+function regIconMark(name, emoji){
+  if(emoji && !/^[\w\s]+$/.test(emoji)) return emoji;
+  const w = String(name||'').trim().split(/\s+/).filter(Boolean);
+  return ((w[0]||'A')[0] + (w[1]?w[1][0]:'')).toUpperCase();
+}
+function regDrawIcon(size, pal, mark){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), r = size*.22;
+  const gr = g.createLinearGradient(0,0,size,size); gr.addColorStop(0,pal[0]); gr.addColorStop(1,pal[1]);
+  g.fillStyle = gr; g.beginPath(); g.moveTo(r,0); g.arcTo(size,0,size,size,r); g.arcTo(size,size,0,size,r);
+  g.arcTo(0,size,0,0,r); g.arcTo(0,0,size,0,r); g.closePath(); g.fill();
+  const emoji = !/^[A-Z0-9]{1,2}$/.test(mark);
+  g.fillStyle = 'rgba(11,16,32,.88)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${emoji?'':'700 '}${Math.round(size*(emoji?.5:mark.length>1?.38:.48))}px ${emoji?'"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif':'Geist,Inter,system-ui,sans-serif'}`;
+  g.fillText(mark, size/2, size/2 + size*(emoji?.03:.02));
+  return c.toDataURL('image/png');
+}
+
 /* Asked before it goes: an icon, and pictures of it working. Both optional; both shown on the
    registry and on bentoboxos.com, and named by their hashes inside the signed manifest. */
 async function regPicsPaint(){
@@ -49904,6 +49951,8 @@ async function regPicsPaint(){
   if(d.error){ box.innerHTML=''; return }
   const src = m=>'/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(m.name)+'?t='+m.sha256.slice(0,8);
   const icon = (d.media||[]).find(m=>m.role==='icon'), shots = (d.media||[]).filter(m=>m.role==='shot');
+  const app = (typeof USERAPPS!=='undefined'&&USERAPPS||[]).find(a=>a.id===item)||{};
+  const mark = regIconMark(app.name || (document.querySelector('#rp-item option:checked')||{}).textContent, app.icon);
   box.innerHTML = `<div class="reg-pics">
     <div class="reg-pics-h"><b>Add an icon and pictures?</b>
       <span class="mut">They show on the registry and on bentoboxos.com. You can skip this.</span></div>
@@ -49912,7 +49961,9 @@ async function regPicsPaint(){
       <div class="reg-pics-act"><b>Icon</b>
         <div class="reg-btns"><button class="endbtn" data-p="up-icon">Upload…</button>
           <button class="endbtn" data-p="ai-icon">✦ Make one with AI</button>
-          ${icon?`<button class="endbtn" data-p="rm" data-n="${esc(icon.name)}">Remove</button>`:''}</div></div>
+          ${icon?`<button class="endbtn" data-p="rm" data-n="${esc(icon.name)}">Remove</button>`:''}</div>
+        ${icon?'':`<div class="reg-defaults"><span class="sub mut">Or pick one:</span>
+          <div class="reg-def-row">${REG_PALETTES.map((pal,i)=>`<button class="reg-def" data-def="${i}" aria-label="Use this icon"><img src="${regDrawIcon(96,pal,mark)}" alt=""></button>`).join('')}</div></div>`}</div>
     </div>
     <div class="reg-pics-row">
       <div class="reg-shots">${shots.length?shots.map(m=>`<figure><img src="${src(m)}" alt="Picture of the app">
@@ -49928,9 +49979,13 @@ async function regPicsPaint(){
   const file = box.querySelector('#rp-file');
   let role = 'icon';
   const after = r=>{ if(r.error) return toast(r.error,{kind:'err'}); const rep=document.getElementById('rp-rep');
-    if(rep&&rep.innerHTML.trim()) rep.innerHTML='<p class="mut">The pictures changed, so check it again.</p>'; regPicsPaint() };
+    if(rep&&rep.querySelector('#rp-go')){ rep.innerHTML=regFootHTML('The pictures changed, so check it again.'); regFootWire() } regPicsPaint() };
   file.onchange = ()=>{ const f=file.files[0]; if(!f) return; const rd=new FileReader();
     rd.onload=async()=>after(await regCall('media/'+encodeURIComponent(item),{role, data:rd.result})); rd.readAsDataURL(f) };
+  box.querySelectorAll('[data-def]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    after(await regCall('media/'+encodeURIComponent(item),{role:'icon', data:regDrawIcon(512, REG_PALETTES[+b.dataset.def], mark)}));
+  });
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{
     const p=b.dataset.p;
     if(p==='up-icon'||p==='up-shot'){ role=p==='up-icon'?'icon':'shot'; file.value=''; file.click(); return }
@@ -49940,6 +49995,7 @@ async function regPicsPaint(){
     const r = await regCall('media/'+encodeURIComponent(item)+'/'+(p==='shots'?'shots':'icon'),{});
     b.disabled=false; b.textContent=old;
     if(r.why) toast(r.why,{kind:'warn'});
+    if(r.error && p==='ai-icon') return toast('No image service answered, so no icon could be drawn. Pick one of the icons under it instead.',{kind:'warn'});
     after(r);
   });
 }
@@ -49965,7 +50021,7 @@ async function regDocsPaint(){
   const save = async which=>{
     const v = document.getElementById('rp-'+which).value;
     await fetch('/api/store/registry/docs/'+encodeURIComponent(item),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({[which]:v})});
-    const rep=document.getElementById('rp-rep'); if(rep&&rep.innerHTML.trim()) rep.innerHTML='<p class="mut">The words changed, so check it again.</p>';
+    const rep=document.getElementById('rp-rep'); if(rep&&rep.querySelector('#rp-go')){ rep.innerHTML=regFootHTML('The words changed, so check it again.'); regFootWire() }
   };
   ['readme','disclaimer'].forEach(w=>{ document.getElementById('rp-'+w).onchange = ()=>save(w) });
   box.querySelectorAll('[data-d]').forEach(b=>b.onclick=async e=>{
@@ -49981,12 +50037,17 @@ async function regDocsPaint(){
 async function regCheck(){
   const el = document.getElementById('rp-rep');
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
-  el.innerHTML = kind==='app' ? '<p class="mut">Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute…</p>'
-    : '<p class="mut">Reading it for anything secret or personal…</p>';
+  const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
+    : 'Reading it for anything secret or personal';
+  el.innerHTML = `<div class="reg-foot"><p class="mut" id="rp-wait">${words}…</p></div>`;
+  el.scrollIntoView({block:'nearest'});
+  const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
+    if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);
   const rep = REG.rep = await regCall('report',{kind, item});
+  clearInterval(tick);
   if(!el.isConnected) return;
   REG.want = null;
-  if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>`; return }
+  if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>` + regFootHTML(); regFootWire(); return }
   const r = rep.report || rep;
   const next = rep.latest ? regBump(rep.latest) : '1.0.0';
   r.changes = rep.changes; r.latest = rep.latest;
