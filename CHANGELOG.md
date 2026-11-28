@@ -1,6 +1,15 @@
 # Changelog
 
 
+## 0.100.22 — 2026-11-28
+
+- **Hot corners fire once, sooner, and only when you mean it.** Resting in a corner used to fire it again and again
+  (30 times in two seconds with a trackpad's jitter, so Overview and the Control Centre flickered open and shut), and a
+  pointer flying into a corner and off the page towards the tab strip still fired. Now a corner fires once per arrival
+  and waits for the pointer to leave, leaving the page cancels it, a click in a corner is a click, the dwell is 180 ms
+  (it was 240; a dwell you chose yourself is kept), pushing into the corner fires it sooner, and the app wall opens
+  with a short fade from a corner.
+
 ## 0.100.21 — 2026-11-28
 
 - The publish card now ends on **Ready to publish? Check it and continue**, where Publish then appears. The only Check it button was at the top, above the pictures and the README.
