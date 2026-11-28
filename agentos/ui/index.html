@@ -11484,6 +11484,10 @@ function crewCovered(){
   const b=document.body.classList;
   if(b.contains('kiosk'))return false;      // the kiosk face hides every window: the scene IS the screen
   if(b.contains('has-fullwin'))return true;
+  // the app wall covers the screen with a blur: a scene still drawing under it is a
+  // re-render and a re-blur every frame for a picture nobody can make out (and it
+  // held up the wall opening from a hot corner). It holds its last frame meanwhile.
+  if(b.contains('deck-full'))return true;
   if(typeof WM!=='undefined'&&[...WM.wins.values()].some(w=>w.max&&!w.min))return true;
   if(b.contains('dev-mobile')&&b.contains('has-win'))return true;
   return false;
