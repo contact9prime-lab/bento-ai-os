@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.22 — 2026-11-28
+
+- Right-click an app in App Studio's list or tabs, on the desktop, the wall or the dock to publish it to the Bento Registry.
+- Ask in chat ("publish Stock Watch to the registry", "find a PDF skill in the registry") and the agent opens the registry's card on your screen. It can't publish or install anything itself: you press Publish.
+- Bento's own clause now goes beside every listing's disclaimer and can't be edited out. A disclaimer that says Bento is liable for a listing, or warrants it, is refused at the check.
+- The publish card no longer throws when the Store repaints while it loads.
+
 ## 0.100.21 — 2026-11-28
 
 - The publish card now ends on **Ready to publish? Check it and continue**, where Publish then appears. The only Check it button was at the top, above the pictures and the README.

@@ -9365,6 +9365,8 @@ async def api_hub_get(body: dict):
     _HUB_GOT[(usersmod.current() or "", got["sha256"])] = {**got, "at": time.time()}
     out = {k: got[k] for k in ("kind", "slug", "version", "name", "publisher", "revoked", "sha256",
                                "notes", "report", "permissions", "pin_status", "pin_note", "local")}
+    from . import apppublish
+    out["bento_terms"] = apppublish.BENTO_CLAUSE       # whatever the publisher's own disclaimer says
     if kind in ("app", "agent"):
         out["package"] = got["package"]
     elif kind == "skill":

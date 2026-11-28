@@ -578,6 +578,11 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
         if mcp.get("command"):
             warnings.append({"what": "this tool starts a program on the machine that installs it",
                              "line": 0, "excerpt": str(mcp.get("command"))[:40]})
+    from . import apppublish as _ap
+    mine_terms = ((pkg.get("manifest") or {}).get("disclaimer") if kind == "app" else pkg.get("disclaimer")) or ""
+    if _ap.takes_bento_out(str(mine_terms)):
+        blocking.append({"what": "the disclaimer says Bento is liable for it or warrants it; Bento's own terms "
+                                 "go with every listing and can't be changed", "line": 0, "excerpt": ""})
     verdict = "blocked" if blocking else (security.get("verdict") or "pass")
     if verdict == "pass" and warnings:
         verdict = "review"
@@ -590,6 +595,8 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             "dependencies": ((pkg.get("manifest") or {}).get("dependencies") or []) if kind == "app" else [],
             "requirements": ((pkg.get("manifest") or {}).get("requirements") or "") if kind == "app" else "",
             "disclaimer": ((pkg.get("manifest") or {}).get("disclaimer") or "") if kind == "app" else "",
+            # Bento's own clause, beside the publisher's words on every kind, never inside them
+            "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
 
 
@@ -671,7 +678,8 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    # who reviewed it, with what and when: inside the signed manifest too
                    "ai": {k: ai[k] for k in ("model", "at", "verdict", "findings", "why", "format") if k in ai},
                    "needs": rep.get("needs") or {}, "needs_words": rep.get("needs_words") or [],
-                   "dependencies": rep.get("dependencies") or [], "requirements": rep.get("requirements") or ""},
+                   "dependencies": rep.get("dependencies") or [], "requirements": rep.get("requirements") or "",
+                   "bento_terms": rep.get("bento_terms") or ""},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):

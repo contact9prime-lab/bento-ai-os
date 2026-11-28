@@ -164,11 +164,13 @@ function uaCtxMenu(e,aid){
   const m=$('#ctxmenu');
   m.innerHTML=`<button data-a="open">Open</button>
     <button data-a="ren">✏️ Rename…</button>
-    <button data-a="studio">Edit in App Studio</button><hr>
+    <button data-a="studio">Edit in App Studio</button>
+    <button data-a="pub">Publish to the Bento Registry…</button><hr>
     <button data-a="del" style="color:var(--err,#f87171)">Delete app</button>`;
   m.querySelector('[data-a=open]').onclick=()=>{m.classList.remove('show');openApp('ua_'+aid)};
   m.querySelector('[data-a=ren]').onclick=()=>{m.classList.remove('show');renameUserApp(aid)};
   m.querySelector('[data-a=studio]').onclick=()=>{m.classList.remove('show');STUDIO.sel=aid;openApp('studio');refreshApp('studio')};
+  m.querySelector('[data-a=pub]').onclick=()=>{m.classList.remove('show');regPublishFrom('app',aid)};
   m.querySelector('[data-a=del]').onclick=async()=>{m.classList.remove('show');
     if(!await osConfirm('Delete "'+(a?a.name:aid)+'"?','Its data, versions and grants go with it.',{confirmText:'Delete',danger:true}))return;
     await fetch('/api/apps/'+aid,{method:'DELETE'});
