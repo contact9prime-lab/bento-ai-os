@@ -203,3 +203,27 @@ Your disclaimer is yours to write. Bento's own clause (Bento checks for secrets 
 read it, but doesn't write, test or warrant anything listed, and isn't liable for it) is added
 beside it in every package and printed on every listing page, whatever your text says. A
 disclaimer that says Bento is liable for a listing or warrants it is refused at the check.
+
+
+## Datasets
+
+A Train dataset can be published like an app, with up to eight tags (training, stage, reports,
+devices…). Nobody can check data the way a scan checks code, so a dataset carries what its
+publisher **claims** about it, asked one by one on the card (or at the terminal by
+`bento registry push dataset ID`) and signed with the rows:
+
+- where it came from: written or collected by you, written by an AI (which model), taken from a
+  public dataset (which, under which licence), recorded by devices, or a mix;
+- whether it holds personal data, and if so that it was removed or shared with consent;
+- how it was checked: by hand, spot-checked or not;
+- the licence you share it under, what it's for, what it doesn't do well;
+- that you have the right to share it under that licence.
+
+Nothing is published until every claim is answered. A licence must fit its source:
+share-alike stays share-alike, non-commercial stays non-commercial, credit stays credited, and a
+source whose licence isn't known can't be republished. "No personal data" is checked against the
+rows, and an email address or phone number in them stops the publish. The registry checks the
+claims again on its side.
+
+Getting a dataset shows the claims as the publisher's words, a few rows, the disclaimer and
+Bento's terms, and asks you to accept its licence before it is added to Train.
