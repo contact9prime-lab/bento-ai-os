@@ -52,6 +52,8 @@ async function renderStudio(body,w){
   if(STUDIO.sel&&!STUDIO.apps.find(a=>a.id===STUDIO.sel))STUDIO.sel='';
   STUDIO.tabs=STUDIO.tabs.filter(id=>STUDIO.apps.find(a=>a.id===id));
   if(STUDIO.sel&&!STUDIO.tabs.includes(STUDIO.sel))STUDIO.tabs.push(STUDIO.sel);
+  // the ✦ panel beside the Studio is about the app picked here, so it moves with it
+  if(typeof copilotFollow==='function')copilotFollow(w);
   if(soft){studioList();studioTabsPaint();studioCheckVersion(STUDIO.sel);studioTab(STUDIO.tab,true);studioActions();return}
   body._ideSel=STUDIO.sel;
   STUDIO._logKey=STUDIO.sel||'new';
@@ -394,6 +396,17 @@ function studioActions(){
 }
 function studioMore(e){
   const aid=STUDIO.sel;if(!aid)return;
+  const r=e.currentTarget.getBoundingClientRect();
+  showCtxItems({clientX:r.left,clientY:r.bottom+4},studioItems(aid));
+}
+/* Right-click on an app in the list or on its tab: the same menu as ⋯, for that app. */
+function studioCtx(e,aid){
+  e.preventDefault();e.stopPropagation();
+  if(!aid)return;
+  showCtxItems(e,[{label:'Open in its own window',fn:()=>openApp('ua_'+aid)},
+    {label:'Rename…',fn:()=>renameUserApp(aid,'studio')},null,...studioItems(aid)]);
+}
+function studioItems(aid){
   const pinned=WIDGETS.some(w=>w.app_id===aid&&(w.desk||1)===curDesk);
   const app=(USERAPPS||[]).find(a=>a.id===aid);
   const size=(app&&app.widget_size)||'m';
@@ -408,8 +421,7 @@ function studioMore(e){
     ...((typeof USERS!=='undefined'&&(USERS.me||{}).multiuser&&app)?[{label:'Share…',fn:()=>usersShare('app',app.name)}]:[]),
     {label:'Delete app…',danger:true,fn:()=>studioDel(aid)},
   ];
-  const r=e.currentTarget.getBoundingClientRect();
-  showCtxItems({clientX:r.left,clientY:r.bottom+4},items);
+  return items;
 }
 /* The preview switches between the app's two surfaces, at the exact size the
    widget will be — so "does it still read at S?" is answered before pinning. */
@@ -809,7 +821,7 @@ function studioList(){
       <span class="mono" style="background:var(--bg4);color:var(--acc)">＋</span>
       <span class="nm"><b>New app</b><span>describe it, or start blank</span></span>
     </button>`+STUDIO.apps.map(a=>`
-    <button class="stapp${a.id===STUDIO.sel?' on':''}" data-f="${esc(a.name+' '+(a.description||''))}" onclick="studioSelect('${jsq(a.id)}')">
+    <button class="stapp${a.id===STUDIO.sel?' on':''}" data-f="${esc(a.name+' '+(a.description||''))}" onclick="studioSelect('${jsq(a.id)}')" oncontextmenu="studioCtx(event,'${jsq(a.id)}')">
       ${iconTile(a.icon,a.name,a.id,24)}
       <span class="nm"><b>${esc(a.name)}${studioDirty(a.id)?' <i class="ide-dot" title="unsaved edits">●</i>':''}</b><span>${esc(a.description||'')}</span></span>
       <span class="stren" title="rename this app" onclick="event.stopPropagation();renameUserApp('${jsq(a.id)}','studio')">✏️</span>
@@ -821,7 +833,7 @@ function studioTabsPaint(){
   if(!STUDIO.tabs.length){box.innerHTML='<span class="ide-tab on"><span>New app</span></span>';return}
   box.innerHTML=STUDIO.tabs.map(id=>{
     const a=STUDIO.apps.find(x=>x.id===id)||{name:id};
-    return `<span class="ide-tab${id===STUDIO.sel?' on':''}" role="tab" onclick="studioSelect('${jsq(id)}')" title="${esc(a.name)}">
+    return `<span class="ide-tab${id===STUDIO.sel?' on':''}" role="tab" onclick="studioSelect('${jsq(id)}')" oncontextmenu="studioCtx(event,'${jsq(id)}')" title="${esc(a.name)}">
       <span>${esc(a.name)}.html</span>${studioDirty(id)?'<i class="ide-dot" title="unsaved edits">●</i>':''}
       <button class="ide-tx" title="Close" onclick="event.stopPropagation();studioCloseTab('${jsq(id)}')">✕</button></span>`;
   }).join('');

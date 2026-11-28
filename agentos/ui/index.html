@@ -8708,6 +8708,10 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-def{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));background:none;cursor:pointer;overflow:hidden}
 .reg-def:hover,.reg-def:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .reg-def img{width:100%;height:100%;display:block}
+
+/* Bento's own clause: beside the publisher's disclaimer, never part of it */
+.reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
+.reg-terms b{color:var(--txt)}
 </style>
 </head>
 <body>
@@ -15249,6 +15253,8 @@ function _applyThemeObj(t){
   if(!st){st=document.createElement('style');st.id='theme-extra';document.head.appendChild(st)}
   st.textContent=t.css||'';
   setExperience(t.shell?'custom':(t.exp||'standard'),t.shell);
+  // open apps and widgets wear the theme too (appThemePush, 05-apps-registry.js)
+  if(typeof appThemePush==='function')appThemePush();
 }
 
 /* ================= experience shells ================= */
@@ -16603,6 +16609,31 @@ async function copilotThread(appId,title){
   }catch(e){}
   return null;   // created lazily on the first turn (origin routes it back to us)
 }
+/* Which thread a window's panel is on. App Studio's panel follows the app picked in it:
+   each user app has ONE thread, `copilot:ua_<id>`, the same one its own window's panel
+   uses, and the server checks out the app that thread is bound to. Reported as "when I
+   change the app from the panel the chat doesn't see it and does something else": every
+   app shared one "copilot:studio" thread, the server checked out the first app that
+   thread had touched, and the panel still said "App Studio". */
+function copilotKey(w){
+  if(w&&w.id==='studio'&&typeof STUDIO!=='undefined'&&STUDIO.sel)return 'ua_'+STUDIO.sel;
+  return w.id;
+}
+function copilotAbout(w){
+  const k=copilotKey(w);
+  if(k!==w.id){const a=((typeof STUDIO!=='undefined'&&STUDIO.apps)||[]).find(x=>'ua_'+x.id===k);
+    return a?a.name:'this app'}
+  return w.app.title;
+}
+/* the header names a picked app, so the box stays short enough for a narrow panel */
+function copilotPlaceholder(w){
+  return copilotKey(w)!==w.id?'Ask about this app…':'Ask about '+w.app.title.toLowerCase()+'…';
+}
+/* App Studio picked another app: the open panel moves to that app's thread. */
+function copilotFollow(w){
+  const p=w&&w.el&&w.el.querySelector('.copanel');
+  if(p&&p._rebind)p._rebind();
+}
 function copilotContext(w){
   const app=w.app;
   let state='';
@@ -16615,6 +16646,7 @@ function copilotContext(w){
     `App: ${app.title} — ${app.desc||''}.`,
     state?`Live app state: ${state}`:'',
     others.length?`Also open: ${others.join(', ')}.`:'',
+    copilotKey(w)!==w.id?`This chat is about the app "${copilotAbout(w)}", picked in App Studio. A change asked for here is a change to that app.`:'',
     `Desktop control is available via control_desktop/desktop_state; files via search_files/read_file/write_file.`,
   ].filter(Boolean).join('\n');
 }
@@ -16631,12 +16663,12 @@ function toggleCopilot(w){
 async function initCopilot(w,panel){
   panel.dataset.ready='1';
   panel.innerHTML=`<div class="cp-head"><span class="cp-ava">✦</span><span class="cp-name">${esc(agentName())}</span>
-      <span class="cp-app">${esc(w.app.title)}</span><span style="flex:1"></span>
+      <span class="cp-app">${esc(copilotAbout(w))}</span><span style="flex:1"></span>
       <button class="cp-open" data-ic="expand" title="Open in Chat">⤢</button></div>
     <div class="cp-feed"></div>
     <div class="cp-starters"></div>
     <div class="cp-inbar"><div class="att-strip cp-att"></div>
-      <textarea class="cp-in" rows="1" placeholder="Ask about ${esc(w.app.title.toLowerCase())}…"></textarea>
+      <textarea class="cp-in" rows="1" placeholder="${esc(copilotPlaceholder(w))}"></textarea>
       <button class="cp-attach cp-snap" data-ic="camera" title="Snap this app — attach a screenshot of the screen so it can see the problem">▣</button>
       <button class="cp-attach cp-pick" data-ic="image" title="Add an image — or paste one (Ctrl+V), or drop it here">＋</button>
       <button class="cp-send" data-ic="send">↑</button></div>`;
@@ -16689,8 +16721,9 @@ async function initCopilot(w,panel){
     // one line in a narrow panel: the @-department hint is the tooltip
     input.placeholder='Ask '+agentName()+'…';input.title='Ask '+agentName()+', or start with @ and a department';
   }
+  panel._key=copilotKey(w);
   panel.querySelector('.cp-open').onclick=()=>{
-    const c=pinned||(shared?currentConv:COPILOT.cids[w.id]);
+    const c=pinned||(shared?currentConv:COPILOT.cids[panel._key]);
     if(c){openApp('chat');openConv(c)}
     else{openApp('chat')}
   };
@@ -16760,7 +16793,25 @@ async function initCopilot(w,panel){
     panel._replay=()=>{if(!RUNNING.has(pinned))replay(pinned)};
     replay(pinned);
   }else{
-    replay(await copilotThread(w.id,w.app.title));
+    const k0=panel._key;
+    const c0=await copilotThread(k0,copilotAbout(w));
+    if(panel._key===k0){panel.dataset.thread=c0||'';replay(c0)}
+    // App Studio picked another app: this panel goes to that app's own thread, and says so
+    panel._rebind=async()=>{
+      const k=copilotKey(w);if(k===panel._key)return;
+      const was=COPILOT.cids[panel._key];
+      if(was&&live&&CHAT_SINKS.get(was)===live)sinkOff(was);   // the old turn no longer draws here
+      panel._key=k;live=null;setBusy(false);
+      const about=copilotAbout(w);
+      panel.querySelector('.cp-app').textContent=about;
+      input.placeholder=copilotPlaceholder(w);
+      feedEl.innerHTML='';startersEl.style.display='';
+      const c=await copilotThread(k,about);
+      if(panel._key!==k)return;          // picked again while it loaded
+      panel.dataset.thread=c||'';
+      await replay(c);
+      if(c&&RUNNING.has(c))setBusy(true);
+    };
   }
   function mkSink(){
     if(live)return live;
@@ -16800,12 +16851,13 @@ async function initCopilot(w,panel){
       if(cid)chatMirrorUser(cid,text,imgs);
       return;
     }
-    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[w.id]||null,origin:'copilot:'+w.id,
-      title:'✦ '+w.app.title,context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
-      onCid:id=>{COPILOT.cids[w.id]=id}});
+    const key=panel._key||w.id;
+    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
+      title:'✦ '+copilotAbout(w),context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
+      onCid:id=>{COPILOT.cids[key]=id;if(panel._key===key)panel.dataset.thread=id}});
   }
   sendBtn2.onclick=()=>{
-    const cid=pinned||(shared?OFFICE_CHAT.cid:COPILOT.cids[w.id]);
+    const cid=pinned||(shared?OFFICE_CHAT.cid:COPILOT.cids[panel._key||w.id]);
     if(cid&&RUNNING.has(cid)){stopAgent(cid);toast('stopping…');return}   // ◼ while it works
     go();
   };
@@ -17874,11 +17926,13 @@ function uaCtxMenu(e,aid){
   const m=$('#ctxmenu');
   m.innerHTML=`<button data-a="open">Open</button>
     <button data-a="ren">✏️ Rename…</button>
-    <button data-a="studio">Edit in App Studio</button><hr>
+    <button data-a="studio">Edit in App Studio</button>
+    <button data-a="pub">Publish to the Bento Registry…</button><hr>
     <button data-a="del" style="color:var(--err,#f87171)">Delete app</button>`;
   m.querySelector('[data-a=open]').onclick=()=>{m.classList.remove('show');openApp('ua_'+aid)};
   m.querySelector('[data-a=ren]').onclick=()=>{m.classList.remove('show');renameUserApp(aid)};
   m.querySelector('[data-a=studio]').onclick=()=>{m.classList.remove('show');STUDIO.sel=aid;openApp('studio');refreshApp('studio')};
+  m.querySelector('[data-a=pub]').onclick=()=>{m.classList.remove('show');regPublishFrom('app',aid)};
   m.querySelector('[data-a=del]').onclick=async()=>{m.classList.remove('show');
     if(!await osConfirm('Delete "'+(a?a.name:aid)+'"?','Its data, versions and grants go with it.',{confirmText:'Delete',danger:true}))return;
     await fetch('/api/apps/'+aid,{method:'DELETE'});
@@ -17969,15 +18023,42 @@ function smRender(q){
   if(!own.length&&!nat.length)sm.innerHTML='<p class="mut" style="grid-column:1/-1;padding:14px 6px">nothing matches</p>';
 }
 
-/* An app asks for the desktop's accent once it loads (APP_RUNTIME posts 'theme?'), so the
-   buttons in what the agent built match the theme the person chose. Only a frame this page
-   drew gets an answer, and only colours travel. */
+/* An app asks for the desktop's theme once it loads (APP_RUNTIME posts 'theme?'), and every
+   theme change after that is pushed to it (appThemePush, called by _applyThemeObj), so what
+   the agent built follows the theme the person chose, light or dark, while it is open. It was
+   asked once and sent three accent tokens, so a switch reached no open app and a light theme
+   left every app dark. Only a frame this page drew and that asked gets a message, and only
+   colours and the mode travel. The kit's names (APP_UI_CSS in server.py) are filled from the
+   desktop's tokens here. */
+var APP_THEME_ASKED=new WeakSet();   // app frames' windows that asked; a push reaches only them
+var APP_THEME_PENDING=0;
+function appThemeMsg(){
+  const cs=getComputedStyle(document.body),v=k=>cs.getPropertyValue(k).trim(),vars={};
+  [['--acc','--acc'],['--acc2','--acc2'],['--on-acc','--on-acc'],['--acc-grad','--acc-grad'],
+   ['--bg','--bg'],['--bg2','--bg2'],['--s','--bg3'],['--s2','--bg4'],['--tx','--txt'],['--mut','--dim'],
+   ['--ln','--hairline'],['--ln2','--hairline-strong'],['--errc','--err'],['--okc','--ok'],['--warnc','--warn']]
+    .forEach(([kit,desk])=>{const x=v(desk);if(x)vars[kit]=x});
+  const b4=v('--bg4'),tx=v('--txt');
+  if(b4&&tx)vars['--r']='color-mix(in srgb,'+b4+' 84%,'+tx+')';
+  return {agentos:'theme',vars,mode:document.documentElement.dataset.theme==='light'?'light':'dark'};
+}
+function appThemePush(){
+  // 02 applies the first theme before this file has run; the Theme Builder's sliders call
+  // this on every step, and one message a frame is plenty
+  if(!APP_THEME_ASKED||APP_THEME_PENDING)return;
+  APP_THEME_PENDING=requestAnimationFrame(()=>{
+    APP_THEME_PENDING=0;
+    const fr=[...document.querySelectorAll('iframe')].filter(f=>{try{return !!f.contentWindow&&APP_THEME_ASKED.has(f.contentWindow)}catch(_){return false}});
+    if(!fr.length)return;
+    const msg=appThemeMsg();
+    fr.forEach(f=>{try{f.contentWindow.postMessage(msg,'*')}catch(_){}});
+  });
+}
 window.addEventListener('message',e=>{
   const d=e.data;if(!d||d.agentos!=='theme?')return;
   const fr=[...document.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source);if(!fr)return;
-  const cs=getComputedStyle(document.body),v=k=>cs.getPropertyValue(k).trim(),vars={};
-  ['--acc','--acc2','--on-acc'].forEach(k=>{const x=v(k);if(x)vars[k]=x});
-  try{e.source.postMessage({agentos:'theme',vars},'*')}catch(_){}
+  APP_THEME_ASKED.add(e.source);
+  try{e.source.postMessage(appThemeMsg(),'*')}catch(_){}
 });
 /* ================= places: the parts inside apps, findable by the words people use =================
    Reported as: "when I type something like channel it is not indexed; I say flow and it
@@ -18366,6 +18447,7 @@ function dockCtxMenu(e,id,a){
   const items=[];
   if(a.multi||!open.length)items.push({label:open.length?'New window':'Open',fn:()=>openAppNew(id)});
   if(open.length)items.push({label:'Close '+(open.length>1?'all windows':'window'),fn:()=>open.forEach(closeWin)});
+  if(id.startsWith('ua_'))items.push(null,{label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
   items.push(null,{label:'Remove from Dock',fn:()=>{
     DOCK=DOCK.filter(x=>x!==id);localStorage.setItem('dock',JSON.stringify(DOCK));buildDock();
     // say the way back: a removed icon stays removed, and "where did the Office go?" was the report
@@ -18951,6 +19033,7 @@ function deckTileMenu(e,id){
     :{label:'Hide from the desktop',fn:()=>deckSetHidden(id,true)});
   if(id.startsWith('ua_')){
     items.push({label:'Pin as widget',fn:()=>{setWidgetPlace(id.slice(3),'');if(DECKFULL)deckTab('widgets')}});
+    items.push({label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
     items.push({label:'Pin as widget (deck)',fn:()=>setWidgetPlace(id.slice(3),'deck')});
   }
   showCtxItems(e,items);
@@ -20501,6 +20584,9 @@ function turnInWindow(cid){
   if(typeof currentConv!=='undefined'&&cid===currentConv&&winsOf('chat').some(w=>winAwake(w)))return true;
   for(const app in COPILOT.cids)
     if(COPILOT.cids[app]===cid&&winsOf(app).some(w=>winAwake(w)&&w.el.querySelector('.copanel.open,.of-chat')))return true;
+  // App Studio's panel shows the picked app's thread, which is keyed by that app
+  for(const p of document.querySelectorAll('.copanel.open[data-thread]'))
+    if(p.dataset.thread===cid&&[...WM.wins.values()].some(w=>w.el.contains(p)&&winAwake(w)))return true;
   return false;
 }
 function aiBubble(){
@@ -21043,6 +21129,12 @@ function handle(ev){
       else toast('▲ '+ev.flow+' · '+ev.status);
       if(typeof fabricLiveRefresh==='function')fabricLiveRefresh();
       refreshApp('jobs'); break;      // a mission's row shows what it just said
+    case 'registry_open':
+      // the agent's open_registry: a card on this screen, never a publish or an install
+      if(ev.mode==='publish'&&typeof regPublishFrom==='function')regPublishFrom(ev.kind,ev.item||'');
+      else if(typeof REG!=='undefined'){REG.q=ev.q||'';REG.kind=ev.kind||'';
+        if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';openApp('store');refreshApp('store')}
+      break;
     case 'brief':
       // the answer to a decision lands here, minutes after the tap that asked for it
       if(ev.action==='ready'&&ev.scheduled&&typeof briefReady==='function'){briefReady(ev);try{localStorage.setItem('brief.played',String(Date.now()/1000))}catch(e){}}
@@ -49873,7 +49965,8 @@ async function regGet(it, version){
   REG.got = d;
   const head = `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> by ${esc(d.publisher)}. The file matches the publisher’s signature.
       ${d.revoked?'<span class="reg-flag">its machine was revoked since</span>':''}</div>
-      <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>`;
+      <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>
+      ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     await storeImportStage({package:d.package}, ()=>regCall('pin',{sha256:d.sha256}));
@@ -49917,6 +50010,7 @@ async function regPubPaint(){
     el.innerHTML = `<p class="mut">${esc(st.next||'Sign in above to publish.')}</p>`; return;
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
+  if(!el.isConnected) return;             // a later paint of the Store took this card's place
   const kinds = ['app','agent','skill','soul','tool'];
   el.innerHTML = `<div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
@@ -50003,6 +50097,7 @@ async function regPicsPaint(){
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   const d = await regCall('media/'+encodeURIComponent(item));
+  if(!box.isConnected) return;            // the Store repainted while this was asked: the new card paints itself
   if(d.error){ box.innerHTML=''; return }
   const src = m=>'/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(m.name)+'?t='+m.sha256.slice(0,8);
   const icon = (d.media||[]).find(m=>m.role==='icon'), shots = (d.media||[]).filter(m=>m.role==='shot');
@@ -50062,6 +50157,7 @@ async function regDocsPaint(){
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   let d; try{ d = await (await fetch('/api/store/registry/docs/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
+  if(!box.isConnected) return;
   if(d.error){ box.innerHTML=''; return }
   box.innerHTML = `<div class="reg-pics reg-docs">
     <div class="reg-pics-h"><b>README and disclaimer</b>
@@ -50072,6 +50168,7 @@ async function regDocsPaint(){
     <label class="reg-doc"><span class="reg-doc-h"><b>Disclaimer</b>
         <button class="endbtn" data-d="disclaimer">✦ Draft with AI</button></span>
       <textarea id="rp-disclaimer" rows="5" maxlength="4000">${esc(d.disclaimer||d.default_disclaimer||'')}</textarea></label>
+    ${d.bento_terms?`<p class="reg-terms"><b>Always added under it:</b> ${esc(d.bento_terms)}</p>`:''}
   </div>`;
   const save = async which=>{
     const v = document.getElementById('rp-'+which).value;
@@ -50091,6 +50188,7 @@ async function regDocsPaint(){
 
 async function regCheck(){
   const el = document.getElementById('rp-rep');
+  if(!el || !document.getElementById('rp-kind')) return;
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
@@ -50194,6 +50292,8 @@ async function renderStudio(body,w){
   if(STUDIO.sel&&!STUDIO.apps.find(a=>a.id===STUDIO.sel))STUDIO.sel='';
   STUDIO.tabs=STUDIO.tabs.filter(id=>STUDIO.apps.find(a=>a.id===id));
   if(STUDIO.sel&&!STUDIO.tabs.includes(STUDIO.sel))STUDIO.tabs.push(STUDIO.sel);
+  // the ✦ panel beside the Studio is about the app picked here, so it moves with it
+  if(typeof copilotFollow==='function')copilotFollow(w);
   if(soft){studioList();studioTabsPaint();studioCheckVersion(STUDIO.sel);studioTab(STUDIO.tab,true);studioActions();return}
   body._ideSel=STUDIO.sel;
   STUDIO._logKey=STUDIO.sel||'new';
@@ -50536,6 +50636,17 @@ function studioActions(){
 }
 function studioMore(e){
   const aid=STUDIO.sel;if(!aid)return;
+  const r=e.currentTarget.getBoundingClientRect();
+  showCtxItems({clientX:r.left,clientY:r.bottom+4},studioItems(aid));
+}
+/* Right-click on an app in the list or on its tab: the same menu as ⋯, for that app. */
+function studioCtx(e,aid){
+  e.preventDefault();e.stopPropagation();
+  if(!aid)return;
+  showCtxItems(e,[{label:'Open in its own window',fn:()=>openApp('ua_'+aid)},
+    {label:'Rename…',fn:()=>renameUserApp(aid,'studio')},null,...studioItems(aid)]);
+}
+function studioItems(aid){
   const pinned=WIDGETS.some(w=>w.app_id===aid&&(w.desk||1)===curDesk);
   const app=(USERAPPS||[]).find(a=>a.id===aid);
   const size=(app&&app.widget_size)||'m';
@@ -50550,8 +50661,7 @@ function studioMore(e){
     ...((typeof USERS!=='undefined'&&(USERS.me||{}).multiuser&&app)?[{label:'Share…',fn:()=>usersShare('app',app.name)}]:[]),
     {label:'Delete app…',danger:true,fn:()=>studioDel(aid)},
   ];
-  const r=e.currentTarget.getBoundingClientRect();
-  showCtxItems({clientX:r.left,clientY:r.bottom+4},items);
+  return items;
 }
 /* The preview switches between the app's two surfaces, at the exact size the
    widget will be — so "does it still read at S?" is answered before pinning. */
@@ -50951,7 +51061,7 @@ function studioList(){
       <span class="mono" style="background:var(--bg4);color:var(--acc)">＋</span>
       <span class="nm"><b>New app</b><span>describe it, or start blank</span></span>
     </button>`+STUDIO.apps.map(a=>`
-    <button class="stapp${a.id===STUDIO.sel?' on':''}" data-f="${esc(a.name+' '+(a.description||''))}" onclick="studioSelect('${jsq(a.id)}')">
+    <button class="stapp${a.id===STUDIO.sel?' on':''}" data-f="${esc(a.name+' '+(a.description||''))}" onclick="studioSelect('${jsq(a.id)}')" oncontextmenu="studioCtx(event,'${jsq(a.id)}')">
       ${iconTile(a.icon,a.name,a.id,24)}
       <span class="nm"><b>${esc(a.name)}${studioDirty(a.id)?' <i class="ide-dot" title="unsaved edits">●</i>':''}</b><span>${esc(a.description||'')}</span></span>
       <span class="stren" title="rename this app" onclick="event.stopPropagation();renameUserApp('${jsq(a.id)}','studio')">✏️</span>
@@ -50963,7 +51073,7 @@ function studioTabsPaint(){
   if(!STUDIO.tabs.length){box.innerHTML='<span class="ide-tab on"><span>New app</span></span>';return}
   box.innerHTML=STUDIO.tabs.map(id=>{
     const a=STUDIO.apps.find(x=>x.id===id)||{name:id};
-    return `<span class="ide-tab${id===STUDIO.sel?' on':''}" role="tab" onclick="studioSelect('${jsq(id)}')" title="${esc(a.name)}">
+    return `<span class="ide-tab${id===STUDIO.sel?' on':''}" role="tab" onclick="studioSelect('${jsq(id)}')" oncontextmenu="studioCtx(event,'${jsq(id)}')" title="${esc(a.name)}">
       <span>${esc(a.name)}.html</span>${studioDirty(id)?'<i class="ide-dot" title="unsaved edits">●</i>':''}
       <button class="ide-tx" title="Close" onclick="event.stopPropagation();studioCloseTab('${jsq(id)}')">✕</button></span>`;
   }).join('');

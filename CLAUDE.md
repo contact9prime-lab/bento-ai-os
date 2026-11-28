@@ -2192,6 +2192,15 @@ should have the chat message as well". Four things to keep (`tests/test_chat_app
   left on disk and the chat says where.
 - **`app_saved` is the executor's door** (`handoffApp`), because no `create_app` tool_end exists
   for a CLI to hang the chip on.
+- **A panel's thread is bound to ONE app, and the thread decides** (`server._turn_app`, `copilotKey`/
+  `copilotFollow` in 04a, `tests/test_panel_app_switch.py`). Reported as "when I change the app from the
+  right panel the chat doesn't see it". App Studio's ✦ panel had one `copilot:studio` thread for every
+  app; the server read it as the built-in Studio and checked out the first app that thread had touched,
+  and an app window's `copilot:ua_<id>` matched no app. Now each user app has one thread,
+  `copilot:ua_<id>`, from its window and from the Studio (which moves its panel when another app is
+  picked and names it in the header); the conversation's stored origin wins over the request's, the
+  executor gets that app checked out and nothing else, the built-in loop gets its name and source.
+  App Studio with nothing picked is a new app and never `app_for_conversation`.
 
 **A build is a turn in its chat, and the Studio and Chat are one thread** (`buildIntoChat` in 09-websocket.js,
 `studioChatTurn`/`studioConvsFor` in 26-studio.js, `_build_title`, `build["cid"]`; `tests/test_build_in_chat.py`).

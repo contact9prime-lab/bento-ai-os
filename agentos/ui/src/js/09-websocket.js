@@ -377,6 +377,9 @@ function turnInWindow(cid){
   if(typeof currentConv!=='undefined'&&cid===currentConv&&winsOf('chat').some(w=>winAwake(w)))return true;
   for(const app in COPILOT.cids)
     if(COPILOT.cids[app]===cid&&winsOf(app).some(w=>winAwake(w)&&w.el.querySelector('.copanel.open,.of-chat')))return true;
+  // App Studio's panel shows the picked app's thread, which is keyed by that app
+  for(const p of document.querySelectorAll('.copanel.open[data-thread]'))
+    if(p.dataset.thread===cid&&[...WM.wins.values()].some(w=>w.el.contains(p)&&winAwake(w)))return true;
   return false;
 }
 function aiBubble(){
@@ -919,6 +922,12 @@ function handle(ev){
       else toast('▲ '+ev.flow+' · '+ev.status);
       if(typeof fabricLiveRefresh==='function')fabricLiveRefresh();
       refreshApp('jobs'); break;      // a mission's row shows what it just said
+    case 'registry_open':
+      // the agent's open_registry: a card on this screen, never a publish or an install
+      if(ev.mode==='publish'&&typeof regPublishFrom==='function')regPublishFrom(ev.kind,ev.item||'');
+      else if(typeof REG!=='undefined'){REG.q=ev.q||'';REG.kind=ev.kind||'';
+        if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';openApp('store');refreshApp('store')}
+      break;
     case 'brief':
       // the answer to a decision lands here, minutes after the tap that asked for it
       if(ev.action==='ready'&&ev.scheduled&&typeof briefReady==='function'){briefReady(ev);try{localStorage.setItem('brief.played',String(Date.now()/1000))}catch(e){}}
