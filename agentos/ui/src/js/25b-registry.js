@@ -493,7 +493,7 @@ async function regPublish(){
   const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
   const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
   document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
-    <a href="${esc(page)}" target="_blank" rel="noopener">See its page on bentoboxos.com</a>
+    <a href="${esc(d.page||page)}" target="_blank" rel="noopener">See it on bentoboxos.com</a>
     ${d.media_note?`<p class="sub reg-hint">${esc(d.media_note)}</p>`:''}
     <div class="reg-share"><b>Share it</b><span class="sub mut">Put this badge on your site or in your repo's README. It links people straight to it.</span>
       <pre class="reg-pre" id="rp-badge">${esc(badge)}</pre><button class="endbtn" id="rp-badge-copy">Copy</button></div></div>`;
