@@ -382,8 +382,8 @@ async function regPubPaint(){
    run: reported as "there is no option to publish", because the only Check it was at the top
    and the pictures and the README came after it. */
 function regFootHTML(note){
-  return `<div class="reg-foot">${note?`<p class="mut">${esc(note)}</p>`:''}
-    <div class="reg-foot-row"><div class="reg-foot-t"><b>Ready to publish?</b>
+  return `<div class="reg-pubfoot">${note?`<p class="mut">${esc(note)}</p>`:''}
+    <div class="reg-pubfoot-row"><div class="reg-pubfoot-t"><b>Ready to publish?</b>
       <span class="sub mut">Check it first: your Bento reads it for secrets and personal details${
         ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
       <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
@@ -514,7 +514,7 @@ async function regCheck(){
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
-  el.innerHTML = `<div class="reg-foot"><p class="mut" id="rp-wait">${words}…</p></div>`;
+  el.innerHTML = `<div class="reg-pubfoot"><p class="mut" id="rp-wait">${words}…</p></div>`;
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);

@@ -337,7 +337,9 @@ async def film(lines_dir: Path, out: Path, starts: list[float], end: float):
             await line(6, 3.4)
             await caption("Published under\nyour own name")
             s = p.locator("#rp-sum")
+            # the form fills the line in from the app's description: shown, then written over by hand
             await s.click()
+            await s.fill("")
             await s.type("Books to read, and what I thought of them", delay=18)
             await tap(p.locator("#rp-go"))
             await p.locator(".reg-done").wait_for(timeout=10000)

@@ -249,8 +249,8 @@ function showConsent(manifest,missing,onApprove,trust){
         trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--bad,#f87171)':'var(--border,#232a35)'}">${
         trust.status==='verified'?'✓ Verified — '
         :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — '
-        :trust.registry?'○ The package — ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
-          ?'its checksum holds; it carries no signature of its own besides the registry’s':(trust.note||''))}${
+        :trust.registry&&trust.status==='unsigned'?'○ The package: ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
+          ?'its checksum holds, and it carries no signature of its own besides the registry’s':(trust.note||''))}${
         trust.security&&trust.security!=='unscanned'?` · this machine's scan: ${esc(trust.security)}`:' · not security-scanned'}</div>${
       trust.drift?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid var(--warn,#f0b429)">⚠ ${esc(trust.drift)}</div>`:''}${
       (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--bad,#f87171)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}

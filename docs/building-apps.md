@@ -126,6 +126,22 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
 
 ![App Studio showing the chat an app was built in, with Open in Chat](screenshots/studio-built-in-chat.png)
 
+A build is a turn in its chat, and App Studio and Chat are one thread. While an app builds, its chat
+shows the plan as it streams, and keeps it when you leave and come back; before, it showed only your
+question. Stop in that chat stops the build, and a message waits for it to finish.
+
+<img src="screenshots/build-chat-before.png" alt="Before: the chat of a building app shows only the question, Build me Venice in 3D" width="49%"> <img src="screenshots/build-chat-after.png" alt="After: the same chat shows Aria's plan streaming while the app builds" width="49%">
+
+A change asked for in App Studio continues the chat the app was made in, and a turn in that chat
+streams into the Builder. The Builder takes pictures too: paste, drop or pick one, and it goes with
+the build.
+
+![App Studio's Builder showing the app's chat: the first build, then Make the water bluer](screenshots/studio-sees-chat.png)
+
+![A picture pasted into the Builder, sent with the change while Aria works on it](screenshots/studio-picture.png)
+
+<img src="screenshots/studio-phone-thread.png" alt="The Builder on a 390px phone: the whole thread, with the picture that was sent" width="300">
+
 ### Keep it up to date on a schedule
 
 *Update it every 10 minutes* can mean two things, and an app can do both:

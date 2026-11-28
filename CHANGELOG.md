@@ -10,6 +10,9 @@
   package itself carries no signature of its own.
 - `AGENTOS_REGISTRY_BASE` points Bento at a local registry, and `packaging/dev/registry-reel/hub.py` is one, for
   trying the registry and filming it without the real one.
+- The Registry tab's listing cards no longer draw an empty box around their Get button. Two rules shared the name
+  `.reg-foot`, and the publish card's bordered box won on every card.
+- The guide to building apps shows the build-in-chat screenshots that came with it.
 
 ## 0.100.26 — 2026-11-28
 

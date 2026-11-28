@@ -209,3 +209,11 @@ def test_an_app_from_the_registry_says_so_on_the_consent_screen():
     assert "async function storeImportStage(body,onInstalled,from)" in store and "registry:from&&from.registry" in store
     perm = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
     assert "From the Bento Registry: signed by" in perm and "the machine that signed it was revoked since" in perm
+
+
+def test_a_listing_cards_footer_is_not_the_publish_cards_box():
+    """Two rules named .reg-foot: the later, the publish card's bordered box, boxed every listing's Get."""
+    css = (ROOT / "agentos/ui/src/css/45b-registry.css").read_text()
+    assert len(re.findall(r"(?m)^\.reg-foot\{", css)) == 1, "one .reg-foot rule: the listing card's footer"
+    js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
+    assert 'class="reg-pubfoot"' in js

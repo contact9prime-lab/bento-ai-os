@@ -8697,11 +8697,12 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
 /* the card's last word: what happens next, and where Publish will be */
-.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+/* .reg-pubfoot, never .reg-foot: that is a listing card's footer, and this rule boxed every card's Get */
+.reg-pubfoot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
   background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
-.reg-foot .save{flex:none}
+.reg-pubfoot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-pubfoot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-pubfoot .save{flex:none}
 /* icons drawn in the browser, for when no image service answers */
 .reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .reg-def-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -33801,8 +33802,8 @@ function showConsent(manifest,missing,onApprove,trust){
         trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--bad,#f87171)':'var(--border,#232a35)'}">${
         trust.status==='verified'?'✓ Verified — '
         :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — '
-        :trust.registry?'○ The package — ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
-          ?'its checksum holds; it carries no signature of its own besides the registry’s':(trust.note||''))}${
+        :trust.registry&&trust.status==='unsigned'?'○ The package: ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
+          ?'its checksum holds, and it carries no signature of its own besides the registry’s':(trust.note||''))}${
         trust.security&&trust.security!=='unscanned'?` · this machine's scan: ${esc(trust.security)}`:' · not security-scanned'}</div>${
       trust.drift?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid var(--warn,#f0b429)">⚠ ${esc(trust.drift)}</div>`:''}${
       (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--bad,#f87171)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
@@ -50070,8 +50071,8 @@ async function regPubPaint(){
    run: reported as "there is no option to publish", because the only Check it was at the top
    and the pictures and the README came after it. */
 function regFootHTML(note){
-  return `<div class="reg-foot">${note?`<p class="mut">${esc(note)}</p>`:''}
-    <div class="reg-foot-row"><div class="reg-foot-t"><b>Ready to publish?</b>
+  return `<div class="reg-pubfoot">${note?`<p class="mut">${esc(note)}</p>`:''}
+    <div class="reg-pubfoot-row"><div class="reg-pubfoot-t"><b>Ready to publish?</b>
       <span class="sub mut">Check it first: your Bento reads it for secrets and personal details${
         ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
       <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
@@ -50202,7 +50203,7 @@ async function regCheck(){
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
-  el.innerHTML = `<div class="reg-foot"><p class="mut" id="rp-wait">${words}…</p></div>`;
+  el.innerHTML = `<div class="reg-pubfoot"><p class="mut" id="rp-wait">${words}…</p></div>`;
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);

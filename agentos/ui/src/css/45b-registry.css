@@ -181,11 +181,12 @@
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
 /* the card's last word: what happens next, and where Publish will be */
-.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+/* .reg-pubfoot, never .reg-foot: that is a listing card's footer, and this rule boxed every card's Get */
+.reg-pubfoot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
   background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
-.reg-foot .save{flex:none}
+.reg-pubfoot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-pubfoot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-pubfoot .save{flex:none}
 /* icons drawn in the browser, for when no image service answers */
 .reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .reg-def-row{display:flex;gap:8px;flex-wrap:wrap}

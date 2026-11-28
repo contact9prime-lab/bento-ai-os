@@ -39,6 +39,8 @@ What happens next depends on the kind:
 
 Each install is a `registry.install` row in the ledger.
 
+![Kanban Board's consent screen: from the Bento Registry, signed by bentoboxos, and the file matches that signature, then what it asks for](screenshots/registry-consent-signed.png)
+
 ![Getting a skill on a phone: the signature checks out, the file is checked again here, then Install the skill](screenshots/registry-get-phone.png)
 
 ## Publishing
