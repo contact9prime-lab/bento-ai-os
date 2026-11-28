@@ -460,7 +460,7 @@ what carried over, what didn't, and what each gap costs you. [OpenClaw plugins â
 
 ### Looks and characters
 
-The default look is **Nova** with the immersive mode on: a home scene, glass on the window you're
+The default look is **Porcelain**, a light theme, with the immersive mode on (**Nova** is its dark twin): a home scene, glass on the window you're
 working in, an icon set and a control kit across every app, and a wallpaper that follows the time
 of day. **Build a theme** makes your own from three colours, corners, depth, glass and type, and
 tells you the palette's contrast. Five design languages (Bento, Liquid Glass, Spatial, Claymorphism,

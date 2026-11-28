@@ -69,7 +69,7 @@ async function themeImport(){
 }
 async function themeDel(name){
   await fetch('/api/themes/'+encodeURIComponent(name),{method:'DELETE'});
-  if(CURRENT_THEME===name)applyTheme('nova');
+  if(CURRENT_THEME===name)applyTheme(DEFAULT_THEME);
   await loadThemes();refreshApp('themes');
 }
 /* ---------------- the Theme Builder: build a look and feel ----------------
