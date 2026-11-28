@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.20 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.19 are what changed (`bento update` lists them).
+
 ## 0.100.19 — 2026-11-28
 
 - **A build shows in its chat while it runs.** Opening "build: <app>" in Chat during an App Studio build showed only
