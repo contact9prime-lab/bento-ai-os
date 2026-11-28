@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.22 — 2026-11-29
+
+- **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.
+- **Updates for apps you installed from the registry.** Bento looks a little after it starts and every six hours, in one query. A newer version gets a toast and a line in the Store with **What changed** (every version's notes since yours, and anything it now asks for) and **Update**, which goes through the same checks and permission screen as an install, into the same app, so its data stays. **Not now** skips that version.
+- `bento registry outdated`, `bento registry updates` and `bento registry dismiss app/NAME`.
+
 ## 0.100.21 — 2026-11-28
 
 - The publish card now ends on **Ready to publish? Check it and continue**, where Publish then appears. The only Check it button was at the top, above the pictures and the README.

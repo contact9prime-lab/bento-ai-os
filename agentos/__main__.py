@@ -2515,7 +2515,62 @@ def _remote_desktop_cli(args):
 
 
 _HUB_ACTIONS = ("whoami", "login", "logout", "handle", "register", "revoke", "browse",
-                "versions", "get", "report", "push")
+                "versions", "get", "report", "push", "outdated", "updates", "dismiss")
+
+
+def _hub_updates_cli(act, target, args):
+    """`bento registry outdated|updates|dismiss`: new versions, from both ends (appupdates.py).
+    The terminal acts as the machine's own home. Nothing is published or installed here:
+    publishing an app goes from its file (`push`), updating one through Store → Import."""
+    from . import appupdates
+    from . import config as cfgmod
+    from . import memory
+    from . import registryhub as hub
+    cfg, store = cfgmod.load_config(), memory.Store()
+    if act == "dismiss":
+        ref = target if target.startswith("app/") else "app/" + target
+        ver = args.version or next((u["latest"] for u in appupdates.available(cfg, store) if u["ref"] == ref), "")
+        if not ver:
+            print(f"✗ no new version of {ref} is waiting; name one with --version")
+            sys.exit(1)
+        appupdates.dismiss(ref, ver)
+        print(f"✓ {ref} {ver} won't be offered again. A later version will.")
+        return
+    if act == "outdated":
+        try:
+            appupdates.backfill(store)
+        except hub.HubError as e:
+            print(f"  (couldn't read your listings: {e})")
+        rows = appupdates.outdated(store)
+        if not rows:
+            print("every app you published from here is the version on the registry")
+            return
+        for o in rows:
+            print(f"  {o['name']}: published as {o['published']}, changed since. Next: {o['suggest']} ({o['why']})")
+            for n in o["since"][-5:]:
+                print(f"      · {n}")
+            for c in o["changes"]:
+                print(f"      {c}")
+        print("\n  to publish: Store → Registry in the desktop (your AI drafts the notes), or\n"
+              "  bento registry package \"NAME\" then bento registry push app FILE --version X --notes \"…\"")
+        return
+    out = appupdates.check(cfg, store, force=True)
+    if out.get("error"):
+        print(f"✗ the registry didn't answer: {out['error']}")
+    ups = out["available"]
+    if not ups:
+        print("" if out.get("error") else "your apps from the registry are up to date")
+        return
+    for u in ups:
+        print(f"  {u['name']} {u['latest']} is out (you have {u['installed']})" + (f": {u['first']}" if u["first"] else ""))
+        for v in u["versions"]:
+            print(f"    {v['version']}  {v['at']}")
+            for ln in (v["notes"] or "no notes were given").splitlines()[:8]:
+                print(f"      {ln}")
+        for c in u["changes"]:
+            print(f"    {c}")
+    print("\n  to update: Store → Registry → Update in the desktop (it shows what it may do first);\n"
+          "  bento registry get app/NAME saves the checked file; bento registry dismiss app/NAME skips this version")
 
 
 def _app_summary(pkg: dict) -> str:
@@ -2653,6 +2708,8 @@ def _hub_cli(args):
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "MCP Servers in the desktop (it arrives switched off)"}[kind]
             print(f"  to install it: {door}")
+        elif act in ("outdated", "updates", "dismiss"):
+            _hub_updates_cli(act, target, args)
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
@@ -11715,7 +11772,9 @@ def main():
                                 "search",
                                 # the Bento Registry at bentoboxos.com (registryhub.py)
                                 "whoami", "login", "logout", "handle", "register", "revoke",
-                                "browse", "versions", "get", "report", "push"])
+                                "browse", "versions", "get", "report", "push",
+                                # new versions, from both ends (appupdates.py)
+                                "outdated", "updates", "dismiss"])
     p_reg.add_argument("target", nargs="?", default="",
                        help="app name (package/publish), a .agentapp.json path/URL, "
                             "owner/repo[@ref], or a search term")
@@ -11726,7 +11785,7 @@ def main():
                        help="with `report`/`push`: the skill, tool or agent name, or an "
                             ".agentapp.json file for an app")
     p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul or tool")
-    p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0")
+    p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0; with `dismiss`: the version to skip")
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")
     p_reg.add_argument("--notes", default="", help="with `push`: what changed in this version")

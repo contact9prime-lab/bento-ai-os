@@ -388,7 +388,7 @@ function studioActions(){
   const box=$('#st-actions');if(!box)return;
   // One row over the preview: the two things done most, and the rest behind ⋯.
   box.innerHTML=STUDIO.sel
-    ?`<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
+    ?`${typeof regUpdStudioBtn==='function'?regUpdStudioBtn(STUDIO.sel):''}<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
       <button class="endbtn" onclick="studioPreviewSurface()" title="Switch the preview between the app and its widget">${STUDIO.surface==='widget'?'App view':'Widget view'}</button>
       <button class="endbtn" onclick="studioMore(event)" title="Pin, widget size, export, delete" aria-label="More">⋯</button>`:'';
 }
