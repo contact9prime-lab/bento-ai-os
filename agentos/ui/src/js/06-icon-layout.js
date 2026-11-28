@@ -201,7 +201,7 @@ function buildDesktop(){
       <button data-a="studio">App Studio</button><hr>
       ${shots?`<button data-x="shot-full">Take a screenshot</button>
       <button data-x="shot-sel">Screenshot a region…</button><hr>`:''}
-      <button data-x="showdesk">Show the desktop</button>
+      <button data-x="minall">${minimiseAllState().restore.length&&!minimiseAllState().up.length?'Bring the windows back':'Minimise all windows'}<span class="mk">${esc(scLabel('desktop.show'))}</span></button>
       <button data-x="arr-grid">Auto arrange icons</button>
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
@@ -216,7 +216,7 @@ function buildDesktop(){
       else if(x==='arr-bento')arrangeBento();
       else if(x==='shot-full')takeScreenshot('full');
       else if(x==='shot-sel')takeScreenshot('select');
-      else if(x==='showdesk')showDesktop();
+      else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
@@ -263,6 +263,9 @@ function dockCtxMenu(e,id,a){
   if(a.multi||!open.length)items.push({label:open.length?'New window':'Open',fn:()=>openAppNew(id)});
   if(open.length)items.push({label:'Close '+(open.length>1?'all windows':'window'),fn:()=>open.forEach(closeWin)});
   if(id.startsWith('ua_'))items.push(null,{label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
+  const st=minimiseAllState();
+  if(st.up.length||st.restore.length)items.push({label:st.restore.length&&!st.up.length?'Bring the windows back':'Minimise all windows',
+    keys:scLabel('desktop.show'),fn:()=>minimiseAll()});
   items.push(null,{label:'Remove from Dock',fn:()=>{
     DOCK=DOCK.filter(x=>x!==id);localStorage.setItem('dock',JSON.stringify(DOCK));buildDock();
     // say the way back: a removed icon stays removed, and "where did the Office go?" was the report

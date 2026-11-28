@@ -373,8 +373,18 @@ async function loadThemes(){
 applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:'nova');
 
 /* ================= fullscreen ================= */
+/* In full screen Bento is the whole screen, so the keys a browser tab keeps for
+   itself come to the page: Chrome and Edge let a page that asked for full screen
+   lock Tab and W (navigator.keyboard.lock), which is what makes Control+Tab the
+   window switcher and Ctrl+W close a window there instead of the tab. Esc is not
+   locked, so one press still leaves full screen. Firefox and Safari have no lock;
+   Control+` works in any tab. The browser's own full screen (its menu, ⌃⌘F) is
+   not one the page asked for, and gets no lock. */
 function toggleFullscreen(){
-  if(document.fullscreenElement)document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(()=>toast('fullscreen blocked by the browser'));
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  const p=document.documentElement.requestFullscreen?.();
+  if(!p)return toast('this browser has no full screen');
+  p.then(()=>{try{navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['Tab','KeyW','Backquote']).catch(()=>{})}catch(e){}})
+   .catch(()=>toast('fullscreen blocked by the browser'));
 }
 

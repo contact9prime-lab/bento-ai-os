@@ -480,7 +480,7 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 :root[data-theme=light] .cside{background:rgba(0,0,0,.03)}
 :root[data-theme=light] .widget .wgh{background:linear-gradient(rgba(250,249,248,.85),rgba(250,249,248,0))}
 :root[data-theme=light] .widget .wgh button{background:rgba(0,0,0,.07);color:#1d1b19}
-:root[data-theme=light] #swbox,:root[data-theme=light] #keysbox,:root[data-theme=light] #palbox{border-color:var(--hairline-strong)}
+:root[data-theme=light] #swbox,:root[data-theme=light] #palbox{border-color:var(--hairline-strong)}
 
 
 :root[data-theme=light] #mbmenus button:hover{background:rgba(0,0,0,.07)}
@@ -1719,15 +1719,6 @@ body.dev-touch .prefs label:has(> input[type=checkbox]:not(.psw input)){min-heig
 .swcard .sn{font-size:var(--fs-xs);color:var(--txt);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
 
 /* ================= keyboard shortcuts help ================= */
-#keyshelp{position:fixed;inset:0;z-index:9710;display:none;align-items:center;justify-content:center;background:rgba(5,7,10,.55);backdrop-filter:blur(4px)}
-#keyshelp.show{display:flex}
-#keysbox{width:min(720px,92vw);max-height:82vh;overflow-y:auto;background:var(--glass);backdrop-filter:blur(20px);border:1px solid #2f3947;border-radius:var(--r-lg);box-shadow:var(--el-5)}
-#keysbox .kh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-weight:700}
-#keysbox .kbody{padding:14px 20px 20px;columns:2;column-gap:34px}
-.kgrp{break-inside:avoid;margin-bottom:16px}
-.kgrp h4{font-size:var(--fs-xs);letter-spacing:.6px;text-transform:uppercase;color:var(--dim2);margin:0 0 8px}
-.krow{display:flex;align-items:center;justify-content:space-between;padding:4px 0;font-size:var(--fs-sm)}
-.krow .kk{display:flex;gap:4px}
 kbd{font-family:var(--mono);font-size:var(--fs-xs);background:var(--bg4);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-sm);padding:2px 6px;color:var(--txt)}
 
 /* ================= command palette ================= */
@@ -1937,9 +1928,12 @@ body.exposing .win.exp-win{z-index:200!important;box-shadow:var(--el-4)}
   background:rgba(0,0,0,.6);color:#fff;font-size:var(--fs-2xs);display:none;align-items:center;justify-content:center}
 .exp-catch:hover .exp-x{display:flex}
 
-/* a window taking the whole screen — over the menu bar and the dock */
+/* a window taking the whole screen — over the menu bar and the dock. Only while it
+   is the window in front: switched away from (Ctrl+Tab, the dock), it keeps its
+   size and drops back into the stack, or the window you picked stayed behind it. */
 .win.fullwin{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;
-  border-radius:0;border:none;z-index:9450!important}
+  border-radius:0;border:none}
+.win.fullwin.active{z-index:9450!important}
 .win.fullwin .rz{display:none}
 body.has-fullwin #menubar,body.has-fullwin #taskbar,body.has-fullwin #omnibar{opacity:0;pointer-events:none;
   transition:opacity var(--d-base) var(--ease-out)}
@@ -2146,12 +2140,15 @@ body.exposing #deck,body.omni-pop #deck{opacity:0;pointer-events:none;transition
    Every group on ONE grid of equal columns, so a wall of forty apps reads as
    aligned rather than as ragged wrap — that alignment is the whole reason the
    overview is a different layout instead of just a taller strip. It sits above
-   the windows (below Overview at 90) and leaves the prompt bar on top of it,
-   because "all apps" and "ask for one" are the same question. */
+   every window and leaves the prompt bar on top of it, because "all apps" and
+   "ask for one" are the same question. A window's z-index climbs from 100 and is
+   renumbered before 900000 (focusWin), so the wall is 1000000: at 80 it opened
+   BEHIND any open window ("when we open the drawer it opens at the back").
+   Approval cards and dialogs live outside #desktop and stay above it. */
 body.deck-full #deck{left:0;right:0;top:0;bottom:0;width:auto;max-height:none;transform:none;
-  z-index:80;flex-direction:column;align-items:stretch;gap:0;
+  z-index:1000000;flex-direction:column;align-items:stretch;gap:0;
   background:var(--scrim);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
-body.deck-full #omnibar{z-index:82}
+body.deck-full #omnibar{z-index:1000002}
 #deck-head{display:none}
 body.deck-full #deck-head{flex:none;display:flex;align-items:center;gap:12px;
   width:min(1680px,94vw);margin:0 auto;padding:14px 4px 10px}
@@ -2817,7 +2814,7 @@ body.dev-mobile #powermenu button{padding:12px 14px;font-size:var(--fs-base)}
 body.dev-mobile #notifpanel .np-item{padding:10px 12px}
 
 /* ---- overlays sized for a phone ---- */
-body.dev-mobile #palbox,body.dev-mobile #keysbox{width:calc(100vw - 20px)}
+body.dev-mobile #palbox{width:calc(100vw - 20px)}
 body.dev-mobile #swbox{max-width:calc(100vw - 24px)}
 body.dev-mobile .swcard{width:88px}
 body.dev-mobile .wiz-stage{width:calc(100vw - 24px)}
@@ -3932,7 +3929,7 @@ body.immersive.deck-full #deck{backdrop-filter:blur(30px) saturate(1.5);-webkit-
 
 /* ---- launcher, popovers, menus, dialogs, toasts: one material ---- */
 body.immersive #startmenu,body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,
-body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #keysbox,body.immersive #palbox{
+body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #palbox{
   background:color-mix(in srgb,var(--bg2) 58%,transparent);
   backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
@@ -4023,7 +4020,10 @@ body.immersive .cside{position:absolute;left:0;top:0;bottom:0;width:280px;z-inde
   background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
   border-right:1px solid color-mix(in srgb,var(--txt) 10%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
   transition:transform var(--d-slow) var(--ease-out)}
-body.immersive .chatwrap.drawer .cside{transform:none}
+body.immersive .chatwrap.drawer .cside{transform:none;background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Opened over the chat, the list is opaque. Inside a window its blur does not
+   blur the chat under it, so at 82% the chat's own words read through and the
+   drawer looked as if it had opened behind them. */
 /* open beside the chat by default (10-chat.js chatSideWanted): a pane, not an overlay. A window narrower
    than CHAT_SIDE_MIN keeps the drawer, because a 280px pane leaves a phone-width chat no room. */
 body.immersive .chatwrap{container-type:inline-size}
@@ -8712,6 +8712,33 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+/* ================= the Shortcuts app (29b-shortcuts-app.js) ================= */
+.scapp{display:flex;flex-direction:column;height:100%;min-height:0}
+.sca-top{flex:none;gap:10px}
+.sca-top .psearch{max-width:none;flex:1 1 220px}
+.sca-plat{flex:none}
+.sca-note{flex:none;margin:10px 16px 0;font-size:var(--fs-sm);color:var(--dim)}
+.sca-note[hidden]{display:none}
+.sca-list{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 18px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}
+.sca-group{background:color-mix(in srgb,var(--txt) 3%,var(--bg2));border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:12px 16px 8px;min-width:0}
+.sca-group h3{margin:0 0 6px;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+.sca-gnote{margin:0 0 6px;font-size:var(--fs-xs);color:var(--dim)}
+.sca-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;
+  border-top:1px solid color-mix(in srgb,var(--txt) 6%,transparent);font-size:var(--fs-sm)}
+.sca-row:first-of-type{border-top:none}
+.sca-l{min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sca-k{flex:none;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.sca-k i{font-style:normal;color:var(--dim2);font-size:var(--fs-2xs)}
+.sca-k kbd{min-width:22px;text-align:center}
+.sca-w{font-size:var(--fs-xs);color:var(--dim);font-style:italic}
+.sca-empty{color:var(--dim);font-size:var(--fs-sm);padding:24px 4px}
+/* a phone: one column, and the keys go under a long label rather than off the edge */
+body.dev-mobile .sca-list{grid-template-columns:minmax(0,1fr);padding:10px 12px 18px}
+body.dev-mobile .sca-top .psearch{flex:1 1 100%}
+body.dev-mobile .sca-row{flex-wrap:wrap;row-gap:4px}
+body.dev-mobile .sca-k{margin-left:auto}
 </style>
 </head>
 <body>
@@ -8839,7 +8866,6 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 
 <div id="ctxmenu"></div>
 <div id="switcher"><div id="swbox"></div></div>
-<div id="keyshelp"><div id="keysbox"></div></div>
 
 <div id="jarvis-ov"><div class="jbox">
   <div class="jorb" id="j-orb"><span class="jring r1"></span><span class="jring r2"></span><span class="jring r3"></span><span class="jcore"></span></div>
@@ -10567,6 +10593,7 @@ const ICONS={
   office:['#FBBF24','#EA580C','<path d="M5.5 11.2h13v2.4h-13z"/><path d="M7.2 13.6V19M16.8 13.6V19"/><circle cx="9" cy="6.8" r="2"/><path d="M6.4 11.2c0-1.6 1.2-2.6 2.6-2.6s2.6 1 2.6 2.6"/><path d="M14.2 4.4h5.2a1.2 1.2 0 0 1 1.2 1.2v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.6l-1.8 1.4V9h-.8A1.2 1.2 0 0 1 13 7.8V5.6a1.2 1.2 0 0 1 1.2-1.2Z"/>'],
   timetravel:['#22D3EE','#0E7490','<circle cx="12" cy="12" r="7.6"/><path d="M12 7.6V12l3 2"/><path d="M3.6 9.4 4.4 12l2.6-.8"/>'],
   arena:['#F59E0B','#B45309','<rect x="3.8" y="5" width="7.4" height="14" rx="1.6"/><rect x="12.8" y="5" width="7.4" height="14" rx="1.6"/><path d="M6 9h3M15 9h3M6 12h2M15 12h2.4"/>'],
+  shortcuts:['#94A3B8','#475569','<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M17.5 10h.01M6.5 13.2h.01M17.5 13.2h.01M9 14h6" stroke-width="1.9"/>'],
   drama:['#F472B6','#BE185D','<rect x="4" y="5.5" width="16" height="13" rx="2"/><path d="M4 9.5h16"/><path d="M7.5 5.5l1.6 4M12 5.5l1.6 4M16.5 5.5l1.6 4"/><path d="M10.4 12.6l3.8 2.1-3.8 2.1z"/>'],
   teamchat:['#34D399','#047857','<path d="M4 6.6c0-.9.7-1.6 1.6-1.6h8.2c.9 0 1.6.7 1.6 1.6v5.2c0 .9-.7 1.6-1.6 1.6H9.2L6 16v-2.6h-.4c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M18.2 9.4h.2c.9 0 1.6.7 1.6 1.6v5c0 .9-.7 1.6-1.6 1.6H18V20l-3.2-2.4h-3.4c-.9 0-1.6-.7-1.6-1.6v-.4"/>'],
   taskmgr:['#6B7684','#39414E','<path d="M3.8 12.2h3.6l2.4-5.8 4.2 11.2 2.4-5.4h3.8"/>'],
@@ -15373,9 +15400,19 @@ async function loadThemes(){
 applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:'nova');
 
 /* ================= fullscreen ================= */
+/* In full screen Bento is the whole screen, so the keys a browser tab keeps for
+   itself come to the page: Chrome and Edge let a page that asked for full screen
+   lock Tab and W (navigator.keyboard.lock), which is what makes Control+Tab the
+   window switcher and Ctrl+W close a window there instead of the tab. Esc is not
+   locked, so one press still leaves full screen. Firefox and Safari have no lock;
+   Control+` works in any tab. The browser's own full screen (its menu, ⌃⌘F) is
+   not one the page asked for, and gets no lock. */
 function toggleFullscreen(){
-  if(document.fullscreenElement)document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(()=>toast('fullscreen blocked by the browser'));
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  const p=document.documentElement.requestFullscreen?.();
+  if(!p)return toast('this browser has no full screen');
+  p.then(()=>{try{navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['Tab','KeyW','Backquote']).catch(()=>{})}catch(e){}})
+   .catch(()=>toast('fullscreen blocked by the browser'));
 }
 
 /* ================= virtual desktops ================= */
@@ -15959,6 +15996,7 @@ function focusWin(w){
     w.el.style.zIndex=WM.z=100+order.length+1;
   }
   WM.wins.forEach(o=>{o.el.classList.toggle('active',o===w);o.tb.classList.toggle('on',o===w&&!o.min)});
+  fullwinSync();
   setMenubarApp(w.app.title);
   updateDockHide();
   if(typeof omniCardsYield==='function')omniCardsYield();   // a card never covers the window you just took
@@ -15984,22 +16022,74 @@ document.addEventListener('pointermove',e=>{
 });
 function setMenubarApp(title){const el=$('#mbapp');if(el)el.textContent=title||'';
   if(typeof buildAppMenus==='function')buildAppMenus()}
-function minimizeWin(w){
+/* Focus goes to the topmost window left ON THIS DESKTOP: one on another desktop is
+   hidden, and focusing it named a window nobody could see. `quiet` (minimise all)
+   hands focus to nobody. */
+function minimizeWin(w,quiet){
   sessionSave();
-  w.min=true;w.tb.classList.add('mini');w.tb.classList.remove('on');
+  w.min=true;w.tb.classList.add('mini');w.tb.classList.remove('on');w.el.classList.remove('active');
   zoomWin(w.el,w.id,-1).then(()=>{if(w.min)w.el.style.display='none'});
-  // hand focus to the topmost remaining window
-  let top=null;WM.wins.forEach(o=>{if(!o.min&&o!==w&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
-  if(top)focusWin(top);else{setMenubarApp('');updateDockHide();if(typeof deckAuto==='function')deckAuto();if(typeof buildDock==='function')buildDock()}
+  const top=quiet?null:topWinHere(w);
+  if(top)focusWin(top);else{fullwinSync();setMenubarApp('');updateDockHide();deckAuto();buildDock()}
   applyWindowActivity();       // nothing to see — stop this window's periodic work
 }
+function topWinHere(but){let top=null;
+  WM.wins.forEach(o=>{if(!o.min&&o!==but&&deskVisible(o)&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});return top}
 function restoreWin(w){
   sessionSave();
-  w.min=false;w.el.style.display='';w.tb.classList.remove('mini');
-  zoomWin(w.el,w.id,1);
+  // a window minimised on another desktop comes back there, not over this one
+  w.min=false;w.el.style.display=deskVisible(w)?'':'none';w.tb.classList.remove('mini');
+  if(deskVisible(w))zoomWin(w.el,w.id,1);
+  fullwinSync();
   applyWindowActivity();       // and back to work, refreshing on the way in
   if(typeof deckAuto==='function')deckAuto();
   if(typeof buildDock==='function')buildDock();
+}
+/* Full screen belongs to the window in front. A window left full screen and then
+   switched away from (the switcher, the dock, a click on another app) stays full
+   size but drops back into the stack, and the menu bar and dock come back with it.
+   Before, it kept z-index 9450 and `has-fullwin`, so Ctrl+Tab picked another window
+   that stayed hidden behind it: "in full screen the control tab doesn't work". */
+function fullwinSync(){
+  let on=false;
+  WM.wins.forEach(o=>{if(o.fs&&!o.min&&deskVisible(o)&&o.el.classList.contains('active'))on=true});
+  document.body.classList.toggle('has-fullwin',on);
+}
+/* ---- minimise all: the desktop, then everything back ----
+   One press minimises every window on THIS desktop and remembers which; the next
+   puts back the ones still minimised, in the order they were stacked, and focuses
+   the one that was in front. Other desktops are left alone. Reached from the
+   Window menu, the desktop's and the dock's right-click menus, the prompt bar,
+   Ctrl+Shift+H and a hot corner (toggleShowDesktop delegates here).
+   Native windows (SUI, or a session with apps of its own) are the compositor's:
+   they are hidden by the host's show-desktop, which has no "bring back", so they
+   stay minimised and their dock icons restore them. A plain browser has none. */
+var MINALL={};   // desk → keys of the windows it minimised, topmost first
+function minimiseAllState(){
+  const keys=(MINALL[curDesk]||[]).filter(k=>{const w=WM.wins.get(k);return w&&w.min&&deskVisible(w)});
+  const up=[];WM.wins.forEach(w=>{if(!w.min&&deskVisible(w))up.push(w)});
+  return {restore:keys,up};
+}
+function minimiseAll(){
+  const st=minimiseAllState();
+  if(st.restore.length&&!st.up.length){
+    const keys=st.restore.slice().reverse();      // bottom first, so the top one ends on top
+    MINALL[curDesk]=[];
+    keys.forEach(k=>restoreWin(WM.wins.get(k)));
+    keys.forEach(k=>{const w=WM.wins.get(k);w.el.style.zIndex=++WM.z});
+    focusWin(WM.wins.get(keys[keys.length-1]));
+    toast(keys.length===1?'window back':keys.length+' windows back');
+    return 'restored';
+  }
+  const nat=(typeof NATWINS!=='undefined'?NATWINS:[]).filter(w=>!w.minimized);
+  if(!st.up.length&&!nat.length){toast('the desktop is already clear');return 'clear'}
+  st.up.sort((a,b)=>(+b.el.style.zIndex||0)-(+a.el.style.zIndex||0));
+  MINALL[curDesk]=st.up.map(w=>w.key).concat(st.restore);   // a window opened since joins the rest
+  st.up.forEach(w=>minimizeWin(w,true));
+  setMenubarApp('');updateDockHide();
+  if(nat.length&&typeof showDesktop==='function')showDesktop();
+  if(st.up.length)toast(`${st.up.length===1?'1 window':st.up.length+' windows'} minimised. ${typeof scLabel==='function'?scLabel('desktop.show')+' brings them back':'Again brings them back'}`);
+  return 'minimised';
 }
 function toggleMax(w){
   sessionSave();
@@ -16018,6 +16108,7 @@ function winMenu(e,w){
     {label:w.fs?'Leave full screen':'Full screen',fn:()=>toggleFullWin(w)},
     {label:w.max?'Restore size':'Maximize',fn:()=>toggleMax(w)},
     {label:'Minimize',fn:()=>minimizeWin(w)},
+    {label:'Minimise all windows',fn:()=>minimiseAll()},
     null,
     {label:'Tile left',fn:()=>tileWin(w,'left')},
     {label:'Tile right',fn:()=>tileWin(w,'right')},
@@ -16041,9 +16132,8 @@ function toggleFullWin(w){
     if(!w.fs&&w.prev){w.el.style.left=w.prev.l;w.el.style.top=w.prev.t;
       w.el.style.width=w.prev.w;w.el.style.height=w.prev.h;w.prev=null}
   });
-  document.body.classList.toggle('has-fullwin',w.fs);
   if(w.fs)toast('full screen — Esc or F to exit');
-  focusWin(w);
+  focusWin(w);      // focusWin → fullwinSync decides has-fullwin
 }
 /* Ctrl+↓ organises whatever is on this desktop: grid → cascade → back where
    they were. Each window's pre-arrange geometry is remembered so the third
@@ -16095,15 +16185,14 @@ function closeWin(w){
   const back=w._backToSetup;   // read before the teardown; acted on after it
   sessionSave();
   stopWinTicks(w);                       // whatever the app registered dies with the window
-  if(w.fs)document.body.classList.remove('has-fullwin');
   WM.wins.delete(w.key);w.tb.remove();
   // The window stays on the page for its closing animation, and its ids must not:
   // reopening an app inside that time found the OLD #feed and #input through $('#…'),
   // so a reopened Chat took your typing and sent nothing. Found by the end-to-end walk.
   w.el.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));w.el.inert=true;
   zoomWin(w.el,w.id,-1).then(()=>w.el.remove());
-  let top=null;WM.wins.forEach(o=>{if(!o.min&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
-  if(top)focusWin(top);else{setMenubarApp('');updateDockHide();applyWindowActivity()}
+  let top=null;WM.wins.forEach(o=>{if(!o.min&&deskVisible(o)&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
+  if(top)focusWin(top);else{fullwinSync();setMenubarApp('');updateDockHide();applyWindowActivity()}
   if(typeof deckAuto==='function')deckAuto();
   if(typeof buildDock==='function')buildDock();
   /* A window opened FROM somewhere goes back there when it closes. Setup's "Open it
@@ -16998,7 +17087,7 @@ function menuStd(w){
     const i=w.el.querySelector('.psearch input');if(i)i.focus()}});
   file.push(null,
     {label:'Take a screenshot',fn:()=>takeScreenshot('full')},
-    {label:'Close window',keys:(SHORTCUTS['window.close']||{}).keys,fn:()=>closeWin(w)});
+    {label:'Close window',keys:scLabel('window.close'),fn:()=>closeWin(w)});
 
   const edit=[
     {label:'Undo',keys:'Ctrl+Z',fn:()=>document.execCommand('undo')},
@@ -17013,19 +17102,20 @@ function menuStd(w){
   const view=[
     {label:'Reload this app',fn:()=>refreshApp(id)},
     {label:w&&w.fs?'Leave full screen':'Full screen',keys:'',fn:()=>toggleFullWin(w)},
-    {label:w&&w.max?'Restore size':'Maximize',keys:(SHORTCUTS['window.maximize']||{}).keys,fn:()=>toggleMax(w)},
+    {label:w&&w.max?'Restore size':'Maximize',keys:scLabel('window.maximize'),fn:()=>toggleMax(w)},
     null,
     {label:(w&&w.el.querySelector('.copanel.open'))?'Hide the agent panel':'Ask the agent about this app',
-     keys:(SHORTCUTS['copilot']||{}).keys,fn:()=>toggleCopilot(w)},
-    {label:'Spaces overview',keys:(SHORTCUTS['expose']||{}).keys,fn:()=>exposeToggle(true)},
+     keys:scLabel('copilot'),fn:()=>toggleCopilot(w)},
+    {label:'Spaces overview',keys:scLabel('expose'),fn:()=>exposeToggle(true)},
   ];
 
   const win=[
-    {label:'Minimize',keys:(SHORTCUTS['window.minimize']||{}).keys,fn:()=>minimizeWin(w)},
-    {label:'Tile left',fn:()=>tileWin(w,'left')},
-    {label:'Tile right',fn:()=>tileWin(w,'right')},
+    {label:'Minimize',keys:scLabel('window.minimize'),fn:()=>minimizeWin(w)},
+    {label:'Minimise all windows',keys:scLabel('desktop.show'),fn:()=>minimiseAll()},
+    {label:'Tile left',keys:scLabel('window.snap.left'),fn:()=>tileWin(w,'left')},
+    {label:'Tile right',keys:scLabel('window.snap.right'),fn:()=>tileWin(w,'right')},
     {label:'Centre',fn:()=>tileWin(w,'centre')},
-    {label:'Organise all windows',keys:(SHORTCUTS['windows.arrange']||{}).keys,fn:()=>arrangeWindows()},
+    {label:'Organise all windows',keys:scLabel('windows.arrange'),fn:()=>arrangeWindows()},
   ];
   if(DESKS>1){
     win.push(null);
@@ -17039,7 +17129,7 @@ function menuStd(w){
   }
 
   const help=[
-    {label:'Keyboard shortcuts',keys:(SHORTCUTS['help']||{}).keys,fn:()=>keysHelp(true)},
+    {label:'Keyboard shortcuts',keys:scLabel('help'),fn:()=>keysHelp(true)},
     {label:'Bento Box AI manual',fn:()=>openApp('docs')},
     {label:`Ask ${agentName()} about ${app?app.title:'this app'}`,fn:()=>copilotAsk(id,'')},
     null,
@@ -17090,12 +17180,12 @@ function menuNative(w){
   ];
   const win=natWinItems(w).filter(it=>!it||it.label!=='Close window');
   const help=[
-    {label:'Keyboard shortcuts',keys:(SHORTCUTS['help']||{}).keys,fn:()=>{
+    {label:'Keyboard shortcuts',keys:scLabel('help'),fn:()=>{
       raiseShell(true);keysHelp(true)}},
     {label:`Ask ${agentName()} about ${name}`,fn:()=>{raiseShell(true);
       omniFocus&&omniFocus();const i=$('#omni-in');if(i){i.value='About the '+name+' window: ';omniPop(true)}}},
     null,
-    {label:'Bento Box AI desktop',keys:(SHORTCUTS['omnibar.focus']||{}).keys,fn:()=>raiseShell(true)},
+    {label:'Bento Box AI desktop',keys:scLabel('omnibar.focus'),fn:()=>raiseShell(true)},
   ];
   return [[name,app],['Window',win],['Help',help]];
 }
@@ -17813,6 +17903,8 @@ const APPS={
     render:renderTimeTravel},
   arena:{id:'arena',title:'Arena',icon:'',w:1200,h:760,desc:'The same task to two or four brains at once, side by side, with a live HUD',
     render:renderArena},
+  shortcuts:{id:'shortcuts',title:'Shortcuts',icon:'',w:860,h:660,desc:'Every keyboard shortcut, as a Mac, Windows or Linux computer types it',
+    render:renderShortcuts},
   drama:{id:'drama',title:'Drama reel',icon:'',w:760,h:720,desc:'Your crew’s latest drama as a 15 second clip or a 4-panel strip',
     render:renderDrama},
   teamchat:{id:'teamchat',title:'Team Chat',icon:'',w:780,h:600,desc:'Write to the people on your linked teams',render:renderTeamChat},
@@ -18088,6 +18180,7 @@ var APP_WORDS={
   settings:['preferences','prefs','config','configuration','options'],
   timetravel:['undo','rewind','time machine','time travel','go back','revert','restore','fork','checkpoint','history of changes'],
   arena:['benchmark','compare','versus','vs','cage match','race','side by side','models','speed','tokens per second'],
+  shortcuts:['shortcut','shortcuts','keyboard','keyboard shortcuts','keys','hotkey','hotkeys','key binding','cheat sheet','minimise all','show desktop'],
   drama:['clip','reel','video','comic','manga','strip','share','tantrum','story','record'],
   office:['crew','team','playground','floor','lounge','meeting room','company','departments','island','islands','town','venice','canals','castle','forest','railroad','railway','town builder'],
   brief:['inbox','today','digest','summary'],
@@ -18135,7 +18228,7 @@ var PLACES=[
   ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot','notify','notifications'],placeSettings('channels')],
   ['Accounts','settings','Settings → Accounts',['account','accounts','mail','email','gmail','outlook','calendar','imap','caldav','sign in','google','microsoft'],placeSettings('accounts')],
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],
-  ['Shortcuts','settings','Settings → Shortcuts',['shortcut','shortcuts','keyboard','keys','hotkey','hotkeys','key binding'],placeSettings('keys')],
+  ['Change shortcuts','settings','Settings → Shortcuts',['shortcut','shortcuts','keyboard','keys','hotkey','hotkeys','key binding','rebind','change a key'],placeSettings('keys')],
   ['Voice','settings','Settings → Voice',['voice','speech','speak','tts','microphone','mic','wake word','dictation'],placeSettings('voice')],
   ['Appearance','settings','Settings → Appearance',['appearance','look','theme','immersive','scene','dark mode','font','wallpaper','office look','mind','brain','neural','island','town','time of day'],placeSettings('look')],
   ['System','settings','Settings → System',['system','update','updates','version','reset','factory reset','backup','restore','light mode','profile','snapshots','users'],placeSettings('system')],
@@ -18386,7 +18479,7 @@ function buildDesktop(){
       <button data-a="studio">App Studio</button><hr>
       ${shots?`<button data-x="shot-full">Take a screenshot</button>
       <button data-x="shot-sel">Screenshot a region…</button><hr>`:''}
-      <button data-x="showdesk">Show the desktop</button>
+      <button data-x="minall">${minimiseAllState().restore.length&&!minimiseAllState().up.length?'Bring the windows back':'Minimise all windows'}<span class="mk">${esc(scLabel('desktop.show'))}</span></button>
       <button data-x="arr-grid">Auto arrange icons</button>
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
@@ -18401,7 +18494,7 @@ function buildDesktop(){
       else if(x==='arr-bento')arrangeBento();
       else if(x==='shot-full')takeScreenshot('full');
       else if(x==='shot-sel')takeScreenshot('select');
-      else if(x==='showdesk')showDesktop();
+      else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
@@ -18448,6 +18541,9 @@ function dockCtxMenu(e,id,a){
   if(a.multi||!open.length)items.push({label:open.length?'New window':'Open',fn:()=>openAppNew(id)});
   if(open.length)items.push({label:'Close '+(open.length>1?'all windows':'window'),fn:()=>open.forEach(closeWin)});
   if(id.startsWith('ua_'))items.push(null,{label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
+  const st=minimiseAllState();
+  if(st.up.length||st.restore.length)items.push({label:st.restore.length&&!st.up.length?'Bring the windows back':'Minimise all windows',
+    keys:scLabel('desktop.show'),fn:()=>minimiseAll()});
   items.push(null,{label:'Remove from Dock',fn:()=>{
     DOCK=DOCK.filter(x=>x!==id);localStorage.setItem('dock',JSON.stringify(DOCK));buildDock();
     // say the way back: a removed icon stays removed, and "where did the Office go?" was the report
@@ -18522,7 +18618,7 @@ const DECK_DEFAULTS=[
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
   ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','snapshots','logs','tokens']],
-  ['Library',['docs','mission','train','about']],
+  ['Library',['docs','shortcuts','mission','train','about']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to
 const DECK_FOLDED_AT_FIRST=['Intelligence','System','Library'];
@@ -19100,7 +19196,7 @@ var DGEST={acc:0,at:0,cool:0};
 function deckWheelZone(t){
   if(!t||!t.closest)return '';
   if(t.closest('#deck'))return 'deck';
-  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher,#keyshelp'))return '';
+  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher'))return '';
   return t.closest('#desktop')?'wall':'';
 }
 function deckWheelPx(e){
@@ -23214,9 +23310,10 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="locale region country timezone language units clock"><h3>Where and when</h3><div id="loc-box"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
   }
   if(want('keys')){
-    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard.')}</p>`);
+    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard. The Shortcuts app lists them all for a Mac, Windows or Linux.')}</p>`);
     P.push(`<div class="pgroup" data-f="shortcuts keyboard keys bindings hotkeys"><h3>Keys</h3><div id="sc-list"></div></div>`);
     P.push(pGroup('Reset',[
+      pRow('Every shortcut','<button class="endbtn" onclick="openApp(\'shortcuts\')">Open</button>',{desc:'The Shortcuts app lists them for a Mac, Windows and Linux.',f:'shortcuts app list cheat sheet'}),
       pRow('Restore defaults','<button class="endbtn" onclick="scReset()">Restore</button>',{desc:'Put every shortcut back the way it was.',f:'shortcuts reset'}),
       pRow('Re-apply to session','<button class="endbtn" onclick="scApplySession()">Apply</button>',{desc:'Send these shortcuts to the desktop session again.',f:'shortcuts session apply'}),
     ],{f:'shortcuts actions'}));
@@ -23778,11 +23875,11 @@ function setSavedMark(ok){
 let SC_REC=null;
 function scRender(){
   const box=$('#sc-list');if(!box)return;
-  box.innerHTML=Object.keys(SHORTCUTS).map(name=>{
+  box.innerHTML=scBindable().map(name=>{
     const sc=SHORTCUTS[name];
     return `<div class="sc-row" data-n="${esc(name)}">
       <span class="sc-l">${esc(sc.label||name)}${sc.session?'<em>session</em>':''}</span>
-      <button class="sc-k">${esc(sc.keys||'—')}</button></div>`;
+      <button class="sc-k" title="${esc(sc.keys||'')}">${esc(scLabel(name)||'—')}</button></div>`;
   }).join('');
   box.querySelectorAll('.sc-row').forEach(r=>{
     r.querySelector('.sc-k').onclick=()=>scRecord(r.dataset.n,r.querySelector('.sc-k'));
@@ -23805,7 +23902,7 @@ function scRecord(name,btn){
     else if(k.length===1)k=k.toUpperCase();
     parts.push(k);
     const keys=parts.join('+');
-    const clash=Object.keys(SHORTCUTS).find(n=>n!==name&&SHORTCUTS[n].keys===keys);
+    const clash=scBindable().find(n=>n!==name&&SHORTCUTS[n].keys===keys);
     SHORTCUTS[name].keys=keys;
     cleanup();
     scSave().then(()=>{scRender();toast(clash?`${keys} set. It was also ${SHORTCUTS[clash].label}`:`${keys} set`)});
@@ -23815,7 +23912,7 @@ function scRecord(name,btn){
   window.addEventListener('keydown',done,true);
 }
 async function scSave(){
-  const out={};Object.keys(SHORTCUTS).forEach(n=>out[n]=SHORTCUTS[n].keys);
+  const out={};scBindable().forEach(n=>out[n]=SHORTCUTS[n].keys);
   cfg.shortcuts=out;
   try{
     await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({shortcuts:out})});
@@ -32171,18 +32268,10 @@ function hcFire(corner){
   scRun(v);
 }
 
-/* ---- show desktop: get everything out of the way, then put it back ---- */
-let SHOWDESK=null;   // the windows we minimized, so the same corner restores them
-function toggleShowDesktop(){
-  if(SHOWDESK&&SHOWDESK.length){
-    SHOWDESK.forEach(w=>{if(WM.wins.has(w.key))restoreWin(w)});
-    SHOWDESK=null;toast('windows restored');return;
-  }
-  const hide=[];WM.wins.forEach(w=>{if(!w.min&&(w.desk||1)===curDesk)hide.push(w)});
-  if(!hide.length)return toast('the desktop is already clear');
-  hide.forEach(minimizeWin);
-  SHOWDESK=hide;
-}
+/* ---- show desktop: get everything out of the way, then put it back ----
+   One implementation, minimiseAll in 04-wm.js, shared with the keyboard, the
+   menus and the prompt bar, so a corner and Ctrl+Shift+H can never disagree. */
+function toggleShowDesktop(){return minimiseAll()}
 
 /* ---- the trigger: arrive, rest a moment (or push), fire once ----
    Reported as "really weird, very slow". Measured in Chromium at 1440x900:
@@ -52912,29 +53001,7 @@ async function omniAsk(q,automation){
 /* ================= keyboard / shortcuts system ================= */
 // "Command key": Cmd on Mac (metaKey), Ctrl on Linux/Windows — both accepted so it feels native.
 const IS_MAC=/Mac/i.test(navigator.platform);
-const CMD='⌘/Ctrl';
 function cmd(e){return e.metaKey||e.ctrlKey}
-function KEYMAP_LIVE(){
-  const g=(name)=>((SHORTCUTS[name]||SC_DEFAULTS[name]||{}).keys||'').split('+');
-  const row=(name)=>({k:g(name),label:(SHORTCUTS[name]||SC_DEFAULTS[name]||{}).label||name});
-  return [
-    {group:'General',keys:[row('omnibar.focus'),row('omnibar.focus2'),
-      {k:['any key'],label:'Start typing anywhere — it lands in the prompt bar'},
-      {k:['Alt','1-9'],label:'Quick launch: a result row, else that dock app'},
-      {k:['Shift','Enter'],label:'Ask the agent instead of launching'},
-      row('deck'),row('deck.all'),row('deck.widgets'),
-      {k:['scroll up'],label:'Over the tiles or the wallpaper: all apps, with search'},
-      {k:['scroll down'],label:'…and the other way: your widgets'},
-      row('help'),row('settings'),row('fullscreen'),row('voice')]},
-    {group:'Windows',keys:[row('switcher'),{k:['Alt','Tab'],label:'Switch window (session mode)'},
-      row('expose'),row('windows.arrange'),row('window.close'),row('window.minimize'),row('window.maximize'),
-      {k:['drag to edge'],label:'Snap: halves, corners, top to maximize'}]},
-    {group:'Desktops',keys:[row('desktop.prev'),row('desktop.next'),
-      row('desktop.move.prev'),row('desktop.move.next'),
-      {k:['Ctrl','1-9'],label:'Jump straight to a desktop'}]},
-    {group:'Apps',keys:[row('chat.new'),row('chat.open'),row('terminal')]},
-  ];
-}
 function activeWin(){let a=null;WM.wins.forEach(w=>{if(w.el.classList.contains('active'))a=w});return a}
 
 // --- Ctrl+Tab window switcher (Cmd+Tab-style) ---
@@ -53085,17 +53152,6 @@ function exposeGrid(){
   });
 }
 
-// --- shortcuts help overlay ---
-function keysHelp(on){
-  const ov=$('#keyshelp');const show=on!==undefined?on:!ov.classList.contains('show');
-  if(show){
-    $('#keysbox').innerHTML=`<div class="kh"><span>Keyboard shortcuts</span><button class="mclose" style="font-size:var(--fs-xs);width:auto;padding:0 8px" onclick="keysHelp(false);openApp(&quot;settings&quot;)">Edit</button><button class="mclose" onclick="keysHelp(false)">✕</button></div>
-      <div class="kbody">${KEYMAP_LIVE().map(g=>`<div class="kgrp"><h4>${esc(g.group)}</h4>${g.keys.map(r=>`<div class="krow"><span>${esc(r.label)}</span><span class="kk">${(r.k).map(x=>`<kbd>${esc(x)}</kbd>`).join('')}</span></div>`).join('')}</div>`).join('')}</div>`;
-  }
-  ov.classList.toggle('show',show);
-}
-$('#keyshelp').addEventListener('mousedown',e=>{if(e.target.id==='keyshelp')keysHelp(false)});
-
 /* ================= launcher sources (rendered BY the omnibar) =================
    The omnibar is the command palette — there is no second overlay. These stay
    here as the sources it draws from: app/action rows, fuzzy scoring, and the
@@ -53114,6 +53170,12 @@ function palActions(){
     {icon:g('<path d="M4.5 7h15M9.5 7V5.2h5V7M7 7l.9 12.3h8.2L17 7"/>'),label:'Clear session',hint:'wipe the current conversation',run:()=>{openApp('chat');clearSession()}},
     {icon:svgSpeaker(false),label:'Toggle voice',hint:'speak replies on/off',run:()=>{VOICE.tts=!VOICE.tts;saveVoice();toast(VOICE.tts?'voice on':'voice off')}},
     {icon:g('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4.4 16.4l4.3-3.8 3.4 2.9 3-2.5 4.5 3.6"/>'),label:'Reset wallpaper',hint:'back to the default background',run:()=>fetch('/api/wallpaper',{method:'DELETE'})},
+    // the same action as Ctrl+Shift+H and the menus (minimiseAll, 04-wm.js)
+    {icon:g('<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 20h8"/>'),
+     label:minimiseAllState().restore.length&&!minimiseAllState().up.length?'Bring the windows back':'Minimise all windows',
+     hint:'show the desktop · '+scLabel('desktop.show'),
+     words:['minimise all','minimize all','show desktop','show the desktop','hide windows','hide all','clear the screen','restore windows','windows back'],
+     run:()=>minimiseAll()},
   );
   // saved automations are first-class palette entries — typing their name is the
   // ad-hoc way to fire one, alongside a hot corner or the Automations app
@@ -53249,51 +53311,113 @@ function palAsk(q,automation){
   openApp('chat');
   if(input){input.value=q;input.dispatchEvent(new Event('input'));send()}
 }
-/* ================= shortcuts: one editable table =================
-   Every binding lives in cfg.shortcuts (Settings → Shortcuts) with these
-   defaults. Actions are named so the SAME table drives the browser shell and,
-   in session mode, sway keybindings that reach the shell over HTTP — which is
-   how they keep working while a native window has the keyboard. */
+/* ================= shortcuts: one table =================
+   Every key Bento answers is a row here, and three things read it: the keydown
+   handler below, the Shortcuts app (29b-shortcuts-app.js) and Settings →
+   Shortcuts, where a row's keys can be changed (saved in cfg.shortcuts). So the
+   app cannot list a key that does nothing, and a key cannot work that the app
+   does not list. Asked for as "there should be many shortcuts from a mac, windows
+   and linux perspective, and the shortcuts should be an app".
+
+   How a row is written:
+   - `keys` in the words a person says. `Ctrl` is the command key: ⌘ on a Mac,
+     Ctrl elsewhere (both are accepted). `Control` is the physical Control key on
+     every computer (⌃ on a Mac), for the few keys where ⌘ belongs to the Mac.
+   - `note` is what a browser or the computer does with that key first, per
+     platform (`mac`, `win`, `linux`) or for all. It is shown behind an ⓘ.
+   - `fixed` rows are keys handled elsewhere (typing, the dock, a drag) and are
+     listed so the app is complete; they cannot be rebound.
+   - `os` rows are the computer's own keys, never Bento's, shown so nobody hunts
+     for a Bento key the computer will always take first.
+   - `session` rows are also bound in the compositor in session mode (session.py),
+     so they keep working while a native window has the keyboard.
+   TUI: its keys are a different set (Textual bindings), listed by `bento help keys`. */
 const SC_DEFAULTS={
-  'omnibar.focus':   {keys:'Ctrl+Space',  label:'Focus the prompt bar',        session:true},
-  'omnibar.focus2':  {keys:'Alt+Space',   label:'Focus the prompt bar (alt)',  session:true},
-  'palette':         {keys:'Ctrl+K',      label:'Focus the prompt bar (alt)'},
-  'expose':          {keys:'Ctrl+Up',     label:'Spaces — desktops & windows',  session:true,typing:false},
-  'expose.f3':       {keys:'F3',          label:'Spaces (alternate)',           session:true},
-  'windows.arrange': {keys:'Ctrl+Down',   label:'Organise windows: tile → cascade → restore',typing:false},
-  'desktop.prev':    {keys:'Ctrl+Left',   label:'Previous desktop',             typing:false},
-  'desktop.next':    {keys:'Ctrl+Right',  label:'Next desktop',                 typing:false},
-  'desktop.move.prev':{keys:'Ctrl+Shift+Left', label:'Send window to the previous desktop',typing:false},
-  'desktop.move.next':{keys:'Ctrl+Shift+Right',label:'Send window to the next desktop',typing:false},
-  'switcher':        {keys:'Ctrl+Tab',    label:'Switch window'},
-  'window.close':    {keys:'Ctrl+W',      label:'Close active window'},
-  'window.minimize': {keys:'Ctrl+M',      label:'Minimize active window'},
-  'window.maximize': {keys:'Ctrl+F',      label:'Maximize / restore window'},
-  'chat.new':        {keys:'Ctrl+Enter',  label:'New chat'},
-  'chat.open':       {keys:'Ctrl+Shift+A',label:'Open Agent Chat',             session:true},
-  'copilot':         {keys:'Ctrl+Shift+Space',label:'Ask the agent about this window',session:true},
-  'agent.stop':      {keys:'Ctrl+.',    label:'Stop the agent — everywhere, now',session:true},
-  'terminal':        {keys:'Ctrl+Alt+T',  label:'Open Terminal',               session:true},
-  'settings':        {keys:'Ctrl+,',      label:'Settings'},
-  'voice':           {keys:'Alt+J',       label:'Voice mode',                  session:true},
-  'fullscreen':      {keys:'F11',         label:'Toggle fullscreen'},
-  'help':            {keys:'Ctrl+/',      label:'Keyboard shortcuts'},
-  'deck':            {keys:'Ctrl+Shift+D',label:'Show / hide the app deck'},
-  'deck.all':        {keys:'Ctrl+Shift+Up',label:'All apps — open the app wall',typing:false},
-  'deck.widgets':    {keys:'Ctrl+Shift+Down',label:'Widgets — the same wall, other face',typing:false},
+  // ---- find and open
+  'omnibar.focus':   {group:'Find and open',keys:'Ctrl+Space',label:'Open the prompt bar',session:true,
+                      note:{mac:'⌘Space is Spotlight on a Mac, so use ⌘K there.'}},
+  'omnibar.focus2':  {group:'Find and open',keys:'Alt+Space',label:'Open the prompt bar (another key)',session:true,
+                      note:{win:'Windows may open the window menu first.'}},
+  'palette':         {group:'Find and open',keys:'Ctrl+K',label:'Open the prompt bar (the usual key on a Mac)'},
+  'f.type':          {group:'Find and open',fixed:true,keys:'any key',label:'Start typing anywhere and it lands in the prompt bar'},
+  'f.quick':         {group:'Find and open',fixed:true,keys:'Alt+1-9',label:'Open a result row, or that dock app'},
+  'f.ask':           {group:'Find and open',fixed:true,keys:'Shift+Enter',label:'In the prompt bar: ask the agent instead of opening'},
+  'deck':            {group:'Find and open',keys:'Ctrl+Shift+D',label:'Show or hide the app deck'},
+  'deck.all':        {group:'Find and open',keys:'Ctrl+Shift+Up',label:'All apps, on the app wall',typing:false},
+  'deck.widgets':    {group:'Find and open',keys:'Ctrl+Shift+Down',label:'Widgets, the wall’s other face',typing:false},
+  'settings':        {group:'Find and open',keys:'Ctrl+,',label:'Settings'},
+  'help':            {group:'Find and open',keys:'Ctrl+/',label:'Keyboard shortcuts (this app)'},
+  'f.help':          {group:'Find and open',fixed:true,keys:'F1',label:'Keyboard shortcuts. So does ? when you are not typing'},
+  // ---- windows
+  'switcher':        {group:'Windows',keys:'Control+Tab',label:'Switch window: hold Control, tap Tab, let go',
+                      note:{all:'A browser tab keeps this key for its own tabs. Bento gets it in full screen, in an app window and in the session. Control+` works anywhere.'}},
+  'switcher.alt':    {group:'Windows',keys:'Control+`',label:'Switch window, in any browser tab'},
+  'f.alttab':        {group:'Windows',fixed:true,keys:'Alt+Tab',label:'Switch window when Bento is the whole session, or in its full screen'},
+  'desktop.show':    {group:'Windows',keys:'Ctrl+Shift+H',label:'Minimise all windows. Press again to bring them back'},
+  'window.close':    {group:'Windows',keys:'Ctrl+W',label:'Close the window in front',
+                      note:{all:'A browser tab closes itself with this key. It reaches Bento in full screen or an app window.'}},
+  'window.minimize': {group:'Windows',keys:'Ctrl+M',label:'Minimise the window in front',
+                      note:{mac:'On a Mac the browser may minimise its own window with ⌘M.'}},
+  'window.maximize': {group:'Windows',keys:'Ctrl+F',label:'Maximise or restore the window in front'},
+  'window.snap.left':{group:'Windows',keys:'Alt+Shift+Left',label:'Snap the window to the left half',typing:false},
+  'window.snap.right':{group:'Windows',keys:'Alt+Shift+Right',label:'Snap the window to the right half',typing:false},
+  'window.new':      {group:'Windows',keys:'Ctrl+Alt+N',label:'New window of the app in front'},
+  'fullscreen':      {group:'Windows',keys:'F11',label:'Full screen',
+                      note:{mac:'On a Mac F11 shows the desktop. Use the browser’s ⌃⌘F instead.'}},
+  'expose':          {group:'Windows',keys:'Ctrl+Up',label:'Spaces: every desktop and window',session:true,typing:false},
+  'expose.f3':       {group:'Windows',keys:'F3',label:'Spaces (another key)',session:true,
+                      note:{mac:'On a Mac F3 opens Mission Control.'}},
+  'windows.arrange': {group:'Windows',keys:'Ctrl+Down',label:'Arrange windows: tile, cascade, restore',typing:false},
+  'f.drag':          {group:'Windows',fixed:true,keys:'drag to an edge',label:'Snap to a half or a corner, or the top to maximise'},
+  // ---- desktops
+  'desktop.prev':    {group:'Desktops',keys:'Ctrl+Left',label:'Previous desktop',typing:false},
+  'desktop.next':    {group:'Desktops',keys:'Ctrl+Right',label:'Next desktop',typing:false},
+  'desktop.move.prev':{group:'Desktops',keys:'Ctrl+Shift+Left',label:'Send the window to the previous desktop',typing:false},
+  'desktop.move.next':{group:'Desktops',keys:'Ctrl+Shift+Right',label:'Send the window to the next desktop',typing:false},
+  'f.jump':          {group:'Desktops',fixed:true,keys:'Control+1-9',label:'Go straight to a desktop'},
+  // ---- the agent
+  'chat.open':       {group:'Agent and chat',keys:'Ctrl+Shift+A',label:'Open Agent Chat',session:true},
+  'chat.new':        {group:'Agent and chat',keys:'Ctrl+Enter',label:'New chat'},
+  'copilot':         {group:'Agent and chat',keys:'Ctrl+Shift+Space',label:'Ask the agent about the window in front',session:true},
+  'agent.stop':      {group:'Agent and chat',keys:'Ctrl+.',label:'Stop the agent, everywhere, now',session:true},
+  'voice':           {group:'Agent and chat',keys:'Alt+J',label:'Voice mode',session:true},
+  'terminal':        {group:'Agent and chat',keys:'Ctrl+Alt+T',label:'Open Terminal',session:true,
+                      note:{linux:'Ubuntu and some other desktops open their own terminal with this key first.'}},
+  // ---- this screen
+  'lock':            {group:'This screen',keys:'Ctrl+Alt+L',label:'Lock Bento',
+                      note:{linux:'Some Linux desktops lock the whole computer with this key first.'}},
+  'screenshot':      {group:'This screen',keys:'Ctrl+Shift+S',label:'Screenshot of the machine Bento runs on'},
+  'f.selectall':     {group:'This screen',fixed:true,keys:'Ctrl+A',label:'Select every icon, when no window is open'},
+  'f.esc':           {group:'This screen',fixed:true,keys:'Escape',label:'Close what is on top: a menu, Spaces, the switcher, full screen'},
+  // ---- the computer's own keys: listed, never bound
+  'os.apps':         {group:'Your computer',fixed:true,os:{mac:'Cmd+Tab',win:'Alt+Tab',linux:'Alt+Tab'},label:'Switch your computer’s apps (the browser is one of them)'},
+  'os.desktop':      {group:'Your computer',fixed:true,os:{mac:'Cmd+F3',win:'Win+D',linux:'Super+D'},label:'Your computer’s show desktop. It hides the browser too'},
+  'os.lock':         {group:'Your computer',fixed:true,os:{mac:'Control+Cmd+Q',win:'Win+L',linux:'Super+L'},label:'Lock your computer'},
+  'os.shot':         {group:'Your computer',fixed:true,os:{mac:'Cmd+Shift+4',win:'Win+Shift+S',linux:'Print'},label:'Screenshot of your own screen'},
+  'os.full':         {group:'Your computer',fixed:true,os:{mac:'Control+Cmd+F',win:'F11',linux:'F11'},label:'The browser’s own full screen'},
 };
+const SC_GROUPS=['Find and open','Windows','Desktops','Agent and chat','This screen','Your computer'];
 let SHORTCUTS=JSON.parse(JSON.stringify(SC_DEFAULTS));
+/* Defaults that changed. Settings saves every row, so a machine that ever saved
+   one holds the old default for all of them; that is not a choice, so it moves on.
+   Ctrl+Tab became Control+Tab because Ctrl means ⌘ on a Mac and ⌘Tab is the Mac's. */
+const SC_OLD={'switcher':['Ctrl+Tab']};
 function scLoad(){
   const saved=(cfg&&cfg.shortcuts)||{};
   Object.keys(SC_DEFAULTS).forEach(k=>{
-    SHORTCUTS[k]={...SC_DEFAULTS[k],...(saved[k]?{keys:saved[k]}:{})};
+    const d=SC_DEFAULTS[k],mine=saved[k]&&!(SC_OLD[k]||[]).includes(saved[k]);
+    SHORTCUTS[k]={...d,...(!d.fixed&&mine?{keys:saved[k]}:{})};
   });
 }
+/* the rows a person may rebind (Settings → Shortcuts) */
+function scBindable(){return Object.keys(SHORTCUTS).filter(n=>!SHORTCUTS[n].fixed)}
+function scKeys(name){return (SHORTCUTS[name]||SC_DEFAULTS[name]||{}).keys||''}
 function scParse(keys){
-  const p={ctrl:false,alt:false,shift:false,meta:false,key:''};
+  const p={ctrl:false,control:false,alt:false,shift:false,meta:false,key:''};
   String(keys||'').split('+').map(s=>s.trim()).filter(Boolean).forEach(part=>{
     const l=part.toLowerCase();
-    if(l==='ctrl'||l==='control')p.ctrl=true;
+    if(l==='ctrl')p.ctrl=true;
+    else if(l==='control')p.control=true;          // the physical Control key, ⌃ on a Mac
     else if(l==='alt'||l==='option')p.alt=true;
     else if(l==='shift')p.shift=true;
     else if(l==='meta'||l==='cmd'||l==='super'||l==='win')p.meta=true;
@@ -53307,16 +53431,50 @@ const SC_ALIAS={left:'arrowleft',right:'arrowright',up:'arrowup',down:'arrowdown
   esc:'escape',ret:'enter',return:'enter',del:'delete',ins:'insert',
   pgup:'pageup',pgdn:'pagedown','↑':'arrowup','↓':'arrowdown','←':'arrowleft','→':'arrowright'};
 function scKeyName(k){k=String(k||'').toLowerCase();return SC_ALIAS[k]||k}
-function scMatch(e,keys){
+function scMatch(e,keys,opt){
   const p=scParse(keys);if(!p.key)return false;
-  // Cmd and Ctrl are interchangeable so the same table feels native on a Mac
-  const modOk=(p.ctrl?(e.ctrlKey||e.metaKey):(p.meta?e.metaKey:!e.ctrlKey&&!e.metaKey))
-    &&(!!p.alt===!!e.altKey)&&(!!p.shift===!!e.shiftKey);
+  // Cmd and Ctrl are interchangeable so the same table feels native on a Mac;
+  // `Control` is the one exception, the key that is ⌃ on every machine
+  const modOk=(p.control?e.ctrlKey:(p.ctrl?(e.ctrlKey||e.metaKey):(p.meta?e.metaKey:!e.ctrlKey&&!e.metaKey)))
+    &&(!!p.alt===!!e.altKey)&&((opt&&opt.anyShift)||!!p.shift===!!e.shiftKey);
   if(!modOk)return false;
   const want=scKeyName(p.key);
   if(want==='space')return e.code==='Space';
+  if(want==='`')return e.code==='Backquote'||e.key==='`';   // the key, whatever the layout prints on it
   return scKeyName(e.key)===want||(e.code||'').toLowerCase()==='key'+want;
 }
+
+/* ---- the keys as this computer (or another) labels them ---- */
+function scPlatform(){
+  const d=navigator.userAgentData&&navigator.userAgentData.platform;
+  const s=String(d||navigator.platform||navigator.userAgent||'');
+  if(/mac|iphone|ipad|ipod|ios/i.test(s))return 'mac';
+  if(/win/i.test(s))return 'win';
+  return 'linux';
+}
+const SC_PLATFORM_NAMES={mac:'Mac',win:'Windows',linux:'Linux'};
+const SC_CAPS={
+  ctrl:{mac:'⌘',win:'Ctrl',linux:'Ctrl'}, control:{mac:'⌃',win:'Ctrl',linux:'Ctrl'},
+  cmd:{mac:'⌘',win:'Ctrl',linux:'Ctrl'},  meta:{mac:'⌘',win:'Win',linux:'Super'},
+  win:{mac:'⌘',win:'Win',linux:'Super'},  super:{mac:'⌘',win:'Win',linux:'Super'},
+  alt:{mac:'⌥',win:'Alt',linux:'Alt'},    option:{mac:'⌥',win:'Alt',linux:'Alt'},
+  shift:{mac:'⇧',win:'Shift',linux:'Shift'}, enter:{mac:'↩',win:'Enter',linux:'Enter'},
+  escape:{mac:'Esc',win:'Esc',linux:'Esc'}, tab:{mac:'⇥',win:'Tab',linux:'Tab'},
+  left:{mac:'←',win:'←',linux:'←'}, right:{mac:'→',win:'→',linux:'→'},
+  up:{mac:'↑',win:'↑',linux:'↑'}, down:{mac:'↓',win:'↓',linux:'↓'},
+};
+/* a row's keys, as caps, for one platform: ['⌃','⇥'] on a Mac, ['Ctrl','Tab'] elsewhere */
+function scCaps(row,plat){
+  plat=plat||scPlatform();
+  const keys=row.os?(row.os[plat]||''):(row.keys||'');
+  if(/^[a-z ]+$/.test(keys)&&!/^(f\d+|escape|tab|enter|space)$/i.test(keys))return [keys];   // words: "any key", "drag to an edge"
+  return keys.split('+').map(k=>{const c=SC_CAPS[k.trim().toLowerCase()];return c?c[plat]:k.trim()});
+}
+function scNote(row,plat){plat=plat||scPlatform();const n=row.note||{};return n[plat]||n.all||''}
+/* the same, as one string: menus show it beside an item */
+function scLabel(name,plat){const r=SHORTCUTS[name]||SC_DEFAULTS[name];if(!r)return '';
+  const c=scCaps(r,plat);return (plat||scPlatform())==='mac'?c.join(''):c.join('+')}
+
 const SC_ACTIONS={
   // Ctrl+Alt+Delete lands here. It offers a CHOICE — lock, log out, restart,
   // shut down — because on every other desktop that key opens a dialog, and
@@ -53333,10 +53491,16 @@ const SC_ACTIONS={
   'desktop.next':()=>switchDeskBy(1),
   'desktop.move.prev':()=>moveActiveDeskBy(-1),
   'desktop.move.next':()=>moveActiveDeskBy(1),
+  'desktop.show':()=>minimiseAll(),
   'switcher':e=>switcherOpen(e&&e.shiftKey?-1:1),
+  'switcher.alt':e=>switcherOpen(e&&e.shiftKey?-1:1),
   'window.close':()=>{const a=activeWin();if(a)closeWin(a)},
   'window.minimize':()=>{const a=activeWin();if(a)minimizeWin(a)},
   'window.maximize':()=>{const a=activeWin();if(a)toggleMax(a)},
+  'window.snap.left':()=>{const a=activeWin();if(a)tileWin(a,'left')},
+  'window.snap.right':()=>{const a=activeWin();if(a)tileWin(a,'right')},
+  'window.new':()=>{const a=activeWin();if(!a)return;
+    if(a.app.multi)openAppNew(a.id);else toast(`${a.app.title} opens in one window`)},
   'chat.new':()=>{openApp('chat');newChat()},
   'chat.open':()=>openApp('chat'),
   'agent.stop':()=>stopAllAgents(),   // works while typing, in any app, in any window
@@ -53349,6 +53513,12 @@ const SC_ACTIONS={
   'voice':()=>jarvisMode(!JARVIS.on),
   'fullscreen':()=>toggleFullscreen(),
   'help':()=>keysHelp(),
+  'lock':()=>lockKey(),
+  'screenshot':()=>{
+    const c=cap('screen.capture');
+    if(c.available)takeScreenshot('full');
+    else toast(c.reason||'This machine cannot take a screenshot. Your computer’s own key can.');
+  },
   'deck':()=>deckToggle(),
   'deck.all':()=>(DECKFULL&&DECKTAB==='apps')?deckFull(false):deckFull(true,'apps'),
   'deck.widgets':()=>(DECKFULL&&DECKTAB==='widgets')?deckFull(false):deckFull(true,'widgets'),
@@ -53360,6 +53530,24 @@ const SC_ACTIONS={
   'notifications':()=>openNotifPanel(),
 };
 function scRun(name,e){const f=SC_ACTIONS[name];if(f){f(e);return true}return false}
+
+/* The lock that fits where you are. In the session the host's lock is the only
+   one that covers native windows; elsewhere the host's would lock the SERVER's
+   screen while the page stays open in your hand, so it is Bento's session lock,
+   which needs a password to come back to. */
+function lockKey(){
+  if(suiActive())return powerDo('lock','Lock the screen?');
+  if(typeof USERS!=='undefined'&&USERS.lock)return lockDesktop();
+  toast('Locking needs a password to unlock with. Add one in Settings → Users.');
+}
+
+/* The Shortcuts app is the help: F1, ? and Ctrl+/ open it, and close it when it
+   is the window in front. `keysHelp(false)` closes it. */
+function keysHelp(on){
+  const open=winsOf('shortcuts'),a=activeWin();
+  if(on===false||(on===undefined&&a&&a.id==='shortcuts')){open.forEach(closeWin);return}
+  openApp('shortcuts');
+}
 
 document.addEventListener('keyup',e=>{if(e.key==='Control'||e.key==='Meta'||e.key==='Alt')switcherCommit()});
 document.addEventListener('keydown',e=>{
@@ -53373,33 +53561,39 @@ document.addEventListener('keydown',e=>{
   const idleBar=el&&el.id==='omni-in'&&!el.value&&!(typeof OMNI!=='undefined'&&OMNI.pop);
   const typing=inField&&!idleBar;
   if(SC_REC)return;                       // a Settings row is recording a new binding
-  // window switcher first: Alt+Tab is also accepted (sway forwards it in session mode)
-  if((cmd(e)||e.altKey)&&e.key==='Tab'){e.preventDefault();switcherOpen(e.shiftKey?-1:1);return}
-  const fsw=[...WM.wins.values()].find(w=>w.fs);
-  if((e.key==='Escape'||(e.key.toLowerCase()==='f'&&!typing&&!inTerm))&&fsw){e.preventDefault();toggleFullWin(fsw);return}
+  // the window switcher first, from the table: Control+Tab, Control+`, and Alt+Tab
+  // (sway forwards it in the session; full screen keeps it for the page). Shift goes back.
+  if(scMatch(e,scKeys('switcher'),{anyShift:true})||scMatch(e,scKeys('switcher.alt'),{anyShift:true})
+     ||(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key==='Tab')||(SW.open&&e.metaKey&&e.key==='Tab')){
+    e.preventDefault();switcherOpen(e.shiftKey?-1:1);return}
+  if(e.key==='Escape'&&SW.open){e.preventDefault();switcherCommit();return}
+  // only the window IN FRONT is full screen for these keys: one left full screen
+  // behind another is a window you switched away from, not the one you are in
+  const fsw=[...WM.wins.values()].find(w=>w.fs&&!w.min&&deskVisible(w)&&w.el.classList.contains('active'));
+  if((e.key==='Escape'||(e.key.toLowerCase()==='f'&&!typing&&!inTerm&&!cmd(e)&&!e.altKey))&&fsw){e.preventDefault();toggleFullWin(fsw);return}
   // a popover (menu, panel, launcher) goes before anything else: it is the thing on top
   if(e.key==='Escape'&&popCloseTop()){e.preventDefault();return}
-  // F1 is what a newcomer presses for help; Ctrl+/ is what the overlay documents
+  // F1 is what a newcomer presses for help; Ctrl+/ is what the table documents
   if(e.key==='F1'){e.preventDefault();keysHelp();return}
-  if(e.key==='Escape'){if(EXPO.on){exposeToggle(false);return}if(SW.open){switcherCommit();return}
-    if($('#keyshelp').classList.contains('show')){keysHelp(false);return}
+  if(e.key==='Escape'){if(EXPO.on){exposeToggle(false);return}
     // Esc clears a search before it closes the wall — losing the whole surface
     // because you mistyped a letter is the reason people stop using a search box
     if(DECKFULL){if(DECKQ){const q=$('#deck-q');if(q)q.value='';deckFilter('');return}
       deckFull(false);return}}
-  if(e.key==='?'&&!typing){e.preventDefault();keysHelp();return}
+  if(e.key==='?'&&!typing&&!inTerm){e.preventDefault();keysHelp();return}
   if(cmd(e)&&!e.altKey&&e.key.toLowerCase()==='a'&&!typing&&!inTerm&&!activeWin()){
     e.preventDefault();launcherIds().forEach(id=>setSel(id,true));return}
   // everything else comes from the (editable) table
   for(const name in SHORTCUTS){
     const sc=SHORTCUTS[name];
+    if(sc.fixed||name==='switcher'||name==='switcher.alt')continue;
     if(!scMatch(e,sc.keys))continue;
     // window actions need a window; typing surfaces keep their own text editing keys
     if(name.startsWith('window.')&&!activeWin())continue;
     // Ctrl+←/→ is word-jump inside text; these bindings stand aside while typing
     if(sc.typing===false&&(typing||inTerm))continue;
     if(name==='agent.stop'){e.preventDefault();scRun(name,e);return}   // never blocked
-    if(inTerm&&!['omnibar.focus','omnibar.focus2','palette','chat.open','expose','fullscreen','help'].includes(name))continue;
+    if(inTerm&&!['omnibar.focus','omnibar.focus2','palette','chat.open','expose','fullscreen','help','desktop.show'].includes(name))continue;
     e.preventDefault();scRun(name,e);return;
   }
   if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&/^[1-9]$/.test(e.key)&&!inTerm){
@@ -53423,6 +53617,85 @@ function sessionSwitcher(ev){
     return `<div class="swcard${i===ev.idx?' sel':''}">${icon}<span class="sn">${esc(name)}</span></div>`;
   }).join('');
   box.classList.add('show');
+}
+/* ================= Shortcuts: every key, for this computer or another =================
+   Asked for as "the shortcuts should be an app" and "many shortcuts from a mac,
+   windows and linux perspective". It reads SC_DEFAULTS/SHORTCUTS (29-keyboard-palette.js),
+   the same table the key handler runs, so the two cannot disagree: a key you change
+   in Settings → Shortcuts shows here at once, and a row here is a key that works.
+
+   It shows the keys for the computer you are on (scPlatform) and switches to show
+   another, because people move between machines and ask "what is it on Windows?".
+   A note on a row (behind its ⓘ) says what a browser or the computer takes first.
+
+   Faces: GUI and SUI (this page; in the session the `session` rows are bound in the
+   compositor as well). On a phone there is usually no keyboard, and the app says so
+   rather than pretending; it still reads fine at 390px. TUI: a terminal has its own
+   keys, which `bento help keys` lists. `var`, not `let`: the bundle is one script. */
+var SCAPP={plat:'',q:''};
+function renderShortcuts(body,w){
+  if(!SCAPP.plat)SCAPP.plat=scPlatform();
+  const own=scPlatform();
+  body.innerHTML=`<div class="scapp">
+    <div class="apptop sca-top">
+      <span class="psearch">${SVG_SEARCH}<input class="sca-q" type="search" placeholder="Find a shortcut…" aria-label="Find a shortcut" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other"></span>
+      <span class="seg sca-plat" role="group" aria-label="Show the keys for">${['mac','win','linux'].map(p=>
+        `<button type="button" data-p="${p}" aria-pressed="false">${SC_PLATFORM_NAMES[p]}</button>`).join('')}</span>
+      <button type="button" class="endbtn sca-edit">Change keys</button>
+    </div>
+    <p class="sca-note"></p>
+    <div class="sca-list"></div>
+  </div>`;
+  const q=body.querySelector('.sca-q');q.value=SCAPP.q;
+  q.addEventListener('input',()=>{SCAPP.q=q.value;scappPaint(body)});
+  body.querySelectorAll('.sca-plat button').forEach(b=>b.onclick=()=>{SCAPP.plat=b.dataset.p;scappPaint(body)});
+  body.querySelector('.sca-edit').onclick=()=>{if(typeof placeSettings==='function')placeSettings('keys')();else openApp('settings')};
+  if(typeof pTipBind==='function')pTipBind();
+  scappPaint(body);
+  // the caret goes to the search on a keyboard, never on a phone (it would pop the keyboard up)
+  if(!(typeof isHandheld==='function'&&isHandheld()))setTimeout(()=>{try{q.focus({preventScroll:true})}catch(e){}},60);
+}
+/* the rows for one search, grouped in the table's order */
+function scappRows(plat,query){
+  const words=String(query||'').toLowerCase().split(/\s+/).filter(Boolean);
+  const out=[];
+  SC_GROUPS.forEach(g=>{
+    const rows=Object.keys(SHORTCUTS).filter(n=>(SHORTCUTS[n].group||'')===g).map(n=>({name:n,row:SHORTCUTS[n]}))
+      .filter(({name,row})=>{
+        if(!words.length)return true;
+        const caps=scCaps(row,plat).join(' ');
+        const hay=(row.label+' '+g+' '+name+' '+caps+' '+(row.keys||'')+' '+scNote(row,plat)).toLowerCase();
+        return words.every(w=>hay.includes(w));
+      });
+    if(rows.length)out.push({group:g,rows});
+  });
+  return out;
+}
+function scappPaint(body){
+  const plat=SCAPP.plat,own=scPlatform();
+  body.querySelectorAll('.sca-plat button').forEach(b=>{
+    const on=b.dataset.p===plat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+    b.title=b.dataset.p===own?'This computer':'';
+  });
+  const note=body.querySelector('.sca-note');
+  const touchOnly=typeof isHandheld==='function'&&isHandheld();
+  note.textContent=touchOnly?'Keyboard shortcuts need a keyboard. On a phone the same things are in the menus and the prompt bar.'
+    :plat!==own?`These are the keys on ${SC_PLATFORM_NAMES[plat]}. This computer is ${own==='mac'?'a Mac':SC_PLATFORM_NAMES[own]}.`
+    :'';
+  note.hidden=!note.textContent;
+  const list=body.querySelector('.sca-list');
+  const groups=scappRows(plat,SCAPP.q);
+  if(!groups.length){list.innerHTML=`<div class="sca-empty">No shortcut matches “${esc(SCAPP.q)}”.</div>`;return}
+  list.innerHTML=groups.map(({group,rows})=>`<section class="sca-group">
+    <h3>${esc(group)}</h3>${group==='Your computer'?`<p class="sca-gnote">Your computer’s own keys. Bento never sees them, so they are here to save you looking.</p>`:''}
+    ${rows.map(({name,row})=>{
+      const caps=scCaps(row,plat),n=scNote(row,plat);
+      const word=caps.length===1&&/ /.test(caps[0]);
+      return `<div class="sca-row" data-n="${esc(name)}">
+        <span class="sca-l">${esc(row.label)}${n?typeof pInfo==='function'?pInfo(n):'':''}</span>
+        <span class="sca-k">${word?`<span class="sca-w">${esc(caps[0])}</span>`:caps.map(c=>`<kbd>${esc(c)}</kbd>`).join(plat==='mac'?'':'<i>+</i>')}</span>
+      </div>`}).join('')}
+  </section>`).join('');
 }
 /* ================= logo ================= */
 // A refined AgentOS mark: a rounded upward triangle (agency/ascent) with an agent "eye" node.

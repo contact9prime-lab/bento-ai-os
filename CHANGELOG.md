@@ -1,6 +1,20 @@
 # Changelog
 
 
+## 0.100.27 — 2026-11-29
+
+- **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
+  stayed hidden behind it. Full screen now belongs to the window in front, and the menu bar comes back when you leave it.
+  The switcher is Control+Tab on every computer (⌃Tab on a Mac, where ⌘Tab is the Mac's), and Control+` works in any
+  browser tab. Bento's own full screen also keeps Tab and W for the page in Chrome and Edge.
+- **The app wall opens over your windows.** All apps opened behind any open window. The chat list's drawer is opaque now,
+  so the chat no longer shows through it.
+- **Minimise all.** Ctrl+Shift+H (⌘⇧H) minimises every window on this desktop and brings them back. It's also in the
+  Window menu, the desktop's and the dock's right-click menus, and the prompt bar.
+- **A Shortcuts app.** Every key in one place, shown as your computer labels them, with a switch for Mac, Windows and
+  Linux and a note where a browser or the computer takes a key first. F1, `?` or Ctrl+/ opens it. New keys: snap left
+  and right, a new window, lock Bento and take a screenshot. `bento help keys` lists the terminal's keys.
+
 ## 0.100.26 — 2026-11-28
 
 - **Antigravity CLI (`agy`) replaces Gemini CLI as an installed agent brain.** Bento now detects `agy` on PATH,

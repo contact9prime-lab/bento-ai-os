@@ -448,7 +448,7 @@ body.immersive.deck-full #deck{backdrop-filter:blur(30px) saturate(1.5);-webkit-
 
 /* ---- launcher, popovers, menus, dialogs, toasts: one material ---- */
 body.immersive #startmenu,body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,
-body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #keysbox,body.immersive #palbox{
+body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #palbox{
   background:color-mix(in srgb,var(--bg2) 58%,transparent);
   backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
@@ -539,7 +539,10 @@ body.immersive .cside{position:absolute;left:0;top:0;bottom:0;width:280px;z-inde
   background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
   border-right:1px solid color-mix(in srgb,var(--txt) 10%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
   transition:transform var(--d-slow) var(--ease-out)}
-body.immersive .chatwrap.drawer .cside{transform:none}
+body.immersive .chatwrap.drawer .cside{transform:none;background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Opened over the chat, the list is opaque. Inside a window its blur does not
+   blur the chat under it, so at 82% the chat's own words read through and the
+   drawer looked as if it had opened behind them. */
 /* open beside the chat by default (10-chat.js chatSideWanted): a pane, not an overlay. A window narrower
    than CHAT_SIDE_MIN keeps the drawer, because a 280px pane leaves a phone-width chat no room. */
 body.immersive .chatwrap{container-type:inline-size}

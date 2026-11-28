@@ -669,14 +669,48 @@ See [Models & Appearance](models.md) for more.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-|---|---|
-| **Alt+Space** / **Ctrl+Space** / **Ctrl+K** | command palette (launch app / ask the agent) |
-| **Ctrl+Shift+P** | command palette (works inside the terminal too) |
-| **Ctrl+Alt+T** | open a terminal |
-| **Ctrl+1 … Ctrl+6** | switch virtual desktop |
-| **F11** | toggle fullscreen |
-| **Enter** (in chat) | send · **Shift+Enter** for a newline |
+Every shortcut is in the **Shortcuts** app (F1, `?`, or Ctrl+/). It shows the keys the way your
+computer labels them, and a switch shows them for a Mac, Windows or Linux. Search it by what a key
+does. Change a key in Settings → Shortcuts; the app shows the change at once, because the app, the
+key handler and Settings read one table (`SC_DEFAULTS` in `29-keyboard-palette.js`).
+
+![The Shortcuts app with the Mac keys showing](screenshots/shortcuts-app-mac.png)
+
+**Ctrl** in a key means ⌘ on a Mac and Ctrl elsewhere (both work). **Control** means the Control
+key on every computer, ⌃ on a Mac, for the keys where ⌘ belongs to the Mac.
+
+| Keys (Windows, Linux) | On a Mac | What it does |
+|---|---|---|
+| Ctrl+Space, Ctrl+K | ⌘K | open the prompt bar (⌘Space is Spotlight) |
+| Control+Tab, hold and tap | ⌃Tab | switch window; Shift goes back |
+| Control+` | ⌃` | switch window, in any browser tab |
+| Ctrl+Shift+H | ⌘⇧H | minimise all windows on this desktop; again brings them back |
+| Ctrl+W · Ctrl+M · Ctrl+F | ⌘W · ⌘M · ⌘F | close · minimise · maximise the window in front |
+| Alt+Shift+← / → | ⌥⇧← / → | snap the window to the left or right half |
+| Ctrl+Alt+N | ⌘⌥N | a new window of the app in front |
+| F11 | ⌃⌘F (the browser's) | full screen |
+| Ctrl+← / → · Control+1-9 | ⌘← / → · ⌃1-9 | previous or next desktop · go to one |
+| Ctrl+Up · Ctrl+Down | ⌘↑ · ⌘↓ | Spaces · arrange windows |
+| Ctrl+Shift+Up / Down | ⌘⇧↑ / ↓ | all apps · widgets |
+| Ctrl+Shift+A · Ctrl+Enter | ⌘⇧A · ⌘↩ | open Chat · new chat |
+| Ctrl+. | ⌘. | stop the agent, everywhere |
+| Ctrl+Alt+L | ⌘⌥L | lock Bento (needs a password to unlock) |
+| Ctrl+Shift+S | ⌘⇧S | screenshot of the machine Bento runs on |
+| Ctrl+, · Ctrl+/ or F1 | ⌘, · ⌘/ | Settings · this list |
+
+**Keys a browser keeps.** In an ordinary browser tab, Chrome, Edge and Firefox keep Ctrl+Tab and
+Ctrl+W for their own tabs, and the page never sees them. They reach Bento when it runs in an app
+window, as the whole session, or in full screen: Bento's own full screen (F11 or View → Full screen)
+asks Chrome and Edge to hand Tab, W and ` to the page. Control+` works in any tab. Your computer's
+own keys (⌘Tab, Win+D, Super+L and so on) are never Bento's; the app lists them in their own group
+so nobody hunts for a Bento key the computer always takes first.
+
+**Minimise all** is also in the Window menu, the desktop's and the dock's right-click menus, the
+prompt bar ("minimise all", "show desktop") and a hot corner. It acts on the desktop in front only.
+In the session, native windows are hidden by the compositor's show-desktop, which cannot bring them
+back, so they stay minimised and their dock icons restore them.
+
+In a terminal, `bento help keys` lists the TUI's own keys.
 
 ---
 

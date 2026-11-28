@@ -1,29 +1,7 @@
 /* ================= keyboard / shortcuts system ================= */
 // "Command key": Cmd on Mac (metaKey), Ctrl on Linux/Windows — both accepted so it feels native.
 const IS_MAC=/Mac/i.test(navigator.platform);
-const CMD='⌘/Ctrl';
 function cmd(e){return e.metaKey||e.ctrlKey}
-function KEYMAP_LIVE(){
-  const g=(name)=>((SHORTCUTS[name]||SC_DEFAULTS[name]||{}).keys||'').split('+');
-  const row=(name)=>({k:g(name),label:(SHORTCUTS[name]||SC_DEFAULTS[name]||{}).label||name});
-  return [
-    {group:'General',keys:[row('omnibar.focus'),row('omnibar.focus2'),
-      {k:['any key'],label:'Start typing anywhere — it lands in the prompt bar'},
-      {k:['Alt','1-9'],label:'Quick launch: a result row, else that dock app'},
-      {k:['Shift','Enter'],label:'Ask the agent instead of launching'},
-      row('deck'),row('deck.all'),row('deck.widgets'),
-      {k:['scroll up'],label:'Over the tiles or the wallpaper: all apps, with search'},
-      {k:['scroll down'],label:'…and the other way: your widgets'},
-      row('help'),row('settings'),row('fullscreen'),row('voice')]},
-    {group:'Windows',keys:[row('switcher'),{k:['Alt','Tab'],label:'Switch window (session mode)'},
-      row('expose'),row('windows.arrange'),row('window.close'),row('window.minimize'),row('window.maximize'),
-      {k:['drag to edge'],label:'Snap: halves, corners, top to maximize'}]},
-    {group:'Desktops',keys:[row('desktop.prev'),row('desktop.next'),
-      row('desktop.move.prev'),row('desktop.move.next'),
-      {k:['Ctrl','1-9'],label:'Jump straight to a desktop'}]},
-    {group:'Apps',keys:[row('chat.new'),row('chat.open'),row('terminal')]},
-  ];
-}
 function activeWin(){let a=null;WM.wins.forEach(w=>{if(w.el.classList.contains('active'))a=w});return a}
 
 // --- Ctrl+Tab window switcher (Cmd+Tab-style) ---
@@ -174,17 +152,6 @@ function exposeGrid(){
   });
 }
 
-// --- shortcuts help overlay ---
-function keysHelp(on){
-  const ov=$('#keyshelp');const show=on!==undefined?on:!ov.classList.contains('show');
-  if(show){
-    $('#keysbox').innerHTML=`<div class="kh"><span>Keyboard shortcuts</span><button class="mclose" style="font-size:var(--fs-xs);width:auto;padding:0 8px" onclick="keysHelp(false);openApp(&quot;settings&quot;)">Edit</button><button class="mclose" onclick="keysHelp(false)">✕</button></div>
-      <div class="kbody">${KEYMAP_LIVE().map(g=>`<div class="kgrp"><h4>${esc(g.group)}</h4>${g.keys.map(r=>`<div class="krow"><span>${esc(r.label)}</span><span class="kk">${(r.k).map(x=>`<kbd>${esc(x)}</kbd>`).join('')}</span></div>`).join('')}</div>`).join('')}</div>`;
-  }
-  ov.classList.toggle('show',show);
-}
-$('#keyshelp').addEventListener('mousedown',e=>{if(e.target.id==='keyshelp')keysHelp(false)});
-
 /* ================= launcher sources (rendered BY the omnibar) =================
    The omnibar is the command palette — there is no second overlay. These stay
    here as the sources it draws from: app/action rows, fuzzy scoring, and the
@@ -203,6 +170,12 @@ function palActions(){
     {icon:g('<path d="M4.5 7h15M9.5 7V5.2h5V7M7 7l.9 12.3h8.2L17 7"/>'),label:'Clear session',hint:'wipe the current conversation',run:()=>{openApp('chat');clearSession()}},
     {icon:svgSpeaker(false),label:'Toggle voice',hint:'speak replies on/off',run:()=>{VOICE.tts=!VOICE.tts;saveVoice();toast(VOICE.tts?'voice on':'voice off')}},
     {icon:g('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4.4 16.4l4.3-3.8 3.4 2.9 3-2.5 4.5 3.6"/>'),label:'Reset wallpaper',hint:'back to the default background',run:()=>fetch('/api/wallpaper',{method:'DELETE'})},
+    // the same action as Ctrl+Shift+H and the menus (minimiseAll, 04-wm.js)
+    {icon:g('<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 20h8"/>'),
+     label:minimiseAllState().restore.length&&!minimiseAllState().up.length?'Bring the windows back':'Minimise all windows',
+     hint:'show the desktop · '+scLabel('desktop.show'),
+     words:['minimise all','minimize all','show desktop','show the desktop','hide windows','hide all','clear the screen','restore windows','windows back'],
+     run:()=>minimiseAll()},
   );
   // saved automations are first-class palette entries — typing their name is the
   // ad-hoc way to fire one, alongside a hot corner or the Automations app
@@ -338,51 +311,113 @@ function palAsk(q,automation){
   openApp('chat');
   if(input){input.value=q;input.dispatchEvent(new Event('input'));send()}
 }
-/* ================= shortcuts: one editable table =================
-   Every binding lives in cfg.shortcuts (Settings → Shortcuts) with these
-   defaults. Actions are named so the SAME table drives the browser shell and,
-   in session mode, sway keybindings that reach the shell over HTTP — which is
-   how they keep working while a native window has the keyboard. */
+/* ================= shortcuts: one table =================
+   Every key Bento answers is a row here, and three things read it: the keydown
+   handler below, the Shortcuts app (29b-shortcuts-app.js) and Settings →
+   Shortcuts, where a row's keys can be changed (saved in cfg.shortcuts). So the
+   app cannot list a key that does nothing, and a key cannot work that the app
+   does not list. Asked for as "there should be many shortcuts from a mac, windows
+   and linux perspective, and the shortcuts should be an app".
+
+   How a row is written:
+   - `keys` in the words a person says. `Ctrl` is the command key: ⌘ on a Mac,
+     Ctrl elsewhere (both are accepted). `Control` is the physical Control key on
+     every computer (⌃ on a Mac), for the few keys where ⌘ belongs to the Mac.
+   - `note` is what a browser or the computer does with that key first, per
+     platform (`mac`, `win`, `linux`) or for all. It is shown behind an ⓘ.
+   - `fixed` rows are keys handled elsewhere (typing, the dock, a drag) and are
+     listed so the app is complete; they cannot be rebound.
+   - `os` rows are the computer's own keys, never Bento's, shown so nobody hunts
+     for a Bento key the computer will always take first.
+   - `session` rows are also bound in the compositor in session mode (session.py),
+     so they keep working while a native window has the keyboard.
+   TUI: its keys are a different set (Textual bindings), listed by `bento help keys`. */
 const SC_DEFAULTS={
-  'omnibar.focus':   {keys:'Ctrl+Space',  label:'Focus the prompt bar',        session:true},
-  'omnibar.focus2':  {keys:'Alt+Space',   label:'Focus the prompt bar (alt)',  session:true},
-  'palette':         {keys:'Ctrl+K',      label:'Focus the prompt bar (alt)'},
-  'expose':          {keys:'Ctrl+Up',     label:'Spaces — desktops & windows',  session:true,typing:false},
-  'expose.f3':       {keys:'F3',          label:'Spaces (alternate)',           session:true},
-  'windows.arrange': {keys:'Ctrl+Down',   label:'Organise windows: tile → cascade → restore',typing:false},
-  'desktop.prev':    {keys:'Ctrl+Left',   label:'Previous desktop',             typing:false},
-  'desktop.next':    {keys:'Ctrl+Right',  label:'Next desktop',                 typing:false},
-  'desktop.move.prev':{keys:'Ctrl+Shift+Left', label:'Send window to the previous desktop',typing:false},
-  'desktop.move.next':{keys:'Ctrl+Shift+Right',label:'Send window to the next desktop',typing:false},
-  'switcher':        {keys:'Ctrl+Tab',    label:'Switch window'},
-  'window.close':    {keys:'Ctrl+W',      label:'Close active window'},
-  'window.minimize': {keys:'Ctrl+M',      label:'Minimize active window'},
-  'window.maximize': {keys:'Ctrl+F',      label:'Maximize / restore window'},
-  'chat.new':        {keys:'Ctrl+Enter',  label:'New chat'},
-  'chat.open':       {keys:'Ctrl+Shift+A',label:'Open Agent Chat',             session:true},
-  'copilot':         {keys:'Ctrl+Shift+Space',label:'Ask the agent about this window',session:true},
-  'agent.stop':      {keys:'Ctrl+.',    label:'Stop the agent — everywhere, now',session:true},
-  'terminal':        {keys:'Ctrl+Alt+T',  label:'Open Terminal',               session:true},
-  'settings':        {keys:'Ctrl+,',      label:'Settings'},
-  'voice':           {keys:'Alt+J',       label:'Voice mode',                  session:true},
-  'fullscreen':      {keys:'F11',         label:'Toggle fullscreen'},
-  'help':            {keys:'Ctrl+/',      label:'Keyboard shortcuts'},
-  'deck':            {keys:'Ctrl+Shift+D',label:'Show / hide the app deck'},
-  'deck.all':        {keys:'Ctrl+Shift+Up',label:'All apps — open the app wall',typing:false},
-  'deck.widgets':    {keys:'Ctrl+Shift+Down',label:'Widgets — the same wall, other face',typing:false},
+  // ---- find and open
+  'omnibar.focus':   {group:'Find and open',keys:'Ctrl+Space',label:'Open the prompt bar',session:true,
+                      note:{mac:'⌘Space is Spotlight on a Mac, so use ⌘K there.'}},
+  'omnibar.focus2':  {group:'Find and open',keys:'Alt+Space',label:'Open the prompt bar (another key)',session:true,
+                      note:{win:'Windows may open the window menu first.'}},
+  'palette':         {group:'Find and open',keys:'Ctrl+K',label:'Open the prompt bar (the usual key on a Mac)'},
+  'f.type':          {group:'Find and open',fixed:true,keys:'any key',label:'Start typing anywhere and it lands in the prompt bar'},
+  'f.quick':         {group:'Find and open',fixed:true,keys:'Alt+1-9',label:'Open a result row, or that dock app'},
+  'f.ask':           {group:'Find and open',fixed:true,keys:'Shift+Enter',label:'In the prompt bar: ask the agent instead of opening'},
+  'deck':            {group:'Find and open',keys:'Ctrl+Shift+D',label:'Show or hide the app deck'},
+  'deck.all':        {group:'Find and open',keys:'Ctrl+Shift+Up',label:'All apps, on the app wall',typing:false},
+  'deck.widgets':    {group:'Find and open',keys:'Ctrl+Shift+Down',label:'Widgets, the wall’s other face',typing:false},
+  'settings':        {group:'Find and open',keys:'Ctrl+,',label:'Settings'},
+  'help':            {group:'Find and open',keys:'Ctrl+/',label:'Keyboard shortcuts (this app)'},
+  'f.help':          {group:'Find and open',fixed:true,keys:'F1',label:'Keyboard shortcuts. So does ? when you are not typing'},
+  // ---- windows
+  'switcher':        {group:'Windows',keys:'Control+Tab',label:'Switch window: hold Control, tap Tab, let go',
+                      note:{all:'A browser tab keeps this key for its own tabs. Bento gets it in full screen, in an app window and in the session. Control+` works anywhere.'}},
+  'switcher.alt':    {group:'Windows',keys:'Control+`',label:'Switch window, in any browser tab'},
+  'f.alttab':        {group:'Windows',fixed:true,keys:'Alt+Tab',label:'Switch window when Bento is the whole session, or in its full screen'},
+  'desktop.show':    {group:'Windows',keys:'Ctrl+Shift+H',label:'Minimise all windows. Press again to bring them back'},
+  'window.close':    {group:'Windows',keys:'Ctrl+W',label:'Close the window in front',
+                      note:{all:'A browser tab closes itself with this key. It reaches Bento in full screen or an app window.'}},
+  'window.minimize': {group:'Windows',keys:'Ctrl+M',label:'Minimise the window in front',
+                      note:{mac:'On a Mac the browser may minimise its own window with ⌘M.'}},
+  'window.maximize': {group:'Windows',keys:'Ctrl+F',label:'Maximise or restore the window in front'},
+  'window.snap.left':{group:'Windows',keys:'Alt+Shift+Left',label:'Snap the window to the left half',typing:false},
+  'window.snap.right':{group:'Windows',keys:'Alt+Shift+Right',label:'Snap the window to the right half',typing:false},
+  'window.new':      {group:'Windows',keys:'Ctrl+Alt+N',label:'New window of the app in front'},
+  'fullscreen':      {group:'Windows',keys:'F11',label:'Full screen',
+                      note:{mac:'On a Mac F11 shows the desktop. Use the browser’s ⌃⌘F instead.'}},
+  'expose':          {group:'Windows',keys:'Ctrl+Up',label:'Spaces: every desktop and window',session:true,typing:false},
+  'expose.f3':       {group:'Windows',keys:'F3',label:'Spaces (another key)',session:true,
+                      note:{mac:'On a Mac F3 opens Mission Control.'}},
+  'windows.arrange': {group:'Windows',keys:'Ctrl+Down',label:'Arrange windows: tile, cascade, restore',typing:false},
+  'f.drag':          {group:'Windows',fixed:true,keys:'drag to an edge',label:'Snap to a half or a corner, or the top to maximise'},
+  // ---- desktops
+  'desktop.prev':    {group:'Desktops',keys:'Ctrl+Left',label:'Previous desktop',typing:false},
+  'desktop.next':    {group:'Desktops',keys:'Ctrl+Right',label:'Next desktop',typing:false},
+  'desktop.move.prev':{group:'Desktops',keys:'Ctrl+Shift+Left',label:'Send the window to the previous desktop',typing:false},
+  'desktop.move.next':{group:'Desktops',keys:'Ctrl+Shift+Right',label:'Send the window to the next desktop',typing:false},
+  'f.jump':          {group:'Desktops',fixed:true,keys:'Control+1-9',label:'Go straight to a desktop'},
+  // ---- the agent
+  'chat.open':       {group:'Agent and chat',keys:'Ctrl+Shift+A',label:'Open Agent Chat',session:true},
+  'chat.new':        {group:'Agent and chat',keys:'Ctrl+Enter',label:'New chat'},
+  'copilot':         {group:'Agent and chat',keys:'Ctrl+Shift+Space',label:'Ask the agent about the window in front',session:true},
+  'agent.stop':      {group:'Agent and chat',keys:'Ctrl+.',label:'Stop the agent, everywhere, now',session:true},
+  'voice':           {group:'Agent and chat',keys:'Alt+J',label:'Voice mode',session:true},
+  'terminal':        {group:'Agent and chat',keys:'Ctrl+Alt+T',label:'Open Terminal',session:true,
+                      note:{linux:'Ubuntu and some other desktops open their own terminal with this key first.'}},
+  // ---- this screen
+  'lock':            {group:'This screen',keys:'Ctrl+Alt+L',label:'Lock Bento',
+                      note:{linux:'Some Linux desktops lock the whole computer with this key first.'}},
+  'screenshot':      {group:'This screen',keys:'Ctrl+Shift+S',label:'Screenshot of the machine Bento runs on'},
+  'f.selectall':     {group:'This screen',fixed:true,keys:'Ctrl+A',label:'Select every icon, when no window is open'},
+  'f.esc':           {group:'This screen',fixed:true,keys:'Escape',label:'Close what is on top: a menu, Spaces, the switcher, full screen'},
+  // ---- the computer's own keys: listed, never bound
+  'os.apps':         {group:'Your computer',fixed:true,os:{mac:'Cmd+Tab',win:'Alt+Tab',linux:'Alt+Tab'},label:'Switch your computer’s apps (the browser is one of them)'},
+  'os.desktop':      {group:'Your computer',fixed:true,os:{mac:'Cmd+F3',win:'Win+D',linux:'Super+D'},label:'Your computer’s show desktop. It hides the browser too'},
+  'os.lock':         {group:'Your computer',fixed:true,os:{mac:'Control+Cmd+Q',win:'Win+L',linux:'Super+L'},label:'Lock your computer'},
+  'os.shot':         {group:'Your computer',fixed:true,os:{mac:'Cmd+Shift+4',win:'Win+Shift+S',linux:'Print'},label:'Screenshot of your own screen'},
+  'os.full':         {group:'Your computer',fixed:true,os:{mac:'Control+Cmd+F',win:'F11',linux:'F11'},label:'The browser’s own full screen'},
 };
+const SC_GROUPS=['Find and open','Windows','Desktops','Agent and chat','This screen','Your computer'];
 let SHORTCUTS=JSON.parse(JSON.stringify(SC_DEFAULTS));
+/* Defaults that changed. Settings saves every row, so a machine that ever saved
+   one holds the old default for all of them; that is not a choice, so it moves on.
+   Ctrl+Tab became Control+Tab because Ctrl means ⌘ on a Mac and ⌘Tab is the Mac's. */
+const SC_OLD={'switcher':['Ctrl+Tab']};
 function scLoad(){
   const saved=(cfg&&cfg.shortcuts)||{};
   Object.keys(SC_DEFAULTS).forEach(k=>{
-    SHORTCUTS[k]={...SC_DEFAULTS[k],...(saved[k]?{keys:saved[k]}:{})};
+    const d=SC_DEFAULTS[k],mine=saved[k]&&!(SC_OLD[k]||[]).includes(saved[k]);
+    SHORTCUTS[k]={...d,...(!d.fixed&&mine?{keys:saved[k]}:{})};
   });
 }
+/* the rows a person may rebind (Settings → Shortcuts) */
+function scBindable(){return Object.keys(SHORTCUTS).filter(n=>!SHORTCUTS[n].fixed)}
+function scKeys(name){return (SHORTCUTS[name]||SC_DEFAULTS[name]||{}).keys||''}
 function scParse(keys){
-  const p={ctrl:false,alt:false,shift:false,meta:false,key:''};
+  const p={ctrl:false,control:false,alt:false,shift:false,meta:false,key:''};
   String(keys||'').split('+').map(s=>s.trim()).filter(Boolean).forEach(part=>{
     const l=part.toLowerCase();
-    if(l==='ctrl'||l==='control')p.ctrl=true;
+    if(l==='ctrl')p.ctrl=true;
+    else if(l==='control')p.control=true;          // the physical Control key, ⌃ on a Mac
     else if(l==='alt'||l==='option')p.alt=true;
     else if(l==='shift')p.shift=true;
     else if(l==='meta'||l==='cmd'||l==='super'||l==='win')p.meta=true;
@@ -396,16 +431,50 @@ const SC_ALIAS={left:'arrowleft',right:'arrowright',up:'arrowup',down:'arrowdown
   esc:'escape',ret:'enter',return:'enter',del:'delete',ins:'insert',
   pgup:'pageup',pgdn:'pagedown','↑':'arrowup','↓':'arrowdown','←':'arrowleft','→':'arrowright'};
 function scKeyName(k){k=String(k||'').toLowerCase();return SC_ALIAS[k]||k}
-function scMatch(e,keys){
+function scMatch(e,keys,opt){
   const p=scParse(keys);if(!p.key)return false;
-  // Cmd and Ctrl are interchangeable so the same table feels native on a Mac
-  const modOk=(p.ctrl?(e.ctrlKey||e.metaKey):(p.meta?e.metaKey:!e.ctrlKey&&!e.metaKey))
-    &&(!!p.alt===!!e.altKey)&&(!!p.shift===!!e.shiftKey);
+  // Cmd and Ctrl are interchangeable so the same table feels native on a Mac;
+  // `Control` is the one exception, the key that is ⌃ on every machine
+  const modOk=(p.control?e.ctrlKey:(p.ctrl?(e.ctrlKey||e.metaKey):(p.meta?e.metaKey:!e.ctrlKey&&!e.metaKey)))
+    &&(!!p.alt===!!e.altKey)&&((opt&&opt.anyShift)||!!p.shift===!!e.shiftKey);
   if(!modOk)return false;
   const want=scKeyName(p.key);
   if(want==='space')return e.code==='Space';
+  if(want==='`')return e.code==='Backquote'||e.key==='`';   // the key, whatever the layout prints on it
   return scKeyName(e.key)===want||(e.code||'').toLowerCase()==='key'+want;
 }
+
+/* ---- the keys as this computer (or another) labels them ---- */
+function scPlatform(){
+  const d=navigator.userAgentData&&navigator.userAgentData.platform;
+  const s=String(d||navigator.platform||navigator.userAgent||'');
+  if(/mac|iphone|ipad|ipod|ios/i.test(s))return 'mac';
+  if(/win/i.test(s))return 'win';
+  return 'linux';
+}
+const SC_PLATFORM_NAMES={mac:'Mac',win:'Windows',linux:'Linux'};
+const SC_CAPS={
+  ctrl:{mac:'⌘',win:'Ctrl',linux:'Ctrl'}, control:{mac:'⌃',win:'Ctrl',linux:'Ctrl'},
+  cmd:{mac:'⌘',win:'Ctrl',linux:'Ctrl'},  meta:{mac:'⌘',win:'Win',linux:'Super'},
+  win:{mac:'⌘',win:'Win',linux:'Super'},  super:{mac:'⌘',win:'Win',linux:'Super'},
+  alt:{mac:'⌥',win:'Alt',linux:'Alt'},    option:{mac:'⌥',win:'Alt',linux:'Alt'},
+  shift:{mac:'⇧',win:'Shift',linux:'Shift'}, enter:{mac:'↩',win:'Enter',linux:'Enter'},
+  escape:{mac:'Esc',win:'Esc',linux:'Esc'}, tab:{mac:'⇥',win:'Tab',linux:'Tab'},
+  left:{mac:'←',win:'←',linux:'←'}, right:{mac:'→',win:'→',linux:'→'},
+  up:{mac:'↑',win:'↑',linux:'↑'}, down:{mac:'↓',win:'↓',linux:'↓'},
+};
+/* a row's keys, as caps, for one platform: ['⌃','⇥'] on a Mac, ['Ctrl','Tab'] elsewhere */
+function scCaps(row,plat){
+  plat=plat||scPlatform();
+  const keys=row.os?(row.os[plat]||''):(row.keys||'');
+  if(/^[a-z ]+$/.test(keys)&&!/^(f\d+|escape|tab|enter|space)$/i.test(keys))return [keys];   // words: "any key", "drag to an edge"
+  return keys.split('+').map(k=>{const c=SC_CAPS[k.trim().toLowerCase()];return c?c[plat]:k.trim()});
+}
+function scNote(row,plat){plat=plat||scPlatform();const n=row.note||{};return n[plat]||n.all||''}
+/* the same, as one string: menus show it beside an item */
+function scLabel(name,plat){const r=SHORTCUTS[name]||SC_DEFAULTS[name];if(!r)return '';
+  const c=scCaps(r,plat);return (plat||scPlatform())==='mac'?c.join(''):c.join('+')}
+
 const SC_ACTIONS={
   // Ctrl+Alt+Delete lands here. It offers a CHOICE — lock, log out, restart,
   // shut down — because on every other desktop that key opens a dialog, and
@@ -422,10 +491,16 @@ const SC_ACTIONS={
   'desktop.next':()=>switchDeskBy(1),
   'desktop.move.prev':()=>moveActiveDeskBy(-1),
   'desktop.move.next':()=>moveActiveDeskBy(1),
+  'desktop.show':()=>minimiseAll(),
   'switcher':e=>switcherOpen(e&&e.shiftKey?-1:1),
+  'switcher.alt':e=>switcherOpen(e&&e.shiftKey?-1:1),
   'window.close':()=>{const a=activeWin();if(a)closeWin(a)},
   'window.minimize':()=>{const a=activeWin();if(a)minimizeWin(a)},
   'window.maximize':()=>{const a=activeWin();if(a)toggleMax(a)},
+  'window.snap.left':()=>{const a=activeWin();if(a)tileWin(a,'left')},
+  'window.snap.right':()=>{const a=activeWin();if(a)tileWin(a,'right')},
+  'window.new':()=>{const a=activeWin();if(!a)return;
+    if(a.app.multi)openAppNew(a.id);else toast(`${a.app.title} opens in one window`)},
   'chat.new':()=>{openApp('chat');newChat()},
   'chat.open':()=>openApp('chat'),
   'agent.stop':()=>stopAllAgents(),   // works while typing, in any app, in any window
@@ -438,6 +513,12 @@ const SC_ACTIONS={
   'voice':()=>jarvisMode(!JARVIS.on),
   'fullscreen':()=>toggleFullscreen(),
   'help':()=>keysHelp(),
+  'lock':()=>lockKey(),
+  'screenshot':()=>{
+    const c=cap('screen.capture');
+    if(c.available)takeScreenshot('full');
+    else toast(c.reason||'This machine cannot take a screenshot. Your computer’s own key can.');
+  },
   'deck':()=>deckToggle(),
   'deck.all':()=>(DECKFULL&&DECKTAB==='apps')?deckFull(false):deckFull(true,'apps'),
   'deck.widgets':()=>(DECKFULL&&DECKTAB==='widgets')?deckFull(false):deckFull(true,'widgets'),
@@ -449,6 +530,24 @@ const SC_ACTIONS={
   'notifications':()=>openNotifPanel(),
 };
 function scRun(name,e){const f=SC_ACTIONS[name];if(f){f(e);return true}return false}
+
+/* The lock that fits where you are. In the session the host's lock is the only
+   one that covers native windows; elsewhere the host's would lock the SERVER's
+   screen while the page stays open in your hand, so it is Bento's session lock,
+   which needs a password to come back to. */
+function lockKey(){
+  if(suiActive())return powerDo('lock','Lock the screen?');
+  if(typeof USERS!=='undefined'&&USERS.lock)return lockDesktop();
+  toast('Locking needs a password to unlock with. Add one in Settings → Users.');
+}
+
+/* The Shortcuts app is the help: F1, ? and Ctrl+/ open it, and close it when it
+   is the window in front. `keysHelp(false)` closes it. */
+function keysHelp(on){
+  const open=winsOf('shortcuts'),a=activeWin();
+  if(on===false||(on===undefined&&a&&a.id==='shortcuts')){open.forEach(closeWin);return}
+  openApp('shortcuts');
+}
 
 document.addEventListener('keyup',e=>{if(e.key==='Control'||e.key==='Meta'||e.key==='Alt')switcherCommit()});
 document.addEventListener('keydown',e=>{
@@ -462,33 +561,39 @@ document.addEventListener('keydown',e=>{
   const idleBar=el&&el.id==='omni-in'&&!el.value&&!(typeof OMNI!=='undefined'&&OMNI.pop);
   const typing=inField&&!idleBar;
   if(SC_REC)return;                       // a Settings row is recording a new binding
-  // window switcher first: Alt+Tab is also accepted (sway forwards it in session mode)
-  if((cmd(e)||e.altKey)&&e.key==='Tab'){e.preventDefault();switcherOpen(e.shiftKey?-1:1);return}
-  const fsw=[...WM.wins.values()].find(w=>w.fs);
-  if((e.key==='Escape'||(e.key.toLowerCase()==='f'&&!typing&&!inTerm))&&fsw){e.preventDefault();toggleFullWin(fsw);return}
+  // the window switcher first, from the table: Control+Tab, Control+`, and Alt+Tab
+  // (sway forwards it in the session; full screen keeps it for the page). Shift goes back.
+  if(scMatch(e,scKeys('switcher'),{anyShift:true})||scMatch(e,scKeys('switcher.alt'),{anyShift:true})
+     ||(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key==='Tab')||(SW.open&&e.metaKey&&e.key==='Tab')){
+    e.preventDefault();switcherOpen(e.shiftKey?-1:1);return}
+  if(e.key==='Escape'&&SW.open){e.preventDefault();switcherCommit();return}
+  // only the window IN FRONT is full screen for these keys: one left full screen
+  // behind another is a window you switched away from, not the one you are in
+  const fsw=[...WM.wins.values()].find(w=>w.fs&&!w.min&&deskVisible(w)&&w.el.classList.contains('active'));
+  if((e.key==='Escape'||(e.key.toLowerCase()==='f'&&!typing&&!inTerm&&!cmd(e)&&!e.altKey))&&fsw){e.preventDefault();toggleFullWin(fsw);return}
   // a popover (menu, panel, launcher) goes before anything else: it is the thing on top
   if(e.key==='Escape'&&popCloseTop()){e.preventDefault();return}
-  // F1 is what a newcomer presses for help; Ctrl+/ is what the overlay documents
+  // F1 is what a newcomer presses for help; Ctrl+/ is what the table documents
   if(e.key==='F1'){e.preventDefault();keysHelp();return}
-  if(e.key==='Escape'){if(EXPO.on){exposeToggle(false);return}if(SW.open){switcherCommit();return}
-    if($('#keyshelp').classList.contains('show')){keysHelp(false);return}
+  if(e.key==='Escape'){if(EXPO.on){exposeToggle(false);return}
     // Esc clears a search before it closes the wall — losing the whole surface
     // because you mistyped a letter is the reason people stop using a search box
     if(DECKFULL){if(DECKQ){const q=$('#deck-q');if(q)q.value='';deckFilter('');return}
       deckFull(false);return}}
-  if(e.key==='?'&&!typing){e.preventDefault();keysHelp();return}
+  if(e.key==='?'&&!typing&&!inTerm){e.preventDefault();keysHelp();return}
   if(cmd(e)&&!e.altKey&&e.key.toLowerCase()==='a'&&!typing&&!inTerm&&!activeWin()){
     e.preventDefault();launcherIds().forEach(id=>setSel(id,true));return}
   // everything else comes from the (editable) table
   for(const name in SHORTCUTS){
     const sc=SHORTCUTS[name];
+    if(sc.fixed||name==='switcher'||name==='switcher.alt')continue;
     if(!scMatch(e,sc.keys))continue;
     // window actions need a window; typing surfaces keep their own text editing keys
     if(name.startsWith('window.')&&!activeWin())continue;
     // Ctrl+←/→ is word-jump inside text; these bindings stand aside while typing
     if(sc.typing===false&&(typing||inTerm))continue;
     if(name==='agent.stop'){e.preventDefault();scRun(name,e);return}   // never blocked
-    if(inTerm&&!['omnibar.focus','omnibar.focus2','palette','chat.open','expose','fullscreen','help'].includes(name))continue;
+    if(inTerm&&!['omnibar.focus','omnibar.focus2','palette','chat.open','expose','fullscreen','help','desktop.show'].includes(name))continue;
     e.preventDefault();scRun(name,e);return;
   }
   if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&/^[1-9]$/.test(e.key)&&!inTerm){

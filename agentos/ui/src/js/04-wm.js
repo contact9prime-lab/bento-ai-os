@@ -181,6 +181,7 @@ function focusWin(w){
     w.el.style.zIndex=WM.z=100+order.length+1;
   }
   WM.wins.forEach(o=>{o.el.classList.toggle('active',o===w);o.tb.classList.toggle('on',o===w&&!o.min)});
+  fullwinSync();
   setMenubarApp(w.app.title);
   updateDockHide();
   if(typeof omniCardsYield==='function')omniCardsYield();   // a card never covers the window you just took
@@ -206,22 +207,74 @@ document.addEventListener('pointermove',e=>{
 });
 function setMenubarApp(title){const el=$('#mbapp');if(el)el.textContent=title||'';
   if(typeof buildAppMenus==='function')buildAppMenus()}
-function minimizeWin(w){
+/* Focus goes to the topmost window left ON THIS DESKTOP: one on another desktop is
+   hidden, and focusing it named a window nobody could see. `quiet` (minimise all)
+   hands focus to nobody. */
+function minimizeWin(w,quiet){
   sessionSave();
-  w.min=true;w.tb.classList.add('mini');w.tb.classList.remove('on');
+  w.min=true;w.tb.classList.add('mini');w.tb.classList.remove('on');w.el.classList.remove('active');
   zoomWin(w.el,w.id,-1).then(()=>{if(w.min)w.el.style.display='none'});
-  // hand focus to the topmost remaining window
-  let top=null;WM.wins.forEach(o=>{if(!o.min&&o!==w&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
-  if(top)focusWin(top);else{setMenubarApp('');updateDockHide();if(typeof deckAuto==='function')deckAuto();if(typeof buildDock==='function')buildDock()}
+  const top=quiet?null:topWinHere(w);
+  if(top)focusWin(top);else{fullwinSync();setMenubarApp('');updateDockHide();deckAuto();buildDock()}
   applyWindowActivity();       // nothing to see — stop this window's periodic work
 }
+function topWinHere(but){let top=null;
+  WM.wins.forEach(o=>{if(!o.min&&o!==but&&deskVisible(o)&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});return top}
 function restoreWin(w){
   sessionSave();
-  w.min=false;w.el.style.display='';w.tb.classList.remove('mini');
-  zoomWin(w.el,w.id,1);
+  // a window minimised on another desktop comes back there, not over this one
+  w.min=false;w.el.style.display=deskVisible(w)?'':'none';w.tb.classList.remove('mini');
+  if(deskVisible(w))zoomWin(w.el,w.id,1);
+  fullwinSync();
   applyWindowActivity();       // and back to work, refreshing on the way in
   if(typeof deckAuto==='function')deckAuto();
   if(typeof buildDock==='function')buildDock();
+}
+/* Full screen belongs to the window in front. A window left full screen and then
+   switched away from (the switcher, the dock, a click on another app) stays full
+   size but drops back into the stack, and the menu bar and dock come back with it.
+   Before, it kept z-index 9450 and `has-fullwin`, so Ctrl+Tab picked another window
+   that stayed hidden behind it: "in full screen the control tab doesn't work". */
+function fullwinSync(){
+  let on=false;
+  WM.wins.forEach(o=>{if(o.fs&&!o.min&&deskVisible(o)&&o.el.classList.contains('active'))on=true});
+  document.body.classList.toggle('has-fullwin',on);
+}
+/* ---- minimise all: the desktop, then everything back ----
+   One press minimises every window on THIS desktop and remembers which; the next
+   puts back the ones still minimised, in the order they were stacked, and focuses
+   the one that was in front. Other desktops are left alone. Reached from the
+   Window menu, the desktop's and the dock's right-click menus, the prompt bar,
+   Ctrl+Shift+H and a hot corner (toggleShowDesktop delegates here).
+   Native windows (SUI, or a session with apps of its own) are the compositor's:
+   they are hidden by the host's show-desktop, which has no "bring back", so they
+   stay minimised and their dock icons restore them. A plain browser has none. */
+var MINALL={};   // desk → keys of the windows it minimised, topmost first
+function minimiseAllState(){
+  const keys=(MINALL[curDesk]||[]).filter(k=>{const w=WM.wins.get(k);return w&&w.min&&deskVisible(w)});
+  const up=[];WM.wins.forEach(w=>{if(!w.min&&deskVisible(w))up.push(w)});
+  return {restore:keys,up};
+}
+function minimiseAll(){
+  const st=minimiseAllState();
+  if(st.restore.length&&!st.up.length){
+    const keys=st.restore.slice().reverse();      // bottom first, so the top one ends on top
+    MINALL[curDesk]=[];
+    keys.forEach(k=>restoreWin(WM.wins.get(k)));
+    keys.forEach(k=>{const w=WM.wins.get(k);w.el.style.zIndex=++WM.z});
+    focusWin(WM.wins.get(keys[keys.length-1]));
+    toast(keys.length===1?'window back':keys.length+' windows back');
+    return 'restored';
+  }
+  const nat=(typeof NATWINS!=='undefined'?NATWINS:[]).filter(w=>!w.minimized);
+  if(!st.up.length&&!nat.length){toast('the desktop is already clear');return 'clear'}
+  st.up.sort((a,b)=>(+b.el.style.zIndex||0)-(+a.el.style.zIndex||0));
+  MINALL[curDesk]=st.up.map(w=>w.key).concat(st.restore);   // a window opened since joins the rest
+  st.up.forEach(w=>minimizeWin(w,true));
+  setMenubarApp('');updateDockHide();
+  if(nat.length&&typeof showDesktop==='function')showDesktop();
+  if(st.up.length)toast(`${st.up.length===1?'1 window':st.up.length+' windows'} minimised. ${typeof scLabel==='function'?scLabel('desktop.show')+' brings them back':'Again brings them back'}`);
+  return 'minimised';
 }
 function toggleMax(w){
   sessionSave();
@@ -240,6 +293,7 @@ function winMenu(e,w){
     {label:w.fs?'Leave full screen':'Full screen',fn:()=>toggleFullWin(w)},
     {label:w.max?'Restore size':'Maximize',fn:()=>toggleMax(w)},
     {label:'Minimize',fn:()=>minimizeWin(w)},
+    {label:'Minimise all windows',fn:()=>minimiseAll()},
     null,
     {label:'Tile left',fn:()=>tileWin(w,'left')},
     {label:'Tile right',fn:()=>tileWin(w,'right')},
@@ -263,9 +317,8 @@ function toggleFullWin(w){
     if(!w.fs&&w.prev){w.el.style.left=w.prev.l;w.el.style.top=w.prev.t;
       w.el.style.width=w.prev.w;w.el.style.height=w.prev.h;w.prev=null}
   });
-  document.body.classList.toggle('has-fullwin',w.fs);
   if(w.fs)toast('full screen — Esc or F to exit');
-  focusWin(w);
+  focusWin(w);      // focusWin → fullwinSync decides has-fullwin
 }
 /* Ctrl+↓ organises whatever is on this desktop: grid → cascade → back where
    they were. Each window's pre-arrange geometry is remembered so the third
@@ -317,15 +370,14 @@ function closeWin(w){
   const back=w._backToSetup;   // read before the teardown; acted on after it
   sessionSave();
   stopWinTicks(w);                       // whatever the app registered dies with the window
-  if(w.fs)document.body.classList.remove('has-fullwin');
   WM.wins.delete(w.key);w.tb.remove();
   // The window stays on the page for its closing animation, and its ids must not:
   // reopening an app inside that time found the OLD #feed and #input through $('#…'),
   // so a reopened Chat took your typing and sent nothing. Found by the end-to-end walk.
   w.el.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));w.el.inert=true;
   zoomWin(w.el,w.id,-1).then(()=>w.el.remove());
-  let top=null;WM.wins.forEach(o=>{if(!o.min&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
-  if(top)focusWin(top);else{setMenubarApp('');updateDockHide();applyWindowActivity()}
+  let top=null;WM.wins.forEach(o=>{if(!o.min&&deskVisible(o)&&(!top||+o.el.style.zIndex>+top.el.style.zIndex))top=o});
+  if(top)focusWin(top);else{fullwinSync();setMenubarApp('');updateDockHide();applyWindowActivity()}
   if(typeof deckAuto==='function')deckAuto();
   if(typeof buildDock==='function')buildDock();
   /* A window opened FROM somewhere goes back there when it closes. Setup's "Open it

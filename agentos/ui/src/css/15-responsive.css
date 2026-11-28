@@ -323,7 +323,7 @@ body.dev-mobile #powermenu button{padding:12px 14px;font-size:var(--fs-base)}
 body.dev-mobile #notifpanel .np-item{padding:10px 12px}
 
 /* ---- overlays sized for a phone ---- */
-body.dev-mobile #palbox,body.dev-mobile #keysbox{width:calc(100vw - 20px)}
+body.dev-mobile #palbox{width:calc(100vw - 20px)}
 body.dev-mobile #swbox{max-width:calc(100vw - 24px)}
 body.dev-mobile .swcard{width:88px}
 body.dev-mobile .wiz-stage{width:calc(100vw - 24px)}
