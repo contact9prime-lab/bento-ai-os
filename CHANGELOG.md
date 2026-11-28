@@ -1,6 +1,19 @@
 # Changelog
 
 
+## 0.100.28 — 2026-11-28
+
+- Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is
+  described. The Store marks them ✓ bentoboxos, and `bento registry browse` prints the name with a tick. `bento` stays
+  reserved beside it.
+- An app got from the registry says who signed it on the consent screen. Before, it read "Unverified", because the
+  package itself carries no signature of its own.
+- `AGENTOS_REGISTRY_BASE` points Bento at a local registry, and `packaging/dev/registry-reel/hub.py` is one, for
+  trying the registry and filming it without the real one.
+- The Registry tab's listing cards no longer draw an empty box around their Get button. Two rules shared the name
+  `.reg-foot`, and the publish card's bordered box won on every card.
+- The guide to building apps shows the build-in-chat screenshots that came with it.
+
 ## 0.100.27 — 2026-11-29
 
 - **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
