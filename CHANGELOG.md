@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.27 — 2026-11-28
+
+- Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is
+  described. The Store marks them ✓ bentoboxos, and `bento registry browse` prints the name with a tick. `bento` stays
+  reserved beside it.
+- An app got from the registry says who signed it on the consent screen. Before, it read "Unverified", because the
+  package itself carries no signature of its own.
+- `AGENTOS_REGISTRY_BASE` points Bento at a local registry, and `packaging/dev/registry-reel/hub.py` is one, for
+  trying the registry and filming it without the real one.
+
 ## 0.100.26 — 2026-11-28
 
 - **Antigravity CLI (`agy`) replaces Gemini CLI as an installed agent brain.** Bento now detects `agy` on PATH,

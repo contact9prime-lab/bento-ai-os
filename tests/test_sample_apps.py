@@ -129,18 +129,19 @@ def test_bentos_reserved_names_are_well_formed():
 
 def test_a_reserved_name_is_refused_in_words(monkeypatch):
     def refuse(*a, **k):
-        raise hub.HubError('the publisher name bento is kept for Bento (P0001)', status=400)
+        raise hub.HubError('the publisher name bentoboxos is kept for Bento (P0001)', status=400)
     monkeypatch.setattr(hub, "_read_state", lambda: {"user_id": "u1"})
     monkeypatch.setattr(hub, "_token", lambda: "t")
     monkeypatch.setattr(hub, "_profile", lambda *a: None)
     monkeypatch.setattr(hub, "_call", refuse)
     with pytest.raises(hub.HubError, match="kept for Bento's own listings"):
-        hub.set_handle("bento")
+        hub.set_handle("bentoboxos")
 
 
 def test_the_store_marks_bentos_own_listings():
     js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
-    assert "it.publisher==='bento'" in js and "Published by Bento" in js
+    assert f"var REG_OFFICIAL='{hub.OFFICIAL}'" in js and "it.publisher===REG_OFFICIAL" in js
+    assert hub.OFFICIAL == "bentoboxos" and hub.OFFICIAL in hub.RESERVED and "bento" in hub.RESERVED
 
 
 def test_no_sample_shares_a_name_with_one_of_the_stores_own_apps():
@@ -148,3 +149,63 @@ def test_no_sample_shares_a_name_with_one_of_the_stores_own_apps():
     from agentos import server
     taken = {t["name"].lower() for t in server.STORE_TEMPLATES}
     assert not taken & {a["name"].lower() for a in sampleapps.APPS}
+
+
+def test_a_local_registry_can_stand_in_for_the_real_one():
+    """AGENTOS_REGISTRY_BASE points the client at another address; unset, it is the real one."""
+    import subprocess
+    import sys
+    code = "from agentos import registryhub as h; print(h.HUB_URL)"
+    env = {k: v for k, v in __import__("os").environ.items() if k != "AGENTOS_REGISTRY_BASE"}
+    real = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True).stdout.strip()
+    assert real.startswith("https://") and real.endswith(".supabase.co")
+    env["AGENTOS_REGISTRY_BASE"] = "http://127.0.0.1:9999/"
+    here = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True).stdout.strip()
+    assert here == "http://127.0.0.1:9999"
+
+
+def test_the_stand_in_registry_lists_bentoboxos_and_its_files_check_out(tmp_path):
+    """packaging/dev/registry-reel/hub.py answers the real paths, and what it signs passes fetch()."""
+    import os
+    import socket
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper()}
+    env.update(NO_PROXY="127.0.0.1", AGENTOS_REGISTRY_BASE=f"http://127.0.0.1:{port}",
+               AGENTOS_HOME=str(tmp_path), AGENTOS_VAULT_KEYRING="0")
+    hub_proc = subprocess.Popen([sys.executable, str(ROOT / "packaging/dev/registry-reel/hub.py"), str(port)],
+                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/rest/v1/catalog", timeout=1)
+                break
+            except Exception:
+                time.sleep(0.1)
+        code = ("import json; from agentos import registryhub as h\n"
+                "rows = h.search(kind='app')\n"
+                "got = h.fetch('app', 'kanban-board')\n"
+                "print(json.dumps({'pubs': sorted({r['publisher'] for r in rows}), 'n': len(rows),"
+                " 'pub': got['publisher'], 'verdict': got['local']['verdict']}))")
+        r = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=ROOT)
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        assert out == {"pubs": [hub.OFFICIAL], "n": len(SLUGS), "pub": hub.OFFICIAL, "verdict": "pass"}, r.stderr
+    finally:
+        hub_proc.terminate()
+        hub_proc.wait(10)
+
+
+def test_an_app_from_the_registry_says_so_on_the_consent_screen():
+    """The package's own signature is a different thing from the registry's; "Unverified" alone misled."""
+    js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
+    assert "{registry:{publisher:d.publisher, revoked:!!d.revoked}}" in js
+    store = (ROOT / "agentos/ui/src/js/25-files-store.js").read_text()
+    assert "async function storeImportStage(body,onInstalled,from)" in store and "registry:from&&from.registry" in store
+    perm = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
+    assert "From the Bento Registry: signed by" in perm and "the machine that signed it was revoked since" in perm

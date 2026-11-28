@@ -42,7 +42,9 @@ from pathlib import Path
 
 #: The registry. Both values are public: the key is Supabase's publishable key,
 #: which can only do what row-level security lets an anonymous caller do.
-HUB_URL = "https://oaculfexvasryxvopbgw.supabase.co"
+#: AGENTOS_REGISTRY_BASE stands a local registry in for it (a test or a demo, like
+#: AGENTOS_SIGNIN_BASE); the real address is used whenever it is unset.
+HUB_URL = (os.environ.get("AGENTOS_REGISTRY_BASE") or "").rstrip("/") or "https://oaculfexvasryxvopbgw.supabase.co"
 HUB_KEY = "sb_publishable_AtJAikkezFxL1lZQKZUUBQ_WJ-WXn5R"
 SITE = "https://bentoboxos.com/registry/"
 
@@ -303,10 +305,11 @@ def _profile(token: str, user_id: str) -> dict | None:
 
 # Names that read as Bento itself, kept for the registry's admins by the project's
 # migration 003 (the same list; a test compares them). A listing under one of these
-# is Bento's own, which is what the Store's mark says.
-RESERVED = ("bento", "bentobox", "bentoboxos", "bento-ai", "bentoai", "bento-os",
+# is Bento's own, which is what the Store's mark says. Bento publishes as "bentoboxos",
+# the name of its site (bentoboxos.com), so a listing maps to where it is described.
+RESERVED = ("bentoboxos", "bento", "bentobox", "bento-ai", "bentoai", "bento-os",
             "bento-team", "official", "registry", "admin", "support")
-OFFICIAL = "bento"
+OFFICIAL = "bentoboxos"
 
 
 def set_handle(handle: str) -> dict:

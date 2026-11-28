@@ -328,7 +328,7 @@ async function storeImportFile(){
   let pkg; try{pkg=JSON.parse(await f.text())}catch(e){return toast('not a valid package file')}
   await storeImportStage({package:pkg});
 }
-async function storeImportStage(body,onInstalled){
+async function storeImportStage(body,onInstalled,from){
   const r=await fetch('/api/apps/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json();
   if(!r.ok)return toast(d.error||'import failed');
@@ -350,7 +350,7 @@ async function storeImportStage(body,onInstalled){
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
      drift:d.security_drift,pin:d.pin_status,pinNote:d.pin_note,
-     author:d.author_kind,authorNote:d.author_note});
+     author:d.author_kind,authorNote:d.author_note,registry:from&&from.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
 
