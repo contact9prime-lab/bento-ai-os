@@ -1260,7 +1260,7 @@ def carry_notes(st: dict) -> list[str]:
     if st.get("copy_whatsapp"):
         notes.append("A WhatsApp link may ask to be scanned again from a new address.")
     # active sync tells this side what is installed over there; say what is missing here
-    titles = {"claude-code": "Claude Code", "gemini-cli": "Gemini CLI", "codex": "Codex"}
+    titles = {"claude-code": "Claude Code", "antigravity-cli": "Antigravity CLI", "codex": "Codex"}
     for eid, there in ((st.get("peer_meta") or {}).get("clis") or {}).items():
         if not there or eid == eng:
             continue

@@ -43,7 +43,7 @@ def test_only_pictures_survive_the_envelope_and_they_do_survive(tmp_path):
 
 
 def test_a_cli_that_reads_one_prompt_gets_the_pictures_as_files(tmp_path):
-    env = ex.Envelope(workspace=str(tmp_path), engine="gemini-cli", images=(PNG,))
+    env = ex.Envelope(workspace=str(tmp_path), engine="antigravity-cli", images=(PNG,))
     line = ex._attach(env)
     paths = [ln for ln in line.splitlines() if ln.startswith(str(tmp_path))]
     assert len(paths) == 1 and Path(paths[0]).read_bytes().startswith(b"\x89PNG")

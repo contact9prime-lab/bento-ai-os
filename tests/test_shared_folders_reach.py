@@ -121,21 +121,28 @@ def test_a_read_only_run_needs_no_deny_rule(tmp_path):
     assert ro in cmd and "--disallowedTools" not in cmd
 
 
-def test_gemini_cannot_keep_a_folder_read_only_so_a_writing_run_says_so(tmp_path):
+def test_antigravity_keeps_read_only_folders_read_only_in_a_writing_run(tmp_path):
+    import json
     ro, rw = _dirs(tmp_path)
     cfg = _cfg(tmp_path, [{"path": ro, "mode": "ro", "users": []},
                           {"path": rw, "mode": "rw", "users": []}])
     cfg["executors"] = {"claude_code": {"tools": ["Read", "Write"]}}
-    e = ex.envelope_from(cfg, cfg["workspace"], "gemini-cli")
+    e = ex.envelope_from(cfg, cfg["workspace"], "antigravity-cli")
     cmd = ex.build_command("x", e)
-    inc = [cmd[i + 1] for i, a in enumerate(cmd) if a == "--include-directories"]
-    assert inc == [rw]
-    prompt = ex.prompt_of("x", e)
-    assert "Not available in this run" in prompt and ro in prompt
-    # read-only, it gets both
+    dirs = [cmd[i + 1] for i, a in enumerate(cmd) if a == "--add-dir"]
+    assert dirs == [ro, rw]
+    settings = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())
+    assert f"write_file({ro})" in settings["permissions"]["deny"]
+    assert f"write_file({rw})" not in settings["permissions"]["deny"]
+    ex._drop_scratch(e.scratch)
+    # read-only, it gets both and denies all writes
     cfg["executors"] = {"claude_code": {"tools": ["Read"]}}
-    cmd = ex.build_command("x", ex.envelope_from(cfg, cfg["workspace"], "gemini-cli"))
-    assert [cmd[i + 1] for i, a in enumerate(cmd) if a == "--include-directories"] == [ro, rw]
+    e2 = ex.envelope_from(cfg, cfg["workspace"], "antigravity-cli")
+    cmd2 = ex.build_command("x", e2)
+    assert [cmd2[i + 1] for i, a in enumerate(cmd2) if a == "--add-dir"] == [ro, rw]
+    settings2 = json.loads(Path(cmd2[cmd2.index("--settings") + 1]).read_text())
+    assert "write_file(*)" in settings2["permissions"]["deny"]
+    ex._drop_scratch(e2.scratch)
 
 
 def test_codex_gets_the_writable_shares_when_it_may_write(tmp_path):

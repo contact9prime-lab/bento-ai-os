@@ -1,7 +1,7 @@
 /* ---------------- Settings → AI providers: what is in use, and which agents may think ----------------
    Asked for as "the AI providers section should show the list of the providers that are
    activated and settings for each" and "select the agents that are to be enabled as a whole,
-   along with the agents installed like Claude Code, Gemini CLI, Codex, Hermes and OpenClaw".
+   along with the agents installed like Claude Code, Antigravity CLI, Codex, Hermes and OpenClaw".
 
    IN USE is read, never kept: /api/brains (what can answer here, executors.brains), the lead's
    backups (/api/brain/fallbacks) and every agent's brain (/api/agents, fabric.agent_brain), so

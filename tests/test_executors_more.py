@@ -36,29 +36,38 @@ def env(engine, tools=execmod.DEFAULT_TOOLS, **kw):
 
 def test_both_are_offered_with_a_licence_and_the_real_command():
     by_id = {c["id"]: c for c in comps.catalog()}
-    for eid, pkg in (("gemini-cli", "@google/gemini-cli"), ("codex", "@openai/codex")):
-        spec = execmod.EXECUTORS_BY_ID[eid]
-        assert spec["licence"] == "Apache-2.0"
-        assert spec["install_cmd"] == f"npm install --global --prefix ~/.local {pkg}"
-        assert spec["signin_cmd"]
-        assert eid in by_id and by_id[eid]["licence"] == "Apache-2.0"
-        cmd = by_id[eid]["command"]
-        if cmd:                                   # npm present: the argv shown is the argv run
-            assert not cmd.startswith("sudo ") and cmd.endswith(pkg) and "--prefix" in cmd
+    agy_spec = execmod.EXECUTORS_BY_ID["antigravity-cli"]
+    assert agy_spec["licence"] == "proprietary (Google)"
+    assert agy_spec["install_cmd"] == execmod.ANTIGRAVITY_INSTALL_CMD
+    assert agy_spec["signin_cmd"] == "agy"
+    assert agy_spec["bins"] == ("agy",)
+    assert "antigravity-cli" in by_id and by_id["antigravity-cli"]["licence"] == "proprietary (Google)"
+    agy_cmd = by_id["antigravity-cli"]["command"]
+    if agy_cmd:
+        assert not agy_cmd.startswith("sudo ") and "antigravity.google/cli/install.sh" in agy_cmd
+
+    codex_spec = execmod.EXECUTORS_BY_ID["codex"]
+    assert codex_spec["licence"] == "Apache-2.0"
+    assert codex_spec["install_cmd"] == "npm install --global --prefix ~/.local @openai/codex"
+    assert codex_spec["signin_cmd"]
+    assert "codex" in by_id and by_id["codex"]["licence"] == "Apache-2.0"
+    codex_cmd = by_id["codex"]["command"]
+    if codex_cmd:                                 # npm present: the argv shown is the argv run
+        assert not codex_cmd.startswith("sudo ") and codex_cmd.endswith("@openai/codex") and "--prefix" in codex_cmd
 
 
 def test_the_engine_lists_agree_with_the_catalogue():
     ids = tuple(e["id"] for e in execmod.EXECUTOR_CATALOGUE)
     assert set(execmod.ENGINES) == set(ids)
     assert tuple(cfgmod.ENGINE_NAMES) == execmod.ENGINES
-    assert set(execmod.DRIVEN) == {"claude-code", "gemini-cli", "codex"}
+    assert set(execmod.DRIVEN) == {"claude-code", "antigravity-cli", "codex"}
     # every driven CLI can be handed this OS's tools over the bridge...
-    assert execmod.MCP_ENGINES == ("claude-code", "gemini-cli", "codex")
+    assert execmod.MCP_ENGINES == ("claude-code", "antigravity-cli", "codex")
     # ...but a mission runs only where the CLI's OWN tools can all be switched off:
     # Codex keeps `unified_exec` whatever it is told (measured on 0.157)
-    assert execmod.FENCED_ENGINES == ("claude-code", "gemini-cli"), \
+    assert execmod.FENCED_ENGINES == ("claude-code", "antigravity-cli"), \
         "a mission promises what every step can reach"
-    assert not execmod.runs_missions("codex") and execmod.runs_missions("gemini-cli")
+    assert not execmod.runs_missions("codex") and execmod.runs_missions("antigravity-cli")
 
 
 def test_the_page_names_every_driven_executor():
@@ -69,7 +78,7 @@ def test_the_page_names_every_driven_executor():
 
 
 def test_each_offers_its_own_models_and_the_honest_default():
-    for eid in ("gemini-cli", "codex"):
+    for eid in ("antigravity-cli", "codex"):
         ids = [m for m, _ in execmod.AGENT_MODELS[eid]]
         assert ids[0] == "", "whatever it is signed in to use"
         assert "opus" not in ids
@@ -77,16 +86,31 @@ def test_each_offers_its_own_models_and_the_honest_default():
 
 # ------------------------------------------------------------------ the envelope as flags
 
-def test_gemini_is_read_only_unless_the_envelope_widens_it():
-    cmd = execmod.build_command("look at my notes", env("gemini-cli"))
-    assert Path(cmd[0]).name == "gemini"
+def test_antigravity_is_read_only_unless_the_envelope_widens_it():
+    e1 = env("antigravity-cli")
+    cmd = execmod.build_command("look at my notes", e1)
+    assert Path(cmd[0]).name == "agy"
+    assert cmd[cmd.index("--input-format") + 1] == "stream-json"
     assert cmd[cmd.index("--output-format") + 1] == "stream-json"
-    assert "--approval-mode" not in cmd, "headless it runs only its read-only tools"
-    cmd = execmod.build_command("x", env("gemini-cli", ("Read", "Write")))
-    assert cmd[cmd.index("--approval-mode") + 1] == "auto_edit"
-    cmd = execmod.build_command("x", env("gemini-cli", ("Read", "Bash"), model="gemini-2.5-pro"))
-    assert cmd[cmd.index("--approval-mode") + 1] == "yolo"
-    assert cmd[cmd.index("--model") + 1] == "gemini-2.5-pro"
+    assert "--disable-slash-commands" in cmd
+    assert "--dangerously-skip-permissions" not in cmd
+    s1 = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())
+    assert s1["agentMode"] == "" and s1["toolPermission"] == "request-review"
+    assert "write_file(*)" in s1["permissions"]["deny"] and "command(*)" in s1["permissions"]["deny"]
+    execmod._drop_scratch(e1.scratch)
+
+    e2 = env("antigravity-cli", ("Read", "Write"))
+    cmd = execmod.build_command("x", e2)
+    assert cmd[cmd.index("--mode") + 1] == "accept-edits"
+    s2 = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())
+    assert "command(*)" in s2["permissions"]["deny"] and "write_file(*)" not in s2["permissions"]["deny"]
+    execmod._drop_scratch(e2.scratch)
+
+    e3 = env("antigravity-cli", ("Read", "Bash"), model="gemini-4-neon-high")
+    cmd = execmod.build_command("x", e3)
+    assert "--dangerously-skip-permissions" in cmd
+    assert cmd[cmd.index("--model") + 1] == "gemini-4-neon-high"
+    execmod._drop_scratch(e3.scratch)
 
 
 def test_codex_is_sandboxed_to_the_workspace():
@@ -104,7 +128,7 @@ def test_codex_is_sandboxed_to_the_workspace():
 def test_context_and_conversation_travel_in_the_prompt():
     """Neither takes a system prompt flag, and this OS does not resume their sessions —
     so the context and the conversation so far are IN the prompt, labelled."""
-    e = env("gemini-cli", context="The person is looking at Notes.",
+    e = env("antigravity-cli", context="The person is looking at Notes.",
             transcript="Person: what is 2+2\nYou: 4")
     prompt = execmod.prompt_of("and times three?", e)
     assert "CONTEXT" in prompt and "Notes" in prompt
@@ -114,7 +138,7 @@ def test_context_and_conversation_travel_in_the_prompt():
 
 def test_only_claude_code_is_promised_a_spend_ceiling():
     assert "up to $" in env("claude-code").describe()
-    for eid in ("gemini-cli", "codex"):
+    for eid in ("antigravity-cli", "codex"):
         d = env(eid).describe()
         assert "up to $" not in d and "no spend ceiling" in d
         assert execmod.EXECUTORS_BY_ID[eid]["title"] in d
@@ -122,31 +146,43 @@ def test_only_claude_code_is_promised_a_spend_ceiling():
 
 # ------------------------------------------------------------------ reading their streams
 
-def test_a_gemini_stream_becomes_the_same_turn_events():
-    run = execmod.Run(engine="gemini-cli")
+def test_an_antigravity_stream_becomes_the_same_turn_events():
+    run = execmod.Run(engine="antigravity-cli")
     lines = [
-        {"type": "init", "session_id": "s1", "model": "gemini-2.5-pro"},
-        {"type": "message", "role": "user", "content": "hi"},
-        {"type": "tool_use", "tool_name": "read_file", "tool_id": "t1",
-         "parameters": {"absolute_path": "/tmp/ws/a.txt"}},
-        {"type": "tool_result", "tool_id": "t1", "status": "success", "output": "hello"},
-        {"type": "message", "role": "assistant", "content": "It says hello.", "delta": True},
-        {"type": "result", "status": "success", "stats": {"input_tokens": 12, "output_tokens": 4}},
+        {"event": "init", "conversation_id": "c1",
+         "init": {"cwd": "/tmp/ws", "tools": ["read_file", "run_command"],
+                  "permission_mode": "request-review", "model": "gemini-4-neon-high"}},
+        {"event": "step_update", "step_update": {
+            "conversation_id": "c1", "step_index": 0, "state": "DONE", "step_type": "user_input"}},
+        {"event": "step_update", "step_update": {
+            "conversation_id": "c1", "step_index": 1, "state": "ACTIVE", "step_type": "tool",
+            "tool_name": "read_file",
+            "tool_info": {"name": "read_file", "parameters": {"Path": "/tmp/ws/a.txt"}}}},
+        {"event": "step_update", "step_update": {
+            "conversation_id": "c1", "step_index": 1, "state": "DONE", "step_type": "tool",
+            "tool_name": "read_file",
+            "tool_info": {"name": "read_file", "parameters": {"Path": "/tmp/ws/a.txt"}, "output": "hello"}}},
+        {"event": "step_update", "step_update": {
+            "conversation_id": "c1", "step_index": 2, "state": "DONE", "step_type": "agent_response",
+            "text_delta": "It says hello."}},
+        {"event": "result", "result": {
+            "conversation_id": "c1", "status": "SUCCESS", "response": "It says hello.",
+            "num_turns": 1, "usage": {"input_tokens": 12, "output_tokens": 4, "total_tokens": 16}}},
     ]
-    out = [e for ev in lines for e in execmod.translate_gemini(ev, run)]
+    out = [e for ev in lines for e in execmod.translate_antigravity(ev, run)]
     kinds = [e["type"] for e in out]
     assert kinds == ["engine_info", "status", "tool_start", "tool_end", "text_delta"]
-    assert out[0]["engine"] == "gemini-cli" and out[0]["model"] == "gemini-2.5-pro"
+    assert out[0]["engine"] == "antigravity-cli" and out[0]["model"] == "gemini-4-neon-high"
+    assert out[2]["detail"] == "a.txt"
     assert out[3]["name"] == "read_file" and out[3]["ok"] and out[3]["output"] == "hello"
-    assert "user" not in json.dumps(out[4]) and out[4]["text"] == "It says hello."
-    assert (run.tokens_in, run.tokens_out) == (12, 4)
+    assert out[4]["text"] == "It says hello."
+    assert run.session_id == "c1" and (run.tokens_in, run.tokens_out) == (12, 4)
 
 
-def test_a_failed_gemini_run_says_why_once():
-    run = execmod.Run(engine="gemini-cli")
-    out = execmod.translate_gemini({"type": "error", "severity": "error",
-                                    "message": "not signed in"}, run)
-    out += execmod.translate_gemini({"type": "result", "status": "error"}, run)
+def test_a_failed_antigravity_run_says_why_once():
+    run = execmod.Run(engine="antigravity-cli")
+    out = execmod.translate_antigravity({"event": "error", "message": "not signed in"}, run)
+    out += execmod.translate_antigravity({"event": "result", "result": {"status": "ERROR", "error": "boom"}}, run)
     assert [e["type"] for e in out] == ["error"] and run.reported_error
 
 
@@ -192,47 +228,57 @@ def test_a_failed_codex_command_is_a_failed_step_and_a_failed_turn_is_said():
 
 # ------------------------------------------------------------------ a whole turn
 
-FAKE_GEMINI = r"""#!/usr/bin/env python3
+FAKE_AGY = r"""#!/usr/bin/env python3
 import json, sys
 args = sys.argv[1:]
-prompt = sys.stdin.read()
+line = sys.stdin.readline()
+msg = json.loads(line)
+assert msg["event"] == "user"
+prompt = msg["message"]["content"]
 with open(sys.argv[0] + ".log", "a") as f:
     f.write(json.dumps(args) + "\n")
-for ev in ({"type": "init", "session_id": "g1", "model": "gemini-2.5-flash"},
-           {"type": "message", "role": "assistant", "content": "gemini heard: ", "delta": True},
-           {"type": "message", "role": "assistant", "content": prompt.splitlines()[-1], "delta": True},
-           {"type": "result", "status": "success", "stats": {"input_tokens": 3, "output_tokens": 2}}):
+for ev in ({"event": "init", "conversation_id": "a1", "init": {"model": "gemini-3.8-flash-medium"}},
+           {"event": "step_update", "step_update": {
+               "conversation_id": "a1", "step_index": 1, "state": "ACTIVE",
+               "step_type": "agent_response", "text_delta": "agy heard: "}},
+           {"event": "step_update", "step_update": {
+               "conversation_id": "a1", "step_index": 1, "state": "DONE",
+               "step_type": "agent_response", "text_delta": prompt.splitlines()[-1]}},
+           {"event": "result", "result": {
+               "conversation_id": "a1", "status": "SUCCESS",
+               "response": "agy heard: " + prompt.splitlines()[-1],
+               "num_turns": 1, "usage": {"input_tokens": 3, "output_tokens": 2}}}):
     print(json.dumps(ev), flush=True)
 """
 
 
 @pytest.fixture()
-def fake_gemini(tmp_path, monkeypatch):
-    exe = tmp_path / "gemini"
-    exe.write_text(FAKE_GEMINI)
+def fake_agy(tmp_path, monkeypatch):
+    exe = tmp_path / "agy"
+    exe.write_text(FAKE_AGY)
     exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
     real = execmod._find_bin
     monkeypatch.setattr(execmod, "_find_bin",
-                        lambda names: str(exe) if "gemini" in names else real(names))
+                        lambda names: str(exe) if "agy" in names else real(names))
     return exe
 
 
-def test_a_turn_is_forwarded_to_gemini_end_to_end(fake_gemini, tmp_path):
-    cfg = {"executors": {"gemini_cli": {"model": "gemini-2.5-flash"}}}
-    reply, run = asyncio.run(execmod.forward("gemini-cli", "what is in my inbox", cfg,
+def test_a_turn_is_forwarded_to_antigravity_end_to_end(fake_agy, tmp_path):
+    cfg = {"executors": {"antigravity_cli": {"model": "gemini-3.8-flash-medium"}}}
+    reply, run = asyncio.run(execmod.forward("antigravity-cli", "what is in my inbox", cfg,
                                              str(tmp_path / "ws")))
-    assert reply == "gemini heard: what is in my inbox"
-    assert run.engine == "gemini-cli" and run.model == "gemini-2.5-flash"
-    args = json.loads(Path(str(fake_gemini) + ".log").read_text().splitlines()[-1])
-    assert args[args.index("--model") + 1] == "gemini-2.5-flash", "its OWN model, not claude's"
+    assert reply == "agy heard: what is in my inbox"
+    assert run.engine == "antigravity-cli" and run.model == "gemini-3.8-flash-medium"
+    args = json.loads(Path(str(fake_agy) + ".log").read_text().splitlines()[-1])
+    assert args[args.index("--model") + 1] == "gemini-3.8-flash-medium", "its OWN model, not claude's"
 
 
-def test_drafting_a_mission_works_on_gemini(fake_gemini, tmp_path, monkeypatch):
+def test_drafting_a_mission_works_on_antigravity(fake_agy, tmp_path, monkeypatch):
     """ask_brain goes through forward, so the drafts that broke on an executor brain
     work on these too — the designer's answer comes back from the CLI."""
-    monkeypatch.setattr(execmod, "resolve_engine", lambda cfg, requested="": "gemini-cli")
+    monkeypatch.setattr(execmod, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
     text, who, why = asyncio.run(execmod.ask_brain({}, "You design.", "a mission please"))
-    assert who == "gemini-cli" and not why and "a mission please" in text
+    assert who == "antigravity-cli" and not why and "a mission please" in text
 
 
 def test_a_team_without_a_door_is_still_named(tmp_path):
@@ -242,7 +288,7 @@ def test_a_team_without_a_door_is_still_named(tmp_path):
     class Store:
         def list_subagents(self):
             return [{"name": "toolsmith", "soul": "You build tools. Carefully."}]
-    e = env("gemini-cli")
+    e = env("antigravity-cli")
     e.engine = "openclaw"
     token = execmod.open_team_door(e, {}, object(), Store(), None, None)
     assert token == "" and not e.team_mcp
@@ -269,7 +315,7 @@ def test_it_is_not_offered_as_a_brain_either(monkeypatch):
         "installed": True, "title": execmod.EXECUTORS_BY_ID[eid]["title"], "why_not": ""})
     st = execmod.brains({}, [])
     by = {e["id"]: e for e in st["executors"]}
-    assert by["gemini-cli"]["available"] and by["codex"]["available"]
+    assert by["antigravity-cli"]["available"] and by["codex"]["available"]
     assert not by["hermes"]["available"] and "cannot run a turn" in by["hermes"]["reason"]
     ok, why = execmod.set_brain({}, "openclaw", "", [])
     assert not ok and "cannot run a turn" in why

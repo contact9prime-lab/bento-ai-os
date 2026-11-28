@@ -28,7 +28,7 @@ from . import stage as stagemod
 from . import trace as tracemod
 
 SOURCE = "This machine's records: the chat, the run log and the permission gate's ledger"
-CLI_ENGINES = {"claude-code": "Claude Code", "gemini-cli": "Gemini CLI", "codex": "Codex",
+CLI_ENGINES = {"claude-code": "Claude Code", "antigravity-cli": "Antigravity CLI", "codex": "Codex",
                "hermes": "Hermes", "openclaw": "OpenClaw"}
 RUN_STATUS = {"ok": "ok", "done": "ok", "error": "failed", "timeout": "failed", "failed": "failed",
               "partial": "failed", "parked": "waiting", "waiting": "waiting", "interrupted": "stopped",

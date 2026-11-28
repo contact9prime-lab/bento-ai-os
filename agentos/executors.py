@@ -97,14 +97,14 @@ class Envelope:
     # they become flags is each CLI's own business (`build_command`).
     engine: str = "claude-code"
     # The conversation so far, for a CLI this OS cannot resume a session of: without
-    # it every follow-up reached Gemini CLI / Codex as a stranger's first message.
+    # it every follow-up reached Antigravity CLI / Codex as a stranger's first message.
     transcript: str = ""
     # The whole recent thread, used only when a resumed session turns out to be gone
     # (its files deleted, another machine's home): the run is started again without
     # it and this is what it is told instead (`carry_over`).
     fallback: str = ""
-    # Environment a CLI needs for this run only (a Gemini settings file, Codex's
-    # bridge token) and the scratch folder holding those files, removed afterwards.
+    # Environment a CLI needs for this run only (Codex's bridge token) and the
+    # scratch folder holding per-run files (settings, bridge plugin), removed afterwards.
     extra_env: dict = field(default_factory=dict)
     scratch: str = ""
     # The folders an admin shared with this account (Users → Shared folders), as
@@ -210,7 +210,7 @@ def image_blocks(text: str, images: tuple) -> "str | list":
 
 
 def _attach(env: "Envelope") -> str:
-    """For a CLI that reads one prompt (Gemini CLI, Codex): the pictures as files in the
+    """For a CLI that reads one prompt (Antigravity CLI, Codex): the pictures as files in the
     run's own folder, named in the prompt so it opens them. '' when there are none or they
     could not be written; then the line says they did not arrive, never silence."""
     if not env.images:
@@ -265,11 +265,9 @@ def _writes(env: "Envelope") -> bool:
 def reachable_shares(env: "Envelope") -> tuple:
     """The shares this run is actually handed, which depends on the CLI.
 
-    Claude Code and Codex can keep a folder read-only, so they get every share.
-    Gemini CLI has no per-folder mode, so a run that can write gets only the
-    read-write shares; handing it a read-only one would make it writable."""
-    if env.engine == "gemini-cli" and _writes(env):
-        return tuple(s for s in env.shares if s[1] == "rw")
+    Claude Code, Antigravity CLI and Codex can each keep a folder read-only
+    (Claude Code via `--disallowedTools`, Antigravity CLI via `permissions.deny`
+    `write_file(<path>)`, Codex via its sandbox), so they get every share."""
     return tuple(env.shares)
 
 
@@ -392,13 +390,13 @@ class Run:
 #
 # The UI states this rather than implying totality.
 # Derived from the catalogue below, so adding an executor is one edit.
-ENGINES = ("aria", "claude-code", "gemini-cli", "codex", "hermes", "openclaw")
+ENGINES = ("aria", "claude-code", "antigravity-cli", "codex", "hermes", "openclaw")
 # The agents this OS can actually DRIVE: start headless, read a stream of JSON events
 # from, and stop. Each has a command builder and a stream reader below. Hermes and
 # OpenClaw are detected and offered, but nothing here knows their headless stream,
 # so a turn to them is refused in a sentence rather than — as it did before this
 # list existed — quietly running Claude Code under their name.
-DRIVEN = ("claude-code", "gemini-cli", "codex")
+DRIVEN = ("claude-code", "antigravity-cli", "codex")
 # Which of them can take a session id back and continue it. The others are handed
 # the conversation so far in the prompt (`Envelope.transcript`).
 RESUMES = ("claude-code",)
@@ -472,18 +470,20 @@ def drives(engine: str) -> bool:
 # Executors that can be handed this OS's tools over MCP for one run (mcpbridge.py),
 # so every call they make passes the PDP: the team door in a chat turn, and a
 # specialist pinned to that CLI. Each takes the server its own way
-# (`bridge_parts`): Claude Code a JSON flag, Gemini CLI a per-run settings file,
-# Codex `-c mcp_servers.*` overrides. Hermes and OpenClaw have no such door yet.
-MCP_ENGINES = ("claude-code", "gemini-cli", "codex")
+# (`bridge_parts`): Claude Code a JSON flag, Antigravity CLI a per-run plugin +
+# settings file, Codex `-c mcp_servers.*` overrides. Hermes and OpenClaw have no
+# such door yet.
+MCP_ENGINES = ("claude-code", "antigravity-cli", "codex")
 # ...and the ones whose OWN tools can be switched off completely for that run, which
 # is what a MISSION needs: its consent block promises what every step can reach, and
-# a native tool never reaches this PDP. Claude Code: `--tools ""`. Gemini CLI:
-# `tools.core: []` (an empty allow-list registers no built-in tool, read from its
-# tool registry). Codex is NOT here, measured on 0.157: `shell_tool` can be disabled
-# but `unified_exec` stays on through `--disable`, `features.*=false` and the legacy
-# key, so a read-only shell remains. A Codex specialist therefore works at the desk
-# (hand-overs, huddles, votes) and a mission runs it on the machine's brain instead.
-FENCED_ENGINES = ("claude-code", "gemini-cli")
+# a native tool never reaches this PDP. Claude Code: `--tools ""`. Antigravity CLI:
+# `--settings` `permissions.deny` covering `read_file(*)`, `write_file(*)`,
+# `command(*)`, `read_url(*)`, `execute_url(*)` with `mcp(bento/*)` allowed. Codex is
+# NOT here, measured on 0.157: `shell_tool` can be disabled but `unified_exec` stays
+# on through `--disable`, `features.*=false` and the legacy key, so a read-only shell
+# remains. A Codex specialist therefore works at the desk (hand-overs, huddles, votes)
+# and a mission runs it on the machine's brain instead.
+FENCED_ENGINES = ("claude-code", "antigravity-cli")
 
 
 def runs_missions(engine: str) -> bool:
@@ -811,7 +811,7 @@ def has_brain(cfg: dict) -> bool:
 async def ask_brain(cfg: dict, system: str, prompt: str, timeout: float = 180,
                     model: str = "") -> tuple[str, str, str]:
     """One answer, no tools, from whatever brain this machine runs on — the executor
-    (Claude Code, Gemini CLI, Codex) when that is the brain, the default provider model
+    (Claude Code, Antigravity CLI, Codex) when that is the brain, the default provider model
     otherwise, or `model` when a caller names one. Returns (text, who answered, why
     not): `why` is a sentence when nothing answered, "" when something did.
 
@@ -858,7 +858,7 @@ def fenced_brain(cfg: dict, model: str = "") -> tuple[str, str, str]:
     Returns (engine, model, why_not).
 
     The machine's brain when it can be closed off from its own tools (Claude Code,
-    Gemini CLI: `runs_missions`), the provider default otherwise, or the model the
+    Antigravity CLI: `runs_missions`), the provider default otherwise, or the model the
     caller named. Codex keeps a read-only shell however it is started, and a shell
     that reads the disk would hand an app's prompt every file on it, so a Codex
     machine answers apps on its provider model or says why it cannot."""
@@ -874,7 +874,7 @@ def fenced_brain(cfg: dict, model: str = "") -> tuple[str, str, str]:
         title = EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
         return "", "", (f"{title} keeps a shell of its own, so it doesn't answer apps. "
                         f"Choose a model in Settings → AI providers, or Claude Code or "
-                        f"Gemini CLI as the brain.")
+                        f"Antigravity CLI as the brain.")
     if dm:
         return "aria", dm, ""
     return "", "", ("no brain is set up. Choose one in Settings → AI providers (a model, "
@@ -1538,6 +1538,7 @@ def claude_exe(refresh: bool = False) -> str:
 # Defined here rather than further down because the catalogue below reads it
 # at import time, not at call time.
 INSTALL_CMD = "curl -fsSL https://claude.ai/install.sh | bash"
+ANTIGRAVITY_INSTALL_CMD = "curl -fsSL https://antigravity.google/cli/install.sh | bash"
 
 
 # ---------------------------------------------------------------------------
@@ -1583,22 +1584,21 @@ EXECUTOR_CATALOGUE = (
         "docs": "https://claude.com/claude-code",
     },
     {
-        "id": "gemini-cli",
-        "title": "Gemini CLI",
-        "what": "Google's open-source coding agent as the engine. It signs in with "
+        "id": "antigravity-cli",
+        "title": "Antigravity CLI",
+        "what": "Google's Antigravity coding agent as the engine. It signs in with "
                 "your Google account (or a Gemini API key you give it yourself) — "
                 "AgentOS never passes it a key.",
         "builtin": False,
-        "licence": "Apache-2.0",
-        "bins": ("gemini",),
-        # npm's own global install, into THIS account's ~/.local rather than a
-        # system prefix that would need root — the bin lands in ~/.local/bin, which
-        # the extended PATH already searches.
-        "install_cmd": "npm install --global --prefix ~/.local @google/gemini-cli",
-        "install_note": "Installs Google's Gemini CLI (Apache-2.0) with npm into your own "
-                        "account. Needs Node.js 20 or newer. Run `gemini` once to sign in.",
-        "signin_cmd": "gemini",
-        "docs": "https://github.com/google-gemini/gemini-cli",
+        "licence": "proprietary (Google)",
+        "bins": ("agy",),
+        # Official installer script — installs `agy` into ~/.local/bin, which the
+        # extended PATH already searches.
+        "install_cmd": ANTIGRAVITY_INSTALL_CMD,
+        "install_note": "Installs Google's Antigravity CLI into your own account. "
+                        "Run `agy` once to sign in.",
+        "signin_cmd": "agy",
+        "docs": "https://antigravity.google/docs",
     },
     {
         "id": "codex",
@@ -1789,10 +1789,14 @@ AGENT_MODELS = {
     # refresh when a version number moves.
     "claude-code": (("", "whatever Claude Code is set to"),
                     ("fable", "fable"), ("opus", "opus"), ("sonnet", "sonnet"), ("haiku", "haiku")),
-    # The model names each CLI's own documentation uses for `--model`; newer ones
-    # arrive through the empty choice, which is whatever the CLI is set to.
-    "gemini-cli": (("", "whatever Gemini CLI is set to"),
-                   ("gemini-2.5-pro", "gemini-2.5-pro"), ("gemini-2.5-flash", "gemini-2.5-flash")),
+    # The model slugs each CLI's own documentation uses for `--model` (`agy models`);
+    # newer ones arrive through the empty choice, which is whatever the CLI is set to.
+    "antigravity-cli": (("", "whatever Antigravity CLI is set to"),
+                        ("gemini-4-neon-high", "gemini-4-neon-high"),
+                        ("gemini-4-carbon-high", "gemini-4-carbon-high"),
+                        ("gemini-3.8-flash-high", "gemini-3.8-flash-high"),
+                        ("gemini-3.8-flash-medium", "gemini-3.8-flash-medium"),
+                        ("gemini-3.1-pro-high", "gemini-3.1-pro-high")),
     "codex": (("", "whatever Codex is set to"),
               ("gpt-5-codex", "gpt-5-codex"), ("gpt-5", "gpt-5")),
 }
@@ -2553,8 +2557,8 @@ def build_command(task: str, env: Envelope) -> list[str]:
     headless run from blocking forever on a prompt nobody can answer — the run is
     already limited to what we allowed, so there is nothing left to ask about.
     """
-    if env.engine == "gemini-cli":
-        return _gemini_command(task, env)
+    if env.engine == "antigravity-cli":
+        return _antigravity_command(task, env)
     if env.engine == "codex":
         return _codex_command(task, env)
     exe = claude_exe() or "claude"
@@ -2632,33 +2636,64 @@ def _prompt_for(task: str, env: Envelope) -> str:
     return "\n\n".join(parts)
 
 
-def _gemini_command(task: str, env: Envelope) -> list[str]:
-    """Gemini CLI, headless: `--prompt` with `--output-format stream-json`.
+def _antigravity_command(task: str, env: Envelope) -> list[str]:
+    """Antigravity CLI (`agy`), headless: `--input-format stream-json --output-format stream-json`.
 
-    The envelope becomes its approval mode. Headless, Gemini CLI runs only the tools
-    that need no confirmation — its read-only ones — so the default envelope stays
-    read-only with no flag at all; Write/Edit becomes `auto_edit`, a shell becomes
-    `yolo`. There is no spend flag, and `describe()` says so rather than pretending.
-
-    The prompt is on stdin, which its docs give for headless use (`echo "…" | gemini`), so
-    there is no `--prompt`. Not run here: Gemini CLI was not installed where this changed."""
-    exe = _find_bin(("gemini",)) or "gemini"
-    cmd = [exe, "--output-format", "stream-json"]
+    The prompt arrives as one NDJSON `user` message on stdin (`_drive`) so the task never
+    lands in argv, and `--disable-slash-commands` keeps leading `/` prose from being read as
+    CLI commands. The envelope becomes its mode and `--settings` permission rules:
+      - default (read-only): `agentMode: ""`, `toolPermission: "request-review"`, denying
+        `write_file(*)` and `command(*)` (plus `read_file(*)` / `read_url(*)` when withheld);
+      - Write/Edit: `--mode accept-edits` and `command(*)` denied, plus `write_file(<ro>)`
+        denied for read-only shared folders;
+      - Bash: `--dangerously-skip-permissions` (still denying `write_file(<ro>)` for
+        read-only shared folders).
+    There is no spend flag, and `describe()` says so rather than pretending."""
+    exe = _find_bin(("agy",)) or "agy"
+    scratch = _scratch(env)
+    cmd = [exe, "--input-format", "stream-json", "--output-format", "stream-json",
+           "--disable-slash-commands"]
+    ro = [path for path, mode in env.shares if mode == "ro"]
+    deny: list[str] = []
+    settings: dict = {
+        "disableSlashCommands": True,
+        "allowNonWorkspaceAccess": False,
+        "trustedWorkspaces": [str(Path(env.workspace).resolve())],
+    }
     if "Bash" in env.tools:
-        cmd += ["--approval-mode", "yolo"]
+        cmd += ["--dangerously-skip-permissions"]
+        deny += [f"write_file({p})" for p in ro]
     elif any(t in env.tools for t in ("Write", "Edit")):
-        cmd += ["--approval-mode", "auto_edit"]
+        cmd += ["--mode", "accept-edits"]
+        settings["agentMode"] = "accept-edits"
+        settings["toolPermission"] = "request-review"
+        deny.append("command(*)")
+        deny += [f"write_file({p})" for p in ro]
+    else:
+        settings["agentMode"] = ""
+        settings["toolPermission"] = "request-review"
+        deny += ["write_file(*)", "command(*)"]
+        if not any(t in env.tools for t in ("Read", "Glob", "Grep")):
+            deny.append("read_file(*)")
+    if not any(t in env.tools for t in ("WebFetch", "WebSearch")) and "Bash" not in env.tools:
+        deny += ["read_url(*)", "execute_url(*)"]
+    perms: dict = {}
+    if deny:
+        perms["deny"] = deny
+    if env.team_mcp:
+        _extra, envv = bridge_parts("antigravity-cli", *env.team_mcp, scratch=scratch,
+                                    cwd=env.workspace)
+        perms["allow"] = [f"mcp({BRIDGE_SERVER}/*)"]
+        env.extra_env.update(envv)
+    if perms:
+        settings["permissions"] = perms
+    cmd += ["--settings", _private_file(scratch, "antigravity-settings.json", json.dumps(settings))]
     if env.allow_source:
-        cmd += ["--include-directories", source_root()]
+        cmd += ["--add-dir", source_root()]
     for path, _mode in reachable_shares(env):
-        cmd += ["--include-directories", path]
+        cmd += ["--add-dir", path]
     if env.model:
         cmd += ["--model", env.model]
-    if env.team_mcp:
-        extra, envv = bridge_parts("gemini-cli", *env.team_mcp, scratch=_scratch(env),
-                                   cwd=env.workspace)
-        cmd += extra
-        env.extra_env.update(envv)
     return cmd
 
 
@@ -2734,21 +2769,36 @@ def _toml(s: str) -> str:
     return json.dumps(str(s))
 
 
+def _write_antigravity_plugin(dest: Path, url: str, token: str, system: str = "") -> None:
+    """Write a per-run Antigravity plugin exposing only the Bento MCP bridge (and optional rules)."""
+    dest.mkdir(parents=True, exist_ok=True)
+    os.chmod(dest, 0o700)
+    (dest / "plugin.json").write_text(json.dumps({"name": BRIDGE_SERVER}))
+    mcp_path = dest / "mcp_config.json"
+    fd = os.open(str(mcp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps({"mcpServers": {BRIDGE_SERVER: {
+            "url": url, "headers": {"Authorization": f"Bearer {token}"}}}}))
+    if system:
+        rules_dir = dest / "rules"
+        rules_dir.mkdir(parents=True, exist_ok=True)
+        (rules_dir / "AGENTS.md").write_text(system)
+
+
 def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
                  system: str = "", fence: bool = False, cwd: str = "") -> tuple[list[str], dict]:
     """The extra argv and environment that give `engine` the one MCP server `bento`
     for this run, and (with `fence`) nothing else to act with.
 
     Each CLI is told in its own words, checked against the real CLIs:
-    - Gemini CLI reads a settings file named by GEMINI_CLI_SYSTEM_SETTINGS_PATH: the
-      server with its Bearer header and `trust` (no confirmation prompt in headless),
-      and, fenced, `tools.core: []` and `--allowed-mcp-server-names bento`. A
-      replacement system prompt goes through GEMINI_SYSTEM_MD. Two things the real
-      CLI (0.61) refuses, found by pointing it at a live bridge: a settings file under
-      a folder others can write (so the scratch folder is in the AgentOS home), and
-      any MCP server in a folder it does not trust (so GEMINI_CLI_TRUSTED_FOLDERS_PATH
-      names a file trusting this run's working folder, and nothing else). With both,
-      `gemini mcp list` reports the bridge Connected.
+    - Antigravity CLI (`agy`) loads MCP servers from a plugin (`mcp_config.json` with
+      Streamable HTTP `url` and Bearer `Authorization` header) and session policy from
+      `--settings <file>`. The plugin is written to `<scratch>/bento-plugin` (mounted
+      read-only at `<cwd>/.agents/plugins/bento` inside the jail, and also placed in
+      `<cwd>/.agents/plugins/bento` directly when `cwd` is an isolated scratch folder).
+      Fenced, `--settings` sets `agentMode: ""`, `toolPermission: "request-review"`,
+      allows `mcp(bento/*)`, and denies every native tool (`read_file(*)`,
+      `write_file(*)`, `command(*)`, `read_url(*)`, `execute_url(*)`).
     - Codex takes `-c mcp_servers.bento.*`: the URL, the token read from an
       environment variable (never on the command line, where `ps` shows it) and
       `default_tools_approval_mode="approve"` (its parser refuses a value it does
@@ -2758,28 +2808,34 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
     """
     argv: list[str] = []
     envv: dict = {}
-    if engine == "gemini-cli":
-        settings: dict = {"mcpServers": {BRIDGE_SERVER: {
-            "httpUrl": url, "headers": {"Authorization": f"Bearer {token}"}, "trust": True}}}
-        # The bridge is its only server, fenced or not: a chat's tools come through Bento.
-        # Not measured on a chat (Gemini CLI isn't installed where this changed); the same two
-        # settings are what the fenced runs were measured with.
-        settings["mcp"] = {"allowed": [BRIDGE_SERVER]}
-        argv += ["--allowed-mcp-server-names", BRIDGE_SERVER]
+    if engine == "antigravity-cli":
+        plugin_dir = Path(scratch) / "bento-plugin"
+        _write_antigravity_plugin(plugin_dir, url, token, system=system)
+        # In an isolated scratch cwd (e.g. run_on_bridge without a jail), also place the
+        # plugin under `<cwd>/.agents/plugins/bento` so `agy` discovers it directly.
+        if cwd:
+            try:
+                cwd_real = Path(cwd).resolve()
+                scratch_real = Path(scratch).resolve()
+                if cwd_real == scratch_real or scratch_real in cwd_real.parents:
+                    _write_antigravity_plugin(cwd_real / ".agents" / "plugins" / BRIDGE_SERVER,
+                                              url, token, system=system)
+            except OSError:
+                pass
+        perms: dict = {"allow": [f"mcp({BRIDGE_SERVER}/*)"]}
+        settings: dict = {
+            "disableSlashCommands": True,
+            "allowNonWorkspaceAccess": False,
+            "trustedWorkspaces": [str(Path(cwd or os.getcwd()).resolve())],
+        }
         if fence:
-            settings["tools"] = {"core": []}
-        path = Path(scratch) / "gemini-settings.json"
-        path.write_text(json.dumps(settings))
-        os.chmod(path, 0o600)
-        envv["GEMINI_CLI_SYSTEM_SETTINGS_PATH"] = str(path)
-        trust = Path(scratch) / "trusted-folders.json"
-        trust.write_text(json.dumps({str(Path(cwd or os.getcwd()).resolve()): "TRUST_FOLDER"}))
-        os.chmod(trust, 0o600)
-        envv["GEMINI_CLI_TRUSTED_FOLDERS_PATH"] = str(trust)
-        if system:
-            sp = Path(scratch) / "system.md"
-            sp.write_text(system)
-            envv["GEMINI_SYSTEM_MD"] = str(sp)
+            settings["agentMode"] = ""
+            settings["toolPermission"] = "request-review"
+            perms["deny"] = ["read_file(*)", "write_file(*)", "command(*)",
+                             "read_url(*)", "execute_url(*)"]
+        settings["permissions"] = perms
+        path = _private_file(scratch, "antigravity-settings.json", json.dumps(settings))
+        argv += ["--settings", path]
     elif engine == "codex":
         # the URL goes on a command line here, so it names the session by a digest
         from . import mcpbridge
@@ -2828,8 +2884,9 @@ ENV_KEEP = frozenset({
 })
 ENV_ENGINE = {
     "claude-code": (("CLAUDE_", "ANTHROPIC_", "DISABLE_"), ()),
-    "gemini-cli": (("GEMINI_",), ("GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT",
-                                  "GOOGLE_CLOUD_LOCATION", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_GENAI_USE_GCA")),
+    "antigravity-cli": (("ANTIGRAVITY_", "AGY_", "GEMINI_"),
+                        ("GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT",
+                         "GOOGLE_CLOUD_LOCATION", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_GENAI_USE_GCA")),
     "codex": (("CODEX_",), ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_ORG_ID", "OPENAI_PROJECT")),
 }
 
@@ -2934,22 +2991,23 @@ def tool_detail(name: str, args: dict) -> str:
     # and both kinds of turn are drawn by the same progress surfaces — so they
     # are answered here together rather than in two tables that drift.
     if name in ("Read", "Write", "Edit", "NotebookEdit",
-                "read_file", "write_file", "list_dir", "read_source"):
-        p = s("file_path", "path", "notebook_path")
+                "read_file", "write_file", "write_to_file", "edit_file", "view_file",
+                "list_dir", "read_source"):
+        p = s("file_path", "path", "notebook_path", "Path", "TargetFile", "AbsolutePath")
         return Path(p).name if p else ""
     if name in ("device_get", "device_set", "mcp__bento__device_get", "mcp__bento__device_set"):
         # which machine and which of its things, never the who/why the loop injected
         what = "/".join(x for x in (s("machine"), s("item")) if x) or "the machines"
         return what + (f" → {args.get('value')}" if name.endswith("device_set") and args.get("value") is not None else "")
     if name in ("Bash", "run_command"):
-        cmd = s("description") or s("command")
+        cmd = s("description") or s("command", "CommandLine")
         return cmd[:90] + ("…" if len(cmd) > 90 else "")
     if name in ("Glob", "Grep", "search_files"):
         pat = s("pattern", "query")
         where = s("path", "glob")
         return f"{pat}{' in ' + Path(where).name if where else ''}"[:90]
-    if name in ("WebFetch", "WebSearch", "fetch_url"):
-        return s("url", "query", "prompt")[:90]
+    if name in ("WebFetch", "WebSearch", "fetch_url", "search_web", "read_url_content"):
+        return s("url", "Url", "query", "prompt")[:90]
     if name == "Task":
         return s("description", "prompt")[:90]
     if name == "TodoWrite":
@@ -3101,59 +3159,79 @@ def translate(event: dict, run: Run) -> list[dict]:
     return out
 
 
-def translate_gemini(event: dict, run: Run) -> list[dict]:
-    """One Gemini CLI `stream-json` event → AgentOS turn events (the same shapes
+def translate_antigravity(event: dict, run: Run) -> list[dict]:
+    """One Antigravity CLI (`agy`) `stream-json` event → AgentOS turn events (the same shapes
     `translate` makes for Claude Code, so no surface knows which CLI answered)."""
-    kind = event.get("type")
+    kind = event.get("event") or event.get("type")
     out: list[dict] = []
     if kind == "init":
-        run.session_id = str(event.get("session_id") or "")
-        run.model = str(event.get("model") or "")
-        out.append({"type": "engine_info", "engine": "gemini-cli", "model": run.model,
-                    "version": "", "tools": [], "mcp": []})
-        out.append({"type": "status", "message": f"Gemini CLI is ready"
+        payload = event.get("init") or {}
+        if not isinstance(payload, dict):
+            payload = {}
+        run.session_id = str(event.get("conversation_id") or payload.get("conversation_id") or "")
+        run.model = str(payload.get("model") or event.get("model") or run.model or "")
+        out.append({"type": "engine_info", "engine": "antigravity-cli", "model": run.model,
+                    "version": "", "tools": payload.get("tools") or [], "mcp": []})
+        out.append({"type": "status", "message": f"Antigravity CLI is ready"
                     f"{' on ' + run.model if run.model else ''} — reading the task"})
-    elif kind == "message":
-        if event.get("role") == "assistant" and event.get("content"):
+    elif kind == "step_update":
+        su = event.get("step_update") or {}
+        if not isinstance(su, dict):
+            return out
+        stype = str(su.get("step_type") or "")
+        state = str(su.get("state") or "").upper()
+        if su.get("text_delta"):
             run.saw_text = True
-            out.append({"type": "text_delta", "text": str(event["content"])})
-    elif kind == "tool_use":
-        name = str(event.get("tool_name") or "tool")
-        args = event.get("parameters") or {}
-        detail = tool_detail(name, args if isinstance(args, dict) else {})
-        run.steps += 1
-        run.last = f"{name}{' · ' + detail if detail else ''}"
-        cid = str(event.get("tool_id") or "")
-        run.calls[cid] = (name, detail)
-        out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
-                    "detail": detail, "step": run.steps, "pending_approval": False})
-    elif kind == "tool_result":
-        cid = str(event.get("tool_id") or "")
-        name, detail = run.calls.pop(cid, ("", ""))
-        ok = event.get("status") == "success"
-        err = event.get("error") or {}
-        output = event.get("output") if ok else (err.get("message") if isinstance(err, dict) else err)
-        out.append({"type": "tool_end", "call_id": cid, "name": name, "detail": detail,
-                    "output": str(output or "")[:4000], "ok": ok})
+            out.append({"type": "text_delta", "text": str(su["text_delta"])})
+        if stype == "tool":
+            info = su.get("tool_info") or {}
+            if not isinstance(info, dict):
+                info = {}
+            name = str(su.get("tool_name") or info.get("name") or "tool")
+            args = info.get("parameters") or {}
+            detail = tool_detail(name, args if isinstance(args, dict) else {})
+            idx = su.get("step_index")
+            cid = f"step-{idx}" if idx is not None else f"step-{run.steps + 1}"
+            if cid not in run.calls:
+                run.steps += 1
+                run.last = f"{name}{' · ' + detail if detail else ''}"
+                run.calls[cid] = (name, detail)
+                out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
+                            "detail": detail, "step": run.steps, "pending_approval": False})
+            if state == "DONE":
+                cname, cdetail = run.calls.pop(cid, (name, detail))
+                err = info.get("error")
+                ok = not err
+                output = info.get("output") if ok else (
+                    err.get("message") if isinstance(err, dict) else err)
+                out.append({"type": "tool_end", "call_id": cid, "name": cname or name,
+                            "detail": cdetail or detail,
+                            "output": str(output or "")[:4000], "ok": ok})
     elif kind == "error":
-        msg = str(event.get("message") or "Gemini CLI reported an error")
-        if event.get("severity") == "warning":
-            out.append({"type": "status", "message": msg[:300]})
-        else:
-            out.append({"type": "error", "message": msg[:500]})
-            run.reported_error = True
+        msg = str(event.get("message") or event.get("error") or "Antigravity CLI reported an error")
+        out.append({"type": "error", "message": msg[:500]})
+        run.reported_error = True
     elif kind == "result":
-        stats = event.get("stats") or {}
-        if isinstance(stats, dict):
-            run.tokens_in = int(stats.get("input_tokens") or 0)
-            run.tokens_out = int(stats.get("output_tokens") or 0)
-        run.turns += 1
-        if event.get("status") not in (None, "success") and not run.reported_error:
-            err = event.get("error") or {}
-            out.append({"type": "error", "message": str(
-                (err.get("message") if isinstance(err, dict) else err) or
-                "Gemini CLI ended without finishing — run `gemini` once in a terminal to "
-                "check it is signed in")[:500]})
+        res = event.get("result") or {}
+        if not isinstance(res, dict):
+            res = {}
+        if res.get("conversation_id"):
+            run.session_id = str(res["conversation_id"])
+        usage = res.get("usage") or {}
+        if isinstance(usage, dict):
+            run.tokens_in = int(usage.get("input_tokens") or 0)
+            run.tokens_out = int(usage.get("output_tokens") or 0)
+        run.turns = int(res.get("num_turns") or (run.turns + 1))
+        status = str(res.get("status") or "").upper()
+        final = str(res.get("response") or "")
+        if final.strip() and not run.saw_text and status in ("", "SUCCESS"):
+            run.saw_text = True
+            out.append({"type": "text_delta", "text": final})
+        if status not in ("", "SUCCESS") and not run.reported_error:
+            err = str(res.get("error") or "").strip()
+            out.append({"type": "error", "message": (
+                err or "Antigravity CLI ended without finishing — run `agy` once in a terminal "
+                "to check it is signed in")[:500]})
             run.reported_error = True
     return out
 
@@ -3229,7 +3307,7 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
     return out
 
 
-TRANSLATORS = {"claude-code": translate, "gemini-cli": translate_gemini, "codex": translate_codex}
+TRANSLATORS = {"claude-code": translate, "antigravity-cli": translate_antigravity, "codex": translate_codex}
 
 
 # How big one line of the CLI's stream may be.
@@ -3289,8 +3367,9 @@ async def _reap(proc) -> None:
 
 
 # The executor's own tools that bring somebody else's words into the turn. Claude Code
-# names them WebFetch / WebSearch; Gemini CLI web_fetch / google_web_search.
-NATIVE_UNTRUSTED = {"WebFetch", "WebSearch", "web_fetch", "google_web_search", "web_search"}
+# names them WebFetch / WebSearch; Antigravity CLI search_web / read_url_content.
+NATIVE_UNTRUSTED = {"WebFetch", "WebSearch", "web_fetch", "google_web_search", "web_search",
+                    "search_web", "read_url_content", "read_url"}
 
 
 def _taint_door(env: "Envelope", emit):
@@ -3424,8 +3503,14 @@ async def _drive(cmd: list[str], cwd: str, emit, run: Run, extra_env: dict | Non
         run.stdin, run.steer_open = proc.stdin, True
         run.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": first}}) + "\n").encode())
     elif prompt is not None:
-        # the transport keeps what the pipe won't take yet, and close() flushes it first
-        proc.stdin.write(prompt.encode("utf-8", "replace"))
+        # Antigravity CLI reads one NDJSON `user` message per turn on stdin and exits cleanly
+        # once stdin closes after the turn completes.
+        if run.engine == "antigravity-cli":
+            wire = json.dumps({"event": "user", "message": {"content": prompt}}) + "\n"
+            proc.stdin.write(wire.encode("utf-8", "replace"))
+        else:
+            # the transport keeps what the pipe won't take yet, and close() flushes it first
+            proc.stdin.write(prompt.encode("utf-8", "replace"))
         proc.stdin.close()
 
     def _close_input():
@@ -3543,12 +3628,11 @@ CLI_STATE = {
                     "config": {"settings.json", "CLAUDE.md", "hooks", "skills", "agents", "commands",
                                "plugins", "output-styles", "rules"},
                     "home_file": ".claude.json", "project": ()},
-    "gemini-cli": {"dir": ".gemini", "env": "GEMINI_CLI_HOME",
-                   "keep": {"oauth_creds.json", "google_accounts.json", "installation_id", "user_id",
-                            "mcp-oauth-tokens.json", "tmp", "history"},
-                   "config": {"settings.json", "GEMINI.md", "commands", "extensions", "skills", "agents",
-                              "policies"},
-                   "home_file": "", "project": (".gemini",)},
+    "antigravity-cli": {"dir": ".gemini", "env": "ANTIGRAVITY_HOME",
+                        "keep": {"antigravity-cli", "oauth_creds.json", "google_accounts.json",
+                                 "installation_id", "user_id"},
+                        "config": {"config", "settings.json", "GEMINI.md", "AGENTS.md"},
+                        "home_file": "", "project": (".agents", ".antigravity", ".gemini")},
     "codex": {"dir": ".codex", "env": "CODEX_HOME",
               "keep": {"auth.json", "sessions", "log", "version.json", "tmp"},
               "config": {"config.toml", "AGENTS.md", "prompts", "skills", "rules"},
@@ -3858,6 +3942,10 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
     for name in CLI_STATE[engine]["project"]:    # no flag switches these off for this CLI
         for mode, path in given:
             entries.append(("tmpfs", os.path.join(path, name)))
+    if engine == "antigravity-cli" and scratch:
+        plugin = os.path.join(_real(scratch), "bento-plugin")
+        if os.path.isdir(plugin):
+            entries.append(("ro-as", plugin, os.path.join(cwd, ".agents", "plugins", BRIDGE_SERVER)))
     entries += _state_entries(engine, home, cwd, person, scratch)
     if scratch:
         entries.append(("ro", _real(scratch)))
@@ -3902,6 +3990,8 @@ def _bwrap(entries: list[tuple]) -> list[str]:
             out += ["--bind", path, path]
         elif kind == "rw-as":
             out += ["--bind", entry[1], path]
+        elif kind == "ro-as":
+            out += ["--ro-bind", entry[1], path]
     return out
 
 
@@ -3972,15 +4062,16 @@ def build_bridge_run(engine: str, task: str, system: str, url: str, token: str,
                      budget_usd: float, model: str = "", cwd: str = "",
                      scratch: str = "") -> tuple[list[str], dict]:
     """(argv, extra env) for one bridge run on `engine`. Claude Code is
-    `build_bridge_command`; Gemini CLI and Codex get the bridge through
+    `build_bridge_command`; Antigravity CLI and Codex get the bridge through
     `bridge_parts`, fenced as far as each allows, with the system prompt REPLACING
     their own (the `--system-prompt` rule). Neither has a spend flag: the bridge's
     call ceiling and the run's working seconds are what bound them."""
-    if engine == "gemini-cli":
+    if engine == "antigravity-cli":
         extra, envv = bridge_parts(engine, url, token, scratch=scratch, system=system,
                                    fence=True, cwd=cwd)
-        cmd = [_find_bin(("gemini",)) or "gemini",
-               "--output-format", "stream-json", *extra]
+        cmd = [_find_bin(("agy",)) or "agy",
+               "--input-format", "stream-json", "--output-format", "stream-json",
+               "--disable-slash-commands", *extra]
         if model:
             cmd += ["--model", model]
         return cmd, envv

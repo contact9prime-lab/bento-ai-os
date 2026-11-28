@@ -1,6 +1,15 @@
 # Changelog
 
 
+## 0.100.26 — 2026-11-28
+
+- **Antigravity CLI (`agy`) replaces Gemini CLI as an installed agent brain.** Bento now detects `agy` on PATH,
+  offers Google's official Antigravity CLI installer (`https://antigravity.google/cli/install.sh`), drives headless
+  turns via `--input-format stream-json --output-format stream-json --disable-slash-commands`, enforces read-only /
+  edit / bash envelopes and per-folder read-only shared folders via `--settings` permission rules, translates
+  Antigravity `init` / `step_update` / `result` NDJSON events into standard AgentOS turn events, and wires the Bento
+  MCP run bridge through a per-run plugin.
+
 ## 0.100.25 — 2026-11-28
 
 No release notes were written for this one; the commits since 0.100.24 are what changed (`bento update` lists them).

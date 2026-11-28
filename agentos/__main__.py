@@ -7329,7 +7329,7 @@ def _ties_cli(rest):
 
 def _fallbacks_cli(spec: str):
     """`bento brain fallbacks [LIST | clear]`: the brains asked next when the lead's isn't
-    available (fallback.py). LIST is comma-separated: claude-code,ollama/qwen3.5:9b,gemini-cli."""
+    available (fallback.py). LIST is comma-separated: claude-code,ollama/qwen3.5:9b,antigravity-cli."""
     from . import config as _cfgm
     from . import fallback as fb
     cfg = _cfgm.load_config()
@@ -7401,7 +7401,7 @@ def _video_cli(args):
 
 
 def _brain_agents_cli(spec: str):
-    """`bento brain agents [on|off ID]`: which installed agents (Claude Code, Gemini CLI, Codex,
+    """`bento brain agents [on|off ID]`: which installed agents (Claude Code, Antigravity CLI, Codex,
     Hermes, OpenClaw) may be a brain here. Settings → AI providers → Agents installed here."""
     from . import config as _cfgm
     from . import executors as ex
@@ -11452,7 +11452,7 @@ def main():
     p_eval.add_argument("--json", action="store_true", help="print the raw report")
 
     p_fwd = verb("forward", help="make this machine answer with another agent (or show what it does now)")
-    p_fwd.add_argument("engine", nargs="?", choices=["aria", "claude-code", "gemini-cli", "codex", "off"],
+    p_fwd.add_argument("engine", nargs="?", choices=["aria", "claude-code", "antigravity-cli", "codex", "off"],
                        help="omit to show the current setting; 'off' is the same as 'aria'")
 
     p_prof = verb("profile", help="footprint profile — lite keeps nothing "
@@ -11465,7 +11465,7 @@ def main():
     # No `choices=`: the executors are a probe of this machine, and a hardcoded
     # list here is how `bento forward` ended up unable to name Hermes or OpenClaw.
     p_brain.add_argument("executor", nargs="?", help="ollama | openai | anthropic | google | "
-                                                    "openrouter | custom | claude-code | gemini-cli | "
+                                                    "openrouter | custom | claude-code | antigravity-cli | "
                                                     "codex | aria")
     p_brain.add_argument("model", nargs="?", help="one of THAT executor's models; omit for its default. "
                                                   "`bento brain fallbacks a,b` sets the brains asked next; "
@@ -12173,7 +12173,7 @@ def main():
                              "· draft: what the new agent should do, in words "
                              "· freetalk: what they talk about, or stop")
     p_team.add_argument("model", nargs="?", default="",
-                        help="set: provider/model, or an agent CLI such as gemini-cli/gemini-2.5-pro, "
+                        help="set: provider/model, or an agent CLI such as antigravity-cli/gemini-4-neon-high, "
                              "codex/default or claude-code/sonnet ('' = this machine's brain) "
                              "· backups: the models tried next, comma-separated ('clear' for none) "
                              "· allow/block/ask: the one asked")

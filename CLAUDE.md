@@ -220,9 +220,9 @@ detect them", and it was five gaps, so check all five when you touch sharing:
 - **A forwarded turn gets the shares in its own CLI's words** (`Envelope.shares`, filled by
   `envelope_from`). Claude Code: `--add-dir` each, and `--disallowedTools Edit(//path/**)` for
   a read-only one when the run can write (an Edit rule covers Write). Codex reads the disk
-  already; `--add-dir` only for a read-write one when it writes. Gemini CLI has no per-folder
-  mode, so a writing run gets only the read-write shares and `shares_note` says which it
-  lacks. Never hand Gemini a read-only share on a run that can write.
+  already; `--add-dir` only for a read-write one when it writes. Antigravity CLI (`agy`)
+  takes `--add-dir` for every share and denies `write_file(<path>)` in its per-run
+  `--settings` file for read-only shares when the run can write.
 - The built-in agent's prompt lists them (`_system`), `outputs.roots` includes them (chips,
   downloads, Telegram/WhatsApp `send_files`, the Office cabinet), and the Files app browses
   them (`/api/files?root=`, refused unless it is one of `_file_places()`).

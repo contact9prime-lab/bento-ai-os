@@ -32,7 +32,7 @@ HOSTILE = '--settings={"hooks":{"SessionStart":[{"hooks":[{"type":"command","com
 def test_a_hostile_task_is_never_in_a_forwarded_runs_argv(engine, extra, tmp_path):
     env = ex.Envelope(workspace=str(tmp_path), engine=engine, tools=("Read", "Bash"), **extra)
     cmd = ex.build_command(HOSTILE, env)
-    assert not any(HOSTILE in a or "--settings" in a for a in cmd), cmd
+    assert not any(HOSTILE in a or "--settings=" in a or "SessionStart" in a for a in cmd), cmd
     assert not any("said before" in a or "ctx-words" in a for a in cmd), "the thread and context stay out too"
     assert HOSTILE in ex.prompt_of(HOSTILE, env), "it reaches the run, on stdin"
 
@@ -42,7 +42,7 @@ def test_a_hostile_task_is_never_in_a_bridge_runs_argv(engine, tmp_path):
     cmd, envv = ex.build_bridge_run(engine, HOSTILE, "SYSTEM-WORDS", "http://127.0.0.1:1/api/mcp/run/TOKEN9",
                                     "TOKEN9", 1.0, "", str(tmp_path), str(tmp_path))
     text = " ".join(cmd)
-    assert HOSTILE not in text and "--settings" not in text
+    assert HOSTILE not in text and "--settings=" not in text and "SessionStart" not in text
     assert "SYSTEM-WORDS" not in text, "the private prompt stays out"
     assert "Bearer" not in text and "TOKEN9" not in text, "and so does the token, even in the URL"
 
@@ -123,7 +123,7 @@ def test_the_environment_is_an_allow_list(monkeypatch):
     assert "ANTHROPIC_API_KEY" not in claude, "billing stays the subscription"
     assert claude["LANG"] == "C" and claude["CLAUDE_CODE_OAUTH_TOKEN"] == "o"
     assert ex.child_env("codex")["OPENAI_API_KEY"] == "sk" and "GEMINI_API_KEY" not in ex.child_env("codex")
-    assert ex.child_env("gemini-cli")["GEMINI_API_KEY"] == "g" and "OPENAI_API_KEY" not in ex.child_env("gemini-cli")
+    assert ex.child_env("antigravity-cli")["GEMINI_API_KEY"] == "g" and "OPENAI_API_KEY" not in ex.child_env("antigravity-cli")
 
 
 # --- S-19, S-21: where a jail can't start
@@ -161,7 +161,7 @@ def test_with_no_jail_a_non_admin_gets_no_disk_tools(monkeypatch, tmp_path):
     assert narrowed.tools == ("WebSearch",) and "no jail" in note and not refusal
     assert narrowed.person is False and narrowed.allow_source is False
     assert ex.confine(ex.Envelope(workspace=str(tmp_path), engine="codex"))[2], "Codex is a shell, so it is refused"
-    assert ex.confine(ex.Envelope(workspace=str(tmp_path), engine="gemini-cli"))[2]
+    assert ex.confine(ex.Envelope(workspace=str(tmp_path), engine="antigravity-cli"))[2]
 
 
 def test_a_refused_run_says_so_and_starts_nothing(monkeypatch, tmp_path):

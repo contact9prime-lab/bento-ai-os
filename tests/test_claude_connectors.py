@@ -105,11 +105,14 @@ def test_every_claude_code_run_has_only_bentos_servers():
     assert "no connectors of your own" in note and "Never build a replacement" in note
 
 
-def test_gemini_gets_only_the_bridge_in_a_chat_too(tmp_path):
-    argv, envv = executors.bridge_parts("gemini-cli", "http://127.0.0.1:1/x", "t", scratch=str(tmp_path))
-    assert argv[-2:] == ["--allowed-mcp-server-names", executors.BRIDGE_SERVER]
+def test_antigravity_gets_only_the_bridge_in_a_chat_too(tmp_path):
+    argv, envv = executors.bridge_parts("antigravity-cli", "http://127.0.0.1:1/x", "t", scratch=str(tmp_path))
+    assert argv[0] == "--settings"
     import json
-    assert json.loads((tmp_path / "gemini-settings.json").read_text())["mcp"] == {"allowed": ["bento"]}
+    assert json.loads((tmp_path / "antigravity-settings.json").read_text())["permissions"] == {
+        "allow": [f"mcp({executors.BRIDGE_SERVER}/*)"]}
+    mcp = json.loads((tmp_path / "bento-plugin" / "mcp_config.json").read_text())
+    assert mcp["mcpServers"][executors.BRIDGE_SERVER]["url"] == "http://127.0.0.1:1/x"
 
 
 def test_the_faces_and_the_door():
