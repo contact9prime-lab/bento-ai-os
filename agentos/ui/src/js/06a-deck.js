@@ -329,7 +329,7 @@ function deckStagger(){
    Opening is a rebuild (bigger icons, every system app) plus a scrim fade;
    closing fades the scrim out FIRST, so the compact deck is never seen wearing
    the wall's layout for a frame. */
-function deckFull(on,tab){
+function deckFull(on,tab,opt){
   on=!!on;
   const box=$('#deck');
   if(!box)return;
@@ -343,7 +343,8 @@ function deckFull(on,tab){
       DECK_RAISED=true;raiseShell(true);
     }
     buildDeck(true);
-    Motion.run(box,[{opacity:0},{opacity:1}],{duration:180,easing:EASE.out});
+    // a hot corner already showed the gesture coming (its arc), so the wall just appears
+    Motion.run(box,[{opacity:0},{opacity:1}],{duration:opt&&opt.quick?70:180,easing:EASE.out});
     return;
   }
   const a=Motion.run(box,[{opacity:1},{opacity:0}],{duration:130,easing:EASE.in,fill:'forwards'});

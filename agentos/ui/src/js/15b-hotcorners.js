@@ -17,7 +17,7 @@
 const HC_DEFAULTS={tl:'expose',tr:'control',bl:'deck.all',br:'deck.widgets'};
 const HC_CORNERS=[['tl','Top left'],['tr','Top right'],['bl','Bottom left'],['br','Bottom right']];
 const HC_SIZE=10;        // px of the square trigger zone in the very corner
-let HOTCORNERS={...HC_DEFAULTS,enabled:true,delay:240};
+let HOTCORNERS={...HC_DEFAULTS,enabled:true,delay:180};
 function hcLoad(){
   try{HOTCORNERS={...HOTCORNERS,...(JSON.parse(localStorage.getItem('hotcorners')||'{}'))}}catch(e){}
 }
@@ -66,6 +66,10 @@ function hcFire(corner){
   if(v==='control')return toggleControlCenter();
   if(v==='notifications')return openNotifPanel();
   if(v==='lock')return powerDo('lock','Lock the screen?');
+  if((v==='deck.all'||v==='deck.widgets')&&typeof deckFull==='function'){
+    const tab=v==='deck.all'?'apps':'widgets';
+    return (DECKFULL&&DECKTAB===tab)?deckFull(false):deckFull(true,tab,{quick:true});
+  }
   scRun(v);
 }
 
@@ -82,24 +86,42 @@ function toggleShowDesktop(){
   SHOWDESK=hide;
 }
 
-/* ---- the trigger: dwell in the corner, not just touch it ----
-   A pointer flying to a close button clips the corner constantly, so a corner
-   only fires after the pointer has RESTED there, and it must leave the zone
-   before it can fire again. The hint arc grows during the dwell, which is both
-   the affordance and the escape hatch: see it filling, move away. */
-let hcTimer=null, hcArmed=null, hcHint=null;
+/* ---- the trigger: arrive, rest a moment (or push), fire once ----
+   Reported as "really weird, very slow". Measured in Chromium at 1440x900:
+   resting in a corner with a trackpad's jitter fired it 32 times in two seconds
+   (it re-armed after every firing, so Overview and the Control Centre flickered
+   open and shut); a pointer flying into a corner and off the page towards the
+   tab strip still fired, because leaving the page sent no move to cancel it;
+   every move anywhere rewrote the hint's class, a style recalculation per move;
+   and the face showed ~550-700 ms after arrival (a 240 ms dwell, then a 180 ms
+   fade over a full-screen blur). So:
+   - one arrival fires once. A corner that fired, or was clicked in, is SPENT
+     until the pointer leaves it; any corner is quiet for HC_QUIET after a firing.
+   - leaving the page cancels (mouseout with no relatedTarget, blur).
+   - the move handler only stores numbers; the zone is worked out once a frame,
+     and the DOM is touched only when the pointer enters or leaves a corner.
+   - pushing into the corner fires sooner: what the pointer travels INTO the
+     edges after it arrived (it is clamped there when the corner is the screen's)
+     counts, and HC_PUSH px of it fires after HC_MIN ms. The arriving move itself
+     never counts, so a fling that carries on off the page is not a push.
+   - the wall opens with a short fade (deckFull's `quick`), because the arc has
+     already shown the gesture coming. */
+const HC_PUSH=40, HC_MIN=60, HC_QUIET=350, HC_OLD_DELAY=240, HC_DELAY=180;
+if(HOTCORNERS.delay===HC_OLD_DELAY||!(HOTCORNERS.delay>0))HOTCORNERS.delay=HC_DELAY;  // the old default was slow
+var HC={x:-1,y:-1,dx:0,dy:0,zone:null,spent:null,push:0,t:0,timer:null,raf:0,quiet:0,hint:null,w:innerWidth,h:innerHeight};
+addEventListener('resize',()=>{HC.w=innerWidth;HC.h=innerHeight},{passive:true});
 function hcZone(x,y){
-  const w=innerWidth,h=innerHeight;
+  const w=HC.w,h=HC.h;
   if(x<=HC_SIZE&&y<=HC_SIZE)return 'tl';
   if(x>=w-HC_SIZE&&y<=HC_SIZE)return 'tr';
   if(x<=HC_SIZE&&y>=h-HC_SIZE)return 'bl';
   if(x>=w-HC_SIZE&&y>=h-HC_SIZE)return 'br';
   return null;
 }
-function hcCancel(){
-  clearTimeout(hcTimer);hcTimer=null;hcArmed=null;
-  if(hcHint){hcHint.classList.remove('on');hcHint.className='hc-hint'}
-}
+function hcHintOff(){if(HC.hint&&HC.hint.classList.contains('on'))HC.hint.classList.remove('on')}
+function hcDisarm(){clearTimeout(HC.timer);HC.timer=null;HC.push=0;hcHintOff()}
+/* forget the pointer altogether: it left the page, a window is being dragged, focus went */
+function hcCancel(){hcDisarm();HC.zone=null;HC.spent=null;HC.dx=HC.dy=0}
 function hcActive(){
   if(!HOTCORNERS.enabled)return false;
   if(typeof isMobile==='function'&&isMobile())return false;    // no pointer to rest
@@ -107,21 +129,49 @@ function hcActive(){
   if(typeof AUTO_RUNNING!=='undefined'&&AUTO_RUNNING)return false;
   return true;
 }
+function hcGo(){
+  const z=HC.zone;hcDisarm();
+  if(!z)return;
+  HC.spent=z;HC.quiet=performance.now()+HC_QUIET;
+  hcFire(z);
+}
+function hcArm(z){
+  HC.t=performance.now();HC.push=0;
+  if(!HC.hint){HC.hint=document.createElement('div');HC.hint.className='hc-hint';document.body.appendChild(HC.hint)}
+  HC.hint.className='hc-hint hc-'+z;
+  HC.hint.style.setProperty('--hc-ms',HOTCORNERS.delay+'ms');
+  void HC.hint.offsetWidth;            // start the arc from empty, in this frame
+  HC.hint.classList.add('on');
+  HC.timer=setTimeout(hcGo,HOTCORNERS.delay);
+}
+function hcStep(){
+  HC.raf=0;
+  const dx=HC.dx,dy=HC.dy;HC.dx=HC.dy=0;
+  const z=hcZone(HC.x,HC.y);
+  if(z!==HC.zone){
+    if(HC.zone)hcDisarm();
+    if(z!==HC.spent)HC.spent=null;     // left the corner that fired: it may fire again next time
+    HC.zone=z;
+    if(z&&z!==HC.spent&&HOTCORNERS[z]&&performance.now()>=HC.quiet&&hcActive())hcArm(z);
+    return;                            // the arriving move is never a push
+  }
+  if(!z||!HC.timer)return;
+  // travel into the two edges that make this corner
+  HC.push+=(z[1]==='l'?Math.max(0,-dx):Math.max(0,dx))+(z[0]==='t'?Math.max(0,-dy):Math.max(0,dy));
+  if(HC.push>=HC_PUSH&&performance.now()-HC.t>=HC_MIN)hcGo();
+}
 addEventListener('pointermove',e=>{
   if(e.pointerType==='touch')return;
-  if(!hcActive())return hcCancel();
-  const z=hcZone(e.clientX,e.clientY);
-  if(z===hcArmed)return;              // still dwelling in the same corner
-  hcCancel();
-  if(!z||!HOTCORNERS[z])return;
-  hcArmed=z;
-  if(!hcHint){hcHint=document.createElement('div');document.body.appendChild(hcHint)}
-  hcHint.className='hc-hint hc-'+z;
-  hcHint.style.setProperty('--hc-ms',HOTCORNERS.delay+'ms');
-  requestAnimationFrame(()=>hcHint.classList.add('on'));
-  hcTimer=setTimeout(()=>{const c=hcArmed;hcCancel();if(c)hcFire(c)},HOTCORNERS.delay);
+  HC.x=e.clientX;HC.y=e.clientY;HC.dx+=e.movementX||0;HC.dy+=e.movementY||0;
+  if(!HC.raf)HC.raf=requestAnimationFrame(hcStep);
 },{passive:true});
-addEventListener('pointerdown',hcCancel,{passive:true});
+// a click in a corner is aimed at something there (the menu bar's first button), not a gesture
+addEventListener('pointerdown',e=>{hcDisarm();HC.spent=hcZone(e.clientX,e.clientY)||HC.spent},{passive:true});
+// leaving the page: the pointer is in the tab strip or on another screen, not resting here
+// (only at the page's edge: moving onto an app's frame is a mouseout with no relatedTarget too)
+document.addEventListener('mouseout',e=>{
+  if(!e.relatedTarget&&(e.clientX<=0||e.clientY<=0||e.clientX>=HC.w-1||e.clientY>=HC.h-1))hcCancel();
+},{passive:true});
 addEventListener('blur',hcCancel);
 
 /* ---- the settings card, rendered inside the Automations app ---- */
