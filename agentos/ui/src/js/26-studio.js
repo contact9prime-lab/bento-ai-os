@@ -103,7 +103,9 @@ async function renderStudio(body,w){
           </div>
           <div class="ide-pane" data-for="builder"${STUDIO.tab==='builder'?'':' hidden'}>
             <div id="st-log" class="stlog"></div>
+            <div class="att-strip st-att" id="st-att"></div>
             <div class="stcompose">
+              <button class="cp-attach st-pick" id="st-pick" type="button" aria-label="Add an image" data-ic="image">🖼</button>
               <input id="st-prompt" placeholder="${STUDIO.sel?'Describe a change and your agent makes it…':'Describe the app to build: what it shows, what it tracks, where the data comes from…'}">
               <select id="st-model" class="stmodel" title="Which model builds"><option value="auto">Auto</option></select>
               <button class="pact${STUDIO.building?' stop':''}" id="st-build" onclick="studioBuild()">${STUDIO.building?'Cancel':STUDIO.sel?'Update':'Build'}</button>
@@ -130,7 +132,11 @@ async function renderStudio(body,w){
   const cachedLog=STUDIO.logs[STUDIO._logKey];
   if(cachedLog){STUDIO.log.innerHTML=cachedLog;studioWireHistory();STUDIO.log.scrollTop=STUDIO.log.scrollHeight}
   else if(STUDIO.sel)studioLoadHistory(STUDIO.sel);   // restore this app's build session from the server
+  if(STUDIO.sel)studioConvsFor(STUDIO.sel);          // which chats are this app's, even from a cached log
   $('#st-prompt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();studioBuild()}});
+  // a picture of what it should look like, pasted, dropped or picked: it goes with the request
+  STUDIO.att=imageAttach({input:$('#st-prompt'),zone:pb.querySelector('[data-for="builder"]'),
+    button:$('#st-pick'),strip:$('#st-att')});
   // a name typed for a NEW app has nowhere to be saved yet — keep it in hand
   $('#st-name').addEventListener('input',e=>{if(!STUDIO.sel)STUDIO.newName=e.target.value});
   $('#st-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&STUDIO.sel)studioSaveIdentity()});
@@ -264,10 +270,12 @@ async function studioLoadHistory(sel){
   try{
     const app=STUDIO.apps.find(a=>a.id===sel);if(!app)return;
     let convs=((await (await fetch('/api/apps/'+sel+'/conversations')).json()).conversations)||[];
+    // which chats belong to this app, so a turn in Chat on one of them shows here too
+    STUDIO.convOf=STUDIO.convOf||{};convs.forEach(c=>{if(c.id)STUDIO.convOf[c.id]=sel});
     if(!convs.length){
       const all=(await (await fetch('/api/conversations')).json()).conversations||[];
       const c=all.find(x=>x.title==='build: '+app.name);
-      if(c)convs=[{id:c.id,title:c.title,origin:'studio'}];
+      if(c){convs=[{id:c.id,title:c.title,origin:'studio'}];STUDIO.convOf=STUDIO.convOf||{};STUDIO.convOf[c.id]=sel}
     }
     if(!convs.length)return;
     // oldest first, so it reads as the story of the app; the last three are plenty
@@ -279,10 +287,10 @@ async function studioLoadHistory(sel){
       const lines=msgs.map(m=>{
         if(m.role!=='user'&&m.role!=='assistant')return'';
         let t=(m.content||'').replace(/```[\s\S]*?(```|$)/g,'(code)').trim();
-        if(!t)return'';
+        if(!t&&!studioThumbs(m))return'';
         if(t.length>600)t=t.slice(0,600)+'…';
         return `<div class="st-msg ${m.role}">${m.role==='user'
-          ?`<b class="st-who">${chatWho('@me','You')}</b>${esc(t)}`
+          ?`<b class="st-who">${chatWho('@me','You')}</b>${esc(t)}${studioThumbs(m)}`
           :`<b class="st-who">${chatWho('@agent',esc(agentName()))}</b>${esc(t)}`}</div>`;
       }).filter(Boolean).join('');
       if(!lines)continue;
@@ -295,6 +303,57 @@ async function studioLoadHistory(sel){
     studioWireHistory();
     STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
   }catch(e){}
+}
+/* A turn in Chat on a conversation that built this app is shown in its Builder as it
+   happens: the history is read again when it starts (so the question is there) and when it
+   ends, and the reply streams in between. Before, the Builder showed what it had loaded when
+   it opened, and the two screens told two different stories about one app. A build's own
+   events are the Studio's already (`build`), so only chat turns are taken here. */
+function studioChatTurn(ev){
+  if(ev.build||!ev.conversation_id)return;
+  const cid=ev.conversation_id,aid=(STUDIO.convOf||{})[cid];
+  if(!aid)return;
+  if(ev.type==='turn_end')delete STUDIO.logs[aid];       // a cached log no longer tells it all
+  if(STUDIO.sel!==aid||!STUDIO.log||!STUDIO.log.isConnected||STUDIO.building)return;
+  if(ev.type==='turn_start'){
+    STUDIO._chat={cid,text:'',el:null};
+    studioReloadHistory(aid).then(()=>{
+      if(!STUDIO._chat||STUDIO._chat.cid!==cid||!STUDIO.log)return;
+      STUDIO._chat.el=studioLog(`<b class="st-who">${chatWho('@agent',esc(agentName()))}</b><span class="st-live">working in Chat…</span>`,'st-msg assistant');
+      if(STUDIO._chat.text)studioChatPaint();
+    });
+  }else if(ev.type==='text_delta'&&STUDIO._chat&&STUDIO._chat.cid===cid){
+    STUDIO._chat.text+=ev.text||'';studioChatPaint();
+  }else if(ev.type==='turn_end'){
+    STUDIO._chat=null;studioReloadHistory(aid);
+  }
+}
+function studioChatPaint(){
+  const c=STUDIO._chat,el=c&&c.el&&c.el.querySelector('.st-live');if(!el)return;
+  let t=c.text.replace(/```[\s\S]*?(```|$)/g,'(code)').trim();
+  if(t.length>600)t='…'+t.slice(-600);
+  el.textContent=t||'working in Chat…';
+  STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
+}
+async function studioConvsFor(aid){
+  try{const d=await (await fetch('/api/apps/'+aid+'/conversations')).json();
+    STUDIO.convOf=STUDIO.convOf||{};(d.conversations||[]).forEach(c=>{if(c.id)STUDIO.convOf[c.id]=aid});
+    // an app built before versions named their chat: its "build: <name>" chat
+    const app=STUDIO.apps.find(a=>a.id===aid);
+    if(app&&!(d.conversations||[]).length){
+      const all=(await (await fetch('/api/conversations')).json()).conversations||[];
+      const c=all.find(x=>x.title==='build: '+app.name);if(c)STUDIO.convOf[c.id]=aid}}catch(e){}
+}
+async function studioReloadHistory(aid){
+  if(STUDIO.sel!==aid||!STUDIO.log)return;
+  delete STUDIO.logs[aid];
+  STUDIO.log.innerHTML='';
+  await studioLoadHistory(aid);
+}
+/* the pictures a request carried, under it, in the Builder as in Chat */
+function studioThumbs(m){
+  const im=((m&&m.meta&&m.meta.images)||[]).filter(u=>/^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/i.test(u));
+  return im.length?'<div class="att-sent">'+im.map(u=>`<img src="${u}" alt="attached image">`).join('')+'</div>':'';
 }
 /* "Open in Chat" from the Builder: carry on there, where the app was made */
 function studioWireHistory(){
@@ -549,7 +608,9 @@ async function studioBuild(){
     return;
   }
   const p=$('#st-prompt');if(!p)return;
-  let prompt=p.value.trim();if(!prompt)return;
+  let prompt=p.value.trim();
+  const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
+  if(!prompt&&!imgs.length)return;
   if(!ws||ws.readyState!==1)return toast('not connected');
   // The builder starts from the SAVED app. Edits still in the editor would be built over,
   // so they are saved first (or the person says to go ahead without them).
@@ -566,7 +627,8 @@ async function studioBuild(){
   STUDIO.building=true;studioStatus();
   const b=$('#st-build');if(b){b.textContent='Cancel';b.classList.add('stop')}
   studioEndSay();STUDIO._first=null;STUDIO.tools={};
-  studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(shown)}${sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:''}`);
+  const you=studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(shown||'(a picture)')}${sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:''}`);
+  if(you&&imgs.length)attachThumbs(you,imgs);
   studioTickStart();
   jarvisOn();
   const bmodel=$('#st-model')?.value||STUDIO.model||'auto';
@@ -576,8 +638,9 @@ async function studioBuild(){
   if(nm)msg.name=nm;
   if(!STUDIO.sel&&STUDIO.newIcon)msg.icon=STUDIO.newIcon;
   if(STUDIO._fixErr){msg.app_error=STUDIO._fixErr;STUDIO._fixErr=null}
+  if(imgs.length)msg.images=imgs;
   ws.send(JSON.stringify(msg));
-  p.value='';
+  p.value='';if(STUDIO.att)STUDIO.att.take();
 }
 function studioBuildEnded(){
   STUDIO.building=false;STUDIO._smsg='';studioTickStop();jarvisOff();studioEndSay();

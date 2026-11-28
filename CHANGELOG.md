@@ -1,6 +1,19 @@
 # Changelog
 
 
+## 0.100.19 — 2026-11-28
+
+- **A build shows in its chat while it runs.** Opening "build: <app>" in Chat during an App Studio build showed only
+  the question, and leaving the chat and coming back lost what had streamed. The build now streams into its chat like
+  any turn, and Stop there stops the build.
+- **App Studio and Chat are one thread.** A change asked in the Studio for an app made in Chat carries on in that
+  chat (it used to start a separate "build: …" thread), and a turn in Chat on an app's conversation shows in the
+  Studio's Builder as it happens.
+- **App Studio takes pictures.** Paste, drop or pick an image in the Builder and it goes to the agent with the
+  request, as in Chat.
+- Fixed: on a Claude Code build, the Studio never showed the build's steps, and they were drawn in whichever chat
+  was open.
+
 ## 0.100.18 — 2026-11-28
 
 No release notes were written for this one; the commits since 0.100.17 are what changed (`bento update` lists them).

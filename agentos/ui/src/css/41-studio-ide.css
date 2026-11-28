@@ -207,3 +207,7 @@
   .stide .ide-status span:nth-child(n+5){display:none}
   .stide .ide-split.h{display:none}
 }
+/* pictures attached to a request in the Builder, above its box */
+.stide .st-att{padding:8px 10px 0;border-top:1px solid var(--line)}
+.stide .st-att.on+.stcompose{border-top:0}
+.stide .stcompose .st-pick{align-self:center;min-width:var(--tap,32px);min-height:var(--tap,32px)}

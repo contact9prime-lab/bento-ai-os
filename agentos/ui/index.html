@@ -7824,6 +7824,10 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   .stide .ide-status span:nth-child(n+5){display:none}
   .stide .ide-split.h{display:none}
 }
+/* pictures attached to a request in the Builder, above its box */
+.stide .st-att{padding:8px 10px 0;border-top:1px solid var(--line)}
+.stide .st-att.on+.stcompose{border-top:0}
+.stide .stcompose .st-pick{align-self:center;min-width:var(--tap,32px);min-height:var(--tap,32px)}
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of
    light over a projector. The controls sit on the drawing and take the look's own ink, so they
@@ -20492,17 +20496,45 @@ function buildPulse(ev){
   else if(ev.type==='build_tool')movementPulse('tool',ev.name||'tool',ev);
   else if(ev.type==='build_done'||ev.type==='build_error')movementPulse('turnend','build');
 }
+/* A build from App Studio writes into its own chat ("build: <app>"), but its events are
+   build_*, which only the Studio read. Opened in Chat while it ran, that chat showed the
+   question and nothing else, and leaving and coming back lost what had streamed. Each build
+   event names its chat now, and is also played into Chat as the turn event it stands for,
+   so the chat buffers it (STREAMS) like any running turn. `build` on the copy keeps the
+   chat's own side effects off (speaking, the dial, the desktop's done question). */
+var BUILD_CONV='';
+var BUILD_AS_TURN={build_start:'turn_start',build_text:'text_delta',build_thinking:'thinking_delta',
+  build_tool:'tool_start',build_tool_end:'tool_end',build_status:'status',build_error_note:'status',
+  build_error:'error',build_done:'turn_end'};
+function buildIntoChat(ev){
+  const cid=ev.conversation_id,t=BUILD_AS_TURN[ev.type];
+  if(!cid||!t)return;
+  if(t==='turn_start'){BUILD_CONV=cid;handle({type:'turn_start',conversation_id:cid,build:true});return}
+  if(BUILD_CONV!==cid&&!RUNNING.has(cid))return;     // a build this page never saw start
+  if(t==='error'){handle({type:'error',conversation_id:cid,message:ev.message||'the build failed',build:true});
+    buildChatEnd(cid);return}
+  if(t==='turn_end'){buildChatEnd(cid);return}
+  const m={...ev,type:t,build:true};
+  if(t==='status'&&!m.message)m.message=ev.text||'';
+  if(t==='tool_start'&&!m.args)m.args={};
+  handle(m);
+}
+function buildChatEnd(cid){if(BUILD_CONV===cid)BUILD_CONV='';handle({type:'turn_end',conversation_id:cid,build:true})}
 function handle(ev){
   if(ev.type&&ev.type.startsWith('build_')){studioBuildEvent(ev);if(ev.type==='build_thinking')jrPulse=Math.min(1.6,jrPulse+.12);
-    buildPulse(ev);return;}
+    buildPulse(ev);buildIntoChat(ev);return;}
   const _cid=ev.conversation_id, _cur=!_cid||_cid===currentConv, _s=_cid?STREAMS[_cid]:null;
   const _sk=_cid?CHAT_SINKS.get(_cid):null;
+  // a chat turn on a conversation that built an app shows in that app's Builder too
+  if(_cid&&(ev.type==='turn_start'||ev.type==='text_delta'||ev.type==='turn_end')&&typeof studioChatTurn==='function')
+    try{studioChatTurn(ev)}catch(e){}
   if(typeof WORLD!=='undefined'&&WORLD.on)worldHear(ev);   // the World scene, only while it is on
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
       RUNNING.clear();
-      for(const k in ACT)if(!(ev.running||[]).includes(k))actDone(k);
-      (ev.running||[]).forEach(c=>{RUNNING.add(c);if(!STREAMS[c])STREAMS[c]={html:'',text:''};
+      for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
+      BUILD_CONV=ev.build_conv||'';
+      ((ev.running||[]).concat(BUILD_CONV?[BUILD_CONV]:[])).forEach(c=>{RUNNING.add(c);if(!STREAMS[c])STREAMS[c]={html:'',text:''};
         // re-attached to a turn that started before this socket: the clock
         // restarts here, which is honest — we do not know when it began
         if(!ACT[c])actBegin(c)});
@@ -20551,7 +20583,7 @@ function handle(ev){
       }
       break;}
     case 'turn_start':{
-      if(typeof movementPulse==='function')movementPulse('turn',ev.conversation_id,ev);   // an arc begins on the dial (Movement scene)
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('turn',ev.conversation_id,ev);   // an arc begins on the dial (Movement scene)
       // a new turn: until an engine says otherwise, this is the built-in agent
       if(_cur)CUR_ENGINE={engine:EXEC_TITLES[ev.model]?ev.model:'',
                           model:EXEC_TITLES[ev.model]?'':(ev.model||''),
@@ -20577,9 +20609,9 @@ function handle(ev){
       if(_sk&&_sk.delta)_sk.delta(ev.text,_s?_s.text:'');
       if(!_cur)break;
       curText+=ev.text;
-      if(typeof speechLiveFeed==='function')speechLiveFeed(_cid,curText);   // said a sentence at a time
+      if(!ev.build&&typeof speechLiveFeed==='function')speechLiveFeed(_cid,curText);   // said a sentence at a time
       WORK_MSG='';removeWorking(); // real text is flowing now — drop the "working" placeholder
-      if(JARVIS.busy){const r=$('#j-reply');if(r){r.textContent=curText;r.scrollTop=r.scrollHeight}}
+      if(!ev.build&&JARVIS.busy){const r=$('#j-reply');if(r){r.textContent=curText;r.scrollTop=r.scrollHeight}}
       if(!curBody)startAssistant();
       if(curBody){curBody.innerHTML=md(curText);curBody.style.transform='translateZ(0)';scrollDown()} break;}
     case 'thinking_delta':{
@@ -20591,8 +20623,8 @@ function handle(ev){
       if(!curThink){curThink=document.createElement('div');curThink.className='think';curBody.parentNode.insertBefore(curThink,curBody);}
       curThink.textContent+=ev.text; curThink.scrollTop=curThink.scrollHeight; scrollDown(); break;}
     case 'tool_start':{
-      if(typeof movementPulse==='function')movementPulse('tool',ev.name,ev);   // a tick on the dial (Movement scene)
-      if(_cur&&typeof speechLiveTool==='function')speechLiveTool(_cid,ev);    // "Reading that page."
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('tool',ev.name,ev);   // a tick on the dial (Movement scene)
+      if(!ev.build&&_cur&&typeof speechLiveTool==='function')speechLiveTool(_cid,ev);    // "Reading that page."
       // `detail` is the server's few words about what this call is on. Older
       // servers do not send it, so it is recomputed here rather than left blank.
       // remembered for the handoff: tool_end carries no args (see 10a-handoff.js)
@@ -20712,15 +20744,15 @@ function handle(ev){
       if(_s){if(_s.text.trim()){_s.html+='<div class="body">'+md(_s.text)+'</div>';_s.text='';}
         _s.html+='<div class="errmsg">'+esc(ev.message)+'</div>';}
       if(_sk&&_sk.error){_sk.error(ev);if(!_cur)break}
-      if(!_cur){toast('chat error: '+ev.message);break}
+      if(!_cur){if(!ev.build)toast('chat error: '+ev.message);break}
       if(!curBody)startAssistant();
       if(!curBody){toast('error: '+ev.message);break}
       flushText();
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
     case 'turn_end':{
-      if(typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
+      if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
-      if(typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
+      if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
       if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];actDone(_cid);agentQueueFlush(_cid);}
       updateSpin();
       // "Aria replied" is for a reply. A turn that ended on an error is not one —
@@ -20732,7 +20764,8 @@ function handle(ev){
       removeWorking();const reply=curText;
       if(curBody&&typeof fileChips==='function')fileChips(curBody);   // a file it named: Open / Download
       // spoken as it arrived (speechLiveEnd says the rest), or whole, as before
-      if(JARVIS.on&&JARVIS.busy){JARVIS.busy=false;
+      if(ev.build){}   // a build's log is not a reply to read out
+      else if(JARVIS.on&&JARVIS.busy){JARVIS.busy=false;
         if(!speechLiveEnd(_cid,reply,()=>{if(JARVIS.on)jarvisListen();else jarvisSetPhase('idle')}))jarvisSpeakAndListen(reply);}
       else if(!speechLiveEnd(_cid,reply))speak(reply);
       if(curBody&&typeof xrayLive==='function')xrayLive(_cid,curBody.closest('.msg'));
@@ -21213,7 +21246,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=r?PLACEHOLDER_BUSY:PLACEHOLDER_IDLE;
+  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. Send when it is done, or stop it':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -21270,7 +21303,15 @@ function userBubble(text,imgs){
   feed.appendChild(m);
   return m;
 }
+/* A build from App Studio is running in this chat: Stop stops the build, and a message
+   waits for it (the server queues chat turns, never builds), kept in the box. */
+function chatBuildHere(){
+  if(!(running&&currentConv&&currentConv===BUILD_CONV))return false;
+  if(!input.value.trim()){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
+  toast('An app is being built in this chat. Send this when it is done, or stop the build.',{kind:'warn'});return true;
+}
 function send(){
+  if(chatBuildHere())return;
   const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
   // nothing typed while a turn runs → the button is the stop button
   if(running&&!text&&!imgs.length){ws.send(JSON.stringify({type:'abort',conversation_id:currentConv}));return}
@@ -49879,7 +49920,9 @@ async function renderStudio(body,w){
           </div>
           <div class="ide-pane" data-for="builder"${STUDIO.tab==='builder'?'':' hidden'}>
             <div id="st-log" class="stlog"></div>
+            <div class="att-strip st-att" id="st-att"></div>
             <div class="stcompose">
+              <button class="cp-attach st-pick" id="st-pick" type="button" aria-label="Add an image" data-ic="image">🖼</button>
               <input id="st-prompt" placeholder="${STUDIO.sel?'Describe a change and your agent makes it…':'Describe the app to build: what it shows, what it tracks, where the data comes from…'}">
               <select id="st-model" class="stmodel" title="Which model builds"><option value="auto">Auto</option></select>
               <button class="pact${STUDIO.building?' stop':''}" id="st-build" onclick="studioBuild()">${STUDIO.building?'Cancel':STUDIO.sel?'Update':'Build'}</button>
@@ -49906,7 +49949,11 @@ async function renderStudio(body,w){
   const cachedLog=STUDIO.logs[STUDIO._logKey];
   if(cachedLog){STUDIO.log.innerHTML=cachedLog;studioWireHistory();STUDIO.log.scrollTop=STUDIO.log.scrollHeight}
   else if(STUDIO.sel)studioLoadHistory(STUDIO.sel);   // restore this app's build session from the server
+  if(STUDIO.sel)studioConvsFor(STUDIO.sel);          // which chats are this app's, even from a cached log
   $('#st-prompt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();studioBuild()}});
+  // a picture of what it should look like, pasted, dropped or picked: it goes with the request
+  STUDIO.att=imageAttach({input:$('#st-prompt'),zone:pb.querySelector('[data-for="builder"]'),
+    button:$('#st-pick'),strip:$('#st-att')});
   // a name typed for a NEW app has nowhere to be saved yet — keep it in hand
   $('#st-name').addEventListener('input',e=>{if(!STUDIO.sel)STUDIO.newName=e.target.value});
   $('#st-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&STUDIO.sel)studioSaveIdentity()});
@@ -50040,10 +50087,12 @@ async function studioLoadHistory(sel){
   try{
     const app=STUDIO.apps.find(a=>a.id===sel);if(!app)return;
     let convs=((await (await fetch('/api/apps/'+sel+'/conversations')).json()).conversations)||[];
+    // which chats belong to this app, so a turn in Chat on one of them shows here too
+    STUDIO.convOf=STUDIO.convOf||{};convs.forEach(c=>{if(c.id)STUDIO.convOf[c.id]=sel});
     if(!convs.length){
       const all=(await (await fetch('/api/conversations')).json()).conversations||[];
       const c=all.find(x=>x.title==='build: '+app.name);
-      if(c)convs=[{id:c.id,title:c.title,origin:'studio'}];
+      if(c){convs=[{id:c.id,title:c.title,origin:'studio'}];STUDIO.convOf=STUDIO.convOf||{};STUDIO.convOf[c.id]=sel}
     }
     if(!convs.length)return;
     // oldest first, so it reads as the story of the app; the last three are plenty
@@ -50055,10 +50104,10 @@ async function studioLoadHistory(sel){
       const lines=msgs.map(m=>{
         if(m.role!=='user'&&m.role!=='assistant')return'';
         let t=(m.content||'').replace(/```[\s\S]*?(```|$)/g,'(code)').trim();
-        if(!t)return'';
+        if(!t&&!studioThumbs(m))return'';
         if(t.length>600)t=t.slice(0,600)+'…';
         return `<div class="st-msg ${m.role}">${m.role==='user'
-          ?`<b class="st-who">${chatWho('@me','You')}</b>${esc(t)}`
+          ?`<b class="st-who">${chatWho('@me','You')}</b>${esc(t)}${studioThumbs(m)}`
           :`<b class="st-who">${chatWho('@agent',esc(agentName()))}</b>${esc(t)}`}</div>`;
       }).filter(Boolean).join('');
       if(!lines)continue;
@@ -50071,6 +50120,57 @@ async function studioLoadHistory(sel){
     studioWireHistory();
     STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
   }catch(e){}
+}
+/* A turn in Chat on a conversation that built this app is shown in its Builder as it
+   happens: the history is read again when it starts (so the question is there) and when it
+   ends, and the reply streams in between. Before, the Builder showed what it had loaded when
+   it opened, and the two screens told two different stories about one app. A build's own
+   events are the Studio's already (`build`), so only chat turns are taken here. */
+function studioChatTurn(ev){
+  if(ev.build||!ev.conversation_id)return;
+  const cid=ev.conversation_id,aid=(STUDIO.convOf||{})[cid];
+  if(!aid)return;
+  if(ev.type==='turn_end')delete STUDIO.logs[aid];       // a cached log no longer tells it all
+  if(STUDIO.sel!==aid||!STUDIO.log||!STUDIO.log.isConnected||STUDIO.building)return;
+  if(ev.type==='turn_start'){
+    STUDIO._chat={cid,text:'',el:null};
+    studioReloadHistory(aid).then(()=>{
+      if(!STUDIO._chat||STUDIO._chat.cid!==cid||!STUDIO.log)return;
+      STUDIO._chat.el=studioLog(`<b class="st-who">${chatWho('@agent',esc(agentName()))}</b><span class="st-live">working in Chat…</span>`,'st-msg assistant');
+      if(STUDIO._chat.text)studioChatPaint();
+    });
+  }else if(ev.type==='text_delta'&&STUDIO._chat&&STUDIO._chat.cid===cid){
+    STUDIO._chat.text+=ev.text||'';studioChatPaint();
+  }else if(ev.type==='turn_end'){
+    STUDIO._chat=null;studioReloadHistory(aid);
+  }
+}
+function studioChatPaint(){
+  const c=STUDIO._chat,el=c&&c.el&&c.el.querySelector('.st-live');if(!el)return;
+  let t=c.text.replace(/```[\s\S]*?(```|$)/g,'(code)').trim();
+  if(t.length>600)t='…'+t.slice(-600);
+  el.textContent=t||'working in Chat…';
+  STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
+}
+async function studioConvsFor(aid){
+  try{const d=await (await fetch('/api/apps/'+aid+'/conversations')).json();
+    STUDIO.convOf=STUDIO.convOf||{};(d.conversations||[]).forEach(c=>{if(c.id)STUDIO.convOf[c.id]=aid});
+    // an app built before versions named their chat: its "build: <name>" chat
+    const app=STUDIO.apps.find(a=>a.id===aid);
+    if(app&&!(d.conversations||[]).length){
+      const all=(await (await fetch('/api/conversations')).json()).conversations||[];
+      const c=all.find(x=>x.title==='build: '+app.name);if(c)STUDIO.convOf[c.id]=aid}}catch(e){}
+}
+async function studioReloadHistory(aid){
+  if(STUDIO.sel!==aid||!STUDIO.log)return;
+  delete STUDIO.logs[aid];
+  STUDIO.log.innerHTML='';
+  await studioLoadHistory(aid);
+}
+/* the pictures a request carried, under it, in the Builder as in Chat */
+function studioThumbs(m){
+  const im=((m&&m.meta&&m.meta.images)||[]).filter(u=>/^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/i.test(u));
+  return im.length?'<div class="att-sent">'+im.map(u=>`<img src="${u}" alt="attached image">`).join('')+'</div>':'';
 }
 /* "Open in Chat" from the Builder: carry on there, where the app was made */
 function studioWireHistory(){
@@ -50325,7 +50425,9 @@ async function studioBuild(){
     return;
   }
   const p=$('#st-prompt');if(!p)return;
-  let prompt=p.value.trim();if(!prompt)return;
+  let prompt=p.value.trim();
+  const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
+  if(!prompt&&!imgs.length)return;
   if(!ws||ws.readyState!==1)return toast('not connected');
   // The builder starts from the SAVED app. Edits still in the editor would be built over,
   // so they are saved first (or the person says to go ahead without them).
@@ -50342,7 +50444,8 @@ async function studioBuild(){
   STUDIO.building=true;studioStatus();
   const b=$('#st-build');if(b){b.textContent='Cancel';b.classList.add('stop')}
   studioEndSay();STUDIO._first=null;STUDIO.tools={};
-  studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(shown)}${sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:''}`);
+  const you=studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(shown||'(a picture)')}${sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:''}`);
+  if(you&&imgs.length)attachThumbs(you,imgs);
   studioTickStart();
   jarvisOn();
   const bmodel=$('#st-model')?.value||STUDIO.model||'auto';
@@ -50352,8 +50455,9 @@ async function studioBuild(){
   if(nm)msg.name=nm;
   if(!STUDIO.sel&&STUDIO.newIcon)msg.icon=STUDIO.newIcon;
   if(STUDIO._fixErr){msg.app_error=STUDIO._fixErr;STUDIO._fixErr=null}
+  if(imgs.length)msg.images=imgs;
   ws.send(JSON.stringify(msg));
-  p.value='';
+  p.value='';if(STUDIO.att)STUDIO.att.take();
 }
 function studioBuildEnded(){
   STUDIO.building=false;STUDIO._smsg='';studioTickStop();jarvisOff();studioEndSay();
