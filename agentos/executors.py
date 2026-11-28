@@ -1125,6 +1125,37 @@ def chat_app_note(co: dict) -> str:
     )
 
 
+STUDIO_BLANK_NOTE = (
+    "\n\nThis panel is in App Studio with no app picked, so the person is starting a NEW "
+    "app. If they ask for one, build it as a new app. Any app made earlier in this "
+    "chat is not the one on screen: leave it alone unless they name it.")
+
+
+def panel_app_note(co: dict) -> str:
+    """Told to an executor whose panel is about one app (a copilot thread bound to it).
+
+    The person picked this app on screen, so "change the colours" means THIS app,
+    whatever the conversation touched before, and there is no second file to build in.
+    """
+    return (f"\n\nThe person has the app \"{co['name']}\" open beside this chat, and this chat "
+            f"is about that app. A change they ask for is a change to {co['path']} and "
+            f"nothing else; do not build a different app or edit another one."
+            + _brief_line(co))
+
+
+def panel_app_builtin_note(app: dict, limit: int = 60000) -> str:
+    """The same for the built-in loop: the app's name, id and current source, so a change
+    lands on it through create_app under its exact name, never as a second app."""
+    name, src = app.get("name", ""), app.get("html") or ""
+    if len(src) > limit:
+        src = src[:limit] + "\n<!-- source truncated; keep the app COMPLETE when rewriting -->"
+    return (f"This chat is about the user app \"{name}\" (id {app.get('id', '')}), which the "
+            f"person has open beside it. A change they ask for is a change to THIS app: call "
+            f"create_app with name exactly \"{name}\" and the COMPLETE updated HTML, keeping "
+            f"every existing feature. Do not build or edit any other app unless they ask for "
+            f"a new one by name.\nIts current HTML:\n```html\n{src}\n```")
+
+
 def _title_of(html: str) -> str:
     """The name an app gave itself in its <title>, if it is a usable one."""
     import re

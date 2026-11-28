@@ -52,6 +52,8 @@ async function renderStudio(body,w){
   if(STUDIO.sel&&!STUDIO.apps.find(a=>a.id===STUDIO.sel))STUDIO.sel='';
   STUDIO.tabs=STUDIO.tabs.filter(id=>STUDIO.apps.find(a=>a.id===id));
   if(STUDIO.sel&&!STUDIO.tabs.includes(STUDIO.sel))STUDIO.tabs.push(STUDIO.sel);
+  // the ✦ panel beside the Studio is about the app picked here, so it moves with it
+  if(typeof copilotFollow==='function')copilotFollow(w);
   if(soft){studioList();studioTabsPaint();studioCheckVersion(STUDIO.sel);studioTab(STUDIO.tab,true);studioActions();return}
   body._ideSel=STUDIO.sel;
   STUDIO._logKey=STUDIO.sel||'new';
