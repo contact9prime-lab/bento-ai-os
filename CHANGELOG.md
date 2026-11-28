@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.22 — 2026-11-28
+
+- **Apps follow the desktop's theme while they're open.** Switching theme (or moving a Theme Builder slider) now recolours every open app window and widget at once, and a light theme gives apps light surfaces. Before, an app took only the accent, once when it loaded, and stayed dark.
+- Apps that draw their own colours can listen for the `apptheme` event, and `appContext().theme` says light or dark.
+
 ## 0.100.21 — 2026-11-28
 
 - The publish card now ends on **Ready to publish? Check it and continue**, where Publish then appears. The only Check it button was at the top, above the pictures and the README.
