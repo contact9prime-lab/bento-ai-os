@@ -13,6 +13,12 @@
   request, as in Chat.
 - Fixed: on a Claude Code build, the Studio never showed the build's steps, and they were drawn in whichever chat
   was open.
+- App Studio's ⋯ menu has **Publish to the Bento Registry…**. It opens the Store's Registry with the publish card open and your app chosen and checked. You still press Publish there.
+- The "Bento badge" line in the publish card shows only while one of Bento's own apps is chosen.
+- Publishing an app now includes the AI's security review (model and date), what it asks for once installed
+  (permissions, channels, schedules), its dependencies with their licences and a pinned requirements.txt, an icon and
+  pictures of it working, a README and a disclaimer, all inside the signed package. Each version shows what changed
+  since the last one, and the card ends with a "Get it on Bento" badge to share.
 
 ## 0.100.18 — 2026-11-28
 

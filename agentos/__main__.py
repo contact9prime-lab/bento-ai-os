@@ -2563,6 +2563,17 @@ def _hub_cli(args):
         if rep["permissions"]:
             print("  asks for: " + ", ".join(rep["permissions"][:12]) +
                   (" …" if len(rep["permissions"]) > 12 else ""))
+        ai = (rep.get("security") or {}).get("ai")
+        if ai:
+            print(f"  AI review: {ai.get('verdict')} by {ai.get('model') or 'unknown'} on {(ai.get('at') or '')[:10]}"
+                  + (f" ({ai['why']})" if ai.get("why") else ""))
+            for f in ai.get("findings") or []:
+                print(f"    {f.get('severity')} line {f.get('line')}: {f.get('note')}")
+        elif rep.get("kind") == "app":
+            print("  AI review: none. Publish from the Store to have it reviewed, or run "
+                  "bento registry scan FILE --ai")
+        for w in rep.get("needs_words") or []:
+            print(f"  when installed it {w}")
         if rep["blocking"]:
             print("  Remove what's marked ✗ and try again. There is no way to publish it as it is.")
 

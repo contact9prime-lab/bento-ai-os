@@ -8955,8 +8955,49 @@ def _hub_app_package(aid: str) -> tuple[dict, str]:
                      "kind": _reg.authorship([v.get("note") or "" for v in state["store"].app_versions(a["id"])])}
     man.setdefault("security", _reg.scan_block(a.get("html") or ""))
     html = a.get("html") or ""
+    # What it will ask for once installed, and its pictures, inside the signed manifest
+    from . import apppublish
+    from . import registryhub as _hubmod
+    scheds = [t for t in state["store"].list_tasks() if t.get("app_id") == a["id"]]
+    man["needs"] = apppublish.needs(man, html, scheds)
+    for k, v in apppublish.manifest_docs(_hubmod.home(), a["id"], a["name"]).items():
+        if v:
+            man[k] = v
+        else:
+            man.pop(k, None)
+    media = apppublish.manifest_media(_hubmod.home(), a["id"])
+    if media:
+        man["media"] = media
+    else:
+        man.pop("media", None)
     return ({"format": "agentos-app/1", "manifest": man, "html": html,
              "checksum": _package_checksum(man, html), "signature": None}, a["name"])
+
+
+async def _hub_add_review(pkg: dict) -> dict:
+    """The AI's review of an app package, put inside its manifest (so the signature covers
+    it) with the model and the date. The static scan stays; the AI can only raise it."""
+    from . import apppublish
+    man = dict(pkg.get("manifest") or {})
+    html = pkg.get("html") or ""
+    n = dict(man.get("needs") or apppublish.needs(man, html, []))
+    # what it loads and imports, each pinned where it can be and with its licence
+    deps = await apppublish.freeze(apppublish.scan_deps(html))
+    n["dependencies"] = deps
+    man["needs"] = n
+    if deps:
+        man["dependencies"] = deps
+        req = apppublish.requirements_txt(deps)
+        if req:
+            man["requirements"] = req
+    if not man.get("disclaimer"):
+        man["disclaimer"] = apppublish.DEFAULT_DISCLAIMER.format(name=man.get("name") or "This app")
+    ai = await apppublish.review(state["cfg"], state["toolbox"], man.get("description") or "", html, n)
+    sec = dict(man.get("security") or {})
+    sec["ai"] = ai
+    sec["verdict"] = apppublish.overall(sec.get("verdict") or "pass", ai)
+    man["security"] = sec
+    return {**pkg, "manifest": man, "checksum": _package_checksum(man, html), "signature": None}
 
 
 @app.get("/api/store/registry/status")
@@ -9070,14 +9111,26 @@ async def api_hub_report(body: dict):
     if not isinstance(out, tuple):
         return out
     pkg, name, text, rep = out
+    if kind == "app" and rep.get("ok"):
+        # the AI reads it too, and what it found goes in the package before anything is shown
+        pkg = await _hub_add_review(pkg)
+        text = hub.text_of(pkg)
+        rep = hub.report(kind, text, pkg)
     now = time.time()
     for k in [k for k, v in _HUB_PENDING.items() if v["at"] < now - 1800]:
         _HUB_PENDING.pop(k, None)
-    _HUB_PENDING[(usersmod.current() or "", rep["ack"])] = {"kind": kind, "text": text, "name": name, "at": now}
-    latest = ""
+    _HUB_PENDING[(usersmod.current() or "", rep["ack"])] = {
+        "kind": kind, "text": text, "name": name, "at": now,
+        "app_id": (item if kind == "app" and not item.startswith("sample:") else "")}
+    latest, changes = "", []
     try:
         rows = await asyncio.to_thread(hub.versions, kind, hub.slug_of(name))
         latest = rows[0]["version"] if rows else ""
+        if rows and kind == "app":
+            from . import apppublish
+            last = rows[0].get("report") or {}
+            changes = apppublish.needs_diff(last.get("needs_words") or last.get("needs"),
+                                            rep.get("needs_words") or rep.get("needs") or {})
     except Exception:
         pass
     summary = ""
@@ -9085,7 +9138,7 @@ async def api_hub_report(body: dict):
         from . import sampleapps
         summary = sampleapps.summary_of(pkg)
     return {**rep, "name": name, "slug": hub.slug_of(name), "latest": latest, "summary": summary,
-            "preview": text[:4000], "status": hub.status()}
+            "changes": changes, "item": item, "preview": text[:4000], "status": hub.status()}
 
 
 @app.post("/api/store/registry/publish")
@@ -9103,12 +9156,198 @@ async def api_hub_publish(body: dict):
     out = await _hub(hub.publish, got["kind"], str(body.get("slug") or ""), str(body.get("version") or ""),
                      got["text"], ack=str(body.get("ack")), name=str(body.get("name") or got["name"]),
                      summary=str(body.get("summary") or ""), icon=str(body.get("icon") or ""),
-                     notes=str(body.get("notes") or ""))
+                     notes=str(body.get("notes") or ""), app_id=got.get("app_id") or "")
     if isinstance(out, dict) and out.get("ok"):
         _HUB_PENDING.pop((usersmod.current() or "", str(body.get("ack"))), None)
         _hub_audit("registry.publish", f"published {got['kind']}/{out.get('slug')} {out.get('version')} "
                    f"to the Bento registry", resource=f"registry:{got['kind']}/{out.get('slug')}")
     return out
+
+
+def _hub_media_app(aid: str) -> dict:
+    a = state["store"].get_app(aid)
+    if not a:
+        from . import registryhub as hub
+        raise hub.HubError(f"there is no app called '{aid}' here", 404)
+    return a
+
+
+@app.get("/api/store/registry/media/{aid}")
+async def api_hub_media(aid: str):
+    """The icon and pictures kept for this app's next publish."""
+    from . import apppublish
+    from . import registryhub as hub
+    if not state["store"].get_app(aid):
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    from . import stagestill
+    return {"media": apppublish.listed(hub.home(), aid), "max_shots": apppublish.MAX_SHOTS,
+            "max_kb": apppublish.MAX_IMAGE // 1024, "can_shoot": stagestill.available(state["cfg"])}
+
+
+@app.get("/api/store/registry/media/{aid}/{name}")
+async def api_hub_media_file(aid: str, name: str):
+    from fastapi.responses import Response
+    from . import apppublish
+    from . import registryhub as hub
+    got = next((m for m in apppublish.listed(hub.home(), aid) if m["name"] == name), None)
+    if not got:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    data = (apppublish.media_dir(hub.home(), aid) / name).read_bytes()
+    return Response(data, media_type="image/" + got["type"], headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/store/registry/media/{aid}")
+async def api_hub_media_put(aid: str, body: dict):
+    """An icon or a picture the person chose, as base64 bytes."""
+    from . import apppublish
+    from . import registryhub as hub
+    if not state["store"].get_app(aid):
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    try:
+        raw = base64.b64decode(str(body.get("data") or "").split(",", 1)[-1], validate=False)
+        got = apppublish.put(hub.home(), aid, str(body.get("role") or ""), raw)
+    except (ValueError, Exception) as e:                          # noqa: BLE001
+        return JSONResponse({"error": str(e) or "that picture couldn't be read"}, status_code=400)
+    return {"ok": True, "added": got, "media": apppublish.listed(hub.home(), aid)}
+
+
+@app.delete("/api/store/registry/media/{aid}/{name}")
+async def api_hub_media_del(aid: str, name: str):
+    from . import apppublish
+    from . import registryhub as hub
+    apppublish.remove(hub.home(), aid, name)
+    return {"ok": True, "media": apppublish.listed(hub.home(), aid)}
+
+
+@app.post("/api/store/registry/media/{aid}/shots")
+async def api_hub_media_shots(aid: str, request: Request):
+    """Photographs of the app working: it is opened in a throwaway headless browser as the
+    app itself (its runtime, a token of its own), its desktop view and its widget."""
+    from . import apppublish
+    from . import registryhub as hub
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    toks, pages = [], []
+    now = time.time()
+    for mode in ("desktop", "widget"):
+        tok = secrets.token_urlsafe(24)
+        state["app_tokens"][tok] = {"app_id": aid, "issued": now, "uid": usersmod.current(),
+                                    "sid": _session_jti(request)}
+        toks.append(tok)
+        size = (a.get("widget_size") or "m").lower()
+        pages.append(_compose_app_page(a["html"] or "", APP_RUNTIME % (aid, tok, mode, size if size in "sml" else "m")))
+    try:
+        shots = await apppublish.screenshots(pages[0], pages[1], f"http://127.0.0.1:{request.url.port or 80}",
+                                             widget=(a.get("widget_size") or "m"),
+                                             binary=__import__("agentos.cdpbrowser", fromlist=["x"]).binary(state["cfg"]))
+    finally:
+        for t in toks:
+            state["app_tokens"].pop(t, None)
+    if not shots:
+        return JSONResponse({"error": "no browser here could photograph it (Bento needs Chromium or Chrome for this)"},
+                            status_code=400)
+    home = hub.home()
+    have = [m for m in apppublish.listed(home, aid) if m["role"] == "shot"]
+    for old in have[:max(0, len(have) + len(shots) - apppublish.MAX_SHOTS)]:
+        apppublish.remove(home, aid, old["name"])      # the oldest make room for these
+    added, why = [], ""
+    for data in shots:
+        try:
+            added.append(apppublish.put(home, aid, "shot", data))
+        except ValueError as e:
+            why = str(e)
+    return {"ok": bool(added), "added": added, "why": why, "media": apppublish.listed(home, aid)}
+
+
+@app.post("/api/store/registry/media/{aid}/icon")
+async def api_hub_media_icon(aid: str):
+    """An icon drawn by the machine's image provider, from the app's name and what it says it does."""
+    from . import apppublish
+    from . import registryhub as hub
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    man = _app_manifest(a)
+    data, label = await state["toolbox"]._generate_image(
+        apppublish.icon_prompt(a["name"], man.get("description") or a.get("description") or ""),
+        apppublish.ICON_PX, apppublish.ICON_PX)
+    if not data:
+        return JSONResponse({"error": f"no picture came back ({label})"}, status_code=400)
+    data = _shrink_png(data)
+    try:
+        got = apppublish.put(hub.home(), aid, "icon", data)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"ok": True, "added": got, "by": label, "media": apppublish.listed(hub.home(), aid)}
+
+
+@app.get("/api/store/registry/docs/{aid}")
+async def api_hub_docs(aid: str):
+    """The README and the disclaimer this app will be published with."""
+    from . import apppublish
+    from . import registryhub as hub
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    return apppublish.docs(hub.home(), aid, a["name"])
+
+
+@app.put("/api/store/registry/docs/{aid}")
+async def api_hub_docs_put(aid: str, body: dict):
+    from . import apppublish
+    from . import registryhub as hub
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    try:
+        for w in apppublish.DOCS:
+            if w in body:
+                apppublish.put_doc(hub.home(), aid, w, str(body.get(w) or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"ok": True, **apppublish.docs(hub.home(), aid, a["name"])}
+
+
+@app.post("/api/store/registry/docs/{aid}/draft")
+async def api_hub_docs_draft(aid: str, body: dict):
+    """A draft README or disclaimer by the machine's brain, with no tools. Not saved: the
+    page puts it in the box for the person to read and change."""
+    from . import apppublish
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "no such app"}, status_code=404)
+    which = str(body.get("which") or "")
+    man = _app_manifest(a)
+    html = a.get("html") or ""
+    n = apppublish.needs(man, html, [t for t in state["store"].list_tasks() if t.get("app_id") == aid])
+    text, who, why = await apppublish.draft(state["cfg"], state["toolbox"], which, a["name"],
+                                            man.get("description") or a.get("description") or "", html, n)
+    if not text:
+        out = {"error": why or "no draft came back"}
+        if which == "disclaimer":
+            out["fallback"] = apppublish.DEFAULT_DISCLAIMER.format(name=a["name"])
+        return JSONResponse(out, status_code=400)
+    return {"ok": True, "text": text, "by": who}
+
+
+def _shrink_png(data: bytes) -> bytes:
+    """A generated icon can come back larger than the registry takes; make it smaller when
+    Pillow is here, and leave it alone when it isn't (the size check then says so)."""
+    from . import apppublish
+    if len(data) <= apppublish.MAX_IMAGE:
+        return data
+    try:
+        import io
+
+        from PIL import Image
+        im = Image.open(io.BytesIO(data)).convert("RGB")
+        im.thumbnail((apppublish.ICON_PX, apppublish.ICON_PX))
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=85)
+        return out.getvalue()
+    except Exception:                                             # noqa: BLE001
+        return data
 
 
 @app.post("/api/store/registry/get")
