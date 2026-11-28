@@ -191,7 +191,7 @@ def test_a_clean_build_or_a_cli_without_resume_is_left_alone(monkeypatch, tmp_pa
     assert calls == []
     co, env, run, calls, _s, evsend, relay = _fix_setup(
         monkeypatch, tmp_path, "<script>if(confirm('x'))y()</script>")
-    asyncio.run(server._chat_app_fix("gemini-cli", env, run, (co,), None, evsend, relay))
+    asyncio.run(server._chat_app_fix("antigravity-cli", env, run, (co,), None, evsend, relay))
     assert calls == [], "a CLI that cannot resume would not know the file"
     run.stopped = True
     asyncio.run(server._chat_app_fix("claude-code", env, run, (co,), None, evsend, relay))

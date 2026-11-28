@@ -197,18 +197,18 @@ def test_a_tampered_or_mislabelled_update_is_refused(pair):
 def test_the_machine_itself_travels_and_the_cloud_says_what_it_would_miss(pair, monkeypatch):
     laptop, cloud = pair
     from agentos import executors as ex
-    installed = {"claude-code": False, "gemini-cli": False, "codex": False}
+    installed = {"claude-code": False, "antigravity-cli": False, "codex": False}
     monkeypatch.setattr(ex, "probe", lambda eid, refresh=False: {"installed": installed.get(eid, False)})
     _active(laptop)
-    installed["gemini-cli"] = True
+    installed["antigravity-cli"] = True
     standby._LOOK.clear()
     assert standby.sync_due(laptop)["due"]
     r = standby.sync(laptop)
-    assert "Gemini CLI installed" in r["changes"], r
+    assert "Antigravity CLI installed" in r["changes"], r
     # the cloud does not have it, and says so in words
     monkeypatch.setattr(ex, "probe", lambda eid, refresh=False: {"installed": False})
     notes = standby.status(cloud.home)["notes"]
-    assert any("Gemini CLI is installed on your machine but not here" in n for n in notes), notes
+    assert any("Antigravity CLI is installed on your machine but not here" in n for n in notes), notes
     assert ss.meta_changes({"version": "1", "engine": "aria", "model": "a", "clis": {}},
                            {"version": "2", "engine": "claude-code", "model": "", "clis": {}}) == [
         "Bento updated from 1 to 2", "the brain changed to claude-code"]

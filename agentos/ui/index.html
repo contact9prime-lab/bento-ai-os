@@ -18131,7 +18131,7 @@ var PLACES=[
   ['Ethics','settings','Settings → Permissions → Ethics',['ethics','ethical','harm','attack','hack','scan','wipe','delete my files','prove site','proof'],placeSettings('permissions','Ethics')],
   ['Permissions settings','settings','Settings → Permissions',['permissions','autonomy','paranoid','balanced','full autonomy','ledger','audit','untrusted','injection','grants','security'],placeSettings('permissions')],
   ['Free talk','settings','Settings → Agents',['free talk','let them talk','agent talk','agent to agent','agents talking','talk log','open floor'],placeSettings('agent','Working together')],
-  ['Executors','settings','Settings → Executors',['executor','executors','hands','folders','folder access','claude code','codex','gemini cli','sandbox','reach'],placeSettings('executors')],
+  ['Executors','settings','Settings → Executors',['executor','executors','hands','folders','folder access','claude code','codex','antigravity cli','agy','sandbox','reach'],placeSettings('executors')],
   ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot','notify','notifications'],placeSettings('channels')],
   ['Accounts','settings','Settings → Accounts',['account','accounts','mail','email','gmail','outlook','calendar','imap','caldav','sign in','google','microsoft'],placeSettings('accounts')],
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],
@@ -21927,7 +21927,7 @@ function paintForwardChip(){
    to "what is this running on" is on screen rather than something you ask. */
 /* the agents a turn can be forwarded to (executors.DRIVEN) — kept in step by
    tests/test_executors_more.py, since the label is the only place the page names them */
-var EXEC_TITLES={'claude-code':'Claude Code','gemini-cli':'Gemini CLI','codex':'Codex'};
+var EXEC_TITLES={'claude-code':'Claude Code','antigravity-cli':'Antigravity CLI','codex':'Codex'};
 function engineLabel(engine,model){
   const mark=EXEC_TITLES[engine]?'◈':'▲';
   const name=EXEC_TITLES[engine]||agentName();
@@ -22874,7 +22874,7 @@ function setTab(body,all){
        Lead agent for the lead's brain and its backups, Agents → Models for the rest):
        asked for as "the AI providers section should show the providers that are
        activated and settings for each; Answering should move to Agents → Lead agent". */
-    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Gemini CLI or Codex, and the services that make pictures and speech.')}</p>`);
+    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Antigravity CLI or Codex, and the services that make pictures and speech.')}</p>`);
     P.push(`<div class="pgroup" data-f="in use active providers switched on enabled which brains"><h3>In use</h3><div class="ghint">Everything switched on here, and who uses it.</div><div id="s-active" class="act-list"><p class="mut">…</p></div></div>`);
     setTimeout(paintActiveProviders,0);
     P.push(`<h3 class="pgh">Model providers</h3>`);
@@ -22911,7 +22911,7 @@ function setTab(body,all){
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
     P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('AgentOS keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
-    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code gemini cli codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
+    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-offers"></div>`);
     P.push(`<div id="ocp-list" class="pgroup chan" data-f="openclaw plugins extensions clawhub"><h3>OpenClaw plugins</h3><p class="mut">checking…</p></div>`);
@@ -23946,7 +23946,7 @@ async function renderExecutors(){
     ${ex.signin_hidden?`<div class="ghint bill none">! It can't sign in inside the sandbox here. ${pInfo(ex.signin_words||'')}</div>`:''}
     ${pRow('Folder',pText('s-exec-ws',c.workspace),
       {desc:'The only folder it can read or write.',
-       more:'The same folder and tools also apply to Gemini CLI and Codex when one of them is the brain.',f:'executor workspace folder gemini codex'})}
+       more:'The same folder and tools also apply to Antigravity CLI and Codex when one of them is the brain.',f:'executor workspace folder antigravity agy codex'})}
     ${pRow('Let it work on AgentOS itself',pSwitch('s-exec-src',c.allow_source),
       {desc:`Also gives it the AgentOS source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
        more:'Off until you turn it on. It’s told how the UI is built and that the tests must pass.',
@@ -24173,7 +24173,7 @@ async function paintTeamBrains(){
   try{[sa,mods]=await Promise.all([fetch('/api/subagents').then(r=>r.json()),brainChoices()])}catch(e){}
   const list=(sa.subagents||[]);
   if(!list.length){box.textContent='No specialists yet. Ask for one, or create one in Missions → Build → Agents.';return}
-  // provider models and the agent CLIs installed here (Claude Code, Gemini CLI, Codex)
+  // provider models and the agent CLIs installed here (Claude Code, Antigravity CLI, Codex)
   const models=((mods||{}).models||[]).map(m=>m.id);
   const names={};((mods||{}).models||[]).forEach(m=>names[m.id]=m.name||m.id);
   box.classList.remove('mut');
@@ -27285,7 +27285,7 @@ function ethCheckBox(){
 /* ---------------- Settings → AI providers: what is in use, and which agents may think ----------------
    Asked for as "the AI providers section should show the list of the providers that are
    activated and settings for each" and "select the agents that are to be enabled as a whole,
-   along with the agents installed like Claude Code, Gemini CLI, Codex, Hermes and OpenClaw".
+   along with the agents installed like Claude Code, Antigravity CLI, Codex, Hermes and OpenClaw".
 
    IN USE is read, never kept: /api/brains (what can answer here, executors.brains), the lead's
    backups (/api/brain/fallbacks) and every agent's brain (/api/agents, fabric.agent_brain), so
@@ -27949,8 +27949,8 @@ const SAW_PRESETS={
   'Builder':['create_app','read_file','list_dir','fetch_url','system_info'],
 };
 var SAW_MODELS=null;   // the Brain list from the last open: shown at once next time
-/* The agent CLIs installed here, as brains an agent can be pinned to ("gemini-cli/…",
-   "codex/…", "claude-code/…"). That pin is how Claude Code, Gemini CLI and Codex work
+/* The agent CLIs installed here, as brains an agent can be pinned to ("antigravity-cli/…",
+   "codex/…", "claude-code/…"). That pin is how Claude Code, Antigravity CLI and Codex work
    on one team: the agent answers on its CLI through the run bridge, with this OS's
    tools and gate (fabric.agent_brain). Read from /api/brains, which says which CLIs
    are installed and can be driven; each offers its own documented models. */

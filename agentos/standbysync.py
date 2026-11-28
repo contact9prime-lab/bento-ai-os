@@ -330,7 +330,7 @@ def meta_changes(before: dict, after: dict) -> list[str]:
     if (before.get("engine"), before.get("model")) != (after.get("engine"), after.get("model")):
         what = after.get("engine") if after.get("engine") != "aria" else (after.get("model") or "the built-in loop")
         out.append(f"the brain changed to {what}")
-    titles = {"claude-code": "Claude Code", "gemini-cli": "Gemini CLI", "codex": "Codex"}
+    titles = {"claude-code": "Claude Code", "antigravity-cli": "Antigravity CLI", "codex": "Codex"}
     for eid, now in (after.get("clis") or {}).items():
         was = (before.get("clis") or {}).get(eid)
         if was is None or was == now:

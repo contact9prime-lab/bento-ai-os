@@ -57,7 +57,7 @@ def test_nothing_is_said_without_a_reason(tmp_path, jailed, monkeypatch):
     assert executors.hidden_signin("claude-code", {}) == ""                       # nothing named
     assert executors.hidden_signin("claude-code", {VAR: str(tmp_path / "gone")}) == ""   # no file
     assert executors.hidden_signin("claude-code", {VAR: "/etc/passwd"}) == ""     # not blanked
-    assert executors.hidden_signin("gemini-cli", {VAR: tok}) == ""                # not its variable
+    assert executors.hidden_signin("antigravity-cli", {VAR: tok}) == ""           # not its variable
     monkeypatch.setattr(executors, "jail_ready", lambda refresh=False: False)
     assert executors.hidden_signin("claude-code", {VAR: tok}) == ""               # no jail runs
 

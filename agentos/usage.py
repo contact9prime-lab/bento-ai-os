@@ -458,7 +458,7 @@ def spent_today(store, model_id: str, now: float | None = None) -> dict:
 LLM_NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google Gemini",
              "openrouter": "OpenRouter", "deepseek": "DeepSeek", "moonshot": "Moonshot (Kimi)",
              "custom": "your custom provider", "pool": "your community's leader",
-             "claude-code": "Claude Code", "gemini-cli": "Gemini CLI", "codex": "Codex",
+             "claude-code": "Claude Code", "antigravity-cli": "Antigravity CLI", "codex": "Codex",
              "ollama": "Ollama (this machine)"}
 
 

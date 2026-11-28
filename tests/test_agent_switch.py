@@ -21,24 +21,24 @@ def _installed(monkeypatch, *ids):
 
 
 def test_an_agent_that_is_off_is_never_a_brain(monkeypatch):
-    _installed(monkeypatch, "claude-code", "gemini-cli")
+    _installed(monkeypatch, "claude-code", "antigravity-cli")
     cfg = {"engine": "claude-code", "executors": {}, "providers": {}}
     assert executors.resolve_engine(cfg) == "claude-code"
     # the lead's own brain can't be switched off from the list
     ok, said = executors.set_use(cfg, "claude-code", False)
     assert not ok and "Lead agent" in said
-    ok, said = executors.set_use(cfg, "gemini-cli", False)
-    assert ok and cfg["executors"]["off"] == ["gemini-cli"]
+    ok, said = executors.set_use(cfg, "antigravity-cli", False)
+    assert ok and cfg["executors"]["off"] == ["antigravity-cli"]
     # not a per-turn brain, not a backup, not a pin
-    assert executors.resolve_engine(cfg, "gemini-cli") == "aria"
-    assert not fallback.usable(cfg, {"executor": "gemini-cli", "model": ""})
-    b = fabric.agent_brain({**cfg, "team": {"own_brains": True}}, {"model": "gemini-cli/default"})
+    assert executors.resolve_engine(cfg, "antigravity-cli") == "aria"
+    assert not fallback.usable(cfg, {"executor": "antigravity-cli", "model": ""})
+    b = fabric.agent_brain({**cfg, "team": {"own_brains": True}}, {"model": "antigravity-cli/default"})
     assert not b["own"] and "switched off" in b["note"]
-    row = next(e for e in executors.brains(cfg, [])["executors"] if e["id"] == "gemini-cli")
+    row = next(e for e in executors.brains(cfg, [])["executors"] if e["id"] == "antigravity-cli")
     assert row["on"] is False and not row["available"] and "switched off" in row["reason"]
     # and back on
-    assert executors.set_use(cfg, "gemini-cli", True)[0] and cfg["executors"]["off"] == []
-    assert executors.resolve_engine(cfg, "gemini-cli") == "gemini-cli"
+    assert executors.set_use(cfg, "antigravity-cli", True)[0] and cfg["executors"]["off"] == []
+    assert executors.resolve_engine(cfg, "antigravity-cli") == "antigravity-cli"
     # a lead moved off it can then switch it off, and the machine answers with the built-in loop
     cfg["engine"] = "aria"
     assert executors.set_use(cfg, "claude-code", False)[0]

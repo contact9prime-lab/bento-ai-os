@@ -62,7 +62,7 @@ def installed(monkeypatch):
 # ------------------------------------------------------------------ one answer: agent_brain
 
 def test_an_agent_pinned_to_a_cli_answers_there(installed):
-    for pin, title, fenced in (("gemini-cli/gemini-2.5-pro", "Gemini CLI", True),
+    for pin, title, fenced in (("antigravity-cli/gemini-4-neon-high", "Antigravity CLI", True),
                                ("codex/gpt-5", "Codex CLI", False),
                                ("claude-code/default", "Claude Code", True)):
         b = fabric.agent_brain({}, {"name": "x", "model": pin})
@@ -72,7 +72,7 @@ def test_an_agent_pinned_to_a_cli_answers_there(installed):
 
 def test_a_pin_says_why_when_it_cannot_be_used(monkeypatch):
     monkeypatch.setattr(executors, "probe", lambda eid, refresh=False: {"installed": False})
-    b = fabric.agent_brain({}, {"name": "x", "model": "gemini-cli/gemini-2.5-pro"})
+    b = fabric.agent_brain({}, {"name": "x", "model": "antigravity-cli/gemini-4-neon-high"})
     assert not b["own"] and "not installed" in b["note"]
     b = fabric.agent_brain({"team": {"own_brains": False}}, {"name": "x", "model": "codex/gpt-5"})
     assert not b["own"] and "machine's brain" in b["note"]
@@ -89,30 +89,34 @@ def test_a_pin_is_one_of_the_clis_own_models(tmp_path, installed):
 
 # ------------------------------------------------------------------ each CLI, its own door
 
-def test_gemini_gets_a_settings_file_and_the_token_stays_off_the_command_line(tmp_path):
-    cmd, env = executors.build_bridge_run("gemini-cli", "do it", "SYSTEM", "http://h/api/mcp/run/T",
-                                          "SECRET", 1.0, "gemini-2.5-pro", str(tmp_path),
+def test_antigravity_gets_a_plugin_and_settings_file_and_the_token_stays_off_the_command_line(tmp_path):
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    cmd, env = executors.build_bridge_run("antigravity-cli", "do it", "SYSTEM", "http://h/api/mcp/run/T",
+                                          "SECRET", 1.0, "gemini-4-neon-high", str(cwd),
                                           str(tmp_path))
     assert "SECRET" not in " ".join(cmd)
-    settings = json.loads(Path(env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"]).read_text())
-    server = settings["mcpServers"]["bento"]
-    assert server["httpUrl"] == "http://h/api/mcp/run/T" and server["trust"] is True
+    settings_path = Path(cmd[cmd.index("--settings") + 1])
+    settings = json.loads(settings_path.read_text())
+    # fenced: native tools are denied and only bento MCP is allowed
+    assert settings["agentMode"] == "" and settings["toolPermission"] == "request-review"
+    assert settings["permissions"]["allow"] == ["mcp(bento/*)"]
+    assert set(settings["permissions"]["deny"]) >= {
+        "read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)"}
+    assert oct(os.stat(settings_path).st_mode)[-3:] == "600"
+    # plugin lives in scratch (and in isolated scratch cwd) with 0600 mcp_config.json
+    mcp_path = tmp_path / "bento-plugin" / "mcp_config.json"
+    server = json.loads(mcp_path.read_text())["mcpServers"]["bento"]
+    assert server["url"] == "http://h/api/mcp/run/T"
     assert server["headers"]["Authorization"] == "Bearer SECRET"
-    # fenced: no built-in tool is registered, and only this server is allowed
-    assert settings["tools"]["core"] == [] and settings["mcp"]["allowed"] == ["bento"]
-    assert cmd[cmd.index("--allowed-mcp-server-names") + 1] == "bento"
-    assert Path(env["GEMINI_SYSTEM_MD"]).read_text() == "SYSTEM", "the prompt is replaced"
-    assert oct(os.stat(env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"]).st_mode)[-3:] == "600"
-    # the real CLI disables every MCP server in a folder it does not trust: this run's
-    # working folder is trusted, and nothing else
-    trusted = json.loads(Path(env["GEMINI_CLI_TRUSTED_FOLDERS_PATH"]).read_text())
-    assert trusted == {str(tmp_path.resolve()): "TRUST_FOLDER"}
+    assert oct(os.stat(mcp_path).st_mode)[-3:] == "600"
+    assert (tmp_path / "bento-plugin" / "rules" / "AGENTS.md").read_text() == "SYSTEM"
+    assert (cwd / ".agents" / "plugins" / "bento" / "mcp_config.json").exists()
+    assert settings["trustedWorkspaces"] == [str(cwd.resolve())]
 
 
 def test_the_scratch_folder_is_in_the_agentos_home_not_the_system_temp():
-    """Gemini CLI skips a settings file when a folder above it is writable by others
-    ("Parent directory '/tmp' is insecure"), found by pointing the real CLI at one. The
-    run's folder is 0700 under the AgentOS home, whose parents a person owns."""
+    """The run's scratch folder is 0700 under the AgentOS home, whose parents a person owns."""
     from agentos import config as cfgmod
     d = Path(executors._mkscratch())
     try:
@@ -136,13 +140,16 @@ def test_codex_gets_config_overrides_and_its_token_from_the_environment(tmp_path
     assert "model_instructions_file=" in line
 
 
-def test_a_chat_on_gemini_or_codex_gets_the_team_door(tmp_path):
-    for eng in ("gemini-cli", "codex"):
+def test_a_chat_on_antigravity_or_codex_gets_the_team_door(tmp_path):
+    for eng in ("antigravity-cli", "codex"):
         e = executors.Envelope(workspace=str(tmp_path), engine=eng,
                                team_mcp=("http://h/api/mcp/run/T", "SECRET"))
         cmd = executors.build_command("hi", e)
         assert "SECRET" not in " ".join(cmd)
-        assert e.extra_env, "the door is in this run's environment"
+        if eng == "codex":
+            assert e.extra_env, "the door is in this run's environment"
+        else:
+            assert (Path(e.scratch) / "bento-plugin" / "mcp_config.json").exists()
         executors._drop_scratch(e.scratch)
 
 
@@ -157,9 +164,10 @@ class _CLIs:
 
     async def __call__(self, cmd, cwd, emit, run, extra_env=None, prompt=None, first=None):
         env = extra_env or {}
-        if run.engine == "gemini-cli":
-            s = json.loads(Path(env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"]).read_text())
-            url = s["mcpServers"]["bento"]["httpUrl"]
+        if run.engine == "antigravity-cli":
+            mcp_path = Path(cwd) / ".agents" / "plugins" / "bento" / "mcp_config.json"
+            s = json.loads(mcp_path.read_text())
+            url = s["mcpServers"]["bento"]["url"]
             token = s["mcpServers"]["bento"]["headers"]["Authorization"].split()[-1]
         elif run.engine == "codex":
             url = next(a for a in cmd if a.startswith("mcp_servers.bento.url=")).split("=", 1)[1]
@@ -181,7 +189,7 @@ class _CLIs:
 
 def test_three_specialists_on_three_clis_each_answer_on_their_own(tmp_path, installed, monkeypatch):
     c, store, tb, cp, events = _world(tmp_path)
-    for name, pin in (("planner", "claude-code/default"), ("researcher", "gemini-cli/gemini-2.5-pro"),
+    for name, pin in (("planner", "claude-code/default"), ("researcher", "antigravity-cli/gemini-4-neon-high"),
                       ("coder", "codex/gpt-5")):
         store.save_subagent({"name": name, "soul": name, "tools": ["recall"], "model": pin})
     clis = _CLIs()
@@ -190,7 +198,7 @@ def test_three_specialists_on_three_clis_each_answer_on_their_own(tmp_path, inst
         res = asyncio.run(cp.run_subagent(store.get_subagent(name), "what do we know?"))
         assert res["status"] == "ok", res
         assert res["content"] == f"answered on {res['model'].split('/')[0]}"
-    assert [e for e, _l, _err in clis.seen] == ["claude-code", "gemini-cli", "codex"]
+    assert [e for e, _l, _err in clis.seen] == ["claude-code", "antigravity-cli", "codex"]
     assert all(listed and not err for _e, listed, err in clis.seen), clis.seen
     # every call went through the gate, as that specialist
     rows = [r for r in store.audit_list(limit=100) if r["principal_kind"] == "subagent"]
@@ -202,12 +210,12 @@ def test_a_mission_runs_a_codex_agent_on_the_machines_brain_and_says_so(tmp_path
                                                                          monkeypatch):
     c, store, tb, cp, events = _world(tmp_path)
     store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-5"})
-    monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "gemini-cli")
+    monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
     clis = _CLIs()
     monkeypatch.setattr(executors, "_drive", clis)
     res = asyncio.run(cp.run_subagent(store.get_subagent("coder"), "task", flow="nightly"))
-    assert res["status"] == "ok" and res["model"].startswith("gemini-cli/")
-    assert [e for e, *_ in clis.seen] == ["gemini-cli"]
+    assert res["status"] == "ok" and res["model"].startswith("antigravity-cli/")
+    assert [e for e, *_ in clis.seen] == ["antigravity-cli"]
     logs = [ev for ev in events if ev.get("type") == "fabric_event" and ev.get("event") == "log"]
     assert any("keeps its own read-only shell" in str(ev) for ev in logs)
 
@@ -220,11 +228,11 @@ def test_a_company_with_its_own_folders_runs_a_codex_agent_on_the_machines_brain
     c["company"] = {"name": "Forge", "folders": [{"path": str(tmp_path / "clients"), "mode": "rw"}]}
     c["office"] = {"departments": [{"name": "Tech", "members": ["coder"]}]}
     store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-5"})
-    monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "gemini-cli")
+    monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
     clis = _CLIs()
     monkeypatch.setattr(executors, "_drive", clis)
     res = asyncio.run(cp.run_subagent(store.get_subagent("coder"), "task"))
-    assert res["status"] == "ok" and res["model"].startswith("gemini-cli/")
+    assert res["status"] == "ok" and res["model"].startswith("antigravity-cli/")
     logs = [ev for ev in events if ev.get("type") == "fabric_event" and ev.get("event") == "log"]
     assert any("inside Forge's folders" in str(ev) for ev in logs)
     # the same agent outside the company answers on Codex, as before
@@ -237,7 +245,7 @@ def test_a_company_with_its_own_folders_runs_a_codex_agent_on_the_machines_brain
 def test_a_cli_that_never_asked_for_its_tools_is_an_error(tmp_path, installed, monkeypatch):
     c, store, tb, cp, events = _world(tmp_path)
     store.save_subagent({"name": "researcher", "soul": "r", "tools": ["recall"],
-                         "model": "gemini-cli/gemini-2.5-pro"})
+                         "model": "antigravity-cli/gemini-4-neon-high"})
 
     async def talker(cmd, cwd, emit, run, extra_env=None, prompt=None, first=None):
         await emit({"type": "text_delta", "text": "I searched everything. Done."})

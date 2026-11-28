@@ -208,7 +208,7 @@ function setTab(body,all){
        Lead agent for the lead's brain and its backups, Agents → Models for the rest):
        asked for as "the AI providers section should show the providers that are
        activated and settings for each; Answering should move to Agents → Lead agent". */
-    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Gemini CLI or Codex, and the services that make pictures and speech.')}</p>`);
+    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Antigravity CLI or Codex, and the services that make pictures and speech.')}</p>`);
     P.push(`<div class="pgroup" data-f="in use active providers switched on enabled which brains"><h3>In use</h3><div class="ghint">Everything switched on here, and who uses it.</div><div id="s-active" class="act-list"><p class="mut">…</p></div></div>`);
     setTimeout(paintActiveProviders,0);
     P.push(`<h3 class="pgh">Model providers</h3>`);
@@ -245,7 +245,7 @@ function setTab(body,all){
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
     P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('AgentOS keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
-    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code gemini cli codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
+    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-offers"></div>`);
     P.push(`<div id="ocp-list" class="pgroup chan" data-f="openclaw plugins extensions clawhub"><h3>OpenClaw plugins</h3><p class="mut">checking…</p></div>`);
@@ -1280,7 +1280,7 @@ async function renderExecutors(){
     ${ex.signin_hidden?`<div class="ghint bill none">! It can't sign in inside the sandbox here. ${pInfo(ex.signin_words||'')}</div>`:''}
     ${pRow('Folder',pText('s-exec-ws',c.workspace),
       {desc:'The only folder it can read or write.',
-       more:'The same folder and tools also apply to Gemini CLI and Codex when one of them is the brain.',f:'executor workspace folder gemini codex'})}
+       more:'The same folder and tools also apply to Antigravity CLI and Codex when one of them is the brain.',f:'executor workspace folder antigravity agy codex'})}
     ${pRow('Let it work on AgentOS itself',pSwitch('s-exec-src',c.allow_source),
       {desc:`Also gives it the AgentOS source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
        more:'Off until you turn it on. It’s told how the UI is built and that the tests must pass.',
@@ -1507,7 +1507,7 @@ async function paintTeamBrains(){
   try{[sa,mods]=await Promise.all([fetch('/api/subagents').then(r=>r.json()),brainChoices()])}catch(e){}
   const list=(sa.subagents||[]);
   if(!list.length){box.textContent='No specialists yet. Ask for one, or create one in Missions → Build → Agents.';return}
-  // provider models and the agent CLIs installed here (Claude Code, Gemini CLI, Codex)
+  // provider models and the agent CLIs installed here (Claude Code, Antigravity CLI, Codex)
   const models=((mods||{}).models||[]).map(m=>m.id);
   const names={};((mods||{}).models||[]).forEach(m=>names[m.id]=m.name||m.id);
   box.classList.remove('mut');
