@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.23 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.22 are what changed (`bento update` lists them).
+
 ## 0.100.22 — 2026-11-28
 
 - Right-click an app in App Studio's list or tabs, on the desktop, the wall or the dock to publish it to the Bento Registry.
