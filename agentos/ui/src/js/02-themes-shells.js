@@ -12,6 +12,47 @@ const THEMES={
        acc:'#7c6cff',acc2:'#c084fc',warn:'#fbbf24',err:'#fb7185',ok:'#34d399',glass:'rgba(17,17,32,.8)',
        'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#d946ef 100%)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'}},
+  /* Porcelain — the default look for a browser that never chose (2026-11): warm paper, white
+     windows, ink text and Nova's indigo→violet accent darkened until white on it and it on
+     white both pass AA. Every text pair was measured (WCAG 2.1): ink on every surface
+     ≥14:1, muted ≥6.5:1, the faintest text ≥5.2:1, accent text ≥5.7:1, white on each
+     stop of the accent fill ≥6:1, the focus ring 7.3:1 and field edges 3.2:1 against a white
+     window. The one you are in is white, ringed in the accent and lifted on a soft shadow;
+     the rest sit back on the paper's grey with a shallow one. */
+  porcelain:{label:'Porcelain (light)',mode:'light',wall_img:'porcelain',font:{url:'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap',family:'Geist'},
+    v:{bg:'#f5f4f0',bg2:'#ffffff',bg3:'#f0eee9',bg4:'#e6e3dc',line:'#d6d2c9',txt:'#16151d',dim:'#4f4c5a',dim2:'#5d5a69',
+       acc:'#5135d9',acc2:'#7c3aed',warn:'#8a5300',err:'#b4232c',ok:'#0a6b3f',glass:'rgba(255,255,255,.9)',
+       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#4f46e5 0%,#6236e0 55%,#8b2fd6 100%)',
+       'glass-tint':'color-mix(in srgb,#fff 78%,transparent)','glass-blur':'blur(26px) saturate(1.5)',
+       'glass-edge':'inset 0 .5px 0 rgba(255,255,255,.95)',
+       hairline:'rgba(22,21,29,.09)','hairline-strong':'rgba(22,21,29,.16)','scrim':'rgba(22,21,29,.28)',
+       'el-1':'0 1px 2px rgba(23,22,40,.07)',
+       'el-2':'0 1px 2px rgba(23,22,40,.06),0 2px 8px rgba(23,22,40,.06)',
+       'el-3':'0 2px 4px rgba(23,22,40,.05),0 8px 24px rgba(23,22,40,.09)',
+       'el-4':'0 2px 6px rgba(23,22,40,.06),0 18px 44px rgba(23,22,40,.13)',
+       'el-5':'0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2)',
+       'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'},
+    css:`/* Porcelain: windows are paper on a warm desk; the one you are in is white, ringed and lifted */
+body.immersive{--el-1:0 1px 2px rgba(23,22,40,.08);--el-2:0 1px 2px rgba(23,22,40,.06),0 3px 10px rgba(23,22,40,.07);
+  --el-3:0 2px 6px rgba(23,22,40,.06),0 10px 30px rgba(23,22,40,.1);--el-4:0 4px 10px rgba(23,22,40,.07),0 22px 56px rgba(23,22,40,.15);
+  --el-5:0 6px 16px rgba(23,22,40,.09),0 36px 90px rgba(23,22,40,.22)}
+.win{background:var(--bg3)}
+.win.active{background:#fff;border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
+.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.08),var(--el-2)}
+.win:not(.active) .wbody{filter:saturate(.85)}
+body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.1);
+  box-shadow:0 1px 2px rgba(23,22,40,.06),0 10px 28px rgba(23,22,40,.08)}
+body.immersive .win.active,body.immersive.glass-lite .win.active,body.immersive.glass-off .win.active{background:#fff;
+  border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
+body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .win:not(.active) .ttl,.win:not(.active) .ttl{background:transparent;border-bottom-color:rgba(22,21,29,.07)}
+body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
+body.immersive :where(textarea),body.immersive :where(select){background:#fff;border-color:rgba(22,21,29,.48)}
+body.immersive ::placeholder{color:#6b6876}
+.win:not(.active) .tbtns button,body.immersive .win:not(.active) .tbtns button{background:#cfccc4}
+:root[data-theme=light] #menubar,:root[data-theme=light] body.immersive #menubar{background:color-mix(in srgb,#fff 90%,transparent);color:var(--txt);border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k,var(--acc)) 12%,transparent),transparent 42%),
+  color-mix(in srgb,#fff 97%,transparent);box-shadow:var(--el-4)}`},
   agentos:{label:'AgentOS (teal)',mode:'dark',v:{bg:'#0b0d10',bg2:'#111419',bg3:'#171b22',bg4:'#1e242e',line:'#232a35',txt:'#e6ebf2',dim:'#8a94a6',dim2:'#5c6577',acc:'#5eead4',acc2:'#22d3ee',warn:'#fbbf24',err:'#f87171',ok:'#4ade80',glass:'rgba(17,20,25,.82)'}},
   ubuntu:{label:'Ember (dark)',mode:'dark',v:{bg:'#1c1a1b',bg2:'#242021',bg3:'#2c2727',bg4:'#383231',line:'#3a3433',txt:'#ffffff',dim:'#c7c2bf',dim2:'#8f8987',acc:'#E95420',acc2:'#F29879',warn:'#f9c74f',err:'#f87171',ok:'#26a269',glass:'rgba(36,32,33,.86)'}},
   'ubuntu-light':{label:'Ember (light)',mode:'light',v:{bg:'#faf9f8',bg2:'#f2f0ee',bg3:'#ecebe9',bg4:'#e0ddda',line:'#d3cfcb',txt:'#1d1b19',dim:'#5e5b58',dim2:'#8f8b87',acc:'#E95420',acc2:'#c7451d',warn:'#b98900',err:'#c01c28',ok:'#26a269',glass:'rgba(245,243,241,.92)'}},
@@ -223,8 +264,10 @@ input,textarea,select{background:#f4f1ff;border:none;box-shadow:inset 0 3px 7px 
 };
 const CUSTOM_THEMES={};   // name -> theme object, loaded from the server
 function allThemes(){const m={};for(const k in THEMES)m[k]={...THEMES[k],id:k};for(const n in CUSTOM_THEMES)m[n]={...CUSTOM_THEMES[n],id:n};return m}
-// A browser that never chose gets Nova; one that chose keeps its choice.
-let CURRENT_THEME=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})()||'nova';
+// A browser that never chose gets Porcelain; one that chose keeps its choice (applyTheme saves
+// the name, so every browser that loaded an older build already has 'nova' written down).
+var DEFAULT_THEME='porcelain';
+let CURRENT_THEME=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
   // crossfade the whole desktop through the theme change instead of hard-cutting
   if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
@@ -370,7 +413,7 @@ async function loadThemes(){
   }catch(e){}
   if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME);   // re-apply if it's a custom theme
 }
-applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:'nova');
+applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME);
 
 /* ================= fullscreen ================= */
 function toggleFullscreen(){

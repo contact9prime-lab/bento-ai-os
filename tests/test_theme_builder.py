@@ -26,13 +26,46 @@ JS = ROOT / "agentos/ui/src/js"
 CSS = ROOT / "agentos/ui/src/css"
 
 
-def test_nova_is_the_default_and_ships_its_wallpaper():
+def test_porcelain_is_the_default_and_nova_and_porcelain_ship_their_wallpapers():
     th = (JS / "02-themes-shells.js").read_text()
     assert "nova:{label:'Nova (modern)'" in th and "wall_img:'nova'" in th
-    assert "||'nova';" in th, "a browser that never chose gets Nova"
-    svg = (ROOT / "agentos/ui/assets/wallpapers/nova.svg").read_text()
-    assert "<filter" not in svg and "Gradient" in svg
-    assert "'nova'" in (JS / "08-wallpaper-jarvis-voice.js").read_text().split("const BUILTIN_WALLS")[1].split("\n")[0]
+    assert "porcelain:{label:'Porcelain (light)',mode:'light'" in th and "wall_img:'porcelain'" in th
+    assert "var DEFAULT_THEME='porcelain';" in th and "||DEFAULT_THEME;" in th, \
+        "a browser that never chose gets Porcelain"
+    # a saved choice is read first and never replaced
+    assert "localStorage.getItem('theme')}catch(e){return null}})()||DEFAULT_THEME" in th
+    walls = (JS / "08-wallpaper-jarvis-voice.js").read_text().split("const BUILTIN_WALLS")[1].split("\n")[0]
+    for name in ("nova", "porcelain"):
+        svg = (ROOT / f"agentos/ui/assets/wallpapers/{name}.svg").read_text()
+        assert "<filter" not in svg and "Gradient" in svg
+        assert f"'{name}'" in walls
+
+
+def _lum(h):
+    r, g, b = (int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    f = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4  # noqa: E731
+    return .2126 * f(r) + .7152 * f(g) + .0722 * f(b)
+
+
+def _ratio(a, b):
+    x, y = sorted((_lum(a), _lum(b)), reverse=True)
+    return (x + .05) / (y + .05)
+
+
+def test_porcelain_meets_wcag_contrast():
+    import re
+    th = (JS / "02-themes-shells.js").read_text()
+    block = th[th.index("porcelain:{"):th.index("css:`", th.index("porcelain:{"))]
+    v = dict(re.findall(r"'?([a-z0-9-]+)'?:'(#[0-9a-f]{6})'", block))
+    surfaces = ("bg", "bg2", "bg3", "bg4")
+    for s in surfaces:
+        assert _ratio(v["txt"], v[s]) >= 7, f"body text on {s} is not AAA"
+        assert _ratio(v["dim"], v[s]) >= 4.5, f"muted text on {s}"
+        for t in ("dim2", "acc", "warn", "err", "ok"):
+            assert _ratio(v[t], v[s]) >= 4.5, f"{t} on {s}"
+    assert _ratio(v["on-acc"], v["acc"]) >= 4.5 and _ratio(v["on-acc"], v["acc2"]) >= 4.5
+    for stop in re.findall(r"#[0-9a-f]{6}", block.split("'acc-grad':")[1].split("'")[1]):
+        assert _ratio(v["on-acc"], stop) >= 4.5, f"white on the accent fill's {stop}"
 
 
 def test_the_accent_fill_and_its_text_are_tokens():
