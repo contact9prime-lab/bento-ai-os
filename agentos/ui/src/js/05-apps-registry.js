@@ -51,6 +51,8 @@ const APPS={
     render:renderTimeTravel},
   arena:{id:'arena',title:'Arena',icon:'',w:1200,h:760,desc:'The same task to two or four brains at once, side by side, with a live HUD',
     render:renderArena},
+  shortcuts:{id:'shortcuts',title:'Shortcuts',icon:'',w:860,h:660,desc:'Every keyboard shortcut, as a Mac, Windows or Linux computer types it',
+    render:renderShortcuts},
   drama:{id:'drama',title:'Drama reel',icon:'',w:760,h:720,desc:'Your crew’s latest drama as a 15 second clip or a 4-panel strip',
     render:renderDrama},
   teamchat:{id:'teamchat',title:'Team Chat',icon:'',w:780,h:600,desc:'Write to the people on your linked teams',render:renderTeamChat},

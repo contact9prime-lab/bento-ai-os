@@ -16,7 +16,7 @@ function menuStd(w){
     const i=w.el.querySelector('.psearch input');if(i)i.focus()}});
   file.push(null,
     {label:'Take a screenshot',fn:()=>takeScreenshot('full')},
-    {label:'Close window',keys:(SHORTCUTS['window.close']||{}).keys,fn:()=>closeWin(w)});
+    {label:'Close window',keys:scLabel('window.close'),fn:()=>closeWin(w)});
 
   const edit=[
     {label:'Undo',keys:'Ctrl+Z',fn:()=>document.execCommand('undo')},
@@ -31,19 +31,20 @@ function menuStd(w){
   const view=[
     {label:'Reload this app',fn:()=>refreshApp(id)},
     {label:w&&w.fs?'Leave full screen':'Full screen',keys:'',fn:()=>toggleFullWin(w)},
-    {label:w&&w.max?'Restore size':'Maximize',keys:(SHORTCUTS['window.maximize']||{}).keys,fn:()=>toggleMax(w)},
+    {label:w&&w.max?'Restore size':'Maximize',keys:scLabel('window.maximize'),fn:()=>toggleMax(w)},
     null,
     {label:(w&&w.el.querySelector('.copanel.open'))?'Hide the agent panel':'Ask the agent about this app',
-     keys:(SHORTCUTS['copilot']||{}).keys,fn:()=>toggleCopilot(w)},
-    {label:'Spaces overview',keys:(SHORTCUTS['expose']||{}).keys,fn:()=>exposeToggle(true)},
+     keys:scLabel('copilot'),fn:()=>toggleCopilot(w)},
+    {label:'Spaces overview',keys:scLabel('expose'),fn:()=>exposeToggle(true)},
   ];
 
   const win=[
-    {label:'Minimize',keys:(SHORTCUTS['window.minimize']||{}).keys,fn:()=>minimizeWin(w)},
-    {label:'Tile left',fn:()=>tileWin(w,'left')},
-    {label:'Tile right',fn:()=>tileWin(w,'right')},
+    {label:'Minimize',keys:scLabel('window.minimize'),fn:()=>minimizeWin(w)},
+    {label:'Minimise all windows',keys:scLabel('desktop.show'),fn:()=>minimiseAll()},
+    {label:'Tile left',keys:scLabel('window.snap.left'),fn:()=>tileWin(w,'left')},
+    {label:'Tile right',keys:scLabel('window.snap.right'),fn:()=>tileWin(w,'right')},
     {label:'Centre',fn:()=>tileWin(w,'centre')},
-    {label:'Organise all windows',keys:(SHORTCUTS['windows.arrange']||{}).keys,fn:()=>arrangeWindows()},
+    {label:'Organise all windows',keys:scLabel('windows.arrange'),fn:()=>arrangeWindows()},
   ];
   if(DESKS>1){
     win.push(null);
@@ -57,7 +58,7 @@ function menuStd(w){
   }
 
   const help=[
-    {label:'Keyboard shortcuts',keys:(SHORTCUTS['help']||{}).keys,fn:()=>keysHelp(true)},
+    {label:'Keyboard shortcuts',keys:scLabel('help'),fn:()=>keysHelp(true)},
     {label:'Bento Box AI manual',fn:()=>openApp('docs')},
     {label:`Ask ${agentName()} about ${app?app.title:'this app'}`,fn:()=>copilotAsk(id,'')},
     null,
@@ -108,12 +109,12 @@ function menuNative(w){
   ];
   const win=natWinItems(w).filter(it=>!it||it.label!=='Close window');
   const help=[
-    {label:'Keyboard shortcuts',keys:(SHORTCUTS['help']||{}).keys,fn:()=>{
+    {label:'Keyboard shortcuts',keys:scLabel('help'),fn:()=>{
       raiseShell(true);keysHelp(true)}},
     {label:`Ask ${agentName()} about ${name}`,fn:()=>{raiseShell(true);
       omniFocus&&omniFocus();const i=$('#omni-in');if(i){i.value='About the '+name+' window: ';omniPop(true)}}},
     null,
-    {label:'Bento Box AI desktop',keys:(SHORTCUTS['omnibar.focus']||{}).keys,fn:()=>raiseShell(true)},
+    {label:'Bento Box AI desktop',keys:scLabel('omnibar.focus'),fn:()=>raiseShell(true)},
   ];
   return [[name,app],['Window',win],['Help',help]];
 }

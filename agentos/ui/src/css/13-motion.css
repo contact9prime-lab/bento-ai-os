@@ -164,9 +164,12 @@ body.exposing .win.exp-win{z-index:200!important;box-shadow:var(--el-4)}
   background:rgba(0,0,0,.6);color:#fff;font-size:var(--fs-2xs);display:none;align-items:center;justify-content:center}
 .exp-catch:hover .exp-x{display:flex}
 
-/* a window taking the whole screen — over the menu bar and the dock */
+/* a window taking the whole screen — over the menu bar and the dock. Only while it
+   is the window in front: switched away from (Ctrl+Tab, the dock), it keeps its
+   size and drops back into the stack, or the window you picked stayed behind it. */
 .win.fullwin{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;
-  border-radius:0;border:none;z-index:9450!important}
+  border-radius:0;border:none}
+.win.fullwin.active{z-index:9450!important}
 .win.fullwin .rz{display:none}
 body.has-fullwin #menubar,body.has-fullwin #taskbar,body.has-fullwin #omnibar{opacity:0;pointer-events:none;
   transition:opacity var(--d-base) var(--ease-out)}
