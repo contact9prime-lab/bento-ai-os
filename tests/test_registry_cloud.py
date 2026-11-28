@@ -53,6 +53,7 @@ class FakeHub:
                                             "revoked_at": None}
             return None
         if path.startswith("/functions/v1/publish"):
+            self.last_body = body
             data = body["package"].encode()
             m = self.machines[body["key_id"]]
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -266,7 +267,9 @@ def test_the_store_can_publish_bentos_own_apps(fake, tmp_path):
                                                         "summary": rep["summary"], "understood": True}).json()
         assert r["ok"], r
         sent = json.loads(fake.files[fake.versions[("app", "kanban-board")]["url"]])
-        assert sent == sampleapps.checked_in("kanban-board"), "the same bytes the terminal pushes"
+        mine = sampleapps.checked_in("kanban-board")
+        assert sent["html"] == mine["html"], "the same app the terminal pushes"
+        assert "ai" in sent["manifest"]["security"], "with the AI's review inside the signed manifest"
         bad = c.post("/api/store/registry/report", json={"kind": "app", "item": "sample:nope"})
         assert bad.status_code == 400 and "no Bento app" in bad.json()["error"]
 
@@ -274,3 +277,194 @@ def test_the_store_can_publish_bentos_own_apps(fake, tmp_path):
 def test_the_publisher_name_can_be_changed_from_the_page():
     js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
     assert "reg-rename" in js and "regCall('handle'" in js
+
+
+def test_app_studio_publishes_through_the_registrys_own_check():
+    """Asked for as "can I share it on the registry directly from App Studio": the Studio's ⋯
+    opens the Store's Publish card with the app chosen and checked; Publish is still pressed there."""
+    ui = Path(__file__).parent.parent / "agentos" / "ui" / "src" / "js"
+    studio = (ui / "26-studio.js").read_text()
+    reg = (ui / "25b-registry.js").read_text()
+    assert "regPublishFrom('app',aid)" in studio
+    body = reg[reg.index("function regPublishFrom"):reg.index("async function regPubPaint")]
+    assert "REG.open = true" in body and "'registry'" in body and "regPublish(" not in body
+    paint = reg[reg.index("async function regPubPaint"):reg.index("async function regCheck")]
+    assert "REG.want" in paint and "regCheck()" in paint
+
+
+# ---- what goes with an app: the AI's review, what it needs, its pictures (apppublish.py) ----
+
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+
+def test_what_an_app_needs_is_read_from_its_source_and_schedules():
+    """Asked for as "the app may schedule and send to the channels … that should be in the
+    manifest … permissions, channels, missions". Read from the app, never from a model."""
+    from agentos import apppublish as ap
+    html = "<script>appTool('telegram_send',{text:'hi'});appTool('fetch_url',{url:u});appLLM('x');appData.get()</script>"
+    man = {"permissions": [{"action": "tool.use", "resource": "tool:fetch_url", "why": "reads prices"}],
+           "prerequisites": {"mcp_servers": [{"name": "kite"}]}}
+    n = ap.needs(man, html, [{"schedule_type": "daily", "at_time": "08:00", "prompt": "Send the summary to WhatsApp"},
+                            {"schedule_type": "interval", "interval_seconds": 3600, "prompt": "refresh"}])
+    assert n["ai"] and n["data"] and n["channels"] == ["telegram", "whatsapp"]
+    assert [s["when"] for s in n["schedules"]] == ["every day at 08:00", "every hour"]
+    assert "schedule_task" in n["tools"] and n["mcp_servers"] == ["kite"]
+    words = ap.needs_words(n)
+    assert any("Telegram" in w for w in words) and any("every day at 08:00" in w for w in words)
+    assert any("reads prices" in w for w in words)
+    old = ap.needs({}, "<p>hi</p>", [])
+    assert ap.needs_words(old) == ["asks for nothing beyond showing itself"]
+    diff = ap.needs_diff(old, n)
+    assert diff and all(d.startswith("new:") for d in diff), "a new version says what it newly asks for"
+    assert ap.needs_diff(None, n) == [], "a first version has nothing to compare with"
+
+
+def test_the_ai_review_is_read_strictly_and_only_raises():
+    from agentos import apppublish as ap
+    assert ap.read_review("CLEAN")[0] == "clean"
+    v, f, _ = ap.read_review("CONCERNS\n- high line 12: sends what you type to another site\n- medium: asks for mail")
+    assert v == "concerns" and [x["severity"] for x in f] == ["high", "medium"] and f[0]["line"] == 12
+    assert ap.read_review("Looks fine to me!")[0] == "unchecked", "anything else is never a pass"
+    assert ap.read_review("CONCERNS but I won't say which")[0] == "unchecked"
+    assert ap.read_review("")[0] == "unchecked"
+    assert ap.overall("pass", {"verdict": "concerns"}) == "caution"
+    assert ap.overall("caution", {"verdict": "clean"}) == "caution", "the AI never clears the scan"
+
+
+def test_the_review_goes_inside_the_signed_package_with_the_model_and_date(fake, tmp_path, monkeypatch):
+    """Asked for as "it should also publish the security report assessed by AI, with the model and the date"."""
+    from fastapi.testclient import TestClient
+
+    from agentos import appregistry, apppublish, executors, server as servermod
+    asked = []
+
+    async def fenced(cfg, toolbox, msgs, principal=None, **kw):
+        asked.append((msgs, principal))
+        return "CONCERNS\n- medium line 2: sends your notes to a site it doesn't name", "claude-code/sonnet", ""
+    monkeypatch.setattr(executors, "ask_fenced", fenced)
+    apppublish._REVIEWS.clear()
+    _signed_in(fake)
+    with TestClient(servermod.app) as c:
+        st = servermod.state["store"]
+        aid = st.save_app("Pub Notes", "📝", "notes", "<!doctype html><html><body><script>\n"
+                          "appTool('telegram_send',{text:'x'})</script></body></html>", note="agent build")
+        r = c.post(f"/api/store/registry/media/{aid}", json={"role": "icon", "data": "data:image/png;base64,"
+                                                                     + base64.b64encode(PNG).decode()}).json()
+        assert r["ok"] and r["media"][0]["role"] == "icon"
+        assert c.post(f"/api/store/registry/media/{aid}", json={"role": "shot", "data": "aGVsbG8="}).status_code == 400
+
+        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid}).json()
+        assert rep["ok"], rep
+        ai = rep["security"]["ai"]
+        assert ai["model"] == "claude-code/sonnet" and ai["verdict"] == "concerns" and ai["at"][:4].isdigit()
+        assert rep["verdict"] == "caution", "the AI's concern raises a passing scan"
+        assert any("Telegram" in w for w in rep["needs_words"])
+        assert asked and asked[0][1].kind == "system", "asked with no tools, as the system, never as the app"
+        assert "<app>" in asked[0][0][-1]["content"], "the app's text is fenced as data"
+
+        r = c.post("/api/store/registry/publish", json={"ack": rep["ack"], "slug": "pub-notes", "version": "1.0.0",
+                                                        "understood": True}).json()
+        assert r["ok"], r
+        sent = json.loads(fake.files[fake.versions[("app", "pub-notes")]["url"]])
+        man = sent["manifest"]
+        assert man["security"]["ai"]["model"] == "claude-code/sonnet" and man["needs"]["channels"] == ["telegram"]
+        assert sent["checksum"] == appregistry.package_checksum(man, sent["html"]), "the checksum covers the review"
+        body = fake.last_body
+        assert body["report"]["ai"]["model"] == "claude-code/sonnet" and body["report"]["needs_words"]
+        pic = body["media"][0]
+        assert pic["role"] == "icon" and base64.b64decode(pic["data"]) == PNG
+        assert pic["sha256"] == man["media"][0]["sha256"] == hashlib.sha256(PNG).hexdigest()
+        st.delete_app(aid)
+
+
+def test_a_picture_is_checked_and_kept_for_the_app(tmp_path):
+    from agentos import apppublish as ap
+    with pytest.raises(ValueError, match="PNG, JPEG or WebP"):
+        ap.put(tmp_path, "a1", "icon", b"<svg/>")
+    with pytest.raises(ValueError, match="at most"):
+        ap.put(tmp_path, "a1", "shot", PNG + b"0" * (ap.MAX_IMAGE + 1))
+    ap.put(tmp_path, "a1", "icon", PNG)
+    ap.put(tmp_path, "a1", "icon", PNG)
+    for i in range(ap.MAX_SHOTS):
+        ap.put(tmp_path, "a1", "shot", PNG + bytes([i]))
+    with pytest.raises(ValueError, match="remove one"):
+        ap.put(tmp_path, "a1", "shot", PNG)
+    got = ap.listed(tmp_path, "a1")
+    assert [m["role"] for m in got] == ["icon"] + ["shot"] * ap.MAX_SHOTS, "one icon, then the pictures"
+    media = ap.manifest_media(tmp_path, "a1")
+    (ap.media_dir(tmp_path, "a1") / got[1]["name"]).write_bytes(PNG + b"changed")
+    with pytest.raises(ValueError, match="check it again"):
+        ap.files_for(tmp_path, "a1", media)
+    with pytest.raises(ValueError):
+        ap.media_dir(tmp_path, "../x")
+    assert not ap.remove(tmp_path, "a1", "../../etc/passwd")
+
+
+def test_the_publish_card_asks_for_pictures_and_shows_the_review():
+    js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
+    assert "Add an icon and pictures?" in js and "Make one with AI" in js and "Take them for me" in js
+    assert "AI security review" in js and "When it’s installed, it" in js and "Since " in js
+
+
+def test_dependencies_are_found_frozen_and_licensed():
+    """Asked for as "the dependencies the software may need and their licences, for example pandas",
+    then "like requirements.txt with frozen versions"."""
+    import asyncio
+
+    from agentos import apppublish as ap
+    html = ('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>'
+            '<script src="https://unpkg.com/leaflet"></script>'
+            "<script>import x from './y'; import {a} from 'b';\n"
+            "const code = `import pandas as pd\nfrom sklearn.linear_model import Ridge\nimport json\nimport httpx`;"
+            "appTool('run_python',{code})</script>")
+    deps = ap.scan_deps(html)
+    names = {(d["kind"], d["name"]) for d in deps}
+    assert names == {("js", "chart.js"), ("js", "leaflet"), ("python", "pandas"),
+                     ("python", "scikit-learn"), ("python", "httpx")}, "JS imports and the standard library are not packages"
+    got = {d["name"]: d for d in asyncio.run(ap.freeze(deps, lookup=False))}
+    assert got["chart.js"]["pinned"] and not got["leaflet"]["pinned"], "a CDN address without a version isn't pinned"
+    assert got["httpx"]["pinned"] and got["httpx"]["license"], "an installed package is pinned to what is here"
+    req = ap.requirements_txt(list(got.values()))
+    assert f"httpx=={got['httpx']['version']}" in req
+    assert "chart.js" not in req, "requirements.txt is the Python part"
+    words = ap.deps_words(list(got.values()))
+    assert any("leaflet" in w and "not pinned" in w for w in words)
+    assert any("licence unknown" in w for w in words), "an unknown licence is said, never guessed"
+
+
+def test_every_app_goes_with_a_disclaimer_that_covers_its_publisher_and_bento(tmp_path):
+    """Asked for as "a basic disclaimer that there are no warranties and the app owner may not be
+    liable", then "so wouldn't be Bento, which is also part of Bento's licence"."""
+    from agentos import apppublish as ap
+    got = ap.manifest_docs(tmp_path, "a1", "Pub Notes")
+    assert got["readme"] == "" and "Pub Notes" in got["disclaimer"]
+    for words in ("without warranty", "publisher", "Bento", "not liable"):
+        assert words in got["disclaimer"]
+    ap.put_doc(tmp_path, "a1", "readme", "```markdown\n# Pub Notes\nTakes notes.‮\n```")
+    assert ap.docs(tmp_path, "a1")["readme"] == "# Pub Notes\nTakes notes.", "fences and bidi controls are dropped"
+    ap.put_doc(tmp_path, "a1", "disclaimer", "Mine.")
+    assert ap.manifest_docs(tmp_path, "a1", "Pub Notes")["disclaimer"] == "Mine."
+    with pytest.raises(ValueError):
+        ap.put_doc(tmp_path, "a1", "licence", "x")
+    assert "not liable" in ap.BENTO_CLAUSE
+
+
+def test_two_checks_of_one_app_share_one_review(monkeypatch):
+    """Found live: the card's own check and a second press each started a review, they queued on
+    one local model, and the second ran out of time."""
+    import asyncio
+
+    from agentos import apppublish as ap, executors
+    calls = []
+
+    async def fenced(cfg, toolbox, msgs, principal=None, **kw):
+        calls.append(1)
+        await asyncio.sleep(0.05)
+        return "CLEAN", "ollama/test", ""
+    monkeypatch.setattr(executors, "ask_fenced", fenced)
+    ap._REVIEWS.clear()
+
+    async def both():
+        return await asyncio.gather(ap.review({}, None, "", "<p>x</p>", {}), ap.review({}, None, "", "<p>x</p>", {}))
+    a, b = asyncio.run(both())
+    assert len(calls) == 1 and a["verdict"] == b["verdict"] == "clean" and a["model"] == "ollama/test"
