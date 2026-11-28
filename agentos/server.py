@@ -7932,11 +7932,15 @@ async def api_mcp_registry_docs(name: str):
 APP_UI_CSS = """
 /* The app design kit, v2. Every built app gets this before its own CSS, so an app made of
    semantic HTML and these classes looks like it belongs on this desktop. The desktop posts
-   its theme's accent into the frame (the runtime's 'theme' message), so --acc follows the
-   theme the person chose; the values here are Nova's, the default. */
+   its theme into the frame (the runtime's 'theme' message) at load and again on every
+   change: every colour below and data-mode (light or dark) follow the theme the person
+   chose; the values here are Nova's, the default. */
 :root{color-scheme:dark;--bg:#0f1020;--bg2:#141530;--s:#171933;--s2:#1d2040;--r:#232650;--ln:rgba(255,255,255,.09);
   --ln2:rgba(255,255,255,.16);--tx:#eceefe;--mut:#9ba1c9;--acc:#8b5cf6;--acc2:#6366f1;--on-acc:#fff;
+  --acc-grad:linear-gradient(135deg,var(--acc),var(--acc2));--link:color-mix(in srgb,var(--acc) 70%,#fff);
   --errc:#f87171;--okc:#34d399;--warnc:#fbbf24;--rad:14px;--sh:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px rgba(0,0,0,.28)}
+:root[data-mode="light"]{color-scheme:light;--link:color-mix(in srgb,var(--acc) 78%,#000);
+  --sh:0 1px 0 rgba(255,255,255,.7) inset,0 6px 20px rgba(0,0,0,.08)}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{background:radial-gradient(1200px 500px at 10% -10%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),var(--bg);
@@ -7965,12 +7969,12 @@ html.agentos-widget-l body{padding:15px}
 h1{font-size:22px;font-weight:780;letter-spacing:-.02em;margin:0 0 2px;line-height:1.2}
 h2{font-size:15px;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
 h3{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
-p{margin:0 0 10px} a{color:color-mix(in srgb,var(--acc) 70%,#fff);text-decoration:none} a:hover{text-decoration:underline}
+p{margin:0 0 10px} a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
 small,.muted{color:var(--mut);font-size:12.5px} .err{color:var(--errc)} .ok{color:var(--okc)} .warn{color:var(--warnc)}
 kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:5px;border:1px solid var(--ln2);background:var(--s2)}
 /* ---- controls ---- */
 label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 5px}
-button{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on-acc);border:0;border-radius:10px;
+button{background:var(--acc-grad);color:var(--on-acc);border:0;border-radius:10px;
   padding:9px 15px;font:inherit;font-weight:700;cursor:pointer;transition:transform .12s,filter .12s,box-shadow .12s;
   box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 30%,transparent);display:inline-flex;align-items:center;gap:6px;min-height:36px}
 button:hover{filter:brightness(1.08);transform:translateY(-1px)} button:active{transform:translateY(0) scale(.98)}
@@ -7978,7 +7982,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.ghost{background:var(--s2);color:var(--tx);border:1px solid var(--ln2);font-weight:600;box-shadow:none}
 button.ghost:hover{border-color:var(--acc)}
-button.danger{background:color-mix(in srgb,var(--errc) 16%,var(--s2));color:#fecaca;border:1px solid color-mix(in srgb,var(--errc) 40%,transparent);box-shadow:none}
+button.danger{background:color-mix(in srgb,var(--errc) 16%,var(--s2));color:color-mix(in srgb,var(--errc) 55%,var(--tx));border:1px solid color-mix(in srgb,var(--errc) 40%,transparent);box-shadow:none}
 button.sm{padding:5px 10px;min-height:28px;font-size:12.5px;border-radius:8px}
 button.icon{padding:0;width:34px;min-height:34px;justify-content:center;background:var(--s2);color:var(--tx);border:1px solid var(--ln);box-shadow:none}
 button.icon:hover{border-color:var(--acc)}
@@ -8247,12 +8251,13 @@ window.appAgent = async (prompt, opts) => {
   }catch(e){ return '[error] ' + e; }
 };
 // What the app runs inside: ids, the agent's name, the selected model, and the UI theme.
-// (the shell does not pass a theme param to app iframes today, so theme reports 'dark')
+// theme is 'light' or 'dark', the mode the desktop last sent (the 'apptheme' event says when it moves)
 let _appCtx = null;
 window.appContext = async () => {
   if(_appCtx) return _appCtx;
   try{ _appCtx = await (await fetch('/api/apps/context',{headers:{'X-App-Token':window.APP_TOKEN}})).json(); }catch(e){}
-  return _appCtx || {app_id:window.APP_ID, app_name:'', agent_name:'', model:'', theme:'dark'};
+  if(_appCtx && window.appTheme) _appCtx.theme = window.appTheme;
+  return _appCtx || {app_id:window.APP_ID, app_name:'', agent_name:'', model:'', theme:window.appTheme || 'dark'};
 };
 // ---- appCopilot.mount({starters, system, act}) — the standard in-app agent ----
 // One call gives ANY app a floating agent: a corner button opening a small
@@ -8405,11 +8410,20 @@ window.appFmt = {
   dur: (sec) => { sec = Math.max(0, Math.round(sec || 0)); const m = Math.floor(sec / 60), x = sec - m * 60;
     return m + ':' + String(x).padStart(2, '0'); },
 };
-// The desktop's theme: ask once, and the accent follows whatever the person chose.
+// The desktop's theme: asked once at load, and sent again by the desktop every time the
+// person changes it, so the kit's colours and light or dark follow whatever they chose.
+// An app that draws its own colours (a canvas chart) listens:
+// window.addEventListener('apptheme', e => redraw(e.detail.mode)).
 window.addEventListener('message', e => {
   if (e.source !== parent || !e.data || e.data.agentos !== 'theme' || !e.data.vars) return;
+  const root = document.documentElement;
   try{ Object.entries(e.data.vars).forEach(([k, v]) => { if(/^--[a-z0-9-]+$/.test(k) && /^[#a-z0-9(),.\\s%%-]+$/i.test(String(v)))
-    document.documentElement.style.setProperty(k, String(v)); }); }catch(_){}
+    root.style.setProperty(k, String(v)); }); }catch(_){}
+  const mode = e.data.mode === 'light' ? 'light' : 'dark';
+  root.dataset.mode = mode; root.style.colorScheme = mode;
+  if (_appCtx) _appCtx.theme = mode;
+  window.appTheme = mode;
+  try{ window.dispatchEvent(new CustomEvent('apptheme', {detail: {mode}})); }catch(_){}
 });
 try{ parent.postMessage({agentos: 'theme?'}, '*'); }catch(_){}
 // a schedule saved something into this app's data (update_app_data): say so to the app,
@@ -9676,6 +9690,11 @@ BUILD QUALITY — this matters; make it look and feel professional, not a demo:
     matters most) · button.ghost / button.sm / button.icon / button.danger
   COMPOSE WITH THESE — semantic HTML plus these classes IS the design. Write custom CSS only for
   something genuinely app-specific (a chart, a special widget), never to restyle base elements.
+- COLOURS FOLLOW THE DESKTOP'S THEME, light or dark, live while the app is open. In your own CSS use
+  the kit's variables, never a written colour: var(--bg) var(--s) var(--s2) var(--r) (surfaces),
+  var(--tx) var(--mut) (text), var(--ln) var(--ln2) (lines), var(--acc) var(--acc2) var(--on-acc),
+  var(--okc) var(--warnc) var(--errc). A canvas or SVG chart reads them with getComputedStyle and
+  redraws on window.addEventListener('apptheme', e => …) (e.detail.mode is 'light' or 'dark').
 - HARD LAYOUT RULES — breaking these is what makes apps look amateur; treat them as law:
   · Structure pages ONLY with .card / .row / .cols / .grid2 — NEVER position:absolute or fixed
     for layout, no floats, no rotated/vertical text, no writing-mode tricks.
