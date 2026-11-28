@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.23 — 2026-11-28
+
+- **Porcelain, a light theme, is the new default.** Warm paper, white windows, ink text and an indigo-to-violet accent, with every text pair passing WCAG AA (body text AAA). The window you're working in is white with an accent ring and a soft shadow, and the others sit back in grey. A browser that already uses a theme keeps it.
+- App Studio's preview area and its code colours follow a light theme now; they were dark-only.
+- The open menu in the menu bar keeps readable text on light themes.
+
 ## 0.100.22 — 2026-11-28
 
 - **Apps follow the desktop's theme while they're open.** Switching theme (or moving a Theme Builder slider) now recolours every open app window and widget at once, and a light theme gives apps light surfaces. Before, an app took only the accent, once when it loaded, and stayed dark.

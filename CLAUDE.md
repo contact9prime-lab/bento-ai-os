@@ -3038,8 +3038,14 @@ Claude Code reading the screenshots from the workspace); its first two fixes —
 shadowed bottom edge on every surface, real elevation on icons, a lighter focused window — are the
 ones that made it read as a surface rather than "a colourful wallpaper behind the old UI".
 
-**Themes are tokens, and the default is Nova.** A browser that never chose gets `nova` (deep ink,
-an indigo→violet accent, Geist, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
+**Themes are tokens, and the default is Porcelain.** A browser that never chose gets `porcelain`
+(`DEFAULT_THEME`, 2026-11; Nova before that): warm paper, white windows, ink text and Nova's
+indigo→violet accent darkened to pass AA both ways, Geist, its own `porcelain.svg`. Every text pair
+is measured and `test_theme_builder.py` checks them (ink ≥7:1 on every surface, the rest ≥4.5:1,
+white on each stop of `--acc-grad`). `applyTheme` saves the name on every load, so every browser
+that loaded an older build keeps `nova`: never "migrate" a saved choice. Its `body.immersive`
+`--el-*` override is load-bearing, because the immersive look sets black shadows on body, which
+outrank the theme's tokens on `:root`. Nova stays the dark choice (deep ink, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
 text on it is `--on-acc` (`00-tokens-base.css`): `#04211c` was written into two dozen rules for a
 teal accent and read badly on violet, and `test_theme_builder.py` refuses it coming back. The Theme
 Builder (`18-themes-personalize.js`) writes only tokens the desktop already reads (radii, `el-*`,
