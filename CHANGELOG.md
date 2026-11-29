@@ -16,6 +16,29 @@
 - An update replaces only what that listing installed here, never a skill or tool of your own with the same name. An updated tool keeps the keys you filled in and is switched off again, because what it runs may have changed.
 - `bento registry update KIND/NAME` (or `all`) updates a skill, soul or tool from a terminal, after showing it and asking you to type update.
 
+## 0.100.33 — 2026-11-29
+
+- Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is
+  described. The Store marks them ✓ bentoboxos, and `bento registry browse` prints the name with a tick. `bento` stays
+  reserved beside it.
+- An app got from the registry says who signed it on the consent screen. Before, it read "Unverified", because the
+  package itself carries no signature of its own.
+- `AGENTOS_REGISTRY_BASE` points Bento at a local registry, and `packaging/dev/registry-reel/hub.py` is one, for
+  trying the registry and filming it without the real one.
+- The Registry tab's listing cards no longer draw an empty box around their Get button. Two rules shared the name
+  `.reg-foot`, and the publish card's bordered box won on every card.
+- The guide to building apps shows the build-in-chat screenshots that came with it.
+## 0.100.32 — 2026-11-29
+
+- **Datasets in the Bento Registry.** Publish a Train dataset from Store → Registry (or `bento registry push dataset ID`) with tags such as stage, reports or training. The card asks what you claim about it, one question at a time: where it came from (and which AI model wrote it, or which public source and that source's licence), personal data, how it was checked, the licence you share it under, what it's for and its limits, and that you have the right to share it. Nothing is published until every claim is answered, a licence must fit its source (share-alike stays share-alike, non-commercial stays non-commercial, an unknown licence can't be republished), and "no personal data" is checked against the rows.
+- A dataset carries its README and a disclaimer (a default one is written for you), with Bento's own terms beside it.
+- Getting a dataset shows the publisher's claims, a sample of the rows and the disclaimer, and asks you to accept its licence before it goes into Train.
+## 0.100.31 — 2026-11-29
+
+- **A desktop scene chosen in Settings now draws where it belongs.** The Town and Office HQ, picked while a window was open, were framed into the left third of the screen and stayed there after the window closed. They measure again when the desktop is bare.
+- The Office band, chosen a second time, no longer sits over the home screen's last line.
+- The Mind lays out its ring again once the last window closes.
+
 ## 0.100.30 — 2026-11-29
 
 - When the AI review of an app answers in a way Bento can't read, the card now quotes what it said (often a refusal or an error), instead of only "unchecked".

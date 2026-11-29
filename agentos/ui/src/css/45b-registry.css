@@ -181,11 +181,12 @@
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
 /* the card's last word: what happens next, and where Publish will be */
-.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+/* .reg-pubfoot, never .reg-foot: that is a listing card's footer, and this rule boxed every card's Get */
+.reg-pubfoot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
   background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
-.reg-foot .save{flex:none}
+.reg-pubfoot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-pubfoot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-pubfoot .save{flex:none}
 /* icons drawn in the browser, for when no image service answers */
 .reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .reg-def-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -215,3 +216,16 @@
 .reg-src-t{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0;font-size:var(--fs-sm,13px);line-height:1.45;overflow-wrap:anywhere}
 .reg-src-note .reg-ghost{min-height:var(--tap,34px);flex:0 0 auto}
 .reg-unsigned{color:var(--warn,#f59e0b)}
+
+/* a dataset's claims: asked as a grid, shown as a list */
+.reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}
+.reg-claim-grid label,.reg-claims .reg-doc{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm,13px)}
+.reg-claims .reg-doc input{width:100%}
+.reg-tick,.ghint .reg-tick{display:flex;justify-content:flex-start;gap:8px;align-items:flex-start;margin:8px 0;font-size:var(--fs-sm,13px)}
+.reg-tick input{margin-top:3px}
+.reg-claims-shown ul{margin:6px 0 8px 18px;padding:0}
+.reg-claims-shown li{margin:2px 0}
+.reg-sample{overflow-x:auto;margin:8px 0}
+.reg-sample table{border-collapse:collapse;width:100%;font-size:var(--fs-xs,12px)}
+.reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
+.reg-claim-grid label[hidden]{display:none}

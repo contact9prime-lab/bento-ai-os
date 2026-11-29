@@ -147,7 +147,10 @@ function officeSceneStop(){
   document.removeEventListener('visibilitychange',officeKick);
   if(OFFICE.w&&OFFICE.w.scene){cancelAnimationFrame(OFFICE.raf);clearTimeout(OFFICE.wait);OFFICE.raf=0;of3Dispose();
     OFFICE.w=null;OFFICE.cv=null;OFFICE.ctx=null;OFFICE.bg=null;OFFICE.fit=false}
-  if(S.host)S.host.remove();S.host=null;
+  // the next start makes a new host with no top of its own: the measured top goes with this
+  // one, or officeSceneFit found it "unchanged" and left the band at the stylesheet's 42%,
+  // over the home screen's last lines (found switching away from the Office and back)
+  if(S.host)S.host.remove();S.host=null;S.top=undefined;
 }
 function officeSceneAttach(){
   const S=OFFICE_SCENE;if(!S.on||!S.host||OFFICE.w)return;
