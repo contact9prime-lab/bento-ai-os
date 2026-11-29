@@ -14,6 +14,10 @@
   `.reg-foot`, and the publish card's bordered box won on every card.
 - The guide to building apps shows the build-in-chat screenshots that came with it.
 
+## 0.100.30 — 2026-11-29
+
+- When the AI review of an app answers in a way Bento can't read, the card now quotes what it said (often a refusal or an error), instead of only "unchecked".
+
 ## 0.100.29 — 2026-11-29
 
 - **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.

@@ -207,7 +207,10 @@ def read_review(text: str) -> tuple[str, list[dict], str]:
     if head.startswith("CLEAN"):
         return "clean", [], ""
     if not head.startswith("CONCERN"):
-        return "unchecked", [], "the reviewer's answer didn't start with CLEAN or CONCERNS"
+        # say what it said: an answer out of shape is usually a refusal or an error in words
+        # (found when a test server was on a security hold and every review read "unchecked")
+        return "unchecked", [], ("the reviewer didn't answer CLEAN or CONCERNS. It said: "
+                                 + plain(" ".join(lines))[:160])
     found = []
     for ln in lines[1:9]:
         m = _FINDING.match(ln)
