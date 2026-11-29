@@ -198,6 +198,15 @@
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
 
+/* The licence a package is shared under (licences.py). */
+.reg-lic{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:10px 0;padding:10px 14px;
+  border-radius:var(--r-md,10px);border:1px solid var(--line);background:var(--bg2);font-size:var(--fs-sm,13px)}
+.reg-lic b{font-weight:600}
+.reg-lic span{color:var(--dim2);line-height:1.45;flex:1 1 260px;min-width:0}
+.reg-lic .reg-lic-kind{flex:0 0 auto;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px}
+.reg-lic.none{border-color:color-mix(in srgb,var(--warn,#f59e0b) 50%,var(--line))}
+.reg-lic-says{min-height:1.2em;margin:10px 0 2px;line-height:1.45}
+
 /* a dataset's claims: asked as a grid, shown as a list */
 .reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}
 .reg-claim-grid label,.reg-claims .reg-doc{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm,13px)}
@@ -210,3 +219,4 @@
 .reg-sample table{border-collapse:collapse;width:100%;font-size:var(--fs-xs,12px)}
 .reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
 .reg-claim-grid label[hidden]{display:none}
+.reg-form label[hidden]{display:none}

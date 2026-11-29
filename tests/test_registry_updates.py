@@ -246,7 +246,7 @@ def test_publishing_from_the_store_records_it_and_the_next_check_offers_the_next
         st = servermod.state["store"]
         aid = st.save_app("Upd Watch", "📈", "watches", "<!doctype html><html><body><p>one</p>\n<p>two</p>"
                           "</body></html>", note="agent build")
-        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid}).json()
+        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid, "licence": "MIT"}).json()
         assert rep["ok"] and rep["offer"] is None
         r = c.post("/api/store/registry/publish", json={"ack": rep["ack"], "slug": "upd-watch", "version": "1.0.0",
                                                         "understood": True}).json()
@@ -256,7 +256,7 @@ def test_publishing_from_the_store_records_it_and_the_next_check_offers_the_next
                     "</body></html>", note="the second line says 2")
         o = c.get("/api/store/registry/updates").json()["outdated"][0]
         assert o["app_id"] == aid and o["published"] == "1.0.0" and o["since"] == ["the second line says 2"]
-        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid}).json()
+        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid, "licence": "MIT"}).json()
         assert rep["offer"]["suggest"] == o["suggest"] and rep["slug"] == "upd-watch"
         assert c.get("/api/store/registry/news").json()["outdated"][0]["app_id"] == aid
         assert c.get("/api/store/registry/news").json()["outdated"] == []

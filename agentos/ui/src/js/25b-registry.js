@@ -282,6 +282,14 @@ function regNeedsHTML(words, changes, latest){
   </div>`;
 }
 
+/* The licence a package carries, in its one sentence (licences.py). None given says what that means. */
+function regLicenceHTML(l, label){
+  if(!l) return '';
+  if(!l.id) return `<div class="reg-lic none"><b>${esc(label)}</b><span>${esc(l.words)}</span></div>`;
+  return `<div class="reg-lic"><b>${esc(label)} ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`:esc(l.name)}</b>
+    <span class="reg-lic-kind">${esc(l.kind_words||'')}</span><span>${esc(l.words)}</span></div>`;
+}
+
 async function regGet(it, version, into){
   const out = document.getElementById('reg-get');
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
@@ -291,6 +299,7 @@ async function regGet(it, version, into){
   const head = `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> by ${esc(d.publisher)}. The file matches the publisher’s signature.
       ${d.revoked?'<span class="reg-flag">its machine was revoked since</span>':''}</div>
       <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>
+      ${regLicenceHTML(d.licence, 'Licence')}
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
@@ -353,8 +362,10 @@ async function regPubPaint(){
   el.innerHTML = `<div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
       <label>Which<select id="rp-item"></select></label>
+      <label id="rp-lic-l">Licence<select id="rp-lic"><option value="">Choose one…</option>${(can.licences||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></label>
       <button class="pact" id="rp-check">Check it</button>
     </div>
+    <p class="sub reg-lic-says" id="rp-lic-says"></p>
     <p class="sub mut">Checking reads the package on this machine. Nothing is sent until you press Publish.</p>
     <p class="sub reg-hint" id="rp-hint"></p>
     <div id="rp-pics"></div>
@@ -371,16 +382,37 @@ async function regPubPaint(){
                       + (list.length?`<optgroup label="Your apps">${opts(list)}</optgroup>`:'')
                     : opts(list))
       : '<option value="">nothing of this kind here yet</option>';
-    hintFor(); regPicsPaint(); regDocsPaint();
+    hintFor(); licFor(); regPicsPaint(); regDocsPaint();
     foot();
   };
+  // The licence it went out under last time, so the next version starts there.
+  const licFor = ()=>{
+    const k = el.querySelector('#rp-kind').value, v = el.querySelector('#rp-item').value;
+    const row = [...(can[k]||[]), ...(k==='app'?(can.samples||[]):[])].find(x=>x.id===v);
+    el.querySelector('#rp-lic').value = (row&&row.licence) || '';
+    licSays();
+  };
+  const licSays = ()=>{
+    const id = el.querySelector('#rp-lic').value, l = (can.licences||[]).find(x=>x.id===id);
+    const says = el.querySelector('#rp-lic-says');
+    // a dataset's licence is a data licence, chosen with its claims below
+    const data = el.querySelector('#rp-kind').value==='dataset';
+    el.querySelector('#rp-lic-l').hidden = data;
+    says.textContent = data ? '' : l ? l.words : 'Choose the licence people may use it under. It goes inside the signed package.';
+    el.querySelector('#rp-check').disabled = !l && !data;
+    const b2 = document.getElementById('rp-check2'); if(b2) b2.disabled = !l && !data;
+    if(REG.rep && REG.rep.licence && REG.rep.licence.id !== id){       // changed after the check: check again
+      const r = el.querySelector('#rp-rep'); if(r){ REG.rep = null; r.innerHTML = regFootHTML('The licence changed, so check it again.'); regFootWire() }
+    }
+  };
+  el.querySelector('#rp-lic').onchange = licSays;
   // The badge line is about Bento's own apps, so it shows only while one of them is chosen.
   const hintFor = ()=>{
     const hint = el.querySelector('#rp-hint'), v = el.querySelector('#rp-item').value;
     if(hint) hint.textContent = v.startsWith('sample:') && st.handle!=='bento'
       ? `Bento's own apps get the Bento badge when published as bento. You publish as ${st.handle}.` : '';
   };
-  el.querySelector('#rp-item').onchange = ()=>{hintFor(); regPicsPaint(); regDocsPaint(); foot()};
+  el.querySelector('#rp-item').onchange = ()=>{hintFor(); licFor(); regPicsPaint(); regDocsPaint(); foot()};
   // Kept until its check has drawn: opening the Store paints this card more than once,
   // and a later paint replaced the first one's report.
   const want = REG.want;
@@ -389,7 +421,7 @@ async function regPubPaint(){
   el.querySelector('#rp-check').onclick = regCheck;
   if(want){
     const sel = el.querySelector('#rp-item');
-    if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); regPicsPaint(); regDocsPaint();
+    if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); licFor(); regPicsPaint(); regDocsPaint();
       // a dataset opens on its claims, which are asked first; anything else is checked straight away
       if(want.kind==='dataset'){ foot(); setTimeout(()=>document.querySelector('.reg-claims')?.scrollIntoView({block:'start'}),400) }
       else regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
@@ -406,7 +438,9 @@ function regFootHTML(note){
         ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
       <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
 }
-function regFootWire(){ const b=document.getElementById('rp-check2'); if(b) b.onclick=regCheck }
+function regFootWire(){ const b=document.getElementById('rp-check2'); if(!b) return; b.onclick=regCheck;
+  const lic=document.getElementById('rp-lic'), data=(document.getElementById('rp-kind')||{}).value==='dataset';
+  if(lic && !lic.value && !data) b.disabled = true }
 
 /* A picture to fall back on when no image service answers: drawn here in the browser, from the
    app's own icon or its initials, so it needs nothing but this page. */
@@ -531,13 +565,15 @@ async function regCheck(){
   const el = document.getElementById('rp-rep');
   if(!el || !document.getElementById('rp-kind')) return;
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
+  const licence = (document.getElementById('rp-lic')||{}).value||'';
+  if(!licence && kind!=='dataset'){ el.innerHTML = regFootHTML('Choose the licence it’s shared under first.'); regFootWire(); return }
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
   el.innerHTML = `<div class="reg-pubfoot"><p class="mut" id="rp-wait">${words}…</p></div>`;
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);
-  const rep = REG.rep = await regCall('report',{kind, item});
+  const rep = REG.rep = await regCall('report',{kind, item, licence});
   clearInterval(tick);
   if(!el.isConnected) return;
   REG.want = null;
@@ -545,7 +581,7 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + (r.ok ? `<div class="reg-form reg-meta-form">
+  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>

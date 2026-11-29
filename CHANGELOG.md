@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.35 — 2026-11-29
+
+- **Choose the licence for what you publish.** The publish card has a Licence choice beside What and Which: MIT, Apache 2.0, the GPLs, Creative Commons, public domain or All rights reserved, each with one sentence saying what it lets people do. Check it waits until you've chosen one.
+- The licence goes inside the signed package, so it can't be changed on the way, and Bento remembers it for that thing's next version.
+- Before you install anything from the registry, you see its licence. A listing published without one says what that means: nobody but the publisher has the right to copy, change or share it.
+- `bento registry push` needs `--licence` and lists the choices when it's missing. `bento registry get` prints the licence.
 ## 0.100.34 — 2026-11-29
 
 - **Updates for everything you installed from the registry**, not only apps. A skill, tool, soul or agent with a newer version gets the same line in Store → Registry, the same toast and What changed.
