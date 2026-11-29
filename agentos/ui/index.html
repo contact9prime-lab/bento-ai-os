@@ -11026,10 +11026,26 @@ function setImmersiveScene(scene){
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
   if(!IMMERSIVE.on)return;
+  immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');
   if(!inp||!bar)return;
   if(typeof appHubSync==='function')appHubSync();
   if(document.body.classList.contains('has-win')&&document.activeElement===inp&&!bar.classList.contains('summoned')&&!bar.classList.contains('pop'))inp.blur();
+}
+/* The desktop is bare again (the last window closed). A scene chosen while a window was open
+   measured the home screen and the prompt bar where they stand behind a window (the bar at
+   the bottom, the home faded): the Office band covered the "Your office" chip and the Mind's
+   ring was laid out round a bar that had moved. Reported from a MacBook as a scene "not
+   loading properly" after changing it in Settings. They measure again here, once. */
+function immersiveBareAgain(){
+  const away=document.body.classList.contains('has-win');
+  // after the bar's move back has settled (its transition), and only if still bare
+  if(!away&&IMMERSIVE.away){clearTimeout(IMMERSIVE.bareT);IMMERSIVE.bareT=setTimeout(()=>{
+    if(document.body.classList.contains('has-win'))return;
+    if(typeof OFFICE_SCENE!=='undefined'&&OFFICE_SCENE.on&&typeof officeSceneResize==='function')officeSceneResize();
+    if(typeof MIND!=='undefined'&&MIND.on&&typeof mindResize==='function')mindResize();
+  },450)}
+  IMMERSIVE.away=away;
 }
 /* The brain chip's text, as words. Its two spans (executor, model) have no
    separator between them in the DOM, so textContent reads "Claude Codedefault". */
@@ -37221,7 +37237,10 @@ function officeSceneStop(){
   document.removeEventListener('visibilitychange',officeKick);
   if(OFFICE.w&&OFFICE.w.scene){cancelAnimationFrame(OFFICE.raf);clearTimeout(OFFICE.wait);OFFICE.raf=0;of3Dispose();
     OFFICE.w=null;OFFICE.cv=null;OFFICE.ctx=null;OFFICE.bg=null;OFFICE.fit=false}
-  if(S.host)S.host.remove();S.host=null;
+  // the next start makes a new host with no top of its own: the measured top goes with this
+  // one, or officeSceneFit found it "unchanged" and left the band at the stylesheet's 42%,
+  // over the home screen's last lines (found switching away from the Office and back)
+  if(S.host)S.host.remove();S.host=null;S.top=undefined;
 }
 function officeSceneAttach(){
   const S=OFFICE_SCENE;if(!S.on||!S.host||OFFICE.w)return;
@@ -41635,6 +41654,14 @@ function of3Where(){
     OF3.relaying=true;OF3.tried=want;   // once per size: a size it cannot take is not a loop
     setTimeout(()=>{OF3.relaying=false;try{officeLayout()}catch(e){}},120);
   }
+  // the room kept for the bar and the dock moved (a first fit made under a window, the dock
+  // growing): frame the office again. The parallax moves the canvas a few pixels with the
+  // pointer, so only a real move counts, and a person's own zoom or drag is left alone.
+  if(of3HQ()&&OF3.padSig&&!OF3.anim&&!OF3.drag){
+    const now=of3PadSig().split(',').map(Number),was=OF3.padSig.split(',').map(Number);
+    if(now.some((v,i)=>Math.abs(v-was[i])>24)){
+      if(OF3.userMoved){OF3.padSig=now.join(',');OF3.fit=of3FitView()}else of3Fit()}
+  }
   const a=OF3.cv.getBoundingClientRect(),b=OF3.ui?OF3.ui.getBoundingClientRect():a;
   OF3.off={x:a.left-b.left,y:a.top-b.top,sx:a.width/Math.max(1,OF3.cw||a.width),sy:a.height/Math.max(1,OF3.ch||a.height)};
   // what can be seen of the picture, in its own units: the area it sits in, cut by the
@@ -42129,13 +42156,24 @@ function of3Frame(view){
    the office plays out on the left while the conversation runs beside it; on a phone
    the bar sits above the ring. Nothing elsewhere. */
 function of3Docked(){return of3HQ()&&innerWidth>900&&document.body.classList.contains('imm-hq')}
+/* Room kept clear for the bar and the dock, as they stand on the BARE desktop. While a window
+   is open (or All apps) the bar stands down to the bottom centre, and measured then the docked
+   column was the whole width from the bar's left edge: the Town and Office HQ were framed into
+   the left third of the screen, and stayed there after the window closed. Reported from a
+   MacBook as "changing the desktop scene, it is not loading properly", because Settings is
+   where the scene is changed. So the column is the width 23-office.css gives it, and the top
+   bar is read only when it is where the bare desktop puts it. */
+var OF3_COL={right:16,max:440,vw:.34};
+function of3BarAway(){const c=document.body.classList;return c.contains('has-win')||c.contains('deck-full')}
 function of3Pads(){
   if(!of3HQ()||!OF3.cv)return {t:0,b:0,l:0,r:0};
   const box=OF3.cv.getBoundingClientRect(),top=box.top,bar=document.getElementById('omnibar'),dock=document.getElementById('taskbar');
   const r=bar&&bar.offsetParent?bar.getBoundingClientRect():null,d=dock&&dock.offsetParent?dock.getBoundingClientRect():null;
   const b=d?Math.max(0,OF3.ch-(d.top-top)+10):100;
-  if(of3Docked()&&r)return {t:24,b,l:0,r:Math.max(0,box.right-r.left+16)};
-  return {t:r?Math.max(0,r.bottom-top+18):60,b,l:0,r:0};
+  if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
+    return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
+  if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
+  return {t:OF3.barT||60,b,l:0,r:0};
 }
 /* The whole office in the window, with room above each room for its card. */
 function of3FitView(){
@@ -42178,8 +42216,10 @@ function of3RoomView(name,bare){
   const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k);
   return {x:g.x,z:g.z,h};
 }
+function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
 function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
+  OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }

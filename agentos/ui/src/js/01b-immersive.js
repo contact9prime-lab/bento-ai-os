@@ -181,10 +181,26 @@ function setImmersiveScene(scene){
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
   if(!IMMERSIVE.on)return;
+  immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');
   if(!inp||!bar)return;
   if(typeof appHubSync==='function')appHubSync();
   if(document.body.classList.contains('has-win')&&document.activeElement===inp&&!bar.classList.contains('summoned')&&!bar.classList.contains('pop'))inp.blur();
+}
+/* The desktop is bare again (the last window closed). A scene chosen while a window was open
+   measured the home screen and the prompt bar where they stand behind a window (the bar at
+   the bottom, the home faded): the Office band covered the "Your office" chip and the Mind's
+   ring was laid out round a bar that had moved. Reported from a MacBook as a scene "not
+   loading properly" after changing it in Settings. They measure again here, once. */
+function immersiveBareAgain(){
+  const away=document.body.classList.contains('has-win');
+  // after the bar's move back has settled (its transition), and only if still bare
+  if(!away&&IMMERSIVE.away){clearTimeout(IMMERSIVE.bareT);IMMERSIVE.bareT=setTimeout(()=>{
+    if(document.body.classList.contains('has-win'))return;
+    if(typeof OFFICE_SCENE!=='undefined'&&OFFICE_SCENE.on&&typeof officeSceneResize==='function')officeSceneResize();
+    if(typeof MIND!=='undefined'&&MIND.on&&typeof mindResize==='function')mindResize();
+  },450)}
+  IMMERSIVE.away=away;
 }
 /* The brain chip's text, as words. Its two spans (executor, model) have no
    separator between them in the DOM, so textContent reads "Claude Codedefault". */
