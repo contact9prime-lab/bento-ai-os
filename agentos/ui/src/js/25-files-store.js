@@ -93,7 +93,7 @@ async function renderStore(body,w){
   if(STORE_TAB==='registry'){renderStoreRegistry(box);return}
   if(STORE_TAB==='apps'){
     const d=await (await fetch('/api/store/templates')).json();
-    box.innerHTML=`<p class="mut" style="margin-bottom:10px">One-click apps — install instantly, then open or pin them to the desktop.</p>
+    box.innerHTML=`${typeof regUpdStoreLine==='function'?regUpdStoreLine():''}<p class="mut" style="margin-bottom:10px">One-click apps — install instantly, then open or pin them to the desktop.</p>
       <div class="cat">${d.templates.map(t=>`<div class="catcard" data-f="${esc(t.name+' '+t.desc)}">
         <span class="cn">${esc(t.name)}</span><span class="cd">${esc(t.desc)}</span>
         <button class="save" style="margin-top:8px;padding:6px" ${t.installed?'disabled':''} onclick="storeInstall('${jsq(t.id)}')">${t.installed?'✓ Installed':'Install'}</button>
@@ -328,10 +328,15 @@ async function storeImportFile(){
   let pkg; try{pkg=JSON.parse(await f.text())}catch(e){return toast('not a valid package file')}
   await storeImportStage({package:pkg});
 }
-async function storeImportStage(body,onInstalled){
+/* opts.into: an update of an app that is here (appupdates.py). It goes into that app by
+   its name here, so its data stays, and the overwrite question isn't asked: replacing it
+   is what Update means. The consent screen is still shown. */
+async function storeImportStage(body,onInstalled,opts){
+  opts=opts||{};
   const r=await fetch('/api/apps/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json();
   if(!r.ok)return toast(d.error||'import failed');
+  if(opts.into) d.name_conflict=false;
   const missing=[
     ...(d.missing.mcp_servers||[]).map(m=>({label:'MCP channel "'+m.name+'" — added disabled; you fill its API key in the MCP app',
       run:async()=>{IMPORT_PREREQS.mcp.push(m.name)}})),
@@ -343,10 +348,11 @@ async function storeImportStage(body,onInstalled){
   showConsent(d.manifest,missing,async granted=>{
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills})});
+      body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
+        ...(opts.into?{name:opts.into}:{})})});
     const dd=await rr.json();
-    toast(rr.ok?('installed '+d.manifest.name):(dd.error||'install failed'));
-    if(rr.ok&&onInstalled)try{await onInstalled()}catch(e){}
+    toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
+    if(rr.ok&&onInstalled)try{await onInstalled(dd)}catch(e){}
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
      drift:d.security_drift,pin:d.pin_status,pinNote:d.pin_note,

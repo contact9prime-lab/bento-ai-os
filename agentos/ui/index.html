@@ -8712,6 +8712,42 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+/* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
+.reg-upd{display:flex;flex-direction:column;gap:12px}
+.reg-upd:empty{display:none}
+.reg-upd-box{border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:var(--r-lg,14px);
+  padding:6px 16px 8px;background:color-mix(in srgb,var(--acc) 7%,var(--bg2))}
+.reg-upd-box h3{margin:8px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--dim2)}
+.reg-upd-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 0;
+  border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.reg-upd-box h3+.reg-upd-row{border-top:0}
+.reg-upd-t{display:flex;flex-direction:column;gap:3px;flex:1 1 260px;min-width:0}
+.reg-upd-t b{font-size:var(--fs-md,14px);overflow-wrap:anywhere}
+.reg-upd-t span{font-size:var(--fs-sm,13px);color:var(--dim2);line-height:1.45;overflow-wrap:anywhere}
+.reg-upd-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.reg-upd-acts .pact{min-height:var(--tap,36px) !important;padding:0 18px !important;margin:0 !important;white-space:nowrap}
+.reg-upd-acts .reg-ghost{min-height:var(--tap,36px)}
+.reg-upd-more{flex-basis:100%;display:flex;flex-direction:column;gap:10px;padding:4px 0 2px}
+.reg-upd-v{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline}
+.reg-upd-v .mut{font-size:12px}
+.reg-upd-notes{grid-column:1/-1;white-space:pre-wrap;font-size:var(--fs-sm,13px);line-height:1.5;overflow-wrap:anywhere;
+  padding:8px 12px;border-radius:var(--r-md,10px);background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.reg-upd-none{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;font-size:var(--fs-sm,13px);padding:0 2px}
+.reg-upd-line{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;
+  border-radius:var(--r-md,10px);border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg2));font-size:var(--fs-sm,13px)}
+.reg-upd-line span{flex:1 1 220px}
+.reg-upd-line .endbtn{min-height:var(--tap,34px)}
+.reg-upd-more .reg-changes{margin:0;padding:0;display:block}
+.reg-upd-more .reg-changes ul{margin:6px 0 0;padding-left:20px;display:grid;gap:3px}
+.reg-upd-by{grid-column:1/-1;margin:-2px 0 0;line-height:1.5}
+#rp-notes{width:100%;min-height:84px;resize:vertical;font:inherit;font-weight:400;line-height:1.5}
+.reg-upd-studio{white-space:nowrap}
+@media (max-width:560px){
+  .reg-upd-acts{margin-left:0;width:100%}
+  .reg-upd-acts .pact{flex:1 1 auto}
+  .reg-upd-acts .reg-ghost{flex:1 1 auto}
+}
 /* ================= the Shortcuts app (29b-shortcuts-app.js) ================= */
 .scapp{display:flex;flex-direction:column;height:100%;min-height:0}
 .sca-top{flex:none;gap:10px}
@@ -21196,6 +21232,9 @@ function handle(ev){
       (ev.ids||[]).forEach(id=>{const t=document.querySelector(`.tc-msg[data-id="${CSS.escape(id)}"] .tc-tick`);
         if(t){t.className='tc-tick';t.textContent='✓';t.title='delivered'}});
       break;
+    case 'registry_updates':   // a newer version of an app from the registry, or one of ours to publish
+      if(typeof regUpdLoad==='function'){REGUPD.loaded=false;regUpdLoad().then(regUpdNews)}
+      break;
     case 'team_links':   // a link made, ended, or an answer to a request of ours
       if(ev.outcome&&ev.name)toast(ev.outcome==='approved'?'✓ '+ev.name+' approved — linked'
         :ev.outcome==='denied'?ev.name+' said no to linking':ev.outcome==='expired'?'Nobody at '+ev.name+' answered in ten minutes'
@@ -21248,7 +21287,10 @@ function handle(ev){
     // hours, so repaint the things that go stale rather than sit there wrong
     case 'wake': onWake(); break;
     case 'switcher': sessionSwitcher(ev); break;   // Alt-Tab overlay, driven by sway
-    case 'apps': loadUserApps(); refreshApp('studio'); toast('app library updated'); break;
+    case 'apps': loadUserApps(); refreshApp('studio'); toast('app library updated');
+      // a saved version may put a published app ahead of the registry (25c-regupdates.js)
+      if(typeof regUpdLoad==='function'){clearTimeout(REGUPD.t);REGUPD.t=setTimeout(()=>{REGUPD.loaded=false;regUpdLoad().then(regUpdNews)},1500)}
+      break;
     /* A schedule saved into an app's data (update_app_data): every open frame of that
        app hears it as an `appdata` event and reloads what it shows. */
     case 'stage': if(typeof stageEvent==='function')stageEvent(ev); break;
@@ -49384,7 +49426,7 @@ async function renderStore(body,w){
   if(STORE_TAB==='registry'){renderStoreRegistry(box);return}
   if(STORE_TAB==='apps'){
     const d=await (await fetch('/api/store/templates')).json();
-    box.innerHTML=`<p class="mut" style="margin-bottom:10px">One-click apps — install instantly, then open or pin them to the desktop.</p>
+    box.innerHTML=`${typeof regUpdStoreLine==='function'?regUpdStoreLine():''}<p class="mut" style="margin-bottom:10px">One-click apps — install instantly, then open or pin them to the desktop.</p>
       <div class="cat">${d.templates.map(t=>`<div class="catcard" data-f="${esc(t.name+' '+t.desc)}">
         <span class="cn">${esc(t.name)}</span><span class="cd">${esc(t.desc)}</span>
         <button class="save" style="margin-top:8px;padding:6px" ${t.installed?'disabled':''} onclick="storeInstall('${jsq(t.id)}')">${t.installed?'✓ Installed':'Install'}</button>
@@ -49619,10 +49661,15 @@ async function storeImportFile(){
   let pkg; try{pkg=JSON.parse(await f.text())}catch(e){return toast('not a valid package file')}
   await storeImportStage({package:pkg});
 }
-async function storeImportStage(body,onInstalled){
+/* opts.into: an update of an app that is here (appupdates.py). It goes into that app by
+   its name here, so its data stays, and the overwrite question isn't asked: replacing it
+   is what Update means. The consent screen is still shown. */
+async function storeImportStage(body,onInstalled,opts){
+  opts=opts||{};
   const r=await fetch('/api/apps/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json();
   if(!r.ok)return toast(d.error||'import failed');
+  if(opts.into) d.name_conflict=false;
   const missing=[
     ...(d.missing.mcp_servers||[]).map(m=>({label:'MCP channel "'+m.name+'" — added disabled; you fill its API key in the MCP app',
       run:async()=>{IMPORT_PREREQS.mcp.push(m.name)}})),
@@ -49634,10 +49681,11 @@ async function storeImportStage(body,onInstalled){
   showConsent(d.manifest,missing,async granted=>{
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills})});
+      body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
+        ...(opts.into?{name:opts.into}:{})})});
     const dd=await rr.json();
-    toast(rr.ok?('installed '+d.manifest.name):(dd.error||'install failed'));
-    if(rr.ok&&onInstalled)try{await onInstalled()}catch(e){}
+    toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
+    if(rr.ok&&onInstalled)try{await onInstalled(dd)}catch(e){}
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
      drift:d.security_drift,pin:d.pin_status,pinNote:d.pin_note,
@@ -49800,6 +49848,7 @@ async function renderStoreRegistry(box){
       <div class="reg-kinds" role="tablist">${REG_KINDS.map(([k,l])=>
         `<button role="tab" class="${REG.kind===k?'on':''}" aria-selected="${REG.kind===k}" data-k="${k}">${l}</button>`).join('')}</div>
     </div>
+    <div id="reg-upd" class="reg-upd"></div>
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
     <div id="ags-fork"></div>
@@ -49817,7 +49866,7 @@ async function renderStoreRegistry(box){
   q.oninput = ()=>{clearTimeout(t);t=setTimeout(()=>{REG.q=q.value.trim();regSearch()},300)};
   box.querySelector('#reg-pub').ontoggle = e=>{REG.open=e.target.open;if(REG.open)regPubPaint()};
   regAcct();
-  regSearch();
+  regSearch(); regUpdPaint();
   if(REG.open)regPubPaint();
 }
 
@@ -50046,7 +50095,7 @@ function regNeedsHTML(words, changes, latest){
   </div>`;
 }
 
-async function regGet(it, version){
+async function regGet(it, version, into){
   const out = document.getElementById('reg-get');
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
   const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||''});
@@ -50058,7 +50107,7 @@ async function regGet(it, version){
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
-    await storeImportStage({package:d.package}, ()=>regCall('pin',{sha256:d.sha256}));
+    await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}), {into});
     return;
   }
   if(d.kind==='agent'){
@@ -50291,13 +50340,13 @@ async function regCheck(){
   REG.want = null;
   if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>` + regFootHTML(); regFootWire(); return }
   const r = rep.report || rep;
-  const next = rep.latest ? regBump(rep.latest) : '1.0.0';
+  const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
   el.innerHTML = regReportHTML(r) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
-      <label class="wide">What changed${rep.latest?` since ${esc(rep.latest)}`:''}<input id="rp-notes" maxlength="2000"></label>
+      <label class="wide">What changed${rep.latest?` since ${esc(rep.latest)}`:''}<textarea id="rp-notes" rows="4" maxlength="2000">${esc(regUpdNotesStart(rep))}</textarea></label>
     </div>
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
@@ -50305,6 +50354,7 @@ async function regCheck(){
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;
+  regUpdNotesDraft(rep);
 }
 
 function regBump(v){ const p = String(v).split('.').map(n=>parseInt(n,10)||0); while(p.length<3)p.push(0); p[2]++; return p.join('.') }
@@ -50327,6 +50377,152 @@ async function regPublish(){
   const cb=document.getElementById('rp-badge-copy'); if(cb) cb.onclick=()=>{ try{navigator.clipboard.writeText(badge); cb.textContent='Copied'}catch(e){} };
   REG.rep = null; regSearch();
 }
+/* New versions on the Bento Registry, from both ends (appupdates.py, /api/store/registry/updates).
+
+   The publisher: an app published from here that has changed since is offered as its next
+   version, in the Store's Registry tab, in App Studio's bar and once as a toast. The offer
+   only opens the publish card; the check, the review and Publish are still the person's.
+   The installer: an app installed from the registry with a newer version gets a line, What
+   changed (every version's notes since, and what it now asks for differently) and Update,
+   which downloads it through the same checked door and shows the Import consent screen,
+   into the same app so its data stays. Not now is remembered per version.
+
+   GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
+   page. State lives in REGUPD (var: 26-studio reads it). */
+var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false};
+
+async function regUpdLoad(){
+  let d; try{ d = await (await fetch('/api/store/registry/updates')).json() }catch(e){ return }
+  if(!d || d.error && !d.updates) return;
+  REGUPD.outdated = d.outdated||[]; REGUPD.updates = d.updates||[];
+  REGUPD.checked_at = d.checked_at||0; REGUPD.error = d.error||''; REGUPD.loaded = true;
+  regUpdPaint();
+  if(typeof studioActions==='function' && document.getElementById('st-actions')) studioActions();
+  const line = document.getElementById('store-upd-line'); if(line) line.outerHTML = regUpdStoreLine();
+}
+
+/* Said once, then only listed: the server marks what it handed over. */
+async function regUpdNews(){
+  let d; try{ d = await (await fetch('/api/store/registry/news')).json() }catch(e){ return }
+  (d.updates||[]).forEach(u=>toast(`${u.name} ${u.latest} is out`+(u.first?`: ${u.first}`:''),
+    {label:'What changed', go:()=>regUpdOpen(u.ref), ms:9000}));
+  (d.outdated||[]).forEach(o=>toast(`${o.name} has changed since you published ${o.published}`,
+    {label:'Publish '+o.suggest, go:()=>regPublishFrom('app', o.app_id), ms:9000}));
+}
+
+function regUpdOpen(ref){
+  REGUPD.open[ref] = true;
+  if(typeof STORE_TAB!=='undefined') STORE_TAB = 'registry';
+  openApp('store'); refreshApp('store');
+  setTimeout(()=>{ const el=document.querySelector(`[data-upd-ref="${CSS.escape(ref)}"]`); if(el) el.scrollIntoView({block:'nearest'}) }, 400);
+}
+
+function regUpdNewer(a, b){
+  const k = v=>String(v||'').split('.').map(n=>parseInt(n,10)||0).concat([0,0,0]).slice(0,3);
+  const x=k(a), y=k(b);
+  for(let i=0;i<3;i++){ if(x[i]!==y[i]) return x[i]>y[i] }
+  return false;
+}
+
+/* The Store's Apps tab says it in one line, with the door. */
+function regUpdStoreLine(){
+  const n = REGUPD.updates.length;
+  if(!n) return '<span id="store-upd-line" hidden></span>';
+  return `<div id="store-upd-line" class="reg-upd-line"><span>${n===1?`${esc(REGUPD.updates[0].name)} has a new version on the Bento Registry.`
+    :`${n} of your apps have new versions on the Bento Registry.`}</span>
+    <button class="endbtn" onclick="regUpdOpen('${jsq(REGUPD.updates[0].ref)}')">See what changed</button></div>`;
+}
+
+/* App Studio's bar: Publish 1.2.0, when the open app changed since it was published. */
+function regUpdStudioBtn(aid){
+  const o = (REGUPD.outdated||[]).find(x=>x.app_id===aid);
+  if(!o) return '';
+  return `<button class="pact reg-upd-studio" onclick="regPublishFrom('app','${jsq(aid)}')"
+    title="Published as ${esc(o.published)}. You've changed it since. It's checked and reviewed again before anything is sent.">⇪ Publish ${esc(o.suggest)}</button>`;
+}
+
+function regUpdPaint(){
+  const el = document.getElementById('reg-upd'); if(!el) return;
+  if(!REGUPD.loaded){ regUpdLoad(); return }
+  const ups = REGUPD.updates||[], outs = REGUPD.outdated||[];
+  const when = REGUPD.checked_at ? new Date(REGUPD.checked_at*1000).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  const upRow = u=>{
+    const open = !!REGUPD.open[u.ref];
+    return `<div class="reg-upd-row" data-upd-ref="${esc(u.ref)}">
+      <div class="reg-upd-t"><b>${esc(u.name)} ${esc(u.latest)} is out</b>
+        <span>You have ${esc(u.installed)}${u.publisher?`, by ${esc(u.publisher)}`:''}.${u.first?` ${esc(u.first)}`:''}</span></div>
+      <div class="reg-upd-acts">
+        <button class="reg-ghost" data-upd-what="${esc(u.ref)}" aria-expanded="${open}">${open?'Hide changes':'What changed'}</button>
+        <button class="reg-ghost" data-upd-no="${esc(u.ref)}">Not now</button>
+        <button class="pact" data-upd-go="${esc(u.ref)}">Update</button></div>
+      ${open?`<div class="reg-upd-more">
+        ${(u.versions||[]).map(v=>`<div class="reg-upd-v"><b>${esc(v.version)}</b><span class="mut">${esc(v.at||'')}</span>
+          <div class="reg-upd-notes">${esc(v.notes||'No notes were given.')}</div></div>`).join('')}
+        ${(u.changes||[]).length?`<div class="reg-changes"><b>What it asks for differently</b>
+          <ul>${u.changes.map(c=>`<li class="${c.startsWith('new:')?'up':'down'}">${esc(c)}</li>`).join('')}</ul></div>`
+          :'<p class="sub mut">It asks for nothing it didn’t ask for before.</p>'}
+        <p class="sub mut">Update checks the file here and shows what it may do before anything changes. Your app’s data stays.</p>
+      </div>`:''}
+    </div>`;
+  };
+  const outRow = o=>`<div class="reg-upd-row">
+      <div class="reg-upd-t"><b>${esc(o.name)} has changed since ${esc(o.published)}</b>
+        <span>${o.since.length?esc(o.since.slice(-2).join(' · ')):'Saved again since you published it.'} ${pInfo('Suggested '+o.suggest+': '+o.why+'. Your AI drafts the notes when you check it, and you can change both.')}</span></div>
+      <div class="reg-upd-acts"><button class="pact" onclick="regPublishFrom('app','${jsq(o.app_id)}')">Publish ${esc(o.suggest)} to the Bento Registry</button></div>
+    </div>`;
+  if(!ups.length && !outs.length){
+    el.innerHTML = `<div class="reg-upd-none"><span class="mut">${REGUPD.error?'The registry didn’t answer the last look for updates. It tries again later.'
+      :'Your apps from the registry are up to date'+(when?` (looked ${esc(when)})`:'')+'.'}</span>
+      <button class="reg-link" id="reg-upd-check">Look now</button></div>`;
+  } else {
+    el.innerHTML = (ups.length?`<section class="reg-upd-box"><h3>Updates for your apps</h3>${ups.map(upRow).join('')}</section>`:'')
+      + (outs.length?`<section class="reg-upd-box"><h3>Ready to publish again</h3>${outs.map(outRow).join('')}</section>`:'')
+      + `<div class="reg-upd-none"><span class="mut">${when?`Looked ${esc(when)}.`:''}</span><button class="reg-link" id="reg-upd-check">Look now</button></div>`;
+  }
+  const chk = el.querySelector('#reg-upd-check');
+  if(chk) chk.onclick = async()=>{ chk.disabled=true; chk.textContent='Looking…';
+    try{ await fetch('/api/store/registry/updates/check',{method:'POST'}) }catch(e){}
+    REGUPD.loaded=false; regUpdLoad() };
+  el.querySelectorAll('[data-upd-what]').forEach(b=>b.onclick=()=>{ const r=b.dataset.updWhat; REGUPD.open[r]=!REGUPD.open[r]; regUpdPaint() });
+  el.querySelectorAll('[data-upd-no]').forEach(b=>b.onclick=async()=>{
+    const u = ups.find(x=>x.ref===b.dataset.updNo); if(!u) return;
+    await fetch('/api/store/registry/updates/dismiss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:u.ref,version:u.latest})});
+    toast(`${u.name} ${u.latest} won’t be offered again. A later version will.`); REGUPD.loaded=false; regUpdLoad() });
+  el.querySelectorAll('[data-upd-go]').forEach(b=>b.onclick=()=>{
+    const u = ups.find(x=>x.ref===b.dataset.updGo); if(!u) return;
+    regGet({kind:'app', slug:u.slug, name:u.name}, u.latest, u.app_name);
+    document.getElementById('reg-get')?.scrollIntoView({block:'nearest'});
+  });
+}
+
+/* The publish card for an app published from here: the suggested version, and notes your AI drafts. */
+function regUpdNext(rep){
+  const o = rep.offer;
+  let v = rep.latest ? regBump(rep.latest) : '1.0.0';
+  if(o && o.suggest && (!rep.latest || regUpdNewer(o.suggest, rep.latest))) v = o.suggest;
+  return v;
+}
+function regUpdNotesStart(rep){ return '' }
+async function regUpdNotesDraft(rep){
+  const o = rep.offer, ta = document.getElementById('rp-notes'); if(!o || !ta) return;
+  const by = document.createElement('p'); by.className = 'sub mut reg-upd-by'; by.id = 'rp-notes-by';
+  const lab = ta.closest('label'); if(lab) lab.after(by);
+  const go = async()=>{
+    ta.placeholder = 'Your AI is writing what changed since '+o.published+'…';
+    by.textContent = `Suggested ${regUpdNext(rep)}: ${o.why}. Drafting the notes from your version notes and what changed…`;
+    const r = await regCall('outdated/'+encodeURIComponent(o.app_id)+'/notes', {});
+    if(!ta.isConnected) return;
+    if(ta.value.trim()){ by.textContent = `Suggested ${regUpdNext(rep)}: ${o.why}.`; return }   // the person wrote their own
+    if(r.error){ if(r.fallback) ta.value = r.fallback; by.textContent = `Suggested ${regUpdNext(rep)}: ${o.why}. No AI answered (${r.error}), so these are your version notes.`; }
+    else { ta.value = r.text; by.textContent = `Suggested ${regUpdNext(rep)}: ${o.why}. Drafted by ${r.by||'your AI'}. Read it and change what you like.` }
+    const again = document.createElement('button'); again.className='reg-link'; again.textContent='✦ Draft again';
+    again.onclick = e=>{ e.preventDefault(); ta.value=''; again.remove(); go() }; by.append(' ', again);
+  };
+  go();
+}
+
+/* A little after the page opens, and whenever the server says something moved. */
+setTimeout(()=>{ regUpdLoad().then(regUpdNews) }, 8000);
 /* ================= app studio (agentic builder) =================
 
    Three things this panel owes the person watching it, learned from a build
@@ -50719,7 +50915,7 @@ function studioActions(){
   const box=$('#st-actions');if(!box)return;
   // One row over the preview: the two things done most, and the rest behind ⋯.
   box.innerHTML=STUDIO.sel
-    ?`<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
+    ?`${typeof regUpdStudioBtn==='function'?regUpdStudioBtn(STUDIO.sel):''}<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
       <button class="endbtn" onclick="studioPreviewSurface()" title="Switch the preview between the app and its widget">${STUDIO.surface==='widget'?'App view':'Widget view'}</button>
       <button class="endbtn" onclick="studioMore(event)" title="Pin, widget size, export, delete" aria-label="More">⋯</button>`:'';
 }

@@ -28,6 +28,7 @@ async function renderStoreRegistry(box){
       <div class="reg-kinds" role="tablist">${REG_KINDS.map(([k,l])=>
         `<button role="tab" class="${REG.kind===k?'on':''}" aria-selected="${REG.kind===k}" data-k="${k}">${l}</button>`).join('')}</div>
     </div>
+    <div id="reg-upd" class="reg-upd"></div>
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
     <div id="ags-fork"></div>
@@ -45,7 +46,7 @@ async function renderStoreRegistry(box){
   q.oninput = ()=>{clearTimeout(t);t=setTimeout(()=>{REG.q=q.value.trim();regSearch()},300)};
   box.querySelector('#reg-pub').ontoggle = e=>{REG.open=e.target.open;if(REG.open)regPubPaint()};
   regAcct();
-  regSearch();
+  regSearch(); regUpdPaint();
   if(REG.open)regPubPaint();
 }
 
@@ -274,7 +275,7 @@ function regNeedsHTML(words, changes, latest){
   </div>`;
 }
 
-async function regGet(it, version){
+async function regGet(it, version, into){
   const out = document.getElementById('reg-get');
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
   const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||''});
@@ -286,7 +287,7 @@ async function regGet(it, version){
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
-    await storeImportStage({package:d.package}, ()=>regCall('pin',{sha256:d.sha256}));
+    await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}), {into});
     return;
   }
   if(d.kind==='agent'){
@@ -519,13 +520,13 @@ async function regCheck(){
   REG.want = null;
   if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>` + regFootHTML(); regFootWire(); return }
   const r = rep.report || rep;
-  const next = rep.latest ? regBump(rep.latest) : '1.0.0';
+  const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
   el.innerHTML = regReportHTML(r) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
-      <label class="wide">What changed${rep.latest?` since ${esc(rep.latest)}`:''}<input id="rp-notes" maxlength="2000"></label>
+      <label class="wide">What changed${rep.latest?` since ${esc(rep.latest)}`:''}<textarea id="rp-notes" rows="4" maxlength="2000">${esc(regUpdNotesStart(rep))}</textarea></label>
     </div>
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
@@ -533,6 +534,7 @@ async function regCheck(){
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;
+  regUpdNotesDraft(rep);
 }
 
 function regBump(v){ const p = String(v).split('.').map(n=>parseInt(n,10)||0); while(p.length<3)p.push(0); p[2]++; return p.join('.') }
