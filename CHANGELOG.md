@@ -1,7 +1,7 @@
 # Changelog
 
 
-## 0.100.28 — 2026-11-28
+## 0.100.33 — 2026-11-29
 
 - Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is
   described. The Store marks them ✓ bentoboxos, and `bento registry browse` prints the name with a tick. `bento` stays
@@ -13,6 +13,12 @@
 - The Registry tab's listing cards no longer draw an empty box around their Get button. Two rules shared the name
   `.reg-foot`, and the publish card's bordered box won on every card.
 - The guide to building apps shows the build-in-chat screenshots that came with it.
+
+## 0.100.28 — 2026-11-29
+
+- Antigravity CLI no longer fails every turn with "bwrap: Can't mkdir … .agents: Read-only file system" on a read-only folder. The jail made mount points for its project folders even where none existed, which a read-only folder can't hold.
+- Antigravity CLI's own sign-in file (`~/.config/antigravity`) now reaches its jail. The jail has no keyring, so when Antigravity is signed in only through your desktop keyring, the chat now says so and how to sign in once with a file, instead of "authentication failed or timed out".
+- A brain whose jail can't start, or that isn't signed in for Bento, now hands the turn to your next fallback brain.
 
 ## 0.100.27 — 2026-11-29
 

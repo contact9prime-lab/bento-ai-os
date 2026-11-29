@@ -3209,6 +3209,12 @@ def translate_antigravity(event: dict, run: Run) -> list[dict]:
                             "output": str(output or "")[:4000], "ok": ok})
     elif kind == "error":
         msg = str(event.get("message") or event.get("error") or "Antigravity CLI reported an error")
+        if _agy_signin_missing(msg):
+            # Measured on 1.5.19: in the jail there is no D-Bus (/run is blank on purpose), so it
+            # can't open the desktop keyring it signed in to and falls back to a file that is empty
+            # ("authentication failed or timed out"). Said in words, with the way out.
+            run.auth_failed = True
+            msg = AGY_SIGNIN_WORDS
         out.append({"type": "error", "message": msg[:500]})
         run.reported_error = True
     elif kind == "result":
@@ -3229,6 +3235,9 @@ def translate_antigravity(event: dict, run: Run) -> list[dict]:
             out.append({"type": "text_delta", "text": final})
         if status not in ("", "SUCCESS") and not run.reported_error:
             err = str(res.get("error") or "").strip()
+            if _agy_signin_missing(err):
+                run.auth_failed = True
+                err = AGY_SIGNIN_WORDS
             out.append({"type": "error", "message": (
                 err or "Antigravity CLI ended without finishing — run `agy` once in a terminal "
                 "to check it is signed in")[:500]})
@@ -3590,6 +3599,9 @@ async def _drive(cmd: list[str], cwd: str, emit, run: Run, extra_env: dict | Non
     # two separate problems.
     if proc.returncode not in (0, None) and not run.stopped and not run.reported_error:
         err = (await proc.stderr.read()).decode(errors="replace").strip() if proc.stderr else ""
+        if run.engine == "antigravity-cli" and _agy_signin_missing(err):
+            run.auth_failed = True
+            err = AGY_SIGNIN_WORDS
         await emit({"type": "error",
                     "message": err[:500] or f"the executor exited with {proc.returncode}"})
     return run
@@ -3707,6 +3719,21 @@ def hidden_signin(engine: str, environ=None) -> str:
         if any(_under(path, b) for b in blanked):
             return path
     return ""
+
+
+#: Antigravity CLI's own sign-in, kept as a file when it can't reach a keyring. Bound into its
+#: jail like `~/.gemini`'s own entries: it holds Antigravity's credentials and nothing else.
+AGY_SIGNIN_DIR = ".config/antigravity"
+AGY_FILE_STORAGE = "AGY_CLI_FORCE_FILE_TOKEN_STORAGE"
+def _agy_signin_missing(text: str) -> bool:
+    """Did a jailed Antigravity CLI say it has no sign-in? (1.5.19 prints "authentication failed
+    or timed out" on stderr.) Outside the jail its own words are the right ones."""
+    return bool(re.search(r"authenticat\w* failed|not logged in", text or "", re.I)) and JAIL_ENFORCED and jail_ready()
+
+
+AGY_SIGNIN_WORDS = ("Antigravity CLI isn't signed in for Bento. It keeps its sign-in in your desktop keyring, "
+                    "which Bento's sandbox can't open. Sign in once so it keeps it in a file instead: run "
+                    f"{AGY_FILE_STORAGE}=1 agy in a terminal and sign in, then ask again.")
 
 
 def signin_words(engine: str, path: str) -> str:
@@ -3867,6 +3894,13 @@ def _state_entries(engine: str, home: str, cwd: str, person: bool, scratch: str)
             out.append(("mask-file" if name in _MUST_EXIST else "tmpfs", path))
             continue
         out.append(("tmpfs" if os.path.isdir(path) else "mask-file", path))
+    if engine == "antigravity-cli":
+        # its sign-in file, when it keeps one (`AGY_FILE_STORAGE`); the rest of ~/.config stays hidden
+        signin = os.path.join(home, AGY_SIGNIN_DIR)
+        with contextlib.suppress(OSError):
+            os.makedirs(signin, mode=0o700, exist_ok=True)
+        if os.path.isdir(signin):
+            out.append(("rw", _real(signin)))
     if engine == "claude-code":
         # keep this folder's sessions, so --resume works, and no other folder's
         projects = os.path.join(state, "projects")
@@ -3939,17 +3973,30 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
         for rel in (".git/hooks", ".git/config", ".venv"):
             if os.path.exists(os.path.join(code, rel)):
                 entries.append(("ro", os.path.join(code, rel)))
+    plugin = os.path.join(_real(scratch), "bento-plugin") if engine == "antigravity-cli" and scratch else ""
+    if plugin and os.path.isdir(plugin) and not os.path.isdir(os.path.join(cwd, ".agents")):
+        # Antigravity CLI reads its plugins from `<cwd>/.agents/plugins`, so the bridge is mounted
+        # there. bwrap can't make a mount point inside a folder given read-only ("Can't mkdir …
+        # Read-only file system", every turn on a read-only workspace), so the empty folder is
+        # made here, outside the jail. Inside, it is a tmpfs: nothing the CLI writes there stays.
+        with contextlib.suppress(OSError):
+            os.makedirs(os.path.join(cwd, ".agents"), exist_ok=True)
     for name in CLI_STATE[engine]["project"]:    # no flag switches these off for this CLI
         for mode, path in given:
-            entries.append(("tmpfs", os.path.join(path, name)))
-    if engine == "antigravity-cli" and scratch:
-        plugin = os.path.join(_real(scratch), "bento-plugin")
-        if os.path.isdir(plugin):
-            entries.append(("ro-as", plugin, os.path.join(cwd, ".agents", "plugins", BRIDGE_SERVER)))
+            target = os.path.join(path, name)
+            if mode == "ro" and not os.path.exists(target):
+                continue        # nothing there to hide, and a read-only folder can't take a mount point
+            entries.append(("tmpfs", target))
+    if plugin and os.path.isdir(plugin) and os.path.isdir(os.path.join(cwd, ".agents")):
+        entries.append(("ro-as", plugin, os.path.join(cwd, ".agents", "plugins", BRIDGE_SERVER)))
     entries += _state_entries(engine, home, cwd, person, scratch)
     if scratch:
         entries.append(("ro", _real(scratch)))
-    return _bwrap(entries) + ["--chdir", cwd, "--setenv", "AGENTOS_SANDBOX", "1",
+    if engine == "antigravity-cli":         # no keyring in here: say so to it, so it reads the file
+        entries_env = ["--setenv", AGY_FILE_STORAGE, "1"]
+    else:
+        entries_env = []
+    return _bwrap(entries) + entries_env + ["--chdir", cwd, "--setenv", "AGENTOS_SANDBOX", "1",
                   "--setenv", "DISABLE_AUTOUPDATER", "1", *argv]
 
 
