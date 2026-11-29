@@ -144,7 +144,8 @@ def test_the_session_is_in_the_vault_not_the_file(fake, tmp_path):
 
 def test_published_bytes_come_back_checked(fake):
     _signed_in(fake)
-    pkg = {"format": hub.KINDS["skill"], "name": "Tables", "description": "d", "content": "# read tables"}
+    pkg = hub.with_licence({"format": hub.KINDS["skill"], "name": "Tables", "description": "d",
+                            "content": "# read tables"}, "MIT")
     text = hub.text_of(pkg)
     hub.publish("skill", "tables", "1.0.0", text, ack=hub.report("skill", text)["ack"], name="Tables")
     got = hub.fetch("skill", "tables", cfg={})
@@ -187,7 +188,7 @@ def test_the_desktop_publishes_the_bytes_it_reported(fake, tmp_path):
     with TestClient(servermod.app) as c:
         st = servermod.state["store"]
         st.save_skill("Reg Tables", "reads tables", "# tables\nwrite to me: ada@acme-corp.io")
-        rep = c.post("/api/store/registry/report", json={"kind": "skill", "item": "Reg Tables"}).json()
+        rep = c.post("/api/store/registry/report", json={"kind": "skill", "item": "Reg Tables", "licence": "MIT"}).json()
         assert rep["ok"] and rep["warnings"] and rep["slug"] == "reg-tables"
         # personal details: not without the tick
         r = c.post("/api/store/registry/publish", json={"ack": rep["ack"], "slug": "reg-tables", "version": "1.0.0"})
@@ -260,7 +261,7 @@ def test_the_store_can_publish_bentos_own_apps(fake, tmp_path):
     with TestClient(servermod.app) as c:
         can = c.get("/api/store/registry/publishables").json()
         assert {x["id"] for x in can["samples"]} == {"sample:" + a["slug"] for a in sampleapps.APPS}
-        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": "sample:kanban-board"}).json()
+        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": "sample:kanban-board", "licence": "MIT"}).json()
         assert rep["ok"] and rep["slug"] == "kanban-board"
         assert rep["summary"] == sampleapps.BY_SLUG["kanban-board"]["summary"], "the one line is filled in"
         r = c.post("/api/store/registry/publish", json={"ack": rep["ack"], "slug": "kanban-board", "version": "1.0.0",
@@ -270,7 +271,7 @@ def test_the_store_can_publish_bentos_own_apps(fake, tmp_path):
         mine = sampleapps.checked_in("kanban-board")
         assert sent["html"] == mine["html"], "the same app the terminal pushes"
         assert "ai" in sent["manifest"]["security"], "with the AI's review inside the signed manifest"
-        bad = c.post("/api/store/registry/report", json={"kind": "app", "item": "sample:nope"})
+        bad = c.post("/api/store/registry/report", json={"kind": "app", "item": "sample:nope", "licence": "MIT"})
         assert bad.status_code == 400 and "no Bento app" in bad.json()["error"]
 
 
@@ -353,7 +354,7 @@ def test_the_review_goes_inside_the_signed_package_with_the_model_and_date(fake,
         assert r["ok"] and r["media"][0]["role"] == "icon"
         assert c.post(f"/api/store/registry/media/{aid}", json={"role": "shot", "data": "aGVsbG8="}).status_code == 400
 
-        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid}).json()
+        rep = c.post("/api/store/registry/report", json={"kind": "app", "item": aid, "licence": "MIT"}).json()
         assert rep["ok"], rep
         ai = rep["security"]["ai"]
         assert ai["model"] == "claude-code/sonnet" and ai["verdict"] == "concerns" and ai["at"][:4].isdigit()

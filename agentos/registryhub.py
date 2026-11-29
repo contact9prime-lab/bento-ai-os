@@ -492,6 +492,26 @@ def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
     raise HubError(f"kind must be one of {', '.join(KINDS)}")
 
 
+def with_licence(pkg: dict, lid: str) -> dict:
+    """The package with the licence its publisher chose, inside the bytes that are signed."""
+    from . import licences
+    try:
+        return {**pkg, "licence": licences.stamp(lid)}
+    except ValueError as e:
+        raise HubError(str(e)) from None
+
+
+def licence_for(kind: str, item: str) -> str:
+    """The licence this account last published this thing under, so the next version starts there."""
+    return str(((_read_state().get("licences") or {}).get(f"{kind}/{item}")) or "")
+
+
+def remember_licence(kind: str, item: str, lid: str) -> None:
+    st = _read_state()
+    st.setdefault("licences", {})[f"{kind}/{item}"[:200]] = str(lid)[:40]
+    _write_state(st)
+
+
 def text_of(pkg: dict) -> str:
     """The exact bytes that are reported on, signed and stored."""
     return json.dumps(pkg, indent=1, ensure_ascii=False, sort_keys=True)
@@ -665,6 +685,10 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
             files = apppublish.files_for(home(), app_id, media)
         except ValueError as e:
             raise HubError(str(e)) from None
+    from . import licences
+    lic = licences.of(json.loads(text))
+    if not lic["id"]:
+        raise HubError("choose the licence it's shared under, then check it again")
     ai = (rep.get("security") or {}).get("ai") or {}
     body = {
         "kind": kind, "slug": slug, "version": version, "package": text, "media": files,
@@ -679,7 +703,9 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    "ai": {k: ai[k] for k in ("model", "at", "verdict", "findings", "why", "format") if k in ai},
                    "needs": rep.get("needs") or {}, "needs_words": rep.get("needs_words") or [],
                    "dependencies": rep.get("dependencies") or [], "requirements": rep.get("requirements") or "",
-                   "bento_terms": rep.get("bento_terms") or ""},
+                   "bento_terms": rep.get("bento_terms") or "",
+                   # also inside the package; here so the registry's pages can show it
+                   "licence": lic["id"]},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -759,7 +785,9 @@ def fetch(kind: str, slug: str, version: str = "", cfg: dict | None = None) -> d
         raise HubError(f"the file isn't a {kind} package")
     pins = (((cfg or {}).get("registry") or {}).get(PINS_KEY)) or {}
     pin_status, pin_note = appregistry.tofu_check(pins, f"{kind}/{slug}", "bento-registry", meta["key_id"])
+    from . import licences
     return {"kind": kind, "slug": slug, "version": meta.get("version"), "name": meta.get("name"),
+            "licence": licences.of(pkg),
             "publisher": meta.get("publisher"), "revoked": bool(meta.get("revoked")),
             "key_id": meta["key_id"], "sha256": digest, "notes": meta.get("notes") or "",
             "report": meta.get("report") or {}, "permissions": meta.get("permissions") or [],

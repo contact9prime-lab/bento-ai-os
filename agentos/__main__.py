@@ -2698,6 +2698,8 @@ def _hub_cli(args):
             if got["revoked"]:
                 print("  ! the publisher has since revoked the machine that signed it")
             print(f"  {got['pin_note']}")
+            lic = got["licence"]
+            print(f"  licence: {lic['name'] + ' — ' if lic['id'] else ''}{lic['words']}")
             show_report(got["local"])
             out = Path(args.out or ".") / f"{kind}-{slug}-{got['version']}.json"
             out.write_text(got["text"])
@@ -2716,6 +2718,15 @@ def _hub_cli(args):
                 print("usage: bento registry " + act + " app|agent|skill|soul|tool [NAME or FILE]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
+            if act == "push" or args.licence:
+                from . import licences
+                if not args.licence:
+                    print("✗ say what licence it's shared under, with --licence ID. The choices:")
+                    for c in licences.choices():
+                        print(f"    {c['id']:<14} {c['words']}")
+                    sys.exit(2)
+                pkg = hub.with_licence(pkg, args.licence)
+                print(f"  shared under {pkg['licence']['name']}: {licences.of(pkg)['words']}")
             text = hub.text_of(pkg)
             rep = hub.report(kind, text, pkg)
             show_report(rep)
@@ -11818,6 +11829,8 @@ def main():
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")
     p_reg.add_argument("--notes", default="", help="with `push`: what changed in this version")
+    p_reg.add_argument("--licence", "--license", dest="licence", default="",
+                       help="with `push`: the licence it's shared under, like MIT or Proprietary")
     p_reg.add_argument("--code", default="", help="with `login`: the code from the email")
     p_reg.add_argument("--new-key", action="store_true", dest="new_key",
                        help="with `register`: retire this machine's key and make a new one")

@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.35 — 2026-11-29
+
+- **Choose the licence for what you publish.** The publish card has a Licence choice beside What and Which: MIT, Apache 2.0, the GPLs, Creative Commons, public domain or All rights reserved, each with one sentence saying what it lets people do. Check it waits until you've chosen one.
+- The licence goes inside the signed package, so it can't be changed on the way, and Bento remembers it for that thing's next version.
+- Before you install anything from the registry, you see its licence. A listing published without one says what that means: nobody but the publisher has the right to copy, change or share it.
+- `bento registry push` needs `--licence` and lists the choices when it's missing. `bento registry get` prints the licence.
+
 ## 0.100.29 — 2026-11-29
 
 - **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.

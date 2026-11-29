@@ -9087,8 +9087,9 @@ async def api_hub_versions(kind: str, slug: str):
 async def api_hub_publishables():
     """What this account could publish, kind by kind."""
     st = state["store"]
-    from . import sampleapps
-    return {
+    from . import licences, sampleapps
+    from . import registryhub as hub
+    out = {
         "app": [{"id": a["id"], "name": a["name"]} for a in st.list_apps()],
         # Bento's own apps (agentos/sampleapps, packaged in registry/apps): never installed here,
         # so the list above never had them, and the Store could not publish them.
@@ -9098,6 +9099,12 @@ async def api_hub_publishables():
         "soul": [{"id": "", "name": "this agent's soul"}],
         "tool": [{"id": n, "name": n} for n in sorted((state["cfg"].get("mcp_servers") or {}))],
     }
+    for kind, rows in out.items():
+        for r in rows:
+            r["licence"] = hub.licence_for("app" if kind == "samples" else kind, r["id"])
+    # the licences a person may choose from, with the sentence each one means
+    out["licences"] = licences.choices()
+    return out
 
 
 @app.post("/api/store/registry/report")
@@ -9120,12 +9127,17 @@ async def api_hub_report(body: dict):
             pkg = hub.package(kind, state["store"], state["cfg"], name=item,
                               with_soul=bool(body.get("with_soul")), apps="none")
             name = pkg.get("name") or item or kind
+        if licence:
+            pkg = hub.with_licence(pkg, licence)
         text = hub.text_of(pkg)
         return pkg, name, text, hub.report(kind, text, pkg)
+    licence = str(body.get("licence") or "")
     out = await _hub(build)
     if not isinstance(out, tuple):
         return out
     pkg, name, text, rep = out
+    if licence:
+        hub.remember_licence(kind, item, licence)
     if kind == "app" and rep.get("ok"):
         # the AI reads it too, and what it found goes in the package before anything is shown
         pkg = await _hub_add_review(pkg)
@@ -9157,7 +9169,9 @@ async def api_hub_report(body: dict):
         # an app published from here before: its listing, the next version and what changed
         from . import appupdates
         offer = appupdates.offer_for(state["store"], item)
+    from . import licences
     return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
+            "licence": licences.of(pkg),
             "summary": summary, "changes": changes, "item": item, "preview": text[:4000], "status": hub.status(),
             "offer": offer}
 
@@ -9391,7 +9405,7 @@ async def api_hub_get(body: dict):
         return got
     _HUB_GOT[(usersmod.current() or "", got["sha256"])] = {**got, "at": time.time()}
     out = {k: got[k] for k in ("kind", "slug", "version", "name", "publisher", "revoked", "sha256",
-                               "notes", "report", "permissions", "pin_status", "pin_note", "local")}
+                               "notes", "report", "permissions", "pin_status", "pin_note", "local", "licence")}
     from . import apppublish
     out["bento_terms"] = apppublish.BENTO_CLAUSE       # whatever the publisher's own disclaimer says
     if kind in ("app", "agent"):

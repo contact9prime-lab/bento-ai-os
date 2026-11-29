@@ -2584,6 +2584,15 @@ versions". Six rules:
 - **Chrome's own sandbox doesn't start inside a test jail**: point `AGENTOS_CHROMIUM` at a wrapper adding
   `--no-sandbox` there, never in the product.
 
+**Whatever is published says its licence, from one closed list, inside the signed bytes** (`agentos/licences.py`,
+`registryhub.with_licence`/`licence_for`/`remember_licence`, the card's `#rp-lic`, `regLicenceHTML`, `push --licence`;
+`tests/test_licences.py`). Asked for as "the tools, apps and data and everything else, the user should be able to define
+licenses". Three rules: a licence is an id off the list, never free text (`licences.of` reads a package strictly, so an
+id off the list shows as none, never as the name it claims); it is stamped into the package BEFORE the report, so the
+ack and the signature cover it, and a change of licence after the check means checking again; `publish` refuses a
+package with none. The kinds agree with `ocplugins.classify_licence` (the test checks). Datasets keep their own data
+licences (`datapublish.LICENCES`), because a data licence has to fit its source.
+
 **Bento publishes its own apps as "bento", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).
