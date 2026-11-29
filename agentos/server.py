@@ -508,6 +508,7 @@ async def startup():
             asyncio.create_task(_resume_whatsapp_link())
         asyncio.create_task(scheduler.run_forever())
         asyncio.create_task(_stage_loop())
+        asyncio.create_task(_registry_updates_loop())
         state["parked_task"] = asyncio.create_task(_parked_loop(time.time()))
         if not hub_only:
             asyncio.create_task(mcp.start())
@@ -9151,8 +9152,14 @@ async def api_hub_report(body: dict):
     if kind == "app":
         from . import sampleapps
         summary = sampleapps.summary_of(pkg)
-    return {**rep, "name": name, "slug": hub.slug_of(name), "latest": latest, "summary": summary,
-            "changes": changes, "item": item, "preview": text[:4000], "status": hub.status()}
+    offer = None
+    if kind == "app" and not item.startswith("sample:"):
+        # an app published from here before: its listing, the next version and what changed
+        from . import appupdates
+        offer = appupdates.offer_for(state["store"], item)
+    return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
+            "summary": summary, "changes": changes, "item": item, "preview": text[:4000], "status": hub.status(),
+            "offer": offer}
 
 
 @app.post("/api/store/registry/publish")
@@ -9175,6 +9182,12 @@ async def api_hub_publish(body: dict):
         _HUB_PENDING.pop((usersmod.current() or "", str(body.get("ack"))), None)
         _hub_audit("registry.publish", f"published {got['kind']}/{out.get('slug')} {out.get('version')} "
                    f"to the Bento registry", resource=f"registry:{got['kind']}/{out.get('slug')}")
+        if got["kind"] == "app" and got.get("app_id"):
+            # what went out, so a later change to this app is offered as its next version
+            from . import appupdates
+            appupdates.record_published(state["store"], got["app_id"], str(out.get("slug") or body.get("slug") or ""),
+                                        str(out.get("version") or body.get("version") or ""))
+            await _registry_updates_said()
     return out
 
 
@@ -9458,11 +9471,111 @@ async def api_hub_pin(body: dict):
     got = _HUB_GOT.pop((usersmod.current() or "", str(body.get("sha256") or "")), None)
     if not got:
         return {"ok": False}
-    hub.pin(state["cfg"], got)
+    aid = str(body.get("app_id") or "") if got["kind"] == "app" else ""
+    if aid and not state["store"].get_app(aid):
+        aid = ""
+    hub.pin(state["cfg"], got, app_id=aid)
     cfgmod.save_config(state["cfg"])
     _hub_audit("registry.install", f"installed {got['kind']}/{got['slug']}@{got['version']} from the Bento registry",
                resource=f"registry:{got['kind']}/{got['slug']}")
+    await _registry_updates_said()
     return {"ok": True}
+
+
+# ---- new versions on the registry, from both ends (appupdates.py) ---------------
+# The publisher hears that an app it published has changed since; the installer hears that
+# a newer version of an app it installed is out. Neither publishes nor installs anything:
+# the first opens the publish card, the second the Import consent screen.
+
+async def _registry_updates_said() -> None:
+    """Tell this account's open pages to read the offers again."""
+    try:
+        await state["broadcast_user"]({"type": "registry_updates"}, usersmod.current() or "")
+    except Exception:
+        pass
+
+
+@app.get("/api/store/registry/updates")
+async def api_hub_updates():
+    from . import appupdates
+    return await asyncio.to_thread(appupdates.status, state["cfg"], state["store"])
+
+
+@app.post("/api/store/registry/updates/check")
+async def api_hub_updates_check():
+    """Look now, rather than at the next six-hourly look. Also finds what this person
+    published from before the publish record was kept."""
+    from . import appupdates
+    from . import registryhub as hub
+
+    def go():
+        try:
+            appupdates.backfill(state["store"])
+        except hub.HubError:
+            pass
+        return appupdates.check(state["cfg"], state["store"], force=True)
+    out = await asyncio.to_thread(go)
+    return {**out, "outdated": appupdates.outdated(state["store"])}
+
+
+@app.get("/api/store/registry/news")
+async def api_hub_news():
+    """What the page hasn't toasted yet. Each is said once, then only listed."""
+    from . import appupdates
+    return await asyncio.to_thread(appupdates.news, state["cfg"], state["store"])
+
+
+@app.post("/api/store/registry/updates/dismiss")
+async def api_hub_updates_dismiss(body: dict):
+    from . import appupdates
+    ref, ver = str(body.get("ref") or ""), str(body.get("version") or "")
+    if not re.fullmatch(r"app/[a-z0-9][a-z0-9-]{0,62}[a-z0-9]", ref) or not appupdates.vkey(ver):
+        return JSONResponse({"ok": False, "error": "name the app and its version"}, status_code=400)
+    appupdates.dismiss(ref, ver)
+    await _registry_updates_said()
+    return {"ok": True}
+
+
+@app.post("/api/store/registry/outdated/{aid}/notes")
+async def api_hub_outdated_notes(aid: str):
+    """Release notes for the next version, drafted by the machine's brain with no tools.
+    Not saved: the page puts them in the box for the person to read and change."""
+    from . import appupdates
+    o = appupdates.offer_for(state["store"], aid)
+    if not o:
+        return JSONResponse({"ok": False, "error": "it hasn't changed since it was published"}, status_code=404)
+    text, who, why = await appupdates.draft_notes(state["cfg"], state["toolbox"], state["store"], aid)
+    if not text:
+        return JSONResponse({"ok": False, "error": why or "no draft came back",
+                             "fallback": appupdates.plain_notes(o)}, status_code=400)
+    return {"ok": True, "text": text, "by": who}
+
+
+async def _registry_updates_loop() -> None:
+    """Every account's apps from the registry, a little after the start and then every few
+    hours. Quiet: a registry that doesn't answer is asked again later, and says so only in
+    the Store."""
+    from . import appupdates
+    await asyncio.sleep(appupdates.FIRST_AFTER)
+    while True:
+        uids = [u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]
+        for uid in uids:
+            with usersmod.as_user(uid):
+                try:
+                    from . import standby as _sb
+                    if not _sb.may_act():
+                        continue
+                    try:
+                        await asyncio.to_thread(appupdates.backfill, state["store"])
+                    except Exception:
+                        pass
+                    before = {u["ref"] + u["latest"] for u in appupdates.available(state["cfg"], state["store"])}
+                    out = await asyncio.to_thread(appupdates.check, state["cfg"], state["store"])
+                    if {u["ref"] + u["latest"] for u in out["available"]} - before:
+                        await state["broadcast_user"]({"type": "registry_updates"}, uid)
+                except Exception:
+                    pass
+        await asyncio.sleep(600)
 
 
 @app.post("/api/apps/import")

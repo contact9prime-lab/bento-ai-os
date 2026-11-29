@@ -7,6 +7,12 @@
 - The Office band, chosen a second time, no longer sits over the home screen's last line.
 - The Mind lays out its ring again once the last window closes.
 
+## 0.100.29 — 2026-11-29
+
+- **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.
+- **Updates for apps you installed from the registry.** Bento looks a little after it starts and every six hours, in one query. A newer version gets a toast and a line in the Store with **What changed** (every version's notes since yours, and anything it now asks for) and **Update**, which goes through the same checks and permission screen as an install, into the same app, so its data stays. **Not now** skips that version.
+- `bento registry outdated`, `bento registry updates` and `bento registry dismiss app/NAME`.
+
 ## 0.100.28 — 2026-11-29
 
 - Antigravity CLI no longer fails every turn with "bwrap: Can't mkdir … .agents: Read-only file system" on a read-only folder. The jail made mount points for its project folders even where none existed, which a read-only folder can't hold.
