@@ -2515,20 +2515,49 @@ def _remote_desktop_cli(args):
 
 
 _HUB_ACTIONS = ("whoami", "login", "logout", "handle", "register", "revoke", "browse",
-                "versions", "get", "report", "push", "outdated", "updates", "dismiss")
+                "versions", "get", "report", "push", "outdated", "updates", "dismiss", "update")
 
 
 def _hub_updates_cli(act, target, args):
-    """`bento registry outdated|updates|dismiss`: new versions, from both ends (appupdates.py).
-    The terminal acts as the machine's own home. Nothing is published or installed here:
-    publishing an app goes from its file (`push`), updating one through Store → Import."""
+    """`bento registry outdated|updates|dismiss|update`: new versions, from both ends
+    (appupdates.py). The terminal acts as the machine's own home. `update` installs a newer
+    skill, soul or tool after showing it and asking for a typed yes, through the same
+    registryhub.install_checked the Store uses; an app or agent updates in the desktop."""
     from . import appupdates
     from . import config as cfgmod
     from . import memory
     from . import registryhub as hub
     cfg, store = cfgmod.load_config(), memory.Store()
+    if act == "update":
+        ref = target if "/" in target else "app/" + target
+        ups = {u["ref"]: u for u in appupdates.available(cfg, store)}
+        todo = list(ups.values()) if target in ("", "all") else [ups[ref]] if ref in ups else []
+        if not todo:
+            print(f"✗ no new version of {target or 'anything'} is waiting; bento registry updates looks again")
+            sys.exit(1)
+        for u in todo:
+            if u["kind"] in ("app", "agent"):
+                print(f"  {u['ref']} {u['latest']}: update it in the desktop (Store → Registry), "
+                      "where it shows what it may do first")
+                continue
+            got = hub.fetch(u["kind"], u["slug"], u["latest"], cfg)
+            print(f"\n✓ {u['ref']} {got['version']} by {got['publisher']}: hash and signature check out")
+            print(f"  {got['pin_note']}")
+            p = got["package"]
+            print(json.dumps(p.get("mcp"), indent=1) if u["kind"] == "tool" else (p.get("content") or "")[:4000])
+            if input(f"type update to replace your {u['kind']} '{u['local']}' with it: ").strip() != "update":
+                print("  left as it is")
+                continue
+            try:
+                out = hub.install_checked(got, store, cfg, update=True)
+            except hub.HubError as e:
+                print(f"  ✗ {e}")
+                continue
+            cfgmod.save_config(cfg)
+            print(f"  ✓ updated {out['installed']}")
+        return
     if act == "dismiss":
-        ref = target if target.startswith("app/") else "app/" + target
+        ref = target if "/" in target else "app/" + target
         ver = args.version or next((u["latest"] for u in appupdates.available(cfg, store) if u["ref"] == ref), "")
         if not ver:
             print(f"✗ no new version of {ref} is waiting; name one with --version")
@@ -2559,10 +2588,10 @@ def _hub_updates_cli(act, target, args):
         print(f"✗ the registry didn't answer: {out['error']}")
     ups = out["available"]
     if not ups:
-        print("" if out.get("error") else "your apps from the registry are up to date")
+        print("" if out.get("error") else "everything you installed from the registry is up to date")
         return
     for u in ups:
-        print(f"  {u['name']} {u['latest']} is out (you have {u['installed']})" + (f": {u['first']}" if u["first"] else ""))
+        print(f"  {u['kind']} {u['name']} {u['latest']} is out (you have {u['installed']})" + (f": {u['first']}" if u["first"] else ""))
         for v in u["versions"]:
             print(f"    {v['version']}  {v['at']}")
             for ln in (v["notes"] or "no notes were given").splitlines()[:8]:
@@ -2570,7 +2599,8 @@ def _hub_updates_cli(act, target, args):
         for c in u["changes"]:
             print(f"    {c}")
     print("\n  to update: Store → Registry → Update in the desktop (it shows what it may do first);\n"
-          "  bento registry get app/NAME saves the checked file; bento registry dismiss app/NAME skips this version")
+          "  bento registry update KIND/NAME (or all) for a skill, soul or tool here;\n"
+          "  bento registry dismiss KIND/NAME skips this version")
 
 
 def _app_summary(pkg: dict) -> str:
@@ -2713,7 +2743,7 @@ def _hub_cli(args):
                     "tool": "MCP Servers in the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)"}[kind]
             print(f"  to install it: {door}")
-        elif act in ("outdated", "updates", "dismiss"):
+        elif act in ("outdated", "updates", "dismiss", "update"):
             _hub_updates_cli(act, target, args)
         elif act in ("report", "push"):
             kind = target
@@ -11853,7 +11883,7 @@ def main():
                                 "whoami", "login", "logout", "handle", "register", "revoke",
                                 "browse", "versions", "get", "report", "push",
                                 # new versions, from both ends (appupdates.py)
-                                "outdated", "updates", "dismiss"])
+                                "outdated", "updates", "dismiss", "update"])
     p_reg.add_argument("target", nargs="?", default="",
                        help="app name (package/publish), a .agentapp.json path/URL, "
                             "owner/repo[@ref], or a search term")

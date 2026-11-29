@@ -31,8 +31,8 @@ class Catalog(FakeHub):
         self.asked = []
         self.down = False
 
-    def add(self, slug, name, versions, publisher="bob"):
-        self.rows[slug] = {"name": name, "publisher": publisher, "versions": versions,
+    def add(self, slug, name, versions, publisher="bob", kind="app"):
+        self.rows[slug] = {"name": name, "publisher": publisher, "versions": versions, "kind": kind,
                            "latest": max((v["version"] for v in versions if not v.get("yanked")),
                                          key=appupdates.vkey)}
 
@@ -45,11 +45,12 @@ class Catalog(FakeHub):
             m = re.search(r"slug=in\.%28([^&]*)%29", q)
             slugs = m.group(1).replace("%2C", ",").split(",") if m else list(self.rows)
             pub = re.search(r"publisher=eq\.([^&]*)", q)
+            kind = re.search(r"kind=eq\.([^&]*)", q)
             out = []
             for s in slugs:
                 r = self.rows.get(s)
-                if r and (not pub or r["publisher"] == pub.group(1)):
-                    out.append({"kind": "app", "slug": s, "name": r["name"], "latest": r["latest"],
+                if r and (not pub or r["publisher"] == pub.group(1)) and (not kind or r["kind"] == kind.group(1)):
+                    out.append({"kind": r["kind"], "slug": s, "name": r["name"], "latest": r["latest"],
                                 "publisher": r["publisher"]})
             return out
         if path.startswith("/rest/v1/listings"):
@@ -288,7 +289,8 @@ def test_nothing_publishes_or_updates_on_its_own():
     js = (ROOT / "agentos/ui/src/js/25c-regupdates.js").read_text()
     # the publisher's offer opens the publish card; the installer's Update goes to the checked download
     assert "regPublishFrom('app'" in js and "regCall('publish'" not in js
-    assert "regGet({kind:'app'" in js and "/api/apps/import" not in js
+    assert "regGet({kind:u.kind||'app'" in js and "/api/apps/import" not in js
+    assert "regCall('install'" not in js, "Update all opens each one's own screen; it installs nothing itself"
     reg = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
     assert "{into," in reg or "{into}" in reg, "an update goes into the installed app"
     store = (ROOT / "agentos/ui/src/js/25-files-store.js").read_text()

@@ -791,7 +791,7 @@ def fetch(kind: str, slug: str, version: str = "", cfg: dict | None = None) -> d
             "local": report(kind, text, pkg)}
 
 
-def pin(cfg: dict, got: dict, app_id: str = "") -> dict:
+def pin(cfg: dict, got: dict, app_id: str = "", local: str = "") -> dict:
     """Record the publisher's key for this listing after the person installed it, with the
     version and, for an app, which app here it became: what appupdates checks against."""
     from . import appregistry
@@ -803,8 +803,69 @@ def pin(cfg: dict, got: dict, app_id: str = "") -> dict:
     pins[ref]["name"] = str(got.get("name") or "")[:80]
     if app_id:
         pins[ref]["app_id"] = str(app_id)[:40]
+    if local:
+        pins[ref]["local"] = str(local)[:80]       # the skill or tool it became here
     reg[PINS_KEY] = pins
     return cfg
+
+
+def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Path | None = None) -> dict:
+    """Install a checked skill, soul or tool (a `fetch()` result). A skill never replaces one by
+    the same name, a soul is saved beside the agent's and never adopted, and a tool lands
+    switched off with its keys to fill in. The caller saves `cfg`.
+
+    `update` is a newer version of something installed from the same listing (appupdates.py):
+    it replaces only the skill or tool that listing's pin names, so it can never be a way to
+    overwrite one of your own. An updated tool keeps the keys you filled in and is switched off
+    again, because what it runs may have changed. Apps and agents have their own screens."""
+    p, kind, ref = got["package"], got["kind"], f"{got['kind']}/{got['slug']}@{got['version']}"
+    pinned = (((cfg.get("registry") or {}).get(PINS_KEY)) or {}).get(f"{kind}/{got['slug']}") or {}
+    mine = str(pinned.get("local") or pinned.get("name") or "")
+    if update and not pinned:
+        raise HubError("this wasn't installed from the registry here, so there's nothing to update", 409)
+    if kind == "skill":
+        nm = (p.get("name") or got["slug"]).strip()[:80]
+        have = store.get_skill(nm)
+        if update and not have and mine and store.get_skill(mine):
+            nm, have = mine, store.get_skill(mine)
+        if have and not update:
+            raise HubError(f"you already have a skill called '{nm}'; it was left as it is", 409)
+        if have and not str(have.get("source") or "").startswith(f"bento-registry:skill/{got['slug']}@"):
+            raise HubError(f"the skill '{nm}' here isn't the one from this listing; it was left as it is", 409)
+        update = bool(have)
+        store.save_skill(nm, str(p.get("description") or "")[:300], str(p.get("content") or ""),
+                         source="bento-registry:" + ref)
+        where = f"skill '{nm}'"
+    elif kind == "soul":
+        d = souls or (_dir() / "souls")
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / f"{got['slug']}-{got['version']}.md"
+        f.write_text(str(p.get("content") or ""))
+        nm, where = f.name, str(f)
+    elif kind == "tool":
+        mcp = p.get("mcp") or {}
+        nm = re.sub(r"[^A-Za-z0-9_-]", "-", str(p.get("name") or got["slug"]))[:40]
+        servers = cfg.setdefault("mcp_servers", {})
+        if update and mine in servers:
+            nm = mine
+        elif update and nm in servers:
+            raise HubError(f"the tool '{nm}' here isn't the one from this listing; it was left as it is", 409)
+        elif nm in servers:
+            raise HubError(f"you already have a tool called '{nm}'; it was left as it is", 409)
+        update = nm in servers
+        old = servers.get(nm) or {}
+        conf = {k: mcp[k] for k in ("transport", "command", "args", "url") if mcp.get(k)}
+        for part, tpl in (("env", "env_template"), ("headers", "headers_template")):
+            if mcp.get(tpl):
+                kept = old.get(part) or {}
+                conf[part] = {k: kept.get(k, "") for k in mcp[tpl]}
+        conf["enabled"] = False
+        servers[nm] = conf
+        where = f"tool '{nm}', switched off" + (" with your keys kept" if update else "")
+    else:
+        raise HubError("apps and agents install through the Store's own screens", 400)
+    pin(cfg, got, local=nm)
+    return {"ok": True, "installed": where, "updated": bool(update)}
 
 
 def slug_of(name: str) -> str:

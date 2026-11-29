@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.34 — 2026-11-29
+
+- **Updates for everything you installed from the registry**, not only apps. A skill, tool, soul or agent with a newer version gets the same line in Store → Registry, the same toast and What changed.
+- **Update all** opens each update in turn. Each one still shows its own screen (the app's permissions, the skill's text, the tool's command) before anything changes, and you can skip one.
+- An update replaces only what that listing installed here, never a skill or tool of your own with the same name. An updated tool keeps the keys you filled in and is switched off again, because what it runs may have changed.
+- `bento registry update KIND/NAME` (or `all`) updates a skill, soul or tool from a terminal, after showing it and asking you to type update.
+
 ## 0.100.33 — 2026-11-29
 
 - Bento publishes its own listings as **bentoboxos**, the name of bentoboxos.com, so a listing maps to where it is

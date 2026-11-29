@@ -2557,6 +2557,12 @@ a version with the comments, and everyone who downloaded it should see the versi
   consent screen, and the confirm saves under the installed app's name, so `save_app` upserts the same id and its
   data stays. Never install an update without the consent screen.
 - **Toasts are said once** (`news`: per published version, per offered version); Not now is remembered per version.
+- **Every kind is updated, and an update replaces only what its listing installed** (`appupdates.UPDATABLE`,
+  `registryhub.install_checked(update=True)`, the pin's `local`, `regUpdAll`, `bento registry update`;
+  `tests/test_registry_updates_all.py`). Asked for as "all the tools should have option of updating". A skill is
+  replaced only when its `source` names that listing; a tool only when the pin's `local` is its name, keeping the
+  keys filled in and switched OFF again (what it runs may have changed). Update all is a queue of the same
+  screens, never an install loop: the page has no install call of its own (the test greps it).
 
 **An app goes with its review, its needs, its dependencies, pictures and words, all inside the signed manifest**
 (`agentos/apppublish.py`, `server._hub_add_review`/`_hub_app_package`, `/api/store/registry/media|docs*`, the publish
