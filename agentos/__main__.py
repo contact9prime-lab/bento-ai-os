@@ -2659,6 +2659,8 @@ def _hub_cli(args):
                   "bento registry scan FILE --ai")
         for w in rep.get("needs_words") or []:
             print(f"  when installed it {w}")
+        for w in rep.get("claims_words") or []:
+            print(f"  you claim: {w}")
         if rep["blocking"]:
             print("  Remove what's marked ✗ and try again. There is no way to publish it as it is.")
 
@@ -2669,6 +2671,8 @@ def _hub_cli(args):
                                    "bento registry package \"Your App\" makes one")
             pkg = json.loads(Path(item).read_text())
             return pkg, (pkg.get("manifest") or {}).get("name") or Path(item).stem
+        if kind == "dataset":
+            return _dataset_for_push(hub, item)
         cfg = cfgmod.load_config()
         store = memory.Store()
         if kind in ("skill", "tool") and not item:
@@ -2711,7 +2715,7 @@ def _hub_cli(args):
             for r in rows:
                 print(f"  {r['kind'] + '/' + r['slug']:<34} {r.get('latest') or '-':<9} "
                       f"↓{r.get('downloads') or 0:<6} "
-                      f"{('Bento' if r.get('publisher') == hub.OFFICIAL else r.get('publisher') or ''):<16} "
+                      f"{(r.get('publisher') or '') + (' ✓' if r.get('publisher') == hub.OFFICIAL else ''):<16} "
                       f"{r.get('name')}")
             if rows:
                 print("\n  bento registry get KIND/NAME   checks it and saves it here")
@@ -2736,14 +2740,15 @@ def _hub_cli(args):
                     "agent": f"bento agent fork {out}",
                     "skill": "Store → Registry in the desktop (it never replaces a skill you have)",
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
-                    "tool": "MCP Servers in the desktop (it arrives switched off)"}[kind]
+                    "tool": "MCP Servers in the desktop (it arrives switched off)",
+                    "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)"}[kind]
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
             _hub_updates_cli(act, target, args)
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
-                print("usage: bento registry " + act + " app|agent|skill|soul|tool [NAME or FILE]")
+                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset [NAME, FILE or DATASET ID]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
             text = hub.text_of(pkg)
@@ -2770,6 +2775,51 @@ def _hub_cli(args):
         if leaks:
             print("  found: " + ", ".join(map(str, leaks)))
         sys.exit(1)
+
+
+def _dataset_for_push(hub, ident: str):
+    """A Train dataset for `bento registry push dataset ID`. Its claims are the ones kept from the
+    Store's card; at a terminal, any that are missing are asked here, one by one, and kept."""
+    from . import datapublish, slm
+    from . import users as usersmod
+    if not ident:
+        raise hub.HubError("name the dataset by its id: bento train datasets lists them")
+    base = slm.root(usersmod.home_for(""))
+    try:
+        meta = slm.dataset(base, ident)
+    except (KeyError, ValueError):
+        raise hub.HubError(f"there is no dataset {ident} here") from None
+    form = datapublish.form(hub.home(), meta)
+    claims, tags = dict(form["claims"]), form["tags"]
+    if datapublish.problems(datapublish.clean_claims(claims)) and sys.stdin.isatty():
+        print(f"What you claim about {meta.get('name')}. It is shown on its page as yours.")
+
+        def pick(key, title, choices):
+            if claims.get(key) in choices:
+                return
+            opts = list(choices)
+            for i, k in enumerate(opts, 1):
+                print(f"  {i}. {choices[k]}")
+            got = input(f"{title} (number): ").strip()
+            claims[key] = opts[int(got) - 1] if got.isdigit() and 0 < int(got) <= len(opts) else ""
+        ch = form["choices"]
+        pick("origin", "Where it came from", ch["origin"])
+        if claims.get("origin") == "ai-generated" and not claims.get("model"):
+            claims["model"] = input("The AI model that wrote it: ").strip()
+        if claims.get("origin") == "public-source":
+            claims["source"] = claims.get("source") or input("The public source (its address): ").strip()
+            pick("source_licence", "The source's licence", ch["licence"])
+        pick("personal", "Personal data", ch["personal"])
+        pick("checked", "How it was checked", ch["checked"])
+        pick("licence", "The licence you share it under", ch["licence"])
+        claims["intended_use"] = claims.get("intended_use") or input("What it's for, in a sentence: ").strip()
+        if not claims.get("rights"):
+            claims["rights"] = input("Do you have the right to share it under that licence? type yes: ").strip() == "yes"
+        if not tags:
+            tags = input("Tags, comma separated (e.g. training, stage, reports): ").strip()
+        datapublish.keep(hub.home(), ident, {**form, "claims": claims, "tags": tags})
+    pkg = datapublish.package(base, hub.home(), ident)
+    return pkg, pkg.get("name") or ident
 
 
 def _registry_cli(args):
@@ -11843,7 +11893,7 @@ def main():
     p_reg.add_argument("item", nargs="?", default="",
                        help="with `report`/`push`: the skill, tool or agent name, or an "
                             ".agentapp.json file for an app")
-    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul or tool")
+    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool or dataset")
     p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0; with `dismiss`: the version to skip")
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")

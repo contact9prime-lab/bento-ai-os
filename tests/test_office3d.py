@@ -300,7 +300,7 @@ def test_hq_shows_the_conversation_beside_the_work():
     # "when I chat I should see things in action with messages on the right side"
     css = (ROOT / "agentos/ui/src/css/23-office.css").read_text()
     assert "body.immersive.imm-hq:not(.has-win):not(.deck-full):not(.dev-mobile) #omnicards{" in css
-    assert "function of3Docked()" in SRC and "r:Math.max(0,box.right-r.left+16)" in SRC
+    assert "function of3Docked()" in SRC and "r:Math.max(0,box.right-left+16)" in SRC  # the column 23-office.css gives it
     # the camera follows one department at work, and a person's own move stops it
     assert "function of3Follow(rows)" in SRC and "OF3.userMoved" in SRC and "of3Follow(rows);" in SRC
     # zoom goes down to a desk, with buttons a finger can use

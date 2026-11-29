@@ -8697,11 +8697,12 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-share{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .reg-share pre{width:100%;white-space:pre-wrap;word-break:break-all}
 /* the card's last word: what happens next, and where Publish will be */
-.reg-foot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
+/* .reg-pubfoot, never .reg-foot: that is a listing card's footer, and this rule boxed every card's Get */
+.reg-pubfoot{margin-top:12px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line,rgba(127,127,127,.25)));
   background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.reg-foot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.reg-foot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
-.reg-foot .save{flex:none}
+.reg-pubfoot-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-pubfoot-t{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.reg-pubfoot .save{flex:none}
 /* icons drawn in the browser, for when no image service answers */
 .reg-defaults{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .reg-def-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -8712,6 +8713,19 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+
+/* a dataset's claims: asked as a grid, shown as a list */
+.reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}
+.reg-claim-grid label,.reg-claims .reg-doc{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm,13px)}
+.reg-claims .reg-doc input{width:100%}
+.reg-tick,.ghint .reg-tick{display:flex;justify-content:flex-start;gap:8px;align-items:flex-start;margin:8px 0;font-size:var(--fs-sm,13px)}
+.reg-tick input{margin-top:3px}
+.reg-claims-shown ul{margin:6px 0 8px 18px;padding:0}
+.reg-claims-shown li{margin:2px 0}
+.reg-sample{overflow-x:auto;margin:8px 0}
+.reg-sample table{border-collapse:collapse;width:100%;font-size:var(--fs-xs,12px)}
+.reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
+.reg-claim-grid label[hidden]{display:none}
 /* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
 .reg-upd{display:flex;flex-direction:column;gap:12px}
 .reg-upd:empty{display:none}
@@ -11022,10 +11036,26 @@ function setImmersiveScene(scene){
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
   if(!IMMERSIVE.on)return;
+  immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');
   if(!inp||!bar)return;
   if(typeof appHubSync==='function')appHubSync();
   if(document.body.classList.contains('has-win')&&document.activeElement===inp&&!bar.classList.contains('summoned')&&!bar.classList.contains('pop'))inp.blur();
+}
+/* The desktop is bare again (the last window closed). A scene chosen while a window was open
+   measured the home screen and the prompt bar where they stand behind a window (the bar at
+   the bottom, the home faded): the Office band covered the "Your office" chip and the Mind's
+   ring was laid out round a bar that had moved. Reported from a MacBook as a scene "not
+   loading properly" after changing it in Settings. They measure again here, once. */
+function immersiveBareAgain(){
+  const away=document.body.classList.contains('has-win');
+  // after the bar's move back has settled (its transition), and only if still bare
+  if(!away&&IMMERSIVE.away){clearTimeout(IMMERSIVE.bareT);IMMERSIVE.bareT=setTimeout(()=>{
+    if(document.body.classList.contains('has-win'))return;
+    if(typeof OFFICE_SCENE!=='undefined'&&OFFICE_SCENE.on&&typeof officeSceneResize==='function')officeSceneResize();
+    if(typeof MIND!=='undefined'&&MIND.on&&typeof mindResize==='function')mindResize();
+  },450)}
+  IMMERSIVE.away=away;
 }
 /* The brain chip's text, as words. Its two spans (executor, model) have no
    separator between them in the DOM, so textContent reads "Claude Codedefault". */
@@ -33934,10 +33964,15 @@ function showConsent(manifest,missing,onApprove,trust){
   ov.style.cssText='position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.55);backdrop-filter:blur(4px)';
   ov.innerHTML=`<div style="width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--glass,#171b22);border:1px solid var(--border,#232a35);border-radius:14px;padding:20px">
     <div style="display:flex;align-items:center;gap:10px">${shield}<b style="font-size:15px">${esc(manifest.name||'This app')} requests permission</b></div>
+    ${trust&&trust.registry?`<div class="consent-reg" style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
+        trust.registry.revoked?'var(--warn,#f0b429)':'var(--ok,#34d399)'}">✓ From the Bento Registry: signed by <b>${esc(trust.registry.publisher||'?')}</b>, and the file matches that signature${
+        trust.registry.revoked?' · the machine that signed it was revoked since':''}</div>`:''}
     ${trust?`<div style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
         trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--bad,#f87171)':'var(--border,#232a35)'}">${
         trust.status==='verified'?'✓ Verified — '
-        :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — ':'○ Unverified — '}${esc(trust.note||'')}${
+        :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — '
+        :trust.registry&&trust.status==='unsigned'?'○ The package: ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
+          ?'its checksum holds, and it carries no signature of its own besides the registry’s':(trust.note||''))}${
         trust.security&&trust.security!=='unscanned'?` · this machine's scan: ${esc(trust.security)}`:' · not security-scanned'}</div>${
       trust.drift?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid var(--warn,#f0b429)">⚠ ${esc(trust.drift)}</div>`:''}${
       (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--bad,#f87171)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
@@ -37217,7 +37252,10 @@ function officeSceneStop(){
   document.removeEventListener('visibilitychange',officeKick);
   if(OFFICE.w&&OFFICE.w.scene){cancelAnimationFrame(OFFICE.raf);clearTimeout(OFFICE.wait);OFFICE.raf=0;of3Dispose();
     OFFICE.w=null;OFFICE.cv=null;OFFICE.ctx=null;OFFICE.bg=null;OFFICE.fit=false}
-  if(S.host)S.host.remove();S.host=null;
+  // the next start makes a new host with no top of its own: the measured top goes with this
+  // one, or officeSceneFit found it "unchanged" and left the band at the stylesheet's 42%,
+  // over the home screen's last lines (found switching away from the Office and back)
+  if(S.host)S.host.remove();S.host=null;S.top=undefined;
 }
 function officeSceneAttach(){
   const S=OFFICE_SCENE;if(!S.on||!S.host||OFFICE.w)return;
@@ -41631,6 +41669,14 @@ function of3Where(){
     OF3.relaying=true;OF3.tried=want;   // once per size: a size it cannot take is not a loop
     setTimeout(()=>{OF3.relaying=false;try{officeLayout()}catch(e){}},120);
   }
+  // the room kept for the bar and the dock moved (a first fit made under a window, the dock
+  // growing): frame the office again. The parallax moves the canvas a few pixels with the
+  // pointer, so only a real move counts, and a person's own zoom or drag is left alone.
+  if(of3HQ()&&OF3.padSig&&!OF3.anim&&!OF3.drag){
+    const now=of3PadSig().split(',').map(Number),was=OF3.padSig.split(',').map(Number);
+    if(now.some((v,i)=>Math.abs(v-was[i])>24)){
+      if(OF3.userMoved){OF3.padSig=now.join(',');OF3.fit=of3FitView()}else of3Fit()}
+  }
   const a=OF3.cv.getBoundingClientRect(),b=OF3.ui?OF3.ui.getBoundingClientRect():a;
   OF3.off={x:a.left-b.left,y:a.top-b.top,sx:a.width/Math.max(1,OF3.cw||a.width),sy:a.height/Math.max(1,OF3.ch||a.height)};
   // what can be seen of the picture, in its own units: the area it sits in, cut by the
@@ -42125,13 +42171,24 @@ function of3Frame(view){
    the office plays out on the left while the conversation runs beside it; on a phone
    the bar sits above the ring. Nothing elsewhere. */
 function of3Docked(){return of3HQ()&&innerWidth>900&&document.body.classList.contains('imm-hq')}
+/* Room kept clear for the bar and the dock, as they stand on the BARE desktop. While a window
+   is open (or All apps) the bar stands down to the bottom centre, and measured then the docked
+   column was the whole width from the bar's left edge: the Town and Office HQ were framed into
+   the left third of the screen, and stayed there after the window closed. Reported from a
+   MacBook as "changing the desktop scene, it is not loading properly", because Settings is
+   where the scene is changed. So the column is the width 23-office.css gives it, and the top
+   bar is read only when it is where the bare desktop puts it. */
+var OF3_COL={right:16,max:440,vw:.34};
+function of3BarAway(){const c=document.body.classList;return c.contains('has-win')||c.contains('deck-full')}
 function of3Pads(){
   if(!of3HQ()||!OF3.cv)return {t:0,b:0,l:0,r:0};
   const box=OF3.cv.getBoundingClientRect(),top=box.top,bar=document.getElementById('omnibar'),dock=document.getElementById('taskbar');
   const r=bar&&bar.offsetParent?bar.getBoundingClientRect():null,d=dock&&dock.offsetParent?dock.getBoundingClientRect():null;
   const b=d?Math.max(0,OF3.ch-(d.top-top)+10):100;
-  if(of3Docked()&&r)return {t:24,b,l:0,r:Math.max(0,box.right-r.left+16)};
-  return {t:r?Math.max(0,r.bottom-top+18):60,b,l:0,r:0};
+  if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
+    return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
+  if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
+  return {t:OF3.barT||60,b,l:0,r:0};
 }
 /* The whole office in the window, with room above each room for its card. */
 function of3FitView(){
@@ -42174,8 +42231,10 @@ function of3RoomView(name,bare){
   const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k);
   return {x:g.x,z:g.z,h};
 }
+function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
 function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
+  OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }
@@ -49698,7 +49757,7 @@ async function storeImportStage(body,onInstalled,opts){
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
      drift:d.security_drift,pin:d.pin_status,pinNote:d.pin_note,
-     author:d.author_kind,authorNote:d.author_note});
+     author:d.author_kind,authorNote:d.author_note,registry:opts.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
 
@@ -49838,17 +49897,17 @@ function galPick(){
    GUI only by drawing; `bento registry` is the terminal face and the SUI face is
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, skills, souls and tools people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -50006,6 +50065,8 @@ async function regVerify(){
 async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err=''; regAcct(); if(REG.open)regPubPaint() }
 
 /* ---- browsing ---- */
+// Bento's own publisher name (registryhub.OFFICIAL), the name of its site
+var REG_OFFICIAL='bentoboxos';
 async function regSearch(){
   const el = document.getElementById('reg-list'); if(!el) return;
   const d = await regCall('search?q='+encodeURIComponent(REG.q)+'&kind='+encodeURIComponent(REG.kind));
@@ -50017,7 +50078,7 @@ async function regSearch(){
   el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
       <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
-        ${it.publisher==='bento'?'<span class="reg-badge" title="Published by Bento">Bento</span>':''}</div>
+        ${it.publisher===REG_OFFICIAL?`<span class="reg-badge" title="Published by Bento, the makers of bentoboxos.com">✓ ${REG_OFFICIAL}</span>`:''}</div>
       <h3 class="reg-name">${esc(it.name)}</h3>
       <p class="reg-sum">${esc(it.summary||'No description yet.')}</p>
       ${it.verdict&&it.verdict!=='pass'?`<span class="reg-flag">⚠ ${it.verdict==='review'?'Has personal details':esc(it.verdict)}</span>`:''}
@@ -50063,7 +50124,12 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regDocsShownHTML(rep)}`;
+}
+function regClaimsShownHTML(rep){
+  if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
+  return `<div class="reg-needs"><b>What its page will say you claim</b>
+    <ul>${rep.claims_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
 }
 
 /* The Python packages as pip reads them, pinned when published: what an installing machine needs. */
@@ -50116,7 +50182,10 @@ async function regGet(it, version, into){
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) }, {into});
+    // what the registry's signature check found goes on the consent screen too: the package's own
+    // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) },
+      {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
   if(d.kind==='agent'){
@@ -50129,10 +50198,12 @@ async function regGet(it, version, into){
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
+    : d.kind==='dataset' ? regDatasetPreviewHTML(p)
     : `<pre class="reg-pre">${esc(p.content||'')}</pre>`;
   const verb = it.update
     ? {skill:'Update the skill', soul:'Save the new version beside your soul', tool:'Update the tool'}[d.kind]
-    : {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off'}[d.kind];
+    : {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off',
+       dataset:'Add it to Train'}[d.kind];
   const upNote = it.update && d.kind==='tool' ? '<p class="sub">It’s switched off again after the update, because what it runs may have changed. The keys you filled in are kept.</p>'
     : it.update && d.kind==='skill' ? '<p class="sub">This replaces the text of the skill you installed from this listing.</p>' : '';
   out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
@@ -50141,7 +50212,9 @@ async function regGet(it, version, into){
     <div class="prow">${verb?`<button class="save" id="reg-inst">${verb}</button>`:`<span class="mut">You already have one called ${esc(p.name||it.slug)}. It was left as it is.</span>`}</div></div>`;
   const b = out.querySelector('#reg-inst');
   if(b) b.onclick = async()=>{
-    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    const acc = out.querySelector('#reg-acc');
+    if(acc && !acc.checked) return toast('Tick that you will use it under its licence first',{kind:'warn'});
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update, accept_licence: !!(acc&&acc.checked)});
     if(r.error) return toast(r.error,{kind:'err'});
     toast((r.updated?'updated ':'installed ')+r.installed); out.innerHTML=''; refreshApp('store');
     regUpdDone(it);
@@ -50164,7 +50237,7 @@ async function regPubPaint(){
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
   if(!el.isConnected) return;             // a later paint of the Store took this card's place
-  const kinds = ['app','agent','skill','soul','tool'];
+  const kinds = ['app','agent','skill','soul','tool','dataset'];
   el.innerHTML = `<div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
       <label>Which<select id="rp-item"></select></label>
@@ -50205,7 +50278,9 @@ async function regPubPaint(){
   if(want){
     const sel = el.querySelector('#rp-item');
     if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); regPicsPaint(); regDocsPaint();
-      regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
+      // a dataset opens on its claims, which are asked first; anything else is checked straight away
+      if(want.kind==='dataset'){ foot(); setTimeout(()=>document.querySelector('.reg-claims')?.scrollIntoView({block:'start'}),400) }
+      else regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
   }
 }
 
@@ -50213,8 +50288,8 @@ async function regPubPaint(){
    run: reported as "there is no option to publish", because the only Check it was at the top
    and the pictures and the README came after it. */
 function regFootHTML(note){
-  return `<div class="reg-foot">${note?`<p class="mut">${esc(note)}</p>`:''}
-    <div class="reg-foot-row"><div class="reg-foot-t"><b>Ready to publish?</b>
+  return `<div class="reg-pubfoot">${note?`<p class="mut">${esc(note)}</p>`:''}
+    <div class="reg-pubfoot-row"><div class="reg-pubfoot-t"><b>Ready to publish?</b>
       <span class="sub mut">Check it first: your Bento reads it for secrets and personal details${
         ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
       <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
@@ -50308,6 +50383,7 @@ async function regPicsPaint(){
 async function regDocsPaint(){
   const box = document.getElementById('rp-docs'); if(!box) return;
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
+  if(kind==='dataset' && item) return regClaimsPaint(box, item);
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   let d; try{ d = await (await fetch('/api/store/registry/docs/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
   if(!box.isConnected) return;
@@ -50345,7 +50421,7 @@ async function regCheck(){
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
-  el.innerHTML = `<div class="reg-foot"><p class="mut" id="rp-wait">${words}…</p></div>`;
+  el.innerHTML = `<div class="reg-pubfoot"><p class="mut" id="rp-wait">${words}…</p></div>`;
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);
@@ -50391,6 +50467,80 @@ async function regPublish(){
       <pre class="reg-pre" id="rp-badge">${esc(badge)}</pre><button class="endbtn" id="rp-badge-copy">Copy</button></div></div>`;
   const cb=document.getElementById('rp-badge-copy'); if(cb) cb.onclick=()=>{ try{navigator.clipboard.writeText(badge); cb.textContent='Copied'}catch(e){} };
   REG.rep = null; regSearch();
+}
+
+
+/* ---- datasets: the claims a publisher makes, asked one by one ----
+   Asked for as "it is very important to ask and say the claims of the data and the data licence,
+   also disclaimer". Every answer is saved as it changes (PUT), the check signs what was saved, and
+   the server refuses a dataset whose claims aren't complete (datapublish.problems). */
+function regSel(id, map, cur, blank){
+  return `<select id="${id}"><option value="">${esc(blank)}</option>${Object.entries(map||{}).map(([k,v])=>
+    `<option value="${esc(k)}"${k===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
+}
+async function regClaimsPaint(box, item){
+  let d; try{ d = await (await fetch('/api/store/registry/dataset/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
+  if(!box.isConnected) return;
+  if(d.error){ box.innerHTML = `<p class="sub mut">${esc(d.error)}</p>`; return }
+  const c = d.claims||{}, ch = d.choices||{};
+  box.innerHTML = `<div class="reg-pics reg-docs reg-claims">
+    <div class="reg-pics-h"><b>What you claim about this data</b>
+      <span class="mut">Shown on its page as your claims. Bento can't check where data came from or who owns it, so these are yours to get right.</span></div>
+    <div class="reg-claim-grid">
+      <label>Where it came from ${regSel('dc-origin', ch.origin, c.origin, 'Choose…')}</label>
+      <label class="dc-model">AI model that wrote it<input id="dc-model" value="${esc(c.model||'')}" maxlength="120" placeholder="e.g. claude-fable-5-2"></label>
+      <label class="dc-src">Public source<input id="dc-source" value="${esc(c.source||'')}" maxlength="300" placeholder="its address"></label>
+      <label class="dc-src">The source's licence ${regSel('dc-srclic', ch.licence, c.source_licence, "Not known")}</label>
+      <label>Personal data ${regSel('dc-personal', ch.personal, c.personal, 'Choose…')}</label>
+      <label>How it was checked ${regSel('dc-checked', ch.checked, c.checked, 'Choose…')}</label>
+      <label>Licence you share it under ${regSel('dc-licence', ch.licence, c.licence, 'Choose…')}</label>
+      <label>Tags<input id="dc-tags" value="${esc((d.tags||[]).join(', '))}" placeholder="${esc((ch.tags||[]).slice(0,5).join(', '))}"></label>
+    </div>
+    <label class="reg-doc"><b>What it's for</b><input id="dc-use" value="${esc(c.intended_use||'')}" maxlength="400" placeholder="One sentence"></label>
+    <label class="reg-doc"><b>What it doesn't do well</b><input id="dc-limits" value="${esc(c.limits||'')}" maxlength="600" placeholder="Known gaps, bias, small size…"></label>
+    <label class="reg-tick"><input type="checkbox" id="dc-rights"${c.rights?' checked':''}> I have the right to share this data under the licence I chose.</label>
+    <p class="sub" id="dc-problems"></p>
+    <label class="reg-doc"><span class="reg-doc-h"><b>README</b></span>
+      <textarea id="dc-readme" rows="5" maxlength="20000" placeholder="What's in it, how it was made, how to use it. Markdown is fine.">${esc(d.readme||'')}</textarea></label>
+    <label class="reg-doc"><span class="reg-doc-h"><b>Disclaimer</b></span>
+      <textarea id="dc-disclaimer" rows="5" maxlength="4000">${esc(d.disclaimer||d.default_disclaimer||'')}</textarea></label>
+    ${d.bento_terms?`<p class="reg-terms"><b>Always added under it:</b> ${esc(d.bento_terms)}</p>`:''}
+  </div>`;
+  const v = id=>{ const e=box.querySelector('#'+id); return e ? (e.type==='checkbox'?e.checked:e.value) : '' };
+  const shape = ()=>{
+    const o = v('dc-origin');
+    box.querySelectorAll('.dc-model').forEach(e=>e.hidden = o!=='ai-generated' && o!=='mixed');
+    box.querySelectorAll('.dc-src').forEach(e=>e.hidden = o!=='public-source' && o!=='mixed');
+  };
+  const save = async ()=>{
+    shape();
+    const r = await fetch('/api/store/registry/dataset/'+encodeURIComponent(item),{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({claims:{origin:v('dc-origin'), model:v('dc-model'), source:v('dc-source'), source_licence:v('dc-srclic'),
+        personal:v('dc-personal'), checked:v('dc-checked'), licence:v('dc-licence'), intended_use:v('dc-use'), limits:v('dc-limits'),
+        rights:v('dc-rights')}, tags:v('dc-tags'), readme:v('dc-readme'), disclaimer:v('dc-disclaimer')})}).then(x=>x.json()).catch(()=>({}));
+    const pr = box.querySelector('#dc-problems');
+    if(pr) pr.textContent = (r.problems||[]).length ? 'Still to answer: '+r.problems.join('; ')+'.' : 'All the claims are answered.';
+    if(pr) pr.className = 'sub '+((r.problems||[]).length?'reg-bad':'mut');
+    // a check made before this answer is about other claims: a report of either kind goes back to the footer
+    const rep=document.getElementById('rp-rep');
+    if(changed && rep && rep.querySelector('.reg-rep')){ rep.innerHTML=regFootHTML('The claims changed, so check it again.'); regFootWire() }
+  };
+  let changed = false;
+  box.querySelectorAll('select,input,textarea').forEach(e=>e.onchange = ()=>{ changed = true; save() });
+  shape(); save();
+}
+function regDatasetPreviewHTML(p){
+  const rows = (p.sample||[]).map(r=>`<tr><td>${esc(String(r.prompt||'').slice(0,160))}</td><td>${esc(String(r.response||'').slice(0,160))}</td></tr>`).join('');
+  return `<div class="reg-claims-shown">
+      <p><b>${esc(p.name||'')}</b> · ${esc(String(p.count||0))} rows${(p.tags||[]).length?' · '+(p.tags||[]).map(t=>'#'+esc(t)).join(' '):''}</p>
+      ${p.description?`<p class="sub">${esc(p.description)}</p>`:''}
+      <b>What the publisher claims</b>
+      <ul>${(p.claims_words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+      <p class="sub mut">These are the publisher's words. Bento checked the file for secrets and personal details, not where the data came from.</p>
+      ${rows?`<div class="reg-sample"><table><thead><tr><th>Prompt</th><th>Response</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+      ${p.disclaimer?`<p class="sub">${esc(p.disclaimer)}</p>`:''}
+      <label class="reg-tick"><input type="checkbox" id="reg-acc"> I'll use it under its licence${p.claims&&p.claims.licence?' ('+esc(p.claims.licence)+')':''}.</label>
+    </div>`;
 }
 /* New versions on the Bento Registry, from both ends (appupdates.py, /api/store/registry/updates).
 

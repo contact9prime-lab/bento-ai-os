@@ -356,7 +356,7 @@ async function storeImportStage(body,onInstalled,opts){
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
      drift:d.security_drift,pin:d.pin_status,pinNote:d.pin_note,
-     author:d.author_kind,authorNote:d.author_note});
+     author:d.author_kind,authorNote:d.author_note,registry:opts.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
 

@@ -3,6 +3,7 @@
 agentos/demos/esp_sim.py, which speaks ESPHome 2026.6's web server API and mDNS."""
 import asyncio
 import json
+import re
 import socket
 import time
 from pathlib import Path
@@ -176,7 +177,7 @@ def test_the_doors():
     assert "_require_admin()" in r[:900] and "_tie_hardware" in r[:3500]
     assert '"esp_nodes"' in (ROOT / "agentos/teamlink.py").read_text(), "the link carries the op"
     main = (ROOT / "agentos/__main__.py").read_text()
-    assert '"permit", "esp"]' in main and "def _esp_cli" in main
+    assert re.search(r'"permit", "esp"[,\]]', main) and "def _esp_cli" in main
     js = (ROOT / "agentos/ui/src/js/24n-network.js").read_text()
     e = js[js.index("function netEspHTML"):js.index("function netHwPermHTML")]
     assert "secretField('esp-pw-'" in e and "plain HTTP" in e and "Find on its network" in e
