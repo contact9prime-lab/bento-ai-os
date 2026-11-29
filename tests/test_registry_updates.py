@@ -290,7 +290,7 @@ def test_nothing_publishes_or_updates_on_its_own():
     assert "regPublishFrom('app'" in js and "regCall('publish'" not in js
     assert "regGet({kind:'app'" in js and "/api/apps/import" not in js
     reg = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
-    assert "{into}" in reg, "an update goes into the installed app"
+    assert "{into," in reg or "{into}" in reg, "an update goes into the installed app"
     store = (ROOT / "agentos/ui/src/js/25-files-store.js").read_text()
     assert "name:opts.into" in store
     # no agent tool reaches any of it

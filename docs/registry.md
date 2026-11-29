@@ -31,13 +31,15 @@ What happens next depends on the kind:
 
 | Kind | What installing does |
 |---|---|
-| App | The Import consent screen: its permissions, a fresh security scan, then your yes |
+| App | The Import consent screen: who signed it in the registry, its permissions, a fresh security scan, then your yes |
 | Agent | The fork preview: everything arrives switched off and nothing is granted |
 | Skill | Added under its own name. A skill you already have is never replaced |
 | Soul | Saved as a file beside your agent's soul. Your agent keeps its own until you choose |
 | Tool | An MCP server added switched off, with any keys left for you to fill in |
 
 Each install is a `registry.install` row in the ledger.
+
+![Kanban Board's consent screen: from the Bento Registry, signed by bentoboxos, and the file matches that signature, then what it asks for](screenshots/registry-consent-signed.png)
 
 ![Getting a skill on a phone: the signature checks out, the file is checked again here, then Install the skill](screenshots/registry-get-phone.png)
 
@@ -167,10 +169,11 @@ If the registry doesn't answer, Bento tries again later and says so only in the 
 
 ## Bento's own apps
 
-Five productivity apps are published as **bento**: Focus Sessions, Habit Tracker, Kanban Board,
+Five productivity apps are published as **bentoboxos**, the name of
+[bentoboxos.com](https://bentoboxos.com): Focus Sessions, Habit Tracker, Kanban Board,
 Meeting Notes and Daily Planner. Each has a widget view, keeps its data in the app's own store,
 has an AI feature (a session plan, a habit coach, tasks typed in plain words, meeting minutes,
-a drafted day) and the ✦ assistant. In the Store their listings carry a **Bento** mark.
+a drafted day) and the ✦ assistant. In the Store their listings carry a **✓ bentoboxos** mark.
 
 ![Kanban Board: a task typed in plain words, a card broken into steps, and what to do next](screenshots/sample-kanban-board.png)
 
@@ -182,14 +185,14 @@ bento studio samples          # what they are, and whether each passes the check
 bento studio samples build    # rebuild the packages after changing an app
 ```
 
-### Publishing them as bento
+### Publishing them as bentoboxos
 
-The name **bento** is kept for the registry's admins (along with a few others that read as
-Bento itself), so only an admin's account can take it. On the machine that publishes:
+The name **bentoboxos** is kept for the registry's admins (along with a few others that read as
+Bento itself, such as `bento`), so only an admin's account can take it. On the machine that publishes:
 
 ```
 bento registry login you@example.com
-bento registry handle bento
+bento registry handle bentoboxos
 bento registry register "Bento release machine"
 bento registry push app registry/apps/focus-sessions/focus-sessions.agentapp.json --version 1.0.0
 bento registry push app registry/apps/habit-tracker/habit-tracker.agentapp.json --version 1.0.0
@@ -233,6 +236,14 @@ per address, per version, per day; only a salted hash of the address is kept, fo
 On a machine with accounts, each account signs in with its own email and keeps its own key in its
 own home. From a terminal, `bento registry` acts as the machine's own home.
 
+## Trying it without the registry
+
+`packaging/dev/registry-reel/hub.py` is a stand-in registry that answers the same paths on this
+machine. It lists the five apps, a few of Bento's own skills, its soul and two MCP servers, all
+signed with a key made for that run. Point a Bento at it with
+`AGENTOS_REGISTRY_BASE=http://127.0.0.1:9471`. The registry reel was filmed against it
+(`packaging/dev/registry-reel/film.py`).
+
 ## Setting up the registry project
 
 The migrations, the two functions and the one-time project settings are in the website repo
@@ -240,7 +251,7 @@ The migrations, the two functions and the one-time project settings are in the w
 using Bento needs them.
 
 An admin's account (in `public.admins`) can see and unhide reported listings, and is the only one
-that can take a reserved publisher name such as `bento`.
+that can take a reserved publisher name such as `bentoboxos`.
 
 
 ## From App Studio and from chat
@@ -256,3 +267,27 @@ Your disclaimer is yours to write. Bento's own clause (Bento checks for secrets 
 read it, but doesn't write, test or warrant anything listed, and isn't liable for it) is added
 beside it in every package and printed on every listing page, whatever your text says. A
 disclaimer that says Bento is liable for a listing or warrants it is refused at the check.
+
+
+## Datasets
+
+A Train dataset can be published like an app, with up to eight tags (training, stage, reports,
+devices…). Nobody can check data the way a scan checks code, so a dataset carries what its
+publisher **claims** about it, asked one by one on the card (or at the terminal by
+`bento registry push dataset ID`) and signed with the rows:
+
+- where it came from: written or collected by you, written by an AI (which model), taken from a
+  public dataset (which, under which licence), recorded by devices, or a mix;
+- whether it holds personal data, and if so that it was removed or shared with consent;
+- how it was checked: by hand, spot-checked or not;
+- the licence you share it under, what it's for, what it doesn't do well;
+- that you have the right to share it under that licence.
+
+Nothing is published until every claim is answered. A licence must fit its source:
+share-alike stays share-alike, non-commercial stays non-commercial, credit stays credited, and a
+source whose licence isn't known can't be republished. "No personal data" is checked against the
+rows, and an email address or phone number in them stops the publish. The registry checks the
+claims again on its side.
+
+Getting a dataset shows the claims as the publisher's words, a few rows, the disclaimer and
+Bento's terms, and asks you to accept its licence before it is added to Train.

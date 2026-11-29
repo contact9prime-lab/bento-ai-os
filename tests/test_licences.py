@@ -86,3 +86,19 @@ def test_every_face_shows_it():
     assert "regLicenceHTML(d.licence" in js, "the installer sees it before installing"
     main = (ROOT / "agentos/__main__.py").read_text()
     assert '"--licence", "--license"' in main and "say what licence it's shared under" in main
+
+
+def test_a_dataset_goes_under_the_data_licence_of_its_claims(fake, tmp_path):
+    """A dataset chooses its licence with its claims (datapublish), so it never needs the
+    picker's, and the registry's page is told the claims' licence."""
+    import test_registry_datasets as rd
+    _signed_in(fake)
+    base, home, meta = rd._dataset(tmp_path)
+    rd.dp.keep(home, meta["id"], {"claims": rd.GOOD})
+    pkg = rd.dp.package(base, home, meta["id"])
+    assert "licence" not in pkg
+    text = hub.text_of(pkg)
+    rep = hub.report("dataset", text, pkg)
+    hub.publish("dataset", "notes", "1.0.0", text, ack=rep["ack"])
+    assert fake.last_body["report"]["licence"] == "CC-BY-4.0"
+    assert fake.last_body["report"]["claims"]["licence"] == "CC-BY-4.0"

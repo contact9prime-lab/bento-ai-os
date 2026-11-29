@@ -9098,6 +9098,7 @@ async def api_hub_publishables():
         "skill": [{"id": s["name"], "name": s["name"]} for s in st.list_skills()],
         "soul": [{"id": "", "name": "this agent's soul"}],
         "tool": [{"id": n, "name": n} for n in sorted((state["cfg"].get("mcp_servers") or {}))],
+        "dataset": _hub_datasets(),
     }
     for kind, rows in out.items():
         for r in rows:
@@ -9105,6 +9106,40 @@ async def api_hub_publishables():
     # the licences a person may choose from, with the sentence each one means
     out["licences"] = licences.choices()
     return out
+
+
+def _hub_datasets() -> list[dict]:
+    """The Train datasets this account could publish, with their rows counted."""
+    from . import slm
+    try:
+        return [{"id": d["id"], "name": f"{d.get('name') or d['id']} ({d.get('rows') or 0} rows)"}
+                for d in slm.datasets(_train_base()) if (d.get("rows") or 0) and d.get("state", "ready") == "ready"]
+    except Exception:                                             # noqa: BLE001
+        return []
+
+
+@app.get("/api/store/registry/dataset/{ident}")
+async def api_hub_dataset_form(ident: str):
+    """What the publish card asks about a dataset: the kept answers, or what its record suggests."""
+    from . import datapublish, slm
+    from . import registryhub as hub
+    try:
+        meta = slm.dataset(_train_base(), ident)
+    except (KeyError, ValueError):
+        return JSONResponse({"error": "no such dataset"}, status_code=404)
+    return await asyncio.to_thread(datapublish.form, hub.home(), meta)
+
+
+@app.put("/api/store/registry/dataset/{ident}")
+async def api_hub_dataset_keep(ident: str, body: dict):
+    from . import datapublish, slm
+    from . import registryhub as hub
+    try:
+        slm.dataset(_train_base(), ident)
+        got = datapublish.keep(hub.home(), ident, body)
+    except (KeyError, ValueError) as e:
+        return JSONResponse({"error": str(e) or "no such dataset"}, status_code=400)
+    return {**got, "problems": datapublish.problems(got["claims"]), "words": datapublish.words(got["claims"])}
 
 
 @app.post("/api/store/registry/report")
@@ -9123,11 +9158,20 @@ async def api_hub_report(body: dict):
             name = (pkg.get("manifest") or {}).get("name") or slug
         elif kind == "app":
             pkg, name = _hub_app_package(item)
+        elif kind == "dataset":
+            from . import datapublish
+            if any(k in body for k in ("claims", "tags", "readme", "disclaimer")):
+                datapublish.keep(hub.home(), item, body)       # what the card says is what is signed
+            try:
+                pkg = datapublish.package(_train_base(), hub.home(), item)
+            except (KeyError, ValueError):
+                raise hub.HubError("there is no dataset by that id here") from None
+            name = pkg.get("name") or item
         else:
             pkg = hub.package(kind, state["store"], state["cfg"], name=item,
                               with_soul=bool(body.get("with_soul")), apps="none")
             name = pkg.get("name") or item or kind
-        if licence:
+        if licence and kind != "dataset":
             pkg = hub.with_licence(pkg, licence)
         text = hub.text_of(pkg)
         return pkg, name, text, hub.report(kind, text, pkg)
@@ -9136,7 +9180,7 @@ async def api_hub_report(body: dict):
     if not isinstance(out, tuple):
         return out
     pkg, name, text, rep = out
-    if licence:
+    if licence and kind != "dataset":
         hub.remember_licence(kind, item, licence)
     if kind == "app" and rep.get("ok"):
         # the AI reads it too, and what it found goes in the package before anything is shown
@@ -9171,7 +9215,8 @@ async def api_hub_report(body: dict):
         offer = appupdates.offer_for(state["store"], item)
     from . import licences
     return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
-            "licence": licences.of(pkg),
+            # a dataset's licence is in its claims, shown with them
+            "licence": None if kind == "dataset" else licences.of(pkg),
             "summary": summary, "changes": changes, "item": item, "preview": text[:4000], "status": hub.status(),
             "offer": offer}
 
@@ -9417,6 +9462,15 @@ async def api_hub_get(body: dict):
                           "exists": bool(state["store"].get_skill(p.get("name") or ""))}
     elif kind == "soul":
         out["preview"] = {"content": (got["package"].get("content") or "")[:20000]}
+    elif kind == "dataset":
+        from . import datapublish
+        p = got["package"]
+        claims = datapublish.clean_claims(p.get("claims") or {})
+        rows, _why = datapublish.read_package(p)
+        out["preview"] = {"name": p.get("name"), "description": p.get("description") or "", "count": len(rows),
+                          "tags": list(p.get("tags") or [])[:8], "claims": claims,
+                          "claims_words": datapublish.words(claims), "readme": (p.get("readme") or "")[:20000],
+                          "disclaimer": p.get("disclaimer") or "", "sample": rows[:5]}
     else:
         out["preview"] = {"mcp": got["package"].get("mcp") or {},
                           "exists": (got["package"].get("name") or "") in (state["cfg"].get("mcp_servers") or {})}
@@ -9451,6 +9505,20 @@ async def api_hub_install(body: dict):
         f = d / f"{got['slug']}-{got['version']}.md"
         f.write_text(str(p.get("content") or ""))
         where = str(f)
+    elif kind == "dataset":
+        from . import datapublish, slm
+        if not body.get("accept_licence"):
+            return JSONResponse({"ok": False, "error": "read its licence and the publisher's claims, and tick that you'll "
+                                 "use it under that licence"}, status_code=400)
+        rows, why = datapublish.read_package(p)
+        if why:
+            return JSONResponse({"ok": False, "error": why}, status_code=400)
+        claims = datapublish.clean_claims(p.get("claims") or {})
+        ds = slm.add_dataset(_train_base(), str(p.get("name") or got["slug"]), rows, "registry", ref,
+                             system=str(p.get("description") or ""),
+                             how={"registry": {"ref": ref, "publisher": got.get("publisher") or "",
+                                               "licence": claims.get("licence") or "", "claims": claims}})
+        where = f"dataset '{ds['name']}' in Train, {len(rows)} rows, under {claims.get('licence') or 'its licence'}"
     elif kind == "tool":
         mcp = p.get("mcp") or {}
         nm = re.sub(r"[^A-Za-z0-9_-]", "-", str(p.get("name") or got["slug"]))[:40]

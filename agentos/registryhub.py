@@ -42,7 +42,9 @@ from pathlib import Path
 
 #: The registry. Both values are public: the key is Supabase's publishable key,
 #: which can only do what row-level security lets an anonymous caller do.
-HUB_URL = "https://oaculfexvasryxvopbgw.supabase.co"
+#: AGENTOS_REGISTRY_BASE stands a local registry in for it (a test or a demo, like
+#: AGENTOS_SIGNIN_BASE); the real address is used whenever it is unset.
+HUB_URL = (os.environ.get("AGENTOS_REGISTRY_BASE") or "").rstrip("/") or "https://oaculfexvasryxvopbgw.supabase.co"
 HUB_KEY = "sb_publishable_AtJAikkezFxL1lZQKZUUBQ_WJ-WXn5R"
 SITE = "https://bentoboxos.com/registry/"
 
@@ -52,8 +54,9 @@ KINDS = {
     "skill": "bento-skill/1",
     "soul": "bento-soul/1",
     "tool": "bento-tool/1",
+    "dataset": "bento-dataset/1",       # datapublish.py: rows, tags and the publisher's claims
 }
-KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool"}
+KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset"}
 MAX_BYTES = 2 * 1024 * 1024
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 HANDLE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
@@ -303,10 +306,11 @@ def _profile(token: str, user_id: str) -> dict | None:
 
 # Names that read as Bento itself, kept for the registry's admins by the project's
 # migration 003 (the same list; a test compares them). A listing under one of these
-# is Bento's own, which is what the Store's mark says.
-RESERVED = ("bento", "bentobox", "bentoboxos", "bento-ai", "bentoai", "bento-os",
+# is Bento's own, which is what the Store's mark says. Bento publishes as "bentoboxos",
+# the name of its site (bentoboxos.com), so a listing maps to where it is described.
+RESERVED = ("bentoboxos", "bento", "bentobox", "bento-ai", "bentoai", "bento-os",
             "bento-team", "official", "registry", "admin", "support")
-OFFICIAL = "bento"
+OFFICIAL = "bentoboxos"
 
 
 def set_handle(handle: str) -> dict:
@@ -593,6 +597,14 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
     elif kind == "agent":
         perms = sorted({f"{p.get('action')} {p.get('resource')}".strip()
                         for p in (pkg.get("permissions") or []) if isinstance(p, dict)})[:60]
+    elif kind == "dataset":
+        from . import datapublish
+        rows, why_not = datapublish.read_package(pkg)
+        if why_not:
+            blocking.append({"what": why_not, "line": 0, "excerpt": ""})
+        claims = datapublish.clean_claims(pkg.get("claims") or {})
+        for p in datapublish.problems(claims, rows):
+            blocking.append({"what": "the claims aren't complete: " + p, "line": 0, "excerpt": ""})
     elif kind == "tool":
         mcp = pkg.get("mcp") or {}
         if mcp.get("command"):
@@ -615,9 +627,19 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             "dependencies": ((pkg.get("manifest") or {}).get("dependencies") or []) if kind == "app" else [],
             "requirements": ((pkg.get("manifest") or {}).get("requirements") or "") if kind == "app" else "",
             "disclaimer": ((pkg.get("manifest") or {}).get("disclaimer") or "") if kind == "app" else "",
+            # a dataset's claims, as signed and as sentences (datapublish.py)
+            **(_dataset_fields(pkg) if kind == "dataset" else {}),
             # Bento's own clause, beside the publisher's words on every kind, never inside them
             "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
+
+
+def _dataset_fields(pkg: dict) -> dict:
+    from . import datapublish
+    claims = datapublish.clean_claims(pkg.get("claims") or {})
+    return {"claims": claims, "claims_words": datapublish.words(claims), "tags": list(pkg.get("tags") or [])[:8],
+            "licence": claims.get("licence") or "", "rows": int(pkg.get("count") or 0),
+            "readme": pkg.get("readme") or "", "disclaimer": pkg.get("disclaimer") or ""}
 
 
 def _needs_words(n: dict) -> list[str]:
@@ -686,8 +708,13 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
         except ValueError as e:
             raise HubError(str(e)) from None
     from . import licences
-    lic = licences.of(json.loads(text))
-    if not lic["id"]:
+    if kind == "dataset":
+        # a dataset's licence is a data licence, chosen with its claims (datapublish.LICENCES),
+        # because it has to fit the data's source; report() already blocks one with none
+        lic_id = str(rep.get("licence") or "")
+    else:
+        lic_id = licences.of(json.loads(text))["id"]
+    if not lic_id:
         raise HubError("choose the licence it's shared under, then check it again")
     ai = (rep.get("security") or {}).get("ai") or {}
     body = {
@@ -704,8 +731,10 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    "needs": rep.get("needs") or {}, "needs_words": rep.get("needs_words") or [],
                    "dependencies": rep.get("dependencies") or [], "requirements": rep.get("requirements") or "",
                    "bento_terms": rep.get("bento_terms") or "",
-                   # also inside the package; here so the registry's pages can show it
-                   "licence": lic["id"]},
+                   # also inside the package (a dataset's is in its claims); here so the registry's pages show it
+                   "licence": lic_id,
+                   **({k: rep.get(k) for k in ("claims", "claims_words", "tags", "rows")}
+                      if kind == "dataset" else {})},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -750,7 +779,7 @@ def versions(kind: str, slug: str) -> list[dict]:
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()
-    m = re.fullmatch(r"(app|agent|skill|soul|tool)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
+    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
     if not m:
         raise HubError("name it as kind/name, like app/hello-notes or skill/pdf-tables@1.2")
     return m.group(1), m.group(2), m.group(3) or ""
@@ -787,7 +816,8 @@ def fetch(kind: str, slug: str, version: str = "", cfg: dict | None = None) -> d
     pin_status, pin_note = appregistry.tofu_check(pins, f"{kind}/{slug}", "bento-registry", meta["key_id"])
     from . import licences
     return {"kind": kind, "slug": slug, "version": meta.get("version"), "name": meta.get("name"),
-            "licence": licences.of(pkg),
+            # a dataset shows its data licence with its claims instead
+            "licence": None if kind == "dataset" else licences.of(pkg),
             "publisher": meta.get("publisher"), "revoked": bool(meta.get("revoked")),
             "key_id": meta["key_id"], "sha256": digest, "notes": meta.get("notes") or "",
             "report": meta.get("report") or {}, "permissions": meta.get("permissions") or [],

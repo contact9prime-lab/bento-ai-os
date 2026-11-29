@@ -2593,11 +2593,11 @@ ack and the signature cover it, and a change of licence after the check means ch
 package with none. The kinds agree with `ocplugins.classify_licence` (the test checks). Datasets keep their own data
 licences (`datapublish.LICENCES`), because a data licence has to fit its source.
 
-**Bento publishes its own apps as "bento", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
+**Bento publishes its own apps as "bentoboxos", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).
-Asked for as "the apps that we build in Bento should be pushed to the registry; build some sample productivity apps".
-Five rules:
+Asked for as "the apps that we build in Bento should be pushed to the registry; build some sample productivity apps",
+then "call it bentoboxos so it's easier to map to bentoboxos.com". `bento` stays reserved beside it. Six rules:
 - **A sample is an ordinary app package**: one HTML file to App Studio's bar (appcheck clean, both surfaces, appData,
   an AI feature, the assistant, an example to try), packaged by `sampleapps.package` with the real scan and checksum.
   No second format and no install path of its own: Store → Import and `bento registry push app FILE`.
@@ -2606,9 +2606,22 @@ Five rules:
 - **The assistant mounts on the desktop surface only** (`if(appSurface.desktop)`): on a widget it covered the one fact.
 - **The phone rule skips a bare digit run and a 2026-12-04 date** (`registryhub._NOT_A_PHONE`): every app package's
   `scanned_at` read as "a phone number", so every app's publish report asked about personal details it didn't have.
+- **The consent screen says what the registry checked** (`storeImportStage(…, from)`, `trust.registry`): an app
+  export carries no signature of its own, so a registry app read "Unverified" right after its publisher's signature
+  matched. `AGENTOS_REGISTRY_BASE` and `packaging/dev/registry-reel/hub.py` stand a local registry in for the real one.
 - **A reserved name is the registry's to give** (a trigger, `public.is_admin()`): the client tries it and says so in
   words when refused. The list is in the migration and in `RESERVED`; the site's `tools/check_registry.py` compares them. A name taken before the
   migration ran stays, and the docs say how to find one.
+
+**A dataset is published with the claims its publisher makes, asked and signed** (`agentos/datapublish.py`,
+`registryhub.KINDS["dataset"]`, `/api/store/registry/dataset/{id}`, `regClaimsPaint`/`regDatasetPreviewHTML`,
+`bento registry push dataset ID`; the site's `005_datasets.sql` and `claimProblems` in the publish function;
+`tests/test_registry_datasets.py`). Asked for as "post datasets with tags like stages and reports … very important to
+ask and say the claims of the data and the data licence, also disclaimer". Four rules: every claim is a closed set
+read field by field, and a missing one blocks the report here and the publish there; a licence must fit its source's
+(`fits`: share-alike, non-commercial, credit; an unknown source licence can't be republished); "no personal data" is
+checked against the rows; the claims are always shown as the publisher's words, because Bento can't check where data
+came from. Installing asks for the licence to be accepted (`accept_licence`) and lands in Train as source `registry`.
 
 ## The agent itself is shareable, and the leak scan has no override
 
