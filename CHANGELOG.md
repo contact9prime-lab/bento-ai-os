@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.34 — 2026-11-29
+
+- **Updates for everything you installed from the registry**, not only apps. A skill, tool, soul or agent with a newer version gets the same line in Store → Registry, the same toast and What changed.
+- **Update all** opens each update in turn. Each one still shows its own screen (the app's permissions, the skill's text, the tool's command) before anything changes, and you can skip one.
+- An update replaces only what that listing installed here, never a skill or tool of your own with the same name. An updated tool keeps the keys you filled in and is switched off again, because what it runs may have changed.
+- `bento registry update KIND/NAME` (or `all`) updates a skill, soul or tool from a terminal, after showing it and asking you to type update.
+
 ## 0.100.29 — 2026-11-29
 
 - **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.

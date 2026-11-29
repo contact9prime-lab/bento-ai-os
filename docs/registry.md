@@ -129,23 +129,33 @@ save in App Studio) and Bento notices it's ahead of the registry:
 
 From a terminal, `bento registry outdated` lists them.
 
-### Updates to apps you installed
+### Updates to what you installed
 
-An app installed from the registry remembers its listing, its version and which app it became here.
-A little after Bento starts and then every six hours, Bento asks the registry about all of them in one
-query (each account for its own apps). When a newer version is out:
+Anything installed from the registry (an app, a skill, a tool, a soul or an agent) remembers its listing,
+its version and what it became here. A little after Bento starts and then every six hours, Bento asks the
+registry about all of them, one query per kind (each account for its own). When a newer version is out:
 
-- you get a toast once, and a line in the Store (on the Apps tab and in Registry → **Updates for your apps**);
-- **What changed** shows the notes of every version since yours, and anything it now asks for that it
+- you get a toast once, and a line in the Store (on the Apps tab and in Registry → **Updates for what you
+  installed**), with the kind beside the name;
+- **What changed** shows the notes of every version since yours, and anything an app now asks for that it
   didn't before;
-- **Update** downloads it, checks it like any install and shows the permission screen. It goes into the
-  same app, so the app's data stays;
+- **Update** downloads it and checks it like any install, then shows its own screen: an app's permissions
+  (it goes into the same app, so the app's data stays), a skill's new text, a tool's new command. Nothing
+  changes until you press the button on that screen;
+- **Update all** does the same for each waiting update in turn, with **Skip this one** between them;
 - **Not now** skips that version. The next version is offered again.
 
-![Store → Registry: an update with what changed, and an app ready to publish again](screenshots/registry-updates.png)
+An update only replaces what that listing installed here. A skill or tool of your own that happens to have
+the same name is left alone and the update says so. An updated tool keeps the keys you filled in, gains
+empty boxes for any new ones, and is switched off again, because what it runs may have changed. An agent's
+new version opens the fork preview, which adds what it has that you don't and leaves the rest as it is.
+
+![Store → Registry: updates for an app, a skill and a tool, with Update all](screenshots/registry-updates-all.png)
 
 If the registry doesn't answer, Bento tries again later and says so only in the Store. In a terminal,
-`bento registry updates` looks now, and `bento registry dismiss app/NAME` skips the waiting version.
+`bento registry updates` looks now, `bento registry update KIND/NAME` (or `all`) updates a skill, soul or
+tool after showing it and asking you to type `update`, and `bento registry dismiss KIND/NAME` skips the
+waiting version. Apps and agents update in the desktop, where they show what they may do.
 
 ## Bento's own apps
 

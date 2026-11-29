@@ -3,14 +3,49 @@
    The publisher: an app published from here that has changed since is offered as its next
    version, in the Store's Registry tab, in App Studio's bar and once as a toast. The offer
    only opens the publish card; the check, the review and Publish are still the person's.
-   The installer: an app installed from the registry with a newer version gets a line, What
+   The installer: anything installed from the registry (an app, skill, tool, soul or agent)
+   with a newer version gets a line, What
    changed (every version's notes since, and what it now asks for differently) and Update,
    which downloads it through the same checked door and shows the Import consent screen,
    into the same app so its data stays. Not now is remembered per version.
 
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
-var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false};
+var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent'};
+
+/* Update starts the checked download for that one thing. Update all puts every waiting update
+   in a queue and opens them one after another: each still shows its own consent screen or
+   text, and nothing is updated that the person didn't press for. */
+function regUpdStart(u){
+  if(!u) return;
+  regGet({kind:u.kind||'app', slug:u.slug, name:u.name, update:true, ref:u.ref}, u.latest, (u.kind||'app')==='app'?u.app_name:'');
+  regUpdQueuePaint();
+  document.getElementById('reg-get')?.scrollIntoView({block:'nearest'});
+}
+function regUpdAll(){
+  REGUPD.queue = (REGUPD.updates||[]).slice(); REGUPD.qn = REGUPD.queue.length;
+  regUpdStart(REGUPD.queue.shift());
+}
+function regUpdDone(it){
+  if(!it || !it.update) return;
+  REGUPD.loaded = false; regUpdLoad();
+  if(REGUPD.queue.length) setTimeout(()=>regUpdStart(REGUPD.queue.shift()), 300);
+  else { REGUPD.qn = 0; regUpdQueuePaint() }
+}
+function regUpdSkip(){
+  if(REGUPD.queue.length) regUpdStart(REGUPD.queue.shift());
+  else { REGUPD.qn = 0; const g=document.getElementById('reg-get'); if(g) g.innerHTML=''; regUpdQueuePaint() }
+}
+function regUpdQueuePaint(){
+  const get = document.getElementById('reg-get'); if(!get) return;
+  let bar = document.getElementById('reg-upd-q');
+  if(!REGUPD.qn){ if(bar) bar.remove(); return }
+  if(!bar){ bar = document.createElement('div'); bar.id='reg-upd-q'; bar.className='reg-upd-q'; get.before(bar) }
+  const at = REGUPD.qn - REGUPD.queue.length;
+  bar.innerHTML = `<span>Updating ${at} of ${REGUPD.qn}. Each one shows what it may do before it changes anything.</span>
+    <button class="reg-ghost" onclick="regUpdSkip()">${REGUPD.queue.length?'Skip this one':'Stop'}</button>`;
+}
 
 async function regUpdLoad(){
   let d; try{ d = await (await fetch('/api/store/registry/updates')).json() }catch(e){ return }
@@ -50,7 +85,7 @@ function regUpdStoreLine(){
   const n = REGUPD.updates.length;
   if(!n) return '<span id="store-upd-line" hidden></span>';
   return `<div id="store-upd-line" class="reg-upd-line"><span>${n===1?`${esc(REGUPD.updates[0].name)} has a new version on the Bento Registry.`
-    :`${n} of your apps have new versions on the Bento Registry.`}</span>
+    :`${n} things you installed have new versions on the Bento Registry.`}</span>
     <button class="endbtn" onclick="regUpdOpen('${jsq(REGUPD.updates[0].ref)}')">See what changed</button></div>`;
 }
 
@@ -70,7 +105,7 @@ function regUpdPaint(){
   const upRow = u=>{
     const open = !!REGUPD.open[u.ref];
     return `<div class="reg-upd-row" data-upd-ref="${esc(u.ref)}">
-      <div class="reg-upd-t"><b>${esc(u.name)} ${esc(u.latest)} is out</b>
+      <div class="reg-upd-t"><b>${esc(u.name)} ${esc(u.latest)} is out <span class="reg-kind">${esc(REGUPD_KIND[u.kind||'app']||'')}</span></b>
         <span>You have ${esc(u.installed)}${u.publisher?`, by ${esc(u.publisher)}`:''}.${u.first?` ${esc(u.first)}`:''}</span></div>
       <div class="reg-upd-acts">
         <button class="reg-ghost" data-upd-what="${esc(u.ref)}" aria-expanded="${open}">${open?'Hide changes':'What changed'}</button>
@@ -82,7 +117,7 @@ function regUpdPaint(){
         ${(u.changes||[]).length?`<div class="reg-changes"><b>What it asks for differently</b>
           <ul>${u.changes.map(c=>`<li class="${c.startsWith('new:')?'up':'down'}">${esc(c)}</li>`).join('')}</ul></div>`
           :'<p class="sub mut">It asks for nothing it didn’t ask for before.</p>'}
-        <p class="sub mut">Update checks the file here and shows what it may do before anything changes. Your app’s data stays.</p>
+        <p class="sub mut">Update checks the file here and shows what it may do before anything changes.${(u.kind||'app')==='app'?' Your app’s data stays.':''}</p>
       </div>`:''}
     </div>`;
   };
@@ -93,10 +128,11 @@ function regUpdPaint(){
     </div>`;
   if(!ups.length && !outs.length){
     el.innerHTML = `<div class="reg-upd-none"><span class="mut">${REGUPD.error?'The registry didn’t answer the last look for updates. It tries again later.'
-      :'Your apps from the registry are up to date'+(when?` (looked ${esc(when)})`:'')+'.'}</span>
+      :'Everything you installed from the registry is up to date'+(when?` (looked ${esc(when)})`:'')+'.'}</span>
       <button class="reg-link" id="reg-upd-check">Look now</button></div>`;
   } else {
-    el.innerHTML = (ups.length?`<section class="reg-upd-box"><h3>Updates for your apps</h3>${ups.map(upRow).join('')}</section>`:'')
+    el.innerHTML = (ups.length?`<section class="reg-upd-box"><div class="reg-upd-h"><h3>Updates for what you installed</h3>
+        ${ups.length>1?`<button class="pact" id="reg-upd-all">Update all ${ups.length}</button>`:''}</div>${ups.map(upRow).join('')}</section>`:'')
       + (outs.length?`<section class="reg-upd-box"><h3>Ready to publish again</h3>${outs.map(outRow).join('')}</section>`:'')
       + `<div class="reg-upd-none"><span class="mut">${when?`Looked ${esc(when)}.`:''}</span><button class="reg-link" id="reg-upd-check">Look now</button></div>`;
   }
@@ -110,10 +146,9 @@ function regUpdPaint(){
     await fetch('/api/store/registry/updates/dismiss',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:u.ref,version:u.latest})});
     toast(`${u.name} ${u.latest} won’t be offered again. A later version will.`); REGUPD.loaded=false; regUpdLoad() });
   el.querySelectorAll('[data-upd-go]').forEach(b=>b.onclick=()=>{
-    const u = ups.find(x=>x.ref===b.dataset.updGo); if(!u) return;
-    regGet({kind:'app', slug:u.slug, name:u.name}, u.latest, u.app_name);
-    document.getElementById('reg-get')?.scrollIntoView({block:'nearest'});
+    REGUPD.queue = []; REGUPD.qn = 0; regUpdStart(ups.find(x=>x.ref===b.dataset.updGo));
   });
+  const all = el.querySelector('#reg-upd-all'); if(all) all.onclick = regUpdAll;
 }
 
 /* The publish card for an app published from here: the suggested version, and notes your AI drafts. */
