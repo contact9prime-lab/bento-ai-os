@@ -204,9 +204,9 @@ def test_the_stand_in_registry_lists_bentoboxos_and_its_files_check_out(tmp_path
 def test_an_app_from_the_registry_says_so_on_the_consent_screen():
     """The package's own signature is a different thing from the registry's; "Unverified" alone misled."""
     js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
-    assert "{registry:{publisher:d.publisher, revoked:!!d.revoked}}" in js
+    assert "registry:{publisher:d.publisher, revoked:!!d.revoked}}" in js
     store = (ROOT / "agentos/ui/src/js/25-files-store.js").read_text()
-    assert "async function storeImportStage(body,onInstalled,from)" in store and "registry:from&&from.registry" in store
+    assert "async function storeImportStage(body,onInstalled,opts)" in store and "registry:opts.registry" in store
     perm = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
     assert "From the Bento Registry: signed by" in perm and "the machine that signed it was revoked since" in perm
 
