@@ -2541,6 +2541,23 @@ email sign in". Six rules:
 - **No agent tool publishes or installs from it.** A model that could publish could be talked into
   it by a fetched page (the agent-sharing rule). If one is ever added it must be ALWAYS_ASK.
 
+**New versions are offered at both ends, and neither end acts on its own** (`agentos/appupdates.py`,
+`25c-regupdates.js`, `/api/store/registry/updates|news|outdated/*`, `bento registry outdated|updates|dismiss`;
+`tests/test_registry_updates.py`). Asked for as "if the user changes an app taken to the registry it should push
+a version with the comments, and everyone who downloaded it should see the version changes". Four rules:
+- **A publish from the Store records which saved version went out** (`published[app_id]` in the account's
+  `registry/updates.json`: slug, version, `app_v`, the html's hash). "Ahead" is the html's hash, never a counter,
+  so a restore to the published bytes is not a new version. Older publishes are found by the person's listings
+  (`backfill`). The offer only opens the publish card (`regPublishFrom`); the notes are drafted by `ask_fenced`
+  with the diff fenced, and the person edits them.
+- **A pin carries its version and the app it became** (`registryhub.pin(app_id=)`). An old pin learns its version
+  from the file's hash among the listing's versions. One catalogue query for every pinned app; versions only for
+  one that has news. A failure is quiet (`FAIL_BACK`) and keeps what was known.
+- **Update is the install door with `into`** (`storeImportStage(…, {into: name})`): the checked download, the
+  consent screen, and the confirm saves under the installed app's name, so `save_app` upserts the same id and its
+  data stays. Never install an update without the consent screen.
+- **Toasts are said once** (`news`: per published version, per offered version); Not now is remembered per version.
+
 **An app goes with its review, its needs, its dependencies, pictures and words, all inside the signed manifest**
 (`agentos/apppublish.py`, `server._hub_add_review`/`_hub_app_package`, `/api/store/registry/media|docs*`, the publish
 card's pictures and README boxes in `25b-registry.js`, App Studio's ⋯ Publish; the site's `registry-page.ts`;

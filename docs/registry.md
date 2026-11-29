@@ -112,6 +112,41 @@ Every publish is a new version, numbers with dots like `1.2.0`. Versions only mo
 every version stays downloadable. The name in the address (`skill/meeting-notes`) belongs to
 whoever published it first.
 
+### Publishing the next version
+
+When you publish an app from the Store, Bento remembers which listing it went to, the version, and
+which of the app's own saved versions it was. Change the app afterwards (a build, a chat edit or a
+save in App Studio) and Bento notices it's ahead of the registry:
+
+- Store → Registry shows it under **Ready to publish again**, App Studio's bar gets **⇪ Publish 1.1.0**,
+  and you hear about it once in a toast.
+- The suggested number is a patch (`1.0.1`) for a small change and a minor version (`1.1.0`) when about
+  a fifth of the app changed or it asks for something new. Bento never suggests a major version.
+- When you check it, your AI drafts the release notes from the app's version notes and the difference
+  between the published app and now, with no tools. You can change the notes and the number.
+- It still goes through the same report, the AI review and your Publish. Nothing is published for you,
+  and no agent can publish.
+
+From a terminal, `bento registry outdated` lists them.
+
+### Updates to apps you installed
+
+An app installed from the registry remembers its listing, its version and which app it became here.
+A little after Bento starts and then every six hours, Bento asks the registry about all of them in one
+query (each account for its own apps). When a newer version is out:
+
+- you get a toast once, and a line in the Store (on the Apps tab and in Registry → **Updates for your apps**);
+- **What changed** shows the notes of every version since yours, and anything it now asks for that it
+  didn't before;
+- **Update** downloads it, checks it like any install and shows the permission screen. It goes into the
+  same app, so the app's data stays;
+- **Not now** skips that version. The next version is offered again.
+
+![Store → Registry: an update with what changed, and an app ready to publish again](screenshots/registry-updates.png)
+
+If the registry doesn't answer, Bento tries again later and says so only in the Store. In a terminal,
+`bento registry updates` looks now, and `bento registry dismiss app/NAME` skips the waiting version.
+
 ## Bento's own apps
 
 Five productivity apps are published as **bento**: Focus Sessions, Habit Tracker, Kanban Board,

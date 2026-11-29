@@ -788,13 +788,19 @@ def fetch(kind: str, slug: str, version: str = "", cfg: dict | None = None) -> d
             "local": report(kind, text, pkg)}
 
 
-def pin(cfg: dict, got: dict) -> dict:
-    """Record the publisher's key for this listing after the person installed it."""
+def pin(cfg: dict, got: dict, app_id: str = "") -> dict:
+    """Record the publisher's key for this listing after the person installed it, with the
+    version and, for an app, which app here it became: what appupdates checks against."""
     from . import appregistry
     reg = cfg.setdefault("registry", {})
     pins = reg.setdefault(PINS_KEY, {})
-    reg[PINS_KEY] = appregistry.tofu_record(pins, f"{got['kind']}/{got['slug']}", "bento-registry",
-                                            got["key_id"], "sha256:" + got["sha256"])
+    ref = f"{got['kind']}/{got['slug']}"
+    pins = appregistry.tofu_record(pins, ref, "bento-registry", got["key_id"], "sha256:" + got["sha256"])
+    pins[ref]["version"] = str(got.get("version") or "")[:20]
+    pins[ref]["name"] = str(got.get("name") or "")[:80]
+    if app_id:
+        pins[ref]["app_id"] = str(app_id)[:40]
+    reg[PINS_KEY] = pins
     return cfg
 
 
