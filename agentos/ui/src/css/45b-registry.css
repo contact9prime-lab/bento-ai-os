@@ -196,3 +196,22 @@
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+
+/* Registries you add (regsources.py): the picker, the add form with its warning, the banner. */
+.reg-srcs{display:flex;flex-direction:column;gap:10px}
+.reg-src-row{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
+.reg-src-row::-webkit-scrollbar{display:none}
+.reg-src{scroll-snap-align:start;flex:0 0 auto;min-height:var(--tap,34px);padding:0 14px;border-radius:999px;white-space:nowrap;
+  border:1px solid var(--line);background:var(--bg2);color:var(--dim2);font:inherit;font-size:var(--fs-sm,13px);cursor:pointer}
+.reg-src.on{color:var(--txt);border-color:color-mix(in srgb,var(--acc) 60%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--bg2))}
+.reg-src-add{border-style:dashed}
+.reg-src-form{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:var(--r-lg,14px);border:1px solid var(--line);background:var(--bg2)}
+.reg-src-warn{margin:0;padding:10px 12px;border-radius:var(--r-md,10px);font-size:var(--fs-sm,13px);line-height:1.5;
+  border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 55%,var(--line));background:color-mix(in srgb,var(--warn,#f59e0b) 9%,var(--bg2))}
+.reg-src-note{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:var(--r-lg,14px);
+  border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 55%,var(--line));background:color-mix(in srgb,var(--warn,#f59e0b) 8%,var(--bg2))}
+.reg-src-ic{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:800;
+  color:var(--bg);background:var(--warn,#f59e0b)}
+.reg-src-t{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0;font-size:var(--fs-sm,13px);line-height:1.45;overflow-wrap:anywhere}
+.reg-src-note .reg-ghost{min-height:var(--tap,34px);flex:0 0 auto}
+.reg-unsigned{color:var(--warn,#f59e0b)}

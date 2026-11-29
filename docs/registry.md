@@ -157,6 +157,48 @@ If the registry doesn't answer, Bento tries again later and says so only in the 
 tool after showing it and asking you to type `update`, and `bento registry dismiss KIND/NAME` skips the
 waiting version. Apps and agents update in the desktop, where they show what they may do.
 
+## Registries you add
+
+Beside the Bento Registry you can add your own: a GitHub repository, or any https address that serves a
+`bento-registry.json`. In Store → Registry, press **＋ Add a registry**, type `owner/repo` (or
+`owner/repo@branch`, or the address), and tick that you understand. Then pick it from the row of
+registries to browse it.
+
+**Bento doesn't check a registry you add.** Whoever controls it decides what it lists and can change it.
+What Bento still does, on this machine, for everything you get from it:
+
+- a GitHub registry is read at one commit (the branch is turned into its commit first), so the list and
+  the file you download come from the same moment, and the commit is shown;
+- the file's hash must match the list, and when the list carries a signature it must match too;
+- the file is read for secrets and personal details, an app's code is scanned, and it goes through the
+  same screens as anything else (an app's permissions, an agent's fork preview, a skill's text, a tool's
+  command, switched off);
+- the publisher is remembered on first install. A later version signed by another key, or the same name
+  arriving from a different registry, is flagged.
+
+Updates for what you installed from a registry come from that registry. Removing a registry keeps what you
+installed from it; it just stops hearing of updates.
+
+![Store → Registry with a registry you added: the warning, the commit it was read at, signed listings](screenshots/registry-sources.png)
+
+### Making one
+
+Put your package files in a folder (the same files `bento registry push` takes: an app's
+`.agentapp.json`, a skill, a soul, a tool or an agent bundle), then:
+
+```
+bento registry index FOLDER --name "Your tools" --sign
+```
+
+It writes `FOLDER/bento-registry.json`, one listing per thing at its newest version (a version in the file
+name, like `invoice-reader-1.1.0.json`, is the version). `--sign` signs each file with this machine's
+registry key, so people who add your registry can tell a changed file from yours. A file carrying a
+credential is refused. Push the folder to GitHub, and anyone can add it with `owner/repo`.
+
+From a terminal: `bento registry sources`, `bento registry add-source owner/repo` (it shows the warning and
+asks you to type `add`), `bento registry browse --source ID`, `bento registry get KIND/NAME --source ID`,
+and `bento registry remove-source ID`.
+
 ## Bento's own apps
 
 Five productivity apps are published as **bento**: Focus Sessions, Habit Tracker, Kanban Board,

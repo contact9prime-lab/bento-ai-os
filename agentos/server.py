@@ -9070,8 +9070,11 @@ async def api_hub_revoke():
 
 
 @app.get("/api/store/registry/search")
-async def api_hub_search(q: str = "", kind: str = ""):
+async def api_hub_search(q: str = "", kind: str = "", source: str = ""):
     from . import registryhub as hub
+    if source:
+        from . import regsources
+        return await _hub(regsources.search, state["cfg"], source, q, kind)
     rows = await _hub(hub.search, q, kind)
     return rows if not isinstance(rows, list) else {"items": rows, "site": hub.SITE}
 
@@ -9386,12 +9389,20 @@ async def api_hub_get(body: dict):
         kind, slug, ver = hub.parse_ref(str(body.get("ref") or ""))
     except hub.HubError as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
-    got = await _hub(hub.fetch, kind, slug, str(body.get("version") or ver), state["cfg"])
+    if body.get("source"):
+        from . import regsources
+        got = await _hub(regsources.fetch, state["cfg"], str(body["source"]), kind, slug,
+                         str(body.get("version") or ver))
+    else:
+        got = await _hub(hub.fetch, kind, slug, str(body.get("version") or ver), state["cfg"])
     if not isinstance(got, dict):
         return got
     _HUB_GOT[(usersmod.current() or "", got["sha256"])] = {**got, "at": time.time()}
     out = {k: got[k] for k in ("kind", "slug", "version", "name", "publisher", "revoked", "sha256",
                                "notes", "report", "permissions", "pin_status", "pin_note", "local")}
+    # from a registry the person added: which one, at which commit, signed or not, and the warning
+    out.update({k: got[k] for k in ("source", "source_name", "commit", "signed", "signed_words", "warning",
+                                    "licence") if k in got})
     from . import apppublish
     out["bento_terms"] = apppublish.BENTO_CLAUSE       # whatever the publisher's own disclaimer says
     if kind in ("app", "agent"):
@@ -9426,8 +9437,9 @@ async def api_hub_install(body: dict):
         return JSONResponse({"ok": False, "error": str(e)}, status_code=e.status or 409)
     cfgmod.save_config(state["cfg"])
     ref = f"{got['kind']}/{got['slug']}@{got['version']}"
-    _hub_audit("registry.install", f"{'updated' if out['updated'] else 'installed'} {ref} from the Bento registry "
-               f"as {out['installed']}", resource=f"registry:{got['kind']}/{got['slug']}")
+    _hub_audit("registry.install", f"{'updated' if out['updated'] else 'installed'} {ref} from "
+               f"{got.get('source_name') or 'the Bento registry'} as {out['installed']}",
+               resource=f"registry:{got['kind']}/{got['slug']}")
     await _registry_updates_said()
     return out
 
@@ -9445,10 +9457,47 @@ async def api_hub_pin(body: dict):
         aid = ""
     hub.pin(state["cfg"], got, app_id=aid)
     cfgmod.save_config(state["cfg"])
-    _hub_audit("registry.install", f"installed {got['kind']}/{got['slug']}@{got['version']} from the Bento registry",
+    _hub_audit("registry.install", f"installed {got['kind']}/{got['slug']}@{got['version']} from "
+               f"{got.get('source_name') or 'the Bento registry'}",
                resource=f"registry:{got['kind']}/{got['slug']}")
     await _registry_updates_said()
     return {"ok": True}
+
+
+# ---- registries the person adds beside the Bento Registry (regsources.py) ---------
+# Personal, like the pins. Adding one needs the warning ticked; each add and remove is a
+# ledger row. No agent tool reaches any of it.
+
+@app.get("/api/store/registry/sources")
+async def api_hub_sources():
+    from . import regsources
+    return {"sources": regsources.sources(state["cfg"]), "warning": regsources.WARNING,
+            "max": regsources.MAX_SOURCES}
+
+
+@app.post("/api/store/registry/sources")
+async def api_hub_sources_add(body: dict):
+    from . import config as cfgmod
+    from . import regsources
+    out = await _hub(regsources.add, state["cfg"], str(body.get("where") or ""), str(body.get("name") or ""),
+                     bool(body.get("understood")))
+    if isinstance(out, dict) and out.get("ok"):
+        cfgmod.save_config(state["cfg"])
+        s = out["source"]
+        _hub_audit("registry.source", f"added the registry {s['name']} ({s['where']}"
+                   + (f" at {out['commit'][:12]}" if out.get("commit") else "") + ")", resource=f"registry-source:{s['id']}")
+    return out
+
+
+@app.delete("/api/store/registry/sources/{sid}")
+async def api_hub_sources_remove(sid: str):
+    from . import config as cfgmod
+    from . import regsources
+    out = await _hub(regsources.remove, state["cfg"], sid)
+    if isinstance(out, dict) and out.get("ok"):
+        cfgmod.save_config(state["cfg"])
+        _hub_audit("registry.source", f"removed the registry {out['removed']['name']}", resource=f"registry-source:{sid}")
+    return out
 
 
 # ---- new versions on the registry, from both ends (appupdates.py) ---------------

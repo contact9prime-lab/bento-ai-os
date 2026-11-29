@@ -19,7 +19,7 @@ var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'ag
    text, and nothing is updated that the person didn't press for. */
 function regUpdStart(u){
   if(!u) return;
-  regGet({kind:u.kind||'app', slug:u.slug, name:u.name, update:true, ref:u.ref}, u.latest, (u.kind||'app')==='app'?u.app_name:'');
+  regGet({kind:u.kind||'app', slug:u.slug, name:u.name, update:true, ref:u.ref, source:u.source||''}, u.latest, (u.kind||'app')==='app'?u.app_name:'');
   regUpdQueuePaint();
   document.getElementById('reg-get')?.scrollIntoView({block:'nearest'});
 }
@@ -106,7 +106,7 @@ function regUpdPaint(){
     const open = !!REGUPD.open[u.ref];
     return `<div class="reg-upd-row" data-upd-ref="${esc(u.ref)}">
       <div class="reg-upd-t"><b>${esc(u.name)} ${esc(u.latest)} is out <span class="reg-kind">${esc(REGUPD_KIND[u.kind||'app']||'')}</span></b>
-        <span>You have ${esc(u.installed)}${u.publisher?`, by ${esc(u.publisher)}`:''}.${u.first?` ${esc(u.first)}`:''}</span></div>
+        <span>You have ${esc(u.installed)}${u.publisher?`, by ${esc(u.publisher)}`:''}${u.source_name?`, from ${esc(u.source_name)}`:''}.${u.first?` ${esc(u.first)}`:''}</span></div>
       <div class="reg-upd-acts">
         <button class="reg-ghost" data-upd-what="${esc(u.ref)}" aria-expanded="${open}">${open?'Hide changes':'What changed'}</button>
         <button class="reg-ghost" data-upd-no="${esc(u.ref)}">Not now</button>

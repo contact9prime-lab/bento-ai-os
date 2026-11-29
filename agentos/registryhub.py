@@ -774,8 +774,12 @@ def pin(cfg: dict, got: dict, app_id: str = "", local: str = "") -> dict:
     reg = cfg.setdefault("registry", {})
     pins = reg.setdefault(PINS_KEY, {})
     ref = f"{got['kind']}/{got['slug']}"
-    pins = appregistry.tofu_record(pins, ref, "bento-registry", got["key_id"], "sha256:" + got["sha256"])
+    src = got.get("source") or ""
+    pins = appregistry.tofu_record(pins, ref, ("src:" + src) if src else "bento-registry",
+                                   got["key_id"], "sha256:" + got["sha256"])
     pins[ref]["version"] = str(got.get("version") or "")[:20]
+    if src:
+        pins[ref]["from"] = str(src)[:20]           # a registry the person added (regsources.py)
     pins[ref]["name"] = str(got.get("name") or "")[:80]
     if app_id:
         pins[ref]["app_id"] = str(app_id)[:40]

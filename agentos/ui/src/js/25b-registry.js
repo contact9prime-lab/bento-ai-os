@@ -8,7 +8,8 @@
 
    GUI only by drawing; `bento registry` is the terminal face and the SUI face is
    this same page. State lives in REG (var: the bundle loads this file after 25). */
-var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false};
+var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
+                  src:'', sources:[], warning:'', adding:false};
 var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools']];
 var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙'};
 
@@ -28,6 +29,7 @@ async function renderStoreRegistry(box){
       <div class="reg-kinds" role="tablist">${REG_KINDS.map(([k,l])=>
         `<button role="tab" class="${REG.kind===k?'on':''}" aria-selected="${REG.kind===k}" data-k="${k}">${l}</button>`).join('')}</div>
     </div>
+    <div id="reg-srcs" class="reg-srcs"></div>
     <div id="reg-upd" class="reg-upd"></div>
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
@@ -46,7 +48,7 @@ async function renderStoreRegistry(box){
   q.oninput = ()=>{clearTimeout(t);t=setTimeout(()=>{REG.q=q.value.trim();regSearch()},300)};
   box.querySelector('#reg-pub').ontoggle = e=>{REG.open=e.target.open;if(REG.open)regPubPaint()};
   regAcct();
-  regSearch(); regUpdPaint();
+  regSrcLoad(); regSearch(); regUpdPaint();
   if(REG.open)regPubPaint();
 }
 
@@ -176,15 +178,75 @@ async function regVerify(){
 }
 async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err=''; regAcct(); if(REG.open)regPubPaint() }
 
+/* ---- registries you add beside the Bento Registry (regsources.py) ----
+   A GitHub repository or an https address with a bento-registry.json. Adding one shows the
+   warning and needs the tick; the chosen one gets a banner that says it again, with what it
+   was read at. Everything got from it goes through the same checks and screens. */
+async function regSrcLoad(){
+  const d = await regCall('sources');
+  if(d.error) return;
+  REG.sources = d.sources||[]; REG.warning = d.warning||'';
+  if(REG.src && !REG.sources.some(s=>s.id===REG.src)) REG.src = '';
+  regSrcPaint();
+}
+function regSrcName(){ const s = REG.sources.find(x=>x.id===REG.src); return s ? s.name : 'the Bento Registry' }
+function regSrcPaint(info){
+  const el = document.getElementById('reg-srcs'); if(!el) return;
+  const chips = [{id:'', name:'Bento Registry'}, ...REG.sources];
+  const s = REG.sources.find(x=>x.id===REG.src);
+  el.innerHTML = `<div class="reg-src-row" role="tablist" aria-label="Which registry">
+      ${chips.map(c=>`<button role="tab" class="reg-src ${REG.src===c.id?'on':''}" aria-selected="${REG.src===c.id}" data-src="${esc(c.id)}">${c.id?'':'<span aria-hidden="true">◈</span> '}${esc(c.name)}</button>`).join('')}
+      <button class="reg-src reg-src-add" id="reg-src-add" aria-expanded="${REG.adding}">＋ Add a registry</button></div>
+    ${REG.adding?`<div class="reg-src-form">
+      <p class="reg-src-warn" role="note"><b>Before you add one.</b> ${esc(REG.warning)}</p>
+      <div class="reg-form">
+        <label class="wide">GitHub repository or address<input id="reg-src-where" placeholder="owner/repo, owner/repo@branch or https://…/bento-registry.json" autocomplete="off" spellcheck="false"></label>
+        <label>Call it<input id="reg-src-name" placeholder="Optional" maxlength="60"></label></div>
+      <label class="reg-ack"><input type="checkbox" id="reg-src-ok"><span>I understand Bento doesn’t check this registry, and I trust whoever runs it</span></label>
+      <div class="prow"><span class="mut grow">Nothing is installed by adding it. ${pInfo('It must have a bento-registry.json at the top. bento registry index FOLDER makes one for a folder of your own packages.')}</span>
+        <button class="reg-ghost" id="reg-src-no">Cancel</button><button class="save" id="reg-src-go" disabled>Add it</button></div>
+      <p class="reg-err" id="reg-src-err" role="alert" hidden></p></div>`:''}
+    ${s?`<div class="reg-src-note"><span class="reg-src-ic" aria-hidden="true">!</span>
+      <div class="reg-src-t"><b>${esc(s.name)}</b> <span class="mut">${esc(s.where)}${info&&info.commit?` · read at ${esc(info.commit.slice(0,12))}`:''}</span>
+        <span>Not checked by Bento. Whoever runs it decides what it lists. Everything is still checked here before it’s installed.</span>
+        ${info&&info.dropped?`<span class="mut">${info.dropped} listing${info.dropped>1?'s':''} left out because they couldn’t be read.</span>`:''}</div>
+      <button class="reg-ghost" id="reg-src-rm">Remove</button></div>`:''}`;
+  el.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{ REG.src=b.dataset.src; REG.adding=false; regSrcPaint(); regSearch();
+    const q=document.getElementById('reg-q'); if(q) q.placeholder='Search '+regSrcName() });
+  el.querySelector('#reg-src-add').onclick = ()=>{ REG.adding=!REG.adding; regSrcPaint(info);
+    if(REG.adding) setTimeout(()=>document.getElementById('reg-src-where')?.focus(), 50) };
+  if(REG.adding){
+    const ok = el.querySelector('#reg-src-ok'), go = el.querySelector('#reg-src-go'), where = el.querySelector('#reg-src-where');
+    const can = ()=>{ go.disabled = !(ok.checked && where.value.trim()) };
+    ok.onchange = can; where.oninput = can;
+    el.querySelector('#reg-src-no').onclick = ()=>{ REG.adding=false; regSrcPaint(info) };
+    go.onclick = async()=>{
+      go.disabled = true; go.textContent = 'Reading it…';
+      const d = await regCall('sources', {where:where.value.trim(), name:el.querySelector('#reg-src-name').value.trim(), understood:ok.checked});
+      if(d.error){ const e=el.querySelector('#reg-src-err'); e.hidden=false; e.textContent='Not added: '+d.error+'.'; go.textContent='Add it'; can(); return }
+      toast(`added ${d.source.name}: ${d.count} listed`);
+      REG.adding=false; REG.src=d.source.id; await regSrcLoad(); regSearch();
+    };
+  }
+  const rm = el.querySelector('#reg-src-rm');
+  if(rm) rm.onclick = async()=>{
+    if(!await osConfirm('Remove '+s.name+'?','You can add it again later. What you installed from it stays, and stops hearing of updates.',{confirmText:'Remove'})) return;
+    const r = await fetch('/api/store/registry/sources/'+encodeURIComponent(s.id),{method:'DELETE'});
+    if(!r.ok) return toast('it wasn’t removed',{kind:'err'});
+    REG.src=''; regSrcLoad(); regSearch();
+  };
+}
+
 /* ---- browsing ---- */
 async function regSearch(){
   const el = document.getElementById('reg-list'); if(!el) return;
-  const d = await regCall('search?q='+encodeURIComponent(REG.q)+'&kind='+encodeURIComponent(REG.kind));
+  const d = await regCall('search?q='+encodeURIComponent(REG.q)+'&kind='+encodeURIComponent(REG.kind)+(REG.src?'&source='+encodeURIComponent(REG.src):''));
+  if(REG.src && !d.error) regSrcPaint(d.source);
   if(d.error){ el.innerHTML = `<p class="mut">${esc(d.error)}</p>`; return }
   REG.items = d.items || [];
   if(!REG.items.length){
     el.innerHTML = `<div class="reg-empty"><span aria-hidden="true">◇</span><b>${REG.q?'Nothing matches that':'Nothing here yet'}</b>
-      <span>${REG.q?'Try another word, or look under All.':'Be the first: publish something below.'}</span></div>`; return }
+      <span>${REG.q?'Try another word, or look under All.':REG.src?'This registry lists nothing of this kind.':'Be the first: publish something below.'}</span></div>`; return }
   el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
       <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
@@ -192,7 +254,9 @@ async function regSearch(){
       <h3 class="reg-name">${esc(it.name)}</h3>
       <p class="reg-sum">${esc(it.summary||'No description yet.')}</p>
       ${it.verdict&&it.verdict!=='pass'?`<span class="reg-flag">⚠ ${it.verdict==='review'?'Has personal details':esc(it.verdict)}</span>`:''}
-      <span class="reg-meta"><span>${esc(it.publisher||'')}</span><span>v${esc(it.latest||'-')}</span><span title="downloads">↓ ${Number(it.downloads||0).toLocaleString()}</span></span>
+      <span class="reg-meta"><span>${esc(it.publisher||'')}</span><span>v${esc(it.latest||'-')}</span>${it.source
+        ?`<span class="${it.signed?'':'reg-unsigned'}">${it.signed?'signed':'unsigned'}</span>`
+        :`<span title="downloads">↓ ${Number(it.downloads||0).toLocaleString()}</span>`}</span>
       <div class="reg-foot">
         ${Number(it.version_count)>1?`<button class="reg-link" data-ver="${i}">${it.version_count} versions</button>`:'<span></span>'}
         <button class="pact" data-get="${i}">Get</button>
@@ -278,10 +342,15 @@ function regNeedsHTML(words, changes, latest){
 async function regGet(it, version, into){
   const out = document.getElementById('reg-get');
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
-  const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||''});
+  const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||'', source:it.source||''});
   if(d.error){ out.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(d.error)}</div>`; return }
   REG.got = d;
-  const head = `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> by ${esc(d.publisher)}. The file matches the publisher’s signature.
+  const head = d.source ? `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> from ${esc(d.source_name)}${d.commit?` at ${esc(d.commit.slice(0,12))}`:''}.
+      ${d.signed?'The file matches its publisher’s signature.':'The file matches the registry’s record of it.'}</div>
+      ${d.signed?'':`<div class="sub reg-unsigned">${esc(d.signed_words)}</div>`}
+      <div class="sub ${d.pin_status==='changed-key'||d.pin_status==='changed-source'?'reg-bad':''}">${esc(d.pin_note)}</div>
+      <p class="reg-src-warn">${esc(d.warning)}</p>`
+    : `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> by ${esc(d.publisher)}. The file matches the publisher’s signature.
       ${d.revoked?'<span class="reg-flag">its machine was revoked since</span>':''}</div>
       <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
