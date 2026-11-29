@@ -2590,6 +2590,23 @@ versions". Six rules:
 - **Chrome's own sandbox doesn't start inside a test jail**: point `AGENTOS_CHROMIUM` at a wrapper adding
   `--no-sandbox` there, never in the product.
 
+**A registry a person adds is read here, checked here and pinned to where it came from** (`agentos/regsources.py`,
+`/api/store/registry/sources`, the Store's `#reg-srcs`, `bento registry sources|add-source|remove-source|index`,
+`browse|get --source`; `docs/registry.md`, `tests/test_registry_sources.py`). Asked for as "get GitHub into the registry,
+add their own repo as registry or other registries, and give a warning". Five rules:
+- **Adding is the person's, after the warning** (`add(understood=True)`, the form's tick, the CLI's typed `add`), a
+  `registry.source` ledger row each add and remove. No agent tool: a model that could add a registry could be talked
+  into it by a page. Sources live under the `registry` USER_KEY, like the pins.
+- **A GitHub source is read at one commit** (`_commit` first), never a branch name, so the index and the file are the
+  same moment. Every read is `_get`: https only, through `netguard.check_url_sync`, no redirects, capped.
+- **The index is read field by field** (`_item`): KINDS, SLUG, VERSION, a relative `.json` path with no `..`, a sha256.
+  A file must match its hash, and its signature when it has one (Ed25519 over "sha256:<hex>", the Bento Registry's).
+- **It goes through the same doors** in `registryhub.fetch`'s shape: Import, the fork preview, `install_checked`.
+  The pin's tofu source is `src:<id>` and the pin carries `from`, so the same kind/slug from another registry reads
+  `changed-source`, and `appupdates._from_sources` asks that registry for updates.
+- **`bento registry index`** makes a source from a folder, refusing a file the leak report blocks; `--sign` uses this
+  machine's registry key. Never fetch a package from an address a source's index names: the file is `base + path`.
+
 **Bento publishes its own apps as "bentoboxos", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).

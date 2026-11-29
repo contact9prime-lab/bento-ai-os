@@ -348,7 +348,7 @@ def installed(cfg: dict, store=None) -> list[dict]:
         kind, slug = ref.split("/", 1)
         if kind not in UPDATABLE:
             continue
-        row = {"ref": ref, "kind": kind, "slug": slug, "version": p.get("version") or "",
+        row = {"ref": ref, "kind": kind, "slug": slug, "version": p.get("version") or "", "from": p.get("from") or "",
                "checksum": p.get("checksum") or "", "app_id": "", "local": p.get("local") or p.get("name") or slug}
         if kind == "app":
             aid = p.get("app_id") or ""
@@ -403,9 +403,11 @@ def check(cfg: dict, store, now: float | None = None, force: bool = False) -> di
     last, failed = float(st.get("checked_at") or 0), float(st.get("failed_at") or 0)
     if not force and ((last and now - last < CHECK_EVERY) or (failed and now - failed < FAIL_BACK)):
         return {"checked": False, "available": available(cfg, store)}
-    mine = installed(cfg, store)
+    every = installed(cfg, store)
+    mine = [m for m in every if not m["from"]]
     found: dict = {}
     learned: dict = {}
+    _from_sources(cfg, [m for m in every if m["from"]], found, now, force)
     try:
         cat = _catalog([m["ref"] for m in mine]) if mine else {}
         for m in mine:
@@ -455,6 +457,23 @@ def check(cfg: dict, store, now: float | None = None, force: bool = False) -> di
         st["learned"] = {**(st.get("learned") or {}), **learned}
     _write(st)
     return {"checked": True, "available": available(cfg, store)}
+
+
+def _from_sources(cfg: dict, mine: list[dict], found: dict, now: float, fresh: bool) -> None:
+    """What was installed from a registry the person added: its index says the newest version.
+    A source that can't be read says nothing, as the Bento Registry's failures do."""
+    from . import regsources
+    for m in mine:
+        it = regsources.latest(cfg, m["from"], m["kind"], m["slug"], fresh=fresh)
+        if not it or not m["version"] or not newer(it["version"], m["version"]):
+            continue
+        src = next((s for s in regsources.sources(cfg) if s["id"] == m["from"]), {})
+        found[m["ref"]] = {
+            "ref": m["ref"], "kind": m["kind"], "slug": m["slug"], "local": m["local"], "name": it["name"],
+            "app_id": m["app_id"], "app_name": m["app_name"], "publisher": it["publisher"],
+            "installed": m["version"], "latest": it["version"], "first": first_line(it["notes"]),
+            "versions": [{"version": it["version"], "notes": it["notes"][:NOTES_MAX], "at": ""}],
+            "changes": [], "seen_at": now, "source": m["from"], "source_name": src.get("name", "")}
 
 
 def available(cfg: dict, store) -> list[dict]:

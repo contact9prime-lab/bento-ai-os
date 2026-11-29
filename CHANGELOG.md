@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.36 — 2026-11-29
+
+- **Add your own registries.** Store → Registry → **＋ Add a registry** takes a GitHub repository (`owner/repo`, or `owner/repo@branch`) or the https address of a `bento-registry.json`. It shows a warning first, and you tick that you understand Bento doesn't check what that registry lists.
+- Each registry you add is a chip beside Bento Registry. Its listings say whether they're signed, and a banner repeats the warning with the commit it was read at.
+- A GitHub registry is read at one commit, so a listing can't change between reading the list and downloading the file. Every file is checked here like a Bento Registry file (its hash, its signature when it has one, the report for secrets and personal details), then goes through the same install screens. Its publisher is pinned, so a changed key, or the same name arriving from another registry, is flagged.
+- Updates come from the registry you installed from too.
+- `bento registry index FOLDER [--sign]` writes the `bento-registry.json` for a folder of your own packages. `bento registry sources|add-source|remove-source`, and `browse`/`get` take `--source`.
+
 ## 0.100.34 — 2026-11-29
 
 - **Updates for everything you installed from the registry**, not only apps. A skill, tool, soul or agent with a newer version gets the same line in Store → Registry, the same toast and What changed.
