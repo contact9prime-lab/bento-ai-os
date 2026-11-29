@@ -8712,6 +8712,19 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+
+/* a dataset's claims: asked as a grid, shown as a list */
+.reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}
+.reg-claim-grid label,.reg-claims .reg-doc{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm,13px)}
+.reg-claims .reg-doc input{width:100%}
+.reg-tick,.ghint .reg-tick{display:flex;justify-content:flex-start;gap:8px;align-items:flex-start;margin:8px 0;font-size:var(--fs-sm,13px)}
+.reg-tick input{margin-top:3px}
+.reg-claims-shown ul{margin:6px 0 8px 18px;padding:0}
+.reg-claims-shown li{margin:2px 0}
+.reg-sample{overflow-x:auto;margin:8px 0}
+.reg-sample table{border-collapse:collapse;width:100%;font-size:var(--fs-xs,12px)}
+.reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
+.reg-claim-grid label[hidden]{display:none}
 /* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
 .reg-upd{display:flex;flex-direction:column;gap:12px}
 .reg-upd:empty{display:none}
@@ -49869,17 +49882,17 @@ function galPick(){
    GUI only by drawing; `bento registry` is the terminal face and the SUI face is
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, skills, souls and tools people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -50094,7 +50107,12 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regDocsShownHTML(rep)}`;
+}
+function regClaimsShownHTML(rep){
+  if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
+  return `<div class="reg-needs"><b>What its page will say you claim</b>
+    <ul>${rep.claims_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
 }
 
 /* The Python packages as pip reads them, pinned when published: what an installing machine needs. */
@@ -50159,15 +50177,19 @@ async function regGet(it, version, into){
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre><p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>`
+    : d.kind==='dataset' ? regDatasetPreviewHTML(p)
     : `<pre class="reg-pre">${esc(p.content||'')}</pre>`;
-  const verb = {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off'}[d.kind];
+  const verb = {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off',
+                dataset:'Add it to Train'}[d.kind];
   out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
     ${d.kind==='soul'?'<p class="sub">Your agent keeps its own soul. This is saved as a file for you to read, and you choose whether to use any of it.</p>':''}
     ${body}
     <div class="prow">${verb?`<button class="save" id="reg-inst">${verb}</button>`:`<span class="mut">You already have one called ${esc(p.name||it.slug)}. It was left as it is.</span>`}</div></div>`;
   const b = out.querySelector('#reg-inst');
   if(b) b.onclick = async()=>{
-    const r = await regCall('install',{sha256:d.sha256});
+    const acc = out.querySelector('#reg-acc');
+    if(acc && !acc.checked) return toast('Tick that you will use it under its licence first',{kind:'warn'});
+    const r = await regCall('install',{sha256:d.sha256, accept_licence: !!(acc&&acc.checked)});
     if(r.error) return toast(r.error,{kind:'err'});
     toast('installed '+r.installed); out.innerHTML=''; refreshApp('store');
   };
@@ -50189,7 +50211,7 @@ async function regPubPaint(){
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
   if(!el.isConnected) return;             // a later paint of the Store took this card's place
-  const kinds = ['app','agent','skill','soul','tool'];
+  const kinds = ['app','agent','skill','soul','tool','dataset'];
   el.innerHTML = `<div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
       <label>Which<select id="rp-item"></select></label>
@@ -50230,7 +50252,9 @@ async function regPubPaint(){
   if(want){
     const sel = el.querySelector('#rp-item');
     if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); regPicsPaint(); regDocsPaint();
-      regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
+      // a dataset opens on its claims, which are asked first; anything else is checked straight away
+      if(want.kind==='dataset'){ foot(); setTimeout(()=>document.querySelector('.reg-claims')?.scrollIntoView({block:'start'}),400) }
+      else regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
   }
 }
 
@@ -50333,6 +50357,7 @@ async function regPicsPaint(){
 async function regDocsPaint(){
   const box = document.getElementById('rp-docs'); if(!box) return;
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
+  if(kind==='dataset' && item) return regClaimsPaint(box, item);
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   let d; try{ d = await (await fetch('/api/store/registry/docs/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
   if(!box.isConnected) return;
@@ -50416,6 +50441,80 @@ async function regPublish(){
       <pre class="reg-pre" id="rp-badge">${esc(badge)}</pre><button class="endbtn" id="rp-badge-copy">Copy</button></div></div>`;
   const cb=document.getElementById('rp-badge-copy'); if(cb) cb.onclick=()=>{ try{navigator.clipboard.writeText(badge); cb.textContent='Copied'}catch(e){} };
   REG.rep = null; regSearch();
+}
+
+
+/* ---- datasets: the claims a publisher makes, asked one by one ----
+   Asked for as "it is very important to ask and say the claims of the data and the data licence,
+   also disclaimer". Every answer is saved as it changes (PUT), the check signs what was saved, and
+   the server refuses a dataset whose claims aren't complete (datapublish.problems). */
+function regSel(id, map, cur, blank){
+  return `<select id="${id}"><option value="">${esc(blank)}</option>${Object.entries(map||{}).map(([k,v])=>
+    `<option value="${esc(k)}"${k===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
+}
+async function regClaimsPaint(box, item){
+  let d; try{ d = await (await fetch('/api/store/registry/dataset/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
+  if(!box.isConnected) return;
+  if(d.error){ box.innerHTML = `<p class="sub mut">${esc(d.error)}</p>`; return }
+  const c = d.claims||{}, ch = d.choices||{};
+  box.innerHTML = `<div class="reg-pics reg-docs reg-claims">
+    <div class="reg-pics-h"><b>What you claim about this data</b>
+      <span class="mut">Shown on its page as your claims. Bento can't check where data came from or who owns it, so these are yours to get right.</span></div>
+    <div class="reg-claim-grid">
+      <label>Where it came from ${regSel('dc-origin', ch.origin, c.origin, 'Choose…')}</label>
+      <label class="dc-model">AI model that wrote it<input id="dc-model" value="${esc(c.model||'')}" maxlength="120" placeholder="e.g. claude-fable-5-2"></label>
+      <label class="dc-src">Public source<input id="dc-source" value="${esc(c.source||'')}" maxlength="300" placeholder="its address"></label>
+      <label class="dc-src">The source's licence ${regSel('dc-srclic', ch.licence, c.source_licence, "Not known")}</label>
+      <label>Personal data ${regSel('dc-personal', ch.personal, c.personal, 'Choose…')}</label>
+      <label>How it was checked ${regSel('dc-checked', ch.checked, c.checked, 'Choose…')}</label>
+      <label>Licence you share it under ${regSel('dc-licence', ch.licence, c.licence, 'Choose…')}</label>
+      <label>Tags<input id="dc-tags" value="${esc((d.tags||[]).join(', '))}" placeholder="${esc((ch.tags||[]).slice(0,5).join(', '))}"></label>
+    </div>
+    <label class="reg-doc"><b>What it's for</b><input id="dc-use" value="${esc(c.intended_use||'')}" maxlength="400" placeholder="One sentence"></label>
+    <label class="reg-doc"><b>What it doesn't do well</b><input id="dc-limits" value="${esc(c.limits||'')}" maxlength="600" placeholder="Known gaps, bias, small size…"></label>
+    <label class="reg-tick"><input type="checkbox" id="dc-rights"${c.rights?' checked':''}> I have the right to share this data under the licence I chose.</label>
+    <p class="sub" id="dc-problems"></p>
+    <label class="reg-doc"><span class="reg-doc-h"><b>README</b></span>
+      <textarea id="dc-readme" rows="5" maxlength="20000" placeholder="What's in it, how it was made, how to use it. Markdown is fine.">${esc(d.readme||'')}</textarea></label>
+    <label class="reg-doc"><span class="reg-doc-h"><b>Disclaimer</b></span>
+      <textarea id="dc-disclaimer" rows="5" maxlength="4000">${esc(d.disclaimer||d.default_disclaimer||'')}</textarea></label>
+    ${d.bento_terms?`<p class="reg-terms"><b>Always added under it:</b> ${esc(d.bento_terms)}</p>`:''}
+  </div>`;
+  const v = id=>{ const e=box.querySelector('#'+id); return e ? (e.type==='checkbox'?e.checked:e.value) : '' };
+  const shape = ()=>{
+    const o = v('dc-origin');
+    box.querySelectorAll('.dc-model').forEach(e=>e.hidden = o!=='ai-generated' && o!=='mixed');
+    box.querySelectorAll('.dc-src').forEach(e=>e.hidden = o!=='public-source' && o!=='mixed');
+  };
+  const save = async ()=>{
+    shape();
+    const r = await fetch('/api/store/registry/dataset/'+encodeURIComponent(item),{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({claims:{origin:v('dc-origin'), model:v('dc-model'), source:v('dc-source'), source_licence:v('dc-srclic'),
+        personal:v('dc-personal'), checked:v('dc-checked'), licence:v('dc-licence'), intended_use:v('dc-use'), limits:v('dc-limits'),
+        rights:v('dc-rights')}, tags:v('dc-tags'), readme:v('dc-readme'), disclaimer:v('dc-disclaimer')})}).then(x=>x.json()).catch(()=>({}));
+    const pr = box.querySelector('#dc-problems');
+    if(pr) pr.textContent = (r.problems||[]).length ? 'Still to answer: '+r.problems.join('; ')+'.' : 'All the claims are answered.';
+    if(pr) pr.className = 'sub '+((r.problems||[]).length?'reg-bad':'mut');
+    // a check made before this answer is about other claims: a report of either kind goes back to the footer
+    const rep=document.getElementById('rp-rep');
+    if(changed && rep && rep.querySelector('.reg-rep')){ rep.innerHTML=regFootHTML('The claims changed, so check it again.'); regFootWire() }
+  };
+  let changed = false;
+  box.querySelectorAll('select,input,textarea').forEach(e=>e.onchange = ()=>{ changed = true; save() });
+  shape(); save();
+}
+function regDatasetPreviewHTML(p){
+  const rows = (p.sample||[]).map(r=>`<tr><td>${esc(String(r.prompt||'').slice(0,160))}</td><td>${esc(String(r.response||'').slice(0,160))}</td></tr>`).join('');
+  return `<div class="reg-claims-shown">
+      <p><b>${esc(p.name||'')}</b> · ${esc(String(p.count||0))} rows${(p.tags||[]).length?' · '+(p.tags||[]).map(t=>'#'+esc(t)).join(' '):''}</p>
+      ${p.description?`<p class="sub">${esc(p.description)}</p>`:''}
+      <b>What the publisher claims</b>
+      <ul>${(p.claims_words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+      <p class="sub mut">These are the publisher's words. Bento checked the file for secrets and personal details, not where the data came from.</p>
+      ${rows?`<div class="reg-sample"><table><thead><tr><th>Prompt</th><th>Response</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+      ${p.disclaimer?`<p class="sub">${esc(p.disclaimer)}</p>`:''}
+      <label class="reg-tick"><input type="checkbox" id="reg-acc"> I'll use it under its licence${p.claims&&p.claims.licence?' ('+esc(p.claims.licence)+')':''}.</label>
+    </div>`;
 }
 /* New versions on the Bento Registry, from both ends (appupdates.py, /api/store/registry/updates).
 

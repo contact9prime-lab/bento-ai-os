@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.32 — 2026-11-29
+
+- **Datasets in the Bento Registry.** Publish a Train dataset from Store → Registry (or `bento registry push dataset ID`) with tags such as stage, reports or training. The card asks what you claim about it, one question at a time: where it came from (and which AI model wrote it, or which public source and that source's licence), personal data, how it was checked, the licence you share it under, what it's for and its limits, and that you have the right to share it. Nothing is published until every claim is answered, a licence must fit its source (share-alike stays share-alike, non-commercial stays non-commercial, an unknown licence can't be republished), and "no personal data" is checked against the rows.
+- A dataset carries its README and a disclaimer (a default one is written for you), with Bento's own terms beside it.
+- Getting a dataset shows the publisher's claims, a sample of the rows and the disclaimer, and asks you to accept its licence before it goes into Train.
 ## 0.100.31 — 2026-11-29
 
 - **A desktop scene chosen in Settings now draws where it belongs.** The Town and Office HQ, picked while a window was open, were framed into the left third of the screen and stayed there after the window closed. They measure again when the desktop is bare.

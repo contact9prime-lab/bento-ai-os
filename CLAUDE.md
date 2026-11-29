@@ -2601,6 +2601,16 @@ Five rules:
   words when refused. The list is in the migration and in `RESERVED`; the site's `tools/check_registry.py` compares them. A name taken before the
   migration ran stays, and the docs say how to find one.
 
+**A dataset is published with the claims its publisher makes, asked and signed** (`agentos/datapublish.py`,
+`registryhub.KINDS["dataset"]`, `/api/store/registry/dataset/{id}`, `regClaimsPaint`/`regDatasetPreviewHTML`,
+`bento registry push dataset ID`; the site's `005_datasets.sql` and `claimProblems` in the publish function;
+`tests/test_registry_datasets.py`). Asked for as "post datasets with tags like stages and reports … very important to
+ask and say the claims of the data and the data licence, also disclaimer". Four rules: every claim is a closed set
+read field by field, and a missing one blocks the report here and the publish there; a licence must fit its source's
+(`fits`: share-alike, non-commercial, credit; an unknown source licence can't be republished); "no personal data" is
+checked against the rows; the claims are always shown as the publisher's words, because Bento can't check where data
+came from. Installing asks for the licence to be accepted (`accept_licence`) and lands in Train as source `registry`.
+
 ## The agent itself is shareable, and the leak scan has no override
 
 `agentos/agentbundle.py` (format `agentos-agent/1`, file `bento.agent.json`, topic
