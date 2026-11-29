@@ -2741,6 +2741,13 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   only reads where the CLI is told to look and compares it with what the jail blanks and keeps; it opens, binds
   and copies nothing (the test greps it). The owner chose to say so and not to bind the file in. The sentence
   says "sign in", so `fallback.unavailable` hands the turn to a fallback brain.
+- **Antigravity CLI keeps its sign-in in the keyring, and the jail has no keyring** (`AGY_SIGNIN_DIR`,
+  `AGY_FILE_STORAGE`, `AGY_SIGNIN_WORDS`, `_agy_signin_missing`; `tests/test_antigravity_jail.py`). Measured on 1.5.19:
+  with `/run` blank it falls back to a file storage that is empty and says "authentication failed or timed out". The
+  jail binds `~/.config/antigravity` (its own credentials only) and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`; the
+  person signs in once with that variable set. Never pass the session bus in: the keyring holds every secret.
+  A project folder (`.agents`, `.antigravity`, `.gemini`) that doesn't exist in a read-only folder gets no mount:
+  bwrap can't make a mount point there, and every turn failed. The bridge's `.agents` is made beside the jail.
 - **`netguard` is the one client for an address somebody named.** `safeopen` opens what was checked.
   `constcmp.same` compares secrets.
 - **The watcher** (`agentos/integrity.py`) is off until `serve()` arms it; a hold is step 0 of the gate and only

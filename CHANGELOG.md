@@ -1,11 +1,17 @@
 # Changelog
 
 
-## 0.100.28 — 2026-11-29
+## 0.100.32 — 2026-11-29
 
 - **Datasets in the Bento Registry.** Publish a Train dataset from Store → Registry (or `bento registry push dataset ID`) with tags such as stage, reports or training. The card asks what you claim about it, one question at a time: where it came from (and which AI model wrote it, or which public source and that source's licence), personal data, how it was checked, the licence you share it under, what it's for and its limits, and that you have the right to share it. Nothing is published until every claim is answered, a licence must fit its source (share-alike stays share-alike, non-commercial stays non-commercial, an unknown licence can't be republished), and "no personal data" is checked against the rows.
 - A dataset carries its README and a disclaimer (a default one is written for you), with Bento's own terms beside it.
 - Getting a dataset shows the publisher's claims, a sample of the rows and the disclaimer, and asks you to accept its licence before it goes into Train.
+
+## 0.100.28 — 2026-11-29
+
+- Antigravity CLI no longer fails every turn with "bwrap: Can't mkdir … .agents: Read-only file system" on a read-only folder. The jail made mount points for its project folders even where none existed, which a read-only folder can't hold.
+- Antigravity CLI's own sign-in file (`~/.config/antigravity`) now reaches its jail. The jail has no keyring, so when Antigravity is signed in only through your desktop keyring, the chat now says so and how to sign in once with a file, instead of "authentication failed or timed out".
+- A brain whose jail can't start, or that isn't signed in for Bento, now hands the turn to your next fallback brain.
 
 ## 0.100.27 — 2026-11-29
 
