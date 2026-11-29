@@ -1,9 +1,15 @@
 # Changelog
 
 
-## 0.100.28 — 2026-11-29
+## 0.100.30 — 2026-11-29
 
 - When the AI review of an app answers in a way Bento can't read, the card now quotes what it said (often a refusal or an error), instead of only "unchecked".
+
+## 0.100.28 — 2026-11-29
+
+- Antigravity CLI no longer fails every turn with "bwrap: Can't mkdir … .agents: Read-only file system" on a read-only folder. The jail made mount points for its project folders even where none existed, which a read-only folder can't hold.
+- Antigravity CLI's own sign-in file (`~/.config/antigravity`) now reaches its jail. The jail has no keyring, so when Antigravity is signed in only through your desktop keyring, the chat now says so and how to sign in once with a file, instead of "authentication failed or timed out".
+- A brain whose jail can't start, or that isn't signed in for Bento, now hands the turn to your next fallback brain.
 
 ## 0.100.27 — 2026-11-29
 
