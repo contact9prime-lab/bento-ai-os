@@ -481,6 +481,23 @@ BENTO_CLAUSE = (
     "it, but does not write, test or warrant anything listed there. Every listing is the "
     "publisher's, and Bento is not liable for it.")
 
+# A publisher writes their own disclaimer, and Bento's clause goes with it whatever they write:
+# it is not part of the editable text, it rides beside it in every package (`bento_terms`), and
+# the registry's page prints its own copy. Asked for as "the disclaimers of any piece should not
+# be taking bento's disclaimer out". A disclaimer that says the opposite is refused at the report.
+_BENTO_DUTY = re.compile(r"\bbento\b.*\b(liable|liability|responsible|responsibility|accountable|warrants?|warranty|guarantees?|endorses?|certifies)\b", re.I)
+_NEGATED = re.compile(r"\b(not|never|no|neither|nor|without|disclaims?|n't|none)\b|n't\b", re.I)
+
+
+def takes_bento_out(text: str) -> bool:
+    """True when a sentence of a publisher's disclaimer puts a duty on Bento (liable,
+    responsible, warrants…) and says nothing to deny it. Read per sentence, so "neither the
+    publisher nor Bento is liable" passes and "Bento is liable for any loss" does not."""
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text or ""):
+        if _BENTO_DUTY.search(sentence) and not _NEGATED.search(sentence):
+            return True
+    return False
+
 
 def clean_doc(text: str, which: str) -> str:
     cap = README_MAX if which == "readme" else DISCLAIMER_MAX
@@ -501,6 +518,7 @@ def docs(home: Path, aid: str, name: str = "") -> dict:
         p = d / f"{w}.md"
         out[w] = p.read_text(encoding="utf-8") if p.is_file() else ""
     out["default_disclaimer"] = DEFAULT_DISCLAIMER.format(name=name or "This app")
+    out["bento_terms"] = BENTO_CLAUSE
     return out
 
 
@@ -523,7 +541,8 @@ def put_doc(home: Path, aid: str, which: str, text: str) -> str:
 def manifest_docs(home: Path, aid: str, name: str) -> dict:
     """What goes in the manifest: the README if written, and always a disclaimer."""
     got = docs(home, aid, name)
-    return {"readme": got["readme"], "disclaimer": got["disclaimer"] or got["default_disclaimer"]}
+    return {"readme": got["readme"], "disclaimer": got["disclaimer"] or got["default_disclaimer"],
+            "bento_terms": BENTO_CLAUSE}
 
 
 DRAFT_SYSTEM = {

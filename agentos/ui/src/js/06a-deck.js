@@ -10,7 +10,7 @@ const DECK_DEFAULTS=[
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
   ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','snapshots','logs','tokens']],
-  ['Library',['docs','mission','train','about']],
+  ['Library',['docs','shortcuts','mission','train','about']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to
 const DECK_FOLDED_AT_FIRST=['Intelligence','System','Library'];
@@ -329,7 +329,7 @@ function deckStagger(){
    Opening is a rebuild (bigger icons, every system app) plus a scrim fade;
    closing fades the scrim out FIRST, so the compact deck is never seen wearing
    the wall's layout for a frame. */
-function deckFull(on,tab){
+function deckFull(on,tab,opt){
   on=!!on;
   const box=$('#deck');
   if(!box)return;
@@ -343,7 +343,8 @@ function deckFull(on,tab){
       DECK_RAISED=true;raiseShell(true);
     }
     buildDeck(true);
-    Motion.run(box,[{opacity:0},{opacity:1}],{duration:180,easing:EASE.out});
+    // a hot corner already showed the gesture coming (its arc), so the wall just appears
+    Motion.run(box,[{opacity:0},{opacity:1}],{duration:opt&&opt.quick?70:180,easing:EASE.out});
     return;
   }
   const a=Motion.run(box,[{opacity:1},{opacity:0}],{duration:130,easing:EASE.in,fill:'forwards'});
@@ -520,6 +521,7 @@ function deckTileMenu(e,id){
     :{label:'Hide from the desktop',fn:()=>deckSetHidden(id,true)});
   if(id.startsWith('ua_')){
     items.push({label:'Pin as widget',fn:()=>{setWidgetPlace(id.slice(3),'');if(DECKFULL)deckTab('widgets')}});
+    items.push({label:'Publish to the Bento Registry…',fn:()=>regPublishFrom('app',id.slice(3))});
     items.push({label:'Pin as widget (deck)',fn:()=>setWidgetPlace(id.slice(3),'deck')});
   }
   showCtxItems(e,items);
@@ -586,7 +588,7 @@ var DGEST={acc:0,at:0,cool:0};
 function deckWheelZone(t){
   if(!t||!t.closest)return '';
   if(t.closest('#deck'))return 'deck';
-  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher,#keyshelp'))return '';
+  if(t.closest('.win,#taskbar,#menubar,#omnibar,#omnicards,#omnilist,#startmenu,#notifpanel,#widgets,#ccpop,#expose,.dlg-scrim,#switcher'))return '';
   return t.closest('#desktop')?'wall':'';
 }
 function deckWheelPx(e){

@@ -7386,7 +7386,7 @@ def _ties_cli(rest):
 
 def _fallbacks_cli(spec: str):
     """`bento brain fallbacks [LIST | clear]`: the brains asked next when the lead's isn't
-    available (fallback.py). LIST is comma-separated: claude-code,ollama/qwen3.5:9b,gemini-cli."""
+    available (fallback.py). LIST is comma-separated: claude-code,ollama/qwen3.5:9b,antigravity-cli."""
     from . import config as _cfgm
     from . import fallback as fb
     cfg = _cfgm.load_config()
@@ -7458,7 +7458,7 @@ def _video_cli(args):
 
 
 def _brain_agents_cli(spec: str):
-    """`bento brain agents [on|off ID]`: which installed agents (Claude Code, Gemini CLI, Codex,
+    """`bento brain agents [on|off ID]`: which installed agents (Claude Code, Antigravity CLI, Codex,
     Hermes, OpenClaw) may be a brain here. Settings → AI providers → Agents installed here."""
     from . import config as _cfgm
     from . import executors as ex
@@ -11332,6 +11332,33 @@ def _audit_cli(args):
               f"{who} via {a['surface'] or '?'} · {stage} ({a['rule']})")
 
 
+def _help_keys() -> int:
+    """`bento help keys` — the terminal's own keys.
+
+    The desktop's shortcuts are a table in the page (SC_DEFAULTS, read by the
+    Shortcuts app), and they are keys a browser receives; a terminal has a
+    different set. These are read from the TUI's own BINDINGS as text, so this
+    works with Textual absent and cannot drift from what `bento tui` binds.
+    """
+    import re as _re
+    src = (Path(__file__).parent / "tui_app.py").read_text()
+    rows = _re.findall(r'Binding\("([^"]+)",\s*"[^"]*",\s*"([^"]+)"', src)
+    print("\nbento tui")
+    for keys, label in rows:
+        pretty = " or ".join(_re.sub(r"ctrl\+(\w)", lambda m: "Ctrl+" + m.group(1).upper(), k)
+                             for k in keys.split(","))
+        if label == "Sign out":
+            label += " (a machine with accounts)"
+        print(f"  {pretty:<22}{label}")
+    print("  Tab / Shift+Tab       move between fields")
+    print("\nthe plain terminal chat (when the full one cannot start)")
+    print("  Enter                 send to the agent")
+    print("  /help                 its commands")
+    print("  Ctrl+C or /quit       leave")
+    print("\nThe desktop's shortcuts are in its Shortcuts app (F1), for a Mac, Windows or Linux.\n")
+    return 0
+
+
 def _help_cli(parser, sub, verbs: dict, everyday, args) -> int:
     """`bento help` — the catalogue, in the two sizes it is actually wanted in.
 
@@ -11340,6 +11367,8 @@ def _help_cli(parser, sub, verbs: dict, everyday, args) -> int:
     that is real but undiscoverable is worse than a long list.
     """
     topic = (args.topic or "").strip()
+    if topic == "keys" and topic not in sub.choices:
+        return _help_keys()
     if topic:
         p = sub.choices.get(topic)
         if not p:
@@ -11509,7 +11538,7 @@ def main():
     p_eval.add_argument("--json", action="store_true", help="print the raw report")
 
     p_fwd = verb("forward", help="make this machine answer with another agent (or show what it does now)")
-    p_fwd.add_argument("engine", nargs="?", choices=["aria", "claude-code", "gemini-cli", "codex", "off"],
+    p_fwd.add_argument("engine", nargs="?", choices=["aria", "claude-code", "antigravity-cli", "codex", "off"],
                        help="omit to show the current setting; 'off' is the same as 'aria'")
 
     p_prof = verb("profile", help="footprint profile — lite keeps nothing "
@@ -11522,7 +11551,7 @@ def main():
     # No `choices=`: the executors are a probe of this machine, and a hardcoded
     # list here is how `bento forward` ended up unable to name Hermes or OpenClaw.
     p_brain.add_argument("executor", nargs="?", help="ollama | openai | anthropic | google | "
-                                                    "openrouter | custom | claude-code | gemini-cli | "
+                                                    "openrouter | custom | claude-code | antigravity-cli | "
                                                     "codex | aria")
     p_brain.add_argument("model", nargs="?", help="one of THAT executor's models; omit for its default. "
                                                   "`bento brain fallbacks a,b` sets the brains asked next; "
@@ -12232,7 +12261,7 @@ def main():
                              "· draft: what the new agent should do, in words "
                              "· freetalk: what they talk about, or stop")
     p_team.add_argument("model", nargs="?", default="",
-                        help="set: provider/model, or an agent CLI such as gemini-cli/gemini-2.5-pro, "
+                        help="set: provider/model, or an agent CLI such as antigravity-cli/gemini-4-neon-high, "
                              "codex/default or claude-code/sonnet ('' = this machine's brain) "
                              "· backups: the models tried next, comma-separated ('clear' for none) "
                              "· allow/block/ask: the one asked")

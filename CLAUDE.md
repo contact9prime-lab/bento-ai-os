@@ -220,9 +220,9 @@ detect them", and it was five gaps, so check all five when you touch sharing:
 - **A forwarded turn gets the shares in its own CLI's words** (`Envelope.shares`, filled by
   `envelope_from`). Claude Code: `--add-dir` each, and `--disallowedTools Edit(//path/**)` for
   a read-only one when the run can write (an Edit rule covers Write). Codex reads the disk
-  already; `--add-dir` only for a read-write one when it writes. Gemini CLI has no per-folder
-  mode, so a writing run gets only the read-write shares and `shares_note` says which it
-  lacks. Never hand Gemini a read-only share on a run that can write.
+  already; `--add-dir` only for a read-write one when it writes. Antigravity CLI (`agy`)
+  takes `--add-dir` for every share and denies `write_file(<path>)` in its per-run
+  `--settings` file for read-only shares when the run can write.
 - The built-in agent's prompt lists them (`_system`), `outputs.roots` includes them (chips,
   downloads, Telegram/WhatsApp `send_files`, the Office cabinet), and the Files app browses
   them (`/api/files?root=`, refused unless it is one of `_file_places()`).
@@ -2192,6 +2192,15 @@ should have the chat message as well". Four things to keep (`tests/test_chat_app
   left on disk and the chat says where.
 - **`app_saved` is the executor's door** (`handoffApp`), because no `create_app` tool_end exists
   for a CLI to hang the chip on.
+- **A panel's thread is bound to ONE app, and the thread decides** (`server._turn_app`, `copilotKey`/
+  `copilotFollow` in 04a, `tests/test_panel_app_switch.py`). Reported as "when I change the app from the
+  right panel the chat doesn't see it". App Studio's ✦ panel had one `copilot:studio` thread for every
+  app; the server read it as the built-in Studio and checked out the first app that thread had touched,
+  and an app window's `copilot:ua_<id>` matched no app. Now each user app has one thread,
+  `copilot:ua_<id>`, from its window and from the Studio (which moves its panel when another app is
+  picked and names it in the header); the conversation's stored origin wins over the request's, the
+  executor gets that app checked out and nothing else, the built-in loop gets its name and source.
+  App Studio with nothing picked is a new app and never `app_for_conversation`.
 
 **A build is a turn in its chat, and the Studio and Chat are one thread** (`buildIntoChat` in 09-websocket.js,
 `studioChatTurn`/`studioConvsFor` in 26-studio.js, `_build_title`, `build["cid"]`; `tests/test_build_in_chat.py`).
@@ -2739,6 +2748,13 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   only reads where the CLI is told to look and compares it with what the jail blanks and keeps; it opens, binds
   and copies nothing (the test greps it). The owner chose to say so and not to bind the file in. The sentence
   says "sign in", so `fallback.unavailable` hands the turn to a fallback brain.
+- **Antigravity CLI keeps its sign-in in the keyring, and the jail has no keyring** (`AGY_SIGNIN_DIR`,
+  `AGY_FILE_STORAGE`, `AGY_SIGNIN_WORDS`, `_agy_signin_missing`; `tests/test_antigravity_jail.py`). Measured on 1.5.19:
+  with `/run` blank it falls back to a file storage that is empty and says "authentication failed or timed out". The
+  jail binds `~/.config/antigravity` (its own credentials only) and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`; the
+  person signs in once with that variable set. Never pass the session bus in: the keyring holds every secret.
+  A project folder (`.agents`, `.antigravity`, `.gemini`) that doesn't exist in a read-only folder gets no mount:
+  bwrap can't make a mount point there, and every turn failed. The bridge's `.agents` is made beside the jail.
 - **`netguard` is the one client for an address somebody named.** `safeopen` opens what was checked.
   `constcmp.same` compares secrets.
 - **The watcher** (`agentos/integrity.py`) is off until `serve()` arms it; a hold is step 0 of the gate and only
@@ -4899,6 +4915,18 @@ steerable=)`; `tests/test_task_desktops.py`. Four rules:
 - **A steered message is tracked until Claude Code reads it** (`--replay-user-messages`, `Run.steered`/`read`/`unread`/`mid_step`, `phonelive.steer_words`; `tests/test_phone_steps.py`). Measured on 2.1.332 over a stand-in Telegram: the CLI reads input only between steps, so a message sent during a hand-over waits for it, and the phone was told "taken in". The phone now says which step it waits for; what the CLI never read runs as the next turn and is not saved twice (`_steered`). A quiet phone turn shows a timer and `Tap.now` (`Live.BEAT`, `QUIET_AFTER`), and Telegram's typing is sent again every 4.5 s (`keep_typing`).
 
 ## Window chrome: the rules that keep a stack readable
+
+- **Every key is a row in ONE table** (`SC_DEFAULTS` in 29-keyboard-palette.js; `tests/test_shortcuts.py`). The keydown
+  handler, the Shortcuts app (29b) and Settings → Shortcuts all read it, so the app cannot list a key that does nothing.
+  `Ctrl` is ⌘-or-Ctrl, `Control` is the physical key (⌃ on a Mac: ⌘Tab is the Mac's own switcher, so the window
+  switcher is Control+Tab). A browser tab keeps Ctrl+Tab and Ctrl+W; Bento's full screen locks Tab, W and ` for the page
+  (`navigator.keyboard.lock`), and Control+` works in any tab. Say what a browser or OS takes first in a row's `note`.
+- **Full screen belongs to the window in front** (`fullwinSync`, `.win.fullwin.active`). A full-screen window kept
+  z-index 9450 when switched away from, so Ctrl+Tab focused a window that stayed hidden behind it.
+- **The app wall is above every window** (`body.deck-full #deck`, z 1000000: windows climb from 100 and renumber at
+  900000). At 80 it opened behind them. Approval cards and dialogs live outside `#desktop` and stay above it.
+- **Minimise all is `minimiseAll()`, one function** for the key, the menus, the prompt bar and a hot corner
+  (`toggleShowDesktop` delegates). This desktop only; native windows go through the host's show-desktop, which has no undo.
 
 - **A closing window gives up its ids at once** (`closeWin`, then `inert`). It stays on
   the page for its animation, and an app that looks itself up with `$('#…')` and is reopened

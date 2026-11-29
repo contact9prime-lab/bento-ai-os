@@ -1,11 +1,74 @@
 # Changelog
 
 
-## 0.100.22 — 2026-11-29
+## 0.100.29 — 2026-11-29
 
 - **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.
 - **Updates for apps you installed from the registry.** Bento looks a little after it starts and every six hours, in one query. A newer version gets a toast and a line in the Store with **What changed** (every version's notes since yours, and anything it now asks for) and **Update**, which goes through the same checks and permission screen as an install, into the same app, so its data stays. **Not now** skips that version.
 - `bento registry outdated`, `bento registry updates` and `bento registry dismiss app/NAME`.
+
+## 0.100.28 — 2026-11-29
+
+- Antigravity CLI no longer fails every turn with "bwrap: Can't mkdir … .agents: Read-only file system" on a read-only folder. The jail made mount points for its project folders even where none existed, which a read-only folder can't hold.
+- Antigravity CLI's own sign-in file (`~/.config/antigravity`) now reaches its jail. The jail has no keyring, so when Antigravity is signed in only through your desktop keyring, the chat now says so and how to sign in once with a file, instead of "authentication failed or timed out".
+- A brain whose jail can't start, or that isn't signed in for Bento, now hands the turn to your next fallback brain.
+
+## 0.100.27 — 2026-11-29
+
+- **Ctrl+Tab works in full screen.** Switching away from a full-screen window left it on top, so the window you picked
+  stayed hidden behind it. Full screen now belongs to the window in front, and the menu bar comes back when you leave it.
+  The switcher is Control+Tab on every computer (⌃Tab on a Mac, where ⌘Tab is the Mac's), and Control+` works in any
+  browser tab. Bento's own full screen also keeps Tab and W for the page in Chrome and Edge.
+- **The app wall opens over your windows.** All apps opened behind any open window. The chat list's drawer is opaque now,
+  so the chat no longer shows through it.
+- **Minimise all.** Ctrl+Shift+H (⌘⇧H) minimises every window on this desktop and brings them back. It's also in the
+  Window menu, the desktop's and the dock's right-click menus, and the prompt bar.
+- **A Shortcuts app.** Every key in one place, shown as your computer labels them, with a switch for Mac, Windows and
+  Linux and a note where a browser or the computer takes a key first. F1, `?` or Ctrl+/ opens it. New keys: snap left
+  and right, a new window, lock Bento and take a screenshot. `bento help keys` lists the terminal's keys.
+
+## 0.100.26 — 2026-11-28
+
+- **Antigravity CLI (`agy`) replaces Gemini CLI as an installed agent brain.** Bento now detects `agy` on PATH,
+  offers Google's official Antigravity CLI installer (`https://antigravity.google/cli/install.sh`), drives headless
+  turns via `--input-format stream-json --output-format stream-json --disable-slash-commands`, enforces read-only /
+  edit / bash envelopes and per-folder read-only shared folders via `--settings` permission rules, translates
+  Antigravity `init` / `step_update` / `result` NDJSON events into standard AgentOS turn events, and wires the Bento
+  MCP run bridge through a per-run plugin.
+
+## 0.100.25 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.24 are what changed (`bento update` lists them).
+
+## 0.100.22 — 2026-11-28
+
+- **Hot corners fire once, sooner, and only when you mean it.** Resting in a corner used to fire it again and again
+  (30 times in two seconds with a trackpad's jitter, so Overview and the Control Centre flickered open and shut), and a
+  pointer flying into a corner and off the page towards the tab strip still fired. Now a corner fires once per arrival
+  and waits for the pointer to leave, leaving the page cancels it, a click in a corner is a click, the dwell is 180 ms
+  (it was 240; a dwell you chose yourself is kept), pushing into the corner fires it sooner, and the app wall opens
+  with a short fade from a corner.
+## 0.100.24 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.23 are what changed (`bento update` lists them).
+
+## 0.100.22 — 2026-11-28
+
+- The ✦ chat beside App Studio now works on the app you picked. Pick another app and the panel moves to that app's own chat and names it in its header; before, every app shared one chat, and a change you asked for landed on the first app that chat had edited.
+- An app's own ✦ panel is told which app it is about. It used to be told it was part of Bento itself.
+- With no app picked in App Studio, the panel builds a new app instead of editing an older one.
+## 0.100.23 — 2026-11-28
+
+No release notes were written for this one; the commits since 0.100.22 are what changed (`bento update` lists them).
+
+## 0.100.22 — 2026-11-28
+
+- Right-click an app in App Studio's list or tabs, on the desktop, the wall or the dock to publish it to the Bento Registry.
+- Ask in chat ("publish Stock Watch to the registry", "find a PDF skill in the registry") and the agent opens the registry's card on your screen. It can't publish or install anything itself: you press Publish.
+- Bento's own clause now goes beside every listing's disclaimer and can't be edited out. A disclaimer that says Bento is liable for a listing, or warrants it, is refused at the check.
+- The publish card no longer throws when the Store repaints while it loads.
+- **Apps follow the desktop's theme while they're open.** Switching theme (or moving a Theme Builder slider) now recolours every open app window and widget at once, and a light theme gives apps light surfaces. Before, an app took only the accent, once when it loaded, and stayed dark.
+- Apps that draw their own colours can listen for the `apptheme` event, and `appContext().theme` says light or dark.
 
 ## 0.100.21 — 2026-11-28
 

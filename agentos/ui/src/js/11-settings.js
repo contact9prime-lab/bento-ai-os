@@ -208,7 +208,7 @@ function setTab(body,all){
        Lead agent for the lead's brain and its backups, Agents → Models for the rest):
        asked for as "the AI providers section should show the providers that are
        activated and settings for each; Answering should move to Agents → Lead agent". */
-    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Gemini CLI or Codex, and the services that make pictures and speech.')}</p>`);
+    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Antigravity CLI or Codex, and the services that make pictures and speech.')}</p>`);
     P.push(`<div class="pgroup" data-f="in use active providers switched on enabled which brains"><h3>In use</h3><div class="ghint">Everything switched on here, and who uses it.</div><div id="s-active" class="act-list"><p class="mut">…</p></div></div>`);
     setTimeout(paintActiveProviders,0);
     P.push(`<h3 class="pgh">Model providers</h3>`);
@@ -245,7 +245,7 @@ function setTab(body,all){
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
     P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('AgentOS keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
-    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code gemini cli codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
+    P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-offers"></div>`);
     P.push(`<div id="ocp-list" class="pgroup chan" data-f="openclaw plugins extensions clawhub"><h3>OpenClaw plugins</h3><p class="mut">checking…</p></div>`);
@@ -548,9 +548,10 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="locale region country timezone language units clock"><h3>Where and when</h3><div id="loc-box"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
   }
   if(want('keys')){
-    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard.')}</p>`);
+    P.push(`<h2>Shortcuts</h2><p class="lead">Click a shortcut, then press the keys you want. ${pInfo('Shortcuts marked session keep working even while a native app has the keyboard. The Shortcuts app lists them all for a Mac, Windows or Linux.')}</p>`);
     P.push(`<div class="pgroup" data-f="shortcuts keyboard keys bindings hotkeys"><h3>Keys</h3><div id="sc-list"></div></div>`);
     P.push(pGroup('Reset',[
+      pRow('Every shortcut','<button class="endbtn" onclick="openApp(\'shortcuts\')">Open</button>',{desc:'The Shortcuts app lists them for a Mac, Windows and Linux.',f:'shortcuts app list cheat sheet'}),
       pRow('Restore defaults','<button class="endbtn" onclick="scReset()">Restore</button>',{desc:'Put every shortcut back the way it was.',f:'shortcuts reset'}),
       pRow('Re-apply to session','<button class="endbtn" onclick="scApplySession()">Apply</button>',{desc:'Send these shortcuts to the desktop session again.',f:'shortcuts session apply'}),
     ],{f:'shortcuts actions'}));
@@ -1112,11 +1113,11 @@ function setSavedMark(ok){
 let SC_REC=null;
 function scRender(){
   const box=$('#sc-list');if(!box)return;
-  box.innerHTML=Object.keys(SHORTCUTS).map(name=>{
+  box.innerHTML=scBindable().map(name=>{
     const sc=SHORTCUTS[name];
     return `<div class="sc-row" data-n="${esc(name)}">
       <span class="sc-l">${esc(sc.label||name)}${sc.session?'<em>session</em>':''}</span>
-      <button class="sc-k">${esc(sc.keys||'—')}</button></div>`;
+      <button class="sc-k" title="${esc(sc.keys||'')}">${esc(scLabel(name)||'—')}</button></div>`;
   }).join('');
   box.querySelectorAll('.sc-row').forEach(r=>{
     r.querySelector('.sc-k').onclick=()=>scRecord(r.dataset.n,r.querySelector('.sc-k'));
@@ -1139,7 +1140,7 @@ function scRecord(name,btn){
     else if(k.length===1)k=k.toUpperCase();
     parts.push(k);
     const keys=parts.join('+');
-    const clash=Object.keys(SHORTCUTS).find(n=>n!==name&&SHORTCUTS[n].keys===keys);
+    const clash=scBindable().find(n=>n!==name&&SHORTCUTS[n].keys===keys);
     SHORTCUTS[name].keys=keys;
     cleanup();
     scSave().then(()=>{scRender();toast(clash?`${keys} set. It was also ${SHORTCUTS[clash].label}`:`${keys} set`)});
@@ -1149,7 +1150,7 @@ function scRecord(name,btn){
   window.addEventListener('keydown',done,true);
 }
 async function scSave(){
-  const out={};Object.keys(SHORTCUTS).forEach(n=>out[n]=SHORTCUTS[n].keys);
+  const out={};scBindable().forEach(n=>out[n]=SHORTCUTS[n].keys);
   cfg.shortcuts=out;
   try{
     await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({shortcuts:out})});
@@ -1280,7 +1281,7 @@ async function renderExecutors(){
     ${ex.signin_hidden?`<div class="ghint bill none">! It can't sign in inside the sandbox here. ${pInfo(ex.signin_words||'')}</div>`:''}
     ${pRow('Folder',pText('s-exec-ws',c.workspace),
       {desc:'The only folder it can read or write.',
-       more:'The same folder and tools also apply to Gemini CLI and Codex when one of them is the brain.',f:'executor workspace folder gemini codex'})}
+       more:'The same folder and tools also apply to Antigravity CLI and Codex when one of them is the brain.',f:'executor workspace folder antigravity agy codex'})}
     ${pRow('Let it work on AgentOS itself',pSwitch('s-exec-src',c.allow_source),
       {desc:`Also gives it the AgentOS source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
        more:'Off until you turn it on. It’s told how the UI is built and that the tests must pass.',
@@ -1507,7 +1508,7 @@ async function paintTeamBrains(){
   try{[sa,mods]=await Promise.all([fetch('/api/subagents').then(r=>r.json()),brainChoices()])}catch(e){}
   const list=(sa.subagents||[]);
   if(!list.length){box.textContent='No specialists yet. Ask for one, or create one in Missions → Build → Agents.';return}
-  // provider models and the agent CLIs installed here (Claude Code, Gemini CLI, Codex)
+  // provider models and the agent CLIs installed here (Claude Code, Antigravity CLI, Codex)
   const models=((mods||{}).models||[]).map(m=>m.id);
   const names={};((mods||{}).models||[]).forEach(m=>names[m.id]=m.name||m.id);
   box.classList.remove('mut');

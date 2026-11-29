@@ -230,7 +230,7 @@ def test_a_per_turn_agent_cli_needs_an_admin(people, monkeypatch):
     monkeypatch.setitem(machine, "engine", "aria")
     with usersmod.as_user(bob["id"]):
         assert servermod._agent_cli_refused("claude-code")
-        assert servermod._agent_cli_refused("gemini-cli")
+        assert servermod._agent_cli_refused("antigravity-cli")
         assert not servermod._agent_cli_refused("openai/gpt-x"), "a provider model is each person's own"
         assert not servermod._agent_cli_refused("")
     with usersmod.as_user(ada["id"]):

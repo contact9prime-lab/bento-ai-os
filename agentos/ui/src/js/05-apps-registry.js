@@ -51,6 +51,8 @@ const APPS={
     render:renderTimeTravel},
   arena:{id:'arena',title:'Arena',icon:'',w:1200,h:760,desc:'The same task to two or four brains at once, side by side, with a live HUD',
     render:renderArena},
+  shortcuts:{id:'shortcuts',title:'Shortcuts',icon:'',w:860,h:660,desc:'Every keyboard shortcut, as a Mac, Windows or Linux computer types it',
+    render:renderShortcuts},
   drama:{id:'drama',title:'Drama reel',icon:'',w:760,h:720,desc:'Your crew’s latest drama as a 15 second clip or a 4-panel strip',
     render:renderDrama},
   teamchat:{id:'teamchat',title:'Team Chat',icon:'',w:780,h:600,desc:'Write to the people on your linked teams',render:renderTeamChat},
@@ -164,11 +166,13 @@ function uaCtxMenu(e,aid){
   const m=$('#ctxmenu');
   m.innerHTML=`<button data-a="open">Open</button>
     <button data-a="ren">✏️ Rename…</button>
-    <button data-a="studio">Edit in App Studio</button><hr>
+    <button data-a="studio">Edit in App Studio</button>
+    <button data-a="pub">Publish to the Bento Registry…</button><hr>
     <button data-a="del" style="color:var(--err,#f87171)">Delete app</button>`;
   m.querySelector('[data-a=open]').onclick=()=>{m.classList.remove('show');openApp('ua_'+aid)};
   m.querySelector('[data-a=ren]').onclick=()=>{m.classList.remove('show');renameUserApp(aid)};
   m.querySelector('[data-a=studio]').onclick=()=>{m.classList.remove('show');STUDIO.sel=aid;openApp('studio');refreshApp('studio')};
+  m.querySelector('[data-a=pub]').onclick=()=>{m.classList.remove('show');regPublishFrom('app',aid)};
   m.querySelector('[data-a=del]').onclick=async()=>{m.classList.remove('show');
     if(!await osConfirm('Delete "'+(a?a.name:aid)+'"?','Its data, versions and grants go with it.',{confirmText:'Delete',danger:true}))return;
     await fetch('/api/apps/'+aid,{method:'DELETE'});
@@ -259,13 +263,40 @@ function smRender(q){
   if(!own.length&&!nat.length)sm.innerHTML='<p class="mut" style="grid-column:1/-1;padding:14px 6px">nothing matches</p>';
 }
 
-/* An app asks for the desktop's accent once it loads (APP_RUNTIME posts 'theme?'), so the
-   buttons in what the agent built match the theme the person chose. Only a frame this page
-   drew gets an answer, and only colours travel. */
+/* An app asks for the desktop's theme once it loads (APP_RUNTIME posts 'theme?'), and every
+   theme change after that is pushed to it (appThemePush, called by _applyThemeObj), so what
+   the agent built follows the theme the person chose, light or dark, while it is open. It was
+   asked once and sent three accent tokens, so a switch reached no open app and a light theme
+   left every app dark. Only a frame this page drew and that asked gets a message, and only
+   colours and the mode travel. The kit's names (APP_UI_CSS in server.py) are filled from the
+   desktop's tokens here. */
+var APP_THEME_ASKED=new WeakSet();   // app frames' windows that asked; a push reaches only them
+var APP_THEME_PENDING=0;
+function appThemeMsg(){
+  const cs=getComputedStyle(document.body),v=k=>cs.getPropertyValue(k).trim(),vars={};
+  [['--acc','--acc'],['--acc2','--acc2'],['--on-acc','--on-acc'],['--acc-grad','--acc-grad'],
+   ['--bg','--bg'],['--bg2','--bg2'],['--s','--bg3'],['--s2','--bg4'],['--tx','--txt'],['--mut','--dim'],
+   ['--ln','--hairline'],['--ln2','--hairline-strong'],['--errc','--err'],['--okc','--ok'],['--warnc','--warn']]
+    .forEach(([kit,desk])=>{const x=v(desk);if(x)vars[kit]=x});
+  const b4=v('--bg4'),tx=v('--txt');
+  if(b4&&tx)vars['--r']='color-mix(in srgb,'+b4+' 84%,'+tx+')';
+  return {agentos:'theme',vars,mode:document.documentElement.dataset.theme==='light'?'light':'dark'};
+}
+function appThemePush(){
+  // 02 applies the first theme before this file has run; the Theme Builder's sliders call
+  // this on every step, and one message a frame is plenty
+  if(!APP_THEME_ASKED||APP_THEME_PENDING)return;
+  APP_THEME_PENDING=requestAnimationFrame(()=>{
+    APP_THEME_PENDING=0;
+    const fr=[...document.querySelectorAll('iframe')].filter(f=>{try{return !!f.contentWindow&&APP_THEME_ASKED.has(f.contentWindow)}catch(_){return false}});
+    if(!fr.length)return;
+    const msg=appThemeMsg();
+    fr.forEach(f=>{try{f.contentWindow.postMessage(msg,'*')}catch(_){}});
+  });
+}
 window.addEventListener('message',e=>{
   const d=e.data;if(!d||d.agentos!=='theme?')return;
   const fr=[...document.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source);if(!fr)return;
-  const cs=getComputedStyle(document.body),v=k=>cs.getPropertyValue(k).trim(),vars={};
-  ['--acc','--acc2','--on-acc'].forEach(k=>{const x=v(k);if(x)vars[k]=x});
-  try{e.source.postMessage({agentos:'theme',vars},'*')}catch(_){}
+  APP_THEME_ASKED.add(e.source);
+  try{e.source.postMessage(appThemeMsg(),'*')}catch(_){}
 });

@@ -30,7 +30,9 @@ _UNAVAILABLE = re.compile(
     r"not logged in|log ?in|sign ?in|unauthori[sz]ed|\b401\b|authenticat|api key|invalid.{0,20}key|"
     r"connect(?:ion)? (?:error|refused|failed)|could not connect|all connection attempts failed|"
     r"timed? ?out|unreachable|not installed|no such file|command not found|not available|"
-    r"model .{0,40}not found|does not exist|no brain|no model", re.I)
+    r"model .{0,40}not found|does not exist|no brain|no model|"
+    # the jail could not start the CLI at all (bwrap's own refusal), so it never answered
+    r"^bwrap: |\bbwrap: can't|read-only file system", re.I | re.M)
 # never a reason to try another brain
 _NOT_A_REASON = re.compile(r"turn stopped|cancel|denied|not allowed|refused by|blocked by", re.I)
 

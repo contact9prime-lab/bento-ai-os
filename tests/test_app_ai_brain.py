@@ -45,7 +45,7 @@ def _world(tmp_path, **cfg):
 def test_the_brain_an_app_reaches(monkeypatch):
     monkeypatch.setattr(execmod, "resolve_engine", lambda cfg, *a: cfg.get("_engine", "aria"))
     assert execmod.fenced_brain({"_engine": "claude-code"}) == ("claude-code", "", "")
-    assert execmod.fenced_brain({"_engine": "gemini-cli"}) == ("gemini-cli", "", "")
+    assert execmod.fenced_brain({"_engine": "antigravity-cli"}) == ("antigravity-cli", "", "")
     # Codex keeps a read-only shell however it starts: its provider model, or a sentence
     assert execmod.fenced_brain({"_engine": "codex", "default_model": "openai/x"}) == ("aria", "openai/x", "")
     e, m, why = execmod.fenced_brain({"_engine": "codex"})

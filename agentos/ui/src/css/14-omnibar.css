@@ -193,12 +193,15 @@ body.exposing #deck,body.omni-pop #deck{opacity:0;pointer-events:none;transition
    Every group on ONE grid of equal columns, so a wall of forty apps reads as
    aligned rather than as ragged wrap — that alignment is the whole reason the
    overview is a different layout instead of just a taller strip. It sits above
-   the windows (below Overview at 90) and leaves the prompt bar on top of it,
-   because "all apps" and "ask for one" are the same question. */
+   every window and leaves the prompt bar on top of it, because "all apps" and
+   "ask for one" are the same question. A window's z-index climbs from 100 and is
+   renumbered before 900000 (focusWin), so the wall is 1000000: at 80 it opened
+   BEHIND any open window ("when we open the drawer it opens at the back").
+   Approval cards and dialogs live outside #desktop and stay above it. */
 body.deck-full #deck{left:0;right:0;top:0;bottom:0;width:auto;max-height:none;transform:none;
-  z-index:80;flex-direction:column;align-items:stretch;gap:0;
+  z-index:1000000;flex-direction:column;align-items:stretch;gap:0;
   background:var(--scrim);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
-body.deck-full #omnibar{z-index:82}
+body.deck-full #omnibar{z-index:1000002}
 #deck-head{display:none}
 body.deck-full #deck-head{flex:none;display:flex;align-items:center;gap:12px;
   width:min(1680px,94vw);margin:0 auto;padding:14px 4px 10px}

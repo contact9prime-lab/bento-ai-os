@@ -427,24 +427,25 @@ CATALOG: dict[str, dict] = {
             "" if (shutil.which("git") and shutil.which("python3")) else
             "git and python3 are needed to build Hermes from source."),
     },
-    # Gemini CLI and Codex: both Apache-2.0 and both published on npm, so the command
-    # is npm's own — into THIS account's ~/.local (no sudo, no root-owned copy), which
-    # puts the binary in ~/.local/bin where the executor probe already looks. Node is
-    # never installed for you, the WhatsApp bridge's rule: it is a language runtime.
-    "gemini-cli": {
-        "packages": {}, "method": "script", "licence": "Apache-2.0",
+    # Antigravity CLI: Google's official installer script, run as the user (no sudo),
+    # landing `agy` in ~/.local/bin where the executor probe already looks.
+    "antigravity-cli": {
+        "packages": {}, "method": "script", "licence": "proprietary (Google)",
         "group": "optional", "for_session": False, "needs_root": False,
-        "title": "Gemini CLI (engine)",
-        "unlocks": "Answer with Google's Gemini CLI instead of the built-in agent — in "
+        "title": "Antigravity CLI (engine)",
+        "unlocks": "Answer with Google's Antigravity CLI instead of the built-in agent — in "
                    "chat, from the prompt bar and on your phone. It signs in with your "
-                   "Google account (run `gemini` once); AgentOS never passes it a key.",
-        "argv": lambda: _npm_user_argv("@google/gemini-cli"),
-        "detect": lambda: _executor_installed("gemini-cli"),
+                   "Google account (run `agy` once); AgentOS never passes it a key.",
+        "argv": lambda: _antigravity_cli_argv(),
+        "detect": lambda: _executor_installed("antigravity-cli"),
         "why_unavailable": lambda: (
-            "" if _npm() else
-            "Node.js (with npm) is not installed. AgentOS will not install a language "
-            "runtime for you — on Debian/Ubuntu: sudo apt install nodejs npm"),
+            "" if shutil.which("curl") else
+            "curl is not installed, and the Antigravity CLI installer needs it."),
     },
+    # Codex: Apache-2.0 and published on npm, so the command is npm's own — into THIS
+    # account's ~/.local (no sudo, no root-owned copy), which puts the binary in
+    # ~/.local/bin where the executor probe already looks. Node is never installed for
+    # you, the WhatsApp bridge's rule: it is a language runtime.
     "codex": {
         "packages": {}, "method": "script", "licence": "Apache-2.0",
         "group": "optional", "for_session": False, "needs_root": False,
@@ -676,6 +677,18 @@ def _claude_code_argv() -> list:
     """
     from . import executors as execmod
     return ["/bin/bash", "-lc", execmod.INSTALL_CMD]
+
+
+def _antigravity_cli_argv() -> list:
+    """Google's official Antigravity CLI installer, run as the user — never with sudo.
+
+    It installs `agy` into ~/.local/bin under this account and signs in with a Google
+    account; a root-owned copy would belong to nobody who uses it.
+    """
+    from . import executors as execmod
+    if not shutil.which("curl"):
+        return []
+    return ["/bin/bash", "-lc", execmod.ANTIGRAVITY_INSTALL_CMD]
 
 
 HERMES_DIR = "~/.hermes/hermes-agent"

@@ -283,7 +283,8 @@ async function regGet(it, version, into){
   REG.got = d;
   const head = `<div class="reg-line">✓ <b>${esc(d.name||it.name)} ${esc(d.version)}</b> by ${esc(d.publisher)}. The file matches the publisher’s signature.
       ${d.revoked?'<span class="reg-flag">its machine was revoked since</span>':''}</div>
-      <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>`;
+      <div class="sub ${d.pin_status==='changed-key'?'reg-bad':''}">${esc(d.pin_note)}</div>
+      ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}), {into});
@@ -327,6 +328,7 @@ async function regPubPaint(){
     el.innerHTML = `<p class="mut">${esc(st.next||'Sign in above to publish.')}</p>`; return;
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
+  if(!el.isConnected) return;             // a later paint of the Store took this card's place
   const kinds = ['app','agent','skill','soul','tool'];
   el.innerHTML = `<div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
@@ -413,6 +415,7 @@ async function regPicsPaint(){
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   const d = await regCall('media/'+encodeURIComponent(item));
+  if(!box.isConnected) return;            // the Store repainted while this was asked: the new card paints itself
   if(d.error){ box.innerHTML=''; return }
   const src = m=>'/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(m.name)+'?t='+m.sha256.slice(0,8);
   const icon = (d.media||[]).find(m=>m.role==='icon'), shots = (d.media||[]).filter(m=>m.role==='shot');
@@ -472,6 +475,7 @@ async function regDocsPaint(){
   const kind = (document.getElementById('rp-kind')||{}).value, item = (document.getElementById('rp-item')||{}).value||'';
   if(kind!=='app' || !item || item.startsWith('sample:')){ box.innerHTML=''; return }
   let d; try{ d = await (await fetch('/api/store/registry/docs/'+encodeURIComponent(item))).json() }catch(e){ d={error:'x'} }
+  if(!box.isConnected) return;
   if(d.error){ box.innerHTML=''; return }
   box.innerHTML = `<div class="reg-pics reg-docs">
     <div class="reg-pics-h"><b>README and disclaimer</b>
@@ -482,6 +486,7 @@ async function regDocsPaint(){
     <label class="reg-doc"><span class="reg-doc-h"><b>Disclaimer</b>
         <button class="endbtn" data-d="disclaimer">✦ Draft with AI</button></span>
       <textarea id="rp-disclaimer" rows="5" maxlength="4000">${esc(d.disclaimer||d.default_disclaimer||'')}</textarea></label>
+    ${d.bento_terms?`<p class="reg-terms"><b>Always added under it:</b> ${esc(d.bento_terms)}</p>`:''}
   </div>`;
   const save = async which=>{
     const v = document.getElementById('rp-'+which).value;
@@ -501,6 +506,7 @@ async function regDocsPaint(){
 
 async function regCheck(){
   const el = document.getElementById('rp-rep');
+  if(!el || !document.getElementById('rp-kind')) return;
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';

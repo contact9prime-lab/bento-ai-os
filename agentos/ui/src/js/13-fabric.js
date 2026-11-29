@@ -55,8 +55,8 @@ const SAW_PRESETS={
   'Builder':['create_app','read_file','list_dir','fetch_url','system_info'],
 };
 var SAW_MODELS=null;   // the Brain list from the last open: shown at once next time
-/* The agent CLIs installed here, as brains an agent can be pinned to ("gemini-cli/…",
-   "codex/…", "claude-code/…"). That pin is how Claude Code, Gemini CLI and Codex work
+/* The agent CLIs installed here, as brains an agent can be pinned to ("antigravity-cli/…",
+   "codex/…", "claude-code/…"). That pin is how Claude Code, Antigravity CLI and Codex work
    on one team: the agent answers on its CLI through the run bridge, with this OS's
    tools and gate (fabric.agent_brain). Read from /api/brains, which says which CLIs
    are installed and can be driven; each offers its own documented models. */

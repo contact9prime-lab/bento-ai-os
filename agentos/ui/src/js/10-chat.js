@@ -639,7 +639,7 @@ function paintForwardChip(){
    to "what is this running on" is on screen rather than something you ask. */
 /* the agents a turn can be forwarded to (executors.DRIVEN) — kept in step by
    tests/test_executors_more.py, since the label is the only place the page names them */
-var EXEC_TITLES={'claude-code':'Claude Code','gemini-cli':'Gemini CLI','codex':'Codex'};
+var EXEC_TITLES={'claude-code':'Claude Code','antigravity-cli':'Antigravity CLI','codex':'Codex'};
 function engineLabel(engine,model){
   const mark=EXEC_TITLES[engine]?'◈':'▲';
   const name=EXEC_TITLES[engine]||agentName();

@@ -64,7 +64,7 @@ def test_a_different_session_than_the_stamped_one_gets_everything():
 
 def test_a_cli_that_cannot_resume_always_gets_the_thread():
     prior = [_m("user", "one"), _m("assistant", "answer", exec_session="S1")]
-    sid, now, _ = ex.carry_over(prior, "S1", "gemini-cli")
+    sid, now, _ = ex.carry_over(prior, "S1", "antigravity-cli")
     assert sid == "" and "answer" in now
 
 

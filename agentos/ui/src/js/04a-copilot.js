@@ -308,6 +308,31 @@ async function copilotThread(appId,title){
   }catch(e){}
   return null;   // created lazily on the first turn (origin routes it back to us)
 }
+/* Which thread a window's panel is on. App Studio's panel follows the app picked in it:
+   each user app has ONE thread, `copilot:ua_<id>`, the same one its own window's panel
+   uses, and the server checks out the app that thread is bound to. Reported as "when I
+   change the app from the panel the chat doesn't see it and does something else": every
+   app shared one "copilot:studio" thread, the server checked out the first app that
+   thread had touched, and the panel still said "App Studio". */
+function copilotKey(w){
+  if(w&&w.id==='studio'&&typeof STUDIO!=='undefined'&&STUDIO.sel)return 'ua_'+STUDIO.sel;
+  return w.id;
+}
+function copilotAbout(w){
+  const k=copilotKey(w);
+  if(k!==w.id){const a=((typeof STUDIO!=='undefined'&&STUDIO.apps)||[]).find(x=>'ua_'+x.id===k);
+    return a?a.name:'this app'}
+  return w.app.title;
+}
+/* the header names a picked app, so the box stays short enough for a narrow panel */
+function copilotPlaceholder(w){
+  return copilotKey(w)!==w.id?'Ask about this app…':'Ask about '+w.app.title.toLowerCase()+'…';
+}
+/* App Studio picked another app: the open panel moves to that app's thread. */
+function copilotFollow(w){
+  const p=w&&w.el&&w.el.querySelector('.copanel');
+  if(p&&p._rebind)p._rebind();
+}
 function copilotContext(w){
   const app=w.app;
   let state='';
@@ -320,6 +345,7 @@ function copilotContext(w){
     `App: ${app.title} — ${app.desc||''}.`,
     state?`Live app state: ${state}`:'',
     others.length?`Also open: ${others.join(', ')}.`:'',
+    copilotKey(w)!==w.id?`This chat is about the app "${copilotAbout(w)}", picked in App Studio. A change asked for here is a change to that app.`:'',
     `Desktop control is available via control_desktop/desktop_state; files via search_files/read_file/write_file.`,
   ].filter(Boolean).join('\n');
 }
@@ -336,12 +362,12 @@ function toggleCopilot(w){
 async function initCopilot(w,panel){
   panel.dataset.ready='1';
   panel.innerHTML=`<div class="cp-head"><span class="cp-ava">✦</span><span class="cp-name">${esc(agentName())}</span>
-      <span class="cp-app">${esc(w.app.title)}</span><span style="flex:1"></span>
+      <span class="cp-app">${esc(copilotAbout(w))}</span><span style="flex:1"></span>
       <button class="cp-open" data-ic="expand" title="Open in Chat">⤢</button></div>
     <div class="cp-feed"></div>
     <div class="cp-starters"></div>
     <div class="cp-inbar"><div class="att-strip cp-att"></div>
-      <textarea class="cp-in" rows="1" placeholder="Ask about ${esc(w.app.title.toLowerCase())}…"></textarea>
+      <textarea class="cp-in" rows="1" placeholder="${esc(copilotPlaceholder(w))}"></textarea>
       <button class="cp-attach cp-snap" data-ic="camera" title="Snap this app — attach a screenshot of the screen so it can see the problem">▣</button>
       <button class="cp-attach cp-pick" data-ic="image" title="Add an image — or paste one (Ctrl+V), or drop it here">＋</button>
       <button class="cp-send" data-ic="send">↑</button></div>`;
@@ -394,8 +420,9 @@ async function initCopilot(w,panel){
     // one line in a narrow panel: the @-department hint is the tooltip
     input.placeholder='Ask '+agentName()+'…';input.title='Ask '+agentName()+', or start with @ and a department';
   }
+  panel._key=copilotKey(w);
   panel.querySelector('.cp-open').onclick=()=>{
-    const c=pinned||(shared?currentConv:COPILOT.cids[w.id]);
+    const c=pinned||(shared?currentConv:COPILOT.cids[panel._key]);
     if(c){openApp('chat');openConv(c)}
     else{openApp('chat')}
   };
@@ -465,7 +492,25 @@ async function initCopilot(w,panel){
     panel._replay=()=>{if(!RUNNING.has(pinned))replay(pinned)};
     replay(pinned);
   }else{
-    replay(await copilotThread(w.id,w.app.title));
+    const k0=panel._key;
+    const c0=await copilotThread(k0,copilotAbout(w));
+    if(panel._key===k0){panel.dataset.thread=c0||'';replay(c0)}
+    // App Studio picked another app: this panel goes to that app's own thread, and says so
+    panel._rebind=async()=>{
+      const k=copilotKey(w);if(k===panel._key)return;
+      const was=COPILOT.cids[panel._key];
+      if(was&&live&&CHAT_SINKS.get(was)===live)sinkOff(was);   // the old turn no longer draws here
+      panel._key=k;live=null;setBusy(false);
+      const about=copilotAbout(w);
+      panel.querySelector('.cp-app').textContent=about;
+      input.placeholder=copilotPlaceholder(w);
+      feedEl.innerHTML='';startersEl.style.display='';
+      const c=await copilotThread(k,about);
+      if(panel._key!==k)return;          // picked again while it loaded
+      panel.dataset.thread=c||'';
+      await replay(c);
+      if(c&&RUNNING.has(c))setBusy(true);
+    };
   }
   function mkSink(){
     if(live)return live;
@@ -505,12 +550,13 @@ async function initCopilot(w,panel){
       if(cid)chatMirrorUser(cid,text,imgs);
       return;
     }
-    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[w.id]||null,origin:'copilot:'+w.id,
-      title:'✦ '+w.app.title,context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
-      onCid:id=>{COPILOT.cids[w.id]=id}});
+    const key=panel._key||w.id;
+    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
+      title:'✦ '+copilotAbout(w),context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
+      onCid:id=>{COPILOT.cids[key]=id;if(panel._key===key)panel.dataset.thread=id}});
   }
   sendBtn2.onclick=()=>{
-    const cid=pinned||(shared?OFFICE_CHAT.cid:COPILOT.cids[w.id]);
+    const cid=pinned||(shared?OFFICE_CHAT.cid:COPILOT.cids[panel._key||w.id]);
     if(cid&&RUNNING.has(cid)){stopAgent(cid);toast('stopping…');return}   // ◼ while it works
     go();
   };
