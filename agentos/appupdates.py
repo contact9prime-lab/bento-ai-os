@@ -14,7 +14,8 @@ are drafted by the machine's brain with no tools (`draft_notes`, the app's diff 
 data, like apppublish.draft), and the person edits them. Nothing is published from here:
 the offer opens the Store's publish card, which still reports, reviews and asks.
 
-**The installer's side.** An app installed from the registry is pinned under
+**The installer's side.** Anything installed from the registry (an app, a skill, a tool, a
+soul, an agent) is pinned with what it became here; an app is pinned under
 `registry.hub` with its slug, version and app id (`registryhub.pin`). `check()` asks the
 registry's public catalogue for every pinned app in one query, and only for an app with
 a newer version reads its versions: the notes of every version since, and what it now asks
@@ -320,43 +321,73 @@ def plain_notes(o: dict) -> str:
 # The installer's side
 # ---------------------------------------------------------------------------
 
+#: What a registry install leaves here, so a newer version can be offered for it. An agent is
+#: a fork of several things, so it is offered as long as it is pinned; the rest only while the
+#: thing it became is still here.
+UPDATABLE = ("app", "skill", "tool", "soul", "agent")
+KIND_NAMES = {"app": "app", "skill": "skill", "tool": "tool", "soul": "soul", "agent": "agent"}
+
+
+def _local_present(kind: str, local: str, cfg: dict, store) -> bool:
+    if kind == "skill":
+        return store is None or bool(store.get_skill(local))
+    if kind == "tool":
+        return local in (cfg.get("mcp_servers") or {})
+    return True                                         # a soul is a file beside yours; an agent a fork
+
+
 def installed(cfg: dict, store=None) -> list[dict]:
-    """Apps pinned from the registry: slug, the version installed, the app here."""
+    """Everything pinned from the registry: kind, slug, the version installed and what it became
+    here (the app, the skill's or tool's name). An app, skill or tool removed since is left out."""
     pins = ((cfg.get("registry") or {}).get(hub.PINS_KEY)) or {}
     apps = store.list_apps() if store is not None else []
     out = []
     for ref, p in pins.items():
-        if not isinstance(p, dict) or not ref.startswith("app/"):
+        if not isinstance(p, dict) or "/" not in ref:
             continue
-        slug = ref.split("/", 1)[1]
-        aid = p.get("app_id") or ""
-        a = next((x for x in apps if x["id"] == aid), None) if aid else None
-        if a is None:
-            a = next((x for x in apps if hub.slug_of(x["name"]) == slug), None)
-        if store is not None and a is None:
-            continue                                  # uninstalled since: nothing to update
-        out.append({"ref": ref, "slug": slug, "version": p.get("version") or "",
-                    "checksum": p.get("checksum") or "", "app_id": (a or {}).get("id", aid),
-                    "app_name": (a or {}).get("name", p.get("name") or slug)})
+        kind, slug = ref.split("/", 1)
+        if kind not in UPDATABLE:
+            continue
+        row = {"ref": ref, "kind": kind, "slug": slug, "version": p.get("version") or "",
+               "checksum": p.get("checksum") or "", "app_id": "", "local": p.get("local") or p.get("name") or slug}
+        if kind == "app":
+            aid = p.get("app_id") or ""
+            a = next((x for x in apps if x["id"] == aid), None) if aid else None
+            if a is None:
+                a = next((x for x in apps if hub.slug_of(x["name"]) == slug), None)
+            if store is not None and a is None:
+                continue                                  # uninstalled since: nothing to update
+            row["app_id"] = (a or {}).get("id", aid)
+            row["local"] = (a or {}).get("name", p.get("name") or slug)
+        elif not _local_present(kind, row["local"], cfg, store):
+            continue
+        row["app_name"] = row["local"]
+        out.append(row)
     return out
 
 
-def _catalog(slugs: list[str]) -> dict:
+def _catalog(refs: list[str]) -> dict:
+    """The public catalogue's rows for these `kind/slug` refs, keyed by ref, in a query per BATCH."""
+    by_kind: dict = {}
+    for r in refs:
+        k, s = r.split("/", 1)
+        if hub.SLUG.fullmatch(s):
+            by_kind.setdefault(k, []).append(s)
     out = {}
-    for i in range(0, len(slugs), BATCH):
-        part = [s for s in slugs[i:i + BATCH] if hub.SLUG.fullmatch(s)]
-        if not part:
-            continue
-        rows = hub._call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(
-            {"select": "kind,slug,name,latest,publisher", "kind": "eq.app",
-             "slug": "in.(" + ",".join(part) + ")"})) or []
-        for r in rows:
-            out[r.get("slug")] = r
+    for kind, slugs in by_kind.items():
+        for i in range(0, len(slugs), BATCH):
+            part = slugs[i:i + BATCH]
+            rows = hub._call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(
+                {"select": "kind,slug,name,latest,publisher", "kind": "eq." + kind,
+                 "slug": "in.(" + ",".join(part) + ")"})) or []
+            for r in rows:
+                out[f"{r.get('kind') or kind}/{r.get('slug')}"] = r
     return out
 
 
-def _versions(slug: str) -> list[dict]:
-    rows = hub._call("GET", "/rest/v1/listings?select=id&kind=eq.app&slug=eq." + urllib.parse.quote(slug))
+def _versions(slug: str, kind: str = "app") -> list[dict]:
+    rows = hub._call("GET", "/rest/v1/listings?select=id&kind=eq.{}&slug=eq.{}".format(
+        urllib.parse.quote(kind), urllib.parse.quote(slug)))
     if not rows:
         return []
     return hub._call("GET", "/rest/v1/versions?select=version,notes,created_at,yanked,sha256,report"
@@ -364,7 +395,7 @@ def _versions(slug: str) -> list[dict]:
 
 
 def check(cfg: dict, store, now: float | None = None, force: bool = False) -> dict:
-    """Ask the registry whether any app installed from it has a newer version. One catalogue
+    """Ask the registry whether anything installed from it has a newer version. One catalogue
     query for all of them; the versions only of one that has. A failure keeps what was known
     and is asked again after FAIL_BACK."""
     now = now or time.time()
@@ -376,9 +407,9 @@ def check(cfg: dict, store, now: float | None = None, force: bool = False) -> di
     found: dict = {}
     learned: dict = {}
     try:
-        cat = _catalog([m["slug"] for m in mine]) if mine else {}
+        cat = _catalog([m["ref"] for m in mine]) if mine else {}
         for m in mine:
-            row = cat.get(m["slug"])
+            row = cat.get(m["ref"])
             latest = (row or {}).get("latest") or ""
             if not latest:
                 continue
@@ -386,14 +417,14 @@ def check(cfg: dict, store, now: float | None = None, force: bool = False) -> di
             vs = None
             if not have:
                 # pinned before versions were kept: the file's hash says which one it was
-                vs = _versions(m["slug"])
+                vs = _versions(m["slug"], m["kind"])
                 digest = m["checksum"].split(":", 1)[-1]
                 have = next((v["version"] for v in vs if v.get("sha256") == digest), "")
                 if have:
                     learned[m["ref"]] = have
             if not have or not newer(latest, have):
                 continue
-            vs = vs if vs is not None else _versions(m["slug"])
+            vs = vs if vs is not None else _versions(m["slug"], m["kind"])
             live = [v for v in vs if not v.get("yanked")]
             between = sorted([v for v in live if newer(v["version"], have) and not newer(v["version"], latest)],
                              key=lambda v: vkey(v["version"]), reverse=True)
@@ -405,7 +436,8 @@ def check(cfg: dict, store, now: float | None = None, force: bool = False) -> di
                 changes = apppublish.needs_diff((base.get("report") or {}).get("needs_words"),
                                                 (top.get("report") or {}).get("needs_words") or [])
             found[m["ref"]] = {
-                "ref": m["ref"], "slug": m["slug"], "name": (row or {}).get("name") or m["app_name"],
+                "ref": m["ref"], "kind": m["kind"], "slug": m["slug"], "local": m["local"],
+                "name": (row or {}).get("name") or m["app_name"],
                 "app_id": m["app_id"], "app_name": m["app_name"], "publisher": (row or {}).get("publisher") or "",
                 "installed": have, "latest": latest,
                 "first": first_line((top or {}).get("notes") or ""),
@@ -442,8 +474,8 @@ def available(cfg: dict, store) -> list[dict]:
             continue
         if gone.get(ref) and not newer(f["latest"], gone[ref]):
             continue
-        out.append({**f, "installed": have, "app_id": m["app_id"] or f.get("app_id"),
-                    "app_name": m["app_name"]})
+        out.append({**f, "kind": m["kind"], "local": m["local"], "installed": have,
+                    "app_id": m["app_id"] or f.get("app_id"), "app_name": m["app_name"]})
     return sorted(out, key=lambda x: x["name"].lower())
 
 

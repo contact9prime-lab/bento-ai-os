@@ -305,34 +305,40 @@ async function regGet(it, version, into){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}),
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) },
       {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
   if(d.kind==='agent'){
-    out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
+    out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+      ${it.update?'<p class="sub">Forking the new version adds what it has that you don’t. What you already have stays as it is.</p>':''}</div>`;
     await agsPreview(d.package, it.slug);
-    regCall('pin',{sha256:d.sha256});
+    await regCall('pin',{sha256:d.sha256}); regUpdDone(it);
     return;
   }
   const p = d.preview||{};
   const body = d.kind==='tool'
-    ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre><p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>`
+    ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
     : d.kind==='dataset' ? regDatasetPreviewHTML(p)
     : `<pre class="reg-pre">${esc(p.content||'')}</pre>`;
-  const verb = {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off',
-                dataset:'Add it to Train'}[d.kind];
+  const verb = it.update
+    ? {skill:'Update the skill', soul:'Save the new version beside your soul', tool:'Update the tool'}[d.kind]
+    : {skill: p.exists?'':'Install the skill', soul:'Save it beside your soul', tool: p.exists?'':'Add the tool, switched off',
+       dataset:'Add it to Train'}[d.kind];
+  const upNote = it.update && d.kind==='tool' ? '<p class="sub">It’s switched off again after the update, because what it runs may have changed. The keys you filled in are kept.</p>'
+    : it.update && d.kind==='skill' ? '<p class="sub">This replaces the text of the skill you installed from this listing.</p>' : '';
   out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
     ${d.kind==='soul'?'<p class="sub">Your agent keeps its own soul. This is saved as a file for you to read, and you choose whether to use any of it.</p>':''}
-    ${body}
+    ${body}${upNote}
     <div class="prow">${verb?`<button class="save" id="reg-inst">${verb}</button>`:`<span class="mut">You already have one called ${esc(p.name||it.slug)}. It was left as it is.</span>`}</div></div>`;
   const b = out.querySelector('#reg-inst');
   if(b) b.onclick = async()=>{
     const acc = out.querySelector('#reg-acc');
     if(acc && !acc.checked) return toast('Tick that you will use it under its licence first',{kind:'warn'});
-    const r = await regCall('install',{sha256:d.sha256, accept_licence: !!(acc&&acc.checked)});
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update, accept_licence: !!(acc&&acc.checked)});
     if(r.error) return toast(r.error,{kind:'err'});
-    toast('installed '+r.installed); out.innerHTML=''; refreshApp('store');
+    toast((r.updated?'updated ':'installed ')+r.installed); out.innerHTML=''; refreshApp('store');
+    regUpdDone(it);
   };
 }
 

@@ -9479,33 +9479,17 @@ async def api_hub_get(body: dict):
 
 @app.post("/api/store/registry/install")
 async def api_hub_install(body: dict):
-    """Install a checked skill, soul or tool. A skill never replaces one by the same
-    name, a soul is saved beside the agent's and never adopted here, and a tool lands
-    switched off with its keys to fill in."""
+    """Install a checked skill, soul or tool, or with `update: true` a newer version of one
+    installed from the same listing (registryhub.install_checked, which `bento registry
+    update` uses too)."""
     from . import config as cfgmod
     from . import registryhub as hub
     got = _HUB_GOT.pop((usersmod.current() or "", str(body.get("sha256") or "")), None)
     if not got or got["at"] < time.time() - 1800:
         return JSONResponse({"ok": False, "error": "get it again: the checked download has expired"},
                             status_code=409)
-    p, kind, ref = got["package"], got["kind"], f"{got['kind']}/{got['slug']}@{got['version']}"
-    where = ""
-    if kind == "skill":
-        nm = (p.get("name") or got["slug"]).strip()[:80]
-        if state["store"].get_skill(nm):
-            return JSONResponse({"ok": False, "error": f"you already have a skill called '{nm}'; it was left as it is"},
-                                status_code=409)
-        state["store"].save_skill(nm, str(p.get("description") or "")[:300], str(p.get("content") or ""),
-                                  source="bento-registry:" + ref)
-        where = f"skill '{nm}'"
-    elif kind == "soul":
-        from . import users as _u
-        d = _u.home_for(usersmod.current() or "") / "registry" / "souls"
-        d.mkdir(parents=True, exist_ok=True)
-        f = d / f"{got['slug']}-{got['version']}.md"
-        f.write_text(str(p.get("content") or ""))
-        where = str(f)
-    elif kind == "dataset":
+    p, ref = got["package"], f"{got['kind']}/{got['slug']}@{got['version']}"
+    if got["kind"] == "dataset":
         from . import datapublish, slm
         if not body.get("accept_licence"):
             return JSONResponse({"ok": False, "error": "read its licence and the publisher's claims, and tick that you'll "
@@ -9519,30 +9503,19 @@ async def api_hub_install(body: dict):
                              how={"registry": {"ref": ref, "publisher": got.get("publisher") or "",
                                                "licence": claims.get("licence") or "", "claims": claims}})
         where = f"dataset '{ds['name']}' in Train, {len(rows)} rows, under {claims.get('licence') or 'its licence'}"
-    elif kind == "tool":
-        mcp = p.get("mcp") or {}
-        nm = re.sub(r"[^A-Za-z0-9_-]", "-", str(p.get("name") or got["slug"]))[:40]
-        servers = state["cfg"].setdefault("mcp_servers", {})
-        if nm in servers:
-            return JSONResponse({"ok": False, "error": f"you already have a tool called '{nm}'; it was left as it is"},
-                                status_code=409)
-        conf = {k: mcp[k] for k in ("transport", "command", "args", "url") if mcp.get(k)}
-        if mcp.get("env_template"):
-            conf["env"] = {k: "" for k in mcp["env_template"]}
-        if mcp.get("headers_template"):
-            conf["headers"] = {k: "" for k in mcp["headers_template"]}
-        conf["enabled"] = False
-        servers[nm] = conf
-        cfgmod.save_config(state["cfg"])
-        where = f"tool '{nm}', switched off"
+        hub.pin(state["cfg"], got)
+        out = {"ok": True, "installed": where, "updated": False}
     else:
-        return JSONResponse({"ok": False, "error": "apps and agents install through the Store's own screens"},
-                            status_code=400)
-    hub.pin(state["cfg"], got)
+        try:
+            out = hub.install_checked(got, state["store"], state["cfg"], update=bool(body.get("update")))
+        except hub.HubError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=e.status or 409)
     cfgmod.save_config(state["cfg"])
-    _hub_audit("registry.install", f"installed {ref} from the Bento registry as {where}",
-               resource=f"registry:{kind}/{got['slug']}")
-    return {"ok": True, "installed": where}
+    ref = f"{got['kind']}/{got['slug']}@{got['version']}"
+    _hub_audit("registry.install", f"{'updated' if out['updated'] else 'installed'} {ref} from the Bento registry "
+               f"as {out['installed']}", resource=f"registry:{got['kind']}/{got['slug']}")
+    await _registry_updates_said()
+    return out
 
 
 @app.post("/api/store/registry/pin")
