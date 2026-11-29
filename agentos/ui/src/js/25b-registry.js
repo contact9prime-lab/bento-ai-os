@@ -177,6 +177,8 @@ async function regVerify(){
 async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err=''; regAcct(); if(REG.open)regPubPaint() }
 
 /* ---- browsing ---- */
+// Bento's own publisher name (registryhub.OFFICIAL), the name of its site
+var REG_OFFICIAL='bentoboxos';
 async function regSearch(){
   const el = document.getElementById('reg-list'); if(!el) return;
   const d = await regCall('search?q='+encodeURIComponent(REG.q)+'&kind='+encodeURIComponent(REG.kind));
@@ -188,7 +190,7 @@ async function regSearch(){
   el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
       <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
-        ${it.publisher==='bento'?'<span class="reg-badge" title="Published by Bento">Bento</span>':''}</div>
+        ${it.publisher===REG_OFFICIAL?`<span class="reg-badge" title="Published by Bento, the makers of bentoboxos.com">✓ ${REG_OFFICIAL}</span>`:''}</div>
       <h3 class="reg-name">${esc(it.name)}</h3>
       <p class="reg-sum">${esc(it.summary||'No description yet.')}</p>
       ${it.verdict&&it.verdict!=='pass'?`<span class="reg-flag">⚠ ${it.verdict==='review'?'Has personal details':esc(it.verdict)}</span>`:''}
@@ -292,7 +294,10 @@ async function regGet(it, version, into){
       ${d.bento_terms?`<p class="reg-terms">${esc(d.bento_terms)}</p>`:''}`;
   if(d.kind==='app'){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
-    await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}), {into});
+    // what the registry's signature check found goes on the consent screen too: the package's own
+    // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
+    await storeImportStage({package:d.package}, dd=>regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}),
+      {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
   if(d.kind==='agent'){
@@ -389,8 +394,8 @@ async function regPubPaint(){
    run: reported as "there is no option to publish", because the only Check it was at the top
    and the pictures and the README came after it. */
 function regFootHTML(note){
-  return `<div class="reg-foot">${note?`<p class="mut">${esc(note)}</p>`:''}
-    <div class="reg-foot-row"><div class="reg-foot-t"><b>Ready to publish?</b>
+  return `<div class="reg-pubfoot">${note?`<p class="mut">${esc(note)}</p>`:''}
+    <div class="reg-pubfoot-row"><div class="reg-pubfoot-t"><b>Ready to publish?</b>
       <span class="sub mut">Check it first: your Bento reads it for secrets and personal details${
         ((document.getElementById('rp-kind')||{}).value==='app')?', and your AI reviews its security':''}. Then Publish appears here.</span></div>
       <button class="save" id="rp-check2">Check it and continue</button></div></div>`;
@@ -522,7 +527,7 @@ async function regCheck(){
   const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
-  el.innerHTML = `<div class="reg-foot"><p class="mut" id="rp-wait">${words}…</p></div>`;
+  el.innerHTML = `<div class="reg-pubfoot"><p class="mut" id="rp-wait">${words}…</p></div>`;
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);

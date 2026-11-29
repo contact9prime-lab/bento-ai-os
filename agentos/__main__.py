@@ -2685,7 +2685,7 @@ def _hub_cli(args):
             for r in rows:
                 print(f"  {r['kind'] + '/' + r['slug']:<34} {r.get('latest') or '-':<9} "
                       f"↓{r.get('downloads') or 0:<6} "
-                      f"{('Bento' if r.get('publisher') == hub.OFFICIAL else r.get('publisher') or ''):<16} "
+                      f"{(r.get('publisher') or '') + (' ✓' if r.get('publisher') == hub.OFFICIAL else ''):<16} "
                       f"{r.get('name')}")
             if rows:
                 print("\n  bento registry get KIND/NAME   checks it and saves it here")

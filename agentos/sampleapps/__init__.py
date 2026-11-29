@@ -1,5 +1,5 @@
 """Bento's own sample apps: small productivity apps, published to the Bento Registry
-as "bento".
+as "bentoboxos", the name of bentoboxos.com.
 
 Each app is one HTML file in this folder, written to the same bar App Studio holds a
 build to (the design kit, both surfaces, appData, an AI feature, the copilot). This

@@ -2584,11 +2584,11 @@ versions". Six rules:
 - **Chrome's own sandbox doesn't start inside a test jail**: point `AGENTOS_CHROMIUM` at a wrapper adding
   `--no-sandbox` there, never in the product.
 
-**Bento publishes its own apps as "bento", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
+**Bento publishes its own apps as "bentoboxos", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).
-Asked for as "the apps that we build in Bento should be pushed to the registry; build some sample productivity apps".
-Five rules:
+Asked for as "the apps that we build in Bento should be pushed to the registry; build some sample productivity apps",
+then "call it bentoboxos so it's easier to map to bentoboxos.com". `bento` stays reserved beside it. Six rules:
 - **A sample is an ordinary app package**: one HTML file to App Studio's bar (appcheck clean, both surfaces, appData,
   an AI feature, the assistant, an example to try), packaged by `sampleapps.package` with the real scan and checksum.
   No second format and no install path of its own: Store → Import and `bento registry push app FILE`.
@@ -2597,6 +2597,9 @@ Five rules:
 - **The assistant mounts on the desktop surface only** (`if(appSurface.desktop)`): on a widget it covered the one fact.
 - **The phone rule skips a bare digit run and a 2026-12-04 date** (`registryhub._NOT_A_PHONE`): every app package's
   `scanned_at` read as "a phone number", so every app's publish report asked about personal details it didn't have.
+- **The consent screen says what the registry checked** (`storeImportStage(…, from)`, `trust.registry`): an app
+  export carries no signature of its own, so a registry app read "Unverified" right after its publisher's signature
+  matched. `AGENTOS_REGISTRY_BASE` and `packaging/dev/registry-reel/hub.py` stand a local registry in for the real one.
 - **A reserved name is the registry's to give** (a trigger, `public.is_admin()`): the client tries it and says so in
   words when refused. The list is in the migration and in `RESERVED`; the site's `tools/check_registry.py` compares them. A name taken before the
   migration ran stays, and the docs say how to find one.
