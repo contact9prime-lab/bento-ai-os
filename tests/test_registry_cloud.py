@@ -483,3 +483,11 @@ def test_the_card_ends_on_what_to_do_next_and_offers_icons_without_an_image_serv
     assert "Pick one of the icons under it" in pics, "a failed AI icon points at them"
     draw = js[js.index("function regDrawIcon"):js.index("/* Asked before it goes")]
     assert "fetch(" not in draw and "regCall(" not in draw, "drawn in the browser, no service"
+
+
+def test_an_answer_out_of_shape_is_unchecked_and_says_what_it_was():
+    from agentos import apppublish
+    v, found, why = apppublish.read_review("denied: This OS's security files changed and agents are stopped.")
+    assert v == "unchecked" and not found
+    assert "security files changed" in why, "the person sees the real reason"
+    assert apppublish.read_review("**CLEAN**")[0] == "clean"

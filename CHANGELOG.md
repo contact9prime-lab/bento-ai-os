@@ -7,6 +7,10 @@
 - A dataset carries its README and a disclaimer (a default one is written for you), with Bento's own terms beside it.
 - Getting a dataset shows the publisher's claims, a sample of the rows and the disclaimer, and asks you to accept its licence before it goes into Train.
 
+## 0.100.30 — 2026-11-29
+
+- When the AI review of an app answers in a way Bento can't read, the card now quotes what it said (often a refusal or an error), instead of only "unchecked".
+
 ## 0.100.29 — 2026-11-29
 
 - **Publish the next version of an app.** An app you published from the Store that you've changed since is offered as its next version: in Store → Registry, as **⇪ Publish 1.1.0** in App Studio's bar, and once as a toast. The number is suggested from how much changed and whether it asks for anything new, and your AI drafts the release notes from the app's version notes and the diff. It still goes through the report, the review and your Publish.
