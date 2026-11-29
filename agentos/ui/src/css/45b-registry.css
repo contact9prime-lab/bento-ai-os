@@ -197,3 +197,16 @@
 /* Bento's own clause: beside the publisher's disclaimer, never part of it */
 .reg-terms{margin:6px 0 0;font-size:var(--fs-xs,12px);color:var(--txt2,var(--mut));line-height:1.45}
 .reg-terms b{color:var(--txt)}
+
+/* a dataset's claims: asked as a grid, shown as a list */
+.reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}
+.reg-claim-grid label,.reg-claims .reg-doc{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm,13px)}
+.reg-claims .reg-doc input{width:100%}
+.reg-tick,.ghint .reg-tick{display:flex;justify-content:flex-start;gap:8px;align-items:flex-start;margin:8px 0;font-size:var(--fs-sm,13px)}
+.reg-tick input{margin-top:3px}
+.reg-claims-shown ul{margin:6px 0 8px 18px;padding:0}
+.reg-claims-shown li{margin:2px 0}
+.reg-sample{overflow-x:auto;margin:8px 0}
+.reg-sample table{border-collapse:collapse;width:100%;font-size:var(--fs-xs,12px)}
+.reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
+.reg-claim-grid label[hidden]{display:none}
