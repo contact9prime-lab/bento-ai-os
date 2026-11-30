@@ -70,6 +70,24 @@ bento registry push soul
 bento registry push tool github
 ```
 
+### The licence
+
+Everything you publish says what people may do with it. The card's **Licence** list has the usual ones,
+each with one sentence: MIT, Apache 2.0, BSD, ISC, public domain (Unlicense, CC0), Creative Commons
+(Attribution, ShareAlike, NonCommercial), the Mozilla, Lesser, GNU and Affero GPLs, and **All rights
+reserved** (people may install and use it, nothing more). **Check it** waits until you've chosen.
+
+The licence goes inside the package, so the signature covers it and nobody can change it on the way.
+Bento remembers it for that thing, so the next version starts with the same one. Anyone getting it sees
+the licence before they install. A listing published without one, from before licences or from
+elsewhere, says that without a licence nobody but its publisher has the right to copy, change or share it.
+
+![The publish card with its licence chosen, and the line that goes with the package](screenshots/registry-licence.png)
+
+From a terminal, `bento registry push KIND NAME --licence MIT` (a missing `--licence` lists the choices),
+and `bento registry get` prints the licence. Bento doesn't give legal advice: the sentences are a summary,
+and the linked licence text is what counts.
+
 ### The report
 
 ![The publish report in the Store's Registry tab: an email address and a home folder marked, the tick, and Publish](screenshots/registry-publish-report.png)
