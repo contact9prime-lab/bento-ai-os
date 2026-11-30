@@ -12008,7 +12008,7 @@ def main():
                                 # new versions, from both ends (appupdates.py)
                                 "outdated", "updates", "dismiss", "update",
                                 # registries you add beside it (regsources.py)
-                                "sources", "add-source", "remove-source", "index"],
+                                "sources", "add-source", "remove-source", "index",
                                 # what each licence lets people do (licences.py)
                                 "licences", "licenses"])
     p_reg.add_argument("target", nargs="?", default="",

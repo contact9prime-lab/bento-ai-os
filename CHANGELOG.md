@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.38 — 2026-11-30
+
+- **Updating to 0.100.37 failed and rolled back** with a SyntaxError in `agentos/__main__.py`: the two registry changes (your own registries, and licences) each added words to the same `bento registry` list, and merging both closed the list one line early. The list is whole again, so the update goes through and `bento registry sources` and `bento registry licences` both work.
+
 ## 0.100.37 — 2026-11-30
 
 - **Add your own registries.** Store → Registry → **＋ Add a registry** takes a GitHub repository (`owner/repo`, or `owner/repo@branch`) or the https address of a `bento-registry.json`. It shows a warning first, and you tick that you understand Bento doesn't check what that registry lists.
