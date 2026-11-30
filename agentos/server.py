@@ -9103,8 +9103,14 @@ async def api_hub_publishables():
     for kind, rows in out.items():
         for r in rows:
             r["licence"] = hub.licence_for("app" if kind == "samples" else kind, r["id"])
-    # the licences a person may choose from, with the sentence each one means
+            # something never shared under a licence starts on the permissive suggestion; a
+            # dataset's licence is a data licence, chosen with its claims instead
+            if not r["licence"] and kind != "dataset":
+                r["licence"], r["licence_suggested"] = licences.DEFAULT, True
+    # the licences a person may choose from, with what each one lets people do
     out["licences"] = licences.choices()
+    out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
+    out["licence_note"] = licences.NOT_ADVICE
     return out
 
 
@@ -9193,10 +9199,13 @@ async def api_hub_report(body: dict):
     _HUB_PENDING[(usersmod.current() or "", rep["ack"])] = {
         "kind": kind, "text": text, "name": name, "at": now,
         "app_id": (item if kind == "app" and not item.startswith("sample:") else "")}
-    latest, changes = "", []
+    latest, changes, live_licence = "", [], None
     try:
         rows = await asyncio.to_thread(hub.versions, kind, hub.slug_of(name))
         latest = rows[0]["version"] if rows else ""
+        if rows and kind != "dataset":
+            # the version people can download now: one published before licences has none
+            live_licence = str((rows[0].get("report") or {}).get("licence") or "")
         if rows and kind == "app":
             from . import apppublish
             last = rows[0].get("report") or {}
@@ -9217,6 +9226,11 @@ async def api_hub_report(body: dict):
     return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
             # a dataset's licence is in its claims, shown with them
             "licence": None if kind == "dataset" else licences.of(pkg),
+            # what the licences of what an app loads mean for the one chosen (licences.cautions)
+            "licence_notes": licences.cautions(licences.of(pkg)["id"], (pkg.get("manifest") or {}).get("dependencies"))
+                             if kind == "app" else [],
+            # the version on the registry now, when it went out with no licence: this one gives it one
+            "live_unlicensed": bool(latest) and live_licence == "",
             "summary": summary, "changes": changes, "item": item, "preview": text[:4000], "status": hub.status(),
             "offer": offer}
 

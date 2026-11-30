@@ -84,6 +84,46 @@ elsewhere, says that without a licence nobody but its publisher has the right to
 
 ![The publish card with its licence chosen, and the line that goes with the package](screenshots/registry-licence.png)
 
+Something you've never published under a licence starts on **MIT**, the most widely used permissive
+licence, and the card says it's a suggestion. Bento's own apps are MIT too, with a LICENSE file beside
+each one in `registry/apps/`.
+
+**What this means**, under the list, says what the chosen licence lets anyone do, what they must do in
+return, what it doesn't give them, and when to choose it. **Compare all licences** puts every one side
+by side:
+
+![The licence suggested for something never published, and what it means](screenshots/registry-licence-meaning.png)
+
+| Licence | Make money with it | Keep the notice or credit | Changes stay under it | Patents granted |
+|---|---|---|---|---|
+| MIT, ISC | Yes | Yes | No | No |
+| Apache 2.0 | Yes | Yes | No | Yes |
+| BSD 3-Clause | Yes | Yes | No | No |
+| Unlicense, CC0 | Yes | No | No | No |
+| CC BY 4.0 | Yes | Yes | No | No |
+| MPL 2.0 (its own files), LGPL 3.0 (the library) | Yes | Yes | Yes | Yes |
+| GPL 3.0, AGPL 3.0 (also over a network) | Yes | Yes | Yes | Yes |
+| CC BY-SA 4.0 | Yes | Yes | Yes | No |
+| CC BY-NC 4.0 | No | Yes | No | No |
+| All rights reserved | No | (ask the publisher) | No | No |
+
+On a phone, each licence is a small card with the four answers under its name.
+
+![Compare all licences on a phone](screenshots/registry-licence-compare-phone.png)
+
+These are short summaries to help you choose, not legal advice. The licence text, linked beside each
+one, is what counts.
+
+The check also says what it found about licences: republishing something whose live version went out
+with no licence says this version gives it one, and an app that loads a library under the GPL, the MPL
+or LGPL, one that isn't open source, or one whose licence couldn't be found gets a note saying what that
+means for the licence you chose.
+
+![The check's note about a script whose licence couldn't be found](screenshots/registry-licence-notes.png)
+
+`bento registry licences` lists them all; `bento registry licences ID`
+explains one in full.
+
 From a terminal, `bento registry push KIND NAME --licence MIT` (a missing `--licence` lists the choices),
 and `bento registry get` prints the licence. Bento doesn't give legal advice: the sentences are a summary,
 and the linked licence text is what counts.
@@ -298,6 +338,8 @@ share-alike stays share-alike, non-commercial stays non-commercial, credit stays
 source whose licence isn't known can't be republished. "No personal data" is checked against the
 rows, and an email address or phone number in them stops the publish. The registry checks the
 claims again on its side.
+
+![A dataset's claims asked on the publish card: where it came from, personal data, the licence and tags](screenshots/registry-dataset-claims.png)
 
 Getting a dataset shows the claims as the publisher's words, a few rows, the disclaimer and
 Bento's terms, and asks you to accept its licence before it is added to Train.

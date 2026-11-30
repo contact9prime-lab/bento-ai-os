@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.36 — 2026-11-30
+
+- **Bento's own apps have a licence now: MIT.** Focus Sessions, Habit Tracker, Kanban Board, Meeting Notes, Daily Planner and Hello Notes each carry it inside their package, with a LICENSE file beside it in `registry/apps/`, and the registry index says it too.
+- **Something you've never published under a licence starts on MIT**, the most widely used permissive licence, and the card says it's a suggestion. Choose another and that's what goes out. `bento registry push` uses it too when you don't pass `--licence`, and says so.
+- **What a licence means, in plain words.** Under the Licence list, **What this means** lists what anyone may do, what they must do in return, what it doesn't give them, and when to choose it. **Compare all licences** puts them side by side: make money with it, keep the notice or credit, changes stay under it, patents granted. The same lists sit behind the licence when you get something from the registry.
+- **The check says what it found about licences.** Republishing something whose live version went out with no licence says so, and that this version gives it one. An app that loads a GPL library, an MPL one, one that isn't open source or one with no licence found gets a note saying what that means for the licence you chose.
+- `bento registry licences` lists them all, and `bento registry licences GPL-3.0` explains one in full.
+
 ## 0.100.35 — 2026-11-29
 
 - **Choose the licence for what you publish.** The publish card has a Licence choice beside What and Which: MIT, Apache 2.0, the GPLs, Creative Commons, public domain or All rights reserved, each with one sentence saying what it lets people do. Check it waits until you've chosen one.
