@@ -113,7 +113,8 @@ def main():
              f" s.tg_set_allowed({CHAT}, 1, by='the run')", env)
     srv = subprocess.Popen(jail(home, [PY, "-m", "agentos", "serve", "--port", str(PORT), "--no-browser",
                                        "--if-running", "fail"]),
-                           env=env, cwd=ROOT, stdout=open(work / "server.log", "w"), stderr=subprocess.STDOUT)
+                           env=env, cwd=ROOT, stdout=open(work / "server.log", "w"), stderr=subprocess.STDOUT,
+                           start_new_session=True)
     bad = []
     apps_q = ("import json; from agentos.memory import Store; s=Store(); "
               "print(json.dumps([dict(id=a['id'], name=a['name'], v=[(v['version'], v['conversation_id']) "
@@ -156,7 +157,11 @@ def main():
                 print("PHONE:", e["text"][:400].replace("\n", " | "))
         (work / "telegram-log.json").write_text(json.dumps(LOG, indent=1, ensure_ascii=False))
     finally:
-        srv.terminate()
+        # the server runs inside the jail: stop the whole group, or it keeps the port for the next run
+        try:
+            os.killpg(srv.pid, 15)
+        except OSError:
+            srv.terminate()
     print("FINDINGS:", json.dumps(bad))
     return 1 if bad else 0
 

@@ -126,3 +126,16 @@ def test_a_turn_that_cannot_write_is_told_before_it_builds(tmp_path):
     env.context = ""
     assert chatapp.prepare(store, env, cid, "build me an app") == []
     assert "Settings → Executors" in env.context and "terminal" in env.context
+
+
+def test_a_phone_reply_keeps_a_break_between_what_it_said_around_a_step(tmp_path, monkeypatch):
+    """Seen on the live run: "Installing it now.I installed the PDF tables skill"."""
+    monkeypatch.setattr(execmod, "drives", lambda e: True)
+
+    async def run_task(text, env, sink, run):
+        await sink({"type": "text_delta", "text": "Installing it now."})
+        await sink({"type": "tool_start", "name": "mcp__bento__registry_install"})
+        await sink({"type": "text_delta", "text": "I installed it."})
+    monkeypatch.setattr(execmod, "run_task", run_task)
+    said, _ = asyncio.run(execmod.forward("claude-code", "x", {}, str(tmp_path)))
+    assert said == "Installing it now.\n\nI installed it."

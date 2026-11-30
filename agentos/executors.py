@@ -626,6 +626,10 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     async def sink(ev: dict):
         if ev.get("type") == "text_delta":
             collected.append(ev.get("text", ""))
+        elif ev.get("type") == "tool_start" and collected and not collected[-1].endswith("\n\n"):
+            # What it says before a step and after it are two paragraphs, as at the desk
+            # (server._relay). Joined, a phone read "Installing it now.I installed the skill".
+            collected.append("\n\n")
         # Kept, not dropped. These surfaces have no event stream, so an error event
         # nobody records is an error nobody ever sees — see the return below.
         elif ev.get("type") == "error":
