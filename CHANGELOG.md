@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.39 — 2026-11-30
+
+- **An app asked for from Telegram or WhatsApp goes to App Studio, with the chat that built it.** It used to be written into a scratch folder, and Claude Code made up a helper agent to save it. Now the phone's turn gets the same app file the desktop chat does: it's saved as an app, named from its title, its Builder shows this chat, and the phone says where it is. A follow-up in the same chat changes that app as its next version instead of making a second one.
+- When Claude Code isn't allowed to write files (Settings → Executors), it says so and how to fix it, rather than writing the app and trying to save it through the terminal.
+- A desktop chat turn where the agent CLI said nothing and reported an error now keeps the error as the reply. It used to save an empty bubble.
+
 ## 0.100.38 — 2026-11-30
 
 - **Updating to 0.100.37 failed and rolled back** with a SyntaxError in `agentos/__main__.py`: the two registry changes (your own registries, and licences) each added words to the same `bento registry` list, and merging both closed the list one line early. The list is whole again, so the update goes through and `bento registry sources` and `bento registry licences` both work.

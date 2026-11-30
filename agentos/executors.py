@@ -334,6 +334,8 @@ class Run:
     # it had "taken in".
     steered: list = field(default_factory=list)
     read: list = field(default_factory=list)
+    # what a phone chat's turn saved as an app (forward(build=) → chatapp.commit)
+    app_saved: list = field(default_factory=list)
 
     def unread(self) -> list:
         """What was handed to this turn and never read by the CLI, in the order sent."""
@@ -606,12 +608,17 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
                   tools: tuple | None = None,
                   app: dict | None = None, run: "Run | None" = None,
                   steerable: bool = False, images: tuple = (),
-                  model: str = "") -> tuple[str, "Run | None"]:
+                  model: str = "", build: dict | None = None) -> tuple[str, "Run | None"]:
     """Send one turn to another agent and return what it said.
 
     Used by the surfaces that have no event stream of their own (Telegram, the
     headless API, scheduled turns). The chat path streams instead, so it drives
     `run_task` directly.
+
+    `build`: {store, cid, where} from a person's own chat on a phone. The turn gets the
+    desktop chat's app files (chatapp.prepare): an empty one for a new app and this
+    chat's own app when it built one, and what it wrote is saved afterwards as a version
+    that records the chat. What was saved is on `run.app_saved`.
     """
     collected: list[str] = []
     errors: list[str] = []
@@ -683,12 +690,23 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     # (Run.steer); Telegram does, so a second message reaches the turn in flight
     env.steerable = bool(steerable) and engine == "claude-code"
     run = run or Run(engine=engine)
+    cos: list = []
+    if build and build.get("store") is not None:
+        from . import chatapp
+        cos = chatapp.prepare(build["store"], env, build.get("cid", ""), text)
+    done = False
     try:
         await run_task(text, env, sink, run)
+        done = True
     finally:
         if token:
             from . import mcpbridge
             mcpbridge.close_session(token)
+        if cos:
+            # in `finally`, as at the desk: a turn stopped after the app was written still installs it
+            from . import chatapp
+            run.app_saved = chatapp.commit(build["store"], cos, text, finished=done,
+                                           where=build.get("where") or "Chat")
     said = "".join(collected)
     if said.strip():
         return said, run

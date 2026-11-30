@@ -9867,18 +9867,9 @@ def _extract_app_meta(text: str) -> tuple[str, str]:
 
 
 def _default_app_name(prompt: str) -> str:
-    """'build an application that tracks prices…' → 'Tracks Prices…', not 'Build An Applicati'."""
-    import re
-    p = re.sub(r"^(?:please\s+)?(?:build|create|make|design)\s+(?:me\s+)?(?:an?\s+)?"
-               r"(?:(?:application|app|tool|widget|dashboard|page)\b)?\s*(?:(?:that|which|to|for)\b)?\s*",
-               "", (prompt or "").strip(), flags=re.IGNORECASE).strip()
-    p = (p or prompt or "App").strip()
-    words, out = p.split(), ""
-    for w in words:  # whole words up to ~30 chars — never cut mid-word
-        if len(out) + len(w) + 1 > 30:
-            break
-        out = (out + " " + w).strip()
-    return (out or p[:30]).title()
+    """'build an application that tracks prices…' → 'Tracks Prices…' (chatapp.name_for)."""
+    from . import chatapp
+    return chatapp.name_for(prompt)
 
 
 def _extract_html_from_steps(steps: list) -> str:
@@ -10063,6 +10054,10 @@ APP_BRIEF = ("# Building an AgentOS app\n\nYou are writing ONE self-contained HT
              "appLLM, appToast, appConfirm …) injected, so use them rather than writing your own. "
              "Wherever this says create_app, it means the file you were given.\n\n" + APP_CRAFT)
 
+# the phone's chat turns build apps through chatapp.py too, with this same bar
+from . import chatapp as _chatapp  # noqa: E402
+_chatapp.BRIEF = APP_BRIEF
+
 
 def _turn_app(store, cid: str, data: dict) -> tuple[str, dict | None]:
     """(origin, the user app this turn is about) for a copilot turn.
@@ -10089,12 +10084,8 @@ def _turn_app(store, cid: str, data: dict) -> tuple[str, dict | None]:
 
 def write_app_brief(folder) -> str:
     """APP_BRIEF.md beside an app being built by an agent CLI; returns its path ('' on failure)."""
-    try:
-        p = Path(folder) / "APP_BRIEF.md"
-        p.write_text(APP_BRIEF)
-        return str(p)
-    except Exception:
-        return ""
+    from . import chatapp
+    return chatapp.write_brief(folder)
 
 
 def _known_tool_names(toolbox=None) -> set[str]:
@@ -23245,25 +23236,11 @@ async def _run_chat(cid: str, data: dict):
                 # which is what "I built it and it is nowhere" was. The note is
                 # conditional and the file starts EMPTY, so a turn that was not an
                 # app build installs nothing.
-                try:
-                    checkout = execmod.new_app_checkout(env.workspace, _default_app_name(text))
-                    checkout["brief"] = write_app_brief(checkout["dir"])
-                    env.context += execmod.new_app_note(checkout)
-                except Exception:
-                    checkout = None
-                # A follow-up in the chat that built an app is usually about THAT app
-                # ("make the table sortable"), so it is checked out too, and a change
-                # to it lands as its next version instead of a second app.
-                try:
-                    # not in App Studio with nothing picked: what is on screen is a new app
-                    prev = None if studio_blank else store.app_for_conversation(cid)
-                    if prev:
-                        chat_app = execmod.checkout_app(store, prev["id"], env.workspace)
-                        if chat_app:
-                            chat_app["brief"] = write_app_brief(chat_app["dir"])
-                            env.context += execmod.chat_app_note(chat_app)
-                except Exception:
-                    chat_app = None
+                # The same two files a phone's turn gets (chatapp.prepare): the new app's,
+                # and this chat's own app when it built one.
+                _cos = _chatapp.prepare(store, env, cid, text, studio_blank=studio_blank)
+                checkout = next((c for c in _cos if not c.get("app_id")), None)
+                chat_app = next((c for c in _cos if c.get("app_id")), None)
             # every version a turn saves records this chat (App Studio shows it)
             for _co in (checkout, chat_app):
                 if _co:
@@ -23297,9 +23274,12 @@ async def _run_chat(cid: str, data: dict):
             # a run that never started.
             await evsend({"type": "status", "message": f"starting {ex_title}"})
             collected: list[str] = []
+            cli_errors: list[str] = []  # what it reported when it failed (kept: see _exec_result)
             read_outside = [False]      # did its own tools read anything? auto-learn asks (knowledge.py)
 
             async def _relay(ev: dict):
+                if ev.get("type") == "error" and str(ev.get("message") or "").strip():
+                    cli_errors.append(str(ev["message"]).strip())
                 if ev.get("type") == "tool_start" and knowledge.cli_tool_reads_outside(ev.get("name")):
                     read_outside[0] = True
                 if ev.get("type") == "text_delta":
@@ -23326,7 +23306,13 @@ async def _run_chat(cid: str, data: dict):
             env.images = tuple(images)     # what was attached reaches the brain that answers
 
             def _exec_result() -> dict:
-                return {"content": "".join(collected),
+                said = "".join(collected)
+                if not said.strip() and cli_errors:
+                    # It said nothing and reported why: the why is the reply. Stored empty, a
+                    # reopened chat showed a blank bubble after "Shouldn't this be linked to the
+                    # app builder?" while the error had only flashed past live.
+                    said = "[error] " + "; ".join(dict.fromkeys(cli_errors))
+                return {"content": said,
                         "steps": [{"type": "executor", "name": model, "read_outside": read_outside[0],
                                    "cost_usd": run.cost_usd, "turns": run.turns,
                                    "denials": run.denials, "envelope": env.describe()}],
