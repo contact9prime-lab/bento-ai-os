@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.41 — 2026-11-30
+
+No release notes were written for this one; the commits since 0.100.40 are what changed (`bento update` lists them).
+
 ## 0.100.40 — 2026-11-30
 
 - **An app asked for from Telegram or WhatsApp goes to App Studio, with the chat that built it.** It used to be written into a scratch folder, and Claude Code made up a helper agent to save it. Now the phone's turn gets the same app file the desktop chat does: it's saved as an app, named from its title, its Builder shows this chat, and the phone says where it is. A follow-up in the same chat changes that app as its next version instead of making a second one.

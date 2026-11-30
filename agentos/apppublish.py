@@ -43,7 +43,11 @@ from pathlib import Path
 REVIEW_FORMAT = "app-review/1"
 REVIEW_TIMEOUT = 300           # a small local model reading a big app takes minutes
 MAX_SHOTS = 4
-MAX_IMAGE = 600 * 1024                 # a picture on the registry page, not a photo library
+# A picture on the registry page. The page shrinks a big photo before it gets here (regFit in
+# 25b-registry.js), so this is a ceiling, not the size people meet. It was 600 KB, and an
+# ordinary screenshot or phone photo was refused. The site's publish function and its `media`
+# bucket hold the same number (bento-box-os-com: MAX_PICTURE, migration 006).
+MAX_IMAGE = 5 * 1024 * 1024
 ICON_PX = 512
 WIDGETS = {"s": (260, 170), "m": (340, 240), "l": (460, 340)}
 CHANNEL_TOOLS = {"telegram_send": "telegram", "whatsapp_send": "whatsapp", "notify": "desktop"}
