@@ -60,6 +60,32 @@ def write_brief(folder) -> str:
         return ""
 
 
+#: In a new-app build folder: the conversation it was handed to (prepare reuses it next turn)
+CHAT_MARK = ".bento-chat"
+
+
+def _chat_new_app(workspace: str, cid: str) -> dict | None:
+    """This chat's earlier new-app folder that no app was saved from, as a checkout, or None."""
+    from . import executors as execmod
+    if not cid:
+        return None
+    root = Path(workspace).expanduser() / execmod.BUILD_DIRNAME
+    try:
+        for mark in root.glob(f"*/{CHAT_MARK}"):
+            d = mark.parent
+            if mark.read_text().strip() != cid or (d / execmod.APP_MARK).exists():
+                continue
+            path = d / "app.html"
+            before = path.read_text(encoding="utf-8") if path.is_file() else ""
+            if not path.is_file():
+                path.write_text("", encoding="utf-8")
+            return {"app_id": "", "name": d.name.replace("-", " ").strip() or "New app", "icon": "",
+                    "description": "", "path": str(path), "dir": str(d), "before": before}
+    except OSError:
+        pass
+    return None
+
+
 def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> list[dict]:
     """The files this turn may build or change an app in, with the notes that say so
     added to `env.context`. Returns the checkouts to `commit` after the turn.
@@ -77,7 +103,13 @@ def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> l
         env.context += READ_ONLY_NOTE
         return out
     try:
-        co = execmod.new_app_checkout(env.workspace, name_for(text))
+        # A chat that has a new-app folder from an earlier turn, with no app saved from it yet,
+        # keeps it: a CLI resuming its session writes to the file it was given then. Found on
+        # the live run, where turn 1 offered a registry app and turn 2 ("build my own") built
+        # into turn 1's file while turn 2's stayed empty, so nothing was saved.
+        co = _chat_new_app(env.workspace, cid) or execmod.new_app_checkout(env.workspace, name_for(text))
+        if cid:
+            (Path(co["dir"]) / CHAT_MARK).write_text(cid)
         co["brief"] = write_brief(co["dir"])
         env.context += execmod.new_app_note(co)
         out.append(co)
