@@ -424,7 +424,7 @@ def test_who_you_are_reaches_every_forwarded_turn():
     a scheduled turn had no door and only a generic preamble. Every forwarded turn now hears
     the agent's name, its soul and, with no team door, the company profile."""
     src = (ROOT / "agentos/executors.py").read_text()
-    fw = src[src.index("async def forward("):][:4500]
+    fw = src[src.index("async def forward("):][:6500]
     assert "if not token:" in fw and "identity_note(cfg, _store_of(cfg))" in fw
     door = src[src.index("def open_team_door("):][:6000]
     assert "identity_note(cfg, store, company=False, space_id=space_id)" in door
