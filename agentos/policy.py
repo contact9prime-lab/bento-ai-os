@@ -132,6 +132,9 @@ _NO_PLUGIN_WRITE = [("plugin.install", "*"), ("plugin.enable", "*")]
 _NO_MCP_INSTALL = [("mcp.install", "*")]
 # And a skill from the open: a stranger's procedure the agent will follow from then on.
 _NO_SKILL_INSTALL = [("skill.install", "*")]
+# The Bento Registry: publishing the person's work for anyone, and installing a stranger's.
+# Only the person's own agent may ask, and the person answers each (tools.ALWAYS_ASK).
+_NO_REGISTRY = [("registry.publish", "*"), ("registry.install", "*")]
 # What this machine is: its folders, its engine, its code, its power, its network, how every
 # signed-in browser looks. A definition, an imported bundle or an app naming one of these
 # gets nothing, whatever its grants say, and with accounts `_admin_only` is a second lock on
@@ -150,7 +153,8 @@ OUTSIDER_TOOLS = ("run_tests", "run_evals")
 _NO_OUTSIDER = [("tool.use", "tool:run_tests*"), ("tool.use", "tool:run_evals*")]
 # And a page drawn over the whole desktop: the person's, and nobody else's to ask for.
 _NO_THEME_SHELL = [("theme.shell", "*")]
-_DEFINE = _NO_FLOW_WRITE + _NO_AGENT_WRITE + _NO_PLUGIN_WRITE + _NO_MCP_INSTALL + _NO_SKILL_INSTALL + _NO_MACHINE + _NO_THEME_SHELL
+_DEFINE = (_NO_FLOW_WRITE + _NO_AGENT_WRITE + _NO_PLUGIN_WRITE + _NO_MCP_INSTALL + _NO_SKILL_INSTALL
+           + _NO_REGISTRY + _NO_MACHINE + _NO_THEME_SHELL)
 # Asking the person for an ability is the team's: the lead, a specialist, a mission's master.
 # Never an app's, a peer's, a linked team's or a pool's: none of them is on this team.
 _NO_CAPABILITY = [("capability.grant", "*")]
@@ -542,6 +546,10 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "theme.shell", f"theme:{str(args.get('name') or '').strip() or '*'}"
     if name == "install_skill":
         return "skill.install", f"skill:{str(args.get('source') or '').strip() or '*'}"
+    if name == "registry_publish":
+        return "registry.publish", "registry:publish"
+    if name == "registry_install":
+        return "registry.install", "registry:install"
     # An ability for somebody: its own action, so apps, peers and linked teams are refused
     # it outright (_NO_CAPABILITY) and a person decides every one (ALWAYS_ASK).
     # Which company the desk is in, and a new one: their own actions, so nobody but the

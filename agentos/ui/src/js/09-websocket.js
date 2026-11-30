@@ -928,6 +928,9 @@ function handle(ev){
     case 'registry_open':
       // the agent's open_registry: a card on this screen, never a publish or an install
       if(ev.mode==='publish'&&typeof regPublishFrom==='function')regPublishFrom(ev.kind,ev.item||'');
+      // registry_install for an app or an agent: its own consent screen, for the person to answer
+      else if(ev.mode==='get'&&typeof regGet==='function'){if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';
+        openApp('store');setTimeout(()=>regGet({kind:ev.kind,slug:ev.slug,name:ev.name||ev.slug},'',''),600)}
       else if(typeof REG!=='undefined'){REG.q=ev.q||'';REG.kind=ev.kind||'';
         if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';openApp('store');refreshApp('store')}
       break;

@@ -2121,8 +2121,12 @@ STAGE_FILE_TOOLS = ("stage_file",)
 # into the CLI's own memory files, which nothing here reads (the owner's record has a reply
 # saying it "recorded these rules in memory": none of them is in this OS's memory).
 MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry")
+# The Bento Registry from a chat (tools.registry_*): a forwarded lead searches, downloads and
+# checks, prepares and, on the person's card, publishes or installs, through this OS's routes.
+REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", "registry_prepare",
+                       "registry_publish", "registry_install")
 DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS
-              + MIND_DOOR_TOOLS)
+              + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS)
 MIND_CHARS = 6000
 
 

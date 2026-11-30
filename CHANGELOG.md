@@ -7,6 +7,11 @@
 - When Claude Code isn't allowed to write files (Settings → Executors), it says so and how to fix it, rather than writing the app and trying to save it through the terminal.
 - A phone reply keeps a paragraph break between what the agent said before a step and after it. It used to read "Installing it now.I installed…".
 - A desktop chat turn where the agent CLI said nothing and reported an error now keeps the error as the reply. It used to save an empty bubble.
+## 0.100.39 — 2026-11-30
+
+- **Your agent works with the Bento Registry from any chat, Telegram and WhatsApp included.** It can search the registry (or one you added), download a listing and check it here (hash, signature, the publisher's key, licence, a fresh scan), look for updates to what you installed, and prepare something of yours for publishing with the same report as the Store's publish card, an app's AI review included.
+- **Publishing and installing still need your yes, every time.** A card shows the check the agent just ran, word for word. An app or an agent opens its own consent screen on your desktop rather than being installed from a chat. Specialists, missions, apps and linked teams can't publish or install at all.
+- These reach Claude Code and the other agent CLIs as Bento tools too, so a forwarded chat uses the same checks.
 
 ## 0.100.38 — 2026-11-30
 

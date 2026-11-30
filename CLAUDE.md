@@ -2538,8 +2538,17 @@ email sign in". Six rules:
   publisher's key pinned per listing (`registry.hub` pins, `tofu_check`). An app goes to the Import
   consent screen, an agent to the fork preview; a skill never replaces one by its name, a soul is
   saved as a file and never adopted, a tool lands switched off.
-- **No agent tool publishes or installs from it.** A model that could publish could be talked into
-  it by a fetched page (the agent-sharing rule). If one is ever added it must be ALWAYS_ASK.
+- **An agent publishes or installs only on the person's card** (`tools.registry_search|check|updates|
+  prepare|publish|install`, `registryhub.DOORS`/`remember_card`/`card_text`, `executors.REGISTRY_DOOR_TOOLS`;
+  `tests/test_registry_tools.py`). Asked for as "Bento should publish the apps to the registry … inbuilt, and
+  download and scan the updated build". Five rules: the tools call the Store's own routes through `DOORS`
+  (filled by the server), never a second set of checks; prepare and check run the whole report and keep it per
+  person (`CARD_TTL`), and publish and install act only on that (by the report's ack, the download's sha256),
+  never on bytes built or fetched again; both are ALWAYS_ASK with their own actions (`registry.publish`,
+  `registry.install`) in `_DEFINE`, so no specialist, app, flow, peer or linked team reaches them; the card's
+  body IS the check the agent read, so a yes to publish is the personal-details tick; an app or an agent is
+  never installed by a tool (`registry_install` opens its consent screen on the desktop). Search and check
+  are UNTRUSTED: a listing's words are its publisher's.
 
 **New versions are offered at both ends, and neither end acts on its own** (`agentos/appupdates.py`,
 `25c-regupdates.js`, `/api/store/registry/updates|news|outdated/*`, `bento registry outdated|updates|dismiss`;
