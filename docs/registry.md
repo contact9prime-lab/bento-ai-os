@@ -367,6 +367,8 @@ From any chat, Telegram and WhatsApp included, your agent can also do it itself,
 
 Your agent's specialists, missions, apps and linked teams can't publish or install at all.
 
+![From Telegram: the agent checks a skill and installs it, then prepares one of yours and publishes it, each on a card showing the check](screenshots/registry-from-telegram.png)
+
 ## Bento's terms go with every listing
 
 Your disclaimer is yours to write. Bento's own clause (Bento checks for secrets and has an AI
