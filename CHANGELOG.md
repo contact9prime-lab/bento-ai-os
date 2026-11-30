@@ -1,9 +1,9 @@
 # Changelog
 
 
-## 0.100.41 — 2026-11-30
+## 0.100.42 — 2026-11-30
 
-No release notes were written for this one; the commits since 0.100.40 are what changed (`bento update` lists them).
+- **A registry picture may be up to 5 MB, and a bigger one is made smaller for you.** Pictures for an app's registry page were refused over 600 KB, so an ordinary screenshot or phone photo couldn't be used. Now a picture larger than 2560 pixels or 1.5 MB is shrunk in the page before it uploads (a 6 MB, 4000×3000 photo went up as a 2 MB WebP), and a small one goes up exactly as it is. The registry's own publish function and picture store take 5 MB too.
 
 ## 0.100.40 — 2026-11-30
 
