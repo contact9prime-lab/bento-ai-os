@@ -88,6 +88,12 @@ def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> l
         prev = None if studio_blank else store.app_for_conversation(cid)
         if prev:
             chat_app = execmod.checkout_app(store, prev["id"], env.workspace)
+            built = build_of(env.workspace, prev["id"])
+            if chat_app and built:
+                # the file it was built in, not a second copy: a CLI resuming its session edits
+                # the file it remembers, and the live run's follow-up landed there and was lost
+                built.write_text(chat_app["before"], encoding="utf-8")
+                chat_app.update(path=str(built), dir=str(built.parent))
             if chat_app:
                 chat_app["brief"] = write_brief(chat_app["dir"])
                 env.context += execmod.chat_app_note(chat_app)
@@ -97,6 +103,19 @@ def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> l
     for co in out:
         co["conversation_id"] = cid
     return out
+
+
+def build_of(workspace: str, app_id: str):
+    """The app.html a chat first built this app in (executors.APP_MARK), or None."""
+    from . import executors as execmod
+    root = Path(workspace).expanduser() / execmod.BUILD_DIRNAME
+    try:
+        for mark in root.glob(f"*/{execmod.APP_MARK}"):
+            if mark.read_text().strip() == app_id and (mark.parent / "app.html").is_file():
+                return mark.parent / "app.html"
+    except OSError:
+        pass
+    return None
 
 
 def commit(store, checkouts: list[dict], text: str, *, finished: bool, where: str = "Chat") -> list[dict]:

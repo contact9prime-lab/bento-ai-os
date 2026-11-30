@@ -1246,10 +1246,17 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
     # which chat made this version, so App Studio can show it (memory.app_conversations)
     kw = {"conversation_id": co["conversation_id"]} if co.get("conversation_id") else {}
     try:
-        store.save_app(name, co["icon"], co["description"], after,
-                       note or "edited by Claude Code", **kw)
+        aid = store.save_app(name, co["icon"], co["description"], after,
+                             note or "edited by Claude Code", **kw)
     except Exception as exc:
         return False, f"could not save the app: {exc}"
+    if not co.get("app_id") and aid and co.get("dir"):
+        # The folder it was built in now belongs to this app (chatapp.build_of). A CLI that
+        # resumes its session remembers THIS file, so the chat's next turn is handed it again.
+        try:
+            (Path(co["dir"]) / APP_MARK).write_text(str(aid))
+        except OSError:
+            pass
     # "a new version" is true for a checkout of an existing app and false for one
     # the executor has just built — and the difference is exactly what the reader
     # needs to know: whether there is now something new on their desktop.
@@ -1258,6 +1265,8 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
 
 
 BUILD_DIRNAME = "builds"
+#: In a folder a chat built an app in: that app's id (commit_app writes it, chatapp.build_of reads it)
+APP_MARK = ".bento-app"
 # A build gets more room than a chat turn, because the failure the ceiling causes
 # is the expensive one: a half-finished app is worth nothing, while a chat answer
 # that stops early is merely short. This is a floor for builds, still clamped by

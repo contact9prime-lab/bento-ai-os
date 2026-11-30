@@ -139,3 +139,36 @@ def test_a_phone_reply_keeps_a_break_between_what_it_said_around_a_step(tmp_path
     monkeypatch.setattr(execmod, "run_task", run_task)
     said, _ = asyncio.run(execmod.forward("claude-code", "x", {}, str(tmp_path)))
     assert said == "Installing it now.\n\nI installed it."
+
+
+def test_a_follow_up_edits_the_file_the_session_remembers(tmp_path, monkeypatch):
+    """Found on the live run: turn 2 resumed Claude Code's session, which edited the file it had
+    BUILT the app in, while the app was checked out to another file. The stopwatch it added was lost.
+    Now the chat's app is checked out into that same file."""
+    store = Store(tmp_path / "a.db")
+    cid = store.create_conversation("Telegram · PC")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    monkeypatch.setattr(execmod, "default_workspace", lambda cfg: str(ws))
+    monkeypatch.setattr(execmod, "drives", lambda e: True)
+    first: list = []
+
+    async def build(text, env, sink, run):
+        path = next(p for p in re.findall(r"(/\S+?\.html)", env.context) if "/builds/" in p)
+        first.append(path)
+        Path(path).write_text(APP.format("Big Clock", "clock"))
+    monkeypatch.setattr(execmod, "run_task", build)
+
+    async def sink(ev):
+        pass
+    asyncio.run(phoneturn._on_cli(store, WRITES, None, "claude-code", "", cid, "build a big clock app",
+                                  "telegram", sink, None, [], (), None, False))
+    aid = store.app_for_conversation(cid)["id"]
+
+    async def resume(text, env, sink, run):      # it edits the file it remembers from turn 1
+        Path(first[0]).write_text(APP.format("Big Clock", "clock and a stopwatch"))
+    monkeypatch.setattr(execmod, "run_task", resume)
+    out = asyncio.run(phoneturn._on_cli(store, WRITES, None, "claude-code", "", cid, "add a stopwatch tab",
+                                        "telegram", sink, None, [], (), None, False))
+    assert [v["version"] for v in store.app_versions(aid)] == [2, 1], out["said"]
+    assert "stopwatch" in store.get_app(aid)["html"] and len(store.list_apps()) == 1
