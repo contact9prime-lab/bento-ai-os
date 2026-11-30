@@ -142,6 +142,13 @@ the build.
 
 <img src="screenshots/studio-phone-thread.png" alt="The Builder on a 390px phone: the whole thread, with the picture that was sent" width="300">
 
+An app asked for from Telegram or WhatsApp on an agent CLI is built the same way: the turn gets the
+app's file, what it writes is saved as an app with this chat behind it, and the phone is told it's
+in App Studio. Asking for a change in the same chat saves the app's next version. If Settings →
+Executors doesn't let the CLI write files, it says so before it builds.
+
+<img src="screenshots/app-from-telegram.png" alt="From Telegram: a clock app is built and saved to App Studio, then a stopwatch tab is added as its next version" width="300">
+
 ### Keep it up to date on a schedule
 
 *Update it every 10 minutes* can mean two things, and an app can do both:

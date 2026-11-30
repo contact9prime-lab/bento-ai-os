@@ -118,10 +118,13 @@ def test_a_follow_up_edits_the_app_this_chat_built(tmp_path):
 
 
 def test_the_chat_path_wires_all_of_it():
-    i = SERVER.index("checkout = execmod.new_app_checkout(env.workspace")
+    i = SERVER.index("_cos = _chatapp.prepare(store, env, cid, text")
     chat = SERVER[i - 3000:i + 9000]
-    assert "_default_app_name(text)" in chat[3000:3200], "not the first 60 characters of the message"
-    assert "store.app_for_conversation(cid)" in chat and "execmod.chat_app_note" in chat
+    # the desk and the phone set an app up through one function (chatapp.prepare)
+    CHATAPP = (ROOT / "agentos/chatapp.py").read_text()
+    assert "execmod.new_app_checkout(env.workspace, name_for(text))" in CHATAPP, \
+        "not the first 60 characters of the message"
+    assert "store.app_for_conversation(cid)" in CHATAPP and "execmod.chat_app_note" in CHATAPP
     assert '_co["conversation_id"] = cid' in chat
     # committed in `finally`, so a stop after the app was written still installs it
     fin = chat[chat.index("finally:"):chat.index("finally:") + 1500]

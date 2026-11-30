@@ -130,9 +130,23 @@ async def _on_cli(store, cfg, toolbox, engine, exec_model, cid, text, surface, s
         # the team door: "build me a tool" from the phone reaches the toolsmith
         team={"toolbox": toolbox, "store": store, "approver": approver,
               "conversation_id": cid, "surface": surface},
-        run=run, steerable=steerable, images=tuple(images), model=exec_model)
+        run=run, steerable=steerable, images=tuple(images), model=exec_model,
+        # "build me an app" from a phone goes to App Studio with this chat, as at the desk:
+        # it wrote a scratch file and invented a helper agent to save it before (chatapp.py)
+        build={"store": store, "cid": cid, "where": surface.capitalize()})
     got = _run or run
     meta = {}
+    saved = list(getattr(got, "app_saved", None) or [])
+    for row in saved:
+        if row["saved"]:
+            # the desk's App Studio card, the "Open in App Studio" chip and the list repaint
+            await sink({"type": "app_saved", "name": row["name"], "new": row["new"], "conversation_id": cid})
+    if any(r["saved"] for r in saved):
+        await sink({"type": "apps"})
+    from . import chatapp as _chatapp
+    told = _chatapp.said(saved)
+    if told:
+        reply = ((reply or "").rstrip() + "\n\n" + told).strip()
     if getattr(got, "session_id", ""):
         # kept in the conversation row, so a restart does not make every phone thread a
         # stranger (an in-memory dict did)

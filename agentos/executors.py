@@ -334,6 +334,8 @@ class Run:
     # it had "taken in".
     steered: list = field(default_factory=list)
     read: list = field(default_factory=list)
+    # what a phone chat's turn saved as an app (forward(build=) → chatapp.commit)
+    app_saved: list = field(default_factory=list)
 
     def unread(self) -> list:
         """What was handed to this turn and never read by the CLI, in the order sent."""
@@ -606,12 +608,17 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
                   tools: tuple | None = None,
                   app: dict | None = None, run: "Run | None" = None,
                   steerable: bool = False, images: tuple = (),
-                  model: str = "") -> tuple[str, "Run | None"]:
+                  model: str = "", build: dict | None = None) -> tuple[str, "Run | None"]:
     """Send one turn to another agent and return what it said.
 
     Used by the surfaces that have no event stream of their own (Telegram, the
     headless API, scheduled turns). The chat path streams instead, so it drives
     `run_task` directly.
+
+    `build`: {store, cid, where} from a person's own chat on a phone. The turn gets the
+    desktop chat's app files (chatapp.prepare): an empty one for a new app and this
+    chat's own app when it built one, and what it wrote is saved afterwards as a version
+    that records the chat. What was saved is on `run.app_saved`.
     """
     collected: list[str] = []
     errors: list[str] = []
@@ -619,6 +626,10 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     async def sink(ev: dict):
         if ev.get("type") == "text_delta":
             collected.append(ev.get("text", ""))
+        elif ev.get("type") == "tool_start" and collected and not collected[-1].endswith("\n\n"):
+            # What it says before a step and after it are two paragraphs, as at the desk
+            # (server._relay). Joined, a phone read "Installing it now.I installed the skill".
+            collected.append("\n\n")
         # Kept, not dropped. These surfaces have no event stream, so an error event
         # nobody records is an error nobody ever sees — see the return below.
         elif ev.get("type") == "error":
@@ -683,12 +694,23 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     # (Run.steer); Telegram does, so a second message reaches the turn in flight
     env.steerable = bool(steerable) and engine == "claude-code"
     run = run or Run(engine=engine)
+    cos: list = []
+    if build and build.get("store") is not None:
+        from . import chatapp
+        cos = chatapp.prepare(build["store"], env, build.get("cid", ""), text)
+    done = False
     try:
         await run_task(text, env, sink, run)
+        done = True
     finally:
         if token:
             from . import mcpbridge
             mcpbridge.close_session(token)
+        if cos:
+            # in `finally`, as at the desk: a turn stopped after the app was written still installs it
+            from . import chatapp
+            run.app_saved = chatapp.commit(build["store"], cos, text, finished=done,
+                                           where=build.get("where") or "Chat")
     said = "".join(collected)
     if said.strip():
         return said, run
@@ -1224,10 +1246,17 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
     # which chat made this version, so App Studio can show it (memory.app_conversations)
     kw = {"conversation_id": co["conversation_id"]} if co.get("conversation_id") else {}
     try:
-        store.save_app(name, co["icon"], co["description"], after,
-                       note or "edited by Claude Code", **kw)
+        aid = store.save_app(name, co["icon"], co["description"], after,
+                             note or "edited by Claude Code", **kw)
     except Exception as exc:
         return False, f"could not save the app: {exc}"
+    if not co.get("app_id") and aid and co.get("dir"):
+        # The folder it was built in now belongs to this app (chatapp.build_of). A CLI that
+        # resumes its session remembers THIS file, so the chat's next turn is handed it again.
+        try:
+            (Path(co["dir"]) / APP_MARK).write_text(str(aid))
+        except OSError:
+            pass
     # "a new version" is true for a checkout of an existing app and false for one
     # the executor has just built — and the difference is exactly what the reader
     # needs to know: whether there is now something new on their desktop.
@@ -1236,6 +1265,8 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
 
 
 BUILD_DIRNAME = "builds"
+#: In a folder a chat built an app in: that app's id (commit_app writes it, chatapp.build_of reads it)
+APP_MARK = ".bento-app"
 # A build gets more room than a chat turn, because the failure the ceiling causes
 # is the expensive one: a half-finished app is worth nothing, while a chat answer
 # that stops early is merely short. This is a floor for builds, still clamped by
