@@ -63,7 +63,7 @@ async function renderStudio(body,w){
     sub:`${STUDIO.apps.length} app${STUDIO.apps.length===1?'':'s'}`,
     flush:true,
     search:{id:'st-q',placeholder:'Search your apps…'},
-    actions:`<button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
+    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
   });
   const idName=cur?cur.name:STUDIO.newName, idIcon=cur?(cur.icon||''):STUDIO.newIcon;
   const lay=studioLayout(),on=t=>STUDIO.tab===t?'on':'';
@@ -432,7 +432,8 @@ function studioPreviewSurface(){
 function studioShowPreview(){
   if(!STUDIO.preview)return;
   if(!STUDIO.sel){
-    STUDIO.preview.innerHTML='<div class="mut" style="display:flex;height:100%;align-items:center;justify-content:center;padding:20px;text-align:center">the built app will preview here</div>';
+    // nothing to preview yet: what people already shared stands here (26c-studio-registry.js)
+    STUDIO.preview.innerHTML=studioRegHTML();studioRegWire();
     return;
   }
   const app=(USERAPPS||[]).find(a=>a.id===STUDIO.sel), size=(app&&app.widget_size)||'m';
@@ -625,6 +626,9 @@ async function studioBuild(){
   const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
   if(!prompt&&!imgs.length)return;
   if(!ws||ws.readyState!==1)return toast('not connected');
+  // a NEW app: what people already shared comes first, and "Build my own" comes back here
+  if(!STUDIO.sel&&prompt&&!STUDIO._anyway&&STUDIO._offered!==prompt&&await studioRegFirst(prompt))return;
+  STUDIO._anyway=false;STUDIO._offered='';
   // The builder starts from the SAVED app. Edits still in the editor would be built over,
   // so they are saved first (or the person says to go ahead without them).
   const doc=STUDIO.sel&&STUDIO.docs[STUDIO.sel];
@@ -856,6 +860,7 @@ async function studioOpenEditor(aid){
       <div class="row"><button class="pact" onclick="studioPane('panel');studioTab('builder');$('#st-prompt').focus()">Describe it</button>
         <button class="endbtn" onclick="studioNewBlank()">Start from a blank file</button></div>
       <p class="mut ide-keys">In the editor: Ctrl+S saves, Ctrl+Enter runs, Ctrl+F finds, Ctrl+G goes to a line, Ctrl+/ comments.</p>
+      <button class="reg-link" onclick="studioRegFind()">Or get a free one ready-made from the Bento Registry ›</button>
     </div>`;
     studioOutlinePaint();studioStatus();studioBadge();
     return;

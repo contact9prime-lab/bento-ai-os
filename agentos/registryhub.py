@@ -767,6 +767,73 @@ def search(q: str = "", kind: str = "", limit: int = 50) -> list[dict]:
         return _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
 
 
+#: Said to whoever is asked for a NEW app in a chat (create_app's description, executors.new_app_note):
+#: what somebody already shared is a tap away and free, so it is offered before anything is built.
+REGISTRY_FIRST = ("Before you build a NEW app, look in the Bento Registry once: registry_search with kind "
+                  "app and the words of what was asked. If a listing does what was asked, don't build yet: "
+                  "name it, say it's free to get from the registry, and ask whether to get it (registry_check, "
+                  "then registry_install when they say yes) or build their own. Build straight away when "
+                  "nothing fits, when the registry can't be reached, or when they said to build their own.")
+
+#: Words a request to build something is made of that say nothing about WHAT: "build me an app that…"
+_ASKING = frozenset("""a an the and or of for to in on at by with from into my me i we our your you it its
+this that these those some any can could would should will please make build create write give want need
+new small simple little app apps application tool page widget something thing shows show lets let which
+where when what how who has have had be is are was were do does just also like using use every each
+them they their there then than about over more most very really good nice one two all can't don't""".split())
+
+
+def keywords(text: str, most: int = 6) -> list[str]:
+    """The words of a request that name what it is about, longest first, at most `most`."""
+    seen: list[str] = []
+    for w in re.findall(r"[a-z0-9][a-z0-9-]{2,}", (text or "").lower()):
+        w = w.strip("-")
+        if len(w) > 4 and w.endswith("s") and not w.endswith(("ss", "is", "us")):
+            w = w[:-1]                                   # "reminders" finds a "reminder" app too
+        if len(w) >= 3 and w not in _ASKING and w not in seen:
+            seen.append(w)
+    return sorted(seen, key=len, reverse=True)[:most]
+
+
+def similar(text: str, kind: str = "app", limit: int = 4) -> list[dict]:
+    """What the registry already has for a request in words, before somebody builds it.
+
+    One query for any of the request's words, then ranked here by how many of them each
+    listing names (name counts twice). A listing must name at least one; with two or more
+    words asked about, at least two, or "a stock tracker" offers every app saying "stock"."""
+    words = keywords(text)
+    if not words:
+        return []
+    params = {"select": "kind,slug,name,summary,icon,icon_url,downloads,publisher,latest,verdict,version_count",
+              "order": "downloads.desc", "limit": "60",
+              "or": "(" + ",".join(f"{c}.ilike.*{w}*" for w in words for c in ("name", "summary", "slug")) + ")"}
+    if kind:
+        if kind not in KINDS:
+            raise HubError(f"kind must be one of {', '.join(KINDS)}")
+        params["kind"] = "eq." + kind
+    try:
+        rows = _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
+    except HubError as e:
+        if e.status != 400:
+            raise
+        params["select"] = params["select"].replace("icon_url,", "")
+        rows = _call("GET", "/rest/v1/catalog?" + urllib.parse.urlencode(params))
+    need = 1 if len(words) < 2 else 2
+    out = []
+    for r in rows or []:
+        name = f"{r.get('name') or ''} {r.get('slug') or ''}".lower()
+        about = str(r.get("summary") or "").lower()
+        hit = [w for w in words if w in name or w in about]
+        if len(hit) < need:
+            continue
+        out.append({**r, "matched": hit,
+                    "_score": sum(2 if w in name else 1 for w in hit) + min(int(r.get("downloads") or 0), 999) / 1e4})
+    out.sort(key=lambda r: r["_score"], reverse=True)
+    for r in out:
+        r.pop("_score", None)
+    return out[:max(1, int(limit))]
+
+
 def versions(kind: str, slug: str) -> list[dict]:
     rows = _call("GET", "/rest/v1/listings?select=id&kind=eq.{}&slug=eq.{}".format(
         urllib.parse.quote(kind), urllib.parse.quote(slug)))

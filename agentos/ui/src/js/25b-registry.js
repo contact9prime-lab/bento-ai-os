@@ -382,8 +382,11 @@ function regLicenceTableHTML(list, note){
     </tbody></table></div>${note?`<p class="sub mut">${esc(note)}</p>`:''}</details>`;
 }
 
-async function regGet(it, version, into){
-  const out = document.getElementById('reg-get');
+/* `opts.out` draws the check somewhere else than the Store's (App Studio's own list),
+   and `opts.done(app)` hears an app that went through its consent screen. */
+async function regGet(it, version, into, opts){
+  opts = opts||{};
+  const out = opts.out || document.getElementById('reg-get'); if(!out) return;
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
   const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||'', source:it.source||''});
   if(d.error){ out.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(d.error)}</div>`; return }
@@ -402,7 +405,8 @@ async function regGet(it, version, into){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) },
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it);
+        if(opts.done) opts.done(dd||{}) },
       {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
