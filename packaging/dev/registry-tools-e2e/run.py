@@ -145,7 +145,8 @@ s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private'); s.tg_set_allowed({CHAT}, 1, b
                                    f"'{PORT}', '--no-browser', '--if-running', 'fail']\n"
                                    "runpy.run_module('agentos', run_name='__main__')\n")
     srv = subprocess.Popen(jail(home, work, [PY, str(work / "serve.py")]), env=env, cwd=ROOT,
-                           stdout=open(work / "server.log", "w"), stderr=subprocess.STDOUT)
+                           stdout=open(work / "server.log", "w"), stderr=subprocess.STDOUT,
+                           start_new_session=True)
     bad = []
     skills_q = ("import json; from agentos.memory import Store; s=Store(); "
                 "print(json.dumps([(k['name'], k.get('source') or '') for k in s.list_skills()]))")
@@ -183,7 +184,11 @@ s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private'); s.tg_set_allowed({CHAT}, 1, b
         print("CARDS:", len(CARDS), "| registry:", [r["slug"] for r in catalog()], "| skills:", skills())
         (work / "telegram-log.json").write_text(json.dumps(LOG, indent=1, ensure_ascii=False))
     finally:
-        srv.terminate()
+        # the server runs inside the jail: stop the whole group, or it keeps the port for the next run
+        try:
+            os.killpg(srv.pid, 15)
+        except OSError:
+            srv.terminate()
         hub.terminate()
     print("FINDINGS:", json.dumps(bad))
     return 1 if bad else 0
