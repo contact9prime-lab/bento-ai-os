@@ -2515,7 +2515,66 @@ def _remote_desktop_cli(args):
 
 
 _HUB_ACTIONS = ("whoami", "login", "logout", "handle", "register", "revoke", "browse",
-                "versions", "get", "report", "push", "outdated", "updates", "dismiss", "update")
+                "versions", "get", "report", "push", "outdated", "updates", "dismiss", "update",
+                "sources", "add-source", "remove-source", "index")
+
+
+def _hub_sources_cli(act, target, args):
+    """`bento registry sources|add-source|remove-source|index`: registries added beside the Bento
+    Registry (regsources.py). Adding one shows the warning and wants a typed yes; `index` makes
+    the bento-registry.json for a folder of your own packages."""
+    import json as _json
+
+    from . import config as cfgmod
+    from . import memory
+    from . import regsources
+    cfg = cfgmod.load_config()
+
+    def ledger(detail, sid):
+        try:
+            memory.Store().audit_add(principal_kind="user", principal_id="owner", surface="cli",
+                                     action="registry.source", resource=f"registry-source:{sid}",
+                                     effect="allow", rule="person", outcome="ok", detail=detail[:300])
+        except Exception:
+            pass
+    if act == "index":
+        folder = Path(target or ".")
+        out = regsources.build_index(folder, args.name, sign=args.sign)
+        dest = folder / regsources.INDEX
+        dest.write_text(_json.dumps(out["index"], indent=1, ensure_ascii=False) + "\n")
+        for it in out["index"]["items"]:
+            print(f"  {it['kind'] + '/' + it['slug']:<34} {it['version']:<9} {it['file']}")
+        for s in out["skipped"]:
+            print(f"  · skipped {s}")
+        print(f"✓ wrote {dest} ({len(out['index']['items'])} listed{', signed with this machine' if args.sign else ''})")
+        print("  push the folder to GitHub, then anyone can add it: bento registry add-source OWNER/REPO")
+        return
+    if act == "sources":
+        rows = regsources.sources(cfg)
+        print("  the Bento Registry (bentoboxos.com), curated")
+        for s in rows:
+            print(f"  {s['id']}  {s['name']}  ({s['where']})")
+        if not rows:
+            print("  no registries of your own: bento registry add-source OWNER/REPO")
+        return
+    if act == "remove-source":
+        out = regsources.remove(cfg, target)
+        cfgmod.save_config(cfg)
+        ledger(f"removed the registry {out['removed']['name']}", target)
+        print(f"✓ removed {out['removed']['name']}. What you installed from it stays.")
+        return
+    print(f"! {regsources.WARNING}")
+    if input("type add to add it: ").strip() != "add":
+        print("nothing was added")
+        return
+    out = regsources.add(cfg, target, args.name, understood=True)
+    cfgmod.save_config(cfg)
+    s = out["source"]
+    ledger(f"added the registry {s['name']} ({s['where']})", s["id"])
+    print(f"✓ added {s['name']} ({s['id']}): {out['count']} listed"
+          + (f", {out['dropped']} left out because they couldn't be read" if out["dropped"] else "")
+          + (f", read at commit {out['commit'][:12]}" if out["commit"] else ""))
+    print(f"  bento registry browse --source {s['id']}")
 
 
 def _hub_updates_cli(act, target, args):
@@ -2708,6 +2767,19 @@ def _hub_cli(args):
                 print("left as it was")
                 return
             show_status(hub.revoke_machine())
+        elif act in ("sources", "add-source", "remove-source", "index"):
+            _hub_sources_cli(act, target, args)
+        elif act == "browse" and args.source:
+            from . import regsources
+            out = regsources.search(cfgmod.load_config(), args.source, target, args.kind)
+            s = out["source"]
+            print(f"{s['name']} ({s['where']}{', commit ' + s['commit'][:12] if s.get('commit') else ''})")
+            print(f"  ! {regsources.WARNING}")
+            for r in out["items"]:
+                print(f"  {r['kind'] + '/' + r['slug']:<34} {r['latest']:<9} {'signed' if r['signed'] else 'unsigned':<9} "
+                      f"{r['publisher']:<14} {r['name']}")
+            if out["items"]:
+                print(f"\n  bento registry get KIND/NAME --source {s['id']}   checks it and saves it here")
         elif act == "browse":
             rows = hub.search(target, args.kind)
             if not rows:
@@ -2727,8 +2799,17 @@ def _hub_cli(args):
         elif act == "get":
             kind, slug, ver = hub.parse_ref(target)
             cfg = cfgmod.load_config()
-            got = hub.fetch(kind, slug, ver, cfg)
-            print(f"✓ {kind}/{slug} {got['version']} by {got['publisher']}: hash and signature check out")
+            if args.source:
+                from . import regsources
+                got = regsources.fetch(cfg, args.source, kind, slug, ver)
+                print(f"✓ {kind}/{slug} {got['version']} from {got['source_name']}"
+                      + (f" at {got['commit'][:12]}" if got.get("commit") else "")
+                      + (": hash and signature check out" if got["signed"] else ": the hash checks out"))
+                if not got["signed"]:
+                    print(f"  ! {got['signed_words']}")
+            else:
+                got = hub.fetch(kind, slug, ver, cfg)
+                print(f"✓ {kind}/{slug} {got['version']} by {got['publisher']}: hash and signature check out")
             if got["revoked"]:
                 print("  ! the publisher has since revoked the machine that signed it")
             print(f"  {got['pin_note']}")
@@ -11926,6 +12007,8 @@ def main():
                                 "browse", "versions", "get", "report", "push",
                                 # new versions, from both ends (appupdates.py)
                                 "outdated", "updates", "dismiss", "update",
+                                # registries you add beside it (regsources.py)
+                                "sources", "add-source", "remove-source", "index"],
                                 # what each licence lets people do (licences.py)
                                 "licences", "licenses"])
     p_reg.add_argument("target", nargs="?", default="",
@@ -11944,6 +12027,9 @@ def main():
     p_reg.add_argument("--notes", default="", help="with `push`: what changed in this version")
     p_reg.add_argument("--licence", "--license", dest="licence", default="",
                        help="with `push`: the licence it's shared under, like MIT or Proprietary")
+    p_reg.add_argument("--source", default="", help="with `browse`/`get`: a registry you added (bento registry sources)")
+    p_reg.add_argument("--name", default="", help="with `add-source`/`index`: what to call the registry")
+    p_reg.add_argument("--sign", action="store_true", help="with `index`: sign each file with this machine's registry key")
     p_reg.add_argument("--code", default="", help="with `login`: the code from the email")
     p_reg.add_argument("--new-key", action="store_true", dest="new_key",
                        help="with `register`: retire this machine's key and make a new one")
