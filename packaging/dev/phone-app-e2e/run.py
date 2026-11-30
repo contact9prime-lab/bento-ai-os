@@ -142,7 +142,8 @@ def main():
         if any("install" in a for a in rows[-1]["agents"]):
             bad.append(f"a helper agent was made: {rows[-1]['agents']}")
         n1 = len(LOG)
-        say("Nice. Add a toggle to show or hide the seconds.")
+        # a change it cannot have made already (a seconds toggle was there unasked on one run)
+        say("Nice. Add a stopwatch tab next to the clock, with start, stop and reset.")
         second = wait_for(lambda: next((e for e in LOG[n1:] if e["method"] == "sendMessage"
                                         and "App Studio" in e["text"]), None), 600)
         rows = json.loads(db(home, apps_q, env) or "[]")
