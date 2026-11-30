@@ -65,6 +65,8 @@ GOALS = {
     "run_python": "Run Python code",
     "install_mcp_server": "Install a tool server",
     "install_skill": "Install a skill from the internet",
+    "registry_publish": "Publish to the Bento Registry",
+    "registry_install": "Install from a registry",
     "create_theme": "Change how the whole desktop looks",
     "create_theme_shell": "Draw a page over the whole desktop",
     "request_capability": "Give a department or an agent an ability it lacks",
@@ -182,6 +184,11 @@ def body(name: str, args: dict) -> str:
         # what is installed is the text read earlier, so that text is the body
         from . import skillhub
         return skillhub.card_text(str(args.get("source") or ""))
+    if name in ("registry_publish", "registry_install"):
+        # what goes out, or comes in, is what was checked a moment ago: that check is the body
+        from . import registryhub
+        return registryhub.card_text("publish" if name == "registry_publish" else "install",
+                                     str(args.get("ack") or args.get("sha256") or ""))
     if name in ("browser_click", "browser_type", "browser_key") and args.get("_commit"):
         # the page's own label for what is pressed, never a bare ref number (cdpbrowser.commit_of)
         site = str(args.get("_site") or "the site")

@@ -9544,6 +9544,16 @@ async def api_hub_install(body: dict):
     return out
 
 
+# A chat's registry tools reach these same routes (tools.registry_*): one set of checks for the
+# Store and a chat. Search and updates take keywords; the rest take the route's body.
+def _hub_doors() -> None:
+    from . import registryhub as _rh
+    _rh.DOORS.update(report=api_hub_report, publish=api_hub_publish, get=api_hub_get,
+                     install=api_hub_install, updates=api_hub_updates_check,
+                     search=lambda b: api_hub_search(q=str(b.get("q") or ""), kind=str(b.get("kind") or ""),
+                                                     source=str(b.get("source") or "")))
+
+
 @app.post("/api/store/registry/pin")
 async def api_hub_pin(body: dict):
     """After an app or agent from the registry went through its own consent screen."""
@@ -25245,3 +25255,6 @@ async def ws_endpoint(ws: WebSocket):
         state["client_uids"].pop(ws, None)
         with contextlib.suppress(ValueError, LookupError):
             usersmod._current.reset(_uid_token)
+
+
+_hub_doors()       # every route it names is defined above this line

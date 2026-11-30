@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.39 — 2026-11-30
+
+- **Your agent works with the Bento Registry from any chat, Telegram and WhatsApp included.** It can search the registry (or one you added), download a listing and check it here (hash, signature, the publisher's key, licence, a fresh scan), look for updates to what you installed, and prepare something of yours for publishing with the same report as the Store's publish card, an app's AI review included.
+- **Publishing and installing still need your yes, every time.** A card shows the check the agent just ran, word for word. An app or an agent opens its own consent screen on your desktop rather than being installed from a chat. Specialists, missions, apps and linked teams can't publish or install at all.
+- These reach Claude Code and the other agent CLIs as Bento tools too, so a forwarded chat uses the same checks.
+
 ## 0.100.38 — 2026-11-30
 
 - **Updating to 0.100.37 failed and rolled back** with a SyntaxError in `agentos/__main__.py`: the two registry changes (your own registries, and licences) each added words to the same `bento registry` list, and merging both closed the list one line early. The list is whole again, so the update goes through and `bento registry sources` and `bento registry licences` both work.

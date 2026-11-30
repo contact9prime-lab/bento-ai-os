@@ -350,8 +350,24 @@ that can take a reserved publisher name such as `bentoboxos`.
 
 Right-click an app (App Studio's list or tabs, the desktop, the wall, the dock) and choose
 **Publish to the Bento Registry…**. In chat, ask for it: the agent's `open_registry` opens the
-publish card, or the catalogue with a search, on your screen. The agent can't publish or
-install anything; the card checks it and you press Publish.
+publish card, or the catalogue with a search, on your screen.
+
+From any chat, Telegram and WhatsApp included, your agent can also do it itself, with your yes:
+
+- **Search** the Bento Registry or a registry you added.
+- **Check** a listing: it downloads it and checks it here (the hash, the publisher's signature and
+  pinned key, the licence, and a fresh scan for secrets and what it asks for). Checking installs nothing.
+- **Look for updates** to what you installed, then check each new version before taking it.
+- **Prepare** something of yours: it builds the package and runs the same report as the publish card,
+  an app's AI review included. Nothing is sent.
+- **Publish** or **install**: an approval card shows you the check it just ran, word for word, every
+  time and at every autonomy level. Approving a publish is your yes to any personal details it lists.
+  An app or an agent is never installed from a chat: its consent screen opens on your desktop, because
+  that is where its permissions are granted.
+
+Your agent's specialists, missions, apps and linked teams can't publish or install at all.
+
+![From Telegram: the agent checks a skill and installs it, then prepares one of yours and publishes it, each on a card showing the check](screenshots/registry-from-telegram.png)
 
 ## Bento's terms go with every listing
 
