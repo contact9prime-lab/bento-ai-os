@@ -126,6 +126,27 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
 
 ![App Studio showing the chat an app was built in, with Open in Chat](screenshots/studio-built-in-chat.png)
 
+### Get one ready-made first
+
+Somebody may already have shared the app you want. With no app picked, App Studio's Preview pane
+lists free apps from the Bento Registry, with a search box, and ◈ Registry in the header opens the
+Store's Registry on apps. When you describe a new app and press Build, App Studio first asks the
+registry for apps that match your words. If it finds some, they're shown in the Builder with Get
+and Build my own. Get downloads the app, checks it here and opens the usual consent screen.
+Pressing Build again on the same words builds your own.
+
+![App Studio with ready-made apps from the Bento Registry in the Preview pane](screenshots/studio-ready-made.png)
+
+![Before a new build: Water Log is already in the registry, with Get and Build my own](screenshots/studio-registry-first.png)
+
+<img src="screenshots/studio-registry-first-phone.png" alt="The same offer on a 390px phone" width="300">
+
+A chat does the same. Asked for a new app, your agent looks in the registry first and, if something
+fits, tells you about it and asks whether to get it or build your own. It builds straight away when
+nothing fits or the registry can't be reached.
+
+<img src="screenshots/chat-registry-first.png" alt="From Telegram: the agent offers the registry's Water Log, then builds its own when asked" width="300">
+
 A build is a turn in its chat, and App Studio and Chat are one thread. While an app builds, its chat
 shows the plan as it streams, and keeps it when you leave and come back; before, it showed only your
 question. Stop in that chat stops the build, and a message waits for it to finish.
