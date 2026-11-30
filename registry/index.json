@@ -20,6 +20,7 @@
     "app.data.write",
     "tool.use"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/daily-planner/daily-planner.agentapp.json"
   },
   {
@@ -40,6 +41,7 @@
     "app.data.write",
     "tool.use"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/focus-sessions/focus-sessions.agentapp.json"
   },
   {
@@ -60,6 +62,7 @@
     "app.data.write",
     "tool.use"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/habit-tracker/habit-tracker.agentapp.json"
   },
   {
@@ -78,6 +81,7 @@
     "app.data.read",
     "app.data.write"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/hello-notes/hello-notes.agentapp.json"
   },
   {
@@ -98,6 +102,7 @@
     "app.data.write",
     "tool.use"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/kanban-board/kanban-board.agentapp.json"
   },
   {
@@ -118,6 +123,7 @@
     "app.data.write",
     "tool.use"
    ],
+   "licence": "MIT",
    "url": "https://raw.githubusercontent.com/contact9prime-lab/bento-app-registry/main/apps/meeting-notes/meeting-notes.agentapp.json"
   }
  ]

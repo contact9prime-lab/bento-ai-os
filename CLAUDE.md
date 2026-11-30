@@ -2616,6 +2616,17 @@ ack and the signature cover it, and a change of licence after the check means ch
 package with none. The kinds agree with `ocplugins.classify_licence` (the test checks). Datasets keep their own data
 licences (`datapublish.LICENCES`), because a data licence has to fit its source.
 
+**A licence is explained, suggested and weighed, never chosen silently** (`licences.TERMS`/`DETAIL`/`explain`/
+`cautions`/`DEFAULT`/`NOT_ADVICE`, the card's What this means and Compare all licences, `regLicenceNotesHTML`,
+`bento registry licences [ID]`, `sampleapps.LICENCE`; `tests/test_licences.py`). Asked for as "the existing apps don't
+have any license files … keep them permissive … a greater understanding of the licenses". Four rules: what each licence
+lets people do is a closed set of terms (`TERMS`), never free text, and the page, the CLI and the get card read
+`explain()`; the suggestion (MIT) is said as a suggestion wherever it is used (`licence_suggested`, the push line); a
+dependency's licence is a caution in words ("may ask"), never a refusal, because whether it reaches the app depends on
+how it is used; Bento's own apps carry MIT inside the package and the repo's LICENSE beside it, and `stale()` checks both.
+The registry index carries each app's licence (`appregistry.index_entry`). A package's licence sits outside the app
+checksum, so adding one to an old package changes no signature.
+
 **Bento publishes its own apps as "bentoboxos", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).

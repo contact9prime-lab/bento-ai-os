@@ -2834,14 +2834,15 @@ def _hub_cli(args):
                 print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset [NAME, FILE or DATASET ID]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
-            if act == "push" or args.licence:
+            if (act == "push" or args.licence) and kind != "dataset":
                 from . import licences
-                if not args.licence:
-                    print("✗ say what licence it's shared under, with --licence ID. The choices:")
-                    for c in licences.choices():
-                        print(f"    {c['id']:<14} {c['words']}")
-                    sys.exit(2)
-                pkg = hub.with_licence(pkg, args.licence)
+                lid = args.licence or licences.of(pkg)["id"]
+                if not lid:
+                    # never shared under one: the permissive suggestion, said out loud
+                    lid = licences.DEFAULT
+                    print(f"  no --licence given, so it goes out under the suggestion, {lid}. "
+                          f"bento registry licences lists the others.")
+                pkg = hub.with_licence(pkg, lid)
                 print(f"  shared under {pkg['licence']['name']}: {licences.of(pkg)['words']}")
             text = hub.text_of(pkg)
             rep = hub.report(kind, text, pkg)
@@ -2914,6 +2915,33 @@ def _dataset_for_push(hub, ident: str):
     return pkg, pkg.get("name") or ident
 
 
+def _licences_cli(lid: str) -> None:
+    """`bento registry licences [ID]`: every licence on the list, or one in full, in plain words."""
+    from . import licences
+    if lid:
+        d = licences.explain(lid)
+        if not d:
+            print(f"✗ {lid} isn't on the list. The choices: {', '.join(licences.ORDER)}")
+            sys.exit(2)
+        print(f"{d['name']} ({d['id']}, {d['kind_words']})")
+        print(f"  {d['words']}")
+        print(f"  choose it when: {d['pick']}")
+        for head, key in (("anyone may", "can"), ("in return they must", "must"), ("it doesn't let them", "cannot")):
+            if d[key]:
+                print(f"  {head}:")
+                for w in d[key]:
+                    print(f"    · {w}")
+        if d["url"]:
+            print(f"  the licence text: {d['url']}")
+        print(f"\n{licences.NOT_ADVICE}")
+        return
+    for c in licences.choices():
+        mark = "  (suggested)" if c["id"] == licences.DEFAULT else ""
+        print(f"{c['id']:<14} {c['kind_words']:<20} {c['words']}{mark}")
+    print("\nbento registry licences ID says what one lets people do, what it asks and what it doesn't give.")
+    print(licences.NOT_ADVICE)
+
+
 def _registry_cli(args):
     """`agentos registry` — the app store's supply chain, from a terminal.
 
@@ -2921,6 +2949,9 @@ def _registry_cli(args):
     receiving side runs. Everything here is also what the registry's CI runs, so a
     package that passes locally passes there.
     """
+    if args.action in ("licences", "licenses"):
+        _licences_cli((args.target or "").strip())
+        return
     if args.action in _HUB_ACTIONS:
         _hub_cli(args)
         return
@@ -11977,7 +12008,9 @@ def main():
                                 # new versions, from both ends (appupdates.py)
                                 "outdated", "updates", "dismiss", "update",
                                 # registries you add beside it (regsources.py)
-                                "sources", "add-source", "remove-source", "index"])
+                                "sources", "add-source", "remove-source", "index"],
+                                # what each licence lets people do (licences.py)
+                                "licences", "licenses"])
     p_reg.add_argument("target", nargs="?", default="",
                        help="app name (package/publish), a .agentapp.json path/URL, "
                             "owner/repo[@ref], or a search term")
