@@ -909,3 +909,47 @@ def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Pa
 def slug_of(name: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:64].strip("-")
     return s if len(s) >= 2 else (s + "-x" if s else "")
+
+# ---- What a chat's tools reach (tools.registry_*) --------------------------------------
+#: The Store's own routes, filled by the server when it loads (report, publish, get, install,
+#: search, updates), so a chat and the Store run one set of checks. Empty without a server.
+DOORS: dict = {}
+
+#: What registry_prepare / registry_check found, per person, kept for the approval card and
+#: the step after it (CARD_TTL, as the Store keeps a report or a checked download).
+_CARDS: dict = {}
+CARD_TTL = 1800
+
+
+def _card_key(what: str, key: str) -> tuple:
+    from . import users as _users
+    return (_users.current() or "", what, str(key or ""))
+
+
+def remember_card(what: str, key: str, data: dict) -> None:
+    now = time.time()
+    for k in [k for k, v in _CARDS.items() if v["at"] < now - CARD_TTL]:
+        _CARDS.pop(k, None)
+    _CARDS[_card_key(what, key)] = {**data, "at": now}
+
+
+def card(what: str, key: str) -> dict | None:
+    got = _CARDS.get(_card_key(what, key))
+    return got if got and got["at"] >= time.time() - CARD_TTL else None
+
+
+def forget_card(what: str, key: str) -> None:
+    _CARDS.pop(_card_key(what, key), None)
+
+
+def card_text(what: str, key: str) -> str:
+    """The approval card's body for registry_publish / registry_install: the check the agent
+    read, word for word, so the person agrees to what was found and nothing else."""
+    got = card(what, key)
+    if not got:
+        return ("Nothing was checked for this in the last half hour, so it will be refused: "
+                + ("prepare it again" if what == "publish" else "check it again") + " first.")
+    head = (f"Publish {got['kind']} '{got.get('name')}' to the Bento Registry as {got['kind']}/{got.get('slug')} "
+            f"{got.get('version')}. Anyone will be able to download it.\n\n" if what == "publish"
+            else f"Install {got['kind']} '{got.get('name')}' from the registry.\n\n")
+    return head + str(got.get("text") or "")

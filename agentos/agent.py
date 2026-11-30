@@ -57,6 +57,9 @@ UNTRUSTED_TOOLS = {
     "community_recall",   # notes other machines' agents shared (pool.py)
     "read_skill",         # a skill from the open is a stranger's instructions
     "discover_skills",    # and its listing is whatever its author wrote
+    "registry_search",    # a listing's name and summary are its publisher's words
+    "registry_check",     # and so are a package's notes and claims
+    "registry_updates",
     # the shared browser: everything that hands back a page's words or picture
     "browser_open", "browser_read", "browser_click", "browser_type", "browser_key",
     "browser_scroll", "browser_screenshot", "browser_tabs", "browser_wait_for_person", "browser_sign_in",

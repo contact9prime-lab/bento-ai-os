@@ -542,6 +542,9 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               # a skill from the open is a stranger's instructions the agent will follow
               # from then on; the card shows its text (skillhub.card_text)
               "install_skill",
+              # the registry: publishing puts the person's work where anyone can download it, and
+              # installing brings in somebody else's; the card shows the check (registryhub.card_text)
+              "registry_publish", "registry_install",
               # a department or an agent asking for an ability it lacks (running code):
               # the person's yes, every time, whoever asks (agentos/tools.py ABILITIES)
               "request_capability",
@@ -616,6 +619,9 @@ SAFE_TOOLS = {
     "usage_report",
     # the Bento Registry on the person's own screen: it opens a card, never publishes or installs
     "open_registry",
+    # the registry from a chat: looking, downloading and checking, preparing a package here.
+    # Nothing leaves and nothing is installed without registry_publish / registry_install
+    "registry_search", "registry_check", "registry_updates", "registry_prepare",
     # skills from the open: looking and reading. read_skill is untrusted (agent.py)
     "discover_skills", "read_skill",
     "port_openclaw_plugin", "verify_openclaw_port",
@@ -1563,6 +1569,16 @@ def handed_back(body: str, run_id: str = "") -> str:
     where = (f" The whole answer is in Missions → History, run {run_id}" if run_id else "")
     return (body[:cut].rstrip() + f"\n\n[… {len(body) - cut:,} more characters are not shown here."
             + where + ". Say that the answer was cut if you rely on it.]")
+
+
+def _next_version(latest: str) -> str:
+    """The version after the registry's newest (1.2.3 → 1.2.4), or 1.0.0 for something new."""
+    parts = [p for p in str(latest or "").split(".") if p.isdigit()]
+    if not parts:
+        return "1.0.0"
+    parts = (parts + ["0", "0"])[:3]
+    parts[-1] = str(int(parts[-1]) + 1)
+    return ".".join(parts)
 
 
 class Toolbox(usersmod.Scoped):
@@ -3054,7 +3070,8 @@ class Toolbox(usersmod.Scoped):
         """Open the Bento Registry on this person's screens: the publish card for one thing,
         or the catalogue with a search. It never publishes and never installs: the card shows
         the report, the AI review and the claims, and only the person's own press of Publish
-        sends anything (CLAUDE.md, "No agent tool publishes or installs from it")."""
+        sends anything. From a chat with no screen to show it on, registry_prepare and
+        registry_publish do the same on the person's approval card."""
         from . import registryhub as hub
         action = (action or "browse").strip().lower()
         kind = (kind or "").strip().lower()
@@ -3104,6 +3121,196 @@ class Toolbox(usersmod.Scoped):
         else:
             return "[error] no screen is connected to show the registry on"
         return said
+
+    # ---- The Bento Registry from a chat: search, download and check, prepare, publish, install.
+    # Asked for as "Bento should publish the apps to the registry, so that MCP should be there
+    # inbuilt, and download and scan the updated build". Each tool goes through the Store's own
+    # route (registryhub.DOORS, filled by the server), so a chat and the Store run one set of
+    # checks. Publishing and installing are ALWAYS_ASK with their own actions, refused to every
+    # principal but the person's own agent (policy._NO_REGISTRY); their card shows the report.
+
+    async def _registry_door(self, name: str, body=None) -> dict:
+        import json as _json
+        from . import registryhub as hub
+        fn = hub.DOORS.get(name)
+        if not fn:
+            return {"ok": False, "error": "the registry is reached through Bento's server, and none is running here"}
+        try:
+            out = await (fn(body) if body is not None else fn())
+        except Exception as e:                                      # noqa: BLE001
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        if hasattr(out, "body"):                                    # the route's refusal (a JSONResponse)
+            try:
+                out = _json.loads(out.body)
+            except Exception:
+                out = {"ok": False, "error": "the registry refused it"}
+        return out if isinstance(out, dict) else {"ok": False, "error": str(out)[:300]}
+
+    async def registry_search(self, query: str = "", kind: str = "", source: str = "") -> str:
+        """Search the Bento Registry, or a registry the person added (`source`). Lists only."""
+        out = await self._registry_door("search", {"q": query, "kind": kind, "source": source})
+        if out.get("error"):
+            return "[error] " + str(out["error"])
+        rows = out.get("items") or []
+        if not rows:
+            return f"nothing in the registry for '{query}'" + (f" ({kind})" if kind else "")
+        lines = [f"From {'the registry ' + source if source else 'the Bento Registry'} (other people's words; "
+                 f"registry_check one to download it and see what it carries):"]
+        for r in rows[:20]:
+            lines.append(f"- {r.get('kind')}/{r.get('slug')} v{r.get('latest') or r.get('version') or '?'} "
+                         f"by {r.get('publisher') or '?'}: {r.get('name') or ''}"
+                         + (f". {str(r.get('summary'))[:160]}" if r.get("summary") else "")
+                         + (f" [scan: {r['verdict']}]" if r.get("verdict") else ""))
+        return "\n".join(lines)
+
+    async def registry_check(self, ref: str, version: str = "", source: str = "") -> str:
+        """Download one listing and check it here: hash, signature, the publisher's pinned key,
+        its licence, and a fresh scan for secrets and what it asks for. Installs nothing."""
+        from . import registryhub as hub
+        out = await self._registry_door("get", {"ref": ref, "version": version, "source": source})
+        if out.get("error"):
+            return "[error] " + str(out["error"])
+        rep = out.get("local") or {}
+        lic = out.get("licence") or {}
+        lines = [f"{out['kind']}/{out['slug']} {out.get('version')} by {out.get('publisher')}: "
+                 f"the file matches the publisher's signature.",
+                 out.get("pin_note") or ""]
+        if out.get("revoked"):
+            lines.append("The machine that signed it has since been revoked.")
+        if out.get("warning"):
+            lines.append(str(out["warning"]))
+        if out.get("signed_words"):
+            lines.append(str(out["signed_words"]))
+        if lic:
+            lines.append(f"Licence: {lic.get('name') or 'none given'}. {lic.get('words') or ''}".strip())
+        lines.append(f"Scanned here: {rep.get('verdict') or 'unscanned'}.")
+        for b in rep.get("blocking") or []:
+            lines.append(f"  ✗ {b.get('what')}")
+        for w in rep.get("warnings") or []:
+            lines.append(f"  ! {w.get('what')}")
+        for w in rep.get("needs_words") or (out.get("report") or {}).get("needs_words") or []:
+            lines.append(f"  when installed it {w}")
+        hub.remember_card("install", out["sha256"], {
+            "kind": out["kind"], "slug": out["slug"],
+            # the name the package gives itself, then the listing's, then its address
+            "name": (out.get("preview") or {}).get("name") or out.get("name") or out["slug"],
+            "text": "\n".join(x for x in lines if x)})
+        lines.append(f"To install it: registry_install with sha256 {out['sha256']} (add update=true when it replaces "
+                     f"what came from this listing). The person confirms it on a card showing this check."
+                     + (" An app or an agent opens its own consent screen on the person's desktop instead."
+                        if out["kind"] in ("app", "agent") else ""))
+        return "\n".join(x for x in lines if x)
+
+    async def registry_updates(self) -> str:
+        """Look for newer versions of what this person installed from a registry."""
+        out = await self._registry_door("updates")
+        if out.get("error"):
+            return "[error] " + str(out["error"])
+        rows = out.get("available") or []
+        if not rows:
+            return "Everything installed from a registry is on its newest version."
+        lines = ["Newer versions waiting (registry_check each to download and scan it, then registry_install "
+                 "with update=true):"]
+        for r in rows[:20]:
+            lines.append(f"- {r.get('kind')}/{r.get('slug') or r.get('ref') or ''} {r.get('installed') or '?'} → "
+                         f"{r.get('latest')}" + (f" ({r.get('local')})" if r.get("local") else ""))
+        return "\n".join(lines)
+
+    async def registry_prepare(self, kind: str, item: str = "", licence: str = "") -> str:
+        """Build one of the person's things as the package it would be published as, and check it:
+        secrets refused, personal details listed, an app read by the AI too, its licence. Sends nothing."""
+        from . import registryhub as hub
+        kind = (kind or "").strip().lower()
+        if kind not in hub.KINDS:
+            return f"[error] kind is one of {', '.join(hub.KINDS)}"
+        item = (item or "").strip()
+        if kind == "app":
+            want = item.lower()
+            apps = self.store.list_apps()
+            hit = next((a for a in apps if a["id"] == item), None) or next(
+                (a for a in apps if (a.get("name") or "").lower() == want), None)
+            if not hit:
+                return f"[error] there is no app called '{item}' here. Your apps: " + (
+                    ", ".join(a["name"] for a in apps[:12]) or "none yet")
+            item = hit["id"]
+        out = await self._registry_door("report", {"kind": kind, "item": item, "licence": licence})
+        if out.get("error") and not out.get("ack"):
+            return "[error] " + str(out["error"])
+        st = out.get("status") or {}
+        lic = out.get("licence") or {}
+        nxt = _next_version(out.get("latest") or "")
+        lines = [f"{kind} '{out.get('name')}' as {kind}/{out.get('slug')} version {nxt}"
+                 + (f" (the registry has {out['latest']})" if out.get("latest") else " (new to the registry)")
+                 + f", published as {st.get('handle') or '(no publisher name yet)'}.",
+                 f"Checked: {out.get('verdict')}." + ("" if out.get("ok") else " It can't be published as it is.")]
+        for b in out.get("blocking") or []:
+            lines.append(f"  ✗ {b.get('what')}")
+        for w in out.get("warnings") or []:
+            lines.append(f"  ! personal detail: {w.get('what')}" + (f" ({w['excerpt']})" if w.get("excerpt") else ""))
+        ai = (out.get("security") or {}).get("ai") or {}
+        if ai.get("verdict"):
+            lines.append(f"AI review by {ai.get('model') or 'the AI'}: {ai['verdict']}"
+                         + "".join(f"\n  · {f.get('note') or f}" for f in (ai.get("findings") or [])[:6]))
+        for w in out.get("needs_words") or []:
+            lines.append(f"  when installed it {w}")
+        if kind != "dataset":
+            lines.append(f"Licence: {lic.get('name') or 'none chosen'}. {lic.get('words') or ''}".strip())
+        for n in out.get("licence_notes") or []:
+            lines.append(f"  licence note: {n}")
+        if out.get("live_unlicensed"):
+            lines.append("The version on the registry now has no licence; this one gives it one.")
+        if not st.get("can_publish"):
+            lines.append("This machine can't publish yet: " + (st.get("next") or "sign in in Store → Registry"))
+        ready = bool(out.get("ok") and out.get("ack") and st.get("can_publish"))
+        if ready:
+            hub.remember_card("publish", out["ack"], {
+                "kind": kind, "slug": out.get("slug"), "name": out.get("name"), "version": nxt,
+                "summary": out.get("summary") or "", "text": "\n".join(lines)})
+            lines.append(f"To publish it: registry_publish with ack {out['ack']}. The person confirms on a card that "
+                         f"shows this report; anyone will be able to download it.")
+        return "\n".join(lines)
+
+    async def registry_publish(self, ack: str, version: str = "", notes: str = "", slug: str = "") -> str:
+        """Publish what registry_prepare checked (looked up by its report's hash, never rebuilt)."""
+        from . import registryhub as hub
+        plan = hub.card("publish", ack)
+        if not plan:
+            return "[error] prepare it again with registry_prepare: that report has expired or wasn't made here"
+        out = await self._registry_door("publish", {
+            "ack": ack, "slug": slug or plan.get("slug") or "", "version": version or plan.get("version") or "",
+            "notes": notes, "summary": plan.get("summary") or "", "name": plan.get("name") or "",
+            # the card the person approved listed every personal detail, which is the tick
+            "understood": True})
+        if not out.get("ok"):
+            return "[error] " + str(out.get("error") or out)
+        hub.forget_card("publish", ack)
+        return (f"Published {plan['kind']}/{out.get('slug') or plan.get('slug')} {out.get('version') or version} to the "
+                f"Bento Registry" + (f": {out['page']}" if out.get("page") else "") + ".")
+
+    async def registry_install(self, sha256: str, update: bool = False) -> str:
+        """Install what registry_check downloaded and checked (by its hash, never fetched again)."""
+        from . import registryhub as hub
+        got = hub.card("install", sha256)
+        if not got:
+            return "[error] check it again with registry_check: that download has expired or wasn't made here"
+        if got["kind"] in ("app", "agent"):
+            # its permissions are granted on its own consent screen, by the person, never here
+            ev = {"type": "registry_open", "mode": "get", "kind": got["kind"], "slug": got["slug"],
+                  "name": got.get("name") or got["slug"]}
+            uid = usersmod.current() or ""
+            if usersmod.enabled() and self.broadcast_user:
+                await self.broadcast_user(ev, uid)
+            elif self.broadcast:
+                await self.broadcast(ev)
+            return (f"{got['kind']} '{got.get('name')}' needs its own consent screen, for the permissions it asks for: "
+                    f"opened it in Store → Registry on the person's desktop. Tell them it waits there.")
+        out = await self._registry_door("install", {"sha256": sha256, "update": bool(update),
+                                                    # a dataset's card showed its licence and claims
+                                                    "accept_licence": True})
+        if not out.get("ok"):
+            return "[error] " + str(out.get("error") or out)
+        hub.forget_card("install", sha256)
+        return f"{'Updated' if out.get('updated') else 'Installed'} {out.get('installed')}."
 
     async def usage_report(self, days: float = 1, everyone: bool = False) -> str:
         """What this account spent on each LLM: calls, tokens in, out and in all, dollars (the
@@ -4740,6 +4947,10 @@ class Toolbox(usersmod.Scoped):
         if name == "install_skill":
             return "risky", ("Installs a skill written by somebody else: its text becomes a "
                              "procedure your agent follows.")
+        if name == "registry_publish":
+            return "risky", "Publishes your work to the Bento Registry, where anyone can download it."
+        if name == "registry_install":
+            return "risky", "Installs something somebody else published to a registry."
         if name == "launch_native_app":
             return "risky", "Launches a native application on your desktop."
         if name == "manage_models":
@@ -6979,6 +7190,65 @@ TOOL_SCHEMAS = [
             "source": {"type": "string", "description": "the same source you passed to read_skill"},
             "as_name": {"type": "string", "description": "optional name, when one is taken"}},
             "required": ["source"]},
+    },
+    {
+        "name": "registry_search",
+        "description": "Search the Bento Registry (bentoboxos.com) for apps, agents, skills, souls, tools and "
+                       "datasets other people published, or a registry the person added (source). Lists only.",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "words to look for; empty lists the most downloaded"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool or dataset"},
+            "source": {"type": "string", "description": "a registry the person added, by its id; empty is Bento's"}}},
+    },
+    {
+        "name": "registry_check",
+        "description": "Download one registry listing and check it on this machine: its hash, the publisher's "
+                       "signature and pinned key, its licence, and a fresh scan for secrets and what it asks "
+                       "for. Installs nothing. Use it before registry_install, and on an update before taking it.",
+        "parameters": {"type": "object", "properties": {
+            "ref": {"type": "string", "description": "kind/slug, like app/kanban-board or skill/pdf-tables@1.2"},
+            "version": {"type": "string", "description": "a version; empty is the newest"},
+            "source": {"type": "string", "description": "a registry the person added, by its id"}},
+            "required": ["ref"]},
+    },
+    {
+        "name": "registry_updates",
+        "description": "Look now for newer versions of what this person installed from a registry.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "registry_prepare",
+        "description": "Build one of the person's apps, skills, tools, souls, agents or datasets as the package it "
+                       "would be published as, and check it: credentials refused, personal details listed, an app "
+                       "also reviewed by the AI, its licence. Sends nothing. Then registry_publish with its ack.",
+        "parameters": {"type": "object", "properties": {
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool or dataset"},
+            "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name or the "
+                                                      "dataset's id; empty for this agent or its soul"},
+            "licence": {"type": "string", "description": "an id from `bento registry licences`, like MIT; empty "
+                                                         "keeps the one it went out under, else MIT is suggested"}},
+            "required": ["kind"]},
+    },
+    {
+        "name": "registry_publish",
+        "description": "Publish what registry_prepare checked, after telling the person what goes out. They "
+                       "confirm it on a card that shows the whole report; anyone will be able to download it.",
+        "parameters": {"type": "object", "properties": {
+            "ack": {"type": "string", "description": "the ack registry_prepare gave"},
+            "version": {"type": "string", "description": "empty for the one registry_prepare suggested"},
+            "notes": {"type": "string", "description": "what changed in this version"},
+            "slug": {"type": "string", "description": "the address name; empty for the suggested one"}},
+            "required": ["ack"]},
+    },
+    {
+        "name": "registry_install",
+        "description": "Install what registry_check downloaded and checked: a skill, tool, soul or dataset here, "
+                       "or update one installed from the same listing (update=true). An app or an agent opens its "
+                       "own consent screen on the person's desktop. The person confirms on a card.",
+        "parameters": {"type": "object", "properties": {
+            "sha256": {"type": "string", "description": "the sha256 registry_check gave"},
+            "update": {"type": "boolean", "description": "true to replace what came from this listing"}},
+            "required": ["sha256"]},
     },
     {
         "name": "use_skill",
