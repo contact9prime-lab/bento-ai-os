@@ -26,6 +26,12 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 OUT = REPO / "registry" / "apps"
 
+# Bento's own apps are shared under the repository's own licence, permissive, so anyone may
+# take one and build on it. It goes inside each package (licences.stamp, the same place a
+# publisher's choice goes) and beside it as LICENSE, the repository's own text.
+LICENCE = "MIT"
+LICENSE_FILE = REPO / "LICENSE"
+
 # Who wrote them, said the way the commons says it (appregistry.AUTHOR_KINDS).
 AUTHOR = {"kind": "agent", "name": "Bento: written with an AI agent and checked by the Bento team"}
 
@@ -109,8 +115,10 @@ def package(slug: str) -> dict:
         raise KeyError(f"there is no sample app called {slug!r}; there are {', '.join(BY_SLUG)}")
     html = html_of(slug)
     man = manifest(slug, html)
+    from .. import licences
     return {"format": appregistry.PACKAGE_FORMAT, "manifest": man, "html": html,
-            "checksum": appregistry.package_checksum(man, html), "signature": None}
+            "checksum": appregistry.package_checksum(man, html), "signature": None,
+            "licence": licences.stamp(LICENCE)}
 
 
 def text_of(pkg: dict) -> str:
@@ -128,6 +136,7 @@ def build(slugs: list[str] | None = None) -> list[Path]:
         p = path_of(slug)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text_of(package(slug)))
+        (p.parent / "LICENSE").write_text(LICENSE_FILE.read_text())
         out.append(p)
     return out
 
@@ -137,7 +146,9 @@ def stale() -> list[str]:
     bad = []
     for slug in BY_SLUG:
         p = path_of(slug)
-        if not p.is_file() or p.read_text() != text_of(package(slug)):
+        lic = p.parent / "LICENSE"
+        if (not p.is_file() or p.read_text() != text_of(package(slug))
+                or not lic.is_file() or lic.read_text() != LICENSE_FILE.read_text()):
             bad.append(slug)
     return bad
 

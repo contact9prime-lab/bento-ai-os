@@ -206,6 +206,39 @@
 .reg-lic .reg-lic-kind{flex:0 0 auto;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px}
 .reg-lic.none{border-color:color-mix(in srgb,var(--warn,#f59e0b) 50%,var(--line))}
 .reg-lic-says{min-height:1.2em;margin:10px 0 2px;line-height:1.45}
+/* What a licence means: three short lists, then every licence side by side. */
+.reg-lic-more,.reg-lic-all{flex:1 1 100%;margin:6px 0;font-size:var(--fs-sm,13px)}
+.reg-lic-more>summary,.reg-lic-all>summary{cursor:pointer;min-height:var(--tap,34px);display:flex;align-items:center;gap:6px;
+  padding:0;margin:0;list-style:none;color:var(--acc)}
+.reg-lic-more>summary::-webkit-details-marker,.reg-lic-all>summary::-webkit-details-marker{display:none}
+.reg-lic-more>summary::before,.reg-lic-all>summary::before{content:"▸";font-size:11px}
+.reg-lic-more[open]>summary::before,.reg-lic-all[open]>summary::before{content:"▾"}
+.reg-lic-pick{margin:10px 0 2px}
+.reg-lic-all{container-type:inline-size}
+.reg-lic-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 16px;margin:6px 0}
+.reg-lic-col b{display:block;margin-bottom:4px;font-weight:600}
+.reg-lic-col ul{margin:0;padding-left:18px;color:var(--txt2,var(--dim2));line-height:1.45}
+.reg-lic-col.cannot b{color:var(--dim2)}
+.reg-lic-tw{overflow-x:auto;margin:6px 0;-webkit-overflow-scrolling:touch}
+.reg-lic-table{border-collapse:collapse;width:100%;min-width:560px;font-size:var(--fs-xs,12px)}
+.reg-lic-table th,.reg-lic-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.reg-lic-table thead th{font-weight:600;color:var(--dim2)}
+.reg-lic-table tbody th{font-weight:600}
+.reg-lic-table tbody th .sub{display:block;font-weight:400}
+.reg-yes{font-weight:600}
+.reg-no{color:var(--dim2)}
+.reg-lic-notes{margin:10px 0;padding:10px 14px;border-radius:var(--r-md,10px);font-size:var(--fs-sm,13px);line-height:1.45;
+  border:1px solid color-mix(in srgb,var(--warn,#f59e0b) 50%,var(--line));background:color-mix(in srgb,var(--warn,#f59e0b) 7%,var(--bg2))}
+.reg-lic-notes ul{margin:6px 0 0;padding-left:18px}
+/* Narrow (a phone, or a narrow window): each licence is a small card, the four answers under its name. */
+@container (max-width:600px){
+  .reg-lic-table{min-width:0}
+  .reg-lic-table thead{display:none}
+  .reg-lic-table tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .reg-lic-table tbody th{grid-column:1/-1;border:0;padding:0 0 4px}
+  .reg-lic-table td{border:0;padding:0;display:flex;justify-content:space-between;gap:8px}
+  .reg-lic-table td::before{content:attr(data-h);color:var(--dim2)}
+}
 
 /* a dataset's claims: asked as a grid, shown as a list */
 .reg-claim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin:8px 0}

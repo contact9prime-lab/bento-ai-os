@@ -282,12 +282,40 @@ function regNeedsHTML(words, changes, latest){
   </div>`;
 }
 
-/* The licence a package carries, in its one sentence (licences.py). None given says what that means. */
+/* The licence a package carries, in its one sentence (licences.py), and what it means behind a
+   tap: what anyone may do, what they must do in return, what it doesn't give, and when to pick it.
+   None given says what that means. Asked for as "we need a greater understanding of the licenses". */
 function regLicenceHTML(l, label){
   if(!l) return '';
   if(!l.id) return `<div class="reg-lic none"><b>${esc(label)}</b><span>${esc(l.words)}</span></div>`;
   return `<div class="reg-lic"><b>${esc(label)} ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`:esc(l.name)}</b>
-    <span class="reg-lic-kind">${esc(l.kind_words||'')}</span><span>${esc(l.words)}</span></div>`;
+    <span class="reg-lic-kind">${esc(l.kind_words||'')}</span><span>${esc(l.words)}</span>
+    ${(l.can||[]).length?`<details class="reg-lic-more"><summary>What this means</summary>${regLicenceListsHTML(l)}</details>`:''}</div>`;
+}
+function regLicenceListsHTML(l){
+  const col = (head, rows, cls)=> rows&&rows.length ? `<div class="reg-lic-col ${cls}"><b>${esc(head)}</b>
+    <ul>${rows.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>` : '';
+  return `<div class="reg-lic-cols">${col('Anyone may', l.can, 'can')}${col('In return they must', l.must, 'must')}${col('It doesn’t let them', l.cannot, 'cannot')}</div>
+    ${l.pick?`<p class="sub reg-lic-pick">Choose it when: ${esc(l.pick)}</p>`:''}`;
+}
+/* What the check found about licences: the live version going out without one, and what the
+   licences of the libraries an app loads mean for the one chosen (licences.cautions). */
+function regLicenceNotesHTML(rep){
+  const rows = [];
+  if(rep.live_unlicensed) rows.push(`Version ${rep.latest||''} on the registry has no licence, so nobody may copy or share it yet. Publishing this version gives it one.`);
+  for(const n of rep.licence_notes||[]) rows.push(n);
+  return rows.length ? `<div class="reg-lic-notes"><b>About licences</b><ul>${rows.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+}
+/* Every licence side by side, on the four questions people ask first. */
+function regLicenceTableHTML(list, note){
+  const yes = v=> v ? '<span class="reg-yes">Yes</span>' : '<span class="reg-no">No</span>';
+  return `<details class="reg-lic-all"><summary>Compare all licences</summary>
+    <div class="reg-lic-tw"><table class="reg-lic-table"><thead><tr><th>Licence</th><th>Make money with it</th>
+      <th>Must keep the notice or credit</th><th>Changes stay under it</th><th>Patents granted</th></tr></thead><tbody>
+    ${(list||[]).map(l=>{ const g=l.at_a_glance||{}; return `<tr><th scope="row">${esc(l.name)}<span class="sub mut">${esc(l.kind_words||'')}</span></th>
+      <td data-h="Make money with it">${yes(g.money)}</td><td data-h="Keep the notice or credit">${yes(g.credit)}</td>
+      <td data-h="Changes stay under it">${yes(g.alike)}</td><td data-h="Patents granted">${yes(g.patent)}</td></tr>` }).join('')}
+    </tbody></table></div>${note?`<p class="sub mut">${esc(note)}</p>`:''}</details>`;
 }
 
 async function regGet(it, version, into){
@@ -366,6 +394,8 @@ async function regPubPaint(){
       <button class="pact" id="rp-check">Check it</button>
     </div>
     <p class="sub reg-lic-says" id="rp-lic-says"></p>
+    <div id="rp-lic-more"></div>
+    <div id="rp-lic-all">${regLicenceTableHTML(can.licences, can.licence_note)}</div>
     <p class="sub mut">Checking reads the package on this machine. Nothing is sent until you press Publish.</p>
     <p class="sub reg-hint" id="rp-hint"></p>
     <div id="rp-pics"></div>
@@ -386,10 +416,13 @@ async function regPubPaint(){
     foot();
   };
   // The licence it went out under last time, so the next version starts there.
+  // Something never shared under one starts on the permissive suggestion (licences.DEFAULT), said so.
+  let licSuggested = false;
   const licFor = ()=>{
     const k = el.querySelector('#rp-kind').value, v = el.querySelector('#rp-item').value;
     const row = [...(can[k]||[]), ...(k==='app'?(can.samples||[]):[])].find(x=>x.id===v);
     el.querySelector('#rp-lic').value = (row&&row.licence) || '';
+    licSuggested = !!(row&&row.licence_suggested);
     licSays();
   };
   const licSays = ()=>{
@@ -398,14 +431,17 @@ async function regPubPaint(){
     // a dataset's licence is a data licence, chosen with its claims below
     const data = el.querySelector('#rp-kind').value==='dataset';
     el.querySelector('#rp-lic-l').hidden = data;
-    says.textContent = data ? '' : l ? l.words : 'Choose the licence people may use it under. It goes inside the signed package.';
+    says.textContent = data ? '' : l ? l.words + (licSuggested && can.licence_default && id===can.licence_default.id
+      ? ' ' + can.licence_default.words : '') : 'Choose the licence people may use it under. It goes inside the signed package.';
+    el.querySelector('#rp-lic-more').innerHTML = !data && l ? `<details class="reg-lic-more"><summary>What ${esc(l.name)} means</summary>${regLicenceListsHTML(l)}</details>` : '';
+    el.querySelector('#rp-lic-all').hidden = data;
     el.querySelector('#rp-check').disabled = !l && !data;
     const b2 = document.getElementById('rp-check2'); if(b2) b2.disabled = !l && !data;
     if(REG.rep && REG.rep.licence && REG.rep.licence.id !== id){       // changed after the check: check again
       const r = el.querySelector('#rp-rep'); if(r){ REG.rep = null; r.innerHTML = regFootHTML('The licence changed, so check it again.'); regFootWire() }
     }
   };
-  el.querySelector('#rp-lic').onchange = licSays;
+  el.querySelector('#rp-lic').onchange = ()=>{ licSuggested = false; licSays() };
   // The badge line is about Bento's own apps, so it shows only while one of them is chosen.
   const hintFor = ()=>{
     const hint = el.querySelector('#rp-hint'), v = el.querySelector('#rp-item').value;
@@ -581,7 +617,7 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + (r.ok ? `<div class="reg-form reg-meta-form">
+  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>

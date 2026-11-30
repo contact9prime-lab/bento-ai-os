@@ -412,4 +412,11 @@ def index_entry(pkg: dict, path: str, keys: dict[str, str] | None = None) -> dic
                          "scanner": sec.get("scanner") or ""},
             "permissions": sorted({p.get("action") or "" for p in man.get("permissions") or []
                                    if p.get("action")}),
+            # the licence the package says it is shared under (licences.py), '' when none
+            "licence": _licence_id(pkg),
             "url": f"{REGISTRY_RAW}/{path}"}
+
+
+def _licence_id(pkg: dict) -> str:
+    from . import licences
+    return licences.of(pkg)["id"]
