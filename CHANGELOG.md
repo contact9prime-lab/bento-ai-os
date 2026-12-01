@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.47 — 2026-12-01
+
+- **Bento starts light.** Porcelain, a light theme with every text pair at WCAG AA or better (body text AAA), is the default. Its first PR was merged into a branch that had already landed, so it never reached master; it's here now.
+- **A browser that was only on Nova because Nova was the default moves to Porcelain once**, and says so in a toast. Pick Nova (or any theme) again and it stays.
+- Primary buttons on a light theme have white text. The setup wizard's Continue and ten other filled buttons had dark text on the violet accent.
+- The setup wizard's "Mostly for" row and the green done ticks are readable on light themes.
+- Porcelain itself: warm paper, white windows, ink text and an indigo-to-violet accent. App Studio's preview and code colours and the open menu-bar menu follow a light theme too.
+
 ## 0.100.46 — 2026-12-01
 
 - **The registry reviews everything pushed to it, and a new version by what it changes.** On top of the review your own machine does before publishing, the Bento Registry now checks each push itself with Gemini: a first version as a whole, an update by its delta (lines added and removed, new web addresses, new permissions, packed or run-time code). If it finds something serious, the version is held: it isn't listed or downloadable, and the listing keeps showing the version before, until the registry's admins release it. Bento tells you what the registry decided, in the Store, in a chat and in `bento registry push`.

@@ -34,3 +34,15 @@
 
 
 :root[data-theme=light] #mbmenus button:hover{background:rgba(0,0,0,.07)}
+:root[data-theme=light] #mbmenus button.on,:root[data-theme=light] #mbmenus button.on:hover{background:var(--acc);color:var(--on-acc)}
+
+/* Text on a filled ok/accent mark: light themes darken ok and acc, so the dark ink written
+   for a dark theme's bright green reads ~2:1 there. White on them is 6:1 or better. */
+:root[data-theme=light] .rm-pill.on,:root[data-theme=light] .ob-item.done .ob-tick{color:#fff}
+/* A segmented row over a picture: the immersive track is 7% of the text colour, which on a
+   light theme is see-through, so the wallpaper decided its contrast. Give it a surface. */
+:root[data-theme=light] body.immersive .seg{background:color-mix(in srgb,var(--bg2) 82%,var(--bg4));
+  border-color:var(--hairline-strong,rgba(0,0,0,.16))}
+:root[data-theme=light] body.immersive .seg button{color:var(--dim)}
+:root[data-theme=light] body.immersive .seg button.on{background:var(--bg2);color:var(--txt);
+  box-shadow:0 1px 2px rgba(23,22,40,.12),0 0 0 1px var(--hairline,rgba(0,0,0,.08))}

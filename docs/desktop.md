@@ -225,7 +225,10 @@ real time.
 
 Open **Settings → Appearance** and pick a theme; the entire interface recolors instantly:
 
-- **Nova** (modern, the default): deep ink, an electric indigo-to-violet accent carried
+- **Porcelain** (light, the default): warm paper, white windows and ink text, with Nova's
+  indigo-to-violet accent made darker so every pair passes WCAG AA (body text is AAA). The
+  window you're in is white with an accent ring and a soft shadow; the rest sit back in grey
+- **Nova** (modern, dark): deep ink, an electric indigo-to-violet accent carried
   into buttons and highlights as a gradient, white text on the accent, the Geist typeface,
   softer and larger corners, and its own wallpaper
 - **AgentOS** (teal)
@@ -235,7 +238,9 @@ Open **Settings → Appearance** and pick a theme; the entire interface recolors
 - **Nord**
 - **Frost** (glass) · **Field** (warm light) · **Shell** (terminal) · **Aura** (voice-first)
 
-Your choice is remembered. A browser that never chose gets Nova.
+Bento starts light. Your choice is remembered: a browser that never chose gets Porcelain, and one that was only on Nova because Nova used to be the default moves to Porcelain once. Pick Nova again in Settings → Appearance and it stays.
+
+![Porcelain, the default look: Settings in front, ringed and lifted, Chat behind it in grey](screenshots/porcelain-desktop.png)
 
 ![Nova, the default look: the greeting and the prompt bar over its indigo-violet wallpaper](screenshots/nova-desktop.png)
 
