@@ -3134,6 +3134,12 @@ still byte-for-byte the standard desktop. Four things that have to stay true:
   blur in a stacked screenshot — the 16-glass failure ("four windows of text legible through each
   other"). Depth on a dark wallpaper comes from the active window being LIGHTER (bg3 falling to bg,
   a lit title bar), not from a black shadow nobody can see.
+- **Crisp means firm edges, tight shadows and no haze where you read.** Asked for as "make the UI more crisp"
+  and measured on a live desktop: nothing transformed a window (so no text was being rescaled); the softness was
+  a 9% hairline in Porcelain, shadows spreading 72 to 100px, and the setup overlay (55%), its rail (45%) and the
+  menu bar (68%) letting the blurred wallpaper through behind text. Now: Porcelain's hairline .13 and strong .22,
+  the window you're in 20/48px (light) and 24/56px (dark), the setup overlay 90%, side panels and the rail 88%,
+  the menu bar 86%. Don't widen a shadow or thin a surface under text again without looking at both modes.
 - **The parallax is a transform on the wallpaper layer**, throttled to a frame, never armed on a
   touch screen or under reduced motion, and never a filter — a filter over the whole screen would
   be re-run on every frame the wallpaper moves.

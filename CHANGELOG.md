@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.53 — 2026-12-01
+
+- **Setup's brain step is written for somebody who has never set up an AI.** It offers three plain ways: an AI service (pick one, follow the numbered steps to its key with a button to the right page, paste it), free on this computer (Bento picks a model that fits the computer's memory and space, installs and downloads it for you), or an AI app you already have. A key is checked before it's saved, a key pasted under the wrong service is moved to the right one, and a key that isn't accepted says what to do. Gemini is marked free to start. `bento setup` asks the same.
+- **A crisper look.** Edges are firmer in the light theme, shadows are tighter so windows don't glow, and the setup screen, side panels and menu bar are solid enough that the wallpaper no longer shows through them as haze.
+
 ## 0.100.52 — 2026-12-01
 
 - **The Cloudflare connection: linked teams reach this machine from anywhere, with no port open.** Settings → Network & Teams → Cloudflare puts a small relay into your own free Cloudflare account (you deploy it on Cloudflare's page; Bento never signs in there). Linked teams then connect through it. What goes through is the link's own encrypted connection, pinned at pairing as on a LAN, so the relay can't read or change it. "Invite through Cloudflare" makes an invite that works from anywhere; the card shows whether you're connected and today's use. A new door code, switching the relay off, or setting it up after you linked on your network reaches your linked teams by itself within a minute, so nobody has to pair again. Terminal: `bento cloudflare`.

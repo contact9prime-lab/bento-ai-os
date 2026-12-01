@@ -25,7 +25,7 @@ const THEMES={
        'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#4f46e5 0%,#6236e0 55%,#8b2fd6 100%)',
        'glass-tint':'color-mix(in srgb,#fff 78%,transparent)','glass-blur':'blur(26px) saturate(1.5)',
        'glass-edge':'inset 0 .5px 0 rgba(255,255,255,.95)',
-       hairline:'rgba(22,21,29,.09)','hairline-strong':'rgba(22,21,29,.16)','scrim':'rgba(22,21,29,.28)',
+       hairline:'rgba(22,21,29,.13)','hairline-strong':'rgba(22,21,29,.22)','scrim':'rgba(22,21,29,.28)',
        'el-1':'0 1px 2px rgba(23,22,40,.07)',
        'el-2':'0 1px 2px rgba(23,22,40,.06),0 2px 8px rgba(23,22,40,.06)',
        'el-3':'0 2px 4px rgba(23,22,40,.05),0 8px 24px rgba(23,22,40,.09)',
@@ -33,18 +33,18 @@ const THEMES={
        'el-5':'0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'},
     css:`/* Porcelain: windows are paper on a warm desk; the one you are in is white, ringed and lifted */
-body.immersive{--el-1:0 1px 2px rgba(23,22,40,.08);--el-2:0 1px 2px rgba(23,22,40,.06),0 3px 10px rgba(23,22,40,.07);
-  --el-3:0 2px 6px rgba(23,22,40,.06),0 10px 30px rgba(23,22,40,.1);--el-4:0 4px 10px rgba(23,22,40,.07),0 22px 56px rgba(23,22,40,.15);
-  --el-5:0 6px 16px rgba(23,22,40,.09),0 36px 90px rgba(23,22,40,.22)}
+body.immersive{--el-1:0 1px 2px rgba(23,22,40,.1);--el-2:0 1px 2px rgba(23,22,40,.08),0 2px 8px rgba(23,22,40,.07);
+  --el-3:0 1px 3px rgba(23,22,40,.08),0 6px 18px rgba(23,22,40,.1);--el-4:0 2px 6px rgba(23,22,40,.09),0 14px 34px rgba(23,22,40,.14);
+  --el-5:0 3px 8px rgba(23,22,40,.1),0 20px 48px rgba(23,22,40,.19)}
 .win{background:var(--bg3)}
 .win.active{background:#fff;border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
-.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.08),var(--el-2)}
+.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.12),var(--el-2)}
 .win:not(.active) .wbody{filter:saturate(.85)}
-body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.1);
-  box-shadow:0 1px 2px rgba(23,22,40,.06),0 10px 28px rgba(23,22,40,.08)}
+body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.14);
+  box-shadow:0 1px 2px rgba(23,22,40,.08),0 6px 16px rgba(23,22,40,.08)}
 body.immersive .win.active,body.immersive.glass-lite .win.active,body.immersive.glass-off .win.active{background:#fff;
   border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
-body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.11)}
 body.immersive .win:not(.active) .ttl,.win:not(.active) .ttl{background:transparent;border-bottom-color:rgba(22,21,29,.07)}
 body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
 body.immersive :where(textarea),body.immersive :where(select){background:#fff;border-color:rgba(22,21,29,.48)}
