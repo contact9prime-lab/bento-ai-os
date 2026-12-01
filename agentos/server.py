@@ -4784,6 +4784,9 @@ async def api_models_pull(body: dict):
     if not name:
         return JSONResponse({"error": "no model name"}, status_code=400)
     base = state["cfg"]["providers"]["ollama"]["base_url"]
+    # setup's "run one on this computer": the model becomes the brain once it has arrived, even if
+    # nobody is watching the page by then (brainsetup.py)
+    use = bool(body.get("use"))
 
     async def pull():
         state["store"].log("system", f"pulling model {name}")
@@ -4798,6 +4801,8 @@ async def api_models_pull(body: dict):
                             d = json.loads(line)
                         except Exception:
                             continue
+                        if d.get("error"):           # "pull model manifest: file does not exist"
+                            raise RuntimeError(str(d["error"])[:200])
                         status = d.get("status", "")
                         if d.get("total"):
                             pct = int(100 * d.get("completed", 0) / d["total"])
@@ -4805,8 +4810,13 @@ async def api_models_pull(body: dict):
                         if status != last:
                             last = status
                             await state["broadcast"]({"type": "model_pull", "name": name, "status": status})
-            await state["broadcast"]({"type": "model_pull", "name": name, "status": "done", "done": True})
-            state["store"].log("system", f"pulled model {name}")
+            if use:
+                from . import setup as setupmod
+                setupmod.apply_setup(state["cfg"], {"default_model": f"ollama/{name}"})
+                await state["broadcast"]({"type": "config"})
+            await state["broadcast"]({"type": "model_pull", "name": name, "status": "done", "done": True,
+                                      **({"used": True} if use else {})})
+            state["store"].log("system", f"pulled model {name}" + (" and made it the brain" if use else ""))
         except Exception as e:
             await state["broadcast"]({"type": "model_pull", "name": name, "status": f"error: {e}", "done": True})
         providers.forget_models()        # the kept list would not have it for a minute
@@ -14942,6 +14952,48 @@ async def api_setup_apply(body: dict):
     state["store"].log("system", "first-run setup completed via wizard", report)
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "report": report}
+
+
+@app.get("/api/setup/brain")
+async def api_setup_brain(request: Request):
+    """What the brain step offers a beginner (brainsetup.py): each AI service with where its key is
+    and what it costs, whether a model on this computer fits and which one, and what is installed."""
+    from . import brainsetup
+    cfg = state["cfg"]
+    local = await providers.ollama_models(cfg["providers"]["ollama"]["base_url"])
+    admin = usersmod.is_admin(usersmod.current())
+    return {"guide": brainsetup.guide(), "subscription": brainsetup.NOT_A_SUBSCRIPTION,
+            "local": brainsetup.local_plan(home=str(cfgmod.AGENTOS_HOME)),
+            "ollama": {"installed": brainsetup.ollama_installed(), "running": bool(local) or None,
+                       "models": local},
+            "admin": admin,
+            # installing Ollama changes the machine: only somebody at it, and its admin
+            "can_install": bool(admin and _at_machine(request)),
+            "default_model": cfg.get("default_model", "")}
+
+
+@app.post("/api/setup/check-key")
+async def api_setup_check_key(body: dict):
+    """Check an AI service's key before it is saved, and save it with the catalogue's model when it
+    works (`save`). A refusal is a sentence that says what to do. The key is never logged."""
+    from . import brainsetup
+    from . import setup as setupmod
+    b = body or {}
+    if usersmod.enabled() and not usersmod.is_admin(usersmod.current()):
+        return JSONResponse({"ok": False, "error": "Only an admin can add a key on this machine. "
+                                                   "Ask them to, or choose another way."}, status_code=403)
+    got = await brainsetup.check_key(str(b.get("provider") or ""), str(b.get("key") or ""), state["cfg"])
+    if got.get("ok") and b.get("save"):
+        pid = got["provider"]
+        model = str(b.get("model") or "")
+        model = model if model in got["models"] else got["model"]
+        report = setupmod.apply_setup(state["cfg"], {"providers": {pid: {"api_key": brainsetup.clean_key(b.get("key"))}},
+                                                     "default_model": f"{pid}/{model}"})
+        state["store"].log("system", f"brain set up: {pid}/{model}, key checked", {"applied": report.get("applied")})
+        providers.forget_models()
+        await state["broadcast"]({"type": "config"})
+        got.update(saved=True, model=model)
+    return got
 
 
 # ---------------------------------------------------------------------------

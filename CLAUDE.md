@@ -5404,6 +5404,24 @@ failing the same way — by telling the truth at a volume nobody can read.
   (`14-docs-setup.js`); the headless half had nothing, and "it is set up when you
   open it" is not true on a machine nobody is sitting in front of.
 
+**Setup's brain step is written for somebody who has never set up an AI** (`agentos/brainsetup.py`,
+`14e-ob-brain.js`, `46b-ob-brain.css`, `/api/setup/brain`, `/api/setup/check-key`, `use` on `/api/models/pull`,
+`setup.py`'s terminal step; `docs/getting-started.md`, `tests/test_brain_setup.py`, stand-in
+`packaging/dev/brain-setup/fake_ai.py`). Asked for as "for a new noob person who doesn't understand how to set up
+an LLM it's very difficult". Five rules:
+- **Three plain ways**: an AI service, free on this computer, an AI app already here (shown only when installed).
+  A beginner never sees an install command or a model-id box; those stay in Settings → AI providers.
+- **One list of services** (`brainsetup.GUIDE`): where the key is, the steps on that page, what it costs, how its
+  keys start. `setup.CLOUD_PROVIDERS` is derived from it and the page reads it from the server, so the browser and
+  the terminal can't drift. Only Gemini is said to be free to start; don't call another free without checking.
+- **A key is checked before it is saved**, by a model listing (OpenRouter: its `/key`), which spends nothing. A
+  refusal is a sentence (wrong key with how it starts, no credit, can't reach); a key whose start belongs to
+  another service moves there and says so. The model is the catalogue's. The key is never logged.
+- **A model on this computer is sized from the machine** (`local_plan`: memory and free space, `LOCAL`, tags
+  checked on Ollama's library page). `use` on the pull makes it the brain when it arrives, server-side; an
+  `error` line in Ollama's stream stops the pull before that, so a failed download never becomes the brain.
+- `AGENTOS_KEYCHECK_BASE` points every check at one host with the real paths, for tests and screenshots.
+
 **Setup asks one agent or a company first, and the answer decides the rest** (`onboarding.PLANS`,
 `shape_of`/`set_shape`/`plan`, `/api/onboarding/shape`, the wizard's `shape` and `company` panes,
 `setup_tui._step_shape`/`_step_company`; `tests/test_onboarding.py`). Asked for as "ask if they need a

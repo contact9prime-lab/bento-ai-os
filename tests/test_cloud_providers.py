@@ -1,7 +1,7 @@
 """The cloud providers the setup step offers — in all three faces, from one list.
 
-The model step exists in a browser (`OB_CLOUD` in 14b-onboarding.js) and in a
-terminal (`setup.CLOUD_PROVIDERS`, used by `bento setup` over SSH). Two copies of a
+The model step exists in a browser (`brainsetup.GUIDE`, served by /api/setup/brain to
+14e-ob-brain.js) and in a terminal (`setup.CLOUD_PROVIDERS`, used by `bento setup` over SSH). Two copies of a
 menu drift, and the half that drifts is whichever nobody is demoing — which is the
 terminal, on the headless box where a standing job actually earns its keep.
 
@@ -21,15 +21,16 @@ import pytest
 from agentos import config as cfgmod
 from agentos import providers, setup as setupmod
 
-UI = Path(__file__).resolve().parent.parent / "agentos" / "ui" / "src" / "js" / "14b-onboarding.js"
+UI = Path(__file__).resolve().parent.parent / "agentos" / "ui" / "src" / "js"
 
 
 def _ui_providers() -> list[str]:
-    """The ids in OB_CLOUD, in order, read out of the source the bundle is built from."""
-    src = UI.read_text()
-    block = re.search(r"var OB_CLOUD=\[(.*?)\n\];", src, re.S)
-    assert block, "OB_CLOUD not found in 14b-onboarding.js — has it been renamed?"
-    return re.findall(r"\{id:'([^']+)'", block.group(1))
+    """The services the browser's brain step offers: brainsetup's guide, as the server sends it.
+    The page keeps no list of its own (a copy is what drifts)."""
+    from agentos import brainsetup
+    for f in ("14b-onboarding.js", "14e-ob-brain.js"):
+        assert "OB_CLOUD" not in re.sub(r"/\*.*?\*/", "", (UI / f).read_text(), flags=re.S), f
+    return [g["id"] for g in brainsetup.guide()]
 
 
 def test_the_terminal_offers_exactly_what_the_browser_offers():

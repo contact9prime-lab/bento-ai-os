@@ -82,8 +82,9 @@ STEPS: list[Step] = [
          produces="the name on the menu bar and in every reply",
          panel="agent"),
     Step("model", "Give it a brain", icon="✦", optional=False,
-         blurb="A model on this machine, or a key to one in the cloud.",
-         produces="a model this machine can actually reach",
+         blurb="Bento needs an AI to think with. Pick the way that suits you; you can change it "
+               "later.",
+         produces="an AI that answers, checked before it's saved",
          panel="ai"),
     Step("hello", "Watch it answer", icon="◉", needs=("model",),
          blurb="One real question, answered by the model you just chose. This is the "

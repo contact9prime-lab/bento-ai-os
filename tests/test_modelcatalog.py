@@ -81,10 +81,9 @@ def test_the_picker_offers_suggestions_after_your_own_only_when_the_provider_can
 def test_setup_offers_the_catalogue_default_on_every_face():
     for pid, _label, model in setupmod.CLOUD_PROVIDERS:
         assert model == mc.default(pid), pid
-    js = (ROOT / "agentos/ui/src/js/14b-onboarding.js").read_text()
-    block = js[js.index("var OB_CLOUD=["):js.index("];", js.index("var OB_CLOUD=["))]
-    for pid, model in re.findall(r"\{id:'([a-z]+)',label:'[^']*',\s*model:'([^']*)'", block, re.S):
-        assert model == mc.default(pid), (pid, model)
+    from agentos import brainsetup
+    for g in brainsetup.guide():              # what the browser's brain step is sent
+        assert g["model"] == mc.default(g["id"]) and g["models"] == mc.suggested(g["id"]), g["id"]
 
 
 def test_the_release_step_says_when_the_catalogue_is_old():
