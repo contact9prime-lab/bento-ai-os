@@ -1,9 +1,9 @@
 # Changelog
 
 
-## 0.100.44 — 2026-12-01
+## 0.100.46 — 2026-12-01
 
-- **Fix what the registry's check found, in App Studio.** When the check before publishing an app finds something (a note from the scan, a personal detail, a concern from the AI review), the report now offers **Fix these in App Studio**. It opens the app with the findings in its Problems tab, each with its line and a Fix it button, and **Fix all of these** asks the builder to fix them in one change. Check it again in the Store afterwards.
+- **The registry reviews everything pushed to it, and a new version by what it changes.** On top of the review your own machine does before publishing, the Bento Registry now checks each push itself with Gemini: a first version as a whole, an update by its delta (lines added and removed, new web addresses, new permissions, packed or run-time code). If it finds something serious, the version is held: it isn't listed or downloadable, and the listing keeps showing the version before, until the registry's admins release it. Bento tells you what the registry decided, in the Store, in a chat and in `bento registry push`.
 
 ## 0.100.43 — 2026-12-01
 

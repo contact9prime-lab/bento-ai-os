@@ -871,6 +871,28 @@ def similar(text: str, kind: str = "app", limit: int = 4) -> list[dict]:
     return out[:max(1, int(limit))]
 
 
+def review_words(out: dict) -> str:
+    """The registry's own review of a push, in one or two sentences: held and why, or its verdict.
+    The registry reviews every push itself, an update by what it changes (bento-box-os-com:
+    supabase/functions/publish/review.ts); a serious finding holds the version for a person."""
+    rv = (out or {}).get("review") or {}
+    model = f" ({rv['model']})" if rv.get("model") else ""
+    if out.get("held"):
+        return (f"The registry is holding this version for review{model}: {out.get('held_why') or rv.get('summary') or 'it asked for a person to look'}. "
+                "It isn't listed or downloadable until the registry's admins release it; its page keeps showing the version before.")
+    verdict = rv.get("verdict") or ""
+    if verdict == "unchecked":
+        return f"The registry couldn't review it this time ({rv.get('why') or 'no reason given'}), so it is listed as not reviewed."
+    if verdict == "concerns":
+        notes = "; ".join(f.get("note", "") for f in (rv.get("findings") or [])[:3] if f.get("note"))
+        return f"The registry's review{model} has notes, shown on its page: {notes or rv.get('summary', '')}"
+    if verdict == "pass":
+        d = rv.get("delta") or {}
+        what = (f"the changes since {d['against']}" if d.get("against") else "it")
+        return f"The registry's review{model} checked {what} and found nothing to hold."
+    return ""
+
+
 def versions(kind: str, slug: str) -> list[dict]:
     rows = _call("GET", "/rest/v1/listings?select=id&kind=eq.{}&slug=eq.{}".format(
         urllib.parse.quote(kind), urllib.parse.quote(slug)))

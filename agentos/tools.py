@@ -3294,8 +3294,12 @@ class Toolbox(usersmod.Scoped):
         if not out.get("ok"):
             return "[error] " + str(out.get("error") or out)
         hub.forget_card("publish", ack)
+        said = hub.review_words(out)
+        if out.get("held"):
+            return (f"Sent {plan['kind']}/{out.get('slug') or plan.get('slug')} {out.get('version') or version} to the Bento "
+                    f"Registry. {said}")
         return (f"Published {plan['kind']}/{out.get('slug') or plan.get('slug')} {out.get('version') or version} to the "
-                f"Bento Registry" + (f": {out['page']}" if out.get("page") else "") + ".")
+                f"Bento Registry" + (f": {out['page']}" if out.get("page") else "") + "." + (f" {said}" if said else ""))
 
     async def registry_install(self, sha256: str, update: bool = False) -> str:
         """Install what registry_check downloaded and checked (by its hash, never fetched again)."""
