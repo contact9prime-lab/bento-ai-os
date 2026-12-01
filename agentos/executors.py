@@ -1112,9 +1112,15 @@ def new_app_note(co: dict) -> str:
         f"(two or three words): that is the name it gets on the desktop and in App "
         f"Studio. AgentOS installs it as an app when you finish, and says so in the "
         f"chat. Leave the file empty for any other kind of request — an empty file "
-        f"means 'this was not an app build', and nothing is installed."
-        + _brief_line(co)
+        f"means 'this was not an app build', and nothing is installed. "
+        + _registry_line() + _brief_line(co)
     )
+
+
+def _registry_line() -> str:
+    """registryhub.REGISTRY_FIRST, in the names a CLI sees the bridge's tools by."""
+    from .registryhub import REGISTRY_FIRST
+    return REGISTRY_FIRST.replace("registry_", "mcp__bento__registry_")
 
 
 def _brief_line(co: dict) -> str:

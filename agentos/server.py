@@ -9079,6 +9079,14 @@ async def api_hub_search(q: str = "", kind: str = "", source: str = ""):
     return rows if not isinstance(rows, list) else {"items": rows, "site": hub.SITE}
 
 
+@app.get("/api/store/registry/similar")
+async def api_hub_similar(q: str = "", kind: str = "app"):
+    """What the Bento Registry already has for a request in words (App Studio asks before a new build)."""
+    from . import registryhub as hub
+    rows = await _hub(hub.similar, q, kind)
+    return rows if not isinstance(rows, list) else {"items": rows, "words": hub.keywords(q), "site": hub.SITE}
+
+
 @app.get("/api/store/registry/versions")
 async def api_hub_versions(kind: str, slug: str):
     from . import registryhub as hub
@@ -9550,6 +9558,7 @@ def _hub_doors() -> None:
     from . import registryhub as _rh
     _rh.DOORS.update(report=api_hub_report, publish=api_hub_publish, get=api_hub_get,
                      install=api_hub_install, updates=api_hub_updates_check,
+                     similar=lambda b: api_hub_similar(q=str(b.get("q") or ""), kind=str(b.get("kind") or "app")),
                      search=lambda b: api_hub_search(q=str(b.get("q") or ""), kind=str(b.get("kind") or ""),
                                                      source=str(b.get("source") or "")))
 
