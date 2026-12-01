@@ -26,13 +26,81 @@ JS = ROOT / "agentos/ui/src/js"
 CSS = ROOT / "agentos/ui/src/css"
 
 
-def test_nova_is_the_default_and_ships_its_wallpaper():
+def test_porcelain_is_the_default_and_nova_and_porcelain_ship_their_wallpapers():
     th = (JS / "02-themes-shells.js").read_text()
     assert "nova:{label:'Nova (modern)'" in th and "wall_img:'nova'" in th
-    assert "||'nova';" in th, "a browser that never chose gets Nova"
-    svg = (ROOT / "agentos/ui/assets/wallpapers/nova.svg").read_text()
-    assert "<filter" not in svg and "Gradient" in svg
-    assert "'nova'" in (JS / "08-wallpaper-jarvis-voice.js").read_text().split("const BUILTIN_WALLS")[1].split("\n")[0]
+    assert "porcelain:{label:'Porcelain (light)',mode:'light'" in th and "wall_img:'porcelain'" in th
+    assert "var DEFAULT_THEME='porcelain';" in th and "||DEFAULT_THEME;" in th, \
+        "a browser that never chose gets Porcelain"
+    # a saved choice is read first; only the old default with no choice mark moves
+    assert "return t}catch(e){return null}})()||DEFAULT_THEME" in th
+    walls = (JS / "08-wallpaper-jarvis-voice.js").read_text().split("const BUILTIN_WALLS")[1].split("\n")[0]
+    for name in ("nova", "porcelain"):
+        svg = (ROOT / f"agentos/ui/assets/wallpapers/{name}.svg").read_text()
+        assert "<filter" not in svg and "Gradient" in svg
+        assert f"'{name}'" in walls
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run the page's own boot code")
+@pytest.mark.parametrize("saved,chosen,want,moved", [
+    (None, None, "porcelain", False),        # never chose: light
+    ("nova", None, "porcelain", True),       # old builds wrote 'nova' on every load: moved once
+    ("nova", "1", "nova", False),            # somebody picked Nova on purpose: kept
+    ("ubuntu", None, "ubuntu", False),       # any other theme was a choice: kept
+    ("porcelain", None, "porcelain", False),
+])
+def test_bento_starts_light_and_keeps_a_real_choice(saved, chosen, want, moved):
+    th = (JS / "02-themes-shells.js").read_text()
+    start = th.index("var THEME_MOVED_LIGHT")
+    end = th.index("||DEFAULT_THEME;", start) + len("||DEFAULT_THEME;")
+    boot = th[start:end].replace("let CURRENT_THEME", "var CURRENT_THEME")
+    store = {k: v for k, v in (("theme", saved), ("theme.chosen", chosen)) if v}
+    code = ("var S=" + json.dumps(store) + ";var localStorage={getItem:k=>k in S?S[k]:null,"
+            "setItem:(k,v)=>{S[k]=String(v)}};var DEFAULT_THEME='porcelain';" + boot +
+            ";console.log(JSON.stringify([CURRENT_THEME,THEME_MOVED_LIGHT,S.theme||null]))")
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    cur, was_moved, stored = json.loads(r.stdout)
+    assert cur == want and was_moved is moved
+    if moved:
+        assert stored == "porcelain"
+
+
+def test_a_theme_picked_by_a_person_is_marked_chosen_and_boot_is_not():
+    th = (JS / "02-themes-shells.js").read_text()
+    assert "function applyTheme(name,boot)" in th
+    assert "if(!boot)localStorage.setItem('theme.chosen','1')" in th
+    assert "applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true)" in th
+    assert "applyTheme(CURRENT_THEME,true)" in th
+    ws = (JS / "09-websocket.js").read_text()
+    assert "localStorage.setItem('theme.chosen','1')" in ws
+
+
+def _lum(h):
+    r, g, b = (int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    f = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4  # noqa: E731
+    return .2126 * f(r) + .7152 * f(g) + .0722 * f(b)
+
+
+def _ratio(a, b):
+    x, y = sorted((_lum(a), _lum(b)), reverse=True)
+    return (x + .05) / (y + .05)
+
+
+def test_porcelain_meets_wcag_contrast():
+    import re
+    th = (JS / "02-themes-shells.js").read_text()
+    block = th[th.index("porcelain:{"):th.index("css:`", th.index("porcelain:{"))]
+    v = dict(re.findall(r"'?([a-z0-9-]+)'?:'(#[0-9a-f]{6})'", block))
+    surfaces = ("bg", "bg2", "bg3", "bg4")
+    for s in surfaces:
+        assert _ratio(v["txt"], v[s]) >= 7, f"body text on {s} is not AAA"
+        assert _ratio(v["dim"], v[s]) >= 4.5, f"muted text on {s}"
+        for t in ("dim2", "acc", "warn", "err", "ok"):
+            assert _ratio(v[t], v[s]) >= 4.5, f"{t} on {s}"
+    assert _ratio(v["on-acc"], v["acc"]) >= 4.5 and _ratio(v["on-acc"], v["acc2"]) >= 4.5
+    for stop in re.findall(r"#[0-9a-f]{6}", block.split("'acc-grad':")[1].split("'")[1]):
+        assert _ratio(v["on-acc"], stop) >= 4.5, f"white on the accent fill's {stop}"
 
 
 def test_the_accent_fill_and_its_text_are_tokens():
@@ -43,7 +111,8 @@ def test_the_accent_fill_and_its_text_are_tokens():
         if f.name != "00-tokens-base.css":      # where the token itself is defined
             assert "linear-gradient(135deg,var(--acc),var(--acc2))" not in s, f"{f.name}: use var(--acc-grad)"
         for ln in s.splitlines():
-            if "#04211c" in ln and "color:" in ln and "var(--ok)" not in ln and "--on-acc:" not in ln:
+            # #06211d is the same teal-era ink; it hid as dark text on the violet Continue
+            if ("#04211c" in ln or "#06211d" in ln) and "color:" in ln and "var(--ok)" not in ln and "--on-acc:" not in ln:
                 pytest.fail(f"{f.name}: text on the accent must be var(--on-acc): {ln.strip()[:90]}")
 
 

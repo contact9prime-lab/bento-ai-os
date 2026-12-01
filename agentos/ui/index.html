@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#f5f4f0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bento Box AI">
@@ -484,6 +484,18 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 
 
 :root[data-theme=light] #mbmenus button:hover{background:rgba(0,0,0,.07)}
+:root[data-theme=light] #mbmenus button.on,:root[data-theme=light] #mbmenus button.on:hover{background:var(--acc);color:var(--on-acc)}
+
+/* Text on a filled ok/accent mark: light themes darken ok and acc, so the dark ink written
+   for a dark theme's bright green reads ~2:1 there. White on them is 6:1 or better. */
+:root[data-theme=light] .rm-pill.on,:root[data-theme=light] .ob-item.done .ob-tick{color:#fff}
+/* A segmented row over a picture: the immersive track is 7% of the text colour, which on a
+   light theme is see-through, so the wallpaper decided its contrast. Give it a surface. */
+:root[data-theme=light] body.immersive .seg{background:color-mix(in srgb,var(--bg2) 82%,var(--bg4));
+  border-color:var(--hairline-strong,rgba(0,0,0,.16))}
+:root[data-theme=light] body.immersive .seg button{color:var(--dim)}
+:root[data-theme=light] body.immersive .seg button.on{background:var(--bg2);color:var(--txt);
+  box-shadow:0 1px 2px rgba(23,22,40,.12),0 0 0 1px var(--hairline,rgba(0,0,0,.08))}
 /* ================= start menu (launcher) ================= */
 /* The launcher is clamped to the screen it is on. It used to be lifted above the
    deck (`body.deck-open` in 14-omnibar.css) so the two would not overlap, and on
@@ -1212,7 +1224,7 @@ table.loglist td:last-child{overflow-wrap:anywhere}
 .wiz-q{font-size:var(--fs-md);font-weight:600;margin-top:var(--sp-3)}
 .wiz-input{width:min(320px,80vw);text-align:center;font-size:var(--fs-lg);padding:10px 14px;border-radius:var(--r-md)}
 .wiz-next{margin-top:var(--sp-4);padding:10px 26px;border-radius:var(--r-full);font-size:var(--fs-base);font-weight:700;
-  background:var(--acc-grad);color:#06211d;
+  background:var(--acc-grad);color:var(--on-acc);
   transition:transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
 .wiz-next:hover{transform:translateY(-1px);box-shadow:var(--el-2)}
 .wiz-back{font-size:var(--fs-sm);color:var(--dim)}
@@ -1232,7 +1244,7 @@ table.loglist td:last-child{overflow-wrap:anywhere}
 .wiz-convo{display:flex;flex-direction:column;gap:var(--sp-3);overflow-y:auto;max-height:62vh;padding:4px}
 .wiz-msg{display:flex;gap:10px;align-items:flex-start}
 .wiz-ava{width:34px;height:34px;flex:none;border-radius:var(--r-full);display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:var(--fs-base);background:var(--acc-grad);color:#06211d}
+  font-weight:800;font-size:var(--fs-base);background:var(--acc-grad);color:var(--on-acc)}
 .wiz-say{background:var(--bg3);border:1px solid var(--line);border-radius:4px var(--r-lg) var(--r-lg) var(--r-lg);
   padding:10px 14px;font-size:var(--fs-base);line-height:1.55;min-height:20px;min-width:60px}
 .wiz-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:44px}
@@ -1806,14 +1818,14 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
 .dlg{width:340px;max-width:88vw;padding:22px 20px 16px;border-radius:var(--r-lg);text-align:center;
   background:var(--glass);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--hairline-strong);box-shadow:var(--el-5)}
 .dlg-icn{width:44px;height:44px;margin:0 auto 10px;border-radius:var(--r-full);display:flex;align-items:center;justify-content:center;
-  font-size:var(--fs-2xl);font-weight:800;background:var(--acc-grad);color:#06211d}
+  font-size:var(--fs-2xl);font-weight:800;background:var(--acc-grad);color:var(--on-acc)}
 .dlg .dlg-t{font-size:var(--fs-base);font-weight:700;margin-bottom:6px}
 .dlg .dlg-m{font-size:var(--fs-sm);color:var(--dim);line-height:1.45;margin-bottom:14px}
 .dlg-b{display:flex;gap:8px;justify-content:center}
 .dlg-b button{flex:1;max-width:140px;padding:8px 12px;border-radius:var(--r-md);font-size:var(--fs-md);font-weight:600;
   background:var(--bg3);border:1px solid var(--line);transition:background var(--d-fast) var(--ease-out),filter var(--d-fast) var(--ease-out)}
 .dlg-b button:hover{filter:brightness(1.15)}
-.dlg-b .dlg-ok{background:var(--acc-grad);color:#06211d;border:none}
+.dlg-b .dlg-ok{background:var(--acc-grad);color:var(--on-acc);border:none}
 .dlg-b .dlg-ok.danger{background:var(--err);color:#2b0606}
 
 .dlg .dlg-in{width:100%;margin-bottom:14px;text-align:left}
@@ -1840,7 +1852,7 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
 .procard .pc-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .procard .pc-actions button{padding:5px 14px;border-radius:var(--r-md);font-size:var(--fs-sm);font-weight:600;
   background:var(--bg3);border:1px solid var(--line)}
-.procard .pc-actions .pc-go{background:var(--acc-grad);color:#06211d;border:none}
+.procard .pc-actions .pc-go{background:var(--acc-grad);color:var(--on-acc);border:none}
 
 /* files: semantic hit snippets */
 .fitem .fsnip{font-size:var(--fs-2xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52ch;font-weight:400}
@@ -2076,7 +2088,7 @@ body.has-fullwin #omnibar.summoned,body.has-fullwin #omnicards.raised{opacity:1;
 .cp-inbar{display:flex;gap:7px;padding:9px 12px;border-top:1px solid var(--hairline);flex:none;min-width:260px}
 .cp-in{flex:1;resize:none;max-height:88px;font-size:var(--fs-md);border-radius:var(--r-md)}
 .cp-send{width:30px;height:30px;flex:none;border-radius:var(--r-full);font-weight:800;
-  background:var(--acc-grad);color:#06211d}
+  background:var(--acc-grad);color:var(--on-acc)}
 
 /* chat sidebar: embedded-thread sections */
 .convgrp{font-size:var(--fs-2xs);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim2);
@@ -2201,7 +2213,7 @@ body.deck-full .deck-new{align-self:start;width:auto;height:auto;min-height:118p
   padding:22px 24px;border-radius:var(--r-lg);border:1px dashed var(--line);color:var(--dim)}
 #deck.noresults .deck-none{display:flex}
 .deck-none .dn-ask{padding:7px 14px;border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:700;
-  background:var(--acc-grad);color:#06211d}
+  background:var(--acc-grad);color:var(--on-acc)}
 
 /* ---- the widgets face ----
    The same card as a group, with the app's own widget page inside it. Heights
@@ -2223,7 +2235,7 @@ body.deck-full .deck-new{align-self:start;width:auto;height:auto;min-height:118p
 .deck-empty .row{display:flex;gap:8px;margin-top:4px}
 .deck-empty button{padding:7px 14px;border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:700;
   border:1px solid var(--line);color:var(--txt)}
-.deck-empty .de-studio{background:var(--acc-grad);color:#06211d;border:none}
+.deck-empty .de-studio{background:var(--acc-grad);color:var(--on-acc);border:none}
 .deck-empty button:hover{border-color:var(--acc)}
 body.deck-full .deck-wgroup .deck-wframe{width:100%;height:168px}
 
@@ -2266,7 +2278,7 @@ body.deck-open .procard{bottom:calc(var(--tbh) + var(--deckh) + 14px)}
 #aibubble.busy .ab-orb{animation:obusy 1s ease-in-out infinite}
 #aibubble .ab-t{font-size:var(--fs-sm);font-weight:600;white-space:nowrap;
   max-width:min(46vw,380px);overflow:hidden;text-overflow:ellipsis}
-#aibubble .ab-n{min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-full);background:var(--acc);color:#06211d;
+#aibubble .ab-n{min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-full);background:var(--acc);color:var(--on-acc);
   font-size:var(--fs-2xs);font-weight:800;display:flex;align-items:center;justify-content:center}
 
 /* shortcut editor rows (Settings → Shortcuts) */
@@ -2334,7 +2346,7 @@ body.deck-open .procard{bottom:calc(var(--tbh) + var(--deckh) + 14px)}
 .psw i::after{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:var(--r-full);
   background:var(--txt);opacity:.75;transition:transform var(--d-base) var(--ease-spring),opacity var(--d-fast) var(--ease-out)}
 .psw input:checked + i{background:var(--acc-grad);border-color:transparent}
-.psw input:checked + i::after{transform:translateX(17px);background:#06211d;opacity:1}
+.psw input:checked + i::after{transform:translateX(17px);background:var(--on-acc);opacity:1}
 .psw input:focus-visible + i{outline:2px solid var(--acc);outline-offset:2px}
 .prow.danger .pl b{color:var(--err)}
 .pgroup.danger{border-color:color-mix(in srgb,var(--err) 45%,var(--line))}
@@ -7700,6 +7712,12 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .ide-hl .t-prop{color:color-mix(in srgb,#82aaff 85%,var(--txt))}
 .ide-hl .t-sel{color:color-mix(in srgb,#ffcb6b 80%,var(--txt))}
 .ide-hl .t-pun{color:var(--dim)}
+/* on a light theme the pastel hues mixed with dark ink read at about 2:1 on white, so
+   light themes get the darker set (each at least 4.5:1 on white) */
+:root[data-theme=light] .ide-hl .t-attr{color:#8a5a00} :root[data-theme=light] .ide-hl .t-str{color:#1a7f37}
+:root[data-theme=light] .ide-hl .t-kw{color:#8250df} :root[data-theme=light] .ide-hl .t-lit,:root[data-theme=light] .ide-hl .t-num{color:#bc4c00}
+:root[data-theme=light] .ide-hl .t-fn,:root[data-theme=light] .ide-hl .t-prop{color:#0550ae}
+:root[data-theme=light] .ide-hl .t-re{color:#cf222e} :root[data-theme=light] .ide-hl .t-sel{color:#953800}
 
 .ide-find{position:absolute;top:6px;right:18px;z-index:3;display:flex;gap:4px;align-items:center;padding:5px;
   background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--el-3,0 6px 20px #0006)}
@@ -7756,7 +7774,7 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .ide-prevbar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:38px}
 .ide-prevbar #st-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .ide-prevbar #st-actions .endbtn{font-size:var(--fs-2xs);padding:3px 9px}
-.stide #st-prev{flex:1;min-height:0;background:#0e1116}
+.stide #st-prev{flex:1;min-height:0;background:var(--bg)}
 .ide-pill{font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--dim);white-space:nowrap}
 .ide-pill.ok{color:var(--ok);border-color:var(--ok)}
 .ide-pill.warn{color:var(--warn,#e8b04b);border-color:var(--warn,#e8b04b)}
@@ -7860,6 +7878,16 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .streg-row .endbtn{min-height:var(--tap,34px)}
 /* "Build my own" is longer than "Build": the button grows to its words rather than spilling out */
 .stide #st-build{flex:0 0 auto;min-width:88px;white-space:nowrap}
+/* The registry check's findings: a row under the Store's report, a section in Studio's Problems (26d) */
+.reg-fixrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:10px 0;
+  border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:var(--r-md,10px);
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg2));font-size:var(--fs-sm,13px)}
+.reg-fixrow .grow{flex:1 1 240px;min-width:0}
+.reg-fixrow .pact{flex:none;min-height:var(--tap,36px);padding:0 16px}
+.ide-regh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);
+  font-size:var(--fs-sm,13px)}
+.ide-regh .sp{flex:1}
+.ide-regh .pact,.ide-regh .endbtn{min-height:var(--tap,30px)}
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of
    light over a projector. The controls sit on the drawing and take the look's own ink, so they
@@ -8850,6 +8878,9 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-co-who{display:grid;flex:1;min-width:0;line-height:1.3}
 .reg-co-who b,.reg-co-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:520px){.reg-co-look{flex-direction:column;align-items:stretch}.reg-co-scene{flex-basis:auto}}
+/* A push the registry's own review is holding for a person (registryhub.review_words) */
+.reg-held{border-color:color-mix(in srgb,var(--warn,#e0a000) 55%,var(--line));background:color-mix(in srgb,var(--warn,#e0a000) 8%,var(--bg2))}
+.reg-held > b{display:block;margin-bottom:4px}
 /* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
 .reg-upd{display:flex;flex-direction:column;gap:12px}
 .reg-upd:empty{display:none}
@@ -15238,6 +15269,47 @@ const THEMES={
        acc:'#7c6cff',acc2:'#c084fc',warn:'#fbbf24',err:'#fb7185',ok:'#34d399',glass:'rgba(17,17,32,.8)',
        'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#d946ef 100%)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'}},
+  /* Porcelain — the default look for a browser that never chose (2026-11): warm paper, white
+     windows, ink text and Nova's indigo→violet accent darkened until white on it and it on
+     white both pass AA. Every text pair was measured (WCAG 2.1): ink on every surface
+     ≥14:1, muted ≥6.5:1, the faintest text ≥5.2:1, accent text ≥5.7:1, white on each
+     stop of the accent fill ≥6:1, the focus ring 7.3:1 and field edges 3.2:1 against a white
+     window. The one you are in is white, ringed in the accent and lifted on a soft shadow;
+     the rest sit back on the paper's grey with a shallow one. */
+  porcelain:{label:'Porcelain (light)',mode:'light',wall_img:'porcelain',font:{url:'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap',family:'Geist'},
+    v:{bg:'#f5f4f0',bg2:'#ffffff',bg3:'#f0eee9',bg4:'#e6e3dc',line:'#d6d2c9',txt:'#16151d',dim:'#4f4c5a',dim2:'#5d5a69',
+       acc:'#5135d9',acc2:'#7c3aed',warn:'#8a5300',err:'#b4232c',ok:'#0a6b3f',glass:'rgba(255,255,255,.9)',
+       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#4f46e5 0%,#6236e0 55%,#8b2fd6 100%)',
+       'glass-tint':'color-mix(in srgb,#fff 78%,transparent)','glass-blur':'blur(26px) saturate(1.5)',
+       'glass-edge':'inset 0 .5px 0 rgba(255,255,255,.95)',
+       hairline:'rgba(22,21,29,.09)','hairline-strong':'rgba(22,21,29,.16)','scrim':'rgba(22,21,29,.28)',
+       'el-1':'0 1px 2px rgba(23,22,40,.07)',
+       'el-2':'0 1px 2px rgba(23,22,40,.06),0 2px 8px rgba(23,22,40,.06)',
+       'el-3':'0 2px 4px rgba(23,22,40,.05),0 8px 24px rgba(23,22,40,.09)',
+       'el-4':'0 2px 6px rgba(23,22,40,.06),0 18px 44px rgba(23,22,40,.13)',
+       'el-5':'0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2)',
+       'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'},
+    css:`/* Porcelain: windows are paper on a warm desk; the one you are in is white, ringed and lifted */
+body.immersive{--el-1:0 1px 2px rgba(23,22,40,.08);--el-2:0 1px 2px rgba(23,22,40,.06),0 3px 10px rgba(23,22,40,.07);
+  --el-3:0 2px 6px rgba(23,22,40,.06),0 10px 30px rgba(23,22,40,.1);--el-4:0 4px 10px rgba(23,22,40,.07),0 22px 56px rgba(23,22,40,.15);
+  --el-5:0 6px 16px rgba(23,22,40,.09),0 36px 90px rgba(23,22,40,.22)}
+.win{background:var(--bg3)}
+.win.active{background:#fff;border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
+.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.08),var(--el-2)}
+.win:not(.active) .wbody{filter:saturate(.85)}
+body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.1);
+  box-shadow:0 1px 2px rgba(23,22,40,.06),0 10px 28px rgba(23,22,40,.08)}
+body.immersive .win.active,body.immersive.glass-lite .win.active,body.immersive.glass-off .win.active{background:#fff;
+  border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
+body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .win:not(.active) .ttl,.win:not(.active) .ttl{background:transparent;border-bottom-color:rgba(22,21,29,.07)}
+body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
+body.immersive :where(textarea),body.immersive :where(select){background:#fff;border-color:rgba(22,21,29,.48)}
+body.immersive ::placeholder{color:#6b6876}
+.win:not(.active) .tbtns button,body.immersive .win:not(.active) .tbtns button{background:#cfccc4}
+:root[data-theme=light] #menubar,:root[data-theme=light] body.immersive #menubar{background:color-mix(in srgb,#fff 90%,transparent);color:var(--txt);border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k,var(--acc)) 12%,transparent),transparent 42%),
+  color-mix(in srgb,#fff 97%,transparent);box-shadow:var(--el-4)}`},
   agentos:{label:'AgentOS (teal)',mode:'dark',v:{bg:'#0b0d10',bg2:'#111419',bg3:'#171b22',bg4:'#1e242e',line:'#232a35',txt:'#e6ebf2',dim:'#8a94a6',dim2:'#5c6577',acc:'#5eead4',acc2:'#22d3ee',warn:'#fbbf24',err:'#f87171',ok:'#4ade80',glass:'rgba(17,20,25,.82)'}},
   ubuntu:{label:'Ember (dark)',mode:'dark',v:{bg:'#1c1a1b',bg2:'#242021',bg3:'#2c2727',bg4:'#383231',line:'#3a3433',txt:'#ffffff',dim:'#c7c2bf',dim2:'#8f8987',acc:'#E95420',acc2:'#F29879',warn:'#f9c74f',err:'#f87171',ok:'#26a269',glass:'rgba(36,32,33,.86)'}},
   'ubuntu-light':{label:'Ember (light)',mode:'light',v:{bg:'#faf9f8',bg2:'#f2f0ee',bg3:'#ecebe9',bg4:'#e0ddda',line:'#d3cfcb',txt:'#1d1b19',dim:'#5e5b58',dim2:'#8f8b87',acc:'#E95420',acc2:'#c7451d',warn:'#b98900',err:'#c01c28',ok:'#26a269',glass:'rgba(245,243,241,.92)'}},
@@ -15449,8 +15521,17 @@ input,textarea,select{background:#f4f1ff;border:none;box-shadow:inset 0 3px 7px 
 };
 const CUSTOM_THEMES={};   // name -> theme object, loaded from the server
 function allThemes(){const m={};for(const k in THEMES)m[k]={...THEMES[k],id:k};for(const n in CUSTOM_THEMES)m[n]={...CUSTOM_THEMES[n],id:n};return m}
-// A browser that never chose gets Nova; one that chose keeps its choice.
-let CURRENT_THEME=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})()||'nova';
+// A browser that never chose gets Porcelain; one that chose keeps its choice (applyTheme saves
+// the name, so every browser that loaded an older build already has 'nova' written down).
+var DEFAULT_THEME='porcelain';
+// Bento starts light (2026-12). Every older build wrote 'nova' on load whether or not anybody
+// picked it, so a stored 'nova' with no 'theme.chosen' mark is the old default, not a choice:
+// it moves to Porcelain once. A theme a person picks after this sets the mark and is kept.
+var THEME_MOVED_LIGHT=false;
+let CURRENT_THEME=(()=>{try{
+  let t=localStorage.getItem('theme');
+  if(t==='nova'&&!localStorage.getItem('theme.chosen')){t=DEFAULT_THEME;localStorage.setItem('theme',t);THEME_MOVED_LIGHT=true}
+  return t}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
   // crossfade the whole desktop through the theme change instead of hard-cutting
   if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
@@ -15574,10 +15655,11 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
-function applyTheme(name){
+function applyTheme(name,boot){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
-  applyThemeObj(t);CURRENT_THEME=name;localStorage.setItem('theme',name);
+  applyThemeObj(t);CURRENT_THEME=name;
+  try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence
@@ -15594,9 +15676,10 @@ async function loadThemes(){
     for(const k in CUSTOM_THEMES)delete CUSTOM_THEMES[k];
     (d.themes||[]).forEach(t=>{CUSTOM_THEMES[t.name]=t});
   }catch(e){}
-  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME);   // re-apply if it's a custom theme
+  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true);   // re-apply if it's a custom theme
 }
-applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:'nova');
+applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true);
+if(THEME_MOVED_LIGHT)setTimeout(()=>{try{toast('Bento now starts in Porcelain, a light theme. Nova is still in Settings → Appearance.')}catch(e){}},2500);
 
 /* ================= fullscreen ================= */
 /* In full screen Bento is the whole screen, so the keys a browser tab keeps for
@@ -19924,7 +20007,7 @@ function createRoutineWidgetEl(wd,rt){
      4. the wizard's preset gradient, or the stylesheet's mesh.
    The built-ins are SVG: a few KB each, sharp from a phone to a 4K panel, and
    cheap to rasterise on slow GPUs (no blur filters — gradients only). */
-const BUILTIN_WALLS=['nova','bento','clay','liquid','minimal','spatial','immersive','immersive-dawn','immersive-night','immersive-movement','immersive-crew'];
+const BUILTIN_WALLS=['nova','porcelain','bento','clay','liquid','minimal','spatial','immersive','immersive-dawn','immersive-night','immersive-movement','immersive-crew'];
 const builtinWallURL=id=>'/assets/wallpapers/'+encodeURIComponent(id)+'.svg';
 function pickedWall(){return localStorage.getItem('wallpaper.builtin')||''}
 function themeWall(){
@@ -21485,7 +21568,7 @@ function handle(ev){
     // desktop does, so a schedule, the agent's tool and the palette all land in
     // the same runner
     case 'automation.run': onAutomationBroadcast(ev); break;
-    case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;localStorage.setItem('theme',t.name)}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
+    case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;localStorage.setItem('theme',t.name);localStorage.setItem('theme.chosen','1')}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
     case 'train': if(typeof trainPulse==='function')trainPulse(ev); break;
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
@@ -33310,7 +33393,7 @@ async function themeImport(){
 }
 async function themeDel(name){
   await fetch('/api/themes/'+encodeURIComponent(name),{method:'DELETE'});
-  if(CURRENT_THEME===name)applyTheme('nova');
+  if(CURRENT_THEME===name)applyTheme(DEFAULT_THEME);
   await loadThemes();refreshApp('themes');
 }
 /* ---------------- the Theme Builder: build a look and feel ----------------
@@ -50735,7 +50818,12 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
+  // what the check found in an app can be fixed in App Studio, where it shows in Problems (26d)
+  const found = kind==='app' && !String(item).startsWith('sample:') ? regFindings(r).length : 0;
+  const fixRow = found ? `<div class="reg-fixrow"><span class="grow">${found===1?'One finding':found+' findings'} to look at.
+      App Studio lists them by line and can fix them for you.</span>
+      <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
+  el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
@@ -50744,6 +50832,7 @@ async function regCheck(){
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
       <button class="save" id="rp-go" ${r.warnings.length?'disabled':''}>Publish ${esc(kind)}</button></div>` : '');
+  const fx = document.getElementById('rp-fix'); if(fx) fx.onclick = ()=>regFixInStudio(item, r);
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;
@@ -50762,7 +50851,22 @@ async function regPublish(){
   if(d.error){ go.disabled=false; go.textContent='Publish'; return toast(d.error,{kind:'err'}) }
   const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
   const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
+  // the registry reviews every push itself, an update by what it changes; a serious finding holds it
+  const rv = d.review||{};
+  const finds = (rv.findings||[]).map(f=>`<div class="reg-f ${f.severity==='high'?'bad':'warn'}"><b aria-hidden="true">${f.severity==='high'?'✗':'!'}</b>
+      <span>${f.line?`line ${esc(f.line)}: `:''}${esc(f.note)}</span></div>`).join('');
+  if(d.held){
+    document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-held"><b>⏸ Sent ${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}, held for review</b>
+      <p class="sub">${esc(d.held_why||rv.summary||'')}</p>${finds}
+      <p class="sub mut">It isn't listed or downloadable until the registry's admins release it, and its page keeps
+      showing the version before. Reviewed by ${esc(rv.model||'the registry')}${rv.delta&&rv.delta.against?`, by what changed since ${esc(rv.delta.against)}`:''}.</p></div>`;
+    REG.rep = null; regSearch(); return;
+  }
+  const said = rv.verdict==='pass' ? `The registry's review (${esc(rv.model||'')}) checked ${rv.delta&&rv.delta.against?'the changes since '+esc(rv.delta.against):'it'} and found nothing to hold.`
+    : rv.verdict==='concerns' ? `The registry's review (${esc(rv.model||'')}) has notes, shown on its page:`
+    : rv.verdict==='unchecked' ? `The registry couldn't review it this time (${esc(rv.why||'')}), so it is listed as not reviewed.` : '';
   document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
+    ${said?`<p class="sub">${said}</p>${rv.verdict==='concerns'?finds:''}`:''}
     <a href="${esc(page)}" target="_blank" rel="noopener">See its page on bentoboxos.com</a>
     ${d.media_note?`<p class="sub reg-hint">${esc(d.media_note)}</p>`:''}
     <div class="reg-share"><b>Share it</b><span class="sub mut">Put this badge on your site or in your repo's README. It links people straight to it.</span>
@@ -52035,11 +52139,13 @@ function studioProblemsPaint(){
   const box=$('#st-probs'),dot=$('#st-probdot');
   const probs=STUDIO.sel?(STUDIO.probs[STUDIO.sel]||[]):[];
   const bad=probs.filter(p=>p.severity!=='polish').length;
-  if(dot)dot.innerHTML=probs.length?`<span class="ide-count${probs.some(p=>p.severity==='broken')?' err':''}">${probs.length}</span>`:'';
+  const reg=typeof studioRegCount==='function'?studioRegCount():0;   // the registry check's findings (26d)
+  const regHTML=reg?studioRegProbsHTML():'';
+  if(dot)dot.innerHTML=(probs.length+reg)?`<span class="ide-count${probs.some(p=>p.severity==='broken')||reg?' err':''}">${probs.length+reg}</span>`:'';
   if(!box)return;
   if(!STUDIO.sel){box.innerHTML='<p class="mut ide-empty">Open an app to see what the checker finds in it.</p>';return}
-  if(!probs.length){box.innerHTML='<p class="mut ide-empty">✓ No problems in this file.</p>';return}
-  box.innerHTML=probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
+  if(!probs.length){box.innerHTML=regHTML+(reg?'':'<p class="mut ide-empty">✓ No problems in this file.</p>');return}
+  box.innerHTML=regHTML+probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
     return `<div class="ide-prob ${s[0]}${p.line?' go':''}" ${p.line?`onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"`:''}>
       <span class="ic" title="${esc(s[2])}">${s[1]}</span>
       <span class="grow"><span>${esc(p.message)}</span>${p.fix?`<span class="sub">${esc(p.fix)}</span>`:''}</span>
@@ -52654,6 +52760,92 @@ async function studioRegFirst(prompt){
   // pressing Build again on the same words is the answer too
   STUDIO._offered=prompt; if(b) b.textContent='Build my own';
   return true;
+}
+/* What the registry's check found in an app, fixed in App Studio.
+
+   Asked for with a screenshot of the Store's publish report ("The app scan has notes", "AI security
+   review: Has concerns"): "we should get an option to fix these and see these in App Studio itself".
+   The report's findings become rows in the Studio's Problems tab under "From the registry check", each
+   with its line and Fix it, and Fix all of these asks the builder for all of them in one change. Then
+   the person checks it again from the Store, which reads the new version.
+
+   The findings are read from the report the Store already has (registryhub.report, `regFindings`);
+   nothing is asked again. Kept per app in this browser's memory: it is the check you are acting on,
+   and the next check replaces it. GUI and SUI (the same page); the terminal has `bento registry push`,
+   which prints the same report. State lives on STUDIO (26-studio.js). */
+
+/* A report's findings in the Problems tab's own shape: {severity, message, line, fix, from}. */
+function regFindings(rep){
+  rep = rep || {};
+  const out = [];
+  const sec = rep.security || {};
+  (rep.blocking || []).forEach(b => out.push({severity: 'broken', message: b.what, line: b.line || 0,
+    fix: 'It can’t be published with this in it.', from: 'scan'}));
+  (rep.warnings || []).forEach(w => out.push({severity: 'contract', message: w.what + (w.excerpt ? ' (' + w.excerpt + ')' : ''),
+    line: w.line || 0, fix: 'Personal details: remove them, or keep them if they are meant to be shared.', from: 'scan'}));
+  (sec.findings || []).forEach(f => out.push({severity: 'polish', message: f.note, line: f.line || 0, fix: '', from: 'scan'}));
+  ((sec.ai || {}).findings || []).forEach(f => out.push({severity: f.severity === 'high' ? 'broken' : 'contract',
+    message: f.note, line: f.line || 0, fix: '', from: 'AI review' + ((sec.ai || {}).model ? ' (' + sec.ai.model + ')' : '')}));
+  return out.filter(f => f.message);
+}
+
+/* The Store's button: App Studio opens on the app with the findings in Problems. */
+function regFixInStudio(aid, rep){
+  const found = regFindings(rep);
+  if(!aid || !found.length) return;
+  STUDIO.regProbs = STUDIO.regProbs || {};
+  STUDIO.regProbs[aid] = {at: Date.now(), items: found};
+  STUDIO.sel = aid; STUDIO.tab = 'problems';
+  if(typeof studioPane === 'function') STUDIO.pane = 'panel';
+  openApp('studio'); refreshApp('studio');
+}
+
+/* The Problems tab's section for them, after the checker's own rows. */
+function studioRegProbsHTML(){
+  const got = STUDIO.sel && STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel];
+  if(!got || !got.items.length) return '';
+  const when = new Date(got.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return `<div class="ide-regh"><b>From the registry check</b><span class="mut">at ${esc(when)}. Check it again in the Store after fixing.</span>
+      <span class="sp"></span><button class="pact" onclick="studioRegFixAll()">Fix all of these</button>
+      <button class="endbtn" onclick="studioRegClear()" title="Hide these until the next check">Clear</button></div>` +
+    got.items.map((p, i) => { const s = STUDIO_SEV[p.severity] || STUDIO_SEV.polish;
+      return `<div class="ide-prob ${s[0]}${p.line ? ' go' : ''}" ${p.line ? `onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"` : ''}>
+        <span class="ic" title="${esc(s[2])}">${s[1]}</span>
+        <span class="grow"><span>${esc(p.message)}</span><span class="sub">${esc([p.from, p.fix].filter(Boolean).join(' · '))}</span></span>
+        <span class="ln mut">${p.line ? 'line ' + p.line : 'file'}</span>
+        <button class="endbtn" onclick="event.stopPropagation();studioRegFix(${i})" title="Ask the builder to fix this">Fix it</button>
+      </div>` }).join('');
+}
+
+function studioRegCount(){
+  const got = STUDIO.sel && STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel];
+  return got ? got.items.length : 0;
+}
+
+function studioRegAsk(items){
+  return 'Fix ' + (items.length === 1 ? 'this finding' : 'these findings') + ' from the Bento Registry’s check before I publish it. ' +
+    'Keep everything else the same, and keep what each part does:\n' +
+    items.map(p => '- ' + (p.line ? 'line ' + p.line + ': ' : '') + p.message + (p.fix ? ' (' + p.fix + ')' : '')).join('\n');
+}
+
+function studioRegFix(i){
+  const got = STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel]; const p = got && got.items[i]; if(!p) return;
+  studioTab('builder');
+  const inp = $('#st-prompt'); if(!inp) return;
+  inp.value = studioRegAsk([p]); inp.focus();
+}
+
+function studioRegFixAll(){
+  const got = STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel]; if(!got || !got.items.length) return;
+  studioTab('builder');
+  const inp = $('#st-prompt'); if(!inp) return;
+  inp.value = studioRegAsk(got.items);
+  studioBuild();
+}
+
+function studioRegClear(){
+  if(STUDIO.regProbs) delete STUDIO.regProbs[STUDIO.sel];
+  studioProblemsPaint();
 }
 /* ================= mission control (lifecycle) ================= */
 async function renderMission(body,w){

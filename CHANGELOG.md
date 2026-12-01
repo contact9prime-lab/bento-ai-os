@@ -1,10 +1,23 @@
 # Changelog
 
 
-## 0.100.47 — 2026-12-01
+## 0.100.49 — 2026-12-01
 
 - **Registry pictures show the app working, not a blank first screen.** "Take them for me" now tries the app: it presses its example first, opens up to two views your AI picks and captions, adds a phone view when the app fits a phone, and the widget, each framed in the app's colour with its caption. It never presses anything that deletes, sends, buys or signs out, and skips a view that shows an error or nothing new.
 - When the browser can't take the pictures, it now says why, instead of "no browser here".
+
+## 0.100.47 — 2026-12-01
+
+- **Bento starts light.** Porcelain, a light theme with every text pair at WCAG AA or better (body text AAA), is the default. Its first PR was merged into a branch that had already landed, so it never reached master; it's here now.
+- **A browser that was only on Nova because Nova was the default moves to Porcelain once**, and says so in a toast. Pick Nova (or any theme) again and it stays.
+- Primary buttons on a light theme have white text. The setup wizard's Continue and ten other filled buttons had dark text on the violet accent.
+- The setup wizard's "Mostly for" row and the green done ticks are readable on light themes.
+- Porcelain itself: warm paper, white windows, ink text and an indigo-to-violet accent. App Studio's preview and code colours and the open menu-bar menu follow a light theme too.
+
+## 0.100.46 — 2026-12-01
+
+- **The registry reviews everything pushed to it, and a new version by what it changes.** On top of the review your own machine does before publishing, the Bento Registry now checks each push itself with Gemini: a first version as a whole, an update by its delta (lines added and removed, new web addresses, new permissions, packed or run-time code). If it finds something serious, the version is held: it isn't listed or downloadable, and the listing keeps showing the version before, until the registry's admins release it. Bento tells you what the registry decided, in the Store, in a chat and in `bento registry push`.
+
 ## 0.100.43 — 2026-12-01
 
 - **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.

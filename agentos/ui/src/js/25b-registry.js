@@ -720,7 +720,12 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
+  // what the check found in an app can be fixed in App Studio, where it shows in Problems (26d)
+  const found = kind==='app' && !String(item).startsWith('sample:') ? regFindings(r).length : 0;
+  const fixRow = found ? `<div class="reg-fixrow"><span class="grow">${found===1?'One finding':found+' findings'} to look at.
+      App Studio lists them by line and can fix them for you.</span>
+      <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
+  el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
@@ -729,6 +734,7 @@ async function regCheck(){
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
       <button class="save" id="rp-go" ${r.warnings.length?'disabled':''}>Publish ${esc(kind)}</button></div>` : '');
+  const fx = document.getElementById('rp-fix'); if(fx) fx.onclick = ()=>regFixInStudio(item, r);
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;
@@ -747,7 +753,22 @@ async function regPublish(){
   if(d.error){ go.disabled=false; go.textContent='Publish'; return toast(d.error,{kind:'err'}) }
   const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
   const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
+  // the registry reviews every push itself, an update by what it changes; a serious finding holds it
+  const rv = d.review||{};
+  const finds = (rv.findings||[]).map(f=>`<div class="reg-f ${f.severity==='high'?'bad':'warn'}"><b aria-hidden="true">${f.severity==='high'?'✗':'!'}</b>
+      <span>${f.line?`line ${esc(f.line)}: `:''}${esc(f.note)}</span></div>`).join('');
+  if(d.held){
+    document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-held"><b>⏸ Sent ${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}, held for review</b>
+      <p class="sub">${esc(d.held_why||rv.summary||'')}</p>${finds}
+      <p class="sub mut">It isn't listed or downloadable until the registry's admins release it, and its page keeps
+      showing the version before. Reviewed by ${esc(rv.model||'the registry')}${rv.delta&&rv.delta.against?`, by what changed since ${esc(rv.delta.against)}`:''}.</p></div>`;
+    REG.rep = null; regSearch(); return;
+  }
+  const said = rv.verdict==='pass' ? `The registry's review (${esc(rv.model||'')}) checked ${rv.delta&&rv.delta.against?'the changes since '+esc(rv.delta.against):'it'} and found nothing to hold.`
+    : rv.verdict==='concerns' ? `The registry's review (${esc(rv.model||'')}) has notes, shown on its page:`
+    : rv.verdict==='unchecked' ? `The registry couldn't review it this time (${esc(rv.why||'')}), so it is listed as not reviewed.` : '';
   document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
+    ${said?`<p class="sub">${said}</p>${rv.verdict==='concerns'?finds:''}`:''}
     <a href="${esc(page)}" target="_blank" rel="noopener">See its page on bentoboxos.com</a>
     ${d.media_note?`<p class="sub reg-hint">${esc(d.media_note)}</p>`:''}
     <div class="reg-share"><b>Share it</b><span class="sub mut">Put this badge on your site or in your repo's README. It links people straight to it.</span>
