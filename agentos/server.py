@@ -4868,6 +4868,8 @@ async def api_models():
         "licence": r["licence"],
         "install": _component_offer(r["id"]),
         "envelope": env.describe() if r["id"] == "claude-code" else {},
+        # whether this OS can drive it headless: only those can build an app in App Studio
+        "drives": r["id"] in execmod.DRIVEN,
     } for r in execmod.roster() if not r.get("builtin")]
 
     return {"models": await providers.available_models(cfg),
@@ -24780,13 +24782,13 @@ async def _run_build(data: dict):
     # empty or "auto" ⇒ let the builder pick the most build-capable model available
     model = "" if req_model.lower() in ("", "auto") else req_model
     if not model:
-        # On a machine whose brain is Claude Code, "My default model" is Claude Code: it builds the
-        # app as a file over as many steps as it needs. Left empty, the built-in builder ran with no
-        # provider model and every build ended "did not produce an app … no other model configured".
+        # "Same as my brain" is the brain: on a machine answering through an agent CLI this OS
+        # drives, that CLI builds the app as a file over as many steps as it needs. It was only
+        # Claude Code, so with Antigravity CLI chosen the Studio built on something else.
         from . import executors as _ex
         with contextlib.suppress(Exception):
-            if _ex.resolve_engine(cfg) == "claude-code":
-                model = "claude-code"
+            if (eng := _ex.resolve_engine(cfg)) in _ex.DRIVEN:
+                model = eng
     app_id = data.get("app_id") or ""
     existing = store.get_app(app_id) if app_id else None
     # Identity is the USER's, not the model's. Left to itself the builder names an
@@ -25023,17 +25025,22 @@ async def _run_build(data: dict):
         # block, which is why an ambitious brief comes back as a sketch: there is
         # no room to write it, read it back and fix it. An executor works the way
         # a person does, so this is the path for anything bigger than a widget.
-        if model == "claude-code":
-            from . import executors as execmod
-            avail = execmod.available()
+        from . import executors as execmod
+        if model in execmod.DRIVEN:
+            who = execmod.EXECUTORS_BY_ID.get(model, {}).get("title") or model
+            if model == "claude-code":
+                avail = execmod.available()
+            else:
+                pr = execmod.probe(model)
+                avail = {"available": bool(pr.get("installed")), "reason": pr.get("why_not", "")}
             if not avail.get("available"):
                 await terminal({"type": "build_error",
-                                "message": avail.get("reason", "Claude Code is not available")})
+                                "message": avail.get("reason") or f"{who} is not available"})
                 return
-            env = execmod.envelope_from(cfg, execmod.default_workspace(cfg))
+            env = execmod.envelope_from(cfg, execmod.default_workspace(cfg), engine=model)
             if not any(t in env.tools for t in ("Write", "Edit")):
                 await terminal({"type": "build_error",
-                                "message": ("Claude Code cannot build an app without Write or "
+                                "message": (f"{who} cannot build an app without Write or "
                                             "Edit — tick them in Settings → Executors")})
                 return
             # A build is long work; a chat-sized ceiling stops it mid-app, which is
@@ -25056,8 +25063,9 @@ async def _run_build(data: dict):
             # about with a screenshot. The folder is in the log for whoever needs it.
             store.log("system", f"app build in {co['dir']}", {"app": app_name})
             await bcast({"type": "build_text",
-                         "text": (f"\nClaude Code is {'changing' if existing else 'building'} "
-                                  f"it. This build can spend up to ${env.budget_usd:.2f}.\n")})
+                         "text": (f"\n{who} is {'changing' if existing else 'building'} "
+                                  "it." + (f" This build can spend up to ${env.budget_usd:.2f}."
+                                           if model == "claude-code" else "") + "\n")})
 
             async def erelay(ev: dict):
                 t = ev.get("type")

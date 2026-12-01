@@ -81,7 +81,7 @@ def test_the_executor_path_reports_the_app_the_studio_can_open():
 
     from agentos import server
     src = inspect.getsource(server._run_build)
-    executor_path = src.split('if model == "claude-code":', 1)[1].split("# Auto model selection", 1)[0]
+    executor_path = src.split('if model in execmod.DRIVEN:', 1)[1].split("# Auto model selection", 1)[0]
     assert '"app_id": built["id"]' in executor_path
     assert '"manifest_status": manifest_status' in executor_path
     # and it must not fall back to the alphabetically-first app
@@ -147,7 +147,7 @@ def test_a_lost_stream_does_not_discard_an_app_already_written_to_disk():
 
     from agentos import server
     src = inspect.getsource(server._run_build)
-    executor_path = src.split('if model == "claude-code":', 1)[1].split("# Auto model selection", 1)[0]
+    executor_path = src.split('if model in execmod.DRIVEN:', 1)[1].split("# Auto model selection", 1)[0]
     relay = executor_path.split("relay_failed = ", 1)[1]
     # the read happens AFTER the failure is caught, not instead of it
     assert relay.index("execmod.read_build(co)") > relay.index("store.log")
