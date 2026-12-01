@@ -197,6 +197,54 @@ $ bento network ties
   pi-zero-old              zero     old link
 ```
 
+## Reach linked teams through Cloudflare
+
+Two Bentos on the same network, or on the same Tailscale network, link directly: a link to a `100.x`
+Tailscale address is an ordinary link and needs nothing more. For everything else, set up the
+**Cloudflare connection** (Settings → Network & Teams → Cloudflare). It puts a small relay into your own
+free Cloudflare account, and from then on linked teams reach this machine through it. You open no port and
+touch no router.
+
+1. **Deploy to Cloudflare** opens Cloudflare's own page. You sign in there; Bento never does, and holds no
+   Cloudflare key. The relay is a few dozen lines in `relay/cloudflare`, MIT like Bento.
+2. Paste the address it gives you (`https://bento-relay.<you>.workers.dev`) and press **Use this relay**.
+   This machine claims it: nobody else can use it as theirs after that.
+3. **Invite through Cloudflare** in Linked teams makes an invite the other side can use from anywhere. A
+   Bento that joins tells yours its own relay address, if it has one, so both sides can reach each other.
+
+<img src="screenshots/cloudflare-setup.png" alt="The Cloudflare card before it is set up: deploy the relay, then paste its address" width="66%"> <img src="screenshots/cloudflare-setup-phone.png" alt="Setting up the Cloudflare connection on a phone: deploy, then paste the address" width="28%">
+
+<img src="screenshots/cloudflare-connected.png" alt="Connected: linked teams carried, the relay address with Copy, and today's use" width="66%"> <img src="screenshots/cloudflare-connected-phone.png" alt="Connected on a phone: the relay address, Copy and today's use" width="28%">
+
+<img src="screenshots/cloudflare-invite.png" alt="Linked teams: Invite through Cloudflare made an invite that works for ten minutes" width="66%"> <img src="screenshots/cloudflare-invite-phone.png" alt="An invite through Cloudflare on a phone, ready to copy" width="28%">
+
+The other Bento pastes the invite into **Join**. Its link row then says where it reaches you,
+"through Cloudflare" and the relay's host; the door code stays out of sight.
+
+<img src="screenshots/cloudflare-linked.png" alt="The other side's Linked teams: office, reached through Cloudflare" width="66%"> <img src="screenshots/cloudflare-linked-phone.png" alt="The linked team on a phone, reached through Cloudflare" width="28%">
+
+What goes through the relay is the link's own encrypted connection, the same one as on a LAN: the
+certificates are pinned at pairing and the six digits are worked out from what each side saw, so the relay
+can't read or change it. Cloudflare sees which Bentos connect, when, and how much. Cloudflare's own terms
+apply to your account.
+
+The relay address carries a door code that keeps strangers from using your free allowance. **New door
+code** changes it. Your linked teams don't need to do anything: every linked machine tells the other where
+its relay is each time they talk, and this machine checks on each one once a minute, so they have the new
+address within a minute. The same goes for **Stop using it**, and for setting the relay up after you've
+linked on your network: a link that dials directly keeps its address and tries the relay when that fails.
+Only an invite you've handed out and nobody has used yet needs making again, and so does a link with a
+machine yours can't reach (one that joined without a relay or an open port of its own), because there's
+nobody to tell.
+
+The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for
+every 20. The card shows how many went through today.
+
+From a terminal: `bento cloudflare` (how it is), `bento cloudflare setup URL`, `bento cloudflare on` and
+`off-links` (carry linked teams or not), `bento cloudflare door` (a new door code), `bento cloudflare off`.
+
+<img src="screenshots/cloudflare-terminal-setup.png" alt="bento cloudflare: not set up, the refusals for a claimed relay, plain http and an address that isn't a relay, then set up and connected" width="49%"> <img src="screenshots/cloudflare-terminal-door.png" alt="A new door code: the other side is refused at first, then follows the new address after the minute's hello; switching off; the ledger rows" width="49%">
+
 ## Install Bento
 
 Open a row and press **Install Bento**. Type the user you set in Raspberry Pi Imager and its

@@ -19,7 +19,7 @@
   color-scheme:dark;   /* native widgets (select popups, scrollbars) follow the mode */
   /* ---- color (theme-controlled — names are the theme API, do not rename) ---- */
   --bg:#0b0d10; --bg2:#111419; --bg3:#171b22; --bg4:#1e242e;
-  --line:#232a35; --txt:#e6ebf2; --dim:#8a94a6; --dim2:#5c6577;
+  --line:#28313e; --txt:#f0f4f8; --dim:#a3b0c4; --dim2:#7b879c;
   --acc:#5eead4; --acc2:#22d3ee; --warn:#fbbf24; --err:#f87171; --ok:#4ade80;
   --glass:rgba(17,20,25,.82);
   /* the accent as a FILL, and the text that sits on it. A theme sets both: a teal
@@ -38,8 +38,8 @@
   --mbh:30px;      /* top menu bar */
   --tbh:140px;     /* clearance above the dock + omnibar (toasts, start menu, cards) */
   /* ---- derived hairlines/scrims (flip with mode, not with theme hue) ---- */
-  --hairline:rgba(255,255,255,.10);
-  --hairline-strong:rgba(255,255,255,.16);
+  --hairline:rgba(255,255,255,.12);
+  --hairline-strong:rgba(255,255,255,.20);
   --scrim:rgba(0,0,0,.45);
   /* ---- type ramp (the only sizes chrome and apps should use) ---- */
   --fs-2xs:10px; --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-base:14px;
@@ -554,20 +554,21 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 /* ================= chat app ================= */
 .chatwrap{flex:1;display:flex;min-height:0}
 .cside{width:210px;min-width:170px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:rgba(11,13,16,.4)}
-#newchat{margin:10px 10px 8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg3);color:var(--txt);font-weight:600;font-size:var(--fs-sm);transition:border-color var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
-#newchat:hover{border-color:var(--acc);color:var(--acc)}
+#newchat{margin:10px 10px 8px;padding:8px;border:1px solid color-mix(in srgb,var(--acc) 36%,var(--line));border-radius:var(--r-md);background:color-mix(in srgb,var(--acc) 12%,var(--bg3));color:var(--txt);font-weight:600;font-size:var(--fs-sm);transition:border-color var(--d-base) var(--ease-out),background var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
+#newchat:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg3));color:var(--txt)}
 #convs{flex:1;overflow-y:auto;padding:2px 6px 8px}
 /* Chat's tabs and search (10-chat.js loadConvs, chattabs.py) */
 #conv-q{margin:0 10px 6px;min-height:32px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg2);color:var(--txt);font-size:var(--fs-sm)}
 .ctabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
-.ctab{min-height:28px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--dim);font-size:var(--fs-xs);white-space:nowrap}
-.ctab small{opacity:.7;margin-left:2px}
-.ctab.on{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--txt)}
+.ctab{min-height:28px;padding:3px 9px;border:1px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--txt) 5%,transparent);color:var(--dim);font-size:var(--fs-xs);white-space:nowrap;transition:background var(--d-fast) var(--ease-out),color var(--d-fast) var(--ease-out),border-color var(--d-fast) var(--ease-out)}
+.ctab:hover{background:color-mix(in srgb,var(--txt) 10%,transparent);color:var(--txt)}
+.ctab small{opacity:.8;margin-left:3px}
+.ctab.on{background:color-mix(in srgb,var(--acc) 20%,var(--bg3));border-color:color-mix(in srgb,var(--acc) 52%,transparent);color:var(--txt);font-weight:600}
 .conv-new-huddle{margin:2px 4px 8px;width:calc(100% - 8px)}
 .conv-none{padding:10px;font-size:var(--fs-sm)}
 .conv{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--r-md);color:var(--dim);font-size:var(--fs-sm);cursor:pointer;white-space:nowrap;overflow:hidden}
 .conv:hover{background:var(--bg3);color:var(--txt)}
-.conv.active{background:var(--bg4);color:var(--txt)}
+.conv.active{background:var(--bg4);color:var(--txt);box-shadow:inset 2.5px 0 0 var(--acc);font-weight:500}
 .conv .t{flex:1;overflow:hidden;text-overflow:ellipsis}
 .conv .when{flex:none;font-size:var(--fs-2xs);color:var(--dim2);font-variant-numeric:tabular-nums}
 .conv:hover:not(.convmis) .when{display:none}
@@ -696,7 +697,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 .msg{margin-bottom:18px}
 .msg.user .bubble{background:var(--bg4);border:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 4px var(--r-lg);padding:10px 14px;margin-left:auto;max-width:80%;width:fit-content;white-space:pre-wrap}
 .msg.assistant .body{line-height:1.62}
-.msg .who{font-size:var(--fs-2xs);color:var(--dim2);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.msg .who{font-size:var(--fs-2xs);color:var(--dim);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
 .msg.user .who{text-align:right}
 .body p{margin:0 0 10px}
 .body h1,.body h2,.body h3{margin:14px 0 8px;font-size:1.1em}
@@ -834,7 +835,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
   border-radius:var(--r-md);padding:6px 8px;color:var(--fg);font-family:var(--mono);
   font-size:var(--fs-sm)}
 .approval.resolved .btns{display:none}
-.errmsg{color:var(--err);background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3);border-radius:var(--r-md);padding:10px 14px;margin-bottom:12px;font-size:var(--fs-md)}
+.errmsg{color:color-mix(in srgb,var(--err) 78%,var(--txt));background:color-mix(in srgb,var(--err) 13%,var(--bg2));border:1px solid color-mix(in srgb,var(--err) 45%,transparent);border-left:3px solid var(--err);border-radius:var(--r-md);padding:10px 14px;margin-bottom:12px;font-size:var(--fs-md);line-height:1.45}
 
 #composer{padding:10px 16px 14px}
 #attach{display:flex;gap:8px;padding:0 0 8px;flex-wrap:wrap}
@@ -867,7 +868,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #mic:hover{background:var(--bg4);color:var(--txt)}
 #mic.rec{background:var(--err);color:#fff;animation:pulse 1.2s infinite}
 #send{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:var(--r-md);background:var(--acc-grad);color:var(--on-acc);font-weight:900;font-size:var(--fs-base);display:flex;align-items:center;justify-content:center;transition:opacity var(--d-base) var(--ease-out),background var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
-#send:disabled{opacity:.35;cursor:default}
+#send:disabled{opacity:1;background:color-mix(in srgb,var(--txt) 14%,var(--bg3));color:var(--dim);box-shadow:none;cursor:default}
 #send.stop{background:var(--err);color:#fff;font-size:var(--fs-sm)}
 
 
@@ -879,7 +880,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 /* What this machine answers with. A read-out, not a control — the choice lives
    in Settings so one machine has one answer, including for background work. */
 .modelchip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
-  font-size:var(--fs-xs);font-weight:600;color:var(--dim);background:transparent;
+  font-size:var(--fs-xs);font-weight:600;color:var(--txt);background:transparent;
   border:1px solid var(--line);cursor:pointer;max-width:230px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .modelchip:hover{color:var(--txt);border-color:var(--acc)}
@@ -3579,11 +3580,11 @@ body.immersive.dev-mobile:not(.kiosk) #office-scene:not(.hq){display:none}  /* a
 body.immersive.imm-movement #wall.has::after{background:linear-gradient(rgba(4,5,8,.0),rgba(4,5,8,.12))}
 body.immersive.imm-movement #wall.has::before{opacity:.035}
 
-/* ---- menu bar: a strip of the wallpaper, not a bar over it ---- */
-body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 34%,transparent);
-  backdrop-filter:blur(44px) saturate(1.9);-webkit-backdrop-filter:blur(44px) saturate(1.9);
-  border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent);
-  box-shadow:inset 0 -.5px 0 rgba(255,255,255,.04)}
+/* ---- menu bar: readable glass over bright wallpapers ---- */
+body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 68%,transparent);
+  backdrop-filter:blur(44px) saturate(1.7);-webkit-backdrop-filter:blur(44px) saturate(1.7);
+  border-bottom:1px solid color-mix(in srgb,var(--txt) 13%,transparent);
+  box-shadow:inset 0 -.5px 0 rgba(255,255,255,.06)}
 body.immersive #mb-brand{font-weight:700}
 body.immersive #mb-brand .mark{box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 .5px 0 rgba(255,255,255,.4)}
 body.immersive #mbmenus button:hover,body.immersive .pgb:hover,body.immersive #tray-ctl:hover,
@@ -3592,11 +3593,13 @@ body.immersive #mbmenus button.on{background:var(--acc);color:var(--on-acc)}
 body.immersive #mbmenus button,body.immersive .pgb,body.immersive #tray-ctl,body.immersive #tray-voice,
 body.immersive #tray-bell,body.immersive #tray-power,body.immersive #mb-brand{border-radius:7px}
 
-body.immersive #fwdchip{background:color-mix(in srgb,var(--txt) 9%,transparent);color:var(--txt);border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
-  box-shadow:none;font-weight:600;padding:2px 10px 2px 8px}
+body.immersive #fwdchip{background:color-mix(in srgb,var(--bg) 52%,transparent);color:var(--txt);border:1px solid color-mix(in srgb,var(--txt) 18%,transparent);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.08);font-weight:600;padding:2px 10px 2px 8px}
 body.immersive #fwdchip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);margin-right:2px}
-body.immersive #fwdchip .fwdmdl{border-left-color:color-mix(in srgb,var(--txt) 20%,transparent);opacity:.65}
+body.immersive #fwdchip .fwdmdl{border-left-color:color-mix(in srgb,var(--txt) 24%,transparent);opacity:.85}
 body.immersive #fwdchip.nobrain::before{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+body.immersive #mb-user{background:color-mix(in srgb,var(--bg) 52%,transparent);border-color:color-mix(in srgb,var(--txt) 18%,transparent)}
+body.immersive #mb-user .badge{opacity:.85}
 body.immersive #mbapp{font-weight:650;font-size:var(--fs-sm)}
 body.immersive #mbmenus button{font-size:var(--fs-sm)}
 /* Control Centre: tiles, the way a control centre reads, instead of a form */
@@ -3634,9 +3637,9 @@ body.immersive .win{border-radius:16px;border-color:color-mix(in srgb,var(--txt)
    black window is invisible — round two of the agent's critique: "depth exists
    only on the desktop layer, not where you actually work". Lightness is what
    reads; the shadow is there for the light themes. */
-body.immersive .win.active{background:linear-gradient(180deg,color-mix(in srgb,var(--bg3) 88%,transparent),color-mix(in srgb,var(--bg) 88%,transparent));
-  backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
-  border-color:color-mix(in srgb,var(--txt) 18%,transparent);
+body.immersive .win.active{background:linear-gradient(180deg,color-mix(in srgb,var(--bg3) 93%,transparent),color-mix(in srgb,var(--bg) 93%,transparent));
+  backdrop-filter:blur(50px) saturate(1.6);-webkit-backdrop-filter:blur(50px) saturate(1.6);
+  border-color:color-mix(in srgb,var(--txt) 20%,transparent);
   box-shadow:0 44px 120px rgba(0,0,0,.72),0 14px 34px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.35),inset 0 .5px 0 rgba(255,255,255,.16)}
 /* Measured with five windows open in software-rendered Chromium: this one blur
    is the whole cost of the look — 83ms a frame with it, 16.7ms without, while
@@ -3730,21 +3733,22 @@ body.immersive .psw input:checked + i::after{background:#fff}
    the placeholder in every search box (measured in Settings, Store, Memory). */
 body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
 body.immersive :where(textarea),body.immersive :where(select){border-radius:10px;padding:8px 12px;min-height:36px;line-height:1.35;
-  background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+  background:color-mix(in srgb,var(--bg2) 64%,color-mix(in srgb,var(--txt) 6%,transparent));border:1px solid color-mix(in srgb,var(--txt) 17%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
 body.immersive :where(textarea){min-height:0}
 body.immersive :where(select){appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8c4d6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
   background-repeat:no-repeat;background-position:right 10px center;background-size:14px}
-body.immersive :where(input):focus,body.immersive :where(textarea):focus,body.immersive :where(select):focus{border-color:color-mix(in srgb,var(--acc) 70%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-body.immersive ::placeholder{color:color-mix(in srgb,var(--txt) 42%,transparent)}
+body.immersive :where(input):focus,body.immersive :where(textarea):focus,body.immersive :where(select):focus{border-color:color-mix(in srgb,var(--acc) 75%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+body.immersive ::placeholder{color:color-mix(in srgb,var(--txt) 58%,transparent)}
 /* secondary button */
 body.immersive .endbtn,body.immersive .pghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:32px;padding:0 13px;border-radius:9px;font-size:var(--fs-sm);font-weight:600;color:var(--txt);white-space:nowrap;
-  background:color-mix(in srgb,var(--txt) 7%,transparent);border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  background:color-mix(in srgb,var(--txt) 9%,transparent);border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
   transition:background var(--d-fast) var(--ease-out),border-color var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out)}
+body.immersive .endbtn[hidden],body.immersive .pghost[hidden]{display:none}
 body.immersive .endbtn:hover,body.immersive .pghost:hover{background:color-mix(in srgb,var(--txt) 12%,transparent);
   border-color:color-mix(in srgb,var(--txt) 20%,transparent);color:var(--txt)}
 body.immersive .endbtn:active{transform:scale(.97)}
@@ -3802,9 +3806,9 @@ body.immersive .phead,body.immersive .apptop,body.immersive #topbar,body.immersi
 body.immersive .phead .pt{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.015em}
 body.immersive .psearch input{padding-left:32px;min-height:34px}
 body.immersive .psearch svg{left:11px;width:14px;height:14px}
-/* sidebars inside windows are vibrant: the wallpaper shows through them */
+/* sidebars inside windows: anchored tone so labels and metadata stay crisp */
 body.immersive .prefs-side,body.immersive .cside,body.immersive .stside,body.immersive .ob-rail,body.immersive .tp-list{
-  background:color-mix(in srgb,var(--bg2) 42%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 7%,transparent)}
+  background:color-mix(in srgb,var(--bg2) 72%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent)}
 body.immersive .stside{padding-top:4px}
 body.immersive .stapp{border-radius:10px;padding:8px 10px}
 /* icons drawn by 00d-icons.js sit on the text baseline */
@@ -4036,8 +4040,8 @@ body.immersive #cs-toggle{display:inline-flex;width:34px;min-height:34px;padding
 body.immersive .chatwrap.drawer #cs-toggle{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
 body.immersive .chatwrap{position:relative}
 body.immersive .cside{position:absolute;left:0;top:0;bottom:0;width:280px;z-index:3;transform:translateX(-104%);padding-top:52px;
-  background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
-  border-right:1px solid color-mix(in srgb,var(--txt) 10%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
   transition:transform var(--d-slow) var(--ease-out)}
 body.immersive .chatwrap.drawer .cside{transform:none;background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* Opened over the chat, the list is opaque. Inside a window its blur does not
@@ -4049,8 +4053,18 @@ body.immersive .chatwrap{container-type:inline-size}
 body.immersive .chatwrap.side .cside{position:relative;transform:none;flex:none;padding-top:8px;box-shadow:none}
 /* with the list beside it the chat's row of controls has less room: the two pickers give way first and the
    buttons wrap to a second line, rather than running off the window where nobody can reach them */
-body.immersive #topbar{flex-wrap:wrap}
-body.immersive #topbar>select.modelchip{flex:1 1 150px;min-width:0;max-width:300px}
+body.immersive #topbar{flex-wrap:wrap;gap:6px}
+body.immersive #topbar>select.modelchip{flex:0 1 220px;min-width:130px;max-width:260px;min-height:32px;padding:4px 28px 4px 12px;
+  background-color:color-mix(in srgb,var(--bg2) 66%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent);color:var(--txt)}
+body.immersive #topbar>#execchip.engine{background-color:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
+body.immersive #topbar>#autosel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
+body.immersive #topbar>#ttsbtn{margin-left:auto}
+body.immersive #topbar>#ttsbtn,body.immersive #topbar>#phonebtn,body.immersive #topbar>#tracebtn,body.immersive #topbar>#clearses{
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--dim);padding:0 10px;font-weight:500}
+body.immersive #topbar>#ttsbtn:hover,body.immersive #topbar>#phonebtn:hover,body.immersive #topbar>#tracebtn:hover{
+  background:color-mix(in srgb,var(--txt) 10%,transparent);border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
+body.immersive #topbar>#clearses:hover{background:color-mix(in srgb,var(--err) 14%,transparent);border-color:color-mix(in srgb,var(--err) 35%,transparent);color:var(--err)}
 @container (max-width:639px){
   body.immersive .chatwrap.side .cside{position:absolute;transform:translateX(-104%);padding-top:52px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
   body.immersive .chatwrap.side.drawer .cside{transform:none}
@@ -4086,19 +4100,22 @@ body.immersive .chips{max-width:640px;gap:10px}
 body.immersive .chip{padding:10px 16px;font-size:var(--fs-md)}
 
 /* ---- Chat: a composer that floats, replies with room to breathe ---- */
-body.immersive #combox{border-radius:20px;background:color-mix(in srgb,var(--txt) 6%,transparent);
-  border-color:color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-body.immersive #combox:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent),0 14px 40px rgba(0,0,0,.28)}
+body.immersive #combox{border-radius:20px;background:color-mix(in srgb,var(--bg2) 86%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 20%,transparent);
+  box-shadow:0 8px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10)}
+body.immersive #combox:focus-within{border-color:color-mix(in srgb,var(--acc) 70%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent),0 14px 40px rgba(0,0,0,.34)}
+body.immersive #send:disabled{background:color-mix(in srgb,var(--txt) 14%,var(--bg3));color:var(--dim);box-shadow:none;opacity:1}
 body.immersive .msg.user .bubble{border-radius:18px 18px 6px 18px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 26%,var(--bg3)),color-mix(in srgb,var(--acc2) 18%,var(--bg3)));
-  border-color:color-mix(in srgb,var(--acc) 28%,transparent)}
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--bg3)),color-mix(in srgb,var(--acc2) 16%,var(--bg3)));
+  border-color:color-mix(in srgb,var(--acc) 40%,transparent);color:var(--txt)}
 body.immersive .chip{border-radius:14px;background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:color-mix(in srgb,var(--txt) 10%,transparent)}
 body.immersive .chip:hover{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);transform:translateY(-2px)}
 body.immersive #newchat,body.immersive .conv{border-radius:12px}
-body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,transparent)}
-body.immersive .body pre{border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,var(--bg3));box-shadow:inset 2.5px 0 0 var(--acc);color:var(--txt);font-weight:500}
+body.immersive .body pre{border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 body.immersive .errmsg,body.immersive .approval{border-radius:14px}
+body.immersive .errmsg{background:color-mix(in srgb,var(--err) 14%,var(--bg2));border:1px solid color-mix(in srgb,var(--err) 45%,transparent);border-left:3px solid var(--err);color:color-mix(in srgb,var(--err) 78%,var(--txt))}
 
 /* ---- the copilot panel and the omnibar cards share the chat's material ---- */
 body.immersive .cp-inbar{border-radius:16px}
@@ -7563,10 +7580,11 @@ body.dev-mobile .dvs-grid{grid-template-columns:1fr}
 
 /* Chat: the X-ray under an answer, quiet until you reach for it */
 .xray-btn{display:inline-flex;align-items:center;gap:4px;margin:6px 0 0;padding:4px 10px;border-radius:999px;
-  border:1px solid var(--line);background:transparent;color:var(--dim);font:600 12px var(--sans);cursor:pointer;
-  opacity:.55;transition:opacity .15s,color .15s,border-color .15s;min-height:28px}
+  border:1px solid color-mix(in srgb,var(--txt) 15%,transparent);background:color-mix(in srgb,var(--bg2) 60%,transparent);
+  color:var(--dim);font:600 12px var(--sans);cursor:pointer;
+  opacity:.78;transition:opacity .15s,color .15s,border-color .15s,background .15s;min-height:28px}
 .msg.assistant:hover .xray-btn,.xray-btn:focus-visible{opacity:1}
-.xray-btn:hover{color:var(--txt);border-color:var(--acc)}
+.xray-btn:hover{color:var(--txt);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 12%,var(--bg2))}
 body.dev-mobile .xray-btn{opacity:.85;min-height:var(--tap,40px)}
 
 /* the Telegram page: a sheet of its own, the panel under it */
@@ -8581,6 +8599,29 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
   .trn-ex td,.trn-pairs td,.trn-prev-t td{display:block;border:0;padding:3px 10px;max-width:none}
   .trn-ex td::before,.trn-pairs td::before,.trn-prev-t td::before{content:attr(data-l);display:block;font-size:var(--fs-2xs);color:var(--dim2);text-transform:uppercase;letter-spacing:.05em}
 }
+/* The Cloudflare connection card (24y-cloudflare.js) */
+#s-cf .cf-steps{display:flex;flex-direction:column;gap:10px;margin:10px 16px 14px}
+#s-cf .cf-step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+#s-cf .cf-step>b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+#s-cf .cf-step .cf-claim{grid-column:2 / 4;display:flex;gap:8px}
+#s-cf .cf-claim input,#s-cf .cf-addr input{flex:1;min-width:0;font-family:var(--mono);font-size:12.5px}
+#s-cf .cf-head{display:flex;align-items:center;gap:8px;margin:6px 16px 4px;flex-wrap:wrap}
+#s-cf .cf-url{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+#s-cf .cf-dot{width:9px;height:9px;border-radius:50%;background:var(--txt3,#888)}
+#s-cf .cf-dot.ok{background:var(--ok,#22c55e)}
+#s-cf .cf-dot.warn{background:var(--warn,#f59e0b)}
+#s-cf .cf-addr{display:flex;gap:8px;width:100%}
+#s-cf .cf-use{margin:4px 16px}
+#s-cf .cf-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 16px 12px}
+@media (max-width:560px){
+  #s-cf .cf-step{grid-template-columns:28px 1fr}
+  #s-cf .cf-step>a{grid-column:2}
+  #s-cf .cf-step .cf-claim{grid-column:1 / 3;flex-direction:column}
+  #s-cf .cf-addr{flex-direction:column}
+}
+#s-cf>.ghint{margin:6px 16px 0;line-height:1.5}
+#s-cf .cf-step>a.endbtn{text-decoration:none;text-align:center}
 /* The Store's Registry tab (25b-registry.js). Colours from the theme's tokens. */
 .reg{display:flex;flex-direction:column;gap:16px;max-width:1180px;margin:0 auto;width:100%}
 
@@ -23686,6 +23727,10 @@ function setTab(body,all){
     P.push(`<h3 class="net-part">Discovery and linkage</h3>`);
     P.push(`<div class="pgroup" data-f="network inventory devices machines scan discover install secure firewall ssh password updates hidden show again"><div id="s-net"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     P.push(`<div class="pgroup" data-f="provision new machines discover enrolment key zero make a zero standard setup sd card ssh key raspberry pi add a machine"><div id="s-prov"></div></div>`);
+    /* The Cloudflare connection (cfrelay.py, 24y-cloudflare.js): a relay in the person's own
+       Cloudflare account carries linked teams with no port open. Admin only: it makes the machine
+       reachable from the internet. Terminal: `bento cloudflare`. SUI: this page, nothing more. */
+    P.push(`<div class="pgroup" data-f="cloudflare connection relay worker internet reach remote link no port tailscale"><h3>Cloudflare connection</h3><div id="s-cf"><p class="mut">…</p></div></div>`);
     P.push(pGroup('Linked teams',[
       /* Linked teams: another Bento (mutual TLS) or another account here. The way in is
          Ask → Approve with six digits on both screens (the OAuth device flow); an invite
@@ -23716,6 +23761,7 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="map topology logical physical devices departments companies permissions"><div id="s-net-maps"><p class="mut">…</p></div></div>`);
     setTimeout(()=>{if(typeof netPaint==='function')netPaint();if(typeof provPaint==='function')provPaint();
       if(typeof poolPaint==='function')poolPaint();if(typeof paintTeamLinks==='function')paintTeamLinks();
+      if(typeof cfPaint==='function')cfPaint();
       if(typeof topoMappingPaint==='function')topoMappingPaint();if(typeof topoMapsPaint==='function')topoMapsPaint()},0);
   }
   if(want('permissions')){
@@ -24891,6 +24937,15 @@ function tlkOutHTML(r){
     :`<b>${who}</b>: ${esc(r.error||st)}`;
   return `<div class="tlk-req out"><div><p>${line}</p></div>${st==='pending'?`<div class="tlk-req-act"><button class="endbtn" ${doAttrs('teamLinkWithdraw',r.id)}>Withdraw</button></div>`:''}</div>`;
 }
+/* Where a linked machine is reached, in words. A relay address carries the other side's door code,
+   which is theirs to share, so the row names the relay and leaves the code out. */
+function tlkWhere(l){
+  const u=String(l.url||'');
+  const relay=s=>'through Cloudflare · '+String(s).slice(3).split('/')[0];
+  if(!u)return l.relay?relay(l.relay):'they can reach you, you can’t reach them';
+  if(u.startsWith('cf:'))return relay(u);
+  return u+(l.relay?' · Cloudflare if that fails':'');
+}
 async function paintTeamLinks(){
   const box=document.getElementById('s-team-links');if(!box)return;
   let d={},sa={};
@@ -24899,12 +24954,12 @@ async function paintTeamLinks(){
   const mine=(sa.subagents||[]).map(s=>s.name), me=d.me||{};
   const keep=box.querySelector('#tlk-addr')?.value||'', open=box.querySelector('.tlk-more')?.open;
   box.classList.remove('mut');
-  const inv=TEAM_INVITE?`<div class="tlk-invite"><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.
+  const inv=TEAM_INVITE?`<div class="tlk-invite"><span><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.</span>
       <div class="tlk-inv-row"><input readonly value="${esc(TEAM_INVITE.invite||TEAM_INVITE.code)}"><button class="endbtn" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.previousElementSibling.value);toast('copied')">Copy</button></div>
       ${TEAM_INVITE.fingerprint?`<small class="mut">This machine’s certificate: ${esc(TEAM_INVITE.fingerprint.slice(0,16))}…. The other side checks it before sending anything.</small>`:''}</div>`:'';
   const links=(d.links||[]).map(l=>{const id=l.peer_identity||{};return `<div class="tlk-card">
       <div class="tlk-head">${avatarRecipeImg(id.agent,'av-tool',(id.agent_name||'their agent'))}<b>${esc(l.label)}</b>${id.agent_name?`<span class="mut">${esc(id.agent_name)}’s team${id.person?' · '+esc(id.person):''}</span>`:''}<span class="brainchip">${l.kind==='account'?'account here':'machine · mTLS'}</span>
-        <span class="mut">${esc(l.kind==='machine'?(l.url||'they can reach you, you can’t reach them'):'')}</span>
+        <span class="mut">${esc(l.kind==='machine'?tlkWhere(l):'')}</span>
         <button class="endbtn" ${doAttrs('openTeamChat',l.label)}>Message</button>
         <button class="endbtn" onclick="teamLinkCheck('${jsq(l.label)}',this)">Check</button>
         <button class="endbtn" ${doAttrs('teamLinkRemove',l.label)}>Remove</button></div>
@@ -24928,7 +24983,8 @@ async function paintTeamLinks(){
     <div class="tlk-me">This machine: <b>${esc(me.name||'')}</b> <small class="mut">certificate ${esc((me.fingerprint||'').slice(0,16))}…</small></div>
     ${d.can_listen?`<label class="tlk-chk"><input type="checkbox" id="tlk-listen" ${d.listening?'checked':''}><span>Let other machines ask to link (opens port ${esc(me.port)}, mutual TLS only)</span></label>`
       :`<p class="mut tlk-why">${d.listening?'Other machines can ask to link with this one.':'Other machines can’t ask to link with this one until an admin allows it. You can still ask them'+(d.accounts?', and link with another account here.':'.')}</p>`}
-    ${d.can_listen&&!d.listening?'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>':''}
+    ${d.can_listen&&!d.listening?(d.cloudflare?'<p class="mut tlk-why">Other machines can already reach this one through Cloudflare, with your relay address. Turn this on to be reached on your network too.</p>'
+      :'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>'):''}
     ${tlLendHTML(d,mine)}
     ${links||'<p class="mut">No linked teams yet.</p>'}
     ${d.machine_links?`<p class="mut tlk-why">${d.machine_links} more ${d.machine_links===1?'link belongs':'links belong'} to this machine (a Pi installed from a terminal). <a href="#" onclick="placeSettings('network')();return false">Manage ${d.machine_links===1?'it':'them'} in Network</a>, where you can also make ${d.machine_links===1?'it':'them'} yours.</p>`:''}
@@ -24936,10 +24992,11 @@ async function paintTeamLinks(){
       <p class="mut tlk-why">For a machine with no screen to approve on. Make a code on one side and paste it on the other.</p>
       <div class="tlk-actions">
         <button class="endbtn" onclick="teamLinkInvite('machine')" ${d.listening?'':'disabled'}>Invite a machine</button>
+        ${d.cloudflare?`<button class="endbtn" onclick="teamLinkInvite('machine','cloudflare')" title="Works from anywhere: it goes through your Cloudflare relay">Invite through Cloudflare</button>`:''}
         <input id="tlk-join" placeholder="bento://link/… (an invite from the other machine)"><button class="endbtn" onclick="teamLinkJoin()">Join</button>
         ${d.accounts?`<button class="endbtn" onclick="teamLinkInvite('account')">Invite an account here</button>
           <input id="tlk-code" placeholder="code from another account"><button class="endbtn" onclick="teamLinkRedeem()">Redeem</button>`:''}
-      </div>${d.listening?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above).</p>'}${inv}
+      </div>${d.listening||d.cloudflare?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above), or set up the Cloudflare connection.</p>'}${inv}
     </details>`;
   const a=box.querySelector('#tlk-addr');if(a){a.value=keep;a.onkeydown=e=>{if(e.key==='Enter')teamLinkRequest()}}
   const ls=box.querySelector('#tlk-listen');
@@ -25095,7 +25152,7 @@ async function teamLinkAnswer(id,verb){
   paintTeamLinks();
 }
 async function teamLinkWithdraw(id){if(await teamApi('/api/team/links/requests/'+encodeURIComponent(id),'DELETE'))paintTeamLinks()}
-async function teamLinkInvite(kind){const r=await teamApi('/api/team/links/invite','POST',{kind});if(r){TEAM_INVITE=r;paintTeamLinks()}}
+async function teamLinkInvite(kind,via){const r=await teamApi('/api/team/links/invite','POST',{kind,...(via?{via}:{})});if(r){TEAM_INVITE=r;paintTeamLinks()}}
 async function teamLinkJoin(){const v=(document.getElementById('tlk-join')||{}).value||'';const r=await teamApi('/api/team/links/join','POST',{invite:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRedeem(){const v=(document.getElementById('tlk-code')||{}).value||'';const r=await teamApi('/api/team/links/redeem','POST',{code:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRemove(label){if(!await osConfirm('Remove the link with '+label+'?','Their agents lose every permission here, and yours theirs.',{danger:true,confirmText:'Remove'}))return;
@@ -27440,7 +27497,7 @@ var SETSUBS={
   ai:[['In use','In use'],['Providers','Model providers'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
   companies:[['About','About'],['Working together','Working together'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
-  network:[['Discovery','Discovery and linkage'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
+  network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Ledger','The ledger']],
   channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
@@ -49781,6 +49838,76 @@ function stageWalk(slides,o){return mdlWalk(slides,o).then(stageClipLeave)}
 function stageClip(sc,o){
   const box=sEl('div','mdl-clipbox');document.body.append(box);
   return mdlClip(box,art=>stageDraw(art,sc),Object.assign({title:sc.title||sc.subject||'',kind:sc.kind,line:sc.caption||sc.say||''},o||{})).then(stageClipLeave);
+}
+/* The Cloudflare connection (agentos/cfrelay.py): Settings → Network & Teams → Cloudflare connection.
+
+   A relay in the person's own Cloudflare account carries linked teams to and from this machine with
+   no port open. Set up is three steps on one card: deploy the relay on Cloudflare's own page (Bento
+   never signs in to Cloudflare), paste its address, and claim it. Then the card says whether this
+   machine is connected, how much of today's free allowance went through it, and the address another
+   Bento uses. Admin only, because it makes the machine reachable from the internet; everyone else
+   reads a sentence. Terminal: `bento cloudflare`. SUI: this page, nothing touches the compositor. */
+var CF = CF || {busy: false};
+
+async function cfPaint(){
+  const box = document.getElementById('s-cf'); if(!box) return;
+  let d; try{ d = await apiJSON('/api/cloudflare') }catch(e){ box.innerHTML = `<p class="mut">${esc(String(e.message||e))}</p>`; return }
+  if(!d.admin){
+    box.innerHTML = `<p class="mut">${d.ready ? 'This machine is reachable through its Cloudflare relay. Only an admin can change it.'
+      : 'Only an admin can set up the Cloudflare connection.'}</p>`; return }
+  if(!d.ready){
+    box.innerHTML = `<p class="ghint">Reach linked teams anywhere without opening a port, through a small relay in your own free Cloudflare account. ${pInfo('Each Bento keeps an outbound connection to its relay. What goes through it is your link’s own encrypted connection, so Cloudflare can’t read it; it sees which Bentos connect, when and how much. Cloudflare’s terms apply to your account.')}</p>
+      <div class="cf-steps">
+        <div class="cf-step"><b>1</b><span>Deploy the relay into your Cloudflare account. You sign in on Cloudflare’s page.</span>
+          <a class="endbtn" href="${esc(d.deploy_url)}" target="_blank" rel="noopener">Deploy to Cloudflare</a></div>
+        <div class="cf-step"><b>2</b><span>Paste the address it gives you, then take it as this machine’s.</span>
+          <div class="cf-claim"><input id="cf-url" placeholder="https://bento-relay.you.workers.dev" autocomplete="off" spellcheck="false">
+          <button class="pact" id="cf-go"${CF.busy?' disabled':''}>${CF.busy?'Checking…':'Use this relay'}</button></div></div>
+      </div>`;
+    const go = box.querySelector('#cf-go'), inp = box.querySelector('#cf-url');
+    go.onclick = cfClaim; inp.onkeydown = e => { if(e.key==='Enter') cfClaim() };
+    return;
+  }
+  const u = d.usage || {};
+  const state = d.links ? (d.connected ? ['ok','Connected']
+    : ['warn', d.error ? 'Not connected: '+d.error : 'Connecting…']) : ['off','Off'];
+  box.innerHTML = `
+    <div class="cf-head"><span class="cf-dot ${state[0]}"></span><b>${esc(state[1])}</b>
+      <span class="mut cf-url">${esc(d.url)}</span></div>
+    ${pRow('Carry linked teams', `<label class="psw"><input type="checkbox" id="cf-links"${d.links?' checked':''} aria-label="Carry linked teams"><i></i></label>`,
+      {desc:'Other Bentos can link with this one through the relay, with no port open here.', f:'cloudflare links carry'})}
+    ${d.links ? pRow('Your relay address', `<div class="cf-addr"><input readonly value="${esc(d.address)}"><button class="endbtn" id="cf-copy">Copy</button></div>`,
+      {stack:true, desc:'Invites made through Cloudflare carry it. Share it only with people you link with.',
+       more:'It includes a door code that keeps strangers from using your free allowance. A new code stops the old address working; linked teams get the new one by themselves.', f:'cloudflare address'}) : ''}
+    ${u.ok ? `<p class="mut cf-use">Today: ${Number(u.opened_today||0)} connection${u.opened_today==1?'':'s'} through the relay · ${Number(u.streams||0)} open now ${pInfo('The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for every 20.')}</p>` : ''}
+    <div class="cf-acts"><button class="endbtn" id="cf-door">New door code</button><button class="endbtn" id="cf-stop">Stop using it</button></div>`;
+  box.querySelector('#cf-links').onchange = async e => { await cfApi('/api/cloudflare','PUT',{links:e.target.checked}); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() };
+  const cp = box.querySelector('#cf-copy'); if(cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(d.address); toast('copied') };
+  box.querySelector('#cf-door').onclick = async () => {
+    if(!await osConfirm('A new door code?','The old address stops working. Linked teams this machine can reach get the new one within a minute; anyone you gave the old one to needs the new one.',{confirmText:'New code'})) return;
+    const r = await cfApi('/api/cloudflare/door','POST'); if(r){ toast('new door code'); cfPaint() } };
+  box.querySelector('#cf-stop').onclick = async () => {
+    if(!await osConfirm('Stop using the relay?','Linked teams that reach this machine through it can’t any more, and are told within a minute. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
+    const r = await cfApi('/api/cloudflare','DELETE'); if(r){ toast(r.note||'stopped'); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() } };
+}
+
+async function cfClaim(){
+  const inp = document.getElementById('cf-url'); const url = (inp && inp.value || '').trim();
+  if(!url) return toast('paste the relay’s address first');
+  CF.busy = true; cfPaint();
+  const r = await cfApi('/api/cloudflare/claim','POST',{url});
+  CF.busy = false;
+  if(r) toast('✓ the relay is this machine’s now');
+  await cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks();
+}
+
+async function cfApi(path, method, body){
+  try{
+    const r = await fetch(path, {method, headers:{'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok){ toast(d.error || 'that didn’t work'); return null }
+    return d;
+  }catch(e){ toast('could not reach Bento'); return null }
 }
 /* ================= file manager app ================= */
 async function renderFiles(body,w){

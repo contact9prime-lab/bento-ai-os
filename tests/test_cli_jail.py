@@ -67,6 +67,23 @@ def test_the_private_files_are_0600(tmp_path):
         assert stat.S_IMODE(os.stat(cmd[cmd.index(flag) + 1]).st_mode) == 0o600
 
 
+def test_jail_cli_does_not_mkdir_missing_project_dirs_on_read_only_shares(tmp_path):
+    """bwrap fails with 'Read-only file system' if asked to mount a tmpfs over a missing
+    `.agents` folder inside a `--ro-bind` share. Existing ones are still masked."""
+    ws = tmp_path / "ws"
+    ro_clean = tmp_path / "ro_clean"
+    ro_dirty = tmp_path / "ro_dirty"
+    ws.mkdir()
+    ro_clean.mkdir()
+    (ro_dirty / ".agents").mkdir(parents=True)
+    cmd = ex.jail_cli(["agy", "--version"], engine="antigravity-cli", cwd=str(ws),
+                      rw=(str(ws),), ro=(str(ro_clean), str(ro_dirty)), scratch=str(tmp_path))
+    tmpfs = [cmd[i + 1] for i, a in enumerate(cmd) if a == "--tmpfs"]
+    assert str(ws.resolve() / ".agents") in tmpfs
+    assert str(ro_dirty.resolve() / ".agents") in tmpfs
+    assert str(ro_clean.resolve() / ".agents") not in tmpfs
+
+
 # --- S-20, S-81: what the CLI reads of its own settings
 
 def test_a_folders_settings_are_never_read(tmp_path):

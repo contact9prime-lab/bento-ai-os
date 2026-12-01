@@ -51,6 +51,9 @@ MACHINE_ONLY: tuple[tuple[frozenset, str], ...] = (
     (WRITE, "/api/input"),
     (WRITE, "/api/nightlight"),
     (WRITE, "/api/locale/apply"),
+    # the Cloudflare connection (cfrelay.py): it makes this machine reachable through the internet
+    (WRITE, "/api/cloudflare"),
+    (WRITE, "/api/cloudflare/*"),
     # radios, sound, power
     (WRITE, "/api/net/wifi"),
     (WRITE, "/api/wifi/connect"),

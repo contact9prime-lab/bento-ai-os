@@ -79,11 +79,11 @@ body.immersive.dev-mobile:not(.kiosk) #office-scene:not(.hq){display:none}  /* a
 body.immersive.imm-movement #wall.has::after{background:linear-gradient(rgba(4,5,8,.0),rgba(4,5,8,.12))}
 body.immersive.imm-movement #wall.has::before{opacity:.035}
 
-/* ---- menu bar: a strip of the wallpaper, not a bar over it ---- */
-body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 34%,transparent);
-  backdrop-filter:blur(44px) saturate(1.9);-webkit-backdrop-filter:blur(44px) saturate(1.9);
-  border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent);
-  box-shadow:inset 0 -.5px 0 rgba(255,255,255,.04)}
+/* ---- menu bar: readable glass over bright wallpapers ---- */
+body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 68%,transparent);
+  backdrop-filter:blur(44px) saturate(1.7);-webkit-backdrop-filter:blur(44px) saturate(1.7);
+  border-bottom:1px solid color-mix(in srgb,var(--txt) 13%,transparent);
+  box-shadow:inset 0 -.5px 0 rgba(255,255,255,.06)}
 body.immersive #mb-brand{font-weight:700}
 body.immersive #mb-brand .mark{box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 .5px 0 rgba(255,255,255,.4)}
 body.immersive #mbmenus button:hover,body.immersive .pgb:hover,body.immersive #tray-ctl:hover,
@@ -92,11 +92,13 @@ body.immersive #mbmenus button.on{background:var(--acc);color:var(--on-acc)}
 body.immersive #mbmenus button,body.immersive .pgb,body.immersive #tray-ctl,body.immersive #tray-voice,
 body.immersive #tray-bell,body.immersive #tray-power,body.immersive #mb-brand{border-radius:7px}
 
-body.immersive #fwdchip{background:color-mix(in srgb,var(--txt) 9%,transparent);color:var(--txt);border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
-  box-shadow:none;font-weight:600;padding:2px 10px 2px 8px}
+body.immersive #fwdchip{background:color-mix(in srgb,var(--bg) 52%,transparent);color:var(--txt);border:1px solid color-mix(in srgb,var(--txt) 18%,transparent);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.08);font-weight:600;padding:2px 10px 2px 8px}
 body.immersive #fwdchip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);margin-right:2px}
-body.immersive #fwdchip .fwdmdl{border-left-color:color-mix(in srgb,var(--txt) 20%,transparent);opacity:.65}
+body.immersive #fwdchip .fwdmdl{border-left-color:color-mix(in srgb,var(--txt) 24%,transparent);opacity:.85}
 body.immersive #fwdchip.nobrain::before{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+body.immersive #mb-user{background:color-mix(in srgb,var(--bg) 52%,transparent);border-color:color-mix(in srgb,var(--txt) 18%,transparent)}
+body.immersive #mb-user .badge{opacity:.85}
 body.immersive #mbapp{font-weight:650;font-size:var(--fs-sm)}
 body.immersive #mbmenus button{font-size:var(--fs-sm)}
 /* Control Centre: tiles, the way a control centre reads, instead of a form */
@@ -134,9 +136,9 @@ body.immersive .win{border-radius:16px;border-color:color-mix(in srgb,var(--txt)
    black window is invisible — round two of the agent's critique: "depth exists
    only on the desktop layer, not where you actually work". Lightness is what
    reads; the shadow is there for the light themes. */
-body.immersive .win.active{background:linear-gradient(180deg,color-mix(in srgb,var(--bg3) 88%,transparent),color-mix(in srgb,var(--bg) 88%,transparent));
-  backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
-  border-color:color-mix(in srgb,var(--txt) 18%,transparent);
+body.immersive .win.active{background:linear-gradient(180deg,color-mix(in srgb,var(--bg3) 93%,transparent),color-mix(in srgb,var(--bg) 93%,transparent));
+  backdrop-filter:blur(50px) saturate(1.6);-webkit-backdrop-filter:blur(50px) saturate(1.6);
+  border-color:color-mix(in srgb,var(--txt) 20%,transparent);
   box-shadow:0 44px 120px rgba(0,0,0,.72),0 14px 34px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.35),inset 0 .5px 0 rgba(255,255,255,.16)}
 /* Measured with five windows open in software-rendered Chromium: this one blur
    is the whole cost of the look — 83ms a frame with it, 16.7ms without, while
@@ -230,21 +232,22 @@ body.immersive .psw input:checked + i::after{background:#fff}
    the placeholder in every search box (measured in Settings, Store, Memory). */
 body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
 body.immersive :where(textarea),body.immersive :where(select){border-radius:10px;padding:8px 12px;min-height:36px;line-height:1.35;
-  background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+  background:color-mix(in srgb,var(--bg2) 64%,color-mix(in srgb,var(--txt) 6%,transparent));border:1px solid color-mix(in srgb,var(--txt) 17%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
 body.immersive :where(textarea){min-height:0}
 body.immersive :where(select){appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8c4d6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
   background-repeat:no-repeat;background-position:right 10px center;background-size:14px}
-body.immersive :where(input):focus,body.immersive :where(textarea):focus,body.immersive :where(select):focus{border-color:color-mix(in srgb,var(--acc) 70%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-body.immersive ::placeholder{color:color-mix(in srgb,var(--txt) 42%,transparent)}
+body.immersive :where(input):focus,body.immersive :where(textarea):focus,body.immersive :where(select):focus{border-color:color-mix(in srgb,var(--acc) 75%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+body.immersive ::placeholder{color:color-mix(in srgb,var(--txt) 58%,transparent)}
 /* secondary button */
 body.immersive .endbtn,body.immersive .pghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:32px;padding:0 13px;border-radius:9px;font-size:var(--fs-sm);font-weight:600;color:var(--txt);white-space:nowrap;
-  background:color-mix(in srgb,var(--txt) 7%,transparent);border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  background:color-mix(in srgb,var(--txt) 9%,transparent);border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
   transition:background var(--d-fast) var(--ease-out),border-color var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out)}
+body.immersive .endbtn[hidden],body.immersive .pghost[hidden]{display:none}
 body.immersive .endbtn:hover,body.immersive .pghost:hover{background:color-mix(in srgb,var(--txt) 12%,transparent);
   border-color:color-mix(in srgb,var(--txt) 20%,transparent);color:var(--txt)}
 body.immersive .endbtn:active{transform:scale(.97)}
@@ -302,9 +305,9 @@ body.immersive .phead,body.immersive .apptop,body.immersive #topbar,body.immersi
 body.immersive .phead .pt{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.015em}
 body.immersive .psearch input{padding-left:32px;min-height:34px}
 body.immersive .psearch svg{left:11px;width:14px;height:14px}
-/* sidebars inside windows are vibrant: the wallpaper shows through them */
+/* sidebars inside windows: anchored tone so labels and metadata stay crisp */
 body.immersive .prefs-side,body.immersive .cside,body.immersive .stside,body.immersive .ob-rail,body.immersive .tp-list{
-  background:color-mix(in srgb,var(--bg2) 42%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 7%,transparent)}
+  background:color-mix(in srgb,var(--bg2) 72%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent)}
 body.immersive .stside{padding-top:4px}
 body.immersive .stapp{border-radius:10px;padding:8px 10px}
 /* icons drawn by 00d-icons.js sit on the text baseline */
@@ -536,8 +539,8 @@ body.immersive #cs-toggle{display:inline-flex;width:34px;min-height:34px;padding
 body.immersive .chatwrap.drawer #cs-toggle{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
 body.immersive .chatwrap{position:relative}
 body.immersive .cside{position:absolute;left:0;top:0;bottom:0;width:280px;z-index:3;transform:translateX(-104%);padding-top:52px;
-  background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
-  border-right:1px solid color-mix(in srgb,var(--txt) 10%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45);
   transition:transform var(--d-slow) var(--ease-out)}
 body.immersive .chatwrap.drawer .cside{transform:none;background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* Opened over the chat, the list is opaque. Inside a window its blur does not
@@ -549,8 +552,18 @@ body.immersive .chatwrap{container-type:inline-size}
 body.immersive .chatwrap.side .cside{position:relative;transform:none;flex:none;padding-top:8px;box-shadow:none}
 /* with the list beside it the chat's row of controls has less room: the two pickers give way first and the
    buttons wrap to a second line, rather than running off the window where nobody can reach them */
-body.immersive #topbar{flex-wrap:wrap}
-body.immersive #topbar>select.modelchip{flex:1 1 150px;min-width:0;max-width:300px}
+body.immersive #topbar{flex-wrap:wrap;gap:6px}
+body.immersive #topbar>select.modelchip{flex:0 1 220px;min-width:130px;max-width:260px;min-height:32px;padding:4px 28px 4px 12px;
+  background-color:color-mix(in srgb,var(--bg2) 66%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent);color:var(--txt)}
+body.immersive #topbar>#execchip.engine{background-color:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
+body.immersive #topbar>#autosel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
+body.immersive #topbar>#ttsbtn{margin-left:auto}
+body.immersive #topbar>#ttsbtn,body.immersive #topbar>#phonebtn,body.immersive #topbar>#tracebtn,body.immersive #topbar>#clearses{
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--dim);padding:0 10px;font-weight:500}
+body.immersive #topbar>#ttsbtn:hover,body.immersive #topbar>#phonebtn:hover,body.immersive #topbar>#tracebtn:hover{
+  background:color-mix(in srgb,var(--txt) 10%,transparent);border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
+body.immersive #topbar>#clearses:hover{background:color-mix(in srgb,var(--err) 14%,transparent);border-color:color-mix(in srgb,var(--err) 35%,transparent);color:var(--err)}
 @container (max-width:639px){
   body.immersive .chatwrap.side .cside{position:absolute;transform:translateX(-104%);padding-top:52px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
   body.immersive .chatwrap.side.drawer .cside{transform:none}
@@ -586,19 +599,22 @@ body.immersive .chips{max-width:640px;gap:10px}
 body.immersive .chip{padding:10px 16px;font-size:var(--fs-md)}
 
 /* ---- Chat: a composer that floats, replies with room to breathe ---- */
-body.immersive #combox{border-radius:20px;background:color-mix(in srgb,var(--txt) 6%,transparent);
-  border-color:color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-body.immersive #combox:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent),0 14px 40px rgba(0,0,0,.28)}
+body.immersive #combox{border-radius:20px;background:color-mix(in srgb,var(--bg2) 86%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 20%,transparent);
+  box-shadow:0 8px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10)}
+body.immersive #combox:focus-within{border-color:color-mix(in srgb,var(--acc) 70%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent),0 14px 40px rgba(0,0,0,.34)}
+body.immersive #send:disabled{background:color-mix(in srgb,var(--txt) 14%,var(--bg3));color:var(--dim);box-shadow:none;opacity:1}
 body.immersive .msg.user .bubble{border-radius:18px 18px 6px 18px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 26%,var(--bg3)),color-mix(in srgb,var(--acc2) 18%,var(--bg3)));
-  border-color:color-mix(in srgb,var(--acc) 28%,transparent)}
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--bg3)),color-mix(in srgb,var(--acc2) 16%,var(--bg3)));
+  border-color:color-mix(in srgb,var(--acc) 40%,transparent);color:var(--txt)}
 body.immersive .chip{border-radius:14px;background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:color-mix(in srgb,var(--txt) 10%,transparent)}
 body.immersive .chip:hover{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);transform:translateY(-2px)}
 body.immersive #newchat,body.immersive .conv{border-radius:12px}
-body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,transparent)}
-body.immersive .body pre{border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,var(--bg3));box-shadow:inset 2.5px 0 0 var(--acc);color:var(--txt);font-weight:500}
+body.immersive .body pre{border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 body.immersive .errmsg,body.immersive .approval{border-radius:14px}
+body.immersive .errmsg{background:color-mix(in srgb,var(--err) 14%,var(--bg2));border:1px solid color-mix(in srgb,var(--err) 45%,transparent);border-left:3px solid var(--err);color:color-mix(in srgb,var(--err) 78%,var(--txt))}
 
 /* ---- the copilot panel and the omnibar cards share the chat's material ---- */
 body.immersive .cp-inbar{border-radius:16px}

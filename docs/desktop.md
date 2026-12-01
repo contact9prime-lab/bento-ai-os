@@ -250,6 +250,13 @@ Bento starts light. Your choice is remembered: a browser that never chose gets P
 
 ![Nova on a 390px phone: the greeting, the prompt bar and the dock](screenshots/nova-desktop-phone.png)
 
+In the dark themes the text, the dimmer text and the lines between things are strong enough to read
+at a glance, and the menu bar, the window you're in, the sidebars and the box you type in stay solid
+over a bright wallpaper. Your own messages and error cards each have a tone of their own, and the
+chat's toolbar keeps its choices (brain, model, how hard it thinks) apart from the quieter actions.
+
+<img src="screenshots/chat-dark.png" alt="Chat in Nova over the Town: the solid window, the brain and model choices, and the quiet Voice, Phone, JSON and Clear actions" width="66%"> <img src="screenshots/chat-dark-phone.png" alt="The same chat on a 390px phone, the toolbar folded into a menu" width="28%">
+
 ### Build your own
 
 **Themes → Build a theme** builds the whole look and feel, and the desktop changes live

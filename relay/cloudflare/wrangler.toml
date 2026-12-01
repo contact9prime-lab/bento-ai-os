@@ -1,0 +1,14 @@
+# The Bento relay: deploy it into your own Cloudflare account (free plan) from Settings →
+# Network → Cloudflare connection, or `npx wrangler deploy` here. Bento then claims it.
+name = "bento-relay"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# SQLite-backed Durable Objects are the ones the free plan includes
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

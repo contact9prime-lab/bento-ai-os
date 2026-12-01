@@ -460,6 +460,10 @@ function setTab(body,all){
     P.push(`<h3 class="net-part">Discovery and linkage</h3>`);
     P.push(`<div class="pgroup" data-f="network inventory devices machines scan discover install secure firewall ssh password updates hidden show again"><div id="s-net"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     P.push(`<div class="pgroup" data-f="provision new machines discover enrolment key zero make a zero standard setup sd card ssh key raspberry pi add a machine"><div id="s-prov"></div></div>`);
+    /* The Cloudflare connection (cfrelay.py, 24y-cloudflare.js): a relay in the person's own
+       Cloudflare account carries linked teams with no port open. Admin only: it makes the machine
+       reachable from the internet. Terminal: `bento cloudflare`. SUI: this page, nothing more. */
+    P.push(`<div class="pgroup" data-f="cloudflare connection relay worker internet reach remote link no port tailscale"><h3>Cloudflare connection</h3><div id="s-cf"><p class="mut">…</p></div></div>`);
     P.push(pGroup('Linked teams',[
       /* Linked teams: another Bento (mutual TLS) or another account here. The way in is
          Ask → Approve with six digits on both screens (the OAuth device flow); an invite
@@ -490,6 +494,7 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="map topology logical physical devices departments companies permissions"><div id="s-net-maps"><p class="mut">…</p></div></div>`);
     setTimeout(()=>{if(typeof netPaint==='function')netPaint();if(typeof provPaint==='function')provPaint();
       if(typeof poolPaint==='function')poolPaint();if(typeof paintTeamLinks==='function')paintTeamLinks();
+      if(typeof cfPaint==='function')cfPaint();
       if(typeof topoMappingPaint==='function')topoMappingPaint();if(typeof topoMapsPaint==='function')topoMapsPaint()},0);
   }
   if(want('permissions')){
@@ -1665,6 +1670,15 @@ function tlkOutHTML(r){
     :`<b>${who}</b>: ${esc(r.error||st)}`;
   return `<div class="tlk-req out"><div><p>${line}</p></div>${st==='pending'?`<div class="tlk-req-act"><button class="endbtn" ${doAttrs('teamLinkWithdraw',r.id)}>Withdraw</button></div>`:''}</div>`;
 }
+/* Where a linked machine is reached, in words. A relay address carries the other side's door code,
+   which is theirs to share, so the row names the relay and leaves the code out. */
+function tlkWhere(l){
+  const u=String(l.url||'');
+  const relay=s=>'through Cloudflare · '+String(s).slice(3).split('/')[0];
+  if(!u)return l.relay?relay(l.relay):'they can reach you, you can’t reach them';
+  if(u.startsWith('cf:'))return relay(u);
+  return u+(l.relay?' · Cloudflare if that fails':'');
+}
 async function paintTeamLinks(){
   const box=document.getElementById('s-team-links');if(!box)return;
   let d={},sa={};
@@ -1673,12 +1687,12 @@ async function paintTeamLinks(){
   const mine=(sa.subagents||[]).map(s=>s.name), me=d.me||{};
   const keep=box.querySelector('#tlk-addr')?.value||'', open=box.querySelector('.tlk-more')?.open;
   box.classList.remove('mut');
-  const inv=TEAM_INVITE?`<div class="tlk-invite"><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.
+  const inv=TEAM_INVITE?`<div class="tlk-invite"><span><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.</span>
       <div class="tlk-inv-row"><input readonly value="${esc(TEAM_INVITE.invite||TEAM_INVITE.code)}"><button class="endbtn" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.previousElementSibling.value);toast('copied')">Copy</button></div>
       ${TEAM_INVITE.fingerprint?`<small class="mut">This machine’s certificate: ${esc(TEAM_INVITE.fingerprint.slice(0,16))}…. The other side checks it before sending anything.</small>`:''}</div>`:'';
   const links=(d.links||[]).map(l=>{const id=l.peer_identity||{};return `<div class="tlk-card">
       <div class="tlk-head">${avatarRecipeImg(id.agent,'av-tool',(id.agent_name||'their agent'))}<b>${esc(l.label)}</b>${id.agent_name?`<span class="mut">${esc(id.agent_name)}’s team${id.person?' · '+esc(id.person):''}</span>`:''}<span class="brainchip">${l.kind==='account'?'account here':'machine · mTLS'}</span>
-        <span class="mut">${esc(l.kind==='machine'?(l.url||'they can reach you, you can’t reach them'):'')}</span>
+        <span class="mut">${esc(l.kind==='machine'?tlkWhere(l):'')}</span>
         <button class="endbtn" ${doAttrs('openTeamChat',l.label)}>Message</button>
         <button class="endbtn" onclick="teamLinkCheck('${jsq(l.label)}',this)">Check</button>
         <button class="endbtn" ${doAttrs('teamLinkRemove',l.label)}>Remove</button></div>
@@ -1702,7 +1716,8 @@ async function paintTeamLinks(){
     <div class="tlk-me">This machine: <b>${esc(me.name||'')}</b> <small class="mut">certificate ${esc((me.fingerprint||'').slice(0,16))}…</small></div>
     ${d.can_listen?`<label class="tlk-chk"><input type="checkbox" id="tlk-listen" ${d.listening?'checked':''}><span>Let other machines ask to link (opens port ${esc(me.port)}, mutual TLS only)</span></label>`
       :`<p class="mut tlk-why">${d.listening?'Other machines can ask to link with this one.':'Other machines can’t ask to link with this one until an admin allows it. You can still ask them'+(d.accounts?', and link with another account here.':'.')}</p>`}
-    ${d.can_listen&&!d.listening?'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>':''}
+    ${d.can_listen&&!d.listening?(d.cloudflare?'<p class="mut tlk-why">Other machines can already reach this one through Cloudflare, with your relay address. Turn this on to be reached on your network too.</p>'
+      :'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>'):''}
     ${tlLendHTML(d,mine)}
     ${links||'<p class="mut">No linked teams yet.</p>'}
     ${d.machine_links?`<p class="mut tlk-why">${d.machine_links} more ${d.machine_links===1?'link belongs':'links belong'} to this machine (a Pi installed from a terminal). <a href="#" onclick="placeSettings('network')();return false">Manage ${d.machine_links===1?'it':'them'} in Network</a>, where you can also make ${d.machine_links===1?'it':'them'} yours.</p>`:''}
@@ -1710,10 +1725,11 @@ async function paintTeamLinks(){
       <p class="mut tlk-why">For a machine with no screen to approve on. Make a code on one side and paste it on the other.</p>
       <div class="tlk-actions">
         <button class="endbtn" onclick="teamLinkInvite('machine')" ${d.listening?'':'disabled'}>Invite a machine</button>
+        ${d.cloudflare?`<button class="endbtn" onclick="teamLinkInvite('machine','cloudflare')" title="Works from anywhere: it goes through your Cloudflare relay">Invite through Cloudflare</button>`:''}
         <input id="tlk-join" placeholder="bento://link/… (an invite from the other machine)"><button class="endbtn" onclick="teamLinkJoin()">Join</button>
         ${d.accounts?`<button class="endbtn" onclick="teamLinkInvite('account')">Invite an account here</button>
           <input id="tlk-code" placeholder="code from another account"><button class="endbtn" onclick="teamLinkRedeem()">Redeem</button>`:''}
-      </div>${d.listening?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above).</p>'}${inv}
+      </div>${d.listening||d.cloudflare?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above), or set up the Cloudflare connection.</p>'}${inv}
     </details>`;
   const a=box.querySelector('#tlk-addr');if(a){a.value=keep;a.onkeydown=e=>{if(e.key==='Enter')teamLinkRequest()}}
   const ls=box.querySelector('#tlk-listen');
@@ -1869,7 +1885,7 @@ async function teamLinkAnswer(id,verb){
   paintTeamLinks();
 }
 async function teamLinkWithdraw(id){if(await teamApi('/api/team/links/requests/'+encodeURIComponent(id),'DELETE'))paintTeamLinks()}
-async function teamLinkInvite(kind){const r=await teamApi('/api/team/links/invite','POST',{kind});if(r){TEAM_INVITE=r;paintTeamLinks()}}
+async function teamLinkInvite(kind,via){const r=await teamApi('/api/team/links/invite','POST',{kind,...(via?{via}:{})});if(r){TEAM_INVITE=r;paintTeamLinks()}}
 async function teamLinkJoin(){const v=(document.getElementById('tlk-join')||{}).value||'';const r=await teamApi('/api/team/links/join','POST',{invite:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRedeem(){const v=(document.getElementById('tlk-code')||{}).value||'';const r=await teamApi('/api/team/links/redeem','POST',{code:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRemove(label){if(!await osConfirm('Remove the link with '+label+'?','Their agents lose every permission here, and yours theirs.',{danger:true,confirmText:'Remove'}))return;

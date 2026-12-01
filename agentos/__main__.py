@@ -4903,6 +4903,62 @@ def _size(n: int) -> str:
     return str(n)
 
 
+def _cloudflare_cli(args):
+    """`bento cloudflare` — the Cloudflare connection (agentos/cfrelay.py) from a terminal: see it, set it
+    up with a relay you deployed, switch linked teams through it on or off, change its door code, or stop
+    using it. Everything goes through the running server, which keeps the connection up."""
+    from . import cfrelay
+    from . import config as cfgmod
+    cfg = cfgmod.load_config()
+    port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
+    act, rest = args.action, list(args.rest or [])
+    try:
+        if act == "status":
+            d = _api_call(port, "/api/cloudflare")
+        elif act == "setup":
+            if not rest:
+                print("1. Deploy the relay into your Cloudflare account (you sign in on Cloudflare's page):")
+                print("   " + cfrelay.deploy_url(cfg))
+                print("2. Then: bento cloudflare setup https://bento-relay.<you>.workers.dev")
+                return
+            d = _api_call(port, "/api/cloudflare/claim", "POST", {"url": rest[0]})
+        elif act in ("on", "off-links"):
+            d = _api_call(port, "/api/cloudflare", "PUT", {"links": act == "on"})
+        elif act == "door":
+            d = _api_call(port, "/api/cloudflare/door", "POST")
+        elif act == "off":
+            d = _api_call(port, "/api/cloudflare", "DELETE")
+        else:
+            raise SystemExit("bento cloudflare [status | setup [URL] | on | off-links | door | off]")
+    except OSError:
+        raise SystemExit("Bento isn't running here. Start it with `bento serve`, then try again.")
+    if d.get("error"):
+        raise SystemExit("✗ " + d["error"])
+    if act == "status":
+        if not d.get("ready"):
+            print("Not set up. Reach linked teams anywhere with no port open: bento cloudflare setup")
+            return
+        st = "connected" if d.get("connected") else ("not connected: " + d["error"]) if d.get("error") else \
+            ("linked teams off" if not d.get("links") else "connecting…")
+        print(f"Cloudflare connection: {st}")
+        print(f"  relay    {d.get('url')}")
+        if d.get("address"):
+            print(f"  address  {d['address']}  (share only with people you link with)")
+        u = d.get("usage") or {}
+        if u.get("ok"):
+            print(f"  today    {u.get('opened_today', 0)} connections · {u.get('streams', 0)} open now")
+        return
+    if act == "setup":
+        print(f"✓ the relay at {d.get('url')} is this machine's now.\n  address  {d.get('address')}")
+    elif act == "door":
+        print(f"✓ new door code. Address: {d.get('address')}\n  Linked teams this machine can reach get it within a minute;"
+              " anyone you gave the old address to needs this one.")
+    elif act == "off":
+        print("✓ stopped. " + (d.get("note") or ""))
+    else:
+        print(f"✓ linked teams through Cloudflare: {'on' if d.get('links') else 'off'}")
+
+
 def _standby_cli(args):
     """`bento standby`: the cloud standby from a terminal. Everything but `copy`, `move`
     and `back` works with the server down; those talk to the other machine directly."""
@@ -11756,6 +11812,11 @@ def main():
                       help="set: active sync, every change sent to the cloud within seconds")
     p_sb.add_argument("--copies", dest="sync", action="store_const", const="copies",
                       help="set: whole copies only, at most every 10 minutes")
+    p_cf = verb("cloudflare", help="reach linked teams anywhere through a relay in your own Cloudflare account")
+    p_cf.add_argument("action", nargs="?", default="status",
+                      choices=["status", "setup", "on", "off-links", "door", "off"], metavar="ACTION",
+                      help="status | setup [URL] | on | off-links | door (a new door code) | off (stop using it)")
+    p_cf.add_argument("rest", nargs="*", help="for setup: the relay's address")
     p_restore = verb("restore", help="replace this machine's Bento with a backup (what is here is kept aside)")
     p_restore.add_argument("file", help="the .bento file")
     p_restore.add_argument("--yes", action="store_true", help="do not ask before restoring")
@@ -12779,6 +12840,8 @@ def main():
             print(clouddeploy.text(cfgmod.load_config()))
     elif args.cmd == "standby":
         _standby_cli(args)
+    elif args.cmd == "cloudflare":
+        _cloudflare_cli(args)
     elif args.cmd == "tui":
         from . import config as cfgmod
         if cfgmod.is_first_run():

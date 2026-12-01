@@ -346,3 +346,44 @@ def test_a_message_the_cli_never_read_gets_its_own_turn(tmp_path, monkeypatch):
     users = [m["content"] for m in store.get_messages(cid) if m["role"] == "user"]
     assert users.count("and what is 17 times 3?") == 1, "a steered message is saved once"
     assert any("as soon as" in t or "adding this" in t for t in said), "the phone was told it was taken"
+
+
+def test_a_swallowed_cancel_still_ends_the_steps(monkeypatch):
+    """Python 3.10's `asyncio.wait_for` can swallow a cancellation that lands as the event it
+    waits on is set (fixed in 3.12). Live's loop then ran on and `end()` waited for it for ever,
+    which is how the 3.10 CI job sat six hours here. This forces that behaviour on any Python."""
+    real = asyncio.wait_for
+
+    async def swallowing(aw, timeout):
+        try:
+            return await real(aw, timeout)
+        except asyncio.CancelledError:
+            return None
+
+    async def go():
+        tap = phonelive.listen("c-swallow")
+        sent = []
+
+        async def send(text):
+            sent.append(text)
+            return 1
+
+        async def edit(_mid, _text):
+            pass
+        monkeypatch.setattr(phonelive.asyncio, "wait_for", swallowing)
+        live = phonelive.Live(tap, send, edit, every=0.01, first=0)
+        await asyncio.sleep(0.05)
+        end = asyncio.ensure_future(live.end())
+        done, _ = await asyncio.wait({end}, timeout=3)
+        monkeypatch.setattr(phonelive.asyncio, "wait_for", real)
+        ended = end in done and live.task.done()
+        for _ in range(20):         # without the fix: free the stuck loop, so this fails rather than hangs
+            if live.task.done() and end.done():
+                break
+            live.task.cancel()
+            end.cancel()
+            await asyncio.wait({live.task, end}, timeout=0.2)
+        phonelive.close(tap)
+        return ended
+    assert asyncio.run(go()), "end() returned and the loop is over, though the cancel was swallowed"
+    assert not phonelive._TAPS

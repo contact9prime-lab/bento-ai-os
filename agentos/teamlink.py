@@ -523,13 +523,18 @@ def invite(owner: str, kind: str = "machine", label: str = "", address: str = ""
         return {"kind": "account", "code": code, "expires_in": INVITE_TTL, **extra}
     ident = ensure_pki()
     host = address or guess_address()
-    port = int(port or team_port(cfg))
+    port = 0 if _relayed(host) else int(port or team_port(cfg))
     return {"kind": "machine", "code": code, "expires_in": INVITE_TTL,
             "invite": f"bento://link/{host}:{port}/{code}#{ident['host_fp']}",
-            "address": f"{host}:{port}", "fingerprint": ident["host_fp"], **extra}
+            "address": f"{host}:{port}", "fingerprint": ident["host_fp"],
+            "via": "cloudflare" if _relayed(host) else "direct", **extra}
 
 
 def parse_invite(s: str) -> dict:
+    r = re.match(r"^bento://link/(cf:[A-Za-z0-9.\-]+(?::\d{1,5})?/[A-Za-z0-9_-]{16,64}):0/([A-Za-z0-9_-]{16,})#([0-9a-f]{64})$",
+                 (s or "").strip())
+    if r:                                        # an invite through the inviter's Cloudflare relay
+        return {"host": r.group(1), "port": 0, "code": r.group(2), "fp": r.group(3)}
     m = re.match(r"^bento://link/(\[[^\]]+\]|[^:/]+):(\d+)/([A-Za-z0-9_-]{16,})#([0-9a-f]{64})$",
                  (s or "").strip())
     if not m:
@@ -608,6 +613,9 @@ def parse_address(s: str, cfg: dict | None = None) -> tuple[str, int]:
     address the other desktop is open at (`http://office.local:8321` — the link port is
     one above it unless that machine chose another)."""
     raw = (s or "").strip()
+    from . import cfrelay
+    if cfrelay.is_address(raw):                  # cf:<relay>/<door>: through that Bento's relay
+        return raw, 0
     m = re.match(r"^https?://(\[[^\]]+\]|[^:/]+)(?::(\d+))?/?", raw)
     if m:
         web = int(m.group(2) or 8321)
@@ -989,7 +997,7 @@ class Listener:
         ident = ensure_pki()
         r = {"id": secrets.token_hex(4), "kind": "machine", "token_hash": _hash(token),
              "name": _label(req.get("name")), "peer_ca": ca, "peer_host": host, "peer_host_fp": fp,
-             "addr": addr, "port": _port(req.get("port")), "sas": sas(ident["host_fp"], fp),
+             "addr": addr, "port": _port(req.get("port")), "relay": _relay_of(req), "sas": sas(ident["host_fp"], fp),
              "identity": clean_identity(req.get("identity")),
              "to_account": re.sub(r"[^a-z0-9._-]", "", str(req.get("to") or "").lower())[:32],
              "state": "pending", "created": time.time(), "expires": time.time() + REQUEST_TTL}
@@ -1027,7 +1035,8 @@ class Listener:
         lk = _add_link(d, kind="machine", owner=r.get("owner") or "",
                        label=r.get("label") or r.get("name") or "team", peer_ca=r["peer_ca"],
                        peer_host_fp=r["peer_host_fp"], peer_name=r.get("name") or "",
-                       url=f"{r['addr']}:{r['port']}" if r.get("port") else "", direction="they asked",
+                       url=(f"{r['relay']}:0" if r.get("relay") else f"{r['addr']}:{r['port']}" if r.get("port")
+                            and not _relayed(r.get("addr")) else ""), direction="they asked",
                        peer_identity=r.get("identity") or {})
         _save(d)
         if self.on_event:
@@ -1055,9 +1064,21 @@ class Listener:
         self._peer_calls[fp] = hits
         return False
 
-    async def _handle(self, reader, writer):
+    async def take_relayed(self, sock, peer: str = "") -> None:
+        """A stream the Cloudflare relay carried here (cfrelay.Host): the same TLS and the same door
+        as a direct connection. Where it came from is `cf:<their IP>` as the relay saw it."""
+        ident = ensure_pki()
+        loop = asyncio.get_running_loop()
+        addr = "cf:" + (str(peer or "?")[:64])
+
+        def proto():
+            return asyncio.StreamReaderProtocol(asyncio.StreamReader(limit=MAX_LINE + 1),
+                                                lambda r, w: self._handle(r, w, addr))
+        await loop.connect_accepted_socket(proto, sock=sock, ssl=_server_ctx(ident))
+
+    async def _handle(self, reader, writer, addr: str | None = None):
         _ROOT.set(self.root)             # this task is this machine, whatever started it
-        addr = (writer.get_extra_info("peername") or ("?",))[0]
+        addr = addr or (writer.get_extra_info("peername") or ("?",))[0]
         if self._open >= MAX_OPEN:
             # at the ceiling: close at once rather than queue — a pile of half-open
             # connections is exactly what a flood is trying to build
@@ -1078,6 +1099,8 @@ class Listener:
                 out = await self._dispatch(req, fp, addr)
         except Exception as e:           # a malformed request gets a sentence, never a trace
             out = {"ok": False, "error": f"bad request: {type(e).__name__}"}
+        if known and isinstance(out, dict) and (mine := _my_relay()) is not None:
+            out.setdefault("relay", mine)    # where this machine's relay is now (note_relay)
         try:
             writer.write((json.dumps(out) + "\n").encode())
             await writer.drain()
@@ -1146,7 +1169,8 @@ class Listener:
             lk = _add_link(d, kind="machine", owner=inv["owner"],
                            label=inv.get("label") or str(req.get("name") or "team"),
                            peer_ca=peer_ca, peer_host_fp=peer_fp, peer_name=_label(req.get("name")),
-                           url=f"{addr}:{_port(req.get('port'))}" if _port(req.get("port")) else "",
+                           url=(f"{_relay_of(req)}:0" if _relay_of(req) else
+                                f"{addr}:{_port(req.get('port'))}" if _port(req.get("port")) and not _relayed(addr) else ""),
                            direction="they joined", peer_identity=clean_identity(req.get("identity")),
                            **({"pass": {**lent, "role": "lender"}} if lent else {}))
             _save(d)
@@ -1162,6 +1186,9 @@ class Listener:
         if isinstance(req.get("identity"), dict):
             note_identity(lk.get("owner") or "", lk["label"], req["identity"])
         if lk.get("kind") == "machine":
+            if "relay" in req:
+                with contextlib.suppress(Exception):
+                    note_relay(fp, req.get("relay"))
             with contextlib.suppress(Exception):
                 moved = note_seen(fp, addr)
                 if moved:
@@ -1286,8 +1313,8 @@ def note_seen(fp: str, addr: str) -> tuple[dict, str] | None:
     """A pinned machine just connected from `addr`: remember it (and its MAC), and when the link
     dials another address, move the link there. A loopback address never replaces a real one."""
     from . import netscan
-    if not fp or not addr or addr == "?":
-        return None
+    if not fp or not addr or addr == "?" or _relayed(addr):
+        return None                              # heard through a relay: not an address to dial or move to
     d = _load()
     lk = next((x for x in d["links"] if x.get("kind") == "machine" and x.get("peer_host_fp") == fp), None)
     if not lk:
@@ -1309,12 +1336,87 @@ def note_seen(fp: str, addr: str) -> tuple[dict, str] | None:
     return _move(lk["id"], addr, "heard")
 
 
+# The server registers, for its own home, a function giving this machine's relay address ('' when
+# it has none or carries no links). Then every request and answer to a pinned machine says where
+# this one can be reached through Cloudflare, so a new door code, a relay switched off or one set
+# up after the link reaches the other side with the minute's hello (ties.probe). Keyed on the home
+# because the tests stand several machines up in one process: a home nobody registered (the CLI,
+# a test machine) says nothing, and the other side changes nothing.
+MY_RELAY: dict = {}
+
+
+def _my_relay() -> str | None:
+    fn = MY_RELAY.get(str(home()))
+    if fn is None:
+        return None
+    try:
+        r = str(fn() or "")
+    except Exception:                                    # noqa: BLE001
+        return None
+    from . import cfrelay
+    return r if (not r or cfrelay.is_address(r)) else None
+
+
+def note_relay(fp: str, said) -> bool:
+    """A pinned machine said where its relay is: a `cf:` address, or '' for none now. It is the
+    machine's own claim over its pinned certificate, as at pairing, never an address heard on the
+    way in. A link that dials a relay follows it; a link that dials directly keeps it as the way
+    to try when the direct address fails. Returns True when the link changed."""
+    from . import cfrelay
+    if said is None or not fp:
+        return False
+    said = str(said)
+    if said and not cfrelay.is_address(said):
+        return False
+    d = _load()
+    lk = next((x for x in d["links"] if x.get("kind") == "machine" and x.get("peer_host_fp") == fp), None)
+    if not lk:
+        return False
+    url, before = str(lk.get("url") or ""), (lk.get("url"), lk.get("relay"))
+    if said:
+        lk["relay"] = said
+        if not url or _relayed(url):
+            lk["url"] = f"{said}:0"
+    else:
+        lk.pop("relay", None)
+        if _relayed(url):
+            lk["url"] = ""
+    if (lk.get("url"), lk.get("relay")) == before:
+        return False
+    _save(d)
+    return True
+
+
+def _relay_of(req: dict) -> str:
+    """The relay address a joining or asking Bento says it can be reached at, read strictly."""
+    from . import cfrelay
+    r = str((req or {}).get("relay") or "")
+    return r if cfrelay.is_address(r) else ""
+
+
+def _relayed(host: str) -> bool:
+    """`cf:<relay host>/<door>`: a Bento reached through its Cloudflare relay (cfrelay.py)."""
+    return str(host or "").startswith("cf:")
+
+
+async def _connect(host: str, port, ctx, limit: int, wait: float = 15):
+    """A TLS connection to a link door: directly, or through a relay when `host` is a relay address.
+    Over a relay the bytes are carried by a WebSocket and the TLS is still ours, end to end, so every
+    certificate check after this is the same either way."""
+    if _relayed(host):
+        from . import cfrelay
+        sock = await asyncio.wait_for(cfrelay.dial(host), wait)
+        return await asyncio.wait_for(asyncio.open_connection(
+            sock=sock, ssl=ctx, server_hostname=SNI, limit=limit + 1), wait)
+    return await asyncio.wait_for(asyncio.open_connection(
+        str(host).strip("[]"), int(port), ssl=ctx, server_hostname=SNI, limit=limit + 1,
+        local_addr=local_addr()), wait)
+
+
 async def _dial(host: str, port: int, lk: dict, limit: int, wait: float):
     """A TLS connection to `host` that presents the pinned certificate, or None."""
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(
-            host, port, ssl=_client_ctx(lk["peer_ca"], ensure_pki()), server_hostname=SNI,
-            limit=limit + 1, local_addr=local_addr()), wait)
+        reader, writer = await _connect(host, port, _client_ctx(lk["peer_ca"], ensure_pki()), limit, wait)
     except (OSError, asyncio.TimeoutError, ssl.SSLError, ValueError):
         return None
     if _peer_fp(writer) != lk.get("peer_host_fp"):
@@ -1404,20 +1506,28 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
     holds (an older machine sends none); after it, only silence of ASK_IDLE ends the wait."""
     if on_progress is not None:
         req = {**req, "progress": 1}
+    if (mine := _my_relay()) is not None:
+        req = {**req, "relay": mine}
     host, _, port = str(lk.get("url") or "").rpartition(":")
     if not host or not port:
         return {"ok": False, "error": f"no address for {lk.get('label')} — they can reach you, "
                                       f"you cannot reach them (re-pair from this side to add one)"}
     ident = ensure_pki()
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(
-            host.strip("[]"), int(port), ssl=_client_ctx(lk["peer_ca"], ident),
-            server_hostname=SNI, limit=limit + 1, local_addr=local_addr()), 15)
-    except (OSError, asyncio.TimeoutError, ssl.SSLError) as e:
-        # the address may have moved (DHCP): look for the pinned certificate elsewhere
+        reader, writer = await _connect(host, port, _client_ctx(lk["peer_ca"], ident), limit, 15)
+    except (OSError, asyncio.TimeoutError, ssl.SSLError, ValueError) as e:
+        # the address may have moved (DHCP): look for the pinned certificate elsewhere. A relay
+        # address doesn't move, and its refusal already says why in words.
         found = None
-        with contextlib.suppress(Exception):
-            found = await relocate(lk, limit)
+        if _relayed(host):
+            return {"ok": False, "error": f"could not reach {lk.get('label')} through its relay ({e})"}
+        if lk.get("relay"):                      # they said they have a relay: try it before looking
+            with contextlib.suppress(OSError, asyncio.TimeoutError, ssl.SSLError, ValueError):
+                r, w = await _connect(lk["relay"], 0, _client_ctx(lk["peer_ca"], ident), limit, 15)
+                found = (r, w, lk["relay"])
+        if not found:
+            with contextlib.suppress(Exception):
+                found = await relocate(lk, limit)
         if not found:
             return {"ok": False, "error": f"could not reach {lk.get('label')} at {host}:{port} ({type(e).__name__})"}
         reader, writer, host = found
@@ -1443,6 +1553,10 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
             got = {"ok": False, "error": "no answer"}
         if isinstance(got, dict) and isinstance(got.get("identity"), dict):
             note_identity(lk.get("owner") or "", lk.get("label") or "", got["identity"])
+        if isinstance(got, dict) and "relay" in got:
+            with contextlib.suppress(Exception):
+                note_relay(lk.get("peer_host_fp") or "", got.get("relay"))
+            got = {k: v for k, v in got.items() if k != "relay"}
         return got
     except (OSError, asyncio.TimeoutError, ValueError) as e:
         return {"ok": False, "error": f"{lk.get('label')} did not answer ({type(e).__name__})"}
@@ -1451,16 +1565,16 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
 
 
 async def join(invite_str: str, owner: str, label: str = "", cfg: dict | None = None,
-               my_port: int = 0, identity: dict | None = None) -> dict:
+               my_port: int = 0, identity: dict | None = None, relay: str = "") -> dict:
     """Redeem a machine invite: connect, check the certificate against the invite's
     fingerprint BEFORE sending the code, trade CAs, record the link."""
     inv = parse_invite(invite_str)
     ident = ensure_pki()
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(
-            inv["host"], inv["port"], ssl=_client_ctx(None, ident), server_hostname=SNI,
-            limit=MAX_LINE + 1, local_addr=local_addr()), 15)
-    except (OSError, asyncio.TimeoutError, ssl.SSLError) as e:
+        reader, writer = await _connect(inv["host"], inv["port"], _client_ctx(None, ident), MAX_LINE, 15)
+    except (OSError, asyncio.TimeoutError, ssl.SSLError, ValueError) as e:
+        if _relayed(inv["host"]):
+            raise ValueError(f"could not reach the other Bento through its relay ({e})")
         raise ValueError(f"could not reach {inv['host']}:{inv['port']} ({type(e).__name__}) — "
                          f"is linking switched on there, and the port open?")
     try:
@@ -1469,7 +1583,8 @@ async def join(invite_str: str, owner: str, label: str = "", cfg: dict | None = 
                              "(its certificate does not match) — nothing was sent")
         writer.write((json.dumps({"op": "pair", "code": inv["code"], "name": machine_name(cfg),
                                   "ca": ident["ca"], "host_fp": ident["host_fp"],
-                                  "port": int(my_port or 0), "identity": identity or {}}) + "\n").encode())
+                                  "port": int(my_port or 0), "identity": identity or {},
+                                  **({"relay": relay} if relay else {})}) + "\n").encode())
         await writer.drain()
         got = await _read_line(reader)
     finally:
@@ -1494,10 +1609,10 @@ async def _tofu(host: str, port: int):
     the caller pins it, and the six digits are what a person checks it with."""
     ident = ensure_pki()
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(
-            host, port, ssl=_client_ctx(None, ident), server_hostname=SNI,
-            limit=MAX_LINE + 1, local_addr=local_addr()), 15)
-    except (OSError, asyncio.TimeoutError, ssl.SSLError) as e:
+        reader, writer = await _connect(host, port, _client_ctx(None, ident), MAX_LINE, 15)
+    except (OSError, asyncio.TimeoutError, ssl.SSLError, ValueError) as e:
+        if _relayed(host):
+            raise ConnectionError(f"could not reach the other Bento through its relay ({e})")
         raise ConnectionError(f"could not reach {host}:{port} ({type(e).__name__}) — is Bento "
                               f"running there with 'Accept linked teams' on, and the port open?")
     obj = writer.get_extra_info("ssl_object")
@@ -1522,7 +1637,7 @@ async def _once(host: str, port: int, payload, pin: str = "") -> tuple[dict, str
 
 
 async def request_link(address: str, owner: str, cfg: dict | None = None, my_port: int = 0,
-                       label: str = "", identity: dict | None = None) -> dict:
+                       label: str = "", identity: dict | None = None, relay: str = "") -> dict:
     """Ask the machine at `address` to link. `ada@office.local` addresses the request to
     Ada's account there (on a machine with accounts only she sees it; with no name, its
     admins do). Returns the pending request — including the six digits to compare — for
@@ -1535,7 +1650,7 @@ async def request_link(address: str, owner: str, cfg: dict | None = None, my_por
     name, whom, mine, ts = machine_name(cfg), to.strip().lower(), int(my_port or 0), int(time.time())
     got, fp, _ = await _once(host, port, lambda seen: {
         "op": "request", "name": name, "ca": ident["ca"], "host": ident["host"], "port": mine,
-        "identity": identity or {}, "to": whom, "ts": ts,
+        "identity": identity or {}, "to": whom, "ts": ts, **({"relay": relay} if relay else {}),
         "proof": request_proof(ident, seen, name, whom, mine, ts)})
     if not got.get("ok"):
         raise ValueError(got.get("error") or "the other machine refused")

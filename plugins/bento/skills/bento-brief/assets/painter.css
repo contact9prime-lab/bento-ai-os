@@ -617,10 +617,11 @@ body.dev-mobile .st-tree-b{min-height:var(--tap,40px)}
 
 /* Chat: the X-ray under an answer, quiet until you reach for it */
 .xray-btn{display:inline-flex;align-items:center;gap:4px;margin:6px 0 0;padding:4px 10px;border-radius:999px;
-  border:1px solid var(--line);background:transparent;color:var(--dim);font:600 12px var(--sans);cursor:pointer;
-  opacity:.55;transition:opacity .15s,color .15s,border-color .15s;min-height:28px}
+  border:1px solid color-mix(in srgb,var(--txt) 15%,transparent);background:color-mix(in srgb,var(--bg2) 60%,transparent);
+  color:var(--dim);font:600 12px var(--sans);cursor:pointer;
+  opacity:.78;transition:opacity .15s,color .15s,border-color .15s,background .15s;min-height:28px}
 .msg.assistant:hover .xray-btn,.xray-btn:focus-visible{opacity:1}
-.xray-btn:hover{color:var(--txt);border-color:var(--acc)}
+.xray-btn:hover{color:var(--txt);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 12%,var(--bg2))}
 body.dev-mobile .xray-btn{opacity:.85;min-height:var(--tap,40px)}
 
 /* the Telegram page: a sheet of its own, the panel under it */

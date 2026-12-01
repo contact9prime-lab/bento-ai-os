@@ -2,7 +2,7 @@
   color-scheme:dark;   /* native widgets (select popups, scrollbars) follow the mode */
   /* ---- color (theme-controlled — names are the theme API, do not rename) ---- */
   --bg:#0b0d10; --bg2:#111419; --bg3:#171b22; --bg4:#1e242e;
-  --line:#232a35; --txt:#e6ebf2; --dim:#8a94a6; --dim2:#5c6577;
+  --line:#28313e; --txt:#f0f4f8; --dim:#a3b0c4; --dim2:#7b879c;
   --acc:#5eead4; --acc2:#22d3ee; --warn:#fbbf24; --err:#f87171; --ok:#4ade80;
   --glass:rgba(17,20,25,.82);
   /* the accent as a FILL, and the text that sits on it. A theme sets both: a teal
@@ -21,8 +21,8 @@
   --mbh:30px;      /* top menu bar */
   --tbh:140px;     /* clearance above the dock + omnibar (toasts, start menu, cards) */
   /* ---- derived hairlines/scrims (flip with mode, not with theme hue) ---- */
-  --hairline:rgba(255,255,255,.10);
-  --hairline-strong:rgba(255,255,255,.16);
+  --hairline:rgba(255,255,255,.12);
+  --hairline-strong:rgba(255,255,255,.20);
   --scrim:rgba(0,0,0,.45);
   /* ---- type ramp (the only sizes chrome and apps should use) ---- */
   --fs-2xs:10px; --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-base:14px;

@@ -243,6 +243,12 @@ class Live:
         self.sent_n = 0             # lines already sent (batch mode)
         self.msgs = 0
         self.t0 = time.monotonic()
+        # Set by end() before it cancels. On Python 3.10 `asyncio.wait_for` can swallow a
+        # cancellation that lands as the event it waits on is set (fixed in 3.12), and the
+        # loop below then ran on and end() waited for it for ever: the 3.10 CI job sat six
+        # hours in test_phone_steps. The flag ends the loop on its next pass whatever happened
+        # to the cancel.
+        self._stopping = False
         self.task = asyncio.create_task(self._run())
 
     def took(self) -> float:
@@ -276,7 +282,7 @@ class Live:
         await self._send(("⚙ " if self.msgs == 1 else "") + "\n".join(new[-SHOW:]))
 
     async def _run(self) -> None:
-        while True:
+        while not self._stopping:
             beat = False
             try:
                 await asyncio.wait_for(self.tap.changed.wait(), self.BEAT)
@@ -285,6 +291,8 @@ class Live:
                 if self.took() < self.QUIET_AFTER:
                     continue
                 beat = True
+            if self._stopping:
+                return
             wait = self.first - (time.monotonic() - self.t0)
             if wait > 0:
                 await asyncio.sleep(wait)
@@ -302,6 +310,8 @@ class Live:
         """The turn is over: stop, and finish what is on the phone if anything was shown."""
         if self.task.done() and self.tap.cid not in _TAPS:
             return                  # ended already (the bridge's `finally` calls it again)
+        self._stopping = True
+        self.tap.changed.set()      # wakes the loop if the cancel below is swallowed
         self.task.cancel()
         try:
             await self.task
