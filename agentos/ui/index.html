@@ -7828,6 +7828,38 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .stide .st-att{padding:8px 10px 0;border-top:1px solid var(--line)}
 .stide .st-att.on+.stcompose{border-top:0}
 .stide .stcompose .st-pick{align-self:center;min-width:var(--tap,32px);min-height:var(--tap,32px)}
+/* App Studio's ready-made apps (26c-studio-registry.js): in the Preview pane while no app is picked,
+   and in the Builder's log before a new build. */
+#st-prev>.streg{height:100%;overflow:auto;padding:16px;box-sizing:border-box}
+.streg{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+.streg-h{display:flex;flex-direction:column;gap:2px}
+.ide-welcome .streg-h b{font-size:var(--fs-md,14px)}
+.streg-h span{font-size:var(--fs-sm,13px);color:var(--dim2);line-height:1.45}
+.streg-q{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-md,10px);
+  background:var(--bg2);color:var(--dim2)}
+.streg-q input{flex:1;min-width:0;min-height:var(--tap,38px);border:0;background:none;outline:none;color:var(--txt);padding:0}
+.streg-list{display:flex;flex-direction:column;gap:6px}
+.streg-card{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md,10px);
+  background:color-mix(in srgb,var(--bg2) 90%,transparent)}
+.streg-ico{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:18px;background:var(--bg3);overflow:hidden}
+.streg-ico img{width:100%;height:100%;object-fit:cover}
+.streg-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.streg-nm b{font-size:var(--fs-sm,13px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ide-welcome .streg-nm b{font-size:var(--fs-sm,13px)}
+.streg-nm>span{font-size:var(--fs-xs,12px);color:var(--dim2);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.streg-nm .streg-meta{font-size:var(--fs-2xs,11px);color:var(--dim);-webkit-line-clamp:1}
+.streg-card .pact{flex:none;min-height:var(--tap,34px);padding:0 16px}
+.streg .reg-link{align-self:flex-start}
+.streg-get:empty{display:none}
+.streg-get{text-align:left}
+/* in the Builder's log, before a new build */
+.streg-first{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));
+  border-radius:var(--r-md,10px);background:color-mix(in srgb,var(--acc) 7%,var(--bg2))}
+.streg-first .mut{font-size:var(--fs-sm,13px)}
+.streg-row{display:flex;justify-content:flex-end}
+.streg-row .endbtn{min-height:var(--tap,34px)}
+/* "Build my own" is longer than "Build": the button grows to its words rather than spilling out */
+.stide #st-build{flex:0 0 auto;min-width:88px;white-space:nowrap}
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of
    light over a projector. The controls sit on the drawing and take the look's own ink, so they
@@ -50366,8 +50398,11 @@ function regLicenceTableHTML(list, note){
     </tbody></table></div>${note?`<p class="sub mut">${esc(note)}</p>`:''}</details>`;
 }
 
-async function regGet(it, version, into){
-  const out = document.getElementById('reg-get');
+/* `opts.out` draws the check somewhere else than the Store's (App Studio's own list),
+   and `opts.done(app)` hears an app that went through its consent screen. */
+async function regGet(it, version, into, opts){
+  opts = opts||{};
+  const out = opts.out || document.getElementById('reg-get'); if(!out) return;
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
   const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||'', source:it.source||''});
   if(d.error){ out.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(d.error)}</div>`; return }
@@ -50386,7 +50421,8 @@ async function regGet(it, version, into){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) },
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it);
+        if(opts.done) opts.done(dd||{}) },
       {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
@@ -50587,7 +50623,7 @@ async function regPicsPaint(){
       <div class="reg-pics-act"><b>Pictures of it working</b>
         <div class="reg-btns">${d.can_shoot?'<button class="endbtn" data-p="shots">Take them for me</button>':''}
           <button class="endbtn" data-p="up-shot">Upload…</button></div>
-        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}, ${d.max_kb} KB each.</span></div>
+        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}. A big picture is made smaller for you.</span></div>
     </div>
     <input type="file" id="rp-file" accept="image/png,image/jpeg,image/webp" hidden>
   </div>`;
@@ -50595,8 +50631,9 @@ async function regPicsPaint(){
   let role = 'icon';
   const after = r=>{ if(r.error) return toast(r.error,{kind:'err'}); const rep=document.getElementById('rp-rep');
     if(rep&&rep.querySelector('#rp-go')){ rep.innerHTML=regFootHTML('The pictures changed, so check it again.'); regFootWire() } regPicsPaint() };
-  file.onchange = ()=>{ const f=file.files[0]; if(!f) return; const rd=new FileReader();
-    rd.onload=async()=>after(await regCall('media/'+encodeURIComponent(item),{role, data:rd.result})); rd.readAsDataURL(f) };
+  file.onchange = async()=>{ const f=file.files[0]; if(!f) return;
+    let data; try{ data = await regFit(f, role, d.max_kb*1024) }catch(e){ return toast(e.message||String(e),{kind:'err'}) }
+    after(await regCall('media/'+encodeURIComponent(item),{role, data})) };
   box.querySelectorAll('[data-def]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;
     after(await regCall('media/'+encodeURIComponent(item),{role:'icon', data:regDrawIcon(512, REG_PALETTES[+b.dataset.def], mark)}));
@@ -50613,6 +50650,32 @@ async function regPicsPaint(){
     if(r.error && p==='ai-icon') return toast('No image service answered, so no icon could be drawn. Pick one of the icons under it instead.',{kind:'warn'});
     after(r);
   });
+}
+
+/* A picture as it goes up: as it is when it's already small enough, otherwise drawn again at
+   most REG_FIT_PX on its longest side (an icon REG_FIT_ICON) as WebP, or JPEG where the browser
+   can't write WebP, a little lower in quality until it fits under `max`. A screenshot keeps its
+   PNG when that fits. Read in the browser, so nothing large crosses to the server. */
+var REG_FIT_PX = 2560, REG_FIT_ICON = 1024, REG_FIT_BYTES = 1536*1024;
+function regReadURL(blob){ return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(new Error('that file could not be read')); r.readAsDataURL(blob) }) }
+async function regFit(f, role, max){
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type||'')) throw new Error('that isn’t a PNG, JPEG or WebP picture');
+  const most = role==='icon' ? REG_FIT_ICON : REG_FIT_PX;
+  let bmp; try{ bmp = await createImageBitmap(f) }catch(e){ throw new Error('that picture could not be opened') }
+  const big = Math.max(bmp.width, bmp.height);
+  if(big<=most && f.size<=Math.min(max, REG_FIT_BYTES)){ bmp.close&&bmp.close(); return regReadURL(f) }
+  const k = Math.min(1, most/big), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width*k)); c.height = Math.max(1, Math.round(bmp.height*k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close&&bmp.close();
+  const as = (type,q)=>new Promise(ok=>c.toBlob(ok, type, q));
+  if(f.type==='image/png'){ const png = await as('image/png'); if(png && png.size<=REG_FIT_BYTES) return regReadURL(png) }
+  for(const q of [.9,.82,.72,.6]){
+    let b = await as('image/webp', q);
+    if(!b || b.type!=='image/webp') b = await as('image/jpeg', q);
+    if(b && b.size<=Math.min(max, REG_FIT_BYTES)) return regReadURL(b);
+    if(b && q===.6 && b.size<=max) return regReadURL(b);
+  }
+  throw new Error('that picture is still too big after making it smaller');
 }
 
 /* The README and the disclaimer: the AI drafts, the publisher edits, both go inside the
@@ -51126,7 +51189,7 @@ async function renderStudio(body,w){
     sub:`${STUDIO.apps.length} app${STUDIO.apps.length===1?'':'s'}`,
     flush:true,
     search:{id:'st-q',placeholder:'Search your apps…'},
-    actions:`<button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
+    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
   });
   const idName=cur?cur.name:STUDIO.newName, idIcon=cur?(cur.icon||''):STUDIO.newIcon;
   const lay=studioLayout(),on=t=>STUDIO.tab===t?'on':'';
@@ -51495,7 +51558,8 @@ function studioPreviewSurface(){
 function studioShowPreview(){
   if(!STUDIO.preview)return;
   if(!STUDIO.sel){
-    STUDIO.preview.innerHTML='<div class="mut" style="display:flex;height:100%;align-items:center;justify-content:center;padding:20px;text-align:center">the built app will preview here</div>';
+    // nothing to preview yet: what people already shared stands here (26c-studio-registry.js)
+    STUDIO.preview.innerHTML=studioRegHTML();studioRegWire();
     return;
   }
   const app=(USERAPPS||[]).find(a=>a.id===STUDIO.sel), size=(app&&app.widget_size)||'m';
@@ -51688,6 +51752,9 @@ async function studioBuild(){
   const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
   if(!prompt&&!imgs.length)return;
   if(!ws||ws.readyState!==1)return toast('not connected');
+  // a NEW app: what people already shared comes first, and "Build my own" comes back here
+  if(!STUDIO.sel&&prompt&&!STUDIO._anyway&&STUDIO._offered!==prompt&&await studioRegFirst(prompt))return;
+  STUDIO._anyway=false;STUDIO._offered='';
   // The builder starts from the SAVED app. Edits still in the editor would be built over,
   // so they are saved first (or the person says to go ahead without them).
   const doc=STUDIO.sel&&STUDIO.docs[STUDIO.sel];
@@ -51919,6 +51986,7 @@ async function studioOpenEditor(aid){
       <div class="row"><button class="pact" onclick="studioPane('panel');studioTab('builder');$('#st-prompt').focus()">Describe it</button>
         <button class="endbtn" onclick="studioNewBlank()">Start from a blank file</button></div>
       <p class="mut ide-keys">In the editor: Ctrl+S saves, Ctrl+Enter runs, Ctrl+F finds, Ctrl+G goes to a line, Ctrl+/ comments.</p>
+      <button class="reg-link" onclick="studioRegFind()">Or get a free one ready-made from the Bento Registry ›</button>
     </div>`;
     studioOutlinePaint();studioStatus();studioBadge();
     return;
@@ -52492,6 +52560,100 @@ function ideEditor(host,o){
   host.querySelector('.ide-fc').onclick=ed.closeFind;
   paint();
   return ed;
+}
+/* App Studio and the Bento Registry.
+
+   Asked for as "App Studio and the app builder should see if there are apps available, free, or
+   build, and App Studio should have an option to open and search the registry". Three doors:
+   - ◈ Registry in the Studio's header opens the Store's Registry tab on apps;
+   - with no app picked, the Preview pane (empty until something is built) lists ready-made apps
+     under a search box, and the New app screen points there (on a phone, Preview is its own pane);
+   - a NEW build first asks the registry what it already has for the words typed
+     (/api/store/registry/similar, registryhub.similar) and offers those before building.
+     "Build my own" goes ahead; an unreachable registry never holds a build up.
+   Get is the Store's own regGet: downloaded, checked here, then the Import consent screen.
+   Nothing here installs anything by itself.
+
+   GUI only by drawing (SUI is this same page). The terminal has `bento registry search`
+   and `bento registry get app/<name>`; a chat's agent checks with registry_search
+   (registryhub.REGISTRY_FIRST). State is STREG (var: 26-studio.js calls in here). */
+var STREG = STREG || {q:'', t:0};
+
+function studioRegistry(){
+  if(typeof REG!=='undefined'){ REG.kind='app'; REG.q=STREG.q||'' }
+  if(typeof STORE_TAB!=='undefined') STORE_TAB='registry';
+  openApp('store'); refreshApp('store');
+}
+
+function studioRegFind(){
+  if(typeof studioPane==='function') studioPane('preview');
+  const q=$('#st-regq'); if(q) q.focus();
+}
+
+function studioRegHTML(){
+  return `<div class="streg">
+    <div class="streg-h"><b>Ready-made apps</b>
+      <span>Free apps people shared in the Bento Registry. Each is checked again here before it installs.</span></div>
+    <label class="streg-q"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="st-regq" type="search" placeholder="Search apps in the registry" value="${esc(STREG.q)}" aria-label="Search apps in the Bento Registry"></label>
+    <div id="st-reglist" class="streg-list"><p class="mut">Looking in the registry…</p></div>
+    <div id="st-regget" class="streg-get"></div>
+    <button class="reg-link" onclick="studioRegistry()">Open the Registry in the Store ›</button>
+  </div>`;
+}
+
+function studioRegWire(){
+  const q=$('#st-regq'); if(!q) return;
+  q.oninput=()=>{ clearTimeout(STREG.t); STREG.t=setTimeout(()=>{ STREG.q=q.value.trim(); studioRegSearch() },300) };
+  studioRegSearch();
+}
+
+async function studioRegSearch(){
+  const box=$('#st-reglist'); if(!box) return;
+  const d=await regCall('search?kind=app&q='+encodeURIComponent(STREG.q));
+  if(!box.isConnected) return;
+  if(d.error){ box.innerHTML=`<p class="mut">The registry can't be reached right now (${esc(d.error)}).</p>`; return }
+  studioRegCards(box, (d.items||[]).slice(0,6), $('#st-regget'),
+    STREG.q?'Nothing in the registry matches that.':'Nothing in the registry yet.');
+}
+
+function studioRegCards(box, items, out, empty){
+  if(!items.length){ box.innerHTML=`<p class="mut">${esc(empty)}</p>`; return }
+  box.innerHTML=items.map((it,i)=>`<div class="streg-card">
+      <span class="streg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||'▦')}</span>
+      <span class="streg-nm"><b>${esc(it.name)}</b>${it.summary?`<span>${esc(it.summary)}</span>`:''}
+        <span class="streg-meta">${esc(it.publisher||'')}${it.publisher===REG_OFFICIAL?' ✓':''} · v${esc(it.latest||'-')} · ↓ ${Number(it.downloads||0).toLocaleString()} · free</span></span>
+      <button class="pact" data-i="${i}">Get</button></div>`).join('');
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>studioRegGet(items[+b.dataset.i], out));
+}
+
+function studioRegGet(it, out){
+  regGet(it,'','',{out, done:app=>{ if(app&&app.id){ STUDIO.newName=''; studioSelect(app.id) } }});
+}
+
+/* Before a NEW build: what the registry has for these words. True when something was offered
+   (the build waits for the person), false to build now. The words stay in the box. */
+async function studioRegFirst(prompt){
+  const b=$('#st-build'); if(b){ b.disabled=true; b.textContent='Checking…' }
+  let d=null;
+  try{ d=await Promise.race([regCall('similar?kind=app&q='+encodeURIComponent(prompt)),
+                             new Promise(r=>setTimeout(()=>r(null),6000))]) }catch(e){ d=null }
+  if(b){ b.disabled=false; b.textContent='Build' }
+  const items=(d&&!d.error&&d.items)||[];
+  if(!items.length) return false;
+  const card=studioLog(`<div class="streg-first">
+      <b>Already in the Bento Registry, free</b>
+      <span class="mut">${items.length===1?'An app':items.length+' apps'} people shared look like what you asked for. Get one, or build your own.</span>
+      <div class="streg-list"></div><div class="streg-get"></div>
+      <div class="streg-row"><button class="endbtn" data-own>Build my own</button></div></div>`);
+  if(!card) return false;
+  studioRegCards(card.querySelector('.streg-list'), items, card.querySelector('.streg-get'), '');
+  card.querySelector('[data-own]').onclick=e=>{ e.target.disabled=true; STUDIO._anyway=true; studioBuild() };
+  // the list was filled after studioLog scrolled: bring the whole card, Build my own included, into view
+  if(STUDIO.log) STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
+  // pressing Build again on the same words is the answer too
+  STUDIO._offered=prompt; if(b) b.textContent='Build my own';
+  return true;
 }
 /* ================= mission control (lifecycle) ================= */
 async function renderMission(body,w){

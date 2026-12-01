@@ -367,6 +367,10 @@ From any chat, Telegram and WhatsApp included, your agent can also do it itself,
 
 Your agent's specialists, missions, apps and linked teams can't publish or install at all.
 
+Before building a new app, App Studio and your agent look here first and offer what fits
+(`/api/store/registry/similar`, which ranks listings by how many of the request's words they
+name). See [Building apps](building-apps.md#get-one-ready-made-first).
+
 ![From Telegram: the agent checks a skill and installs it, then prepares one of yours and publishes it, each on a card showing the check](screenshots/registry-from-telegram.png)
 
 ## Bento's terms go with every listing

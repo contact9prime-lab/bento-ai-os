@@ -383,8 +383,11 @@ function regLicenceTableHTML(list, note){
     </tbody></table></div>${note?`<p class="sub mut">${esc(note)}</p>`:''}</details>`;
 }
 
-async function regGet(it, version, into){
-  const out = document.getElementById('reg-get');
+/* `opts.out` draws the check somewhere else than the Store's (App Studio's own list),
+   and `opts.done(app)` hears an app that went through its consent screen. */
+async function regGet(it, version, into, opts){
+  opts = opts||{};
+  const out = opts.out || document.getElementById('reg-get'); if(!out) return;
   out.innerHTML = '<p class="mut">Downloading and checking it…</p>';
   const d = await regCall('get',{ref:it.kind+'/'+it.slug, version:version||'', source:it.source||''});
   if(d.error){ out.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(d.error)}</div>`; return }
@@ -403,7 +406,8 @@ async function regGet(it, version, into){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it) },
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it);
+        if(opts.done) opts.done(dd||{}) },
       {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
@@ -604,7 +608,7 @@ async function regPicsPaint(){
       <div class="reg-pics-act"><b>Pictures of it working</b>
         <div class="reg-btns">${d.can_shoot?'<button class="endbtn" data-p="shots">Take them for me</button>':''}
           <button class="endbtn" data-p="up-shot">Upload…</button></div>
-        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}, ${d.max_kb} KB each.</span></div>
+        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}. A big picture is made smaller for you.</span></div>
     </div>
     <input type="file" id="rp-file" accept="image/png,image/jpeg,image/webp" hidden>
   </div>`;
@@ -612,8 +616,9 @@ async function regPicsPaint(){
   let role = 'icon';
   const after = r=>{ if(r.error) return toast(r.error,{kind:'err'}); const rep=document.getElementById('rp-rep');
     if(rep&&rep.querySelector('#rp-go')){ rep.innerHTML=regFootHTML('The pictures changed, so check it again.'); regFootWire() } regPicsPaint() };
-  file.onchange = ()=>{ const f=file.files[0]; if(!f) return; const rd=new FileReader();
-    rd.onload=async()=>after(await regCall('media/'+encodeURIComponent(item),{role, data:rd.result})); rd.readAsDataURL(f) };
+  file.onchange = async()=>{ const f=file.files[0]; if(!f) return;
+    let data; try{ data = await regFit(f, role, d.max_kb*1024) }catch(e){ return toast(e.message||String(e),{kind:'err'}) }
+    after(await regCall('media/'+encodeURIComponent(item),{role, data})) };
   box.querySelectorAll('[data-def]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;
     after(await regCall('media/'+encodeURIComponent(item),{role:'icon', data:regDrawIcon(512, REG_PALETTES[+b.dataset.def], mark)}));
@@ -630,6 +635,32 @@ async function regPicsPaint(){
     if(r.error && p==='ai-icon') return toast('No image service answered, so no icon could be drawn. Pick one of the icons under it instead.',{kind:'warn'});
     after(r);
   });
+}
+
+/* A picture as it goes up: as it is when it's already small enough, otherwise drawn again at
+   most REG_FIT_PX on its longest side (an icon REG_FIT_ICON) as WebP, or JPEG where the browser
+   can't write WebP, a little lower in quality until it fits under `max`. A screenshot keeps its
+   PNG when that fits. Read in the browser, so nothing large crosses to the server. */
+var REG_FIT_PX = 2560, REG_FIT_ICON = 1024, REG_FIT_BYTES = 1536*1024;
+function regReadURL(blob){ return new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(new Error('that file could not be read')); r.readAsDataURL(blob) }) }
+async function regFit(f, role, max){
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type||'')) throw new Error('that isn’t a PNG, JPEG or WebP picture');
+  const most = role==='icon' ? REG_FIT_ICON : REG_FIT_PX;
+  let bmp; try{ bmp = await createImageBitmap(f) }catch(e){ throw new Error('that picture could not be opened') }
+  const big = Math.max(bmp.width, bmp.height);
+  if(big<=most && f.size<=Math.min(max, REG_FIT_BYTES)){ bmp.close&&bmp.close(); return regReadURL(f) }
+  const k = Math.min(1, most/big), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width*k)); c.height = Math.max(1, Math.round(bmp.height*k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close&&bmp.close();
+  const as = (type,q)=>new Promise(ok=>c.toBlob(ok, type, q));
+  if(f.type==='image/png'){ const png = await as('image/png'); if(png && png.size<=REG_FIT_BYTES) return regReadURL(png) }
+  for(const q of [.9,.82,.72,.6]){
+    let b = await as('image/webp', q);
+    if(!b || b.type!=='image/webp') b = await as('image/jpeg', q);
+    if(b && b.size<=Math.min(max, REG_FIT_BYTES)) return regReadURL(b);
+    if(b && q===.6 && b.size<=max) return regReadURL(b);
+  }
+  throw new Error('that picture is still too big after making it smaller');
 }
 
 /* The README and the disclaimer: the AI drafts, the publisher edits, both go inside the

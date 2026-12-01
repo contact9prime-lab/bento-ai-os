@@ -2654,6 +2654,19 @@ how it is used; Bento's own apps carry MIT inside the package and the repo's LIC
 The registry index carries each app's licence (`appregistry.index_entry`). A package's licence sits outside the app
 checksum, so adding one to an old package changes no signature.
 
+**Before a new app is built, the registry is asked what it already has** (`registryhub.keywords`/`similar`/
+`REGISTRY_FIRST`, `/api/store/registry/similar`, `26c-studio-registry.js`, `chatapp.CHAT_MARK`;
+`tests/test_studio_registry.py`, live run `packaging/dev/registry-first-e2e/run.py`). Asked for as "App Studio and the
+app builder should see if there are apps available, free, or build". Four rules:
+- **One sentence tells every agent** (`REGISTRY_FIRST`, in `create_app`'s description and `new_app_note` with the
+  bridge's names): search once, offer and ask, build when nothing fits or the registry can't be reached.
+- **App Studio asks before a NEW build only**, never holds one longer than 6 s, and Build my own (or Build again on
+  the same words) goes ahead. Get is the Store's `regGet` with `opts.out`/`opts.done`: the same check and consent.
+- **A chat keeps its unsaved new-app folder** (`CHAT_MARK`, read by `_chat_new_app` until `APP_MARK` says an app
+  was saved from it): a resumed CLI writes where it was told on the turn it offered the registry app.
+- **The ranking is ours and plain**: words minus `_ASKING`, a plural `s` dropped, two words named when two or more
+  were asked. It reads listings, it never installs.
+
 **Bento publishes its own apps as "bentoboxos", and that name is kept** (`agentos/sampleapps`, `registry/apps/<slug>/`,
 `bento studio samples [list|build|check]`, the site repo's migration `003_reserved_handles.sql`, `registryhub.RESERVED`/`OFFICIAL`,
 the Store's Bento mark; `docs/registry.md`, `tests/test_sample_apps.py`, live run `packaging/dev/sample-apps-e2e/run.py`).
