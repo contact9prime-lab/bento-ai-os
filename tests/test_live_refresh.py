@@ -1,0 +1,174 @@
+"""Every open window that shows what changed repaints.
+
+Reported as "when I run something or build a new app and the registry was already open, it doesn't
+refresh: A is updated, B doesn't update, and I have to refresh". livetopics.py names a change as topics
+(a write that worked, or an agent's tool that worked); 09c-live.js knows which apps show each topic.
+"""
+import asyncio
+import re
+from pathlib import Path
+
+from agentos import livetopics as lt
+
+ROOT = Path(__file__).resolve().parents[1]
+JS = ROOT / "agentos/ui/src/js"
+
+
+def test_a_write_names_what_it_changed_and_a_read_names_nothing():
+    assert lt.topics_for("POST", "/api/apps/new", 200) == ("apps",)
+    assert "apps" in lt.topics_for("POST", "/api/store/registry/install", 200), \
+        "an install from the registry repaints the Store, App Studio and the rest"
+    assert lt.topics_for("DELETE", "/api/skills/3", 204) == ("skills",)
+    assert lt.topics_for("PUT", "/api/config", 200) == ("settings",)
+    for m, p in [("GET", "/api/apps"), ("POST", "/api/store/registry/get"), ("POST", "/api/store/registry/similar"),
+                 ("POST", "/api/flows/draft"), ("POST", "/api/jobs/preview"), ("POST", "/api/speech/say"),
+                 ("POST", "/api/mcp/run/tok"), ("POST", "/api/tool"), ("POST", "/api/chat"),
+                 ("POST", "/api/world/beat"), ("POST", "/api/config/anything")]:
+        assert lt.topics_for(m, p, 200) == (), (m, p)
+    assert lt.topics_for("POST", "/api/apps/new", 400) == (), "a refusal changed nothing"
+
+
+def test_changes_for_one_account_are_sent_once_together():
+    sent = []
+
+    async def send(ev, uid):
+        sent.append((ev, uid))
+
+    async def go():
+        lt.SEND = send
+        try:
+            lt.changed(("apps",), "ada")
+            lt.changed(("skills", "apps"), "ada")
+            lt.changed(("brief",), "bob")
+            await asyncio.sleep(lt.GAP_S + 0.2)
+        finally:
+            lt.SEND = None
+    asyncio.run(go())
+    assert sorted((tuple(e["topics"]), u) for e, u in sent) == [(("apps", "skills"), "ada"), (("brief",), "bob")]
+    assert all(e["type"] == "changed" for e, _ in sent)
+
+
+def test_a_write_reaches_an_open_window_over_the_socket():
+    from fastapi.testclient import TestClient
+
+    from agentos import server as servermod
+    with TestClient(servermod.app) as c:
+        with c.websocket_connect("/ws") as ws:
+            r = c.post("/api/apps/new", json={"name": "Live Refresh Probe"})
+            assert r.status_code == 200, r.text
+            try:
+                got = None
+                for _ in range(40):
+                    ev = ws.receive_json()
+                    if ev.get("type") == "changed":
+                        got = ev
+                        break
+                assert got and "apps" in got["topics"], got
+            finally:
+                servermod.state["store"].delete_app(r.json()["id"])
+
+
+def test_an_agent_tool_that_worked_says_what_it_changed():
+    src = (ROOT / "agentos/agent.py").read_text()
+    i = src.index("_lt.tool_done(name)")
+    assert "if ok:" in src[i - 300:i], "only a tool that worked"
+    for name in ("create_app", "install_skill", "create_flow", "remember", "registry_install"):
+        assert name in lt.TOOLS
+
+
+def test_the_page_repaints_the_apps_that_show_a_topic_and_never_loops():
+    live = (JS / "09c-live.js").read_text()
+    reg = (JS / "05-apps-registry.js").read_text()
+    apps = set(re.findall(r"^\s*([a-z0-9_]+)\s*:\s*\{", reg, re.M))
+    folded = set(re.findall(r"\b([a-z]+)\s*:\s*\{\s*host\s*:", (JS / "04-wm.js").read_text()))
+    table = dict(re.findall(r"^\s*([a-z]+): \[([^\]]*)\]", live[live.index("var LIVE_APPS"):live.index("var LIVE_EVENTS")], re.M))
+    named = {a.strip().strip("'") for v in table.values() for a in v.split(",") if a.strip()}
+    assert named <= apps | folded, f"not an app: {named - apps - folded}"
+    topics = {t for v in list(lt.ROUTES.values()) + list(lt.TOOLS.values()) for t in v}
+    assert topics <= set(table), f"a topic no app shows: {topics - set(table)}"
+    ws = (JS / "09-websocket.js").read_text()
+    assert "if(ev.type==='changed')try{liveChanged(ev.topics)}" in ws and "LIVE_EVENTS[ev.type]" in ws
+    assert "LIVE_OWN_MS" in live and "focusout" in live and "liveKeepScroll" in live
+    assert "function liveGuard" in live and "LIVE_MAX" in live, "a render that writes cannot repaint for ever"
+
+
+def test_a_conversation_follows_new_text_only_while_you_are_at_its_end():
+    """Reported as "when the chat is going on and I scroll up, it doesn't let me": every streamed
+    word and the working timer's tick set the scroll to the bottom."""
+    core = (JS / "00-core.js").read_text()
+    assert "function scrollDown(force){ stickDown(chatEl, force) }" in core
+    stick = core[core.index("function stickDown("):][:400]
+    assert "if(force || STICK.get(el) !== false)" in stick and "stickPill(el, true)" in stick
+    track = core[core.index("function stickTrack("):][:600]
+    assert "el.scrollTop < (el._stickAt||0) - 4" in track, "only a scroll UP is the person leaving the end"
+    chat = (JS / "10-chat.js").read_text()
+    assert "showWorking();scrollDown(true);setRunning(true);" in chat, "your own message goes to the end"
+    assert "loadConvs();scrollDown(true);" in chat, "a conversation opens at its end"
+    tick = chat[chat.index("w.style.opacity=(0.999"):][:80]
+    assert "scrollDown();" in tick, "the working timer follows only at the end"
+    panel = (JS / "04a-copilot.js").read_text()
+    assert "const scroll=()=>stickDown(opts.scrollEl||box);" in panel, "the agent panels follow the same rule"
+    assert "feedEl.scrollTop=feedEl.scrollHeight" not in panel
+
+
+def test_a_message_sent_while_an_app_builds_in_that_chat_waits_and_runs_after(monkeypatch):
+    """Reported with a screenshot: "if the chat is going on and I send another image it is not
+    queuing" (the page said "An app is being built in this chat. Send this when it is done")."""
+    from fastapi.testclient import TestClient
+
+    from agentos import server as servermod
+    ran = []
+
+    async def fake_run_chat(cid, data):
+        ran.append((cid, data["text"], len(data["images"])))
+        servermod.state["turns"].pop(cid, None)
+    monkeypatch.setattr(servermod, "run_chat", fake_run_chat)
+    png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    with TestClient(servermod.app) as c:
+        st = servermod.state
+        cid = st["store"].create_conversation("build: Solar")
+        st["build"].update(cid=cid, live=True, uid="")
+        try:
+            with c.websocket_connect("/ws") as ws:
+                ws.send_json({"type": "chat", "text": "fix these too", "images": [png], "conversation_id": cid})
+                got = None
+                for _ in range(40):
+                    ev = ws.receive_json()
+                    if ev.get("type") == "queue_update" and ev.get("conversation_id") == cid:
+                        got = ev
+                        break
+                assert got and got["queue"][0]["images"] == 1 and got["queue"][0]["reason"] == "after the build"
+                assert cid not in st["turns"] and not ran, "nothing runs beside the build"
+            import asyncio as _a
+            st["build"]["live"] = False
+            _a.run(servermod._queue_flush(cid))
+            assert ran == [(cid, "fix these too", 1)], ran
+        finally:
+            st["build"].update(cid="", live=False)
+            st["queues"].pop(cid, None)
+            st["turns"].pop(cid, None)
+            st["store"].delete_conversation(cid)
+
+
+def test_the_page_queues_during_a_build_and_never_cancels_what_was_typed():
+    chat = (JS / "10-chat.js").read_text()
+    here = chat[chat.index("function chatBuildHere()"):][:400]
+    assert "toast(" not in here and "return false;" in here, "a message during a build is sent, not refused"
+    studio = (JS / "26-studio.js").read_text()
+    b = studio[studio.index("async function studioBuild()"):][:600]
+    assert b.index("if(studioQueueNext())return;") < b.index("build_abort"), \
+        "words or pictures in the box queue; only an empty box cancels"
+    assert "onChange:()=>studioBuildLabel()" in studio
+    run_build = (ROOT / "agentos/server.py").read_text()
+    t = run_build[run_build.index("    async def terminal(ev: dict):"):][:700]
+    assert "_queue_flush(_bcid)" in t, "the build's end runs what waited"
+
+
+def test_my_default_model_builds_with_claude_code_when_that_is_the_brain():
+    """Found on the live run: with Claude Code as the brain and no provider, App Studio's "My default
+    model" ran the built-in builder with no model, and every build ended "did not produce an app"."""
+    src = (ROOT / "agentos/server.py").read_text()
+    rb = src[src.index("async def run_build(data: dict):"):]
+    i = rb.index('model = "" if req_model.lower() in ("", "auto") else req_model')
+    after = rb[i:i + 700]
+    assert '_ex.resolve_engine(cfg) == "claude-code"' in after and 'model = "claude-code"' in after

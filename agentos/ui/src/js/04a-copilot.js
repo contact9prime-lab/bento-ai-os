@@ -35,7 +35,7 @@ function officeChatAdopt(id){
 function chatMirrorUser(cid,text,imgs){
   if(typeof feed==='undefined'||!feed||currentConv!==cid||typeof userBubble!=='function')return;
   if(RUNNING.has(cid))return;                   // queued behind a turn: the queue strip shows it
-  userBubble(text,imgs||[]);showWorking();setRunning(true);scrollDown();
+  userBubble(text,imgs||[]);showWorking();setRunning(true);scrollDown(true);
 }
 function officeChatContext(){
   return `The person is writing to you from the Office, where they watch their team work. `
@@ -134,7 +134,7 @@ function mfWho(speaker){
 function miniFeed(box,opts){
   opts=opts||{};
   let body=null,text='',think=null,working=null,hud=null,who=null;
-  const scroll=()=>{const sc=opts.scrollEl||box;sc.scrollTop=sc.scrollHeight};
+  const scroll=()=>stickDown(opts.scrollEl||box);   // follows only while you're at the end (00-core.js)
   const clearWorking=()=>{if(working){working.remove();working=null}};
   const ensureBody=()=>{
     if(!body){body=document.createElement('div');body.className='mf-body body';box.appendChild(body)}};
@@ -444,7 +444,7 @@ async function initCopilot(w,panel){
           ?huddleCard(huddleParse(m.content),null,false,'huddle')
           :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
       if(typeof fileChips==='function')fileChips(feedEl);
-      feedEl.scrollTop=feedEl.scrollHeight;
+      stickDown(feedEl,true);
     }catch(e){}
     // re-attach to a live turn — and say so at once, rather than looking idle
     // until the next event happens to arrive. What it has done so far is in the
@@ -464,7 +464,7 @@ async function initCopilot(w,panel){
         deptCardCatchUp(cid,feedEl,[...feedEl.querySelectorAll('.mf-working')].pop())}
       // a question this turn is waiting on is drawn here too (approvalHome re-homes it)
       if(typeof APPROVALS!=='undefined'&&Object.keys(APPROVALS).length&&typeof approvalWatch==='function')approvalWatch();
-      feedEl.scrollTop=feedEl.scrollHeight}
+      stickDown(feedEl,true)}
   }
   let live=null;
   const setBusy=on=>{
@@ -532,7 +532,7 @@ async function initCopilot(w,panel){
     // the starters were an invitation; leaving them under a question in flight
     // is the panel still offering to begin something it has already begun
     startersEl.style.display='none';
-    feedEl.scrollTop=feedEl.scrollHeight;
+    stickDown(feedEl,true);
     const sink=mkSink();
     if(pinned){
       // a panel beside something (the Stage's chat) says what the person is looking at
@@ -626,6 +626,7 @@ function imageAttach(o){
   const st={imgs:[]};
   const strip=o.strip;
   const render=()=>{
+    if(o.onChange)try{o.onChange()}catch(e){}    // a picture came or went (App Studio's Queue/Cancel)
     if(!strip)return;
     strip.innerHTML=st.imgs.map((u,i)=>`<div class="att"><img src="${u}" alt="attached image ${i+1}"><button data-i="${i}" title="Remove">×</button></div>`).join('');
     strip.classList.toggle('on',st.imgs.length>0);

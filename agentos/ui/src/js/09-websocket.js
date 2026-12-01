@@ -468,6 +468,11 @@ function handle(ev){
   if(_cid&&(ev.type==='turn_start'||ev.type==='text_delta'||ev.type==='turn_end')&&typeof studioChatTurn==='function')
     try{studioChatTurn(ev)}catch(e){}
   if(typeof WORLD!=='undefined'&&WORLD.on)worldHear(ev);   // the World scene, only while it is on
+  // what changed reaches every open window that shows it (09c-live.js, livetopics.py)
+  if(typeof liveChanged==='function'){
+    if(ev.type==='changed')try{liveChanged(ev.topics)}catch(e){}
+    else if(LIVE_EVENTS[ev.type])try{liveChanged(LIVE_EVENTS[ev.type])}catch(e){}
+  }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
       RUNNING.clear();
@@ -714,7 +719,7 @@ function handle(ev){
       if(_sk&&_sk.queue)_sk.queue(ev);
       renderQueue();
       // a queued message just became its own turn — it needs the bubble send() skipped
-      if(ev.started&&_cur&&feed){userBubble(ev.started.text||'',[]);showWorking();scrollDown()}
+      if(ev.started&&_cur&&feed){userBubble(ev.started.text||'',[]);showWorking();scrollDown(true)}
       if(ev.added&&!_cur)toast('queued in another chat');
       break;}
     case 'steer':{ // the running turn decided what to do with a queued message

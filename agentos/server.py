@@ -410,6 +410,8 @@ async def startup():
     fabricmod.seed_builtins(cfg, store)
     flowsmod.seed_builtin(store)
     usersmod.bind_machine(cfg)   # an admin's save updates this dict in place
+    from . import livetopics as _livetopics
+    _livetopics.SEND = broadcast_user    # what changed reaches that account's open windows
     state.update(cfg=cfg, store=store, toolbox=toolbox, scheduler=scheduler,
                  mcp=mcp, telegram=telegram, whatsapp=whatsapp,
                  clients=clients, client_uids=client_uids,
@@ -11183,6 +11185,19 @@ def _cors_headers(request: Request) -> dict:
             "Access-Control-Allow-Headers": "X-App-Token, Content-Type",
             "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
             "Vary": "Origin"}
+
+
+@app.middleware("http")
+async def live_changes(request: Request, call_next):
+    """A write that worked tells this account's open windows what changed (livetopics.py).
+    Registered before `resolve_user`, so it runs inside it and knows whose screens to tell."""
+    response = await call_next(request)
+    if request.method != "GET" and request.url.path.startswith("/api/"):
+        from . import livetopics
+        t = livetopics.topics_for(request.method, request.url.path, response.status_code)
+        if t:
+            livetopics.changed(t, usersmod.current() or "")
+    return response
 
 
 @app.middleware("http")
@@ -22821,6 +22836,8 @@ async def _queue_broadcast(cid: str, **extra):
     # to that owner's sessions, the same as the turn's own events. The owner is on
     # the turn slot (a queue only exists while a turn is running).
     owner = str(state["turns"].get(cid, {}).get("uid", "") or "")
+    if not owner and cid and cid == state["build"].get("cid"):
+        owner = str(state["build"].get("uid", "") or "")     # waiting for a build, not a turn
     await state["broadcast_user"]({"type": "queue_update", "conversation_id": cid,
                                    "queue": _queue_public(cid), **extra}, owner)
 
@@ -24457,6 +24474,14 @@ async def _run_build(data: dict):
         return
     # empty or "auto" ⇒ let the builder pick the most build-capable model available
     model = "" if req_model.lower() in ("", "auto") else req_model
+    if not model:
+        # On a machine whose brain is Claude Code, "My default model" is Claude Code: it builds the
+        # app as a file over as many steps as it needs. Left empty, the built-in builder ran with no
+        # provider model and every build ended "did not produce an app … no other model configured".
+        from . import executors as _ex
+        with contextlib.suppress(Exception):
+            if _ex.resolve_engine(cfg) == "claude-code":
+                model = "claude-code"
     app_id = data.get("app_id") or ""
     existing = store.get_app(app_id) if app_id else None
     # Identity is the USER's, not the model's. Left to itself the builder names an
@@ -24481,8 +24506,13 @@ async def _run_build(data: dict):
         if done_sent:
             return
         done_sent = True
+        build["live"] = False
         with contextlib.suppress(Exception):
             await bcast(ev)
+        # what was sent into this chat while it built runs now, as after a turn
+        _bcid = build.get("cid") or ""
+        if _bcid and state["queues"].get(_bcid):
+            asyncio.create_task(_queue_flush(_bcid))
 
     try:
         # one persistent build conversation per app (context for iterative refinement);
@@ -24505,6 +24535,7 @@ async def _run_build(data: dict):
                     break
         cid = cid or store.create_conversation(title)
         build["cid"] = cid
+        build["live"] = True      # a message sent into this chat now waits for the build (the chat branch)
         # refinements need the app's build context; a NEW app must NOT inherit the
         # shared "new app" session's past failures (small models imitate whatever
         # the previous assistant turns did — including failing)
@@ -25113,6 +25144,23 @@ async def ws_endpoint(ws: WebSocket):
                     secevents.flag("ws.foreign_turn", "chat", source="ws", uid=ws_uid)
                     await send({"type": "error", "conversation_id": cid,
                                 "message": "That chat isn't yours, so nothing was sent."})
+                    continue
+                if (cid and cid not in turns and cid == build.get("cid") and build.get("live")
+                        and _turn_mine(build, ws_uid)):
+                    # An app is being built in this chat: the message, pictures and all, waits
+                    # for the build and runs when it ends (terminal() in run_build). Reported as
+                    # "if the chat is going on and I send another image it is not queuing": the
+                    # page refused it with a toast, and the server would have started a second
+                    # turn beside the build.
+                    if len(state["queues"].get(cid) or []) >= _QUEUE_MAX:
+                        await send({"type": "error", "conversation_id": cid,
+                                    "message": f"{_QUEUE_MAX} messages are already queued in "
+                                               "this chat — let it catch up first."})
+                        continue
+                    item = _queue_add(cid, data)
+                    item["reason"] = "after the build"
+                    item["status"] = "deferred"
+                    await _queue_broadcast(cid, added=item["id"])
                     continue
                 if cid and cid in turns:
                     # busy: queue it instead of dropping it. The running agent decides
