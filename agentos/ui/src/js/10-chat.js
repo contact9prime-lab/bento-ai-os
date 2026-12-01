@@ -578,12 +578,9 @@ async function chatPickModel(v){
   await setBrain(cur,v);
 }
 /* One place to change it, and the chip goes there rather than describing where. */
-function openModelSettings(){
-  const ex=curExecutor();
-  SETTAB=(ex&&ex.kind==='agent')?'executors':'ai';
-  try{localStorage.setItem('settab',SETTAB)}catch(e){}
-  openApp('settings');
-}
+/* The brain chip opens the main agent, whose brain it names: reported as "when I click the model
+   on the top it is opening the executor, but it should open the main agent". */
+function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
   if($('#autosel'))$('#autosel').value=cfg.autonomy;
@@ -626,8 +623,7 @@ function paintForwardChip(){
   const name=ex.name.split('—')[0].trim();
   chip.innerHTML=(agent?'⇥ ':'▲ ')+esc(name)+'<span class="fwdmdl">'+esc(model)+'</span>';
   chip.title=(agent
-      ?'Every turn on this machine is answered by '+name
-        +' — apps and App Studio still use '+((cfg&&cfg.agent_name)||'Bento')
+      ?((cfg&&cfg.agent_name)||'Bento')+' answers through '+name+', and App Studio builds with it'
       :((cfg&&cfg.agent_name)||'Bento')+' answers, running on '+(cur.model||'no model yet'))
     +'. Click to change it.';
   chip.classList.toggle('engine',agent);

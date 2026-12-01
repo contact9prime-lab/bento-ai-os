@@ -90,6 +90,24 @@ With no AI set up, each department gets the standing mission the catalogue has f
 pointed at your objective, and its usual first task. The catalogue includes **Production**,
 **Quality** and **Delivery** for makers and services firms.
 
+## Your companies in one place
+
+Open **Companies & spaces** (the Spaces app) to see every company you keep. Each one is a card in its
+office's colours: its name, what it does, its goal, how many departments, people and missions it has,
+and each department with the people in it. Tap a person to edit them. From the card you can add an
+agent, open the departments in the office, go to its settings, or export it to the Bento Registry.
+**Get a company** opens the registry's companies, and **＋ New company** starts one. Agents who work for
+no company are listed under the companies, and plain spaces are listed last.
+
+![Companies and spaces: Humanity Commons in its own colours, with its Research, Ethics and Policy departments and the people in each](screenshots/companies-home.png)
+
+<img src="screenshots/companies-home-phone.png" alt="The same company card on a 390px phone, departments one under another" width="300">
+
+Settings → Companies opens on the same card. Each agent's model is chosen on its card in
+Settings → Agents → Your agents, the same choice Agents → Models gives.
+
+![An agent's card in Settings, with a Brain picker set to Claude Code beside its executor and permissions](screenshots/agent-card-brain.png)
+
 ## Several companies
 
 A person can keep up to eight companies. Each one is a whole setup of its own: its office

@@ -24,6 +24,7 @@ var APP_WORDS={
   devices:['device','devices','device hub','machines','pi','raspberry pi','network','inventory','fleet','zero','remove bento','uninstall','demo','warehouse','simulation','simulated','esp32','esphome','sensors','try it','alarms','alarm','faults','fault','live'],
   jobs:['mission','missions','job','jobs','flow','flows','workflow','workflows','fabric','orchestrator','recipe'],
   settings:['preferences','prefs','config','configuration','options'],
+  spaces:['company','companies','my companies','business','org','organisation','organization','team','people','agents','staff','space','spaces','project','projects'],
   timetravel:['undo','rewind','time machine','time travel','go back','revert','restore','fork','checkpoint','history of changes'],
   arena:['benchmark','compare','versus','vs','cage match','race','side by side','models','speed','tokens per second'],
   shortcuts:['shortcut','shortcuts','keyboard','keyboard shortcuts','keys','hotkey','hotkeys','key binding','cheat sheet','minimise all','show desktop'],

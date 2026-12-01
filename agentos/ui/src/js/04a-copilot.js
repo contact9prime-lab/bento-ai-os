@@ -578,7 +578,7 @@ function errBox(ev){
   d.appendChild(t);
   const doors={
     brain:{label:'Give it a brain',go:()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')}},
-    providers:{label:'Open AI providers',go:()=>{if(typeof openModelSettings==='function')openModelSettings();else openApp('settings')}},
+    providers:{label:'Open AI providers',go:()=>placeSettings('ai')()},
     models:{label:'Open Model Manager',go:()=>openApp('models')},
   };
   const door=doors[ev.action];

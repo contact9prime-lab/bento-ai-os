@@ -1098,7 +1098,8 @@ def detail(cfg: dict, store, cid: str = "") -> dict:
             "departments": [{"name": d["name"], "head": d.get("lead") or "", "people": len(d["members"]),
                              "members": d["members"], "about": d.get("about") or ""}
                             for d in departments(c, store)],
-            "folders": folders_state(cfg, cid), "brief": co.get("brief") is not False}
+            "folders": folders_state(cfg, cid), "brief": co.get("brief") is not False,
+            "look": _look_of(c.get("office") or {})}
 
 
 def update_profile(cfg: dict, cid: str, fields: dict) -> dict:
@@ -3781,3 +3782,44 @@ def set_talk(cfg: dict, cid: str, mode: str) -> dict:
     parked[cid] = {**rec, "company": co}
     cfg["companies"] = parked
     return {"id": cid, "name": co.get("name") or "", "talk": mode}
+
+
+def people_view(cfg: dict, store) -> dict:
+    """Every company with its look, departments and people, and the agents in none of them:
+    what the Spaces app draws so a company is managed where it is seen. Read from the Office's
+    rooms (`departments`) and the live roster, so a deleted agent is gone and nothing is stored."""
+    roster = {s["name"].lower(): s for s in store.list_subagents()}
+    placed: set[str] = set()
+    out = []
+    for summary in companies(cfg):
+        c = cfg_of(cfg, summary["id"]) or cfg
+        office = (c.get("office") or {})
+        depts = []
+        for d in departments(c, store):
+            people = []
+            for m in d["members"]:
+                placed.add(m.lower())
+                s = roster.get(m.lower()) or {}
+                people.append({"name": m, "title": (d.get("titles") or {}).get(m, ""),
+                               "head": m == d["lead"] and d["named"],
+                               "about": _gist(s.get("soul"))})
+            depts.append({"name": d["name"], "about": d.get("about") or "",
+                          "hex": officemod.COLORS.get(d.get("color"), "#64748b"), "people": people})
+        out.append({**summary, "departments_list": depts, "look": _look_of(office)})
+    free = [{"name": s["name"], "about": _gist(s.get("soul"))}
+            for k, s in roster.items() if k not in placed and k != AUDITOR]
+    return {"companies": out, "free": sorted(free, key=lambda x: x["name"].lower())}
+
+
+def _gist(soul) -> str:
+    """An agent's first sentence, for a card under its face."""
+    line = next((ln.strip(" #*-") for ln in str(soul or "").splitlines() if ln.strip(" #*-")), "")
+    return officemod._plain(line.split(". ")[0], 110)
+
+
+def _look_of(office: dict) -> dict:
+    """The colours of a company's office style, so the company is drawn in them."""
+    st = officemod.STYLES.get(str((office or {}).get("style") or officemod.DEFAULT_STYLE)) \
+        or officemod.STYLES[officemod.DEFAULT_STYLE]
+    return {"floor": st.get("floor") or [], "wall": st.get("wall") or "",
+            "accent": st.get("accent") or "", "label": st.get("label") or ""}

@@ -103,6 +103,7 @@ def overview(store, cfg: dict) -> dict:
             "key": n, "name": n, "master": False, "builtin": bool(d.get("builtin")),
             "soul": " ".join(str(d.get("soul") or "").split())[:160],
             "brain": fabric.agent_brain(cfg, d),
+            "pin": str(d.get("model") or ""),       # the model chosen for it ('' = the machine's)
             "hands": hands_of(d.get("profile") or hands.DEFAULT),
             "authority": _authority(store, n, d.get("autonomy_cap") or "balanced"),
             "skills": list(d.get("skills") or []), "tools": list(d.get("tools") or []),

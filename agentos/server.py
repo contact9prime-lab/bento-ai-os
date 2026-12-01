@@ -17468,6 +17468,14 @@ async def api_companies():
             "max": companymod.MAX_COMPANIES}
 
 
+@app.get("/api/companies/people")
+async def api_companies_people():
+    """Every company with its look, departments and people, and the agents in no company,
+    for the Spaces app, where a company is managed (company.people_view)."""
+    from . import company as companymod
+    return companymod.people_view(state["cfg"], state["store"])
+
+
 @app.get("/api/companies/one")
 async def api_companies_one(id: str = ""):
     """One company for Settings → Companies (company.detail): open or parked, by id; the

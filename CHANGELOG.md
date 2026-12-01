@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.55 — 2026-12-01
+
+- **A company looks like a company, and is managed where you see it.** The Spaces app is now Companies & spaces: each company is a card in its own office's colours, with its name, what it does, its goal, its departments and the people in each. Tap a person to edit them, add a new agent, open its departments in the office, or export the company to the Bento Registry. Get a company from the registry and start a new one from the same place. Settings → Companies opens on the same card.
+- **Choose each agent's model on its card.** Agents → Your agents has a Brain picker on every card, the same choice Agents → Models offers.
+- **The brain in the menu bar opens your main agent.** It used to open Executors when the brain was an agent CLI.
+
 ## 0.100.53 — 2026-12-01
 
 - **Setup's brain step is written for somebody who has never set up an AI.** It offers three plain ways: an AI service (pick one, follow the numbered steps to its key with a button to the right page, paste it), free on this computer (Bento picks a model that fits the computer's memory and space, installs and downloads it for you), or an AI app you already have. A key is checked before it's saved, a key pasted under the wrong service is moved to the right one, and a key that isn't accepted says what to do. Gemini is marked free to start. `bento setup` asks the same.

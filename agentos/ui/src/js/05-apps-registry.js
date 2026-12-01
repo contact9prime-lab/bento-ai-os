@@ -42,7 +42,7 @@ const APPS={
   models:{id:'models',title:'Model Manager',icon:'',w:620,h:560,desc:'Manage local AI models & GPU',render:renderModels},
   profile:{id:'profile',title:'Profile',icon:'',w:760,h:640,desc:'Everything the agent knows about you: memory, the knowledge graph and its soul',render:renderProfile,
     onClose(w){profileStopGraph(w);return true}},
-  spaces:{id:'spaces',title:'Spaces',icon:'▣',w:640,h:540,desc:'The things you are working on',render:renderSpaces},
+  spaces:{id:'spaces',title:'Companies & spaces',icon:'▣',w:880,h:680,desc:'Your companies, their people, and what you work on',render:renderSpaces},
   timeline:{id:'timeline',title:'Timeline',icon:'⌇',w:700,h:620,desc:'What happened — runs, assets, memory, apps',render:renderTimeline},
   gallery:{id:'gallery',title:'Gallery',icon:'◧',w:860,h:640,desc:'Everything the agent made or was handed',render:renderGallery},
   office:{id:'office',title:'Office',icon:'',w:1180,h:720,desc:'Watch your agents at work — a comic office where they get work, walk over to ask each other and huddle',
