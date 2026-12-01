@@ -212,16 +212,16 @@ touch no router.
 3. **Invite through Cloudflare** in Linked teams makes an invite the other side can use from anywhere. A
    Bento that joins tells yours its own relay address, if it has one, so both sides can reach each other.
 
-<img src="screenshots/cloudflare-setup.png" alt="The Cloudflare card before it is set up: deploy the relay, then paste its address" width="66%"> <img src="screenshots/cloudflare-setup-phone.png" alt="The same on a phone" width="28%">
+<img src="screenshots/cloudflare-setup.png" alt="The Cloudflare card before it is set up: deploy the relay, then paste its address" width="66%"> <img src="screenshots/cloudflare-setup-phone.png" alt="Setting up the Cloudflare connection on a phone: deploy, then paste the address" width="28%">
 
-<img src="screenshots/cloudflare-connected.png" alt="Connected: linked teams carried, the relay address with Copy, and today's use" width="66%"> <img src="screenshots/cloudflare-connected-phone.png" alt="Connected, on a phone" width="28%">
+<img src="screenshots/cloudflare-connected.png" alt="Connected: linked teams carried, the relay address with Copy, and today's use" width="66%"> <img src="screenshots/cloudflare-connected-phone.png" alt="Connected on a phone: the relay address, Copy and today's use" width="28%">
 
-<img src="screenshots/cloudflare-invite.png" alt="Linked teams: Invite through Cloudflare made an invite that works for ten minutes" width="66%"> <img src="screenshots/cloudflare-invite-phone.png" alt="The invite on a phone" width="28%">
+<img src="screenshots/cloudflare-invite.png" alt="Linked teams: Invite through Cloudflare made an invite that works for ten minutes" width="66%"> <img src="screenshots/cloudflare-invite-phone.png" alt="An invite through Cloudflare on a phone, ready to copy" width="28%">
 
 The other Bento pastes the invite into **Join**. Its link row then says where it reaches you,
 "through Cloudflare" and the relay's host; the door code stays out of sight.
 
-<img src="screenshots/cloudflare-linked.png" alt="The other side's Linked teams: office, reached through Cloudflare" width="66%"> <img src="screenshots/cloudflare-linked-phone.png" alt="The same on a phone" width="28%">
+<img src="screenshots/cloudflare-linked.png" alt="The other side's Linked teams: office, reached through Cloudflare" width="66%"> <img src="screenshots/cloudflare-linked-phone.png" alt="The linked team on a phone, reached through Cloudflare" width="28%">
 
 What goes through the relay is the link's own encrypted connection, the same one as on a LAN: the
 certificates are pinned at pairing and the six digits are worked out from what each side saw, so the relay
