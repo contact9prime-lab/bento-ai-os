@@ -136,9 +136,10 @@ async function renderStudio(body,w){
   else if(STUDIO.sel)studioLoadHistory(STUDIO.sel);   // restore this app's build session from the server
   if(STUDIO.sel)studioConvsFor(STUDIO.sel);          // which chats are this app's, even from a cached log
   $('#st-prompt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();studioBuild()}});
+  $('#st-prompt').addEventListener('input',studioBuildLabel);
   // a picture of what it should look like, pasted, dropped or picked: it goes with the request
   STUDIO.att=imageAttach({input:$('#st-prompt'),zone:pb.querySelector('[data-for="builder"]'),
-    button:$('#st-pick'),strip:$('#st-att')});
+    button:$('#st-pick'),strip:$('#st-att'),onChange:()=>studioBuildLabel()});
   // a name typed for a NEW app has nowhere to be saved yet — keep it in hand
   $('#st-name').addEventListener('input',e=>{if(!STUDIO.sel)STUDIO.newName=e.target.value});
   $('#st-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&STUDIO.sel)studioSaveIdentity()});
@@ -617,7 +618,11 @@ function studioTickStop(){
   if(STUDIO._status){STUDIO._status.remove();STUDIO._status=null}
 }
 async function studioBuild(){
-  if(STUDIO.building){                       // the button doubles as Cancel while a build runs
+  if(STUDIO.building){
+    // Something in the box while it builds is the next change: it waits in the build's chat and
+    // runs when the build ends (the server queues it, as Chat does). An empty box's button is
+    // Cancel. It used to cancel the build whatever was typed or pasted.
+    if(studioQueueNext())return;
     if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'build_abort'}));
     return;
   }
@@ -658,6 +663,27 @@ async function studioBuild(){
   if(imgs.length)msg.images=imgs;
   ws.send(JSON.stringify(msg));
   p.value='';if(STUDIO.att)STUDIO.att.take();
+}
+/* While a build runs: the box's words and pictures go to the build's chat, where the server keeps
+   them until the build ends and then runs them as that chat's next turn (it edits the same app).
+   True when something was queued. */
+function studioQueueNext(){
+  const p=$('#st-prompt'); const text=(p&&p.value||'').trim();
+  const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
+  if(!text&&!imgs.length)return false;
+  const cid=(typeof BUILD_CONV!=='undefined'&&BUILD_CONV)||'';
+  if(!cid||!ws||ws.readyState!==1){toast('The build is still starting. Send this again in a moment.',{kind:'warn'});return true}
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:cid,model:''}));
+  const line=studioLog(`<span class="mut">Queued, runs when this build ends:</span> ${esc(text||'(a picture)')}`);
+  if(line&&imgs.length)attachThumbs(line,imgs);
+  p.value='';if(STUDIO.att)STUDIO.att.take();studioBuildLabel();
+  return true;
+}
+/* The button while a build runs: Queue when there's something to send, Cancel when the box is empty. */
+function studioBuildLabel(){
+  const b=$('#st-build'),p=$('#st-prompt');if(!b||!STUDIO.building)return;
+  const has=!!((p&&p.value.trim())||(STUDIO.att&&STUDIO.att.imgs.length));
+  b.textContent=has?'Queue':'Cancel';b.classList.toggle('stop',!has);
 }
 function studioBuildEnded(){
   STUDIO.building=false;STUDIO._smsg='';studioTickStop();jarvisOff();studioEndSay();

@@ -110,7 +110,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. Send when it is done, or stop it':PLACEHOLDER_BUSY;
+  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -167,12 +167,15 @@ function userBubble(text,imgs){
   feed.appendChild(m);
   return m;
 }
-/* A build from App Studio is running in this chat: Stop stops the build, and a message
-   waits for it (the server queues chat turns, never builds), kept in the box. */
+/* A build from App Studio is running in this chat: an empty box's button stops the build, and
+   a message (words, pictures or both) is sent and waits for the build in the queue strip, then
+   runs when it ends (the server's chat branch and run_build's terminal()). It used to be refused
+   with a toast: "if the chat is going on and I send another image, it is not queuing". */
 function chatBuildHere(){
   if(!(running&&currentConv&&currentConv===BUILD_CONV))return false;
-  if(!input.value.trim()){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
-  toast('An app is being built in this chat. Send this when it is done, or stop the build.',{kind:'warn'});return true;
+  const pics=CHAT_ATT?CHAT_ATT.imgs.length:0;
+  if(!input.value.trim()&&!pics){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
+  return false;
 }
 function send(){
   if(chatBuildHere())return;
@@ -190,8 +193,8 @@ function send(){
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
   input.value='';input.style.height='auto';renderAttach();
-  if(wasRunning){syncSend();scrollDown();return}
-  showWorking();scrollDown();setRunning(true);
+  if(wasRunning){syncSend();scrollDown(true);return}
+  showWorking();scrollDown(true);setRunning(true);
 }
 let WORK_T0=0, WORK_MSG='';
 function showWorking(){
@@ -435,7 +438,7 @@ async function openConv(cid){
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
   setRunning(RUNNING.has(cid));
   renderQueue();
-  loadConvs();scrollDown();
+  loadConvs();scrollDown(true);   // a conversation opens at its end
 }
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);

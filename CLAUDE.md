@@ -5221,6 +5221,29 @@ Measure before and after, and put the numbers in the commit message. Every claim
 in this section came from `/proc/<pid>/status` on a running server, not from
 reading the code.
 
+## A change reaches every open window that shows it
+
+`agentos/livetopics.py` (the table: route prefix and agent tool → topics, `READS`, `SKIP`) + the
+`live_changes` middleware + `09c-live.js` (`LIVE_APPS`: topic → apps, `LIVE_EVENTS`: older events
+as topics) + `stickDown` in 00-core.js; `tests/test_live_refresh.py`. Reported as "A is updated, B
+doesn't, and I have to refresh", "I can't scroll up while the chat goes on" and "sending an image
+while it builds is not queuing". Five rules:
+- **Writes only, and only on success**: a route that reads, checks, previews or drafts (`READS`), the
+  MCP bridge and `/api/tool` (`SKIP`) say nothing, or a window whose render asks one repaints for
+  ever. The page has its own ceiling too (`liveGuard`: `LIVE_MAX` repaints in `LIVE_SPAN_MS`, then rest).
+- **One message per account per moment** (`GAP_S`), to that account's screens (`broadcast_user`).
+  An agent's tool says what it changed from `Agent.call_tool`, only when it worked.
+- **A repaint never gets in the person's way**: the window used in the last `LIVE_OWN_MS` is left
+  alone (it made the change), a window with a focused field waits for `focusout`, and every scrolled
+  element is put back (`liveKeepScroll`). A new app or topic needs a row in `LIVE_APPS`; the test
+  checks every topic the server can send has one.
+- **A conversation follows only while you're at its end** (`stickDown`, `STICK_PX`): a programmatic
+  scroll only moves down, so a scroll UP is the person's (`_stickAt`). Your own message and opening a
+  chat pass `force`. Chat's `scrollDown` and every agent panel's `miniFeed` use it.
+- **A message into a chat that's building waits for the build** (`build["live"]`, queued in the chat
+  branch, flushed by `terminal()` in `run_build`); the Builder queues instead of cancelling when its
+  box holds something (`studioQueueNext`). "My default model" is Claude Code when that's the brain.
+
 ## Performance rules that are load-bearing
 
 - **Windows sleep.** Periodic work belongs in `winTick(w, fn, ms)`, not

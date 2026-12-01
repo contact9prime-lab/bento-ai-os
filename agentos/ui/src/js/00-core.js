@@ -138,7 +138,44 @@ function md(src){
   h=h.split(/\n{2,}/).map(p=>/^<(h\d|hr|ul|ol|pre|table|blockquote|\x00)/.test(p.trim())?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
   return h.replace(/\x00B(\d+)\x00/g,(m,i)=>blocks[+i]);
 }
-function scrollDown(){if(chatEl)chatEl.scrollTop=chatEl.scrollHeight}
+/* A conversation follows new text only while you're at its end. Reported as "when the chat is
+   going on and I scroll up, it doesn't let me": every streamed word, and the working timer each
+   second, set scrollTop to the bottom. Now scrolling up stops the following, a "↓ Latest" button
+   says there's more and brings you back, and reaching the end again follows again. Your own message
+   and opening a conversation still go to the end (`force`). Programmatic scrolls only ever move
+   down, so a scroll that goes UP is yours (`_stickAt`); nothing here guesses from timing. */
+var STICK_PX = 64;
+var STICK = new WeakMap();
+function stickTrack(el){
+  if(!el || STICK.has(el)) return;
+  STICK.set(el, true);
+  el.addEventListener('scroll', ()=>{
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if(gap < STICK_PX){ STICK.set(el, true); stickPill(el, false) }
+    else if(el.scrollTop < (el._stickAt||0) - 4) STICK.set(el, false);
+    el._stickAt = Math.max(0, Math.min(el._stickAt||0, el.scrollTop));
+  }, {passive:true});
+}
+function stickPill(el, on){
+  let b = el._stickPill;
+  if(!on){ if(b) b.hidden = true; return }
+  if(!b){
+    b = el._stickPill = document.createElement('button');
+    b.type = 'button'; b.className = 'stick-pill'; b.textContent = '↓ Latest';
+    b.setAttribute('aria-label', 'Jump to the latest message');
+    b.onclick = ()=>stickDown(el, true);
+  }
+  if(b.parentNode !== el) el.appendChild(b);   // last, so position:sticky keeps it at the bottom
+  b.hidden = false;
+}
+function stickDown(el, force){
+  if(!el) return;
+  stickTrack(el);
+  if(force || STICK.get(el) !== false){
+    el.scrollTop = el.scrollHeight; el._stickAt = el.scrollTop; STICK.set(el, true); stickPill(el, false);
+  } else stickPill(el, true);
+}
+function scrollDown(force){ stickDown(chatEl, force) }
 /* What KIND of news a toast is, so it can say so with an icon and a colour rather
    than asking the reader to parse the sentence. `act.kind` decides when a caller
    knows; the ~400 older calls are read by their first words ("could not…" is a

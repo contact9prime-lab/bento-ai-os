@@ -1,0 +1,7 @@
+/* "↓ Latest" in a conversation scrolled up while new text arrives (stickDown in 00-core.js).
+   Sticky at the bottom of the scrolling box itself, so it needs no position of its own parent. */
+.stick-pill{position:sticky;bottom:12px;display:block;margin:8px auto 0;z-index:3;
+  min-height:var(--tap,34px);padding:0 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);font-size:var(--fs-sm,13px);font-weight:600;
+  cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--bg) 60%,transparent)}
+.stick-pill[hidden]{display:none}
