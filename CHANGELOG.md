@@ -5,6 +5,13 @@
 
 - **The Cloudflare connection: linked teams reach this machine from anywhere, with no port open.** Settings → Network & Teams → Cloudflare puts a small relay into your own free Cloudflare account (you deploy it on Cloudflare's page; Bento never signs in there). Linked teams then connect through it. What goes through is the link's own encrypted connection, pinned at pairing as on a LAN, so the relay can't read or change it. "Invite through Cloudflare" makes an invite that works from anywhere; the card shows whether you're connected and today's use. Terminal: `bento cloudflare`.
 
+## 0.100.51 — 2026-12-01
+
+- **Every open window that shows what changed updates by itself.** Build an app, install something, or let your agent add a skill, a mission or a memory, and the other windows showing it (the Store, App Studio, Skills, Missions, Settings and the rest) repaint on their own, instead of showing the old state until you reload. The window you're working in isn't repainted under you, one you're typing in waits until you leave the field, and the scroll position is kept.
+- **You can scroll up in a chat while it answers.** The chat follows new text only while you're at the bottom. Scroll up and it stays where you are, with a **↓ Latest** button to jump back. Sending a message or opening a chat still goes to the end. The same in every agent panel.
+- **A message sent while an app builds is queued, pictures included.** In Chat it waits for the build and runs when it ends, instead of being refused. In App Studio's Builder, pressing Enter with something in the box queues it (the button reads Queue) instead of cancelling the build.
+- **App Studio's "My default model" builds with Claude Code** when that's your machine's brain. Before, with no other model set up, every build ended "did not produce an app".
+
 ## 0.100.50 — 2026-12-01
 
 No release notes were written for this one; the commits since 0.100.49 are what changed (`bento update` lists them).

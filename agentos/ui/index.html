@@ -1039,6 +1039,13 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .val.audok{color:#4cc47c}
 .val.audden{color:#ef6a6a}
 .val.audask{color:#e2a33f}
+/* "↓ Latest" in a conversation scrolled up while new text arrives (stickDown in 00-core.js).
+   Sticky at the bottom of the scrolling box itself, so it needs no position of its own parent. */
+.stick-pill{position:sticky;bottom:12px;display:block;margin:8px auto 0;z-index:3;
+  min-height:var(--tap,34px);padding:0 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);font-size:var(--fs-sm,13px);font-weight:600;
+  cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--bg) 60%,transparent)}
+.stick-pill[hidden]{display:none}
 /* ================= settings / memory / tasks ================= */
 label{display:block;font-size:var(--fs-sm);color:var(--dim);margin:12px 0 5px;font-weight:600}
 .row{display:flex;gap:10px}
@@ -9268,7 +9275,44 @@ function md(src){
   h=h.split(/\n{2,}/).map(p=>/^<(h\d|hr|ul|ol|pre|table|blockquote|\x00)/.test(p.trim())?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
   return h.replace(/\x00B(\d+)\x00/g,(m,i)=>blocks[+i]);
 }
-function scrollDown(){if(chatEl)chatEl.scrollTop=chatEl.scrollHeight}
+/* A conversation follows new text only while you're at its end. Reported as "when the chat is
+   going on and I scroll up, it doesn't let me": every streamed word, and the working timer each
+   second, set scrollTop to the bottom. Now scrolling up stops the following, a "↓ Latest" button
+   says there's more and brings you back, and reaching the end again follows again. Your own message
+   and opening a conversation still go to the end (`force`). Programmatic scrolls only ever move
+   down, so a scroll that goes UP is yours (`_stickAt`); nothing here guesses from timing. */
+var STICK_PX = 64;
+var STICK = new WeakMap();
+function stickTrack(el){
+  if(!el || STICK.has(el)) return;
+  STICK.set(el, true);
+  el.addEventListener('scroll', ()=>{
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if(gap < STICK_PX){ STICK.set(el, true); stickPill(el, false) }
+    else if(el.scrollTop < (el._stickAt||0) - 4) STICK.set(el, false);
+    el._stickAt = Math.max(0, Math.min(el._stickAt||0, el.scrollTop));
+  }, {passive:true});
+}
+function stickPill(el, on){
+  let b = el._stickPill;
+  if(!on){ if(b) b.hidden = true; return }
+  if(!b){
+    b = el._stickPill = document.createElement('button');
+    b.type = 'button'; b.className = 'stick-pill'; b.textContent = '↓ Latest';
+    b.setAttribute('aria-label', 'Jump to the latest message');
+    b.onclick = ()=>stickDown(el, true);
+  }
+  if(b.parentNode !== el) el.appendChild(b);   // last, so position:sticky keeps it at the bottom
+  b.hidden = false;
+}
+function stickDown(el, force){
+  if(!el) return;
+  stickTrack(el);
+  if(force || STICK.get(el) !== false){
+    el.scrollTop = el.scrollHeight; el._stickAt = el.scrollTop; STICK.set(el, true); stickPill(el, false);
+  } else stickPill(el, true);
+}
+function scrollDown(force){ stickDown(chatEl, force) }
 /* What KIND of news a toast is, so it can say so with an icon and a colour rather
    than asking the reader to parse the sentence. `act.kind` decides when a caller
    knows; the ~400 older calls are read by their first words ("could not…" is a
@@ -16730,7 +16774,7 @@ function officeChatAdopt(id){
 function chatMirrorUser(cid,text,imgs){
   if(typeof feed==='undefined'||!feed||currentConv!==cid||typeof userBubble!=='function')return;
   if(RUNNING.has(cid))return;                   // queued behind a turn: the queue strip shows it
-  userBubble(text,imgs||[]);showWorking();setRunning(true);scrollDown();
+  userBubble(text,imgs||[]);showWorking();setRunning(true);scrollDown(true);
 }
 function officeChatContext(){
   return `The person is writing to you from the Office, where they watch their team work. `
@@ -16829,7 +16873,7 @@ function mfWho(speaker){
 function miniFeed(box,opts){
   opts=opts||{};
   let body=null,text='',think=null,working=null,hud=null,who=null;
-  const scroll=()=>{const sc=opts.scrollEl||box;sc.scrollTop=sc.scrollHeight};
+  const scroll=()=>stickDown(opts.scrollEl||box);   // follows only while you're at the end (00-core.js)
   const clearWorking=()=>{if(working){working.remove();working=null}};
   const ensureBody=()=>{
     if(!body){body=document.createElement('div');body.className='mf-body body';box.appendChild(body)}};
@@ -17139,7 +17183,7 @@ async function initCopilot(w,panel){
           ?huddleCard(huddleParse(m.content),null,false,'huddle')
           :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
       if(typeof fileChips==='function')fileChips(feedEl);
-      feedEl.scrollTop=feedEl.scrollHeight;
+      stickDown(feedEl,true);
     }catch(e){}
     // re-attach to a live turn — and say so at once, rather than looking idle
     // until the next event happens to arrive. What it has done so far is in the
@@ -17159,7 +17203,7 @@ async function initCopilot(w,panel){
         deptCardCatchUp(cid,feedEl,[...feedEl.querySelectorAll('.mf-working')].pop())}
       // a question this turn is waiting on is drawn here too (approvalHome re-homes it)
       if(typeof APPROVALS!=='undefined'&&Object.keys(APPROVALS).length&&typeof approvalWatch==='function')approvalWatch();
-      feedEl.scrollTop=feedEl.scrollHeight}
+      stickDown(feedEl,true)}
   }
   let live=null;
   const setBusy=on=>{
@@ -17227,7 +17271,7 @@ async function initCopilot(w,panel){
     // the starters were an invitation; leaving them under a question in flight
     // is the panel still offering to begin something it has already begun
     startersEl.style.display='none';
-    feedEl.scrollTop=feedEl.scrollHeight;
+    stickDown(feedEl,true);
     const sink=mkSink();
     if(pinned){
       // a panel beside something (the Stage's chat) says what the person is looking at
@@ -17321,6 +17365,7 @@ function imageAttach(o){
   const st={imgs:[]};
   const strip=o.strip;
   const render=()=>{
+    if(o.onChange)try{o.onChange()}catch(e){}    // a picture came or went (App Studio's Queue/Cancel)
     if(!strip)return;
     strip.innerHTML=st.imgs.map((u,i)=>`<div class="att"><img src="${u}" alt="attached image ${i+1}"><button data-i="${i}" title="Remove">×</button></div>`).join('');
     strip.classList.toggle('on',st.imgs.length>0);
@@ -21076,6 +21121,11 @@ function handle(ev){
   if(_cid&&(ev.type==='turn_start'||ev.type==='text_delta'||ev.type==='turn_end')&&typeof studioChatTurn==='function')
     try{studioChatTurn(ev)}catch(e){}
   if(typeof WORLD!=='undefined'&&WORLD.on)worldHear(ev);   // the World scene, only while it is on
+  // what changed reaches every open window that shows it (09c-live.js, livetopics.py)
+  if(typeof liveChanged==='function'){
+    if(ev.type==='changed')try{liveChanged(ev.topics)}catch(e){}
+    else if(LIVE_EVENTS[ev.type])try{liveChanged(LIVE_EVENTS[ev.type])}catch(e){}
+  }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
       RUNNING.clear();
@@ -21322,7 +21372,7 @@ function handle(ev){
       if(_sk&&_sk.queue)_sk.queue(ev);
       renderQueue();
       // a queued message just became its own turn — it needs the bubble send() skipped
-      if(ev.started&&_cur&&feed){userBubble(ev.started.text||'',[]);showWorking();scrollDown()}
+      if(ev.started&&_cur&&feed){userBubble(ev.started.text||'',[]);showWorking();scrollDown(true)}
       if(ev.added&&!_cur)toast('queued in another chat');
       break;}
     case 'steer':{ // the running turn decided what to do with a queued message
@@ -21696,6 +21746,126 @@ function onWake(){
     if(!live)reloadIfServerUp();   // never into a server that is down: that is the browser's error page
   },4000);
 }
+/* Every open window that shows what changed repaints (agentos/livetopics.py is the server half).
+
+   Reported as "when I run something or build a new app and the registry was already open, it doesn't
+   refresh: A is updated, B doesn't update, and I have to refresh". The server names what a write or an
+   agent's tool changed as topics; LIVE_APPS is the one table of which apps show each topic. The older
+   events (apps, skills, fabric_defs…) are read as topics too (LIVE_EVENTS), so a change the server
+   broadcasts its own way reaches the same windows.
+
+   Four rules keep a repaint from getting in the way:
+   - the window you're working in is left alone for a moment after you used it (LIVE_OWN_MS): it made
+     the change and repaints itself;
+   - a window you're typing in waits until you leave the field;
+   - the scroll position of everything inside the window comes back after the repaint;
+   - a window repainted more than LIVE_MAX times in LIVE_SPAN_MS stops listening for a while (liveGuard),
+     so a render that writes something can never repaint itself for ever.
+   GUI and SUI (the same page). The terminal reads fresh every time and has nothing to repaint.
+   State is LIVE (var: the socket handler in 09 calls in here). */
+var LIVE_APPS = {
+  apps: ['studio', 'store', 'apps', 'permissions'],
+  registry: ['store', 'studio'],
+  skills: ['skills', 'store', 'settings'],
+  mcp: ['mcp', 'store', 'settings'],
+  agents: ['settings', 'office', 'jobs', 'profile'],
+  missions: ['jobs', 'office', 'brief'],
+  permissions: ['permissions', 'settings'],
+  company: ['office', 'settings', 'jobs'],
+  knowledge: ['profile', 'office'],
+  files: ['files', 'gallery', 'timeline'],
+  brief: ['brief'],
+  train: ['train'],
+  stage: ['stage'],
+  devices: ['devices', 'settings'],
+  users: ['users', 'settings'],
+  channels: ['telegram', 'settings'],
+  models: ['models', 'settings'],
+  spaces: ['spaces'],
+  themes: ['themes', 'personalize'],
+  settings: ['settings', 'syssettings'],
+};
+/* the server's older events, read as the topics they are */
+var LIVE_EVENTS = {
+  apps: ['apps'], skills: ['skills'], fabric_defs: ['missions'], grants: ['permissions'],
+  knowledge_update: ['knowledge'], files: ['files'], models: ['models'], themes: ['themes'],
+  office: ['company'], brief: ['brief'], assets_update: ['files'], spaces_update: ['spaces'],
+  quarantine: ['permissions'], automations: ['missions'],
+};
+var LIVE_OWN_MS = 2500, LIVE_WAIT_MS = 250, LIVE_MAX = 6, LIVE_SPAN_MS = 20000, LIVE_REST_MS = 30000;
+var LIVE = LIVE || {timer: 0, apps: new Set(), touched: new WeakMap(), seen: new WeakMap(), rest: new WeakMap(), armed: false};
+
+function liveArm(){
+  if(LIVE.armed) return; LIVE.armed = true;
+  // which window a person is working in, and when
+  const mark = e => { const w = e.target && e.target.closest && e.target.closest('.win'); if(w) LIVE.touched.set(w, Date.now()) };
+  document.addEventListener('pointerdown', mark, true);
+  document.addEventListener('keydown', mark, true);
+}
+
+function liveChanged(topics){
+  liveArm();
+  (topics || []).forEach(t => (LIVE_APPS[t] || []).forEach(a => LIVE.apps.add(a)));
+  if(!LIVE.apps.size) return;
+  clearTimeout(LIVE.timer);
+  LIVE.timer = setTimeout(liveFlush, LIVE_WAIT_MS);
+}
+
+function liveFlush(){
+  const ids = [...LIVE.apps]; LIVE.apps.clear();
+  const seen = new Set();
+  ids.forEach(id => {
+    const f = (typeof APP_FOLD !== 'undefined') && APP_FOLD[id];
+    if(f && typeof foldTab === 'function' && foldTab(f.host) !== f.tab) return;
+    const host = f ? f.host : ((typeof APP_ALIAS !== 'undefined' && APP_ALIAS[id]) || id);
+    if(typeof winsOf !== 'function') return;
+    winsOf(host).forEach(w => { if(!seen.has(w)){ seen.add(w); liveRepaint(w) } });
+  });
+}
+
+/* Too many repaints too fast is a loop, not news: stop for LIVE_REST_MS and say so in the console. */
+function liveGuard(w){
+  const now = Date.now();
+  if((LIVE.rest.get(w) || 0) > now) return false;
+  const times = (LIVE.seen.get(w) || []).filter(t => now - t < LIVE_SPAN_MS);
+  times.push(now); LIVE.seen.set(w, times);
+  if(times.length > LIVE_MAX){
+    LIVE.rest.set(w, now + LIVE_REST_MS);
+    console.warn('live refresh: '+(w.id||'a window')+' repainted '+times.length+' times in '+(LIVE_SPAN_MS/1000)+' s; resting');
+    return false;
+  }
+  return true;
+}
+
+function liveRepaint(w){
+  const el = w.el, body = el && el.querySelector('.wbody');
+  if(!body || !w.app || typeof w.app.render !== 'function' || !el.isConnected) return;
+  if(Date.now() - (LIVE.touched.get(el) || 0) < LIVE_OWN_MS) return;   // the window you're using
+  const a = document.activeElement;
+  if(a && el.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)){
+    // typing here: repaint once you leave the field
+    a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
+    return;
+  }
+  if(!liveGuard(el)) return;
+  const back = liveKeepScroll(body);
+  Promise.resolve().then(() => w.app.render(body, w)).then(back, back);
+}
+
+/* Every scrolled element inside `body`, found again after the repaint by the same path of child
+   positions (or its id), and put back where it was. */
+function liveKeepScroll(body){
+  const kept = [];
+  const path = n => { const p = []; while(n && n !== body){ const par = n.parentElement; if(!par) return null;
+    p.unshift([...par.children].indexOf(n)); n = par } return p };
+  body.querySelectorAll('*').forEach(n => { if(n.scrollTop > 0 || n.scrollLeft > 0) kept.push({id: n.id, p: path(n), t: n.scrollTop, l: n.scrollLeft}) });
+  if(body.scrollTop > 0) kept.push({self: true, t: body.scrollTop, l: body.scrollLeft});
+  return () => kept.forEach(k => {
+    let n = k.self ? body : (k.id ? body.querySelector('#'+CSS.escape(k.id)) : null);
+    if(!n && k.p){ n = body; for(const i of k.p){ n = n && n.children[i] } }
+    if(n){ n.scrollTop = k.t; n.scrollLeft = k.l }
+  });
+}
 /* ================= chat app ================= */
 const PLACEHOLDER_IDLE='Ask or tell it anything. @name a teammate to ask them';
 const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn';
@@ -21808,7 +21978,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. Send when it is done, or stop it':PLACEHOLDER_BUSY;
+  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -21865,12 +22035,15 @@ function userBubble(text,imgs){
   feed.appendChild(m);
   return m;
 }
-/* A build from App Studio is running in this chat: Stop stops the build, and a message
-   waits for it (the server queues chat turns, never builds), kept in the box. */
+/* A build from App Studio is running in this chat: an empty box's button stops the build, and
+   a message (words, pictures or both) is sent and waits for the build in the queue strip, then
+   runs when it ends (the server's chat branch and run_build's terminal()). It used to be refused
+   with a toast: "if the chat is going on and I send another image, it is not queuing". */
 function chatBuildHere(){
   if(!(running&&currentConv&&currentConv===BUILD_CONV))return false;
-  if(!input.value.trim()){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
-  toast('An app is being built in this chat. Send this when it is done, or stop the build.',{kind:'warn'});return true;
+  const pics=CHAT_ATT?CHAT_ATT.imgs.length:0;
+  if(!input.value.trim()&&!pics){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
+  return false;
 }
 function send(){
   if(chatBuildHere())return;
@@ -21888,8 +22061,8 @@ function send(){
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
   input.value='';input.style.height='auto';renderAttach();
-  if(wasRunning){syncSend();scrollDown();return}
-  showWorking();scrollDown();setRunning(true);
+  if(wasRunning){syncSend();scrollDown(true);return}
+  showWorking();scrollDown(true);setRunning(true);
 }
 let WORK_T0=0, WORK_MSG='';
 function showWorking(){
@@ -22133,7 +22306,7 @@ async function openConv(cid){
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
   setRunning(RUNNING.has(cid));
   renderQueue();
-  loadConvs();scrollDown();
+  loadConvs();scrollDown(true);   // a conversation opens at its end
 }
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
@@ -51477,9 +51650,10 @@ async function renderStudio(body,w){
   else if(STUDIO.sel)studioLoadHistory(STUDIO.sel);   // restore this app's build session from the server
   if(STUDIO.sel)studioConvsFor(STUDIO.sel);          // which chats are this app's, even from a cached log
   $('#st-prompt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();studioBuild()}});
+  $('#st-prompt').addEventListener('input',studioBuildLabel);
   // a picture of what it should look like, pasted, dropped or picked: it goes with the request
   STUDIO.att=imageAttach({input:$('#st-prompt'),zone:pb.querySelector('[data-for="builder"]'),
-    button:$('#st-pick'),strip:$('#st-att')});
+    button:$('#st-pick'),strip:$('#st-att'),onChange:()=>studioBuildLabel()});
   // a name typed for a NEW app has nowhere to be saved yet — keep it in hand
   $('#st-name').addEventListener('input',e=>{if(!STUDIO.sel)STUDIO.newName=e.target.value});
   $('#st-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&STUDIO.sel)studioSaveIdentity()});
@@ -51958,7 +52132,11 @@ function studioTickStop(){
   if(STUDIO._status){STUDIO._status.remove();STUDIO._status=null}
 }
 async function studioBuild(){
-  if(STUDIO.building){                       // the button doubles as Cancel while a build runs
+  if(STUDIO.building){
+    // Something in the box while it builds is the next change: it waits in the build's chat and
+    // runs when the build ends (the server queues it, as Chat does). An empty box's button is
+    // Cancel. It used to cancel the build whatever was typed or pasted.
+    if(studioQueueNext())return;
     if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'build_abort'}));
     return;
   }
@@ -51999,6 +52177,27 @@ async function studioBuild(){
   if(imgs.length)msg.images=imgs;
   ws.send(JSON.stringify(msg));
   p.value='';if(STUDIO.att)STUDIO.att.take();
+}
+/* While a build runs: the box's words and pictures go to the build's chat, where the server keeps
+   them until the build ends and then runs them as that chat's next turn (it edits the same app).
+   True when something was queued. */
+function studioQueueNext(){
+  const p=$('#st-prompt'); const text=(p&&p.value||'').trim();
+  const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
+  if(!text&&!imgs.length)return false;
+  const cid=(typeof BUILD_CONV!=='undefined'&&BUILD_CONV)||'';
+  if(!cid||!ws||ws.readyState!==1){toast('The build is still starting. Send this again in a moment.',{kind:'warn'});return true}
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:cid,model:''}));
+  const line=studioLog(`<span class="mut">Queued, runs when this build ends:</span> ${esc(text||'(a picture)')}`);
+  if(line&&imgs.length)attachThumbs(line,imgs);
+  p.value='';if(STUDIO.att)STUDIO.att.take();studioBuildLabel();
+  return true;
+}
+/* The button while a build runs: Queue when there's something to send, Cancel when the box is empty. */
+function studioBuildLabel(){
+  const b=$('#st-build'),p=$('#st-prompt');if(!b||!STUDIO.building)return;
+  const has=!!((p&&p.value.trim())||(STUDIO.att&&STUDIO.att.imgs.length));
+  b.textContent=has?'Queue':'Cancel';b.classList.toggle('stop',!has);
 }
 function studioBuildEnded(){
   STUDIO.building=false;STUDIO._smsg='';studioTickStop();jarvisOff();studioEndSay();

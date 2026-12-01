@@ -170,6 +170,11 @@ Executors doesn't let the CLI write files, it says so before it builds.
 
 <img src="screenshots/app-from-telegram.png" alt="From Telegram: a clock app is built and saved to App Studio, then a stopwatch tab is added as its next version" width="300">
 
+While an app builds, you can type the next change (and paste a picture) in the Builder: the button reads
+**Queue**, and it runs as soon as the build ends. A message sent in the build's chat waits the same way.
+
+![A change queued in App Studio's Builder while a build runs](screenshots/studio-build-queued.png)
+
 ### Keep it up to date on a schedule
 
 *Update it every 10 minutes* can mean two things, and an app can do both:

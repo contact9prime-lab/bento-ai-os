@@ -1477,6 +1477,11 @@ class Agent:
                                  "message": f"read untrusted content from {src} — "
                                             f"actions that change things will ask first"})
             output = fence(src, output)
+        if ok:
+            # every open window that shows what this changed repaints (livetopics.py)
+            with contextlib.suppress(Exception):
+                from . import livetopics as _lt
+                _lt.tool_done(name)
         await self.emit({"type": "tool_end", "call_id": call_id, "name": name,
                          "output": output[:4000], "ok": ok,
                          # what was refused or broke, in words: a hard deny never sent a
