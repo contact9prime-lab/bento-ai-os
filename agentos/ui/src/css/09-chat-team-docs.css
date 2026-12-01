@@ -1,20 +1,21 @@
 /* ================= chat app ================= */
 .chatwrap{flex:1;display:flex;min-height:0}
 .cside{width:210px;min-width:170px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:rgba(11,13,16,.4)}
-#newchat{margin:10px 10px 8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg3);color:var(--txt);font-weight:600;font-size:var(--fs-sm);transition:border-color var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
-#newchat:hover{border-color:var(--acc);color:var(--acc)}
+#newchat{margin:10px 10px 8px;padding:8px;border:1px solid color-mix(in srgb,var(--acc) 36%,var(--line));border-radius:var(--r-md);background:color-mix(in srgb,var(--acc) 12%,var(--bg3));color:var(--txt);font-weight:600;font-size:var(--fs-sm);transition:border-color var(--d-base) var(--ease-out),background var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
+#newchat:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg3));color:var(--txt)}
 #convs{flex:1;overflow-y:auto;padding:2px 6px 8px}
 /* Chat's tabs and search (10-chat.js loadConvs, chattabs.py) */
 #conv-q{margin:0 10px 6px;min-height:32px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg2);color:var(--txt);font-size:var(--fs-sm)}
 .ctabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
-.ctab{min-height:28px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--dim);font-size:var(--fs-xs);white-space:nowrap}
-.ctab small{opacity:.7;margin-left:2px}
-.ctab.on{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--txt)}
+.ctab{min-height:28px;padding:3px 9px;border:1px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--txt) 5%,transparent);color:var(--dim);font-size:var(--fs-xs);white-space:nowrap;transition:background var(--d-fast) var(--ease-out),color var(--d-fast) var(--ease-out),border-color var(--d-fast) var(--ease-out)}
+.ctab:hover{background:color-mix(in srgb,var(--txt) 10%,transparent);color:var(--txt)}
+.ctab small{opacity:.8;margin-left:3px}
+.ctab.on{background:color-mix(in srgb,var(--acc) 20%,var(--bg3));border-color:color-mix(in srgb,var(--acc) 52%,transparent);color:var(--txt);font-weight:600}
 .conv-new-huddle{margin:2px 4px 8px;width:calc(100% - 8px)}
 .conv-none{padding:10px;font-size:var(--fs-sm)}
 .conv{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--r-md);color:var(--dim);font-size:var(--fs-sm);cursor:pointer;white-space:nowrap;overflow:hidden}
 .conv:hover{background:var(--bg3);color:var(--txt)}
-.conv.active{background:var(--bg4);color:var(--txt)}
+.conv.active{background:var(--bg4);color:var(--txt);box-shadow:inset 2.5px 0 0 var(--acc);font-weight:500}
 .conv .t{flex:1;overflow:hidden;text-overflow:ellipsis}
 .conv .when{flex:none;font-size:var(--fs-2xs);color:var(--dim2);font-variant-numeric:tabular-nums}
 .conv:hover:not(.convmis) .when{display:none}
@@ -143,7 +144,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 .msg{margin-bottom:18px}
 .msg.user .bubble{background:var(--bg4);border:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 4px var(--r-lg);padding:10px 14px;margin-left:auto;max-width:80%;width:fit-content;white-space:pre-wrap}
 .msg.assistant .body{line-height:1.62}
-.msg .who{font-size:var(--fs-2xs);color:var(--dim2);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.msg .who{font-size:var(--fs-2xs);color:var(--dim);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
 .msg.user .who{text-align:right}
 .body p{margin:0 0 10px}
 .body h1,.body h2,.body h3{margin:14px 0 8px;font-size:1.1em}
@@ -281,7 +282,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
   border-radius:var(--r-md);padding:6px 8px;color:var(--fg);font-family:var(--mono);
   font-size:var(--fs-sm)}
 .approval.resolved .btns{display:none}
-.errmsg{color:var(--err);background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3);border-radius:var(--r-md);padding:10px 14px;margin-bottom:12px;font-size:var(--fs-md)}
+.errmsg{color:color-mix(in srgb,var(--err) 78%,var(--txt));background:color-mix(in srgb,var(--err) 13%,var(--bg2));border:1px solid color-mix(in srgb,var(--err) 45%,transparent);border-left:3px solid var(--err);border-radius:var(--r-md);padding:10px 14px;margin-bottom:12px;font-size:var(--fs-md);line-height:1.45}
 
 #composer{padding:10px 16px 14px}
 #attach{display:flex;gap:8px;padding:0 0 8px;flex-wrap:wrap}
@@ -314,7 +315,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #mic:hover{background:var(--bg4);color:var(--txt)}
 #mic.rec{background:var(--err);color:#fff;animation:pulse 1.2s infinite}
 #send{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:var(--r-md);background:var(--acc-grad);color:var(--on-acc);font-weight:900;font-size:var(--fs-base);display:flex;align-items:center;justify-content:center;transition:opacity var(--d-base) var(--ease-out),background var(--d-base) var(--ease-out),color var(--d-base) var(--ease-out)}
-#send:disabled{opacity:.35;cursor:default}
+#send:disabled{opacity:1;background:color-mix(in srgb,var(--txt) 14%,var(--bg3));color:var(--dim);box-shadow:none;cursor:default}
 #send.stop{background:var(--err);color:#fff;font-size:var(--fs-sm)}
 
 
@@ -326,7 +327,7 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 /* What this machine answers with. A read-out, not a control — the choice lives
    in Settings so one machine has one answer, including for background work. */
 .modelchip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
-  font-size:var(--fs-xs);font-weight:600;color:var(--dim);background:transparent;
+  font-size:var(--fs-xs);font-weight:600;color:var(--txt);background:transparent;
   border:1px solid var(--line);cursor:pointer;max-width:230px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .modelchip:hover{color:var(--txt);border-color:var(--acc)}

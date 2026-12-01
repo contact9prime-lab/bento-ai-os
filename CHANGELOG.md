@@ -9,6 +9,13 @@
   edit / bash envelopes and per-folder read-only shared folders via `--settings` permission rules, translates
   Antigravity `init` / `step_update` / `result` NDJSON events into standard AgentOS turn events, and wires the Bento
   MCP run bridge through a per-run plugin.
+- **Jail fix for read-only shared folders.** `jail_cli` no longer attempts to mount a `tmpfs` over a missing project
+  config folder (such as `.agents`) inside a `--ro-bind` read-only share, which caused `bwrap` to fail with
+  `Read-only file system`.
+- **UI & contrast uplift.** Raised dark-mode text/border contrast tokens (`--txt`, `--dim`, `--dim2`, `--line`,
+  `--hairline`), strengthened glass surface opacity on the menu bar, active windows, sidebars, and composer over
+  bright wallpapers, gave error cards and user bubbles clear tonal separation, decluttered the chat toolbar into
+  selectors vs. quiet ghost actions, and fixed `#ethchip[hidden]` rendering as an empty square in immersive mode.
 
 ## 0.100.25 — 2026-11-28
 

@@ -3941,7 +3941,11 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
                 entries.append(("ro", os.path.join(code, rel)))
     for name in CLI_STATE[engine]["project"]:    # no flag switches these off for this CLI
         for mode, path in given:
-            entries.append(("tmpfs", os.path.join(path, name)))
+            target = os.path.join(path, name)
+            # A read-only share (`--ro-bind`) can't have new files created inside it, and bwrap
+            # fails with "Read-only file system" if asked to mkdir a missing mountpoint on it.
+            if mode == "rw" or os.path.exists(target):
+                entries.append(("tmpfs", target))
     if engine == "antigravity-cli" and scratch:
         plugin = os.path.join(_real(scratch), "bento-plugin")
         if os.path.isdir(plugin):
