@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.49 — 2026-12-01
+
+- **Registry pictures show the app working, not a blank first screen.** "Take them for me" now tries the app: it presses its example first, opens up to two views your AI picks and captions, adds a phone view when the app fits a phone, and the widget, each framed in the app's colour with its caption. It never presses anything that deletes, sends, buys or signs out, and skips a view that shows an error or nothing new.
+- When the browser can't take the pictures, it now says why, instead of "no browser here".
+
 ## 0.100.47 — 2026-12-01
 
 - **Bento starts light.** Porcelain, a light theme with every text pair at WCAG AA or better (body text AAA), is the default. Its first PR was merged into a branch that had already landed, so it never reached master; it's here now.

@@ -242,6 +242,8 @@ Bento starts light. Your choice is remembered: a browser that never chose gets P
 
 ![Porcelain, the default look: Settings in front, ringed and lifted, Chat behind it in grey](screenshots/porcelain-desktop.png)
 
+<img src="screenshots/porcelain-phone.png" alt="Porcelain on a 390px phone: Settings, AI providers, in the light look" width="30%">
+
 ![Nova, the default look: the greeting and the prompt bar over its indigo-violet wallpaper](screenshots/nova-desktop.png)
 
 ![Chat in Nova: the violet send button, white text on the accent, the Geist typeface](screenshots/nova-chat.png)
