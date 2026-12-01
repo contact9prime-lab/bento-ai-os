@@ -86,7 +86,7 @@ GAP_S = 0.3
 
 #: set by the server: async fn(event, uid)
 SEND = None
-_PENDING: dict[str, set[str]] = {}
+_PENDING: dict[str, tuple] = {}   # uid -> (the loop its flush is on, topics)
 
 
 def topics_for(method: str, path: str, status: int) -> tuple[str, ...]:
@@ -113,14 +113,20 @@ def changed(topics, uid: str = "") -> None:
         return
     with contextlib.suppress(RuntimeError):
         loop = asyncio.get_running_loop()
-        first = uid not in _PENDING
-        _PENDING.setdefault(uid, set()).update(topics)
+        held = _PENDING.get(uid)
+        # A flush is waiting only if it was scheduled on THIS loop and that loop is alive. A mark
+        # left by a loop that went away (a restart, a test's server) would hold the account's
+        # updates back for ever, so it starts again.
+        first = not held or held[0] is not loop or held[0].is_closed()
         if first:
+            _PENDING[uid] = (loop, set(topics))
             loop.call_later(GAP_S, lambda: loop.create_task(_flush(uid)))
+        else:
+            held[1].update(topics)
 
 
 async def _flush(uid: str) -> None:
-    got = _PENDING.pop(uid, set())
+    got = (_PENDING.pop(uid, None) or (None, set()))[1]
     if got and SEND is not None:
         with contextlib.suppress(Exception):
             await SEND({"type": "changed", "topics": sorted(got)}, uid)

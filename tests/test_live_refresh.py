@@ -49,24 +49,34 @@ def test_changes_for_one_account_are_sent_once_together():
     assert all(e["type"] == "changed" for e, _ in sent)
 
 
-def test_a_write_reaches_an_open_window_over_the_socket():
+def test_a_real_write_through_the_server_sends_what_it_changed():
+    """A real request through the middleware: what it hands the account's sender. Read off the
+    sender, never by waiting on a socket: in the full suite an earlier test can leave the socket's
+    account elsewhere, and receive_json() then waits for ever."""
+    import time
+
     from fastapi.testclient import TestClient
 
     from agentos import server as servermod
     with TestClient(servermod.app) as c:
-        with c.websocket_connect("/ws") as ws:
+        sent = []
+        was = lt.SEND
+
+        async def grab(ev, uid=""):
+            sent.append(ev)
+        lt.SEND = grab
+        try:
             r = c.post("/api/apps/new", json={"name": "Live Refresh Probe"})
             assert r.status_code == 200, r.text
-            try:
-                got = None
-                for _ in range(40):
-                    ev = ws.receive_json()
-                    if ev.get("type") == "changed":
-                        got = ev
-                        break
-                assert got and "apps" in got["topics"], got
-            finally:
-                servermod.state["store"].delete_app(r.json()["id"])
+            for _ in range(30):
+                if any(e.get("type") == "changed" for e in sent):
+                    break
+                time.sleep(0.1)
+            got = [e for e in sent if e.get("type") == "changed"]
+            assert got and "apps" in got[0]["topics"], sent
+        finally:
+            lt.SEND = was
+            servermod.state["store"].delete_app(r.json()["id"])
 
 
 def test_an_agent_tool_that_worked_says_what_it_changed():
@@ -185,3 +195,27 @@ def test_a_build_that_ended_without_saying_so_never_holds_a_chat():
     src = (ROOT / "agentos/server.py").read_text()
     i = src.index('cid == build.get("cid") and build.get("live")')
     assert 'build.get("task") is not None and not build["task"].done()' in src[i:i + 300]
+
+
+def test_a_mark_left_by_a_loop_that_went_away_never_holds_updates_back():
+    """Found when the full suite hung: a flush scheduled on a loop that stopped left the account
+    marked pending, and nothing was ever sent to it again."""
+    import asyncio
+    dead = asyncio.new_event_loop()
+    dead.close()
+    lt._PENDING["ada"] = (dead, {"apps"})
+    sent = []
+
+    async def grab(ev, uid=""):
+        sent.append((uid, ev))
+
+    async def go():
+        was = lt.SEND
+        lt.SEND = grab
+        try:
+            lt.changed(("skills",), "ada")
+            await asyncio.sleep(lt.GAP_S + 0.2)
+        finally:
+            lt.SEND = was
+    asyncio.run(go())
+    assert sent == [("ada", {"type": "changed", "topics": ["skills"]})]
