@@ -2885,7 +2885,13 @@ def _hub_cli(args):
             summary = args.summary or (_app_summary(pkg) if kind == "app" else "")
             out = hub.publish(kind, slug, version, text, ack=rep["ack"], name=name,
                               summary=summary, notes=args.notes)
-            print(f"✓ published {kind}/{slug} {out['version']}  {out['page']}")
+            from . import registryhub as _rh
+            if out.get("held"):
+                print(f"⏸ sent {kind}/{slug} {out['version']}, held for review")
+            else:
+                print(f"✓ published {kind}/{slug} {out['version']}  {out['page']}")
+            if _rh.review_words(out):
+                print("  " + _rh.review_words(out))
     except hub.HubError as e:
         print(f"✗ {e}")
         leaks = e.extra.get("leaks")
