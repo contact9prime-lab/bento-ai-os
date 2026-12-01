@@ -24,7 +24,7 @@ from . import modelcatalog as _mc  # noqa: E402
 # for the browser and the terminal, so neither can offer what the other doesn't.
 from . import brainsetup as _bs  # noqa: E402
 
-CLOUD_PROVIDERS = tuple((g["id"], f"{g['name']} ({g['maker']})", _mc.default(g["id"])) for g in _bs.GUIDE)
+CLOUD_PROVIDERS = tuple((g["id"], _bs.label(g), _mc.default(g["id"])) for g in _bs.GUIDE)
 
 
 def apply_setup(cfg: dict, choices: dict) -> dict:
@@ -197,7 +197,7 @@ def run_cli_wizard() -> None:
         # over SSH must not offer a smaller menu than the browser does.
         print("\n  2/5  An AI service to think with — which one?")
         for i, g in enumerate(_bs.GUIDE, 1):
-            print(f"       {i}. {g['name']} ({g['maker']}){'  · free to start' if g['free'] else ''}")
+            print(f"       {i}. {_bs.label(g)}{'  · free to start' if g['free'] else ''}")
         pick = _ask("Service", "1")
         idx = int(pick) - 1 if pick.isdigit() and 1 <= int(pick) <= len(CLOUD_PROVIDERS) else 0
         g = _bs.GUIDE[idx]

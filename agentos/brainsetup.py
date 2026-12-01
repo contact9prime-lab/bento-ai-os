@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 from . import modelcatalog
 
 NOT_A_SUBSCRIPTION = ("A ChatGPT Plus or Claude Pro subscription isn't an API key. The key comes "
-                      "from the developer site below and is paid for separately.")
+                      "from the service's developer site and is paid for separately.")
 
 # id, the name people know, who makes it, where the key is, the steps on that page, what it costs,
 # how its keys start (only starts that belong to one service), and whether it is in the short list.
@@ -80,6 +80,11 @@ LOCAL = ((14, "qwen3.5:9b", 6.6, "the strongest of the three"),
          (7, "qwen3.5:4b", 3.4, "a good balance for this computer"),
          (4, "qwen3.5:2b", 2.7, "small, for a computer with little memory"))
 MIN_RAM_GB = 4
+
+
+def label(g: dict) -> str:
+    """'Gemini (Google)', or just the name when the maker has the same one (DeepSeek)."""
+    return g["name"] if g["maker"] == g["name"] else f"{g['name']} ({g['maker']})"
 
 
 def entry(pid: str) -> dict | None:

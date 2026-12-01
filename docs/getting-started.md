@@ -72,6 +72,8 @@ It offers three ways, and marks the one that suits this machine:
 
 `bento setup` asks the same, with the same steps to the key and the same check.
 
+![bento setup in a terminal: the three ways, Gemini chosen, its steps to the key, a wrong key refused in a sentence, then a Claude key moved to Claude and checked](screenshots/onboarding-brain-terminal.png)
+
 ![The brain step: three ways (an AI service, free on this computer, an AI app you already have, which is recommended here)](screenshots/onboarding-brain-ways.png)
 
 ![An AI service chosen: Gemini, Claude, GPT and OpenRouter, the numbered steps to the key with a button that opens Google AI Studio, and the box to paste it into](screenshots/onboarding-brain-service.png)

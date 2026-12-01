@@ -175,3 +175,19 @@ def test_the_page_keeps_no_list_of_its_own_and_offers_no_install_command():
     assert "/api/setup/brain" in js and "/api/setup/check-key" in js
     for word in ("curl ", "npm install", "ollama pull", "API key\""):
         assert word not in js, word
+
+
+def test_the_terminal_asks_the_same_and_checks_the_key(keycheck, monkeypatch, capsys):
+    """`bento setup` on a headless box: the same ways, steps to the key, check and move."""
+    from agentos import setup_tui
+    answers = iter(["1", "1", "AIza-wrong-key-copied-badly-123456", "sk-ant-good-" + "y" * 20])
+    monkeypatch.setattr("builtins.input", lambda *_a: next(answers))
+    saved = {}
+    monkeypatch.setattr(setup_tui, "_save", lambda c: saved.update(c))
+    c = cfg()
+    c["providers"]["ollama"]["base_url"] = "http://127.0.0.1:9"     # nothing runs here
+    setup_tui._step_model(c, None)
+    out = capsys.readouterr().out
+    assert "Gemini is free to start" in out and "aistudio.google.com/apikey" in out
+    assert "wasn't accepted" in out and "That's a Claude key" in out and "✓ The key works" in out
+    assert saved["default_model"] == "anthropic/" + mc.default("anthropic")

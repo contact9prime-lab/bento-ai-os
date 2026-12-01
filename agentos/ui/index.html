@@ -32292,7 +32292,7 @@ function obBrainDetail(){
     const r=OB_BRAIN.res;
     return `<div class="obb-provs" role="radiogroup" aria-label="Which service">${list.map(x=>
         `<button class="obb-prov${x.id===g.id?' on':''}" data-prov="${esc(x.id)}" role="radio" aria-checked="${x.id===g.id}">
-          <b>${esc(x.name)}</b><small>${esc(x.maker)}${x.free?' · free to start':''}</small></button>`).join('')}
+          <b>${esc(x.name)}</b><small>${esc(x.maker===x.name?'':x.maker)}${x.free?(x.maker===x.name?'':' · ')+'free to start':''}</small></button>`).join('')}
         ${OB_BRAIN.more?'':'<button class="obb-prov obb-more" data-more="1"><b>More…</b><small>DeepSeek, Kimi</small></button>'}</div>
       ${d.admin?`<ol class="obb-steps">
         <li><span>Open ${esc(g.site)}.</span> <a class="endbtn" href="${esc(g.key_url)}" target="_blank" rel="noopener">Open ${esc(g.site.replace(/^the /,''))} ↗</a></li>
