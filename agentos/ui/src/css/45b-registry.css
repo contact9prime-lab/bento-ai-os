@@ -272,3 +272,33 @@
 .reg-sample th,.reg-sample td{border-bottom:1px solid var(--ln,rgba(127,127,127,.25));padding:4px 6px;text-align:left;vertical-align:top}
 .reg-claim-grid label[hidden]{display:none}
 .reg-form label[hidden]{display:none}
+
+/* A company: its people's licences on the publish card, and on Get, the office it comes with
+   (its style's own floor, wall and accent), each department in its colour, each person's face. */
+.reg-people{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.reg-people>summary{cursor:pointer;min-height:var(--tap,34px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:600}
+.reg-people-dep{margin-top:10px;display:grid;gap:6px}
+.reg-person{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.reg-person>span{display:flex;align-items:center;gap:8px;min-width:0}
+.reg-person select{min-height:var(--tap,34px);width:auto;flex:0 1 280px;max-width:100%}
+.reg-co-face{width:28px;height:28px;border-radius:8px;image-rendering:pixelated;flex:0 0 auto;background:var(--bg3)}
+.reg-co-lics{list-style:none;padding:0!important}
+.reg-co-lics li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.reg-co{display:grid;gap:12px;margin-top:12px}
+.reg-co-h{display:grid;gap:3px}
+.reg-co-h>b{font-size:var(--fs-lg,17px)}
+.reg-co-look{display:flex;gap:14px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line)}
+.reg-co-scene{position:relative;flex:0 0 132px;height:84px;border-radius:10px;overflow:hidden;
+  background:repeating-linear-gradient(45deg,var(--fl1) 0 10px,var(--fl2) 10px 20px);box-shadow:inset 0 0 0 2px var(--acc2)}
+.reg-co-scene::before{content:"";position:absolute;inset:0 0 auto 0;height:28px;background:var(--wall)}
+.reg-co-scene i{position:absolute;bottom:12px;width:22px;height:16px;border-radius:3px;background:var(--wall);box-shadow:0 -6px 0 -2px var(--acc2)}
+.reg-co-scene i:nth-child(1){left:14px}.reg-co-scene i:nth-child(2){left:54px}.reg-co-scene i:nth-child(3){left:94px}
+.reg-co-look-t{display:grid;gap:2px;min-width:0;line-height:1.4}
+.reg-co-deps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.reg-co-dep{padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-top:4px solid var(--dep)}
+.reg-co-dep-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}
+.reg-co-dep ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.reg-co-dep li{display:flex;align-items:center;gap:8px}
+.reg-co-who{display:grid;flex:1;min-width:0;line-height:1.3}
+.reg-co-who b,.reg-co-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:520px){.reg-co-look{flex-direction:column;align-items:stretch}.reg-co-scene{flex-basis:auto}}

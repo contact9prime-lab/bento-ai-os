@@ -92,6 +92,25 @@ def seed():
                            "content": s["content"]}, s["name"].replace("-", " ").capitalize(), s["description"])
     put("soul", "bento-default", {"format": hub.KINDS["soul"], "name": "bento-default", "content": config.DEFAULT_SOUL},
         "Bento's own soul", "The soul every new Bento starts with: who it is, how it works, and when it asks you")
+    # a whole company (companypack.py): its departments, people, look, and a licence for each person
+    from agentos import companypack, tools as _tools
+    plan = company.template_plan(["sales", "marketing", "finance"], "Sunrise Bakery",
+                                 "A neighbourhood bakery that takes orders online")
+    plan["company"]["objective"] = "Double weekday pre-orders by spring"
+    plan["work"] = {"missions": [
+        {"title": "Weekly orders review", "department": "Sales", "every": "weekly", "at": "08:30", "day": "monday",
+         "what": "Read last week's orders, list the regulars who stopped ordering and draft a note to each."},
+        {"title": "Weekend specials post", "department": "Marketing", "every": "weekly", "at": "16:00", "day": "thursday",
+         "what": "Draft the weekend specials post and a photo brief for it."}], "tasks": [
+        {"department": "Finance", "text": "List what flour, butter and boxes cost us each month"}]}
+    plan, _ = company.normalize(plan, [t["name"] for t in _tools.TOOL_SCHEMAS])
+    pkg = companypack.from_plan(plan, {"style": "cozy", "look": "island", "pet": "cat",
+                                       "island": {"setting": "canals", "trees": "lots"},
+                                       "decor": ["plants", "coffee", "bookshelf"]})
+    heads = {d["name"]: d["people"][0]["name"] for d in pkg["departments"]}
+    pkg = companypack.with_licences(pkg, "MIT", {heads["Marketing"]: "CC-BY-4.0", heads["Finance"]: "CC-BY-NC-4.0"})
+    put("company", "sunrise-bakery", pkg, "Sunrise Bakery",
+        "A bakery run by ten agents in sales, marketing and finance, with its cosy canal-town office")
     for e in mcp_catalog.CATALOG:
         if e["key"] in ("notion", "linear"):
             conf = {"transport": "http", "url": e["remote_url"]}
@@ -152,7 +171,7 @@ class H(BaseHTTPRequestHandler):
                                                      "publisher", "updated_at")}
                                 | {"latest": ls["versions"][0]["version"], "verdict": "pass",
                                    "version_count": len(ls["versions"])})
-                order = {"app": 0, "skill": 1, "tool": 2, "soul": 3, "agent": 4}
+                order = {"app": 0, "company": 1, "skill": 2, "tool": 3, "soul": 4, "agent": 5}
                 rows.sort(key=lambda r: (-r["downloads"], order.get(r["kind"], 9)))
                 return self._send(rows[: int(q.get("limit") or 50)])
             if path == "/rest/v1/listings":

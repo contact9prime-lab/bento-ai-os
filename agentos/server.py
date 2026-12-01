@@ -9112,9 +9112,14 @@ async def api_hub_publishables():
         "soul": [{"id": "", "name": "this agent's soul"}],
         "tool": [{"id": n, "name": n} for n in sorted((state["cfg"].get("mcp_servers") or {}))],
         "dataset": _hub_datasets(),
+        "company": _hub_companies(),
     }
     for kind, rows in out.items():
         for r in rows:
+            if kind == "company":
+                # each person in it keeps the licence they were last shared under
+                for pp in r.get("people") or []:
+                    pp["licence"] = hub.licence_for("company-person", f"{r['id']}/{pp['name']}")
             r["licence"] = hub.licence_for("app" if kind == "samples" else kind, r["id"])
             # something never shared under a licence starts on the permissive suggestion; a
             # dataset's licence is a data licence, chosen with its claims instead
@@ -9124,6 +9129,21 @@ async def api_hub_publishables():
     out["licences"] = licences.choices()
     out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
     out["licence_note"] = licences.NOT_ADVICE
+    return out
+
+
+def _hub_companies() -> list[dict]:
+    """The companies this account keeps that have people in them, with who is in each."""
+    from . import company as companymod
+    cfg, st = state["cfg"], state["store"]
+    out = []
+    for c in companymod.companies(cfg):
+        people = [{"name": m, "department": d["name"]}
+                  for d in companymod.departments_of(cfg, st, "" if c["active"] else c["id"])
+                  for m in d["members"] if m.lower() != companymod.AUDITOR]
+        if people:
+            out.append({"id": "" if c["active"] and not c["id"] else c["id"], "name": c["name"],
+                        "people": people})
     return out
 
 
@@ -9191,16 +9211,22 @@ async def api_hub_report(body: dict):
                               with_soul=bool(body.get("with_soul")), apps="none")
             name = pkg.get("name") or item or kind
         if licence and kind != "dataset":
-            pkg = hub.with_licence(pkg, licence)
+            pkg = hub.with_licence(pkg, licence, people_lic if kind == "company" else None)
         text = hub.text_of(pkg)
         return pkg, name, text, hub.report(kind, text, pkg)
     licence = str(body.get("licence") or "")
+    # a company: the licence each person in it is shared under, when not the company's
+    people_lic = {str(k)[:40]: str(v)[:40] for k, v in (body.get("people_licences") or {}).items()
+                  if v} if isinstance(body.get("people_licences"), dict) else {}
     out = await _hub(build)
     if not isinstance(out, tuple):
         return out
     pkg, name, text, rep = out
     if licence and kind != "dataset":
         hub.remember_licence(kind, item, licence)
+    if kind == "company":
+        for pp in rep.get("people") or []:
+            hub.remember_licence("company-person", f"{item}/{pp['name']}", people_lic.get(pp["name"], ""))
     if kind == "app" and rep.get("ok"):
         # the AI reads it too, and what it found goes in the package before anything is shown
         pkg = await _hub_add_review(pkg)
@@ -9497,6 +9523,13 @@ async def api_hub_get(body: dict):
                           "exists": bool(state["store"].get_skill(p.get("name") or ""))}
     elif kind == "soul":
         out["preview"] = {"content": (got["package"].get("content") or "")[:20000]}
+    elif kind == "company":
+        from . import companypack
+        try:
+            out["preview"] = companypack.preview(state["cfg"], state["store"], got["package"],
+                                                 _company_accounts(state["cfg"]), _company_tools())
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     elif kind == "dataset":
         from . import datapublish
         p = got["package"]
@@ -9540,6 +9573,27 @@ async def api_hub_install(body: dict):
         where = f"dataset '{ds['name']}' in Train, {len(rows)} rows, under {claims.get('licence') or 'its licence'}"
         hub.pin(state["cfg"], got)
         out = {"ok": True, "installed": where, "updated": False}
+    elif got["kind"] == "company":
+        from . import company as companymod, companypack
+        if not body.get("accept_licence"):
+            return JSONResponse({"ok": False, "error": "read the company's licence and each person's, and tick "
+                                 "that you'll use them under those licences"}, status_code=400)
+        try:
+            made = companypack.install(state["cfg"], state["store"], p, _company_accounts(state["cfg"]),
+                                       surface=_client_surface(body.get("surface")),
+                                       origin={"ref": ref, "publisher": got.get("publisher") or "",
+                                               "source": got.get("source_name") or ""},
+                                       tools=_company_tools())
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+        hub.pin(state["cfg"], got, local=made["company"]["name"])
+        companymod.record(state["store"], f"company {made['company']['name']} installed from {ref}: "
+                                          f"{len(made['made'])} agents, {len(made['desks'])} desks (off)")
+        await _company_changed(spaces=True)
+        where = (f"company '{made['company']['name']}' with {len(made['made'])} people and "
+                 f"{len(made['desks'])} desks, all switched off; it's open now")
+        out = {"ok": True, "installed": where, "updated": False, "company": made["company"],
+               "renamed": made["renamed"], "try": made.get("try") or ""}
     else:
         try:
             out = hub.install_checked(got, state["store"], state["cfg"], update=bool(body.get("update")))

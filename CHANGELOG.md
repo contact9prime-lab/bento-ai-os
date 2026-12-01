@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.43 — 2026-12-01
+
+- **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.
+- **The company has a licence, and so does each person in it.** Everyone takes the company's unless you choose another for them, and the check says when somebody is under stricter terms than the company.
+- **Getting a company shows its office and its people before anything is made**: the look in its own colours, each department in its colour, each person's face, title and licence, and its missions. Adding it opens it as a new company and keeps yours as it was. A name already used here gets the company's on it, so none of your agents joins someone else's company, and its desks and missions arrive switched off with no permissions. `bento registry get company/NAME` does the same at a terminal.
+- Memories, chats, models, folders and permissions never go with a company.
 ## 0.100.42 — 2026-11-30
 
 - **A registry picture may be up to 5 MB, and a bigger one is made smaller for you.** Pictures for an app's registry page were refused over 600 KB, so an ordinary screenshot or phone photo couldn't be used. Now a picture larger than 2560 pixels or 1.5 MB is shrunk in the page before it uploads (a 6 MB, 4000×3000 photo went up as a 2 MB WebP), and a small one goes up exactly as it is. The registry's own publish function and picture store take 5 MB too.
