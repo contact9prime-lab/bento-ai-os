@@ -2258,6 +2258,22 @@ connection should be there in the chat". `tests/test_app_schedules.py`. Five thi
 The `app_data` broadcast reaches an open app as the `appdata` event (`09-websocket.js` posts into
 the app's frames; the runtime accepts it only from `parent`).
 
+## An app's MCP servers travel with it, and land ready to connect
+
+`agentos/appmcp.py` (`describe`, `plan`, `tools_by_server`, `missing_words`) + the export, import and
+confirm routes + `appMcpSignin` in 25-files-store.js; `docs/building-apps.md`, `tests/test_app_mcp_travel.py`.
+Asked for as "when an app needs MCPs, those get into the manifest … the agent on the new machine should find
+them or install them … say Kite or Canva". The package carried each server's shape and the import added every
+one off with "fill its API key", a sign-in server included. Four rules:
+- **The kind travels, never a secret**: `connect` (signin, key, program, address, private) and the tools the
+  app uses. A vault-held address travels as nothing (`private`).
+- **The address connected to is this machine's catalogue's** (`catalog_for`, `_known`); a package's own
+  address for a known server is shown and not used.
+- **Only a known sign-in server lands on**, and the install offers a Sign in toast (the tap is the yes).
+  Everything else lands off with the sentence that fixes it; a program shows its command first.
+- **An app calling a server that isn't here is told which** (`/api/tool`, 409 `needs_mcp`), so the person or
+  the agent (find_tools, install_mcp_server, ALWAYS_ASK) can connect it.
+
 ## App Studio is an IDE, and a hand save is a version like a build
 
 `agentos/appsource.py` (load, `problems`, `save`, `blank`) + `/api/apps/{id}/source`, `/api/apps/check`,

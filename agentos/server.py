@@ -8861,11 +8861,20 @@ async def api_app_export(aid: str):
     mcp_names = {r.split(":", 1)[1].split("/", 1)[0]
                  for p in man.get("permissions", [])
                  for r in [p.get("resource") or ""] if r.startswith("mcp:")}
+    # Each server travels with HOW it connects (sign-in, key, program, a private address) and
+    # the tools the app uses on it, so the new machine can land it ready to sign in (appmcp.py).
+    from . import appmcp
+    used = appmcp.tools_by_server(man.get("permissions", []))
+    have = state["cfg"].get("mcp_servers") or {}
+    prereq["mcp_servers"] = [appmcp.describe(m.get("name") or "", have.get(m.get("name")) or m,
+                                             used.get(m.get("name") or ""))
+                             if m.get("name") in have else m
+                             for m in prereq.get("mcp_servers", [])]
     declared = {m.get("name") for m in prereq.get("mcp_servers", [])}
     for nm in sorted(mcp_names - declared):
-        conf = (state["cfg"].get("mcp_servers") or {}).get(nm)
+        conf = have.get(nm)
         if conf:
-            prereq.setdefault("mcp_servers", []).append(_sanitize_mcp_conf(nm, conf))
+            prereq.setdefault("mcp_servers", []).append(appmcp.describe(nm, conf, used.get(nm)))
     man["prerequisites"] = prereq
     man["description"] = man.get("description") or (a.get("description") or "")
     # Authorship is DERIVED from the app's own edit history, not declared — the
@@ -9820,8 +9829,12 @@ async def api_app_import(body: dict):
     prereq = man.get("prerequisites") or {}
     have_mcp = set((state["cfg"].get("mcp_servers") or {}).keys())
     have_skills = {s["name"].lower() for s in state["store"].list_skills()}
+    from . import appmcp
     missing = {
-        "mcp_servers": [m for m in prereq.get("mcp_servers", []) if m.get("name") not in have_mcp],
+        # each says how it will land here (appmcp.plan), so the consent shows the same thing confirm does
+        "mcp_servers": [{**m, "connect": appmcp.plan(m)["kind"], "words": appmcp.plan(m)["words"],
+                         "signin": appmcp.plan(m)["signin"]}
+                        for m in prereq.get("mcp_servers", []) if m.get("name") not in have_mcp],
         "skills": [s for s in prereq.get("skills", [])
                    if (s.get("name") or "").lower() not in have_skills],
     }
@@ -9881,17 +9894,18 @@ async def api_app_import_confirm(iid: str, body: dict):
                                          pkg.get("_source") or "", pkg.get("_key_id") or "",
                                          pkg.get("checksum") or "")
     cfgmod.save_config(state["cfg"])
-    installed = {"mcp": [], "skills": []}
+    installed = {"mcp": [], "skills": [], "signin": []}
+    from . import appmcp
     for m in (man.get("prerequisites") or {}).get("mcp_servers", []):
-        if m.get("name") in (body.get("install_mcp") or []):
-            conf = {k: m[k] for k in ("transport", "command", "args", "url") if m.get(k)}
-            conf["enabled"] = False  # placeholder keys: user fills them in the MCP app first
-            if m.get("env_template"):
-                conf["env"] = dict(m["env_template"])
-            if m.get("headers_template"):
-                conf["headers"] = dict(m["headers_template"])
-            state["cfg"].setdefault("mcp_servers", {})[m["name"]] = conf
+        if m.get("name") in (body.get("install_mcp") or []) and \
+                m.get("name") not in (state["cfg"].get("mcp_servers") or {}):
+            # appmcp.plan: a sign-in server this machine's catalogue knows lands on, at OUR address,
+            # and asks the person to sign in; anything else lands off with the sentence that fixes it
+            got = appmcp.plan(m)
+            state["cfg"].setdefault("mcp_servers", {})[m["name"]] = got["conf"]
             installed["mcp"].append(m["name"])
+            if got["signin"]:
+                installed["signin"].append(m["name"])
     if installed["mcp"]:
         cfgmod.save_config(state["cfg"])
         from . import mcp_store
@@ -11872,6 +11886,17 @@ async def api_run_tool(body: dict, request: Request):
                                           f"Permissions → Quarantine.",
                                  "quarantined": True}, status_code=409)
     if name not in {t["name"] for t in toolbox.schemas()}:
+        # An app calling an MCP tool whose server isn't connected here is told which server
+        # it needs and where to add it, not "unknown tool" (appmcp.missing_words)
+        if name.startswith("mcp_") and principal.kind == "app":
+            from . import appmcp
+            from .mcp_client import _safe as _mcp_safe
+            man = json.loads((state["store"].get_app(principal.id) or {}).get("manifest") or "{}") or {}
+            needs = [m.get("name") or "" for m in (man.get("prerequisites") or {}).get("mcp_servers", [])]
+            needs += list(appmcp.tools_by_server(man.get("permissions") or []))
+            hit = [s for s in dict.fromkeys(needs) if s and name[4:].startswith(_mcp_safe(s) + "_")]
+            if hit:
+                return JSONResponse({"error": appmcp.missing_words(hit), "needs_mcp": hit}, status_code=409)
         return JSONResponse({"error": f"unknown tool: {name}"}, status_code=400)
     # Arguments starting with `_` belong to the agent loop (who is asking, which run,
     # which mission, what taint it carries) and are injected there after the model's

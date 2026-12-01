@@ -338,7 +338,7 @@ async function storeImportStage(body,onInstalled,opts){
   if(!r.ok)return toast(d.error||'import failed');
   if(opts.into) d.name_conflict=false;
   const missing=[
-    ...(d.missing.mcp_servers||[]).map(m=>({label:'MCP channel "'+m.name+'" — added disabled; you fill its API key in the MCP app',
+    ...(d.missing.mcp_servers||[]).map(m=>({label:m.words||('MCP server "'+m.name+'": added off; set it up in MCP Servers'),
       run:async()=>{IMPORT_PREREQS.mcp.push(m.name)}})),
     ...(d.missing.skills||[]).map(s=>({label:'Skill "'+s.name+'" from '+(s.source||'?'),
       run:async()=>{IMPORT_PREREQS.skills.push(s.name)}})),
@@ -352,6 +352,7 @@ async function storeImportStage(body,onInstalled,opts){
         ...(opts.into?{name:opts.into}:{})})});
     const dd=await rr.json();
     toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
+    if(rr.ok)((dd.installed||{}).signin||[]).forEach(appMcpSignin);
     if(rr.ok&&onInstalled)try{await onInstalled(dd)}catch(e){}
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
@@ -359,4 +360,15 @@ async function storeImportStage(body,onInstalled,opts){
      author:d.author_kind,authorNote:d.author_note,registry:opts.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
+/* A sign-in server that came with an app (appmcp.plan): one toast, and the tap opens the
+   vendor's sign-in page. The tap is the gesture a new window needs, and the person's yes. */
+function appMcpSignin(name){
+  toast('Sign in to '+name+' so the app can use it',{label:'Sign in',go:async()=>{
+    const w=window.open('about:blank','_blank');
+    try{const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/connect',{method:'POST'});
+      const d=await r.json();
+      if(d.url&&w){w.location=d.url}else{if(w)w.close();toast(d.error||(d.authorized?name+' is already signed in':'open MCP Servers to sign in to '+name))}}
+    catch(e){if(w)w.close();toast('could not start the sign-in for '+name)}
+  }});
+}
 
