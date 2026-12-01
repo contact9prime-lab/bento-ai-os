@@ -517,6 +517,12 @@ bento company kit Sales                        # the questions and what it would
 bento company kit Sales crm=hubspot --yes      # give it to Sales
 ```
 
+## Sharing a company, or taking one
+
+A company can be published to the Bento Registry whole, with its look and a licence for the company
+and for each person in it, and another person's company can be added as a new company of yours. Its
+desks and missions arrive switched off. See [the registry guide](registry.md#companies).
+
 ## Changing it later
 
 - **Add departments:** ▦ Company → **＋ Add departments**. Existing departments and

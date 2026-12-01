@@ -2720,6 +2720,10 @@ def _hub_cli(args):
             print(f"  when installed it {w}")
         for w in rep.get("claims_words") or []:
             print(f"  you claim: {w}")
+        for pp in rep.get("people") or []:
+            print(f"  {pp['name']:<22} {pp['department']:<14} {pp['licence']['id'] or 'no licence'}")
+        for w in rep.get("licence_mix") or []:
+            print(f"  {w}")
         if rep["blocking"]:
             print("  Remove what's marked ✗ and try again. There is no way to publish it as it is.")
 
@@ -2734,6 +2738,14 @@ def _hub_cli(args):
             return _dataset_for_push(hub, item)
         cfg = cfgmod.load_config()
         store = memory.Store()
+        if kind == "company":
+            from . import company as companymod
+            c = companymod.find(cfg, item) if item else None
+            if item and not c:
+                raise hub.HubError(f"no company called '{item}' here: bento company companies lists them")
+            item = (c or {}).get("id") or ""
+            if c and c["active"]:
+                item = ""                 # the open company, which may have no id of its own yet
         if kind in ("skill", "tool") and not item:
             raise hub.HubError(f"name the {kind}: bento registry push {kind} NAME")
         pkg = hub.package(kind, store, cfg, name=item)
@@ -2824,14 +2836,19 @@ def _hub_cli(args):
                     "skill": "Store → Registry in the desktop (it never replaces a skill you have)",
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "MCP Servers in the desktop (it arrives switched off)",
-                    "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)"}[kind]
+                    "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
+                    "company": ""}[kind]
+            if kind == "company":
+                _company_get_cli(hub, got, cfg, args)
+                return
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
             _hub_updates_cli(act, target, args)
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
-                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset [NAME, FILE or DATASET ID]")
+                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company "
+                      "[NAME, FILE, DATASET ID or COMPANY]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
             if (act == "push" or args.licence) and kind != "dataset":
@@ -2842,7 +2859,14 @@ def _hub_cli(args):
                     lid = licences.DEFAULT
                     print(f"  no --licence given, so it goes out under the suggestion, {lid}. "
                           f"bento registry licences lists the others.")
-                pkg = hub.with_licence(pkg, lid)
+                people = {}
+                for pair in args.person or []:
+                    who, _, plid = str(pair).partition("=")
+                    if not plid or not licences.find(plid):
+                        print(f"✗ --person is NAME=LICENCE, like maya=CC-BY-NC-4.0 (got {pair})")
+                        sys.exit(2)
+                    people[who.strip()] = plid
+                pkg = hub.with_licence(pkg, lid, people if kind == "company" else None)
                 print(f"  shared under {pkg['licence']['name']}: {licences.of(pkg)['words']}")
             text = hub.text_of(pkg)
             rep = hub.report(kind, text, pkg)
@@ -2868,6 +2892,41 @@ def _hub_cli(args):
         if leaks:
             print("  found: " + ", ".join(map(str, leaks)))
         sys.exit(1)
+
+
+def _company_get_cli(hub, got: dict, cfg: dict, args) -> None:
+    """After `bento registry get company/…`: what it would make here, then made on a typed yes."""
+    from . import accounts as accountsmod, companypack, memory, tools as toolsmod
+    from . import config as cfgmod
+    store = memory.Store()
+    try:
+        acc = {k: bool(v.get("ready")) for k, v in accountsmod.readiness(cfg).items()}
+    except Exception:                                             # noqa: BLE001
+        acc = {"mail": False, "calendar": False}
+    names = [t["name"] for t in toolsmod.TOOL_SCHEMAS]
+    pv = companypack.preview(cfg, store, got["package"], acc, names)
+    print("\n" + companypack.text(pv))
+    if not pv["fits"]:
+        print("✗ it can't be added here as it is")
+        sys.exit(1)
+    if getattr(args, "yes", False) is not True:
+        try:
+            ok = input("\ntype add to make this company here (it opens; yours is kept): ").strip() == "add"
+        except EOFError:
+            ok = False
+        if not ok:
+            print("nothing was added. The file is saved above.")
+            return
+    made = companypack.install(cfg, store, got["package"], acc, surface="cli",
+                               origin={"ref": f"{got['kind']}/{got['slug']}@{got['version']}",
+                                       "publisher": got.get("publisher") or "",
+                                       "source": got.get("source_name") or ""}, tools=names)
+    hub.pin(cfg, got, local=made["company"]["name"])
+    cfgmod.save_config(cfg)
+    print(f"✓ added {made['company']['name']}: {len(made['made'])} people, {len(made['desks'])} desks, "
+          f"all switched off. It's the open company now.")
+    if made.get("try"):
+        print("  " + made["try"])
 
 
 def _dataset_for_push(hub, ident: str):
@@ -12020,13 +12079,15 @@ def main():
     p_reg.add_argument("item", nargs="?", default="",
                        help="with `report`/`push`: the skill, tool or agent name, or an "
                             ".agentapp.json file for an app")
-    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool or dataset")
+    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool, dataset or company")
     p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0; with `dismiss`: the version to skip")
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")
     p_reg.add_argument("--notes", default="", help="with `push`: what changed in this version")
     p_reg.add_argument("--licence", "--license", dest="licence", default="",
                        help="with `push`: the licence it's shared under, like MIT or Proprietary")
+    p_reg.add_argument("--person", action="append", default=[], metavar="NAME=LICENCE",
+                       help="with `push company`: one person's own licence (the company's otherwise)")
     p_reg.add_argument("--source", default="", help="with `browse`/`get`: a registry you added (bento registry sources)")
     p_reg.add_argument("--name", default="", help="with `add-source`/`index`: what to call the registry")
     p_reg.add_argument("--sign", action="store_true", help="with `index`: sign each file with this machine's registry key")

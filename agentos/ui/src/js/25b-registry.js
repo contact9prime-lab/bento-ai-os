@@ -10,17 +10,17 @@
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, whole companies, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -36,7 +36,7 @@ async function renderStoreRegistry(box){
     <div id="ags-fork"></div>
     <details class="reg-pub" id="reg-pub" ${REG.open?'open':''}>
       <summary><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></summary>
       <div id="reg-pub-body"><p class="mut">Loading what you could publish…</p></div>
     </details>
@@ -50,6 +50,7 @@ async function renderStoreRegistry(box){
   regAcct();
   regSrcLoad(); regSearch(); regUpdPaint();
   if(REG.open)regPubPaint();
+  regCoDonePaint();
 }
 
 async function regCall(path, body){
@@ -300,7 +301,7 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regDocsShownHTML(rep)}`;
 }
 function regClaimsShownHTML(rep){
   if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
@@ -417,6 +418,7 @@ async function regGet(it, version, into, opts){
     await regCall('pin',{sha256:d.sha256}); regUpdDone(it);
     return;
   }
+  if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
@@ -459,9 +461,9 @@ async function regPubPaint(){
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
   if(!el.isConnected) return;             // a later paint of the Store took this card's place
-  const kinds = ['app','agent','skill','soul','tool','dataset'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company'];
   el.innerHTML = `<div class="reg-form">
-      <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KINDS.find(x=>x[0]===k)[1].replace(/s$/,'')}</option>`).join('')}</select></label>
+      <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KIND_ONE[k]}</option>`).join('')}</select></label>
       <label>Which<select id="rp-item"></select></label>
       <label id="rp-lic-l">Licence<select id="rp-lic"><option value="">Choose one…</option>${(can.licences||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></label>
       <button class="pact" id="rp-check">Check it</button>
@@ -469,6 +471,7 @@ async function regPubPaint(){
     <p class="sub reg-lic-says" id="rp-lic-says"></p>
     <div id="rp-lic-more"></div>
     <div id="rp-lic-all">${regLicenceTableHTML(can.licences, can.licence_note)}</div>
+    <div id="rp-people"></div>
     <p class="sub mut">Checking reads the package on this machine. Nothing is sent until you press Publish.</p>
     <p class="sub reg-hint" id="rp-hint"></p>
     <div id="rp-pics"></div>
@@ -485,7 +488,7 @@ async function regPubPaint(){
                       + (list.length?`<optgroup label="Your apps">${opts(list)}</optgroup>`:'')
                     : opts(list))
       : '<option value="">nothing of this kind here yet</option>';
-    hintFor(); licFor(); regPicsPaint(); regDocsPaint();
+    hintFor(); licFor(); regPicsPaint(); regDocsPaint(); regPeoplePaint(can);
     foot();
   };
   // The licence it went out under last time, so the next version starts there.
@@ -521,7 +524,7 @@ async function regPubPaint(){
     if(hint) hint.textContent = v.startsWith('sample:') && st.handle!=='bento'
       ? `Bento's own apps get the Bento badge when published as bento. You publish as ${st.handle}.` : '';
   };
-  el.querySelector('#rp-item').onchange = ()=>{hintFor(); licFor(); regPicsPaint(); regDocsPaint(); foot()};
+  el.querySelector('#rp-item').onchange = ()=>{hintFor(); licFor(); regPicsPaint(); regDocsPaint(); regPeoplePaint(can); foot()};
   // Kept until its check has drawn: opening the Store paints this card more than once,
   // and a later paint replaced the first one's report.
   const want = REG.want;
@@ -709,7 +712,7 @@ async function regCheck(){
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);
-  const rep = REG.rep = await regCall('report',{kind, item, licence});
+  const rep = REG.rep = await regCall('report',{kind, item, licence, people_licences: regPeopleLicences()});
   clearInterval(tick);
   if(!el.isConnected) return;
   REG.want = null;
@@ -825,4 +828,103 @@ function regDatasetPreviewHTML(p){
       ${p.disclaimer?`<p class="sub">${esc(p.disclaimer)}</p>`:''}
       <label class="reg-tick"><input type="checkbox" id="reg-acc"> I'll use it under its licence${p.claims&&p.claims.licence?' ('+esc(p.claims.licence)+')':''}.</label>
     </div>`;
+}
+
+
+/* ---- companies: a whole company, its look, and a licence for every person in it ----
+   Asked for as "allow the exports of the companies itself … all these agents and companies have to
+   have their own set of licenses, and the look and feel of it" (companypack.py). Publishing asks the
+   company's licence above and each person's here ("Same as the company" unless changed); getting one
+   shows the office it comes with, every person with their face and licence, and what lands switched off. */
+function regPeoplePaint(can){
+  const box = document.getElementById('rp-people'); if(!box) return;
+  const k = (document.getElementById('rp-kind')||{}).value, v = (document.getElementById('rp-item')||{}).value;
+  if(k!=='company'){ box.innerHTML = ''; return }
+  const row = (can.company||[]).find(x=>x.id===v);
+  if(!row){ box.innerHTML = ''; return }
+  const opts = (cur)=>`<option value="">Same as the company</option>`+(can.licences||[]).map(l=>
+    `<option value="${esc(l.id)}" ${cur===l.id?'selected':''}>${esc(l.name)}</option>`).join('');
+  const by = {};
+  for(const p of row.people||[]) (by[p.department]=by[p.department]||[]).push(p);
+  box.innerHTML = `<details class="reg-people" ${Object.values(by).flat().some(p=>p.licence)?'open':''}>
+      <summary>Each person’s licence <span class="sub mut">${(row.people||[]).length} people, the company’s licence unless you choose another</span></summary>
+      ${Object.entries(by).map(([dep, ppl])=>`<div class="reg-people-dep"><b>${esc(dep)}</b>
+        ${ppl.map(p=>`<label class="reg-person"><span>${avatarImg(p.name,'reg-co-face')}<span>${esc(p.name)}</span></span>
+          <select data-person="${esc(p.name)}">${opts(p.licence||'')}</select></label>`).join('')}</div>`).join('')}
+    </details>`;
+  box.querySelectorAll('select[data-person]').forEach(s=>s.onchange=()=>{
+    if(REG.rep){ const r=document.getElementById('rp-rep'); REG.rep=null; if(r){ r.innerHTML = regFootHTML('A licence changed, so check it again.'); regFootWire() } }
+  });
+}
+function regPeopleLicences(){
+  const out = {};
+  document.querySelectorAll('#rp-people select[data-person]').forEach(s=>{ if(s.value) out[s.dataset.person] = s.value });
+  return out;
+}
+function regCompanyShownHTML(rep){
+  if(rep.kind!=='company' || !(rep.people||[]).length) return '';
+  return `<div class="reg-needs"><b>Who goes with it, and under which licence</b>
+    <ul class="reg-co-lics">${rep.people.map(p=>`<li><span>${esc(p.name)} <span class="mut">${esc(p.department)}</span></span>
+      <span class="reg-lic-kind" title="${esc(p.licence.words||'')}">${esc(p.licence.id||'no licence')}</span></li>`).join('')}</ul>
+    ${(rep.licence_mix||[]).map(w=>`<p class="sub">${esc(w)}</p>`).join('')}
+    <p class="sub mut">Their souls, tools, looks and the office’s look go with it. Memories, chats, models, folders and permissions don’t.</p></div>`;
+}
+/* The office a company comes with, drawn from its own style's colours: the floor, the wall, the accent. */
+function regCompanyLookHTML(lk){
+  const fl = lk.floor||[], bits = [lk.look_label, lk.setting_label, lk.pet && lk.pet!=='none' ? 'a '+lk.pet : '',
+    (lk.decor||[]).length ? (lk.decor||[]).join(', ') : ''].filter(Boolean);
+  return `<div class="reg-co-look" style="--fl1:${esc(fl[0]||'#64748b')};--fl2:${esc(fl[1]||fl[0]||'#475569')};--wall:${esc(lk.wall||'#1e293b')};--acc2:${esc(lk.accent||'#22d3ee')}">
+      <div class="reg-co-scene" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="reg-co-look-t"><b>${esc(lk.style_label||lk.style)}</b><span>${esc(lk.style_blurb||'')}</span>
+        <span class="mut">${esc(bits.join(' · '))}</span></div></div>`;
+}
+function regCompanyGet(d, it, out, head){
+  const pv = d.preview||{};
+  const mix = pv.licences||{};
+  const deps = (pv.departments||[]).map(dep=>`<div class="reg-co-dep" style="--dep:${esc(dep.hex||'#64748b')}">
+      <div class="reg-co-dep-h"><b>${esc(dep.name)}</b>${dep.reports_to?`<span class="mut">reports to ${esc(dep.reports_to)}</span>`:''}</div>
+      ${dep.about?`<p class="sub">${esc(dep.about)}</p>`:''}
+      <ul>${dep.people.map(p=>`<li>${avatarRecipeImg(p.face||p.look,'reg-co-face',p.name)}
+        <span class="reg-co-who"><b>${p.lead?'★ ':''}${esc(p.name)}</b><span class="mut">${esc(p.title)}</span></span>
+        <span class="reg-lic-kind" title="${esc(p.licence.words||'')}">${esc(p.licence.id||'no licence')}</span></li>`).join('')}</ul></div>`).join('');
+  const work = pv.work||{};
+  const ms = (work.missions||[]).map(m=>`<li>${esc(m.title)} <span class="mut">${esc(m.department)}, ${esc(m.when)}, off</span></li>`).join('');
+  const notes = [...(mix.words||[]), ...(pv.notes||[]), ...(pv.dropped||[]).map(x=>'Left out: '+x)];
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-co">
+      <div class="reg-co-h"><b>${esc(pv.company&&pv.company.name||d.name||'')}</b>
+        ${pv.company&&pv.company.about?`<span>${esc(pv.company.about)}</span>`:''}
+        ${pv.company&&pv.company.objective?`<span class="mut">Objective: ${esc(pv.company.objective)}</span>`:''}
+        <span class="mut">${esc(String(pv.people||0))} people in ${esc(String(pv.desks||0))} departments${pv.missions?`, ${esc(String(pv.missions))} missions`:''}</span></div>
+      ${pv.look?regCompanyLookHTML(pv.look):''}
+      <div class="reg-co-deps">${deps}</div>
+      ${ms?`<div class="reg-needs"><b>Its missions</b><ul>${ms}</ul></div>`:''}
+      ${notes.length?`<div class="reg-lic-notes"><ul>${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+      <p class="sub">${esc(pv.lands||'')}</p>
+      ${pv.fits?`<label class="reg-tick"><input type="checkbox" id="reg-acc"> I’ll use this company and each person in it under their licences.</label>
+      <div class="prow"><span class="mut grow">It opens as a new company. The one you have now is kept as it is.</span>
+        <button class="save" id="reg-inst">Add this company</button></div>`:''}
+    </div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    const acc = out.querySelector('#reg-acc');
+    if(!acc.checked) return toast('Tick that you’ll use them under their licences first',{kind:'warn'});
+    b.disabled = true; b.textContent = 'Adding…';
+    const r = await regCall('install',{sha256:d.sha256, accept_licence:true});
+    if(r.error){ b.disabled = false; b.textContent = 'Add this company'; return toast(r.error,{kind:'err'}) }
+    toast('Added '+r.installed);
+    // kept, not written into `out`: the install's own broadcasts repaint the Store while this
+    // request is in flight, and the box captured before the await is gone by now
+    REG.coDone = {r, at: Date.now()};
+    regCoDonePaint(); regUpdDone(it);
+  };
+}
+function regCoDonePaint(){
+  const d = REG.coDone, out = document.getElementById('reg-get');
+  if(!d || !out) return;
+  if(Date.now() - d.at > 120000){ REG.coDone = null; return }
+  const r = d.r;
+  out.innerHTML = `<div class="ghint reg-done">✓ Added ${esc(r.installed)}.${r.try?` <span class="sub">${esc(r.try)}</span>`:''}
+    <div class="prow"><button class="pact" id="reg-co-office">Open its Office</button></div></div>`;
+  out.querySelector('#reg-co-office').onclick = ()=>{ REG.coDone = null; openApp('office') };
 }

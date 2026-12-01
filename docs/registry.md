@@ -381,6 +381,50 @@ beside it in every package and printed on every listing page, whatever your text
 disclaimer that says Bento is liable for a listing or warrants it is refused at the check.
 
 
+## Companies
+
+A whole company can be shared: its departments, the people in each with their personas, tools and
+faces, who reports to whom, each department's kit, its objective and the missions and to-dos it
+made, and how its office looks (the style, 3D or flat, the town and its setting, the decor, the
+pet). Choose **Company** on the publish card, or at a terminal:
+
+    bento registry push company "Northwind Labs" --licence Apache-2.0 --person sales-lead=Proprietary
+
+**The company has a licence, and so does every person in it.** Each person takes the company's
+licence unless you choose another for them under **Each person's licence**. The check lists who goes
+with it under which licence, and says when somebody is under stricter terms than the company. All of
+it goes inside the signed package. Memories, chats, models, folders, executors and permissions never
+go; skills only as the kit's own, which every Bento already has.
+
+![Publishing a company: the company's licence and each person's own](screenshots/registry-company-publish-phone.png)
+
+**Getting a company** shows the office it comes with, drawn in its own colours, every department in
+its colour, every person with their face, title and licence, and its missions:
+
+![Getting Sunrise Bakery: its cozy canal-town office, its departments and each person's licence](screenshots/registry-company-get.png)
+
+Adding it, after you tick that you'll use them under their licences:
+
+- makes it a **new company** and opens it. The company you had open is kept whole, as with
+  **New company**; a second copy of the same listing becomes "Sunrise Bakery 2";
+- gives anybody whose name is already used here the company's name on theirs (`sales-lead` becomes
+  `sales-lead-sunrise`), so none of your own agents ever joins someone else's company;
+- lands its desks and missions **switched off**, holding no permissions, and writes nothing about who
+  may ask whom. Switching them on is yours, in the Company panel, as for any company;
+- reads every field through the same checks a company plan made here goes through. A tool outside
+  what a department may have, a blazer (it's your agent's), a person called `auditor`, an office
+  style that doesn't exist or a licence off the list is left out and named on the screen.
+
+`bento registry get company/sunrise-bakery` shows the same thing at a terminal and asks you to type
+`add`. From a chat, your agent can find and check a company, but adding one opens this screen on
+your desktop.
+
+![The check of a published company, with each person's licence](screenshots/registry-company-licences.png)
+
+The registry itself needs its update for companies (the `company` kind in its listings, and
+`bento-company/1` in its publish function's format check) before it can take one. The stand-in registry in `packaging/dev/registry-reel/hub.py` already
+lists Sunrise Bakery and takes a company publish.
+
 ## Datasets
 
 A Train dataset can be published like an app, with up to eight tags (training, stage, reports,
