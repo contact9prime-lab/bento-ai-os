@@ -82,7 +82,7 @@ def test_the_desktop_remembers_the_licence_for_the_next_version(fake):
 
 def test_every_face_shows_it():
     js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
-    assert 'id="rp-lic"' in js and "regCall('report',{kind, item, licence})" in js
+    assert 'id="rp-lic"' in js and "regCall('report',{kind, item, licence, people_licences: regPeopleLicences()})" in js
     assert "regLicenceHTML(d.licence" in js, "the installer sees it before installing"
     main = (ROOT / "agentos/__main__.py").read_text()
     assert '"--licence", "--license"' in main and "goes out under the suggestion" in main

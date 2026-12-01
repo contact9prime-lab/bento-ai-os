@@ -55,8 +55,10 @@ KINDS = {
     "soul": "bento-soul/1",
     "tool": "bento-tool/1",
     "dataset": "bento-dataset/1",       # datapublish.py: rows, tags and the publisher's claims
+    "company": "bento-company/1",       # companypack.py: departments, people, their looks and licences
 }
-KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset"}
+KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset",
+              "company": "Company"}
 MAX_BYTES = 2 * 1024 * 1024
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 HANDLE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
@@ -465,9 +467,15 @@ def _next_step(have: bool, st: dict) -> str:
 # ---------------------------------------------------------------------------
 
 def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
-    """Build the package for an agent, a skill, a soul or a tool. An app comes
+    """Build the package for an agent, a skill, a soul, a tool or a company. An app comes
     from the server's export, which owns its manifest."""
     from . import agentbundle
+    if kind == "company":
+        from . import companypack
+        try:
+            return companypack.export(cfg, store, cid=name or "")
+        except ValueError as e:
+            raise HubError(str(e)) from None
     if kind == "agent":
         try:
             bundle, _report = agentbundle.export(store, cfg, name=name or "", description=kw.get("description", ""),
@@ -496,10 +504,15 @@ def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
     raise HubError(f"kind must be one of {', '.join(KINDS)}")
 
 
-def with_licence(pkg: dict, lid: str) -> dict:
-    """The package with the licence its publisher chose, inside the bytes that are signed."""
+def with_licence(pkg: dict, lid: str, people: dict | None = None) -> dict:
+    """The package with the licence its publisher chose, inside the bytes that are signed. A
+    company also carries one for each person in it (`people`: name → licence id; anybody not
+    named takes the company's)."""
     from . import licences
     try:
+        if pkg.get("format") == KINDS["company"]:
+            from . import companypack
+            return companypack.with_licences(pkg, lid, people)
         return {**pkg, "licence": licences.stamp(lid)}
     except ValueError as e:
         raise HubError(str(e)) from None
@@ -597,6 +610,16 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
     elif kind == "agent":
         perms = sorted({f"{p.get('action')} {p.get('resource')}".strip()
                         for p in (pkg.get("permissions") or []) if isinstance(p, dict)})[:60]
+    elif kind == "company":
+        from . import companypack
+        people = companypack.people_of(pkg)
+        if not people:
+            blocking.append({"what": "the company has nobody in it", "line": 0, "excerpt": ""})
+        unlicensed = [p["name"] for p in people if not p["licence"]["id"]]
+        if unlicensed:
+            blocking.append({"what": "choose a licence for " + ", ".join(unlicensed[:6]), "line": 0, "excerpt": ""})
+        perms = sorted({f"tool.use tool:{t}" for d in pkg.get("departments") or [] for p in d.get("people") or []
+                        for t in p.get("tools") or []})[:60]
     elif kind == "dataset":
         from . import datapublish
         rows, why_not = datapublish.read_package(pkg)
@@ -629,6 +652,8 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             "disclaimer": ((pkg.get("manifest") or {}).get("disclaimer") or "") if kind == "app" else "",
             # a dataset's claims, as signed and as sentences (datapublish.py)
             **(_dataset_fields(pkg) if kind == "dataset" else {}),
+            # a company's people, each with the licence they carry, and how those sit together
+            **(_company_fields(pkg) if kind == "company" else {}),
             # Bento's own clause, beside the publisher's words on every kind, never inside them
             "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
@@ -640,6 +665,15 @@ def _dataset_fields(pkg: dict) -> dict:
     return {"claims": claims, "claims_words": datapublish.words(claims), "tags": list(pkg.get("tags") or [])[:8],
             "licence": claims.get("licence") or "", "rows": int(pkg.get("count") or 0),
             "readme": pkg.get("readme") or "", "disclaimer": pkg.get("disclaimer") or ""}
+
+
+def _company_fields(pkg: dict) -> dict:
+    from . import companypack
+    mix = companypack.licence_mix(pkg)
+    return {"people": companypack.people_of(pkg), "licence_mix": mix["words"],
+            "people_licences": {p["name"]: p["licence"]["id"] for p in mix["people"]},
+            "departments": [str(d.get("name") or "") for d in pkg.get("departments") or [] if isinstance(d, dict)][:12],
+            "look": {k: (pkg.get("look") or {}).get(k) for k in ("style", "look", "pet")}}
 
 
 def _needs_words(n: dict) -> list[str]:
@@ -734,7 +768,10 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    # also inside the package (a dataset's is in its claims); here so the registry's pages show it
                    "licence": lic_id,
                    **({k: rep.get(k) for k in ("claims", "claims_words", "tags", "rows")}
-                      if kind == "dataset" else {})},
+                      if kind == "dataset" else {}),
+                   # a company: each person's licence and its departments, for the registry's pages
+                   **({k: rep.get(k) for k in ("people_licences", "departments", "look")}
+                      if kind == "company" else {})},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -779,7 +816,7 @@ def versions(kind: str, slug: str) -> list[dict]:
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()
-    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
+    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
     if not m:
         raise HubError("name it as kind/name, like app/hello-notes or skill/pdf-tables@1.2")
     return m.group(1), m.group(2), m.group(3) or ""
@@ -901,7 +938,7 @@ def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Pa
         servers[nm] = conf
         where = f"tool '{nm}', switched off" + (" with your keys kept" if update else "")
     else:
-        raise HubError("apps and agents install through the Store's own screens", 400)
+        raise HubError("apps, agents and companies install through their own screens", 400)
     pin(cfg, got, local=nm)
     return {"ok": True, "installed": where, "updated": bool(update)}
 

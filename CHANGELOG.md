@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.41 — 2026-12-01
+
+- **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.
+- **The company has a licence, and so does each person in it.** Everyone takes the company's unless you choose another for them, and the check says when somebody is under stricter terms than the company.
+- **Getting a company shows its office and its people before anything is made**: the look in its own colours, each department in its colour, each person's face, title and licence, and its missions. Adding it opens it as a new company and keeps yours as it was. A name already used here gets the company's on it, so none of your agents joins someone else's company, and its desks and missions arrive switched off with no permissions. `bento registry get company/NAME` does the same at a terminal.
+- Memories, chats, models, folders and permissions never go with a company.
+
 ## 0.100.40 — 2026-11-30
 
 - **An app asked for from Telegram or WhatsApp goes to App Studio, with the chat that built it.** It used to be written into a scratch folder, and Claude Code made up a helper agent to save it. Now the phone's turn gets the same app file the desktop chat does: it's saved as an app, named from its title, its Builder shows this chat, and the phone says where it is. A follow-up in the same chat changes that app as its next version instead of making a second one.
