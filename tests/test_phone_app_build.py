@@ -172,3 +172,36 @@ def test_a_follow_up_edits_the_file_the_session_remembers(tmp_path, monkeypatch)
                                         "telegram", sink, None, [], (), None, False))
     assert [v["version"] for v in store.app_versions(aid)] == [2, 1], out["said"]
     assert "stopwatch" in store.get_app(aid)["html"] and len(store.list_apps()) == 1
+
+
+def test_build_my_own_after_an_offer_lands_in_the_file_the_session_was_given(tmp_path, monkeypatch):
+    """Found on the live run: turn 1 offered a registry app and wrote nothing; turn 2 ("build my
+    own") resumed the session and built into turn 1's file, and turn 2's own file stayed empty,
+    so nothing was saved. A chat keeps its unsaved new-app folder from turn to turn."""
+    store = Store(tmp_path / "a.db")
+    cid = store.create_conversation("Telegram · PC")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    monkeypatch.setattr(execmod, "default_workspace", lambda cfg: str(ws))
+    monkeypatch.setattr(execmod, "drives", lambda e: True)
+    first: list = []
+
+    async def offer(text, env, sink, run):
+        first.append(next(p for p in re.findall(r"(/\S+?\.html)", env.context) if "/builds/" in p))
+        await sink({"type": "text_delta", "text": "Water Log is in the registry, free. Get it, or build your own?"})
+    monkeypatch.setattr(execmod, "run_task", offer)
+
+    async def sink(ev):
+        pass
+    asyncio.run(phoneturn._on_cli(store, WRITES, None, "claude-code", "", cid, "build a water tracker app",
+                                  "telegram", sink, None, [], (), None, False))
+    assert not store.list_apps(), "an offer builds nothing"
+
+    async def build(text, env, sink, run):       # it writes where it was told in turn 1
+        assert first[0] in env.context, "turn 2 is handed the same file"
+        Path(first[0]).write_text(APP.format("Water Tracker", "water"))
+    monkeypatch.setattr(execmod, "run_task", build)
+    out = asyncio.run(phoneturn._on_cli(store, WRITES, None, "claude-code", "", cid, "no thanks, build my own",
+                                        "telegram", sink, None, [], (), None, False))
+    assert [a["name"] for a in store.list_apps()] == ["Water Tracker"], out["said"]
+    assert "App Studio" in out["said"]

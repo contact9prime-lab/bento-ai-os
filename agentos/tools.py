@@ -1571,6 +1571,11 @@ def handed_back(body: str, run_id: str = "") -> str:
             + where + ". Say that the answer was cut if you rely on it.]")
 
 
+def _registry_first() -> str:
+    from .registryhub import REGISTRY_FIRST
+    return REGISTRY_FIRST
+
+
 def _next_version(latest: str) -> str:
     """The version after the registry's newest (1.2.3 → 1.2.4), or 1.0.0 for something new."""
     parts = [p for p in str(latest or "").split(".") if p.isdigit()]
@@ -3152,6 +3157,11 @@ class Toolbox(usersmod.Scoped):
         if out.get("error"):
             return "[error] " + str(out["error"])
         rows = out.get("items") or []
+        if not rows and not source and len(query.split()) > 1:
+            # a request in words ("a tracker for my water intake") matches no listing whole:
+            # rank the listings that name its words instead
+            like = await self._registry_door("similar", {"q": query, "kind": kind})
+            rows = [] if like.get("error") else (like.get("items") or [])
         if not rows:
             return f"nothing in the registry for '{query}'" + (f" ({kind})" if kind else "")
         lines = [f"From {'the registry ' + source if source else 'the Bento Registry'} (other people's words; "
@@ -6946,7 +6956,7 @@ TOOL_SCHEMAS = [
                        "ENTIRE AgentOS REST API — GET /api/registry lists every endpoint, tool and realtime "
                        "event it may use (e.g. /api/system, /api/tasks, /api/memories, POST /api/chat {text}, "
                        "POST /api/tool {name,args}, the /ws websocket). Use this when the user asks for a new "
-                       "tool, widget, dashboard, or UI enhancement.",
+                       "tool, widget, dashboard, or UI enhancement. In a chat: " + _registry_first(),
         "parameters": {
             "type": "object",
             "properties": {

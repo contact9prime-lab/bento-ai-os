@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.41 — 2026-11-30
+
+- **App Studio looks in the Bento Registry before it builds a new app.** Describe an app and press Build: if people already shared apps that match your words, the Builder shows them with Get and Build my own. With no app picked, the Preview pane lists free ready-made apps with a search box, and ◈ Registry in the header opens the Store's Registry on apps. Get is the Store's own check and consent screen.
+- **A chat does the same.** Asked for a new app, your agent searches the registry first, tells you about anything that fits and asks whether to get it or build your own. It builds straight away when nothing fits or the registry can't be reached.
+- After you say "build my own" in a chat, the app is saved. Before, Claude Code could write it into the previous turn's file, and nothing was installed.
+- `registry_search` understands a sentence: "a tracker for my water intake" finds apps that name those words.
+
 ## 0.100.40 — 2026-11-30
 
 - **An app asked for from Telegram or WhatsApp goes to App Studio, with the chat that built it.** It used to be written into a scratch folder, and Claude Code made up a helper agent to save it. Now the phone's turn gets the same app file the desktop chat does: it's saved as an app, named from its title, its Builder shows this chat, and the phone says where it is. A follow-up in the same chat changes that app as its next version instead of making a second one.

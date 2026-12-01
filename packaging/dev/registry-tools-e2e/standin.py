@@ -70,6 +70,26 @@ bob_app("1.1.0", POMO.replace("@@", "<p>Sessions you finished today are listed u
         "- A list of the sessions you finished today\n- The timer keeps going when the window is hidden\n- Tells you on Telegram when a session ends",
         ["keeps its own data on that machine", "sends messages to Telegram"], "2026-11-10T09:00:00Z")
 
+def bob_simple_app(slug, name, icon, summary, body, when):
+    """One more app by bob: a page of its own, so the Studio's list has something to show."""
+    html = f"<!doctype html><html><head><title>{name}</title></head><body>{body}</body></html>"
+    man = {"name": name, "icon": icon, "description": summary, "permissions": [], "author": {"kind": "human"}}
+    pkg = {"format": "agentos-app/1", "manifest": man, "html": html,
+           "checksum": appregistry.package_checksum(man, html), "signature": None}
+    text = hub.text_of(pkg)
+    sig = base64.b64encode(bob.sign(("sha256:" + hashlib.sha256(text.encode()).hexdigest()).encode())).decode()
+    add_version("app", slug, name, summary, icon, "1.0.0", text, "First version.",
+                {"verdict": "pass", "needs_words": ["keeps its own data on that machine"]}, bob_kid, sig, when)
+
+
+bob_simple_app("water-log", "Water Log", "💧", "Track how much water you drink each day, with a daily goal and reminders.",
+               "<h1>Water Log</h1><p>0 of 8 glasses today</p>", "2026-11-01T09:00:00Z")
+bob_simple_app("habit-streaks", "Habit Streaks", "🔥", "Tick off your habits each day and keep your streaks going.",
+               "<h1>Habit Streaks</h1>", "2026-11-05T09:00:00Z")
+bob_simple_app("news-brief", "News Brief", "📰", "The day's headlines from the feeds you pick, in one short list.",
+               "<h1>News Brief</h1>", "2026-11-12T09:00:00Z")
+
+
 def bob_pkg(kind, slug, name, summary, version, pkg, notes, when):
     text = hub.text_of(pkg)
     sig = base64.b64encode(bob.sign(("sha256:" + hashlib.sha256(text.encode()).hexdigest()).encode())).decode()
@@ -145,9 +165,9 @@ class H(BaseHTTPRequestHandler):
             if "publisher" in one:
                 rows = [r for r in rows if r["publisher"] == one["publisher"][3:]]
             if "or" in one:
-                m = re.search(r"\*(.+?)\*", one["or"])
-                w = (m.group(1) if m else "").lower()
-                rows = [r for r in rows if w in (r["name"] + r["summary"] + r["slug"]).lower()]
+                # every word the filter names, as PostgREST's or=(…ilike.*w*…) matches any of them
+                ws = {w.lower() for w in re.findall(r"\*(.+?)\*", one["or"])}
+                rows = [r for r in rows if any(w in (r["name"] + r["summary"] + r["slug"]).lower() for w in ws)]
             return self._send(200, rows)
         if p == "/rest/v1/listings":
             kind, slug = one.get("kind", "")[3:], one.get("slug", "")[3:]
