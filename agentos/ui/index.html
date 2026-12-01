@@ -50718,7 +50718,7 @@ async function regPicsPaint(){
       <div class="reg-pics-act"><b>Pictures of it working</b>
         <div class="reg-btns">${d.can_shoot?'<button class="endbtn" data-p="shots">Take them for me</button>':''}
           <button class="endbtn" data-p="up-shot">Upload…</button></div>
-        <span class="sub mut">${d.can_shoot?'Bento opens the app in a hidden browser and photographs it and its widget.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}. A big picture is made smaller for you.</span></div>
+        <span class="sub mut">${d.can_shoot?'Bento tries the app in a hidden browser: an example, the views your AI picks, a phone and the widget, each with a caption.':'No browser here to photograph it, so upload your own.'} Up to ${d.max_shots}. A big picture is made smaller for you.</span></div>
     </div>
     <input type="file" id="rp-file" accept="image/png,image/jpeg,image/webp" hidden>
   </div>`;
@@ -50738,7 +50738,7 @@ async function regPicsPaint(){
     if(p==='up-icon'||p==='up-shot'){ role=p==='up-icon'?'icon':'shot'; file.value=''; file.click(); return }
     const old=b.textContent; b.disabled=true;
     if(p==='rm'){ let r; try{ r=await (await fetch('/api/store/registry/media/'+encodeURIComponent(item)+'/'+encodeURIComponent(b.dataset.n),{method:'DELETE'})).json() }catch(e){ r={error:'the server could not be reached'} } return after(r) }
-    b.textContent = p==='shots'?'Photographing it…':'Drawing it…';
+    b.textContent = p==='shots'?'Trying it out, about a minute…':'Drawing it…';
     const r = await regCall('media/'+encodeURIComponent(item)+'/'+(p==='shots'?'shots':'icon'),{});
     b.disabled=false; b.textContent=old;
     if(r.why) toast(r.why,{kind:'warn'});

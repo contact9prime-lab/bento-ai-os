@@ -5,6 +5,10 @@
 
 - **An app's MCP servers travel with it and land ready to connect.** A package now says how each server connects and which of its tools the app uses. Installing it, a sign-in server Bento knows (Zerodha Kite, Canva…) is added on at Bento's own address with a Sign in button; a key server, a program or a personal address is added off with the sentence that fixes it, and a program shows its command first. No key or sign-in ever travels.
 - An app that calls a server that isn't connected yet is told which one it needs, instead of "unknown tool".
+## 0.100.49 — 2026-12-01
+
+- **Registry pictures show the app working, not a blank first screen.** "Take them for me" now tries the app: it presses its example first, opens up to two views your AI picks and captions, adds a phone view when the app fits a phone, and the widget, each framed in the app's colour with its caption. It never presses anything that deletes, sends, buys or signs out, and skips a view that shows an error or nothing new.
+- When the browser can't take the pictures, it now says why, instead of "no browser here".
 
 ## 0.100.47 — 2026-12-01
 

@@ -9367,8 +9367,9 @@ async def api_hub_media_del(aid: str, name: str):
 
 @app.post("/api/store/registry/media/{aid}/shots")
 async def api_hub_media_shots(aid: str, request: Request):
-    """Photographs of the app working: it is opened in a throwaway headless browser as the
-    app itself (its runtime, a token of its own), its desktop view and its widget."""
+    """Pictures of the app working, for its registry page: it is opened in a throwaway headless browser
+    as the app itself (its runtime, a token of its own) and toured (apppublish.screenshots): an example,
+    the views the AI picks, a phone and the widget, each framed with a caption."""
     from . import apppublish
     from . import registryhub as hub
     a = state["store"].get_app(aid)
@@ -9383,15 +9384,24 @@ async def api_hub_media_shots(aid: str, request: Request):
         toks.append(tok)
         size = (a.get("widget_size") or "m").lower()
         pages.append(_compose_app_page(a["html"] or "", APP_RUNTIME % (aid, tok, mode, size if size in "sml" else "m")))
+    async def chooser(cands):
+        # the AI picks which views show the app best, and names them; with no brain the tour picks itself
+        from . import executors as execmod
+        text, _who, _why = await execmod.ask_fenced(
+            state["cfg"], state["toolbox"], apppublish.choose_prompt(a["name"], a.get("description") or "", cands),
+            timeout=60)
+        return apppublish.read_choice(text)
     try:
         shots = await apppublish.screenshots(pages[0], pages[1], f"http://127.0.0.1:{request.url.port or 80}",
                                              widget=(a.get("widget_size") or "m"),
-                                             binary=__import__("agentos.cdpbrowser", fromlist=["x"]).binary(state["cfg"]))
+                                             binary=__import__("agentos.cdpbrowser", fromlist=["x"]).binary(state["cfg"]),
+                                             name=a["name"], chooser=chooser)
     finally:
         for t in toks:
             state["app_tokens"].pop(t, None)
     if not shots:
-        return JSONResponse({"error": "no browser here could photograph it (Bento needs Chromium or Chrome for this)"},
+        return JSONResponse({"error": apppublish.SHOT_WHY[0] or "no browser here could photograph it "
+                                                               "(Bento needs Chromium or Chrome for this)"},
                             status_code=400)
     home = hub.home()
     have = [m for m in apppublish.listed(home, aid) if m["role"] == "shot"]
