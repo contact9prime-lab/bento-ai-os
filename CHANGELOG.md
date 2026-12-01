@@ -1,6 +1,9 @@
 # Changelog
 
 
+## 0.100.42 — 2026-11-30
+
+- **A registry picture may be up to 5 MB, and a bigger one is made smaller for you.** Pictures for an app's registry page were refused over 600 KB, so an ordinary screenshot or phone photo couldn't be used. Now a picture larger than 2560 pixels or 1.5 MB is shrunk in the page before it uploads (a 6 MB, 4000×3000 photo went up as a 2 MB WebP), and a small one goes up exactly as it is. The registry's own publish function and picture store take 5 MB too.
 ## 0.100.41 — 2026-11-30
 
 - **App Studio looks in the Bento Registry before it builds a new app.** Describe an app and press Build: if people already shared apps that match your words, the Builder shows them with Get and Build my own. With no app picked, the Preview pane lists free ready-made apps with a search box, and ◈ Registry in the header opens the Store's Registry on apps. Get is the Store's own check and consent screen.
