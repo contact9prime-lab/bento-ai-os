@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.47 — 2026-12-01
+
+- **Registry pictures show the app working, not a blank first screen.** "Take them for me" now tries the app: it presses its example first, opens up to two views your AI picks and captions, adds a phone view when the app fits a phone, and the widget, each framed in the app's colour with its caption. It never presses anything that deletes, sends, buys or signs out, and skips a view that shows an error or nothing new.
+- When the browser can't take the pictures, it now says why, instead of "no browser here".
 ## 0.100.43 — 2026-12-01
 
 - **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.

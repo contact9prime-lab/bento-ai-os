@@ -159,9 +159,21 @@ When you check an app in the Store's publish card, your Bento also:
   licence. Python packages are pinned like a `requirements.txt`, to the version installed here, or to PyPI's newest
   when this machine doesn't have it (and it says so). Nothing is installed on the machine that gets it.
 - asks whether you'd like an icon and pictures of it working. Bento can photograph the app and its widget for you,
-  you can upload your own, and the AI can draw an icon.
+  you can upload your own, and the AI can draw an icon. A picture may be up to 5 MB, and a bigger one (over
+  2560 pixels or 1.5 MB) is made smaller for you before it goes up.
+
+  ![The publish card's pictures: a photo uploaded at 4000×3000, made smaller before it went up](screenshots/registry-big-picture.png)
+
 - offers a README and a disclaimer, both drafted by the AI for you to edit. Every app gets a disclaimer: it is
   provided as is, and neither you nor Bento is liable.
+
+**Take them for me** tries the app in a hidden browser rather than photographing its first screen: it presses "Try
+it with an example" when the app has one, opens up to two of its views (your AI picks the ones that show it best and
+writes their captions), adds a phone view when the app fits a phone, and the widget. Each picture is framed in the
+app's own colour with its caption. Nothing that deletes, sends, buys or signs out is ever pressed, and a view that
+shows an error, or nothing new, gets no picture.
+
+<img src="screenshots/registry-pictures-example.png" alt="Habit Tracker on the registry: framed, with its example pressed" width="32%"> <img src="screenshots/registry-pictures-view.png" alt="A view the AI picked and captioned" width="32%"> <img src="screenshots/registry-pictures-widget.png" alt="Habit Tracker on the registry: its widget, framed and captioned" width="32%">
 
 After publishing, the card gives you a "Get it on Bento" badge for your site or repository. Every listing has its
 own page on bentoboxos.com at `/registry/KIND/NAME/`.

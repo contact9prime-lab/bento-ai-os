@@ -386,20 +386,113 @@ def icon_prompt(name: str, desc: str) -> str:
             f"gradient rounded square, no text, no letters, high contrast.")
 
 
-async def screenshots(page_desktop: str, page_widget: str, base: str, widget: str = "m",
-                      binary: str = "") -> list[bytes]:
-    """Photographs of the app running: its desktop view at 1280x800 and its widget at its own size.
+#: Words on a control that a picture-taking tour must never press: it would change, send or spend something.
+TOUR_NEVER = re.compile(r"\b(delete|remove|clear|reset|erase|wipe|sign ?out|log ?out|pay|buy|purchase|order|send|"
+                        r"publish|share|post|submit|email|call|book|subscribe|unsubscribe|close|quit|exit|"
+                        r"logout|cancel)\b", re.I)
+#: Text that appearing after a press means the press failed: a store picture never shows an error
+TOUR_FAILED = re.compile(r"\b(could not|couldn't|cannot|can't|error|failed|unavailable|not allowed|forbidden|"
+                         r"try again|went wrong|HTTP \d{3})\b", re.I)
+#: Words on a control that fills an app with something to look at (APP_CRAFT asks every app for one)
+TOUR_EXAMPLE = re.compile(r"\b(example|sample|demo|try it|try one|show me)\b", re.I)
 
-    Each page is the app as the server composes it (its runtime and a token minted for this),
-    with ``<base>`` pointing at this server, opened from a file in a throwaway headless
-    Chromium: its calls carry Origin null and the token, exactly like the app's own frame."""
+#: The page's own controls a tour may press, numbered, each marked so it can be pressed again by number.
+_CANDIDATES_JS = r"""(()=>{
+  const seen=new Set(), out=[];
+  const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);
+    return r.width>8&&r.height>8&&s.visibility!=='hidden'&&s.display!=='none'&&r.top<1600};
+  const els=[...document.querySelectorAll('[role=tab],button,a[href^="#"],[data-tab],[data-view],nav a,.tab,.tabs > *,summary')];
+  for(const e of els){
+    if(out.length>=40) break;
+    if(e.closest('#app-copilot,.app-copilot,[data-copilot]')) continue;
+    const t=(e.innerText||e.getAttribute('aria-label')||e.title||'').replace(/\s+/g,' ').trim();
+    if(!t||t.length>32||seen.has(t.toLowerCase())||!vis(e)) continue;
+    seen.add(t.toLowerCase());
+    const tab=e.getAttribute('role')==='tab'||e.hasAttribute('data-tab')||e.hasAttribute('data-view')||!!e.closest('nav,[role=tablist],.tabs');
+    e.setAttribute('data-bento-shot', String(out.length));
+    out.push({i:out.length, text:t, tab});
+  }
+  return JSON.stringify(out);
+})()"""
+
+
+def choose_prompt(name: str, desc: str, candidates: list[dict]) -> list[dict]:
+    """What the AI is asked when it picks the views for an app's registry pictures."""
+    rows = "\n".join(f"{c['i']}: {c['text']}" + (" (tab)" if c.get("tab") else "") for c in candidates[:40])
+    return [{"role": "system", "content": (
+        "You choose which parts of an app to photograph for its page in an app store, so somebody deciding "
+        "whether to download it sees what it does. Pick up to 2 controls from the list that each open a "
+        "DIFFERENT, useful view (a tab, a section, a chart). Prefer controls that switch what is shown over "
+        "ones that ask an AI or fetch from the internet: those may not answer while the pictures are taken. "
+        "Never pick one that deletes, sends, buys, shares "
+        "or signs out. For each, write a short caption (at most 6 words) saying what that view lets you do, "
+        "in plain words. Answer with JSON only: [[number, \"caption\"], ...].")},
+        {"role": "user", "content": f"App: {name[:80]}\nWhat it does: {(desc or '')[:300]}\nControls:\n{rows}"}]
+
+
+def read_choice(text: str) -> list:
+    """The AI's answer to choose_prompt, read strictly: [[index, caption], ...], or [] when it isn't that."""
+    m = re.search(r"\[\s*\[.*\]\s*\]", text or "", re.S)
+    if not m:
+        return []
+    try:
+        got = json.loads(m.group(0))
+    except ValueError:
+        return []
+    return [[r[0], r[1]] for r in got if isinstance(r, list) and len(r) >= 2 and isinstance(r[0], int)][:4]
+
+
+def tour_plan(candidates: list[dict], picked: list | None = None, most: int = 2) -> dict:
+    """Which of the page's controls a picture tour presses: an example first (so the app has something
+    in it), then up to `most` views (tabs, sections). `picked` is the AI's choice, as [[index, caption]];
+    anything unsafe or unknown in it is dropped, and with nothing usable the tour picks by itself.
+    Returns {"example": index|None, "views": [[index, caption], ...]}."""
+    by = {c["i"]: c for c in candidates if not TOUR_NEVER.search(c.get("text", ""))}
+    example = next((c["i"] for c in by.values() if TOUR_EXAMPLE.search(c["text"])), None)
+    views: list[list] = []
+    for row in picked or []:
+        try:
+            i, cap = int(row[0]), str(row[1] if len(row) > 1 else "")
+        except (TypeError, ValueError, IndexError):
+            continue
+        if i in by and i != example and all(i != v[0] for v in views):
+            cap = re.sub(r"[\x00-\x1f\x7f]", " ", cap).strip()[:48] or by[i]["text"]
+            views.append([i, cap])
+        if len(views) >= most:
+            break
+    if not views:
+        views = [[c["i"], c["text"]] for c in by.values() if c.get("tab") and c["i"] != example][:most]
+    return {"example": example, "views": views}
+
+
+#: Why the last screenshots() took no pictures, in words, for the route to say ("" when it took some).
+SHOT_WHY = [""]
+
+
+async def screenshots(page_desktop: str, page_widget: str, base: str, widget: str = "m",
+                      binary: str = "", name: str = "", chooser=None) -> list[bytes]:
+    """Pictures of the app working, made to be looked at on the registry: a tour, then each one framed.
+
+    Reported as "the images look very dull; it needs to take images of different things to make it more
+    intuitive to download": it took the first screen and the widget, and an app that starts empty showed
+    nothing. Now one browser walks the app: an example pressed first when the app has one, then up to two
+    of its own views (tabs or sections, chosen by `chooser` when given, the AI, else by the page's own
+    tabs), the same at phone width, and the widget. Each is framed on a backdrop in the app's own colour
+    with a caption naming the view (`_frame`). A control that could change, send or spend something is
+    never pressed (TOUR_NEVER), and a picture identical to one already taken is dropped.
+
+    Each page is the app as the server composes it (its runtime and a token minted for this), with
+    ``<base>`` pointing at this server, opened from a file in a throwaway headless Chromium: its calls
+    carry Origin null and the token, exactly like the app's own frame."""
     from . import cdpbrowser
     binary = binary or cdpbrowser.binary(None)
+    SHOT_WHY[0] = ""
     if not binary:
+        SHOT_WHY[0] = "no browser here could photograph it (Bento needs Chromium or Chrome for this)"
         return []
     tmp = Path(tempfile.mkdtemp(prefix="bento-appshot-"))
     proc = None
-    out: list[bytes] = []
+    raw: list[tuple[bytes, str, str]] = []          # (png, caption, kind: wide|phone|widget)
     try:
         base_tag = f'<base href="{base.rstrip("/")}/">'
         pages = []
@@ -420,19 +513,173 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=64 * 1024 * 1024)
         cdp = cdpbrowser.CDP(proc)
+        accent = "#6d5efc"
+        try:
+            tour = await asyncio.wait_for(_tour(cdp, pages[0].as_uri(), name, chooser), 150)
+            raw.extend(tour["shots"])
+            accent = tour.get("accent") or accent
+        except Exception as e:                                    # noqa: BLE001
+            SHOT_WHY[0] = f"the browser stopped before it could photograph the app ({str(e)[:120]})"
         ww, wh = WIDGETS.get(widget, WIDGETS["m"])
-        for page, (w, h, scale) in zip(pages, ((1280, 800, 1), (ww, wh, 2))):
+        with contextlib.suppress(Exception):
+            png = await asyncio.wait_for(_shoot(cdp, pages[1].as_uri(), ww, wh, 2), 30)
+            if png:
+                raw.append((png, "As a widget on your desktop", "widget"))
+        # identical screens say nothing new; the first of each is kept
+        kept, seen = [], set()
+        for png, cap, kind in raw:
+            h = hashlib.sha256(png).hexdigest()
+            if h not in seen:
+                seen.add(h)
+                kept.append((png, cap, kind))
+        kept = kept[:MAX_SHOTS]
+        framed = []
+        for png, cap, kind in kept:
+            got = b""
             with contextlib.suppress(Exception):
-                out.append(await asyncio.wait_for(_shoot(cdp, page.as_uri(), w, h, scale), 30))
-        return [b for b in out if b]
+                got = await asyncio.wait_for(_frame(cdp, tmp, png, cap, kind, name, accent), 30)
+            framed.append(got or png)
+        return [b for b in framed if b]
     except Exception:                                             # noqa: BLE001
-        return out
+        return [png for png, _, _ in raw]
     finally:
         if proc is not None and proc.returncode is None:
             with contextlib.suppress(Exception):
                 proc.kill()
                 await proc.wait()
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+async def _eval(cdp, s, expr: str):
+    r = await cdp.send("Runtime.evaluate", {"returnByValue": True, "awaitPromise": True, "expression": expr},
+                       session=s)
+    return (r.get("result") or {}).get("value")
+
+
+async def _tab(cdp, url: str, w: int, h: int, scale: int, mobile: bool = False, settle: float = 2.5):
+    tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
+    s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
+    await cdp.send("Page.enable", session=s)
+    await cdp.send("Emulation.setDeviceMetricsOverride",
+                   {"width": w, "height": h, "deviceScaleFactor": scale, "mobile": mobile}, session=s)
+    await cdp.send("Emulation.setEmulatedMedia", {"features": [
+        {"name": "prefers-reduced-motion", "value": "reduce"},
+        {"name": "prefers-color-scheme", "value": "dark"}]}, session=s)
+    await cdp.send("Page.navigate", {"url": url}, session=s)
+    await asyncio.sleep(settle)               # its first data and fonts; an app draws on its own
+    return tgt, s
+
+
+async def _snap(cdp, s, w: int, h: int, fit: bool = True) -> bytes:
+    used = h
+    if fit:
+        used = int(await _eval(cdp, s, "Math.ceil(Math.max(...Array.from(document.body.querySelectorAll('*'))"
+                                       ".filter(e=>e.offsetParent||e===document.body).map(e=>e.getBoundingClientRect().bottom),0))")
+                   or h)
+    ch = max(min(h, used + 24), min(h, 420))
+    shot = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": {
+        "x": 0, "y": 0, "width": w, "height": ch, "scale": 1}}, session=s)
+    return base64.b64decode(shot.get("data") or "")
+
+
+async def _press(cdp, s, i: int):
+    await _eval(cdp, s, f"(()=>{{const e=document.querySelector('[data-bento-shot=\"{int(i)}\"]');"
+                        f"if(e){{e.scrollIntoView({{block:'center'}});e.click()}};window.scrollTo(0,0);return !!e}})()")
+    await asyncio.sleep(1.4)
+
+
+async def _tour(cdp, url: str, name: str, chooser) -> dict:
+    """The desktop page, walked: (png, caption, kind) for the first screen or its example, the views
+    chosen, and the same at phone width; and the app's accent colour, read from the page."""
+    shots: list[tuple[bytes, str, str]] = []
+    tgt, s = await _tab(cdp, url, 1280, 800, 1)
+    try:
+        accent = await _eval(cdp, s, "(()=>{const g=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();"
+                                     "return g('--acc')||g('--accent')||g('--primary')||''})()") or ""
+        cands = json.loads(await _eval(cdp, s, _CANDIDATES_JS) or "[]")
+        picked = None
+        if chooser and cands:
+            with contextlib.suppress(Exception):
+                picked = await asyncio.wait_for(chooser([c for c in cands if not TOUR_NEVER.search(c["text"])]), 60)
+        plan = tour_plan(cands, picked)
+        if plan["example"] is not None:
+            await _press(cdp, s, plan["example"])
+            shots.append((await _snap(cdp, s, 1280, 800), "With an example", "wide"))
+        else:
+            shots.append((await _snap(cdp, s, 1280, 800), name or "First look", "wide"))
+        for i, cap in plan["views"]:
+            before = await _eval(cdp, s, "document.body.innerText") or ""
+            await _press(cdp, s, i)
+            after = await _eval(cdp, s, "document.body.innerText") or ""
+            new = "\n".join(l for l in after.split("\n") if l.strip() and l not in before)
+            if TOUR_FAILED.search(new):
+                continue                     # the press brought up an error: no picture of it
+            if len(new.strip()) < 12:
+                continue                     # nothing new on screen (a field took focus): the same picture again
+            shots.append((await _snap(cdp, s, 1280, 800), cap, "wide"))
+    finally:
+        with contextlib.suppress(Exception):
+            await cdp.send("Target.closeTarget", {"targetId": tgt})
+    tgt, s = await _tab(cdp, url, 390, 844, 2, mobile=True)
+    try:
+        cands = json.loads(await _eval(cdp, s, _CANDIDATES_JS) or "[]")
+        ex = tour_plan(cands)["example"]
+        if ex is not None:
+            await _press(cdp, s, ex)
+        # only an app that fits a phone is shown on one: a cut-off screen says the wrong thing
+        wide = int(await _eval(cdp, s, "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)") or 0)
+        if wide <= 392:
+            shots.append((await _snap(cdp, s, 390, 844), "On your phone", "phone"))
+    finally:
+        with contextlib.suppress(Exception):
+            await cdp.send("Target.closeTarget", {"targetId": tgt})
+    return {"shots": shots, "accent": accent if re.fullmatch(r"#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)", accent or "") else ""}
+
+
+_FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#fff;
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,ACC 75%,#000) 0%,transparent 60%),
+             radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,ACC 45%,#101018) 0%,transparent 70%),#0d0e14;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.cap{margin-top:64px;font-size:54px;font-weight:700;letter-spacing:-.02em;text-align:center;max-width:1400px;line-height:1.1}
+.sub{margin-top:14px;font-size:26px;opacity:.72}
+.win{margin-top:48px;border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);background:#0e1116}
+.bar{height:34px;background:rgba(255,255,255,.06);display:flex;align-items:center;gap:9px;padding-left:16px}
+.bar i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25);display:block}
+.win img{display:block}
+.phone{margin-top:40px;border-radius:52px;padding:14px;background:#05060a;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.1)}
+.phone img{display:block;border-radius:40px}
+.widget{margin-top:120px;border-radius:26px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1)}
+</style></head><body><div class="cap">CAP</div><div class="sub">SUB</div>BODY</body></html>"""
+
+
+async def _frame(cdp, tmp: Path, png: bytes, cap: str, kind: str, name: str, accent: str) -> bytes:
+    """One picture on a backdrop in the app's own colour, with its caption above: what a store shows.
+    The picture inside is the app as it was photographed; the frame only adds the caption and the light."""
+    import html as _html
+    src = "data:image/png;base64," + base64.b64encode(png).decode()
+    if kind == "phone":
+        body = f'<div class="phone"><img src="{src}" style="height:720px"></div>'
+    elif kind == "widget":
+        body = f'<div class="widget"><img src="{src}" style="width:520px"></div>'
+    else:
+        body = (f'<div class="win"><div class="bar"><i></i><i></i><i></i></div>'
+                f'<img src="{src}" style="max-width:1300px;max-height:700px"></div>')
+    page = (_FRAME_HTML.replace("ACC", accent or "#6d5efc")
+            .replace("CAP", _html.escape(cap or name or ""))
+            .replace("SUB", _html.escape(name if cap and name and cap != name else ""))
+            .replace("BODY", body))
+    f = tmp / f"frame-{hashlib.sha256(png).hexdigest()[:10]}.html"
+    f.write_text(page, encoding="utf-8")
+    tgt, s = await _tab(cdp, f.as_uri(), 1600, 1000, 1, settle=0.6)
+    try:
+        shot = await cdp.send("Page.captureScreenshot", {"format": "png", "clip": {
+            "x": 0, "y": 0, "width": 1600, "height": 1000, "scale": 1}}, session=s)
+        return base64.b64decode(shot.get("data") or "")
+    finally:
+        with contextlib.suppress(Exception):
+            await cdp.send("Target.closeTarget", {"targetId": tgt})
 
 
 async def _shoot(cdp, url: str, w: int, h: int, scale: int) -> bytes:
