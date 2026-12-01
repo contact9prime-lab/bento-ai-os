@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.44 — 2026-12-01
+
+- **Fix what the registry's check found, in App Studio.** When the check before publishing an app finds something (a note from the scan, a personal detail, a concern from the AI review), the report now offers **Fix these in App Studio**. It opens the app with the findings in its Problems tab, each with its line and a Fix it button, and **Fix all of these** asks the builder to fix them in one change. Check it again in the Store afterwards.
+
 ## 0.100.43 — 2026-12-01
 
 - **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.
