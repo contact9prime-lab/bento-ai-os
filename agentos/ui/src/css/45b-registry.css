@@ -302,3 +302,6 @@
 .reg-co-who{display:grid;flex:1;min-width:0;line-height:1.3}
 .reg-co-who b,.reg-co-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:520px){.reg-co-look{flex-direction:column;align-items:stretch}.reg-co-scene{flex-basis:auto}}
+/* A push the registry's own review is holding for a person (registryhub.review_words) */
+.reg-held{border-color:color-mix(in srgb,var(--warn,#e0a000) 55%,var(--line));background:color-mix(in srgb,var(--warn,#e0a000) 8%,var(--bg2))}
+.reg-held > b{display:block;margin-bottom:4px}

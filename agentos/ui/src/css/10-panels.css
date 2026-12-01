@@ -183,7 +183,7 @@ table.loglist td:last-child{overflow-wrap:anywhere}
 .wiz-q{font-size:var(--fs-md);font-weight:600;margin-top:var(--sp-3)}
 .wiz-input{width:min(320px,80vw);text-align:center;font-size:var(--fs-lg);padding:10px 14px;border-radius:var(--r-md)}
 .wiz-next{margin-top:var(--sp-4);padding:10px 26px;border-radius:var(--r-full);font-size:var(--fs-base);font-weight:700;
-  background:var(--acc-grad);color:#06211d;
+  background:var(--acc-grad);color:var(--on-acc);
   transition:transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
 .wiz-next:hover{transform:translateY(-1px);box-shadow:var(--el-2)}
 .wiz-back{font-size:var(--fs-sm);color:var(--dim)}
@@ -203,7 +203,7 @@ table.loglist td:last-child{overflow-wrap:anywhere}
 .wiz-convo{display:flex;flex-direction:column;gap:var(--sp-3);overflow-y:auto;max-height:62vh;padding:4px}
 .wiz-msg{display:flex;gap:10px;align-items:flex-start}
 .wiz-ava{width:34px;height:34px;flex:none;border-radius:var(--r-full);display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:var(--fs-base);background:var(--acc-grad);color:#06211d}
+  font-weight:800;font-size:var(--fs-base);background:var(--acc-grad);color:var(--on-acc)}
 .wiz-say{background:var(--bg3);border:1px solid var(--line);border-radius:4px var(--r-lg) var(--r-lg) var(--r-lg);
   padding:10px 14px;font-size:var(--fs-base);line-height:1.55;min-height:20px;min-width:60px}
 .wiz-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:44px}

@@ -2258,6 +2258,22 @@ connection should be there in the chat". `tests/test_app_schedules.py`. Five thi
 The `app_data` broadcast reaches an open app as the `appdata` event (`09-websocket.js` posts into
 the app's frames; the runtime accepts it only from `parent`).
 
+## An app's MCP servers travel with it, and land ready to connect
+
+`agentos/appmcp.py` (`describe`, `plan`, `tools_by_server`, `missing_words`) + the export, import and
+confirm routes + `appMcpSignin` in 25-files-store.js; `docs/building-apps.md`, `tests/test_app_mcp_travel.py`.
+Asked for as "when an app needs MCPs, those get into the manifest … the agent on the new machine should find
+them or install them … say Kite or Canva". The package carried each server's shape and the import added every
+one off with "fill its API key", a sign-in server included. Four rules:
+- **The kind travels, never a secret**: `connect` (signin, key, program, address, private) and the tools the
+  app uses. A vault-held address travels as nothing (`private`).
+- **The address connected to is this machine's catalogue's** (`catalog_for`, `_known`); a package's own
+  address for a known server is shown and not used.
+- **Only a known sign-in server lands on**, and the install offers a Sign in toast (the tap is the yes).
+  Everything else lands off with the sentence that fixes it; a program shows its command first.
+- **An app calling a server that isn't here is told which** (`/api/tool`, 409 `needs_mcp`), so the person or
+  the agent (find_tools, install_mcp_server, ALWAYS_ASK) can connect it.
+
 ## App Studio is an IDE, and a hand save is a version like a build
 
 `agentos/appsource.py` (load, `problems`, `save`, `blank`) + `/api/apps/{id}/source`, `/api/apps/check`,
@@ -3167,8 +3183,17 @@ Claude Code reading the screenshots from the workspace); its first two fixes —
 shadowed bottom edge on every surface, real elevation on icons, a lighter focused window — are the
 ones that made it read as a surface rather than "a colourful wallpaper behind the old UI".
 
-**Themes are tokens, and the default is Nova.** A browser that never chose gets `nova` (deep ink,
-an indigo→violet accent, Geist, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
+**Themes are tokens, and the default is Porcelain.** A browser that never chose gets `porcelain`
+(`DEFAULT_THEME`, 2026-11; Nova before that): warm paper, white windows, ink text and Nova's
+indigo→violet accent darkened to pass AA both ways, Geist, its own `porcelain.svg`. Every text pair
+is measured and `test_theme_builder.py` checks them (ink ≥7:1 on every surface, the rest ≥4.5:1,
+white on each stop of `--acc-grad`). Bento always starts light (owner, 2026-12): `applyTheme` saved
+the name on every load, so a stored `nova` was usually the old default, not a choice. A stored
+`nova` without `theme.chosen` moves to Porcelain ONCE, with a toast; a person's pick (any
+`applyTheme` but the two boot calls, which pass `boot`, or the agent's `theme_apply`) writes
+`theme.chosen` and is never moved again. Never migrate a theme that carries that mark. Its `body.immersive`
+`--el-*` override is load-bearing, because the immersive look sets black shadows on body, which
+outrank the theme's tokens on `:root`. Nova stays the dark choice (deep ink, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
 text on it is `--on-acc` (`00-tokens-base.css`): `#04211c` was written into two dozen rules for a
 teal accent and read badly on violet, and `test_theme_builder.py` refuses it coming back. The Theme
 Builder (`18-themes-personalize.js`) writes only tokens the desktop already reads (radii, `el-*`,

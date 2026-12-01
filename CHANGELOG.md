@@ -1,12 +1,37 @@
 # Changelog
 
 
-## 0.100.45 — 2026-12-01
+## 0.100.51 — 2026-12-01
 
 - **Every open window that shows what changed updates by itself.** Build an app, install something, or let your agent add a skill, a mission or a memory, and the other windows showing it (the Store, App Studio, Skills, Missions, Settings and the rest) repaint on their own, instead of showing the old state until you reload. The window you're working in isn't repainted under you, one you're typing in waits until you leave the field, and the scroll position is kept.
 - **You can scroll up in a chat while it answers.** The chat follows new text only while you're at the bottom. Scroll up and it stays where you are, with a **↓ Latest** button to jump back. Sending a message or opening a chat still goes to the end. The same in every agent panel.
 - **A message sent while an app builds is queued, pictures included.** In Chat it waits for the build and runs when it ends, instead of being refused. In App Studio's Builder, pressing Enter with something in the box queues it (the button reads Queue) instead of cancelling the build.
 - **App Studio's "My default model" builds with Claude Code** when that's your machine's brain. Before, with no other model set up, every build ended "did not produce an app".
+
+## 0.100.50 — 2026-12-01
+
+No release notes were written for this one; the commits since 0.100.49 are what changed (`bento update` lists them).
+
+## 0.100.48 — 2026-12-01
+
+- **An app's MCP servers travel with it and land ready to connect.** A package now says how each server connects and which of its tools the app uses. Installing it, a sign-in server Bento knows (Zerodha Kite, Canva…) is added on at Bento's own address with a Sign in button; a key server, a program or a personal address is added off with the sentence that fixes it, and a program shows its command first. No key or sign-in ever travels.
+- An app that calls a server that isn't connected yet is told which one it needs, instead of "unknown tool".
+## 0.100.49 — 2026-12-01
+
+- **Registry pictures show the app working, not a blank first screen.** "Take them for me" now tries the app: it presses its example first, opens up to two views your AI picks and captions, adds a phone view when the app fits a phone, and the widget, each framed in the app's colour with its caption. It never presses anything that deletes, sends, buys or signs out, and skips a view that shows an error or nothing new.
+- When the browser can't take the pictures, it now says why, instead of "no browser here".
+
+## 0.100.47 — 2026-12-01
+
+- **Bento starts light.** Porcelain, a light theme with every text pair at WCAG AA or better (body text AAA), is the default. Its first PR was merged into a branch that had already landed, so it never reached master; it's here now.
+- **A browser that was only on Nova because Nova was the default moves to Porcelain once**, and says so in a toast. Pick Nova (or any theme) again and it stays.
+- Primary buttons on a light theme have white text. The setup wizard's Continue and ten other filled buttons had dark text on the violet accent.
+- The setup wizard's "Mostly for" row and the green done ticks are readable on light themes.
+- Porcelain itself: warm paper, white windows, ink text and an indigo-to-violet accent. App Studio's preview and code colours and the open menu-bar menu follow a light theme too.
+
+## 0.100.46 — 2026-12-01
+
+- **The registry reviews everything pushed to it, and a new version by what it changes.** On top of the review your own machine does before publishing, the Bento Registry now checks each push itself with Gemini: a first version as a whole, an update by its delta (lines added and removed, new web addresses, new permissions, packed or run-time code). If it finds something serious, the version is held: it isn't listed or downloadable, and the listing keeps showing the version before, until the registry's admins release it. Bento tells you what the registry decided, in the Store, in a chat and in `bento registry push`.
 
 ## 0.100.43 — 2026-12-01
 

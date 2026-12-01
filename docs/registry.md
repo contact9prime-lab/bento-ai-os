@@ -167,6 +167,14 @@ When you check an app in the Store's publish card, your Bento also:
 - offers a README and a disclaimer, both drafted by the AI for you to edit. Every app gets a disclaimer: it is
   provided as is, and neither you nor Bento is liable.
 
+**Take them for me** tries the app in a hidden browser rather than photographing its first screen: it presses "Try
+it with an example" when the app has one, opens up to two of its views (your AI picks the ones that show it best and
+writes their captions), adds a phone view when the app fits a phone, and the widget. Each picture is framed in the
+app's own colour with its caption. Nothing that deletes, sends, buys or signs out is ever pressed, and a view that
+shows an error, or nothing new, gets no picture.
+
+<img src="screenshots/registry-pictures-example.png" alt="Habit Tracker on the registry: framed, with its example pressed" width="32%"> <img src="screenshots/registry-pictures-view.png" alt="A view the AI picked and captioned" width="32%"> <img src="screenshots/registry-pictures-widget.png" alt="Habit Tracker on the registry: its widget, framed and captioned" width="32%">
+
 After publishing, the card gives you a "Get it on Bento" badge for your site or repository. Every listing has its
 own page on bentoboxos.com at `/registry/KIND/NAME/`.
 
@@ -370,6 +378,15 @@ From any chat, Telegram and WhatsApp included, your agent can also do it itself,
   that is where its permissions are granted.
 
 Your agent's specialists, missions, apps and linked teams can't publish or install at all.
+
+When the check before publishing finds something in an app (a note from the scan, a personal detail, a
+concern from the AI review), **Fix these in App Studio** opens the app with those findings in its
+Problems tab, under "From the registry check", each with its line. Fix it asks the builder for one;
+Fix all of these asks for all of them in one change. Check it again in the Store afterwards.
+
+![The publish report with Fix these in App Studio](screenshots/registry-fix-in-studio.png)
+
+![App Studio's Problems tab with the registry check's findings](screenshots/studio-registry-problems.png)
 
 Before building a new app, App Studio and your agent look here first and offer what fits
 (`/api/store/registry/similar`, which ranks listings by how many of the request's words they

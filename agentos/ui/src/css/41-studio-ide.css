@@ -83,6 +83,12 @@
 .ide-hl .t-prop{color:color-mix(in srgb,#82aaff 85%,var(--txt))}
 .ide-hl .t-sel{color:color-mix(in srgb,#ffcb6b 80%,var(--txt))}
 .ide-hl .t-pun{color:var(--dim)}
+/* on a light theme the pastel hues mixed with dark ink read at about 2:1 on white, so
+   light themes get the darker set (each at least 4.5:1 on white) */
+:root[data-theme=light] .ide-hl .t-attr{color:#8a5a00} :root[data-theme=light] .ide-hl .t-str{color:#1a7f37}
+:root[data-theme=light] .ide-hl .t-kw{color:#8250df} :root[data-theme=light] .ide-hl .t-lit,:root[data-theme=light] .ide-hl .t-num{color:#bc4c00}
+:root[data-theme=light] .ide-hl .t-fn,:root[data-theme=light] .ide-hl .t-prop{color:#0550ae}
+:root[data-theme=light] .ide-hl .t-re{color:#cf222e} :root[data-theme=light] .ide-hl .t-sel{color:#953800}
 
 .ide-find{position:absolute;top:6px;right:18px;z-index:3;display:flex;gap:4px;align-items:center;padding:5px;
   background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--el-3,0 6px 20px #0006)}
@@ -139,7 +145,7 @@
 .ide-prevbar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:38px}
 .ide-prevbar #st-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .ide-prevbar #st-actions .endbtn{font-size:var(--fs-2xs);padding:3px 9px}
-.stide #st-prev{flex:1;min-height:0;background:#0e1116}
+.stide #st-prev{flex:1;min-height:0;background:var(--bg)}
 .ide-pill{font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--dim);white-space:nowrap}
 .ide-pill.ok{color:var(--ok);border-color:var(--ok)}
 .ide-pill.warn{color:var(--warn,#e8b04b);border-color:var(--warn,#e8b04b)}
