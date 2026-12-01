@@ -159,7 +159,11 @@ When you check an app in the Store's publish card, your Bento also:
   licence. Python packages are pinned like a `requirements.txt`, to the version installed here, or to PyPI's newest
   when this machine doesn't have it (and it says so). Nothing is installed on the machine that gets it.
 - asks whether you'd like an icon and pictures of it working. Bento can photograph the app and its widget for you,
-  you can upload your own, and the AI can draw an icon.
+  you can upload your own, and the AI can draw an icon. A picture may be up to 5 MB, and a bigger one (over
+  2560 pixels or 1.5 MB) is made smaller for you before it goes up.
+
+  ![The publish card's pictures: a photo uploaded at 4000×3000, made smaller before it went up](screenshots/registry-big-picture.png)
+
 - offers a README and a disclaimer, both drafted by the AI for you to edit. Every app gets a disclaimer: it is
   provided as is, and neither you nor Bento is liable.
 
@@ -366,6 +370,15 @@ From any chat, Telegram and WhatsApp included, your agent can also do it itself,
   that is where its permissions are granted.
 
 Your agent's specialists, missions, apps and linked teams can't publish or install at all.
+
+When the check before publishing finds something in an app (a note from the scan, a personal detail, a
+concern from the AI review), **Fix these in App Studio** opens the app with those findings in its
+Problems tab, under "From the registry check", each with its line. Fix it asks the builder for one;
+Fix all of these asks for all of them in one change. Check it again in the Store afterwards.
+
+![The publish report with Fix these in App Studio](screenshots/registry-fix-in-studio.png)
+
+![App Studio's Problems tab with the registry check's findings](screenshots/studio-registry-problems.png)
 
 Before building a new app, App Studio and your agent look here first and offer what fits
 (`/api/store/registry/similar`, which ranks listings by how many of the request's words they

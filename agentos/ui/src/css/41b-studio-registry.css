@@ -30,3 +30,13 @@
 .streg-row .endbtn{min-height:var(--tap,34px)}
 /* "Build my own" is longer than "Build": the button grows to its words rather than spilling out */
 .stide #st-build{flex:0 0 auto;min-width:88px;white-space:nowrap}
+/* The registry check's findings: a row under the Store's report, a section in Studio's Problems (26d) */
+.reg-fixrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:10px 0;
+  border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:var(--r-md,10px);
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg2));font-size:var(--fs-sm,13px)}
+.reg-fixrow .grow{flex:1 1 240px;min-width:0}
+.reg-fixrow .pact{flex:none;min-height:var(--tap,36px);padding:0 16px}
+.ide-regh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);
+  font-size:var(--fs-sm,13px)}
+.ide-regh .sp{flex:1}
+.ide-regh .pact,.ide-regh .endbtn{min-height:var(--tap,30px)}

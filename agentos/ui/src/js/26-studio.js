@@ -909,11 +909,13 @@ function studioProblemsPaint(){
   const box=$('#st-probs'),dot=$('#st-probdot');
   const probs=STUDIO.sel?(STUDIO.probs[STUDIO.sel]||[]):[];
   const bad=probs.filter(p=>p.severity!=='polish').length;
-  if(dot)dot.innerHTML=probs.length?`<span class="ide-count${probs.some(p=>p.severity==='broken')?' err':''}">${probs.length}</span>`:'';
+  const reg=typeof studioRegCount==='function'?studioRegCount():0;   // the registry check's findings (26d)
+  const regHTML=reg?studioRegProbsHTML():'';
+  if(dot)dot.innerHTML=(probs.length+reg)?`<span class="ide-count${probs.some(p=>p.severity==='broken')||reg?' err':''}">${probs.length+reg}</span>`:'';
   if(!box)return;
   if(!STUDIO.sel){box.innerHTML='<p class="mut ide-empty">Open an app to see what the checker finds in it.</p>';return}
-  if(!probs.length){box.innerHTML='<p class="mut ide-empty">✓ No problems in this file.</p>';return}
-  box.innerHTML=probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
+  if(!probs.length){box.innerHTML=regHTML+(reg?'':'<p class="mut ide-empty">✓ No problems in this file.</p>');return}
+  box.innerHTML=regHTML+probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
     return `<div class="ide-prob ${s[0]}${p.line?' go':''}" ${p.line?`onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"`:''}>
       <span class="ic" title="${esc(s[2])}">${s[1]}</span>
       <span class="grow"><span>${esc(p.message)}</span>${p.fix?`<span class="sub">${esc(p.fix)}</span>`:''}</span>
