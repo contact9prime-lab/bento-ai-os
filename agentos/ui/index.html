@@ -7860,6 +7860,16 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .streg-row .endbtn{min-height:var(--tap,34px)}
 /* "Build my own" is longer than "Build": the button grows to its words rather than spilling out */
 .stide #st-build{flex:0 0 auto;min-width:88px;white-space:nowrap}
+/* The registry check's findings: a row under the Store's report, a section in Studio's Problems (26d) */
+.reg-fixrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:10px 0;
+  border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:var(--r-md,10px);
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg2));font-size:var(--fs-sm,13px)}
+.reg-fixrow .grow{flex:1 1 240px;min-width:0}
+.reg-fixrow .pact{flex:none;min-height:var(--tap,36px);padding:0 16px}
+.ide-regh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);
+  font-size:var(--fs-sm,13px)}
+.ide-regh .sp{flex:1}
+.ide-regh .pact,.ide-regh .endbtn{min-height:var(--tap,30px)}
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of
    light over a projector. The controls sit on the drawing and take the look's own ink, so they
@@ -50738,7 +50748,12 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
+  // what the check found in an app can be fixed in App Studio, where it shows in Problems (26d)
+  const found = kind==='app' && !String(item).startsWith('sample:') ? regFindings(r).length : 0;
+  const fixRow = found ? `<div class="reg-fixrow"><span class="grow">${found===1?'One finding':found+' findings'} to look at.
+      App Studio lists them by line and can fix them for you.</span>
+      <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
+  el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
@@ -50747,6 +50762,7 @@ async function regCheck(){
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
       <button class="save" id="rp-go" ${r.warnings.length?'disabled':''}>Publish ${esc(kind)}</button></div>` : '');
+  const fx = document.getElementById('rp-fix'); if(fx) fx.onclick = ()=>regFixInStudio(item, r);
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;
@@ -52053,11 +52069,13 @@ function studioProblemsPaint(){
   const box=$('#st-probs'),dot=$('#st-probdot');
   const probs=STUDIO.sel?(STUDIO.probs[STUDIO.sel]||[]):[];
   const bad=probs.filter(p=>p.severity!=='polish').length;
-  if(dot)dot.innerHTML=probs.length?`<span class="ide-count${probs.some(p=>p.severity==='broken')?' err':''}">${probs.length}</span>`:'';
+  const reg=typeof studioRegCount==='function'?studioRegCount():0;   // the registry check's findings (26d)
+  const regHTML=reg?studioRegProbsHTML():'';
+  if(dot)dot.innerHTML=(probs.length+reg)?`<span class="ide-count${probs.some(p=>p.severity==='broken')||reg?' err':''}">${probs.length+reg}</span>`:'';
   if(!box)return;
   if(!STUDIO.sel){box.innerHTML='<p class="mut ide-empty">Open an app to see what the checker finds in it.</p>';return}
-  if(!probs.length){box.innerHTML='<p class="mut ide-empty">✓ No problems in this file.</p>';return}
-  box.innerHTML=probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
+  if(!probs.length){box.innerHTML=regHTML+(reg?'':'<p class="mut ide-empty">✓ No problems in this file.</p>');return}
+  box.innerHTML=regHTML+probs.map((p,i)=>{const s=STUDIO_SEV[p.severity]||STUDIO_SEV.polish;
     return `<div class="ide-prob ${s[0]}${p.line?' go':''}" ${p.line?`onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"`:''}>
       <span class="ic" title="${esc(s[2])}">${s[1]}</span>
       <span class="grow"><span>${esc(p.message)}</span>${p.fix?`<span class="sub">${esc(p.fix)}</span>`:''}</span>
@@ -52672,6 +52690,92 @@ async function studioRegFirst(prompt){
   // pressing Build again on the same words is the answer too
   STUDIO._offered=prompt; if(b) b.textContent='Build my own';
   return true;
+}
+/* What the registry's check found in an app, fixed in App Studio.
+
+   Asked for with a screenshot of the Store's publish report ("The app scan has notes", "AI security
+   review: Has concerns"): "we should get an option to fix these and see these in App Studio itself".
+   The report's findings become rows in the Studio's Problems tab under "From the registry check", each
+   with its line and Fix it, and Fix all of these asks the builder for all of them in one change. Then
+   the person checks it again from the Store, which reads the new version.
+
+   The findings are read from the report the Store already has (registryhub.report, `regFindings`);
+   nothing is asked again. Kept per app in this browser's memory: it is the check you are acting on,
+   and the next check replaces it. GUI and SUI (the same page); the terminal has `bento registry push`,
+   which prints the same report. State lives on STUDIO (26-studio.js). */
+
+/* A report's findings in the Problems tab's own shape: {severity, message, line, fix, from}. */
+function regFindings(rep){
+  rep = rep || {};
+  const out = [];
+  const sec = rep.security || {};
+  (rep.blocking || []).forEach(b => out.push({severity: 'broken', message: b.what, line: b.line || 0,
+    fix: 'It can’t be published with this in it.', from: 'scan'}));
+  (rep.warnings || []).forEach(w => out.push({severity: 'contract', message: w.what + (w.excerpt ? ' (' + w.excerpt + ')' : ''),
+    line: w.line || 0, fix: 'Personal details: remove them, or keep them if they are meant to be shared.', from: 'scan'}));
+  (sec.findings || []).forEach(f => out.push({severity: 'polish', message: f.note, line: f.line || 0, fix: '', from: 'scan'}));
+  ((sec.ai || {}).findings || []).forEach(f => out.push({severity: f.severity === 'high' ? 'broken' : 'contract',
+    message: f.note, line: f.line || 0, fix: '', from: 'AI review' + ((sec.ai || {}).model ? ' (' + sec.ai.model + ')' : '')}));
+  return out.filter(f => f.message);
+}
+
+/* The Store's button: App Studio opens on the app with the findings in Problems. */
+function regFixInStudio(aid, rep){
+  const found = regFindings(rep);
+  if(!aid || !found.length) return;
+  STUDIO.regProbs = STUDIO.regProbs || {};
+  STUDIO.regProbs[aid] = {at: Date.now(), items: found};
+  STUDIO.sel = aid; STUDIO.tab = 'problems';
+  if(typeof studioPane === 'function') STUDIO.pane = 'panel';
+  openApp('studio'); refreshApp('studio');
+}
+
+/* The Problems tab's section for them, after the checker's own rows. */
+function studioRegProbsHTML(){
+  const got = STUDIO.sel && STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel];
+  if(!got || !got.items.length) return '';
+  const when = new Date(got.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return `<div class="ide-regh"><b>From the registry check</b><span class="mut">at ${esc(when)}. Check it again in the Store after fixing.</span>
+      <span class="sp"></span><button class="pact" onclick="studioRegFixAll()">Fix all of these</button>
+      <button class="endbtn" onclick="studioRegClear()" title="Hide these until the next check">Clear</button></div>` +
+    got.items.map((p, i) => { const s = STUDIO_SEV[p.severity] || STUDIO_SEV.polish;
+      return `<div class="ide-prob ${s[0]}${p.line ? ' go' : ''}" ${p.line ? `onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"` : ''}>
+        <span class="ic" title="${esc(s[2])}">${s[1]}</span>
+        <span class="grow"><span>${esc(p.message)}</span><span class="sub">${esc([p.from, p.fix].filter(Boolean).join(' · '))}</span></span>
+        <span class="ln mut">${p.line ? 'line ' + p.line : 'file'}</span>
+        <button class="endbtn" onclick="event.stopPropagation();studioRegFix(${i})" title="Ask the builder to fix this">Fix it</button>
+      </div>` }).join('');
+}
+
+function studioRegCount(){
+  const got = STUDIO.sel && STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel];
+  return got ? got.items.length : 0;
+}
+
+function studioRegAsk(items){
+  return 'Fix ' + (items.length === 1 ? 'this finding' : 'these findings') + ' from the Bento Registry’s check before I publish it. ' +
+    'Keep everything else the same, and keep what each part does:\n' +
+    items.map(p => '- ' + (p.line ? 'line ' + p.line + ': ' : '') + p.message + (p.fix ? ' (' + p.fix + ')' : '')).join('\n');
+}
+
+function studioRegFix(i){
+  const got = STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel]; const p = got && got.items[i]; if(!p) return;
+  studioTab('builder');
+  const inp = $('#st-prompt'); if(!inp) return;
+  inp.value = studioRegAsk([p]); inp.focus();
+}
+
+function studioRegFixAll(){
+  const got = STUDIO.regProbs && STUDIO.regProbs[STUDIO.sel]; if(!got || !got.items.length) return;
+  studioTab('builder');
+  const inp = $('#st-prompt'); if(!inp) return;
+  inp.value = studioRegAsk(got.items);
+  studioBuild();
+}
+
+function studioRegClear(){
+  if(STUDIO.regProbs) delete STUDIO.regProbs[STUDIO.sel];
+  studioProblemsPaint();
 }
 /* ================= mission control (lifecycle) ================= */
 async function renderMission(body,w){
