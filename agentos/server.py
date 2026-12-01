@@ -58,6 +58,7 @@ from . import mail as mailmod
 from . import calendars as calendarsmod
 from . import usage as usagemod
 from . import fallback as fallbackmod
+from . import cfrelay
 from . import standby as standbymod
 from .agent import Agent
 from .mcp_client import MCP_AVAILABLE, MCPManager
@@ -435,6 +436,10 @@ async def startup():
     if (cfg.get("team") or {}).get("listen") and not idle:
         with contextlib.suppress(Exception):
             await _team_listen(True)
+    # The Cloudflare connection (cfrelay.py): reachable through the person's own relay, no port open
+    if not idle:
+        with contextlib.suppress(Exception):
+            await _cf_start()
     if not idle:
         state["team_chat_task"] = asyncio.create_task(_team_chat_sweep())
         # the community's heartbeat: nothing at all happens unless this machine is in one
@@ -2135,6 +2140,67 @@ async def _team_listen(on: bool) -> dict:
         state["team_listener"] = lst
     lst = state.get("team_listener")
     return {"listening": bool(lst), "port": lst.port if lst else teamlink.team_port(state["cfg"])}
+
+
+# ---- The Cloudflare connection (cfrelay.py) ---------------------------------------------
+# A relay in the person's own Cloudflare account carries linked teams with no port open here.
+# The machine's: the relay's address and door code live in the machine's config, its owner secret
+# in the machine's vault. The host connection is kept up by cfrelay.Host, and each stream it brings
+# goes into the same link door as a direct connection (a listener with no port when none is open).
+
+def _cf_secret() -> str:
+    from . import vault
+    ref = (cfrelay.conf(state.machine_cfg()).get("owner") or "")
+    if not ref:
+        return ""
+    with usersmod.as_user(""):
+        with contextlib.suppress(Exception):
+            return vault.get(ref, "the Cloudflare connection") or ""
+    return ""
+
+
+def _cf_door():
+    """The link door the relay's streams arrive at: the open listener, or one with no port."""
+    from . import teamlink
+    lst = state.get("team_listener")
+    if lst:
+        return lst
+    if not state.get("team_relay_door"):
+        state["team_relay_door"] = teamlink.Listener(state.machine_cfg(), on_ask=_team_on_ask,
+                                                     on_event=_team_on_event, identity=_team_identity,
+                                                     on_pool=_pool_on_op)
+    return state["team_relay_door"]
+
+
+async def _cf_take(sock, peer: str):
+    await _cf_door().take_relayed(sock, peer)
+
+
+async def _cf_start() -> None:
+    """Keep this machine connected to its relay while the connection carries links."""
+    await _cf_stop()
+    c = cfrelay.conf(state.machine_cfg())
+    if not (cfrelay.ready(state.machine_cfg()) and c.get("links", True)):
+        return
+    secret = _cf_secret()
+    if not secret:
+        return
+    h = cfrelay.Host(c["url"], secret, _cf_take)
+    h.start()
+    state["cf_host"] = h
+
+
+async def _cf_stop() -> None:
+    h = state.get("cf_host")
+    state["cf_host"] = None
+    if h:
+        await h.stop()
+
+
+def _cf_relay_for_links() -> str:
+    """This machine's relay address, when the connection is set up and carries links; '' otherwise."""
+    c = cfrelay.conf(state.machine_cfg())
+    return cfrelay.address(state.machine_cfg()) if c.get("links", True) else ""
 
 
 async def _pool_on_op(lk: dict, req: dict) -> dict:
@@ -19837,7 +19903,7 @@ async def api_team_links():
     names = _team_names()
     return {"me": {"name": teamlink.machine_name(state["cfg"]), "fingerprint": ident["host_fp"],
                    "address": teamlink.guess_address(), "port": teamlink.team_port(state["cfg"])},
-            "listening": bool(lst), "accounts": usersmod.enabled(),
+            "listening": bool(lst), "cloudflare": bool(_cf_relay_for_links()), "accounts": usersmod.enabled(),
             # links the MACHINE owns (installed from a terminal) are managed in Network
             "machine_links": (len(teamlink.links("")) if owner and usersmod.is_admin(owner) else 0),
             "can_listen": usersmod.is_admin(owner), "links": out,
@@ -19874,6 +19940,95 @@ async def api_team_listen(body: dict):
     return got
 
 
+@app.get("/api/cloudflare")
+async def api_cloudflare():
+    """The Cloudflare connection's state: set up or not, connected or not, its address and use."""
+    mc = state.machine_cfg()
+    c = cfrelay.conf(mc)
+    h = state.get("cf_host")
+    out = {"ready": cfrelay.ready(mc), "url": c.get("url", ""), "links": bool(c.get("links", True)),
+           "address": cfrelay.address(mc) if usersmod.is_admin(usersmod.current() or "") else "",
+           "connected": bool(h and h.connected), "error": (h.error if h else ""),
+           "deploy_url": cfrelay.deploy_url(mc), "admin": usersmod.is_admin(usersmod.current() or "")}
+    if out["ready"] and out["admin"]:
+        secret = _cf_secret()
+        if secret:
+            out["usage"] = await asyncio.to_thread(cfrelay.usage, c["url"], secret)
+    return out
+
+
+@app.post("/api/cloudflare/claim")
+async def api_cloudflare_claim(body: dict):
+    """Take a freshly deployed relay as this machine's: probe it, claim it, keep its secret in the vault."""
+    if (r := _require_admin()):
+        return r
+    from . import vault
+    try:
+        got = await asyncio.to_thread(cfrelay.claim, str((body or {}).get("url") or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    with usersmod.as_user(""):
+        ref = vault.put("cloudflare.owner", got["secret"])
+    mc = state.machine_cfg()
+    mc["cloudflare"] = {"url": got["url"], "door": got["door"], "owner": ref, "links": True}
+    cfgmod.save_config(mc)
+    _ledger("cloudflare.claim", "cloudflare:" + got["url"], f"this machine took the relay at {got['url']} as its own")
+    await _cf_start()
+    return {"ok": True, "url": got["url"], "address": cfrelay.address(mc)}
+
+
+@app.put("/api/cloudflare")
+async def api_cloudflare_set(body: dict):
+    """What the connection carries: linked teams (on or off)."""
+    if (r := _require_admin()):
+        return r
+    mc = state.machine_cfg()
+    if not cfrelay.ready(mc):
+        return JSONResponse({"error": "set up the Cloudflare connection first"}, status_code=409)
+    on = bool((body or {}).get("links"))
+    mc["cloudflare"]["links"] = on
+    cfgmod.save_config(mc)
+    _ledger("cloudflare.write", "cloudflare:links", f"linked teams through Cloudflare: {on}")
+    await (_cf_start() if on else _cf_stop())
+    return {"ok": True, "links": on}
+
+
+@app.post("/api/cloudflare/door")
+async def api_cloudflare_door():
+    """A new door code. Every relay address handed out before stops working, links included."""
+    if (r := _require_admin()):
+        return r
+    mc = state.machine_cfg()
+    secret = _cf_secret()
+    if not (cfrelay.ready(mc) and secret):
+        return JSONResponse({"error": "set up the Cloudflare connection first"}, status_code=409)
+    try:
+        door = await asyncio.to_thread(cfrelay.new_door, mc["cloudflare"]["url"], secret)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    mc["cloudflare"]["door"] = door
+    cfgmod.save_config(mc)
+    _ledger("cloudflare.door", "cloudflare:door", "a new door code: addresses handed out before stop working")
+    return {"ok": True, "address": cfrelay.address(mc)}
+
+
+@app.delete("/api/cloudflare")
+async def api_cloudflare_forget():
+    """Stop using the relay here. The Worker stays in the Cloudflare account until it's deleted there."""
+    if (r := _require_admin()):
+        return r
+    from . import vault
+    await _cf_stop()
+    mc = state.machine_cfg()
+    c = mc.pop("cloudflare", None) or {}
+    cfgmod.save_config(mc)
+    with usersmod.as_user(""):
+        with contextlib.suppress(Exception):
+            vault.forget("cloudflare.owner")
+    _ledger("cloudflare.forget", "cloudflare:" + (c.get("url") or ""), "this machine stopped using its relay")
+    return {"ok": True, "note": "Delete the bento-relay Worker in your Cloudflare dashboard if you no longer want it."}
+
+
 @app.post("/api/team/links/invite")
 async def api_team_link_invite(body: dict):
     from . import teamlink
@@ -19883,11 +20038,16 @@ async def api_team_link_invite(body: dict):
     if kind == "account" and not usersmod.enabled():
         return JSONResponse({"error": "this machine has no accounts — an account link is "
                                       "between two people signed in here"}, status_code=400)
-    if kind == "machine" and not state.get("team_listener"):
+    via_cf = kind == "machine" and (b.get("via") == "cloudflare" or
+                                    (not state.get("team_listener") and bool(_cf_relay_for_links())))
+    if via_cf and not _cf_relay_for_links():
+        return JSONResponse({"error": "set up the Cloudflare connection first, in Settings → Network"},
+                            status_code=409)
+    if kind == "machine" and not via_cf and not state.get("team_listener"):
         return JSONResponse({"error": "switch on 'Accept linked teams' first — the other "
                                       "machine has to be able to reach this one"}, status_code=409)
     inv = teamlink.invite(owner, kind, label=str(b.get("label") or ""),
-                          address=str(b.get("address") or ""),
+                          address=_cf_relay_for_links() if via_cf else str(b.get("address") or ""),
                           port=(state["team_listener"].port if state.get("team_listener") else 0),
                           cfg=state["cfg"])
     fabricmod.audit_team(state["store"], "link.invite", f"link:{kind}",
@@ -19962,7 +20122,7 @@ async def api_team_link_join(body: dict):
     try:
         lk = await teamlink.join(str((body or {}).get("invite") or ""), owner, identity=_team_identity(owner),
                                  label=str((body or {}).get("label") or ""), cfg=state["cfg"],
-                                 my_port=lst.port if lst else 0)
+                                 my_port=lst.port if lst else 0, relay=_cf_relay_for_links())
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     await _team_on_event("joined", lk)
@@ -20046,7 +20206,8 @@ async def api_team_link_request(body: dict):
     try:
         p = await teamlink.request_link(str(b.get("address") or ""), owner, cfg=state["cfg"],
                                         identity=_team_identity(owner),
-                                        my_port=lst.port if lst else 0, label=str(b.get("label") or ""))
+                                        my_port=lst.port if lst else 0, label=str(b.get("label") or ""),
+                                        relay=_cf_relay_for_links())
     except (ValueError, ConnectionError) as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     p.update(kind="machine", state="pending")

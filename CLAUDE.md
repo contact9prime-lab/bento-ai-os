@@ -3826,6 +3826,23 @@ or another account on this one (**account**, a code redeemed while signed in). E
 the result is `ask_agent("analyst@office")`, the same matrix, and the answering side's
 own gate. Full story in `docs/team.md` → Linked teams.
 
+**A link may run through the person's own Cloudflare relay, and its TLS is still end to end** (`agentos/cfrelay.py`,
+`relay/cloudflare` (the Worker), `teamlink._connect`/`_relayed`/`_relay_of`/`Listener.take_relayed`, server `_cf_*`
+and `/api/cloudflare*`, `24y-cloudflare.js`, `bento cloudflare`; `docs/network.md`, `tests/test_cloudflare_connection.py`,
+stand-in `packaging/dev/cf-relay/standin.py`). Asked for as "build the cloudflare connection; Tailscale is a local
+network, Cloudflare needs special handling". Five rules:
+- **A relay address is `cf:<host>/<door>`, and `_connect` is the one opener**: direct, or a WebSocket to the relay
+  whose bytes feed a local socket pair that teamlink's own TLS runs on. Every pin and fingerprint check after it is
+  unchanged. Never terminate TLS at the relay.
+- **The relay is claimed once** (owner and door as SHA-256 hashes); the owner secret is in the machine's vault. Bento
+  never signs in to Cloudflare and holds no Cloudflare key: deploying is Cloudflare's own page.
+- **An address heard through a relay is never one to dial or move to** (`note_seen`, `relocate` skip `cf:`), and a
+  joiner's relay (`relay` in pair/request, read by `_relay_of`) is what the host records, never `cf:<ip>`.
+- **Streams arrive at the link door**: the open listener, or a port-less one (`_cf_door`). A machine with the
+  connection and no listener opens no port at all.
+- **Admin only, machine routes** (`/api/cloudflare*` in `machineroutes`), each change a `cloudflare.*` ledger row.
+  The Worker's protocol and the stand-in's must stay one: change both together.
+
 **The way in is a REQUEST, the OAuth device flow; the invite string is the headless
 fallback.** One side types an address and presses Ask (`request_link`); the other gets
 an Approve / Deny card on every screen; the asker polls (`wait_link`, every 2s, ten

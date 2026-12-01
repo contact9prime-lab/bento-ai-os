@@ -1,0 +1,23 @@
+/* The Cloudflare connection card (24y-cloudflare.js) */
+#s-cf .cf-steps{display:flex;flex-direction:column;gap:10px;margin:10px 16px 14px}
+#s-cf .cf-step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+#s-cf .cf-step>b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+#s-cf .cf-step .cf-claim{grid-column:2 / 4;display:flex;gap:8px}
+#s-cf .cf-claim input,#s-cf .cf-addr input{flex:1;min-width:0;font-family:var(--mono);font-size:12.5px}
+#s-cf .cf-head{display:flex;align-items:center;gap:8px;margin:6px 16px 4px;flex-wrap:wrap}
+#s-cf .cf-url{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+#s-cf .cf-dot{width:9px;height:9px;border-radius:50%;background:var(--txt3,#888)}
+#s-cf .cf-dot.ok{background:var(--ok,#22c55e)}
+#s-cf .cf-dot.warn{background:var(--warn,#f59e0b)}
+#s-cf .cf-addr{display:flex;gap:8px;width:100%}
+#s-cf .cf-use{margin:4px 16px}
+#s-cf .cf-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 16px 12px}
+@media (max-width:560px){
+  #s-cf .cf-step{grid-template-columns:28px 1fr}
+  #s-cf .cf-step>a{grid-column:2}
+  #s-cf .cf-step .cf-claim{grid-column:1 / 3;flex-direction:column}
+  #s-cf .cf-addr{flex-direction:column}
+}
+#s-cf>.ghint{margin:6px 16px 0;line-height:1.5}
+#s-cf .cf-step>a.endbtn{text-decoration:none;text-align:center}

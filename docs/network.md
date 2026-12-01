@@ -197,6 +197,33 @@ $ bento network ties
   pi-zero-old              zero     old link
 ```
 
+## Reach linked teams through Cloudflare
+
+Two Bentos on the same network, or on the same Tailscale network, link directly: a link to a `100.x`
+Tailscale address is an ordinary link and needs nothing more. For everything else, set up the
+**Cloudflare connection** (Settings → Network & Teams → Cloudflare). It puts a small relay into your own
+free Cloudflare account, and from then on linked teams reach this machine through it. You open no port and
+touch no router.
+
+1. **Deploy to Cloudflare** opens Cloudflare's own page. You sign in there; Bento never does, and holds no
+   Cloudflare key. The relay is a few dozen lines in `relay/cloudflare`, MIT like Bento.
+2. Paste the address it gives you (`https://bento-relay.<you>.workers.dev`) and press **Use this relay**.
+   This machine claims it: nobody else can use it as theirs after that.
+3. **Invite through Cloudflare** in Linked teams makes an invite the other side can use from anywhere. A
+   Bento that joins tells yours its own relay address, if it has one, so both sides can reach each other.
+
+<img src="screenshots/cloudflare-connected.png" alt="The Cloudflare connection in Settings: connected, linked teams carried, the relay address and today's use" width="66%"> <img src="screenshots/cloudflare-setup-phone.png" alt="Setting it up on a phone: deploy the relay, then paste its address" width="28%">
+
+What goes through the relay is the link's own encrypted connection, the same one as on a LAN: the
+certificates are pinned at pairing and the six digits are worked out from what each side saw, so the relay
+can't read or change it. Cloudflare sees which Bentos connect, when, and how much. The relay address carries
+a door code that keeps strangers from using your free allowance; **New door code** changes it, and anything
+that used the old address (links included) needs the new one. Cloudflare's own terms apply to your account.
+
+The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for
+every 20. The card shows how many went through today. From a terminal: `bento cloudflare`, `bento
+cloudflare setup URL`, `bento cloudflare door`, `bento cloudflare off`.
+
 ## Install Bento
 
 Open a row and press **Install Bento**. Type the user you set in Raspberry Pi Imager and its

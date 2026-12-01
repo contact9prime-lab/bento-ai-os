@@ -1,0 +1,7 @@
+{
+  "name": "bento-relay",
+  "private": true,
+  "description": "Bento's relay: carries linked Bentos' own encrypted connections through your Cloudflare account.",
+  "license": "MIT",
+  "scripts": { "deploy": "wrangler deploy" }
+}

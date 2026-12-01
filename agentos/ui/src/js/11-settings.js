@@ -460,6 +460,10 @@ function setTab(body,all){
     P.push(`<h3 class="net-part">Discovery and linkage</h3>`);
     P.push(`<div class="pgroup" data-f="network inventory devices machines scan discover install secure firewall ssh password updates hidden show again"><div id="s-net"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     P.push(`<div class="pgroup" data-f="provision new machines discover enrolment key zero make a zero standard setup sd card ssh key raspberry pi add a machine"><div id="s-prov"></div></div>`);
+    /* The Cloudflare connection (cfrelay.py, 24y-cloudflare.js): a relay in the person's own
+       Cloudflare account carries linked teams with no port open. Admin only: it makes the machine
+       reachable from the internet. Terminal: `bento cloudflare`. SUI: this page, nothing more. */
+    P.push(`<div class="pgroup" data-f="cloudflare connection relay worker internet reach remote link no port tailscale"><h3>Cloudflare connection</h3><div id="s-cf"><p class="mut">…</p></div></div>`);
     P.push(pGroup('Linked teams',[
       /* Linked teams: another Bento (mutual TLS) or another account here. The way in is
          Ask → Approve with six digits on both screens (the OAuth device flow); an invite
@@ -490,6 +494,7 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="map topology logical physical devices departments companies permissions"><div id="s-net-maps"><p class="mut">…</p></div></div>`);
     setTimeout(()=>{if(typeof netPaint==='function')netPaint();if(typeof provPaint==='function')provPaint();
       if(typeof poolPaint==='function')poolPaint();if(typeof paintTeamLinks==='function')paintTeamLinks();
+      if(typeof cfPaint==='function')cfPaint();
       if(typeof topoMappingPaint==='function')topoMappingPaint();if(typeof topoMapsPaint==='function')topoMapsPaint()},0);
   }
   if(want('permissions')){
@@ -1710,10 +1715,11 @@ async function paintTeamLinks(){
       <p class="mut tlk-why">For a machine with no screen to approve on. Make a code on one side and paste it on the other.</p>
       <div class="tlk-actions">
         <button class="endbtn" onclick="teamLinkInvite('machine')" ${d.listening?'':'disabled'}>Invite a machine</button>
+        ${d.cloudflare?`<button class="endbtn" onclick="teamLinkInvite('machine','cloudflare')" title="Works from anywhere: it goes through your Cloudflare relay">Invite through Cloudflare</button>`:''}
         <input id="tlk-join" placeholder="bento://link/… (an invite from the other machine)"><button class="endbtn" onclick="teamLinkJoin()">Join</button>
         ${d.accounts?`<button class="endbtn" onclick="teamLinkInvite('account')">Invite an account here</button>
           <input id="tlk-code" placeholder="code from another account"><button class="endbtn" onclick="teamLinkRedeem()">Redeem</button>`:''}
-      </div>${d.listening?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above).</p>'}${inv}
+      </div>${d.listening||d.cloudflare?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above), or set up the Cloudflare connection.</p>'}${inv}
     </details>`;
   const a=box.querySelector('#tlk-addr');if(a){a.value=keep;a.onkeydown=e=>{if(e.key==='Enter')teamLinkRequest()}}
   const ls=box.querySelector('#tlk-listen');
@@ -1869,7 +1875,7 @@ async function teamLinkAnswer(id,verb){
   paintTeamLinks();
 }
 async function teamLinkWithdraw(id){if(await teamApi('/api/team/links/requests/'+encodeURIComponent(id),'DELETE'))paintTeamLinks()}
-async function teamLinkInvite(kind){const r=await teamApi('/api/team/links/invite','POST',{kind});if(r){TEAM_INVITE=r;paintTeamLinks()}}
+async function teamLinkInvite(kind,via){const r=await teamApi('/api/team/links/invite','POST',{kind,...(via?{via}:{})});if(r){TEAM_INVITE=r;paintTeamLinks()}}
 async function teamLinkJoin(){const v=(document.getElementById('tlk-join')||{}).value||'';const r=await teamApi('/api/team/links/join','POST',{invite:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRedeem(){const v=(document.getElementById('tlk-code')||{}).value||'';const r=await teamApi('/api/team/links/redeem','POST',{code:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRemove(label){if(!await osConfirm('Remove the link with '+label+'?','Their agents lose every permission here, and yours theirs.',{danger:true,confirmText:'Remove'}))return;

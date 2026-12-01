@@ -8574,6 +8574,29 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
   .trn-ex td,.trn-pairs td,.trn-prev-t td{display:block;border:0;padding:3px 10px;max-width:none}
   .trn-ex td::before,.trn-pairs td::before,.trn-prev-t td::before{content:attr(data-l);display:block;font-size:var(--fs-2xs);color:var(--dim2);text-transform:uppercase;letter-spacing:.05em}
 }
+/* The Cloudflare connection card (24y-cloudflare.js) */
+#s-cf .cf-steps{display:flex;flex-direction:column;gap:10px;margin:10px 16px 14px}
+#s-cf .cf-step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+#s-cf .cf-step>b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+#s-cf .cf-step .cf-claim{grid-column:2 / 4;display:flex;gap:8px}
+#s-cf .cf-claim input,#s-cf .cf-addr input{flex:1;min-width:0;font-family:var(--mono);font-size:12.5px}
+#s-cf .cf-head{display:flex;align-items:center;gap:8px;margin:6px 16px 4px;flex-wrap:wrap}
+#s-cf .cf-url{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+#s-cf .cf-dot{width:9px;height:9px;border-radius:50%;background:var(--txt3,#888)}
+#s-cf .cf-dot.ok{background:var(--ok,#22c55e)}
+#s-cf .cf-dot.warn{background:var(--warn,#f59e0b)}
+#s-cf .cf-addr{display:flex;gap:8px;width:100%}
+#s-cf .cf-use{margin:4px 16px}
+#s-cf .cf-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 16px 12px}
+@media (max-width:560px){
+  #s-cf .cf-step{grid-template-columns:28px 1fr}
+  #s-cf .cf-step>a{grid-column:2}
+  #s-cf .cf-step .cf-claim{grid-column:1 / 3;flex-direction:column}
+  #s-cf .cf-addr{flex-direction:column}
+}
+#s-cf>.ghint{margin:6px 16px 0;line-height:1.5}
+#s-cf .cf-step>a.endbtn{text-decoration:none;text-align:center}
 /* The Store's Registry tab (25b-registry.js). Colours from the theme's tokens. */
 .reg{display:flex;flex-direction:column;gap:16px;max-width:1180px;margin:0 auto;width:100%}
 
@@ -23513,6 +23536,10 @@ function setTab(body,all){
     P.push(`<h3 class="net-part">Discovery and linkage</h3>`);
     P.push(`<div class="pgroup" data-f="network inventory devices machines scan discover install secure firewall ssh password updates hidden show again"><div id="s-net"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     P.push(`<div class="pgroup" data-f="provision new machines discover enrolment key zero make a zero standard setup sd card ssh key raspberry pi add a machine"><div id="s-prov"></div></div>`);
+    /* The Cloudflare connection (cfrelay.py, 24y-cloudflare.js): a relay in the person's own
+       Cloudflare account carries linked teams with no port open. Admin only: it makes the machine
+       reachable from the internet. Terminal: `bento cloudflare`. SUI: this page, nothing more. */
+    P.push(`<div class="pgroup" data-f="cloudflare connection relay worker internet reach remote link no port tailscale"><h3>Cloudflare connection</h3><div id="s-cf"><p class="mut">…</p></div></div>`);
     P.push(pGroup('Linked teams',[
       /* Linked teams: another Bento (mutual TLS) or another account here. The way in is
          Ask → Approve with six digits on both screens (the OAuth device flow); an invite
@@ -23543,6 +23570,7 @@ function setTab(body,all){
     P.push(`<div class="pgroup" data-f="map topology logical physical devices departments companies permissions"><div id="s-net-maps"><p class="mut">…</p></div></div>`);
     setTimeout(()=>{if(typeof netPaint==='function')netPaint();if(typeof provPaint==='function')provPaint();
       if(typeof poolPaint==='function')poolPaint();if(typeof paintTeamLinks==='function')paintTeamLinks();
+      if(typeof cfPaint==='function')cfPaint();
       if(typeof topoMappingPaint==='function')topoMappingPaint();if(typeof topoMapsPaint==='function')topoMapsPaint()},0);
   }
   if(want('permissions')){
@@ -24763,10 +24791,11 @@ async function paintTeamLinks(){
       <p class="mut tlk-why">For a machine with no screen to approve on. Make a code on one side and paste it on the other.</p>
       <div class="tlk-actions">
         <button class="endbtn" onclick="teamLinkInvite('machine')" ${d.listening?'':'disabled'}>Invite a machine</button>
+        ${d.cloudflare?`<button class="endbtn" onclick="teamLinkInvite('machine','cloudflare')" title="Works from anywhere: it goes through your Cloudflare relay">Invite through Cloudflare</button>`:''}
         <input id="tlk-join" placeholder="bento://link/… (an invite from the other machine)"><button class="endbtn" onclick="teamLinkJoin()">Join</button>
         ${d.accounts?`<button class="endbtn" onclick="teamLinkInvite('account')">Invite an account here</button>
           <input id="tlk-code" placeholder="code from another account"><button class="endbtn" onclick="teamLinkRedeem()">Redeem</button>`:''}
-      </div>${d.listening?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above).</p>'}${inv}
+      </div>${d.listening||d.cloudflare?'':'<p class="mut tlk-why">To invite a machine, first let other machines ask to link (above), or set up the Cloudflare connection.</p>'}${inv}
     </details>`;
   const a=box.querySelector('#tlk-addr');if(a){a.value=keep;a.onkeydown=e=>{if(e.key==='Enter')teamLinkRequest()}}
   const ls=box.querySelector('#tlk-listen');
@@ -24922,7 +24951,7 @@ async function teamLinkAnswer(id,verb){
   paintTeamLinks();
 }
 async function teamLinkWithdraw(id){if(await teamApi('/api/team/links/requests/'+encodeURIComponent(id),'DELETE'))paintTeamLinks()}
-async function teamLinkInvite(kind){const r=await teamApi('/api/team/links/invite','POST',{kind});if(r){TEAM_INVITE=r;paintTeamLinks()}}
+async function teamLinkInvite(kind,via){const r=await teamApi('/api/team/links/invite','POST',{kind,...(via?{via}:{})});if(r){TEAM_INVITE=r;paintTeamLinks()}}
 async function teamLinkJoin(){const v=(document.getElementById('tlk-join')||{}).value||'';const r=await teamApi('/api/team/links/join','POST',{invite:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRedeem(){const v=(document.getElementById('tlk-code')||{}).value||'';const r=await teamApi('/api/team/links/redeem','POST',{code:v.trim()});if(r){toast('linked with '+r.link.label);paintTeamLinks()}}
 async function teamLinkRemove(label){if(!await osConfirm('Remove the link with '+label+'?','Their agents lose every permission here, and yours theirs.',{danger:true,confirmText:'Remove'}))return;
@@ -27267,7 +27296,7 @@ var SETSUBS={
   ai:[['In use','In use'],['Providers','Model providers'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
   companies:[['About','About'],['Working together','Working together'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
-  network:[['Discovery','Discovery and linkage'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
+  network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Ledger','The ledger']],
   channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
@@ -49608,6 +49637,76 @@ function stageWalk(slides,o){return mdlWalk(slides,o).then(stageClipLeave)}
 function stageClip(sc,o){
   const box=sEl('div','mdl-clipbox');document.body.append(box);
   return mdlClip(box,art=>stageDraw(art,sc),Object.assign({title:sc.title||sc.subject||'',kind:sc.kind,line:sc.caption||sc.say||''},o||{})).then(stageClipLeave);
+}
+/* The Cloudflare connection (agentos/cfrelay.py): Settings → Network & Teams → Cloudflare connection.
+
+   A relay in the person's own Cloudflare account carries linked teams to and from this machine with
+   no port open. Set up is three steps on one card: deploy the relay on Cloudflare's own page (Bento
+   never signs in to Cloudflare), paste its address, and claim it. Then the card says whether this
+   machine is connected, how much of today's free allowance went through it, and the address another
+   Bento uses. Admin only, because it makes the machine reachable from the internet; everyone else
+   reads a sentence. Terminal: `bento cloudflare`. SUI: this page, nothing touches the compositor. */
+var CF = CF || {busy: false};
+
+async function cfPaint(){
+  const box = document.getElementById('s-cf'); if(!box) return;
+  let d; try{ d = await apiJSON('/api/cloudflare') }catch(e){ box.innerHTML = `<p class="mut">${esc(String(e.message||e))}</p>`; return }
+  if(!d.admin){
+    box.innerHTML = `<p class="mut">${d.ready ? 'This machine is reachable through its Cloudflare relay. Only an admin can change it.'
+      : 'Only an admin can set up the Cloudflare connection.'}</p>`; return }
+  if(!d.ready){
+    box.innerHTML = `<p class="ghint">Reach linked teams anywhere without opening a port, through a small relay in your own free Cloudflare account. ${pInfo('Each Bento keeps an outbound connection to its relay. What goes through it is your link’s own encrypted connection, so Cloudflare can’t read it; it sees which Bentos connect, when and how much. Cloudflare’s terms apply to your account.')}</p>
+      <div class="cf-steps">
+        <div class="cf-step"><b>1</b><span>Deploy the relay into your Cloudflare account. You sign in on Cloudflare’s page.</span>
+          <a class="endbtn" href="${esc(d.deploy_url)}" target="_blank" rel="noopener">Deploy to Cloudflare</a></div>
+        <div class="cf-step"><b>2</b><span>Paste the address it gives you, then take it as this machine’s.</span>
+          <div class="cf-claim"><input id="cf-url" placeholder="https://bento-relay.you.workers.dev" autocomplete="off" spellcheck="false">
+          <button class="pact" id="cf-go"${CF.busy?' disabled':''}>${CF.busy?'Checking…':'Use this relay'}</button></div></div>
+      </div>`;
+    const go = box.querySelector('#cf-go'), inp = box.querySelector('#cf-url');
+    go.onclick = cfClaim; inp.onkeydown = e => { if(e.key==='Enter') cfClaim() };
+    return;
+  }
+  const u = d.usage || {};
+  const state = d.links ? (d.connected ? ['ok','Connected']
+    : ['warn', d.error ? 'Not connected: '+d.error : 'Connecting…']) : ['off','Off'];
+  box.innerHTML = `
+    <div class="cf-head"><span class="cf-dot ${state[0]}"></span><b>${esc(state[1])}</b>
+      <span class="mut cf-url">${esc(d.url)}</span></div>
+    ${pRow('Carry linked teams', `<label class="psw"><input type="checkbox" id="cf-links"${d.links?' checked':''} aria-label="Carry linked teams"><i></i></label>`,
+      {desc:'Other Bentos can link with this one through the relay, with no port open here.', f:'cloudflare links carry'})}
+    ${d.links ? pRow('Your relay address', `<div class="cf-addr"><input readonly value="${esc(d.address)}"><button class="endbtn" id="cf-copy">Copy</button></div>`,
+      {stack:true, desc:'Invites made through Cloudflare carry it. Share it only with people you link with.',
+       more:'It includes a door code that keeps strangers from using your free allowance. New code makes the old address stop working, links included.', f:'cloudflare address'}) : ''}
+    ${u.ok ? `<p class="mut cf-use">Today: ${Number(u.opened_today||0)} connection${u.opened_today==1?'':'s'} through the relay · ${Number(u.streams||0)} open now ${pInfo('The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for every 20.')}</p>` : ''}
+    <div class="cf-acts"><button class="endbtn" id="cf-door">New door code</button><button class="endbtn" id="cf-stop">Stop using it</button></div>`;
+  box.querySelector('#cf-links').onchange = async e => { await cfApi('/api/cloudflare','PUT',{links:e.target.checked}); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() };
+  const cp = box.querySelector('#cf-copy'); if(cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(d.address); toast('copied') };
+  box.querySelector('#cf-door').onclick = async () => {
+    if(!await osConfirm('A new door code?','Addresses and links that use the old one stop working until they get the new address.',{confirmText:'New code'})) return;
+    const r = await cfApi('/api/cloudflare/door','POST'); if(r){ toast('new door code'); cfPaint() } };
+  box.querySelector('#cf-stop').onclick = async () => {
+    if(!await osConfirm('Stop using the relay?','Links through it stop working here. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
+    const r = await cfApi('/api/cloudflare','DELETE'); if(r){ toast(r.note||'stopped'); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() } };
+}
+
+async function cfClaim(){
+  const inp = document.getElementById('cf-url'); const url = (inp && inp.value || '').trim();
+  if(!url) return toast('paste the relay’s address first');
+  CF.busy = true; cfPaint();
+  const r = await cfApi('/api/cloudflare/claim','POST',{url});
+  CF.busy = false;
+  if(r) toast('✓ the relay is this machine’s now');
+  await cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks();
+}
+
+async function cfApi(path, method, body){
+  try{
+    const r = await fetch(path, {method, headers:{'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok){ toast(d.error || 'that didn’t work'); return null }
+    return d;
+  }catch(e){ toast('could not reach Bento'); return null }
 }
 /* ================= file manager app ================= */
 async function renderFiles(body,w){
