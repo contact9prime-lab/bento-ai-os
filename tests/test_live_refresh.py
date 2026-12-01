@@ -35,6 +35,7 @@ def test_changes_for_one_account_are_sent_once_together():
         sent.append((ev, uid))
 
     async def go():
+        was = lt.SEND                      # the server's own binding comes back after: the next test needs it
         lt.SEND = send
         try:
             lt.changed(("apps",), "ada")
@@ -42,7 +43,7 @@ def test_changes_for_one_account_are_sent_once_together():
             lt.changed(("brief",), "bob")
             await asyncio.sleep(lt.GAP_S + 0.2)
         finally:
-            lt.SEND = None
+            lt.SEND = was
     asyncio.run(go())
     assert sorted((tuple(e["topics"]), u) for e, u in sent) == [(("apps", "skills"), "ada"), (("brief",), "bob")]
     assert all(e["type"] == "changed" for e, _ in sent)
