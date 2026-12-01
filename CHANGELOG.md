@@ -3,7 +3,7 @@
 
 ## 0.100.52 — 2026-12-01
 
-- **The Cloudflare connection: linked teams reach this machine from anywhere, with no port open.** Settings → Network & Teams → Cloudflare puts a small relay into your own free Cloudflare account (you deploy it on Cloudflare's page; Bento never signs in there). Linked teams then connect through it. What goes through is the link's own encrypted connection, pinned at pairing as on a LAN, so the relay can't read or change it. "Invite through Cloudflare" makes an invite that works from anywhere; the card shows whether you're connected and today's use. Terminal: `bento cloudflare`.
+- **The Cloudflare connection: linked teams reach this machine from anywhere, with no port open.** Settings → Network & Teams → Cloudflare puts a small relay into your own free Cloudflare account (you deploy it on Cloudflare's page; Bento never signs in there). Linked teams then connect through it. What goes through is the link's own encrypted connection, pinned at pairing as on a LAN, so the relay can't read or change it. "Invite through Cloudflare" makes an invite that works from anywhere; the card shows whether you're connected and today's use. A new door code, switching the relay off, or setting it up after you linked on your network reaches your linked teams by itself within a minute, so nobody has to pair again. Terminal: `bento cloudflare`.
 
 ## 0.100.51 — 2026-12-01
 

@@ -24919,6 +24919,15 @@ function tlkOutHTML(r){
     :`<b>${who}</b>: ${esc(r.error||st)}`;
   return `<div class="tlk-req out"><div><p>${line}</p></div>${st==='pending'?`<div class="tlk-req-act"><button class="endbtn" ${doAttrs('teamLinkWithdraw',r.id)}>Withdraw</button></div>`:''}</div>`;
 }
+/* Where a linked machine is reached, in words. A relay address carries the other side's door code,
+   which is theirs to share, so the row names the relay and leaves the code out. */
+function tlkWhere(l){
+  const u=String(l.url||'');
+  const relay=s=>'through Cloudflare · '+String(s).slice(3).split('/')[0];
+  if(!u)return l.relay?relay(l.relay):'they can reach you, you can’t reach them';
+  if(u.startsWith('cf:'))return relay(u);
+  return u+(l.relay?' · Cloudflare if that fails':'');
+}
 async function paintTeamLinks(){
   const box=document.getElementById('s-team-links');if(!box)return;
   let d={},sa={};
@@ -24927,12 +24936,12 @@ async function paintTeamLinks(){
   const mine=(sa.subagents||[]).map(s=>s.name), me=d.me||{};
   const keep=box.querySelector('#tlk-addr')?.value||'', open=box.querySelector('.tlk-more')?.open;
   box.classList.remove('mut');
-  const inv=TEAM_INVITE?`<div class="tlk-invite"><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.
+  const inv=TEAM_INVITE?`<div class="tlk-invite"><span><b>${TEAM_INVITE.kind==='account'?'Account code':'Invite'}</b>: share it privately. It works once, for ten minutes.</span>
       <div class="tlk-inv-row"><input readonly value="${esc(TEAM_INVITE.invite||TEAM_INVITE.code)}"><button class="endbtn" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.previousElementSibling.value);toast('copied')">Copy</button></div>
       ${TEAM_INVITE.fingerprint?`<small class="mut">This machine’s certificate: ${esc(TEAM_INVITE.fingerprint.slice(0,16))}…. The other side checks it before sending anything.</small>`:''}</div>`:'';
   const links=(d.links||[]).map(l=>{const id=l.peer_identity||{};return `<div class="tlk-card">
       <div class="tlk-head">${avatarRecipeImg(id.agent,'av-tool',(id.agent_name||'their agent'))}<b>${esc(l.label)}</b>${id.agent_name?`<span class="mut">${esc(id.agent_name)}’s team${id.person?' · '+esc(id.person):''}</span>`:''}<span class="brainchip">${l.kind==='account'?'account here':'machine · mTLS'}</span>
-        <span class="mut">${esc(l.kind==='machine'?(l.url||'they can reach you, you can’t reach them'):'')}</span>
+        <span class="mut">${esc(l.kind==='machine'?tlkWhere(l):'')}</span>
         <button class="endbtn" ${doAttrs('openTeamChat',l.label)}>Message</button>
         <button class="endbtn" onclick="teamLinkCheck('${jsq(l.label)}',this)">Check</button>
         <button class="endbtn" ${doAttrs('teamLinkRemove',l.label)}>Remove</button></div>
@@ -24956,7 +24965,8 @@ async function paintTeamLinks(){
     <div class="tlk-me">This machine: <b>${esc(me.name||'')}</b> <small class="mut">certificate ${esc((me.fingerprint||'').slice(0,16))}…</small></div>
     ${d.can_listen?`<label class="tlk-chk"><input type="checkbox" id="tlk-listen" ${d.listening?'checked':''}><span>Let other machines ask to link (opens port ${esc(me.port)}, mutual TLS only)</span></label>`
       :`<p class="mut tlk-why">${d.listening?'Other machines can ask to link with this one.':'Other machines can’t ask to link with this one until an admin allows it. You can still ask them'+(d.accounts?', and link with another account here.':'.')}</p>`}
-    ${d.can_listen&&!d.listening?'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>':''}
+    ${d.can_listen&&!d.listening?(d.cloudflare?'<p class="mut tlk-why">Other machines can already reach this one through Cloudflare, with your relay address. Turn this on to be reached on your network too.</p>'
+      :'<p class="mut tlk-why">You can already ask other machines. Turn this on so they can ask you.</p>'):''}
     ${tlLendHTML(d,mine)}
     ${links||'<p class="mut">No linked teams yet.</p>'}
     ${d.machine_links?`<p class="mut tlk-why">${d.machine_links} more ${d.machine_links===1?'link belongs':'links belong'} to this machine (a Pi installed from a terminal). <a href="#" onclick="placeSettings('network')();return false">Manage ${d.machine_links===1?'it':'them'} in Network</a>, where you can also make ${d.machine_links===1?'it':'them'} yours.</p>`:''}
@@ -49850,16 +49860,16 @@ async function cfPaint(){
       {desc:'Other Bentos can link with this one through the relay, with no port open here.', f:'cloudflare links carry'})}
     ${d.links ? pRow('Your relay address', `<div class="cf-addr"><input readonly value="${esc(d.address)}"><button class="endbtn" id="cf-copy">Copy</button></div>`,
       {stack:true, desc:'Invites made through Cloudflare carry it. Share it only with people you link with.',
-       more:'It includes a door code that keeps strangers from using your free allowance. New code makes the old address stop working, links included.', f:'cloudflare address'}) : ''}
+       more:'It includes a door code that keeps strangers from using your free allowance. A new code stops the old address working; linked teams get the new one by themselves.', f:'cloudflare address'}) : ''}
     ${u.ok ? `<p class="mut cf-use">Today: ${Number(u.opened_today||0)} connection${u.opened_today==1?'':'s'} through the relay · ${Number(u.streams||0)} open now ${pInfo('The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for every 20.')}</p>` : ''}
     <div class="cf-acts"><button class="endbtn" id="cf-door">New door code</button><button class="endbtn" id="cf-stop">Stop using it</button></div>`;
   box.querySelector('#cf-links').onchange = async e => { await cfApi('/api/cloudflare','PUT',{links:e.target.checked}); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() };
   const cp = box.querySelector('#cf-copy'); if(cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(d.address); toast('copied') };
   box.querySelector('#cf-door').onclick = async () => {
-    if(!await osConfirm('A new door code?','Addresses and links that use the old one stop working until they get the new address.',{confirmText:'New code'})) return;
+    if(!await osConfirm('A new door code?','The old address stops working. Linked teams this machine can reach get the new one within a minute; anyone you gave the old one to needs the new one.',{confirmText:'New code'})) return;
     const r = await cfApi('/api/cloudflare/door','POST'); if(r){ toast('new door code'); cfPaint() } };
   box.querySelector('#cf-stop').onclick = async () => {
-    if(!await osConfirm('Stop using the relay?','Links through it stop working here. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
+    if(!await osConfirm('Stop using the relay?','Linked teams that reach this machine through it can’t any more, and are told within a minute. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
     const r = await cfApi('/api/cloudflare','DELETE'); if(r){ toast(r.note||'stopped'); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() } };
 }
 

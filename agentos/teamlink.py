@@ -1099,6 +1099,8 @@ class Listener:
                 out = await self._dispatch(req, fp, addr)
         except Exception as e:           # a malformed request gets a sentence, never a trace
             out = {"ok": False, "error": f"bad request: {type(e).__name__}"}
+        if known and isinstance(out, dict) and (mine := _my_relay()) is not None:
+            out.setdefault("relay", mine)    # where this machine's relay is now (note_relay)
         try:
             writer.write((json.dumps(out) + "\n").encode())
             await writer.drain()
@@ -1184,6 +1186,9 @@ class Listener:
         if isinstance(req.get("identity"), dict):
             note_identity(lk.get("owner") or "", lk["label"], req["identity"])
         if lk.get("kind") == "machine":
+            if "relay" in req:
+                with contextlib.suppress(Exception):
+                    note_relay(fp, req.get("relay"))
             with contextlib.suppress(Exception):
                 moved = note_seen(fp, addr)
                 if moved:
@@ -1331,6 +1336,57 @@ def note_seen(fp: str, addr: str) -> tuple[dict, str] | None:
     return _move(lk["id"], addr, "heard")
 
 
+# The server registers, for its own home, a function giving this machine's relay address ('' when
+# it has none or carries no links). Then every request and answer to a pinned machine says where
+# this one can be reached through Cloudflare, so a new door code, a relay switched off or one set
+# up after the link reaches the other side with the minute's hello (ties.probe). Keyed on the home
+# because the tests stand several machines up in one process: a home nobody registered (the CLI,
+# a test machine) says nothing, and the other side changes nothing.
+MY_RELAY: dict = {}
+
+
+def _my_relay() -> str | None:
+    fn = MY_RELAY.get(str(home()))
+    if fn is None:
+        return None
+    try:
+        r = str(fn() or "")
+    except Exception:                                    # noqa: BLE001
+        return None
+    from . import cfrelay
+    return r if (not r or cfrelay.is_address(r)) else None
+
+
+def note_relay(fp: str, said) -> bool:
+    """A pinned machine said where its relay is: a `cf:` address, or '' for none now. It is the
+    machine's own claim over its pinned certificate, as at pairing, never an address heard on the
+    way in. A link that dials a relay follows it; a link that dials directly keeps it as the way
+    to try when the direct address fails. Returns True when the link changed."""
+    from . import cfrelay
+    if said is None or not fp:
+        return False
+    said = str(said)
+    if said and not cfrelay.is_address(said):
+        return False
+    d = _load()
+    lk = next((x for x in d["links"] if x.get("kind") == "machine" and x.get("peer_host_fp") == fp), None)
+    if not lk:
+        return False
+    url, before = str(lk.get("url") or ""), (lk.get("url"), lk.get("relay"))
+    if said:
+        lk["relay"] = said
+        if not url or _relayed(url):
+            lk["url"] = f"{said}:0"
+    else:
+        lk.pop("relay", None)
+        if _relayed(url):
+            lk["url"] = ""
+    if (lk.get("url"), lk.get("relay")) == before:
+        return False
+    _save(d)
+    return True
+
+
 def _relay_of(req: dict) -> str:
     """The relay address a joining or asking Bento says it can be reached at, read strictly."""
     from . import cfrelay
@@ -1450,6 +1506,8 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
     holds (an older machine sends none); after it, only silence of ASK_IDLE ends the wait."""
     if on_progress is not None:
         req = {**req, "progress": 1}
+    if (mine := _my_relay()) is not None:
+        req = {**req, "relay": mine}
     host, _, port = str(lk.get("url") or "").rpartition(":")
     if not host or not port:
         return {"ok": False, "error": f"no address for {lk.get('label')} — they can reach you, "
@@ -1463,8 +1521,13 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
         found = None
         if _relayed(host):
             return {"ok": False, "error": f"could not reach {lk.get('label')} through its relay ({e})"}
-        with contextlib.suppress(Exception):
-            found = await relocate(lk, limit)
+        if lk.get("relay"):                      # they said they have a relay: try it before looking
+            with contextlib.suppress(OSError, asyncio.TimeoutError, ssl.SSLError, ValueError):
+                r, w = await _connect(lk["relay"], 0, _client_ctx(lk["peer_ca"], ident), limit, 15)
+                found = (r, w, lk["relay"])
+        if not found:
+            with contextlib.suppress(Exception):
+                found = await relocate(lk, limit)
         if not found:
             return {"ok": False, "error": f"could not reach {lk.get('label')} at {host}:{port} ({type(e).__name__})"}
         reader, writer, host = found
@@ -1490,6 +1553,10 @@ async def call(lk: dict, req: dict, timeout: float = ASK_TIMEOUT, limit: int = M
             got = {"ok": False, "error": "no answer"}
         if isinstance(got, dict) and isinstance(got.get("identity"), dict):
             note_identity(lk.get("owner") or "", lk.get("label") or "", got["identity"])
+        if isinstance(got, dict) and "relay" in got:
+            with contextlib.suppress(Exception):
+                note_relay(lk.get("peer_host_fp") or "", got.get("relay"))
+            got = {k: v for k, v in got.items() if k != "relay"}
         return got
     except (OSError, asyncio.TimeoutError, ValueError) as e:
         return {"ok": False, "error": f"{lk.get('label')} did not answer ({type(e).__name__})"}

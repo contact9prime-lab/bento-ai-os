@@ -3842,6 +3842,14 @@ network, Cloudflare needs special handling". Five rules:
   connection and no listener opens no port at all.
 - **Admin only, machine routes** (`/api/cloudflare*` in `machineroutes`), each change a `cloudflare.*` ledger row.
   The Worker's protocol and the stand-in's must stay one: change both together.
+- **Where a machine's relay is travels on every contact** (`teamlink.MY_RELAY`, `_my_relay`, `note_relay`): every
+  request and answer between pinned machines carries `relay` ('' for none), and the minute's hello (`ties.probe`)
+  is the delivery. Found testing the PR: a new door code stranded every link until it was paired again, because
+  the address went only with the join. A relayed link follows; a direct one keeps its address and holds the relay
+  as the fallback `call` tries before `relocate`. It's the machine's own claim over its pinned certificate, as at
+  pairing, so it is not the "heard through a relay" address above. The hook is keyed on the HOME, because the
+  tests stand several machines up in one process: a home nobody registered says nothing and the far side changes
+  nothing. The page never shows a peer's door code (`tlkWhere`).
 
 **The way in is a REQUEST, the OAuth device flow; the invite string is the headless
 fallback.** One side types an address and presses Ask (`request_link`); the other gets

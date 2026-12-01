@@ -37,16 +37,16 @@ async function cfPaint(){
       {desc:'Other Bentos can link with this one through the relay, with no port open here.', f:'cloudflare links carry'})}
     ${d.links ? pRow('Your relay address', `<div class="cf-addr"><input readonly value="${esc(d.address)}"><button class="endbtn" id="cf-copy">Copy</button></div>`,
       {stack:true, desc:'Invites made through Cloudflare carry it. Share it only with people you link with.',
-       more:'It includes a door code that keeps strangers from using your free allowance. New code makes the old address stop working, links included.', f:'cloudflare address'}) : ''}
+       more:'It includes a door code that keeps strangers from using your free allowance. A new code stops the old address working; linked teams get the new one by themselves.', f:'cloudflare address'}) : ''}
     ${u.ok ? `<p class="mut cf-use">Today: ${Number(u.opened_today||0)} connection${u.opened_today==1?'':'s'} through the relay · ${Number(u.streams||0)} open now ${pInfo('The free plan allows about 100,000 requests a day. A connection is one, and its messages count one for every 20.')}</p>` : ''}
     <div class="cf-acts"><button class="endbtn" id="cf-door">New door code</button><button class="endbtn" id="cf-stop">Stop using it</button></div>`;
   box.querySelector('#cf-links').onchange = async e => { await cfApi('/api/cloudflare','PUT',{links:e.target.checked}); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() };
   const cp = box.querySelector('#cf-copy'); if(cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(d.address); toast('copied') };
   box.querySelector('#cf-door').onclick = async () => {
-    if(!await osConfirm('A new door code?','Addresses and links that use the old one stop working until they get the new address.',{confirmText:'New code'})) return;
+    if(!await osConfirm('A new door code?','The old address stops working. Linked teams this machine can reach get the new one within a minute; anyone you gave the old one to needs the new one.',{confirmText:'New code'})) return;
     const r = await cfApi('/api/cloudflare/door','POST'); if(r){ toast('new door code'); cfPaint() } };
   box.querySelector('#cf-stop').onclick = async () => {
-    if(!await osConfirm('Stop using the relay?','Links through it stop working here. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
+    if(!await osConfirm('Stop using the relay?','Linked teams that reach this machine through it can’t any more, and are told within a minute. The Worker stays in your Cloudflare account until you delete it there.',{danger:true,confirmText:'Stop using it'})) return;
     const r = await cfApi('/api/cloudflare','DELETE'); if(r){ toast(r.note||'stopped'); cfPaint(); if(typeof paintTeamLinks==='function') paintTeamLinks() } };
 }
 

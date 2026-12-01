@@ -114,6 +114,21 @@ def test_a_link_runs_through_two_relays_with_no_port_open_and_its_tls_end_to_end
             bad = "cf:" + ca["url"].split("//")[1] + "/" + "z" * 24
             with pytest.raises(ConnectionError):
                 await cfrelay.dial(bad)
+            # a new door code: home's link still dials the old one and is refused, until office's
+            # next contact says where it is now (the minute's hello, ties.probe)
+            A["cfg"]["cloudflare"]["door"] = await asyncio.to_thread(cfrelay.new_door, ca["url"], ca["secret"])
+            with teamlink.at(B["home"]):
+                out["stale"] = await teamlink.call(teamlink.find("", "office"), {"op": "hello"})
+            teamlink.MY_RELAY[str(A["home"])] = lambda: cfrelay.address(A["cfg"])
+            try:
+                with teamlink.at(A["home"]):
+                    out["told"] = await teamlink.call(teamlink.find("", "home"), {"op": "hello"})
+                with teamlink.at(B["home"]):
+                    out["b_after"] = teamlink.find("", "office")
+                    out["after_door"] = await teamlink.call(out["b_after"], {"op": "hello"})
+            finally:
+                teamlink.MY_RELAY.pop(str(A["home"]), None)
+            out["new_address"] = cfrelay.address(A["cfg"])
         finally:
             await ha.stop()
             await hb.stop()
@@ -128,6 +143,42 @@ def test_a_link_runs_through_two_relays_with_no_port_open_and_its_tls_end_to_end
     assert out["a_to_b"].get("ok") and out["a_to_b"].get("name") == "home", out["a_to_b"]
     assert not out["stranger"].get("ok") and "error" in out["stranger"], out["stranger"]
     assert out["usage"]["opened_today"] >= 3, "the join, the hello and the stranger all went through the relay"
+    assert not out["stale"].get("ok") and "refused the code" in out["stale"]["error"], out["stale"]
+    assert out["told"].get("ok"), out["told"]
+    assert out["b_after"]["url"] == out["new_address"] + ":0", "home followed office's new door code"
+    assert out["after_door"].get("ok"), out["after_door"]
+    assert "relay" not in out["after_door"], "the relay address is read by the link, not handed to callers"
+
+
+def test_a_machine_says_where_its_relay_is_and_the_link_follows(tmp_path):
+    fp, new = "e" * 64, "cf:r.ada.workers.dev/" + "n" * 24
+    with teamlink.at(tmp_path / "m"):
+        d = teamlink._load()
+        teamlink._add_link(d, kind="machine", owner="", label="relayed", peer_ca="c", peer_host_fp=fp,
+                           url="cf:r.ada.workers.dev/" + "o" * 24 + ":0")
+        teamlink._add_link(d, kind="machine", owner="", label="lan", peer_ca="c", peer_host_fp="a" * 64,
+                           url="192.168.1.20:8322")
+        teamlink._save(d)
+        # a relayed link follows the new address; a direct one keeps its own and holds the relay
+        assert teamlink.note_relay(fp, new) and teamlink.find("", "relayed")["url"] == new + ":0"
+        assert teamlink.note_relay("a" * 64, new)
+        lan = teamlink.find("", "lan")
+        assert lan["url"] == "192.168.1.20:8322" and lan["relay"] == new
+        # nothing that isn't a relay address is taken, and the same news twice changes nothing
+        assert not teamlink.note_relay(fp, "10.0.0.9:8322") and not teamlink.note_relay(fp, "cf:x/short")
+        assert not teamlink.note_relay(fp, new) and not teamlink.note_relay("b" * 64, new)
+        assert not teamlink.note_relay(fp, None)
+        # no relay any more: a link that dialled it has no way in; a direct one keeps its address
+        assert teamlink.note_relay(fp, "") and teamlink.find("", "relayed")["url"] == ""
+        assert teamlink.note_relay("a" * 64, "")
+        assert teamlink.find("", "lan")["url"] == "192.168.1.20:8322" and "relay" not in teamlink.find("", "lan")
+        # a home nobody registered says nothing about a relay, so the far side changes nothing
+        assert teamlink._my_relay() is None
+        teamlink.MY_RELAY[str(teamlink.home())] = lambda: "not an address"
+        try:
+            assert teamlink._my_relay() is None
+        finally:
+            teamlink.MY_RELAY.pop(str(teamlink.home()), None)
 
 
 def test_an_address_heard_through_a_relay_never_moves_a_link(tmp_path):

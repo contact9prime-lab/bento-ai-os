@@ -4951,7 +4951,8 @@ def _cloudflare_cli(args):
     if act == "setup":
         print(f"✓ the relay at {d.get('url')} is this machine's now.\n  address  {d.get('address')}")
     elif act == "door":
-        print(f"✓ new door code. Address: {d.get('address')}\n  Links that used the old one need the new address.")
+        print(f"✓ new door code. Address: {d.get('address')}\n  Linked teams this machine can reach get it within a minute;"
+              " anyone you gave the old address to needs this one.")
     elif act == "off":
         print("✓ stopped. " + (d.get("note") or ""))
     else:

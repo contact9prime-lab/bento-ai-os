@@ -438,7 +438,10 @@ async def startup():
     if (cfg.get("team") or {}).get("listen") and not idle:
         with contextlib.suppress(Exception):
             await _team_listen(True)
-    # The Cloudflare connection (cfrelay.py): reachable through the person's own relay, no port open
+    # The Cloudflare connection (cfrelay.py): reachable through the person's own relay, no port open.
+    # Every pinned request and answer says where this machine's relay is (teamlink.note_relay).
+    from . import teamlink as _tlk
+    _tlk.MY_RELAY[str(_tlk.home())] = _cf_relay_for_links
     if not idle:
         with contextlib.suppress(Exception):
             await _cf_start()
@@ -20003,7 +20006,7 @@ async def api_cloudflare_set(body: dict):
     on = bool((body or {}).get("links"))
     mc["cloudflare"]["links"] = on
     cfgmod.save_config(mc)
-    _ledger("cloudflare.write", "cloudflare:links", f"linked teams through Cloudflare: {on}")
+    _ledger("cloudflare.write", "cloudflare:links", f"linked teams through Cloudflare: {'on' if on else 'off'}")
     await (_cf_start() if on else _cf_stop())
     return {"ok": True, "links": on}
 
