@@ -40,7 +40,7 @@ anything:
 |---|---|
 | One agent, or a company? | a setup that only asks what that answer needs |
 | Name your agent | the name on the menu bar and in every reply |
-| Give it a brain | a model this machine can actually reach |
+| Give it a brain | an AI that answers, checked before it's saved |
 | Watch it answer | a real reply, from your model, in front of you |
 | Set up your company | departments with people in them, each with a desk you switch on — see [Your company](company.md) |
 | Build a specialist | an agent you can call by name with `@` |
@@ -52,6 +52,37 @@ anything:
 | Reach it from your phone | a paired chat that answers as your agent |
 | Make it yours | a desktop that looks like your machine |
 | Add the people who will use it | an account that can sign in, here and from anywhere |
+
+### Giving it a brain, if you've never set up an AI
+
+Bento needs an AI to think with, and this step is written for somebody who has never set one up.
+It offers three ways, and marks the one that suits this machine:
+
+- **An AI service.** The quickest start and the smartest answers. Pick one (Gemini says it's free
+  to start; the others need a little credit), and the step shows the steps to its key: a button
+  that opens the right page, what to press there, and a box to paste the key into. The key is
+  checked before anything is saved, and the model is chosen for you. A key pasted under the wrong
+  service is recognised and moved, and a key that isn't accepted stays in the box with a sentence
+  saying what to do. A ChatGPT Plus or Claude Pro subscription isn't a key; the step says so.
+- **Free, on this computer.** Bento reads how much memory and space the computer has and picks a
+  model that fits (or says why none does). One button installs Ollama and downloads it, and it
+  becomes the brain when the download finishes.
+- **An AI app you already have.** Shown when Claude Code or another agent is installed here: it
+  answers with its own sign-in and model.
+
+`bento setup` asks the same, with the same steps to the key and the same check.
+
+![bento setup in a terminal: the three ways, Gemini chosen, its steps to the key, a wrong key refused in a sentence, then a Claude key moved to Claude and checked](screenshots/onboarding-brain-terminal.png)
+
+![The brain step: three ways (an AI service, free on this computer, an AI app you already have, which is recommended here)](screenshots/onboarding-brain-ways.png)
+
+![An AI service chosen: Gemini, Claude, GPT and OpenRouter, the numbered steps to the key with a button that opens Google AI Studio, and the box to paste it into](screenshots/onboarding-brain-service.png)
+
+![A Claude key pasted under Gemini: the key works, it was moved to Claude, and the agent will think with claude-sonnet-5-5](screenshots/onboarding-brain-works.png)
+
+![Free, on this computer: with 15.7 GB of memory Bento picks qwen3.5:9b and says it downloads about 6.6 GB once](screenshots/onboarding-brain-local.png)
+
+<img src="screenshots/onboarding-brain-ways-phone.png" alt="The brain step on a 390px phone: the three ways stacked, with the brain already chosen said at the top" width="30%"> <img src="screenshots/onboarding-brain-refused-phone.png" alt="A key that wasn't accepted, on a phone: the sentence says to copy it again and how it starts" width="30%">
 
 ![The "Build a specialist" step, showing the researcher-plus card — what it does and the six tools it will hold — with "Create this agent" beneath it](screenshots/onboarding-2-agent.png)
 

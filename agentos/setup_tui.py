@@ -166,48 +166,96 @@ def _step_name(cfg, store) -> None:
 
 
 def _step_model(cfg, store) -> None:
+    """The brain, for somebody who has never set up an AI: the same three ways, steps to a key,
+    key check and refusals as the browser's step (brainsetup.py)."""
+    from . import brainsetup as bs
     from . import providers
     print()
     try:
-        local = asyncio.run(providers.ollama_models(
-            cfg["providers"]["ollama"]["base_url"]))
+        local = asyncio.run(providers.ollama_models(cfg["providers"]["ollama"]["base_url"]))
     except Exception:
         local = []
-    if not local:
-        from . import setup as setupmod
-        print("  Nothing runs locally yet.")
-        if _yes("Install Ollama (MIT) so this machine can run models itself?", False):
-            if setupmod._offer_local_runtime():
-                try:
-                    local = asyncio.run(providers.ollama_models(
-                        cfg["providers"]["ollama"]["base_url"]))
-                except Exception:
-                    local = []
-    if local:
-        for i, m in enumerate(local, 1):
-            print(f"    {i}. ollama/{m}   local — private, free, no key")
-        print("    c. a cloud model instead (needs an API key)")
-        pick = _ask("Choice", "1")
-        if pick.lower() != "c" and pick.isdigit() and 1 <= int(pick) <= len(local):
-            cfg["default_model"] = f"ollama/{local[int(pick) - 1]}"
-            _save(cfg)
-            print(f"  ✓ {cfg['default_model']}")
-            return
-    print("\n  Cloud model:  1. Anthropic   2. OpenAI   3. OpenRouter")
-    prov = {"1": "anthropic", "2": "openai",
-            "3": "openrouter"}.get(_ask("Provider", "1"), "anthropic")
-    key = _ask(f"{prov} API key")
-    if not key:
-        print("  (nothing set — add one later with `bento setup` or in Settings)")
+    plan = bs.local_plan()
+    print("  Bento needs an AI to think with. Three ways:")
+    print("    1. An AI service: the quickest start. You paste a key; Gemini is free to start.")
+    print("    2. Free, on this computer: " + (f"already here: {', '.join(local[:2])}." if local
+                                            else plan["why"]))
+    print("    3. Skip for now (Settings → AI providers, or `bento setup` again).")
+    way = _ask("Which way", "2" if local else "1")
+    if way == "3":
         return
-    from . import modelcatalog as _mc
-    defaults = {p: _mc.default(p) for p in ("anthropic", "openai", "openrouter")}
-    model = _ask("Model", defaults[prov])
-    p = cfg.setdefault("providers", {}).setdefault(prov, {})
-    p["api_key"], p["enabled"] = key, True
-    cfg["default_model"] = f"{prov}/{model}"
-    _save(cfg)
-    print(f"  ✓ {cfg['default_model']}")
+    if way == "2":
+        if not local and plan["fits"]:
+            if not bs.ollama_installed():
+                from . import setup as setupmod
+                if not _yes("Install Ollama (MIT), which runs the model?", True) or not setupmod._offer_local_runtime():
+                    print("  (not installed: choose an AI service, or try again later)")
+                    return
+            if _yes(f"Download {plan['model']} now (about {plan['size_gb']:g} GB)?", True):
+                local = [plan["model"]] if _pull(cfg, plan["model"]) else []
+        if local:
+            for i, m in enumerate(local, 1):
+                print(f"    {i}. {m}   on this computer, private and free")
+            pick = _ask("Which one", "1")
+            m = local[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(local) else local[0]
+            cfg["default_model"] = f"ollama/{m}"
+            _save(cfg)
+            print(f"  ✓ {cfg.get('agent_name') or 'Bento'} thinks with {m}, on this computer.")
+            return
+        print("  Nothing to run here yet, so an AI service it is.")
+    for i, g in enumerate(bs.GUIDE, 1):
+        print(f"    {i}. {bs.label(g)}{'  · free to start' if g['free'] else ''}")
+    pick = _ask("Which service", "1")
+    g = bs.GUIDE[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(bs.GUIDE) else bs.GUIDE[0]
+    print(f"\n  Get a key: {g['key_url']}")
+    for n, step in enumerate(g["steps"], 1):
+        print(f"    {n}. {step}")
+    print(f"  {g['cost']}\n  {bs.NOT_A_SUBSCRIPTION}")
+    for _try in range(3):
+        key = bs.clean_key(_ask("Paste the key (Enter to skip)"))
+        if not key:
+            print("  (nothing set: add one later with `bento setup` or in Settings)")
+            return
+        got = asyncio.run(bs.check_key(g["id"], key, cfg))
+        if got.get("ok"):
+            prov = got["provider"]
+            p = cfg.setdefault("providers", {}).setdefault(prov, {})
+            p["api_key"], p["enabled"] = key, True
+            cfg["default_model"] = f"{prov}/{got['model']}"
+            _save(cfg)
+            if got.get("moved"):
+                print(f"  {got['moved']}")
+            print(f"  ✓ The key works. {cfg.get('agent_name') or 'Bento'} thinks with {got['model']}.")
+            return
+        print(f"  ✗ {got.get('error')}")
+
+
+def _pull(cfg, model: str) -> bool:
+    """Download a model into Ollama with its progress on one line; True when it arrived."""
+    import json as _json
+    import httpx
+    base = cfg["providers"]["ollama"]["base_url"]
+    last = ""
+    try:
+        with httpx.stream("POST", f"{base}/api/pull", json={"model": model}, timeout=None) as r:
+            for line in r.iter_lines():
+                try:
+                    d = _json.loads(line)
+                except ValueError:
+                    continue
+                if d.get("error"):
+                    print(f"\n  ✗ the download stopped: {d['error']}")
+                    return False
+                pct = f" {int(100 * d.get('completed', 0) / d['total'])}%" if d.get("total") else ""
+                now = f"{d.get('status', '')}{pct}"
+                if now != last:
+                    print(f"\r  {now:<60}", end="", flush=True)
+                    last = now
+    except (httpx.HTTPError, OSError) as e:
+        print(f"\n  ✗ couldn't reach Ollama ({type(e).__name__})")
+        return False
+    print()
+    return True
 
 
 def _step_hello(cfg, store) -> None:

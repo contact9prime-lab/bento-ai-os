@@ -1,0 +1,40 @@
+/* Setup's "Give it a brain" (14e-ob-brain.js): three plain choices, a service's steps to its key,
+   the key checked before it is saved, and a model on this computer downloaded for you. */
+.obb-now{margin:0 0 var(--sp-2);padding:10px 14px;border-radius:var(--r-md);font-size:var(--fs-sm);
+  background:color-mix(in srgb,var(--ok) 12%,var(--bg2));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.obb-ways .job-card{position:relative}
+.obb-ways.obb-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.obb-ways.obb-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.obb-rec{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;font-size:var(--fs-2xs);
+  font-weight:650;letter-spacing:.02em;vertical-align:2px;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.obb{margin-top:var(--sp-2)}
+.obb-provs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--sp-3)}
+.obb-prov{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:var(--tap,44px);
+  padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--hairline);background:var(--bg2);
+  color:var(--txt);text-align:left;cursor:pointer}
+.obb-prov b{font-size:var(--fs-base);font-weight:650}
+.obb-prov small{font-size:var(--fs-xs);color:var(--dim)}
+.obb-prov:hover{border-color:var(--hairline-strong)}
+.obb-prov.on{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);background:var(--bg3)}
+.obb-steps{margin:0 0 var(--sp-3);padding:0;list-style:none;counter-reset:obb;display:flex;flex-direction:column;gap:10px}
+.obb-steps li{counter-increment:obb;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-base)}
+.obb-steps li::before{content:counter(obb);flex:none;width:24px;height:24px;border-radius:50%;display:grid;
+  place-items:center;font-size:var(--fs-xs);font-weight:650;color:var(--acc);
+  background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.obb-steps li>span{flex:1 1 220px}
+.obb-steps a.endbtn{text-decoration:none;min-height:var(--tap,44px);display:inline-flex;align-items:center}
+.obb-key{display:flex;gap:8px;align-items:stretch}
+.obb-key input{flex:1;min-width:0;min-height:var(--tap,44px);font-family:var(--mono);font-size:var(--fs-sm)}
+.obb-key .wiz-next{white-space:nowrap}
+.obb-res{min-height:1.4em;margin:10px 0 0;font-size:var(--fs-sm);line-height:1.45}
+.obb-res.ok{color:var(--ok)}
+.obb-res.bad{color:var(--err)}
+.obb-cost{font-size:var(--fs-xs);margin:10px 0 0}
+.obb-why{font-size:var(--fs-base);line-height:1.5;margin:0 0 var(--sp-2)}
+.obb-bar{height:6px;border-radius:999px;background:var(--bg3);overflow:hidden;margin-top:8px}
+.obb-bar i{display:block;height:100%;background:var(--acc-grad,var(--acc));transition:width .4s var(--ease-out)}
+@media (max-width:640px){.obb-ways.obb-n3,.obb-ways.obb-n2{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .obb-key{flex-direction:column}
+  .obb-prov{flex:1 1 calc(50% - 8px)}
+}

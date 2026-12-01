@@ -20,14 +20,11 @@ WALLPAPER_PRESETS = ("aurora", "dusk", "ember", "deep")
 # checked against the providers' own pages at every release.
 from . import modelcatalog as _mc  # noqa: E402
 
-CLOUD_PROVIDERS = tuple((pid, label, _mc.default(pid)) for pid, label in (
-    ("anthropic", "Anthropic (Claude)"),
-    ("google", "Google (Gemini)"),
-    ("openai", "OpenAI"),
-    ("deepseek", "DeepSeek"),
-    ("moonshot", "Moonshot (Kimi)"),
-    ("openrouter", "OpenRouter — many models, one key"),
-))
+# The services setup offers, in the brain step's order and words (brainsetup.GUIDE): one list
+# for the browser and the terminal, so neither can offer what the other doesn't.
+from . import brainsetup as _bs  # noqa: E402
+
+CLOUD_PROVIDERS = tuple((g["id"], _bs.label(g), _mc.default(g["id"])) for g in _bs.GUIDE)
 
 
 def apply_setup(cfg: dict, choices: dict) -> dict:
@@ -198,18 +195,32 @@ def run_cli_wizard() -> None:
     if not model:
         # Same catalogue as the desktop's step, in the same order — a headless Pi
         # over SSH must not offer a smaller menu than the browser does.
-        print("\n  2/5  Cloud model — pick a provider:")
-        for i, (_, label, _) in enumerate(CLOUD_PROVIDERS, 1):
-            print(f"       {i}. {label}")
-        pick = _ask("Provider", "1")
+        print("\n  2/5  An AI service to think with — which one?")
+        for i, g in enumerate(_bs.GUIDE, 1):
+            print(f"       {i}. {_bs.label(g)}{'  · free to start' if g['free'] else ''}")
+        pick = _ask("Service", "1")
         idx = int(pick) - 1 if pick.isdigit() and 1 <= int(pick) <= len(CLOUD_PROVIDERS) else 0
-        prov, _label, default_model = CLOUD_PROVIDERS[idx]
-        key = _ask(f"{prov} API key")
-        if key:
-            prov_choices[prov] = {"api_key": key}
-            model = f"{prov}/{_ask('Model', default_model)}"
-        else:
-            print("  (no key — you can add one later in Settings)")
+        g = _bs.GUIDE[idx]
+        # the same steps, check and refusals as the browser's brain step (brainsetup.py)
+        print(f"\n       Get a key: {g['key_url']}")
+        for n, step in enumerate(g["steps"], 1):
+            print(f"         {n}. {step}")
+        print(f"       {g['cost']}\n       {_bs.NOT_A_SUBSCRIPTION}")
+        for _try in range(3):
+            key = _bs.clean_key(_ask("Paste the key (Enter to skip)"))
+            if not key:
+                print("  (no key: add one later in Settings → AI providers)")
+                break
+            got = asyncio.run(_bs.check_key(g["id"], key, cfg))
+            if got.get("ok"):
+                prov = got["provider"]
+                prov_choices[prov] = {"api_key": key}
+                model = f"{prov}/{got['model']}"
+                if got.get("moved"):
+                    print(f"  {got['moved']}")
+                print(f"  ✓ The key works. It will think with {got['model']}.")
+                break
+            print(f"  ✗ {got.get('error')}")
 
     print("\n  3/5  Autonomy — how much can the agent do without asking?")
     print("       1. paranoid (ask for all but reading)  2. balanced (ask for risky)  3. full (never ask)")

@@ -3537,9 +3537,11 @@ body.immersive{
   --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;
   --el-1:0 1px 2px rgba(0,0,0,.28);
   --el-2:0 3px 10px rgba(0,0,0,.32),0 1px 2px rgba(0,0,0,.24);
-  --el-3:0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.26);
-  --el-4:0 22px 60px rgba(0,0,0,.46),0 4px 12px rgba(0,0,0,.28);
-  --el-5:0 40px 100px rgba(0,0,0,.56),0 10px 24px rgba(0,0,0,.32);
+  /* crisp: a shadow that spreads 100px reads as haze round every edge; these keep the lift
+     and tighten the spread (40/100 → 24/56 on the window you are in) */
+  --el-3:0 6px 18px rgba(0,0,0,.36),0 1px 4px rgba(0,0,0,.26);
+  --el-4:0 14px 36px rgba(0,0,0,.44),0 3px 8px rgba(0,0,0,.28);
+  --el-5:0 24px 56px rgba(0,0,0,.52),0 6px 14px rgba(0,0,0,.32);
   --d-fast:140ms;--d-base:220ms;--d-slow:340ms;--d-slower:520ms;
   --ease-spring:cubic-bezier(.3,1.35,.5,1);
   font-size:var(--fs-base);
@@ -3581,7 +3583,7 @@ body.immersive.imm-movement #wall.has::after{background:linear-gradient(rgba(4,5
 body.immersive.imm-movement #wall.has::before{opacity:.035}
 
 /* ---- menu bar: readable glass over bright wallpapers ---- */
-body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 68%,transparent);
+body.immersive #menubar{background:color-mix(in srgb,var(--bg2) 86%,transparent);
   backdrop-filter:blur(44px) saturate(1.7);-webkit-backdrop-filter:blur(44px) saturate(1.7);
   border-bottom:1px solid color-mix(in srgb,var(--txt) 13%,transparent);
   box-shadow:inset 0 -.5px 0 rgba(255,255,255,.06)}
@@ -3808,7 +3810,7 @@ body.immersive .psearch input{padding-left:32px;min-height:34px}
 body.immersive .psearch svg{left:11px;width:14px;height:14px}
 /* sidebars inside windows: anchored tone so labels and metadata stay crisp */
 body.immersive .prefs-side,body.immersive .cside,body.immersive .stside,body.immersive .ob-rail,body.immersive .tp-list{
-  background:color-mix(in srgb,var(--bg2) 72%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent)}
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);border-right:1px solid color-mix(in srgb,var(--txt) 12%,transparent)}
 body.immersive .stside{padding-top:4px}
 body.immersive .stapp{border-radius:10px;padding:8px 10px}
 /* icons drawn by 00d-icons.js sit on the text baseline */
@@ -4123,9 +4125,9 @@ body.immersive .mf-user{border-radius:16px 6px 16px 16px}
 body.immersive .cp-feed .tool{border-radius:10px}
 
 /* ---- setup (the wizard): the wallpaper shows through the rail ---- */
-body.immersive .wiz.ob{background:color-mix(in srgb,var(--bg) 55%,transparent);
+body.immersive .wiz.ob{background:color-mix(in srgb,var(--bg) 90%,transparent);
   backdrop-filter:blur(40px) saturate(1.6);-webkit-backdrop-filter:blur(40px) saturate(1.6)}
-body.immersive .ob-rail{background:color-mix(in srgb,var(--bg2) 45%,transparent);border-right-color:color-mix(in srgb,var(--txt) 8%,transparent)}
+body.immersive .ob-rail{background:color-mix(in srgb,var(--bg2) 88%,transparent);border-right-color:color-mix(in srgb,var(--txt) 12%,transparent)}
 body.immersive .ob-item{border-radius:12px}
 body.immersive .ob-item.on{background:var(--acc-grad);color:var(--on-acc)}
 body.immersive .ob-item.on .ob-t{color:var(--on-acc)}
@@ -9001,6 +9003,46 @@ body.dev-mobile .sca-list{grid-template-columns:minmax(0,1fr);padding:10px 12px 
 body.dev-mobile .sca-top .psearch{flex:1 1 100%}
 body.dev-mobile .sca-row{flex-wrap:wrap;row-gap:4px}
 body.dev-mobile .sca-k{margin-left:auto}
+/* Setup's "Give it a brain" (14e-ob-brain.js): three plain choices, a service's steps to its key,
+   the key checked before it is saved, and a model on this computer downloaded for you. */
+.obb-now{margin:0 0 var(--sp-2);padding:10px 14px;border-radius:var(--r-md);font-size:var(--fs-sm);
+  background:color-mix(in srgb,var(--ok) 12%,var(--bg2));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.obb-ways .job-card{position:relative}
+.obb-ways.obb-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.obb-ways.obb-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.obb-rec{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;font-size:var(--fs-2xs);
+  font-weight:650;letter-spacing:.02em;vertical-align:2px;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.obb{margin-top:var(--sp-2)}
+.obb-provs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--sp-3)}
+.obb-prov{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:var(--tap,44px);
+  padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--hairline);background:var(--bg2);
+  color:var(--txt);text-align:left;cursor:pointer}
+.obb-prov b{font-size:var(--fs-base);font-weight:650}
+.obb-prov small{font-size:var(--fs-xs);color:var(--dim)}
+.obb-prov:hover{border-color:var(--hairline-strong)}
+.obb-prov.on{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);background:var(--bg3)}
+.obb-steps{margin:0 0 var(--sp-3);padding:0;list-style:none;counter-reset:obb;display:flex;flex-direction:column;gap:10px}
+.obb-steps li{counter-increment:obb;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-base)}
+.obb-steps li::before{content:counter(obb);flex:none;width:24px;height:24px;border-radius:50%;display:grid;
+  place-items:center;font-size:var(--fs-xs);font-weight:650;color:var(--acc);
+  background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.obb-steps li>span{flex:1 1 220px}
+.obb-steps a.endbtn{text-decoration:none;min-height:var(--tap,44px);display:inline-flex;align-items:center}
+.obb-key{display:flex;gap:8px;align-items:stretch}
+.obb-key input{flex:1;min-width:0;min-height:var(--tap,44px);font-family:var(--mono);font-size:var(--fs-sm)}
+.obb-key .wiz-next{white-space:nowrap}
+.obb-res{min-height:1.4em;margin:10px 0 0;font-size:var(--fs-sm);line-height:1.45}
+.obb-res.ok{color:var(--ok)}
+.obb-res.bad{color:var(--err)}
+.obb-cost{font-size:var(--fs-xs);margin:10px 0 0}
+.obb-why{font-size:var(--fs-base);line-height:1.5;margin:0 0 var(--sp-2)}
+.obb-bar{height:6px;border-radius:999px;background:var(--bg3);overflow:hidden;margin-top:8px}
+.obb-bar i{display:block;height:100%;background:var(--acc-grad,var(--acc));transition:width .4s var(--ease-out)}
+@media (max-width:640px){.obb-ways.obb-n3,.obb-ways.obb-n2{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .obb-key{flex-direction:column}
+  .obb-prov{flex:1 1 calc(50% - 8px)}
+}
 </style>
 </head>
 <body>
@@ -15367,7 +15409,7 @@ const THEMES={
        'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#4f46e5 0%,#6236e0 55%,#8b2fd6 100%)',
        'glass-tint':'color-mix(in srgb,#fff 78%,transparent)','glass-blur':'blur(26px) saturate(1.5)',
        'glass-edge':'inset 0 .5px 0 rgba(255,255,255,.95)',
-       hairline:'rgba(22,21,29,.09)','hairline-strong':'rgba(22,21,29,.16)','scrim':'rgba(22,21,29,.28)',
+       hairline:'rgba(22,21,29,.13)','hairline-strong':'rgba(22,21,29,.22)','scrim':'rgba(22,21,29,.28)',
        'el-1':'0 1px 2px rgba(23,22,40,.07)',
        'el-2':'0 1px 2px rgba(23,22,40,.06),0 2px 8px rgba(23,22,40,.06)',
        'el-3':'0 2px 4px rgba(23,22,40,.05),0 8px 24px rgba(23,22,40,.09)',
@@ -15375,18 +15417,18 @@ const THEMES={
        'el-5':'0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'},
     css:`/* Porcelain: windows are paper on a warm desk; the one you are in is white, ringed and lifted */
-body.immersive{--el-1:0 1px 2px rgba(23,22,40,.08);--el-2:0 1px 2px rgba(23,22,40,.06),0 3px 10px rgba(23,22,40,.07);
-  --el-3:0 2px 6px rgba(23,22,40,.06),0 10px 30px rgba(23,22,40,.1);--el-4:0 4px 10px rgba(23,22,40,.07),0 22px 56px rgba(23,22,40,.15);
-  --el-5:0 6px 16px rgba(23,22,40,.09),0 36px 90px rgba(23,22,40,.22)}
+body.immersive{--el-1:0 1px 2px rgba(23,22,40,.1);--el-2:0 1px 2px rgba(23,22,40,.08),0 2px 8px rgba(23,22,40,.07);
+  --el-3:0 1px 3px rgba(23,22,40,.08),0 6px 18px rgba(23,22,40,.1);--el-4:0 2px 6px rgba(23,22,40,.09),0 14px 34px rgba(23,22,40,.14);
+  --el-5:0 3px 8px rgba(23,22,40,.1),0 20px 48px rgba(23,22,40,.19)}
 .win{background:var(--bg3)}
 .win.active{background:#fff;border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
-.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.08),var(--el-2)}
+.win:not(.active){box-shadow:0 0 0 1px rgba(22,21,29,.12),var(--el-2)}
 .win:not(.active) .wbody{filter:saturate(.85)}
-body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.1);
-  box-shadow:0 1px 2px rgba(23,22,40,.06),0 10px 28px rgba(23,22,40,.08)}
+body.immersive .win:not(.active){background:var(--bg3);border-color:rgba(22,21,29,.14);
+  box-shadow:0 1px 2px rgba(23,22,40,.08),0 6px 16px rgba(23,22,40,.08)}
 body.immersive .win.active,body.immersive.glass-lite .win.active,body.immersive.glass-off .win.active{background:#fff;
   border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),var(--el-5)}
-body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.08)}
+body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.11)}
 body.immersive .win:not(.active) .ttl,.win:not(.active) .ttl{background:transparent;border-bottom-color:rgba(22,21,29,.07)}
 body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
 body.immersive :where(textarea),body.immersive :where(select){background:#fff;border-color:rgba(22,21,29,.48)}
@@ -21665,7 +21707,7 @@ function handle(ev){
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
     case 'models': refreshApp('models'); loadModels(); loadBrains(); break;
-    case 'model_pull':{const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
+    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
       if(ev.done){refreshApp('models');toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
     case 'whatsapp_in':
     case 'telegram_in':{
@@ -31508,18 +31550,8 @@ var OB_APP_IDEAS=[
 
 /* each provider's first model mirrors modelcatalog.default() — the release's checked
    catalogue; tests/test_modelcatalog.py keeps the two equal */
-var OB_CLOUD=[
-  {id:'anthropic',label:'Anthropic (Claude)',model:'claude-sonnet-5-5',
-   where:'console.anthropic.com'},
-  {id:'google',label:'Google (Gemini)',model:'gemini-3.8-flash',
-   where:'aistudio.google.com'},
-  {id:'openai',label:'OpenAI',model:'gpt-6.1-sol',where:'platform.openai.com'},
-  {id:'deepseek',label:'DeepSeek',model:'deepseek-v4-flash',where:'platform.deepseek.com'},
-  {id:'moonshot',label:'Moonshot (Kimi)',model:'kimi-k3.1-pro',
-   where:'platform.moonshot.ai'},
-  {id:'openrouter',label:'OpenRouter — many models, one key',
-   model:'google/gemini-3.8-flash',where:'openrouter.ai/keys'},
-];
+/* The services the brain step offers are the server's (brainsetup.GUIDE, through
+   /api/setup/brain), the same list `bento setup` reads: no copy here to drift. */
 
 /* ---------- the wiring ---------- */
 var OB_WIRE={
@@ -31715,128 +31747,10 @@ var OB_WIRE={
     };
   },
 
-  async model(){
-    const box=$('#ob-model-box');if(!box)return;
-    let d={};try{d=await (await fetch('/api/setup')).json()}catch(e){}
-    // From the same brain list every other surface reads, so "another agent
-    // could answer" says the same thing here as in Settings and in Chat.
-    await loadBrains();
-    const eng={engines:(BRAINS.executors||[]).filter(e=>e.kind==='agent')
-      .map(e=>({id:e.id,name:e.name,available:e.available,reason:e.reason,
-                detail:e.detail,licence:e.licence,
-                install:e.install_cmd?{command:e.install_cmd}:null}))};
-    const local=(d.ollama_models||[]);
-    /* The third way to have a brain, and until now the only one this step never
-       mentioned: another agent already on the machine answers the turns. It
-       belongs HERE because "what will answer me" is one question, and finding out
-       afterwards that Claude Code was installed all along — from a Settings tab
-       nobody had reason to open yet — is the same gap as a capability that is
-       silently missing. Not installed is shown too, with the exact command and
-       the licence: hidden reads as "this OS cannot". */
-    const engines=(eng.engines||[]);
-    const engHtml=engines.length?`<div class="job-q"><span>Or let another agent answer</span>
-      <div class="job-ways">${engines.map(e=>{
-        const off=e.install||{};
-        return e.available
-          ? `<label class="job-way"><input type="radio" name="ob-model" value="engine:${esc(e.id)}">
-               <b>${esc(e.name)}</b><em>installed${e.detail?' · '+esc(e.detail):''}${
-                 e.licence?' · '+esc(e.licence):''} — it brings its own model</em></label>`
-          : `<label class="job-way is-off"><input type="radio" disabled>
-               <b>${esc(e.name)}</b><em>${esc(e.reason||'not installed')}${
-                 e.licence?' · '+esc(e.licence):''}</em>${off.command?
-                 `<code class="ob-cmd">${esc(off.command)}</code>`:''}</label>`;
-      }).join('')}</div></div>`:'';
-    // Local first when there are any: it is free, private, and needs no key — the
-    // honest default when the machine can already do it.
-    box.innerHTML=`
-      ${local.length?`<div class="job-q"><span>On this machine</span>
-        <div class="job-ways">${local.map(m=>`<label class="job-way">
-          <input type="radio" name="ob-model" value="ollama/${esc(m)}">
-          <b>${esc(m)}</b><em>local — private, free, no key</em></label>`).join('')}</div></div>`
-        :`<div class="wa-hook"><b>Nothing runs locally yet</b>
-          <em>Ollama (MIT) would let this machine run models itself — private, free,
-            no API key. It downloads a few hundred MB.</em>
-          <div class="wa-line"><button class="endbtn" id="ob-ollama">Install Ollama for me</button>
-            <small id="ob-ollama-msg" class="mut"></small></div></div>`}
-      <div class="job-q"><span>Or bring a cloud model</span>
-        <div class="job-ways"><label class="job-way">
-          <input type="radio" name="ob-model" value="cloud" ${local.length?'':'checked'}>
-          <b>Claude, Gemini, GPT, DeepSeek, Kimi…</b><em>needs an API key</em></label></div></div>
-      <div id="ob-cloud" style="display:none">
-        <div class="row" style="gap:8px;margin-top:8px">
-          <select id="ob-prov">${OB_CLOUD.map(p=>
-            `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('')}</select>
-          <input id="ob-key" placeholder="API key" style="flex:1"></div>
-        <input id="ob-cmodel" style="width:100%;margin-top:6px">
-        <em class="mut" id="ob-prov-hint" style="display:block;margin-top:4px"></em>
-      </div>
-      ${engHtml}
-      <div class="job-go"><button class="wiz-next" id="ob-model-go">Use this model</button></div>`;
-    const upd=()=>{const v=(document.querySelector('input[name=ob-model]:checked')||{}).value;
-      $('#ob-cloud').style.display=v==='cloud'?'block':'none'};
-    box.querySelectorAll('input[name=ob-model]').forEach(r=>r.onchange=upd);upd();
-    /* Follow the provider. The model box is only left alone once it has been typed
-       in — silently overwriting somebody's model when they change their mind about
-       the provider is worse than a stale default. */
-    const prov=$('#ob-prov'),cm=$('#ob-cmodel'),hint=$('#ob-prov-hint');
-    const provUpd=()=>{
-      const p=OB_CLOUD.find(x=>x.id===prov.value)||OB_CLOUD[0];
-      if(!cm.dataset.touched)cm.value=p.model;
-      cm.placeholder='model, e.g. '+p.model;
-      if(hint)hint.textContent='Key from '+p.where;
-    };
-    cm.oninput=()=>{cm.dataset.touched='1'};
-    prov.onchange=provUpd;provUpd();
-    const inst=$('#ob-ollama');
-    if(inst)inst.onclick=async()=>{
-      const m=$('#ob-ollama-msg');inst.disabled=true;
-      if(m)m.textContent='downloading — a few hundred MB…';
-      try{
-        const r=await (await fetch('/api/components/install',{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'ollama'})})).json();
-        if(m)m.textContent=r.ok?'installed — pull a model with: ollama pull llama3.2'
-          :(r.message||'could not install');
-        if(r.ok)OB_WIRE.model();
-      }catch(e){if(m)m.textContent='could not reach the server'}
-      finally{inst.disabled=false}
-    };
-    $('#ob-model-go').onclick=async()=>{
-      const v=(document.querySelector('input[name=ob-model]:checked')||{}).value||'';
-      let body={};
-      if(v==='cloud'){
-        const p=$('#ob-prov').value,k=($('#ob-key').value||'').trim(),
-              m=($('#ob-cmodel').value||'').trim();
-        if(!k||!m)return obMsg('a key and a model name, please','warn');
-        body={providers:{[p]:{api_key:k}},default_model:p+'/'+m};
-      }else if(v.indexOf('engine:')===0){
-        /* Choosing an agent is not choosing a model, so it is a different save:
-           /api/setup writes the model config, and the engine is what decides who
-           runs the turn at all. It also VALIDATES — an executor that vanished
-           between the page loading and the click is refused with the reason
-           rather than accepted into a machine that then fails on its first turn. */
-        obMsg('saving…');
-        /* Through /api/brain, like every other brain change: the executor and
-           the model it should run on are one write. It also VALIDATES — an
-           executor that vanished between the page loading and the click is
-           refused with the reason rather than accepted into a machine that then
-           fails on its first turn. */
-        const eid=v.slice(7);
-        const known=(BRAINS.executors||[]).find(x=>x.id===eid);
-        const r=await fetch('/api/brain',{method:'PUT',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({executor:eid,model:known?known.model:''})});
-        const jd=await r.json().catch(()=>({}));
-        if(jd.error)return obMsg(jd.error,'warn');
-        await loadConfig();await loadModels();await loadBrains();
-        obMsg('saved','ok');return obRefresh(true);
-      }else if(v){body={default_model:v}}
-      else return obMsg('pick one','warn');
-      obMsg('saving…');
-      await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(body)});
-      await loadConfig();await loadModels();
-      obMsg('saved','ok');obRefresh(true);
-    };
-  },
+  /* The brain step is its own file now (14e-ob-brain.js): three plain choices for somebody
+     who has never set up an AI, a key checked before it is saved, and a model on this
+     computer downloaded for them. */
+  model(){return obBrainWire()},
 
   hello(){
     const ask=async()=>{
@@ -32313,6 +32227,181 @@ async function renderJobHistory(body){
   body.querySelectorAll('[data-xray-run]').forEach(b=>b.onclick=()=>stageXray({run:b.dataset.xrayRun},'X-ray · '+b.closest('.job-hrow').querySelector('b').textContent));
   body.querySelectorAll('[data-xray-conv]').forEach(b=>b.onclick=()=>stageXray({conversation:b.dataset.xrayConv},'X-ray · '+b.closest('.job-hrow').querySelector('b').textContent));
   body.querySelectorAll('[data-open-conv]').forEach(b=>b.onclick=()=>{openApp('chat');setTimeout(()=>openConv(b.dataset.openConv),150)});
+}
+/* Setup's "Give it a brain", for somebody who has never set up an AI (agentos/brainsetup.py).
+
+   Asked for as "for a new noob person who doesn't understand how to set up an LLM it's very
+   difficult". The step used to ask for a provider, an API key and a model id, offered Ollama by
+   name and printed install commands. Now it is three plain choices:
+   - An AI service: pick one (Gemini says it's free to start), follow its numbered steps to the
+     page where the key is, paste it. The key is CHECKED before it is saved, the model is the
+     catalogue's, and a key pasted under the wrong service is moved there, said in words.
+   - Free, on this computer: the server says whether it fits and which model, from the machine's
+     own memory and disk. One button installs Ollama and downloads that model; it becomes the
+     brain when it arrives (`use` on /api/models/pull), even if this page has gone.
+   - An AI app already here (Claude Code and the rest): shown only when one is installed. A
+     beginner never sees an install command; those are in Settings → AI providers.
+   State lives in OB_BRAIN, because the wizard repaints its pane after every save.
+   TUI: `bento setup` asks the same (brainsetup.py). SUI: this page, nothing more. */
+var OB_BRAIN=OB_BRAIN||{way:'',prov:'google',more:false,res:null,busy:false,pull:null,d:null};
+
+async function obBrainWire(){
+  const box=$('#ob-model-box');if(!box)return;
+  let d=null;
+  try{d=await apiJSON('/api/setup/brain')}catch(e){box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
+  try{await loadBrains()}catch(e){}
+  OB_BRAIN.d=d;
+  const apps=(BRAINS.executors||[]).filter(e=>e.kind==='agent'&&e.available);
+  OB_BRAIN.apps=apps;
+  if(!OB_BRAIN.way)OB_BRAIN.way=apps.length?'app':(d.ollama.models||[]).length?'local':'service';
+  obBrainPaint();
+}
+
+function obBrainPaint(){
+  const box=$('#ob-model-box'),d=OB_BRAIN.d;if(!box||!d)return;
+  const apps=OB_BRAIN.apps||[],L=d.local||{},have=(d.ollama&&d.ollama.models)||[];
+  const rec=apps.length?'app':have.length?'local':'service';
+  const now=d.default_model?`<p class="obb-now">✓ ${esc(agentName())} thinks with <b>${esc(obBrainName(d.default_model))}</b> now. Pick another way below to change it.</p>`:'';
+  const card=(way,mark,title,blurb,off)=>`<button class="job-card${OB_BRAIN.way===way?' on':''}${off?' needs':''}" data-way="${way}">
+      ${rec===way?'<span class="obb-rec">Recommended</span>':''}<span class="job-mark">${mark}</span><b>${title}</b>
+      <span class="job-blurb">${blurb}</span></button>`;
+  box.innerHTML=`${now}
+    <div class="job-cards obb-ways obb-n${apps.length?3:2}">
+      ${card('service','⚡','An AI service','The quickest start and the smartest answers. You paste a key from the company that makes it. Gemini is free to start.')}
+      ${card('local','⌂','Free, on this computer', have.length?`Already here: ${esc(have.slice(0,2).join(', '))}.`
+        :L.fits?'Private and free, no account. Slower than a service, and it downloads once.':esc(L.why||''), !have.length&&!L.fits)}
+      ${apps.length?card('app','▣','An AI app you already have',`${esc(apps.map(a=>a.name).join(', '))} ${apps.length>1?'are':'is'} on this computer. Bento uses it, signed in as you.`):''}
+    </div>
+    <div id="obb-detail" class="obb">${obBrainDetail()}</div>`;
+  box.querySelectorAll('.obb-ways .job-card').forEach(c=>c.onclick=()=>{OB_BRAIN.way=c.dataset.way;OB_BRAIN.res=null;obBrainPaint()});
+  obBrainBind();
+}
+
+function obBrainName(m){
+  const [p,...rest]=String(m||'').split('/');const id=rest.join('/');
+  const g=((OB_BRAIN.d||{}).guide||[]).find(x=>x.id===p);
+  if(p==='ollama')return id+' on this computer';
+  return g?`${g.name} (${id})`:m;
+}
+
+function obBrainDetail(){
+  const d=OB_BRAIN.d,w=OB_BRAIN.way;
+  if(w==='service'){
+    const list=(d.guide||[]).filter(g=>g.short||OB_BRAIN.more||g.id===OB_BRAIN.prov);
+    const g=(d.guide||[]).find(x=>x.id===OB_BRAIN.prov)||d.guide[0];
+    const r=OB_BRAIN.res;
+    return `<div class="obb-provs" role="radiogroup" aria-label="Which service">${list.map(x=>
+        `<button class="obb-prov${x.id===g.id?' on':''}" data-prov="${esc(x.id)}" role="radio" aria-checked="${x.id===g.id}">
+          <b>${esc(x.name)}</b><small>${esc(x.maker===x.name?'':x.maker)}${x.free?(x.maker===x.name?'':' · ')+'free to start':''}</small></button>`).join('')}
+        ${OB_BRAIN.more?'':'<button class="obb-prov obb-more" data-more="1"><b>More…</b><small>DeepSeek, Kimi</small></button>'}</div>
+      ${d.admin?`<ol class="obb-steps">
+        <li><span>Open ${esc(g.site)}.</span> <a class="endbtn" href="${esc(g.key_url)}" target="_blank" rel="noopener">Open ${esc(g.site.replace(/^the /,''))} ↗</a></li>
+        ${g.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}
+      </ol>
+      <div class="obb-key">${secretField('obb-key','Paste the key here','')}
+        <button class="wiz-next" id="obb-check"${OB_BRAIN.busy?' disabled':''}>${OB_BRAIN.busy?'Checking…':'Check and use it'}</button></div>
+      <div id="obb-res" class="obb-res ${r?(r.ok?'ok':'bad'):''}" role="status">${r?(r.ok
+        ?`✓ The key works. ${esc(agentName())} will think with <b>${esc(g.name)}</b> (${esc(r.model)}).${r.moved?' '+esc(r.moved):''}`
+        :esc(r.error||'')):''}</div>
+      <p class="mut obb-cost">${esc(g.cost)} ${pInfo(d.subscription)}</p>`
+      :`<p class="ghint">Only an admin can add a key on this machine. Ask them to, or choose another way.</p>`}`;
+  }
+  if(w==='local'){
+    const have=(d.ollama&&d.ollama.models)||[],L=d.local||{},p=OB_BRAIN.pull;
+    if(have.length)return `<div class="job-ways">${have.map((m,i)=>`<label class="job-way"><input type="radio" name="obb-local" value="${esc(m)}"${i?'':' checked'}>
+        <b>${esc(m)}</b><em>on this computer, private and free</em></label>`).join('')}</div>
+      <div class="job-go"><button class="wiz-next" id="obb-local-use">Use this one</button></div>`;
+    if(!L.fits)return `<p class="ghint">${esc(L.why)}</p>`;
+    if(!d.can_install)return `<p class="ghint">${esc(L.why)} Setting it up needs somebody at this computer, signed in as its admin.</p>`;
+    return `<p class="obb-why">${esc(L.why)}</p>
+      <div class="job-go"><button class="wiz-next" id="obb-local-go"${p&&!p.done?' disabled':''}>${p&&!p.done?'Setting it up…':'Set it up for me'}</button></div>
+      <div id="obb-pull" class="obb-res ${p?(p.err?'bad':p.done?'ok':''):''}" role="status">${p?esc(p.text):''}</div>
+      ${p&&!p.done?`<div class="obb-bar"><i style="width:${p.pct||2}%"></i></div>`:''}
+      <p class="mut obb-cost">It uses Ollama (MIT licence) to run the model. Nothing leaves this computer.</p>`;
+  }
+  const apps=OB_BRAIN.apps||[];
+  return `<div class="job-ways">${apps.map((a,i)=>`<label class="job-way"><input type="radio" name="obb-app" value="${esc(a.id)}"${i?'':' checked'}>
+      <b>${esc(a.name)}</b><em>installed${a.detail?' · '+esc(a.detail):''}. It uses its own sign-in and model.</em></label>`).join('')}</div>
+    <div class="job-go"><button class="wiz-next" id="obb-app-use">Use it</button></div>`;
+}
+
+function obBrainBind(){
+  const det=$('#obb-detail');if(!det)return;
+  det.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>{OB_BRAIN.prov=b.dataset.prov;OB_BRAIN.res=null;obBrainPaint()});
+  const more=det.querySelector('[data-more]');if(more)more.onclick=()=>{OB_BRAIN.more=true;obBrainPaint()};
+  const key=$('#obb-key'),chk=$('#obb-check');
+  if(key){key.onpaste=()=>setTimeout(obBrainCheck,30);key.onkeydown=e=>{if(e.key==='Enter')obBrainCheck()}}
+  if(chk)chk.onclick=obBrainCheck;
+  const lg=$('#obb-local-go');if(lg)lg.onclick=obBrainLocal;
+  const lu=$('#obb-local-use');if(lu)lu.onclick=async()=>{
+    const m=(det.querySelector('input[name=obb-local]:checked')||{}).value;if(!m)return;
+    await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({default_model:'ollama/'+m})});
+    await obBrainDone()};
+  const au=$('#obb-app-use');if(au)au.onclick=async()=>{
+    const eid=(det.querySelector('input[name=obb-app]:checked')||{}).value;if(!eid)return;
+    const known=(BRAINS.executors||[]).find(x=>x.id===eid);
+    const jd=await (await fetch('/api/brain',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({executor:eid,model:known?known.model:''})})).json().catch(()=>({}));
+    if(jd.error)return obMsg(jd.error,'warn');
+    await obBrainDone()};
+}
+
+async function obBrainCheck(){
+  const key=(($('#obb-key')||{}).value||'').trim();
+  if(!key){OB_BRAIN.res={ok:false,error:'Paste the key first.'};return obBrainPaint()}
+  OB_BRAIN.busy=true;OB_BRAIN.res=null;obBrainPaint();
+  const keep=key;
+  let r=null;
+  try{r=await (await fetch('/api/setup/check-key',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({provider:OB_BRAIN.prov,key:keep,save:true})})).json()}catch(e){r={ok:false,error:'Couldn’t reach Bento. Is it still running?'}}
+  OB_BRAIN.busy=false;
+  if(r&&r.provider)OB_BRAIN.prov=r.provider;
+  OB_BRAIN.res=r;
+  obBrainPaint();
+  const k=$('#obb-key');if(k&&!(r&&r.ok))k.value=keep;    // a refused key stays, to fix; a saved one is gone
+  if(r&&r.ok&&r.saved){
+    try{await loadConfig();await loadModels();await loadBrains()}catch(e){}
+    setTimeout(()=>{if(OB_BRAIN.res&&OB_BRAIN.res.ok)obRefresh(true)},1600);
+  }
+}
+
+async function obBrainLocal(){
+  const d=OB_BRAIN.d,L=d.local;
+  OB_BRAIN.pull={text:'Getting ready…',pct:2,done:false};obBrainPaint();
+  if(!d.ollama.installed){
+    OB_BRAIN.pull.text='Installing Ollama, which runs the model…';obBrainPaint();
+    let r=null;
+    try{r=await (await fetch('/api/components/install',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:'ollama'})})).json()}catch(e){}
+    if(!r||!r.ok){OB_BRAIN.pull={text:(r&&r.message)||'Ollama could not be installed.',err:true,done:true};return obBrainPaint()}
+  }
+  OB_BRAIN.pull={text:`Downloading ${L.model} (about ${L.size_gb} GB)…`,pct:3,done:false,model:L.model};obBrainPaint();
+  const r=await (await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:L.model,use:true})})).json().catch(()=>({error:'Couldn’t reach Bento.'}));
+  if(r.error){OB_BRAIN.pull={text:r.error,err:true,done:true};obBrainPaint()}
+}
+
+/* Called by the socket for every model_pull event (09-websocket.js). */
+function obBrainPull(ev){
+  const p=OB_BRAIN.pull;if(!p||p.done||ev.name!==p.model)return;
+  if(ev.done){
+    const bad=String(ev.status||'').startsWith('error');
+    OB_BRAIN.pull={text:bad?'The download stopped: '+String(ev.status).slice(7):`✓ ${p.model} is ready. ${agentName()} will think with it.`,
+      err:bad,done:true,model:p.model};
+    obBrainPaint();
+    if(!bad&&ev.used)setTimeout(obBrainDone,1400);
+    return;
+  }
+  const m=/(\d+)%/.exec(ev.status||'');
+  OB_BRAIN.pull={...p,pct:m?Math.max(3,+m[1]):p.pct,text:`Downloading ${p.model}… ${m?m[1]+'%':''}`};
+  const bar=document.querySelector('#obb-detail .obb-bar i'),t=$('#obb-pull');
+  if(bar)bar.style.width=OB_BRAIN.pull.pct+'%';
+  if(t)t.textContent=OB_BRAIN.pull.text;
+}
+
+async function obBrainDone(){
+  try{await loadConfig();await loadModels();await loadBrains()}catch(e){}
+  obMsg('saved','ok');obRefresh(true);
 }
 /* ================= scheduler app ================= */
 async function renderTasks(body){

@@ -3134,6 +3134,12 @@ still byte-for-byte the standard desktop. Four things that have to stay true:
   blur in a stacked screenshot — the 16-glass failure ("four windows of text legible through each
   other"). Depth on a dark wallpaper comes from the active window being LIGHTER (bg3 falling to bg,
   a lit title bar), not from a black shadow nobody can see.
+- **Crisp means firm edges, tight shadows and no haze where you read.** Asked for as "make the UI more crisp"
+  and measured on a live desktop: nothing transformed a window (so no text was being rescaled); the softness was
+  a 9% hairline in Porcelain, shadows spreading 72 to 100px, and the setup overlay (55%), its rail (45%) and the
+  menu bar (68%) letting the blurred wallpaper through behind text. Now: Porcelain's hairline .13 and strong .22,
+  the window you're in 20/48px (light) and 24/56px (dark), the setup overlay 90%, side panels and the rail 88%,
+  the menu bar 86%. Don't widen a shadow or thin a surface under text again without looking at both modes.
 - **The parallax is a transform on the wallpaper layer**, throttled to a frame, never armed on a
   touch screen or under reduced motion, and never a filter — a filter over the whole screen would
   be re-run on every frame the wallpaper moves.
@@ -5403,6 +5409,24 @@ failing the same way — by telling the truth at a volume nobody can read.
   to the URL rather than after it. The browser wizard already opens itself
   (`14-docs-setup.js`); the headless half had nothing, and "it is set up when you
   open it" is not true on a machine nobody is sitting in front of.
+
+**Setup's brain step is written for somebody who has never set up an AI** (`agentos/brainsetup.py`,
+`14e-ob-brain.js`, `46b-ob-brain.css`, `/api/setup/brain`, `/api/setup/check-key`, `use` on `/api/models/pull`,
+`setup.py`'s terminal step; `docs/getting-started.md`, `tests/test_brain_setup.py`, stand-in
+`packaging/dev/brain-setup/fake_ai.py`). Asked for as "for a new noob person who doesn't understand how to set up
+an LLM it's very difficult". Five rules:
+- **Three plain ways**: an AI service, free on this computer, an AI app already here (shown only when installed).
+  A beginner never sees an install command or a model-id box; those stay in Settings → AI providers.
+- **One list of services** (`brainsetup.GUIDE`): where the key is, the steps on that page, what it costs, how its
+  keys start. `setup.CLOUD_PROVIDERS` is derived from it and the page reads it from the server, so the browser and
+  the terminal can't drift. Only Gemini is said to be free to start; don't call another free without checking.
+- **A key is checked before it is saved**, by a model listing (OpenRouter: its `/key`), which spends nothing. A
+  refusal is a sentence (wrong key with how it starts, no credit, can't reach); a key whose start belongs to
+  another service moves there and says so. The model is the catalogue's. The key is never logged.
+- **A model on this computer is sized from the machine** (`local_plan`: memory and free space, `LOCAL`, tags
+  checked on Ollama's library page). `use` on the pull makes it the brain when it arrives, server-side; an
+  `error` line in Ollama's stream stops the pull before that, so a failed download never becomes the brain.
+- `AGENTOS_KEYCHECK_BASE` points every check at one host with the real paths, for tests and screenshots.
 
 **Setup asks one agent or a company first, and the answer decides the rest** (`onboarding.PLANS`,
 `shape_of`/`set_shape`/`plan`, `/api/onboarding/shape`, the wizard's `shape` and `company` panes,

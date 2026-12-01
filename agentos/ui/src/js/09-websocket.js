@@ -994,7 +994,7 @@ function handle(ev){
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
     case 'models': refreshApp('models'); loadModels(); loadBrains(); break;
-    case 'model_pull':{const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
+    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
       if(ev.done){refreshApp('models');toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
     case 'whatsapp_in':
     case 'telegram_in':{

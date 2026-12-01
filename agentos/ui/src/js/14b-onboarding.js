@@ -451,18 +451,8 @@ var OB_APP_IDEAS=[
 
 /* each provider's first model mirrors modelcatalog.default() — the release's checked
    catalogue; tests/test_modelcatalog.py keeps the two equal */
-var OB_CLOUD=[
-  {id:'anthropic',label:'Anthropic (Claude)',model:'claude-sonnet-5-5',
-   where:'console.anthropic.com'},
-  {id:'google',label:'Google (Gemini)',model:'gemini-3.8-flash',
-   where:'aistudio.google.com'},
-  {id:'openai',label:'OpenAI',model:'gpt-6.1-sol',where:'platform.openai.com'},
-  {id:'deepseek',label:'DeepSeek',model:'deepseek-v4-flash',where:'platform.deepseek.com'},
-  {id:'moonshot',label:'Moonshot (Kimi)',model:'kimi-k3.1-pro',
-   where:'platform.moonshot.ai'},
-  {id:'openrouter',label:'OpenRouter — many models, one key',
-   model:'google/gemini-3.8-flash',where:'openrouter.ai/keys'},
-];
+/* The services the brain step offers are the server's (brainsetup.GUIDE, through
+   /api/setup/brain), the same list `bento setup` reads: no copy here to drift. */
 
 /* ---------- the wiring ---------- */
 var OB_WIRE={
@@ -658,128 +648,10 @@ var OB_WIRE={
     };
   },
 
-  async model(){
-    const box=$('#ob-model-box');if(!box)return;
-    let d={};try{d=await (await fetch('/api/setup')).json()}catch(e){}
-    // From the same brain list every other surface reads, so "another agent
-    // could answer" says the same thing here as in Settings and in Chat.
-    await loadBrains();
-    const eng={engines:(BRAINS.executors||[]).filter(e=>e.kind==='agent')
-      .map(e=>({id:e.id,name:e.name,available:e.available,reason:e.reason,
-                detail:e.detail,licence:e.licence,
-                install:e.install_cmd?{command:e.install_cmd}:null}))};
-    const local=(d.ollama_models||[]);
-    /* The third way to have a brain, and until now the only one this step never
-       mentioned: another agent already on the machine answers the turns. It
-       belongs HERE because "what will answer me" is one question, and finding out
-       afterwards that Claude Code was installed all along — from a Settings tab
-       nobody had reason to open yet — is the same gap as a capability that is
-       silently missing. Not installed is shown too, with the exact command and
-       the licence: hidden reads as "this OS cannot". */
-    const engines=(eng.engines||[]);
-    const engHtml=engines.length?`<div class="job-q"><span>Or let another agent answer</span>
-      <div class="job-ways">${engines.map(e=>{
-        const off=e.install||{};
-        return e.available
-          ? `<label class="job-way"><input type="radio" name="ob-model" value="engine:${esc(e.id)}">
-               <b>${esc(e.name)}</b><em>installed${e.detail?' · '+esc(e.detail):''}${
-                 e.licence?' · '+esc(e.licence):''} — it brings its own model</em></label>`
-          : `<label class="job-way is-off"><input type="radio" disabled>
-               <b>${esc(e.name)}</b><em>${esc(e.reason||'not installed')}${
-                 e.licence?' · '+esc(e.licence):''}</em>${off.command?
-                 `<code class="ob-cmd">${esc(off.command)}</code>`:''}</label>`;
-      }).join('')}</div></div>`:'';
-    // Local first when there are any: it is free, private, and needs no key — the
-    // honest default when the machine can already do it.
-    box.innerHTML=`
-      ${local.length?`<div class="job-q"><span>On this machine</span>
-        <div class="job-ways">${local.map(m=>`<label class="job-way">
-          <input type="radio" name="ob-model" value="ollama/${esc(m)}">
-          <b>${esc(m)}</b><em>local — private, free, no key</em></label>`).join('')}</div></div>`
-        :`<div class="wa-hook"><b>Nothing runs locally yet</b>
-          <em>Ollama (MIT) would let this machine run models itself — private, free,
-            no API key. It downloads a few hundred MB.</em>
-          <div class="wa-line"><button class="endbtn" id="ob-ollama">Install Ollama for me</button>
-            <small id="ob-ollama-msg" class="mut"></small></div></div>`}
-      <div class="job-q"><span>Or bring a cloud model</span>
-        <div class="job-ways"><label class="job-way">
-          <input type="radio" name="ob-model" value="cloud" ${local.length?'':'checked'}>
-          <b>Claude, Gemini, GPT, DeepSeek, Kimi…</b><em>needs an API key</em></label></div></div>
-      <div id="ob-cloud" style="display:none">
-        <div class="row" style="gap:8px;margin-top:8px">
-          <select id="ob-prov">${OB_CLOUD.map(p=>
-            `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('')}</select>
-          <input id="ob-key" placeholder="API key" style="flex:1"></div>
-        <input id="ob-cmodel" style="width:100%;margin-top:6px">
-        <em class="mut" id="ob-prov-hint" style="display:block;margin-top:4px"></em>
-      </div>
-      ${engHtml}
-      <div class="job-go"><button class="wiz-next" id="ob-model-go">Use this model</button></div>`;
-    const upd=()=>{const v=(document.querySelector('input[name=ob-model]:checked')||{}).value;
-      $('#ob-cloud').style.display=v==='cloud'?'block':'none'};
-    box.querySelectorAll('input[name=ob-model]').forEach(r=>r.onchange=upd);upd();
-    /* Follow the provider. The model box is only left alone once it has been typed
-       in — silently overwriting somebody's model when they change their mind about
-       the provider is worse than a stale default. */
-    const prov=$('#ob-prov'),cm=$('#ob-cmodel'),hint=$('#ob-prov-hint');
-    const provUpd=()=>{
-      const p=OB_CLOUD.find(x=>x.id===prov.value)||OB_CLOUD[0];
-      if(!cm.dataset.touched)cm.value=p.model;
-      cm.placeholder='model, e.g. '+p.model;
-      if(hint)hint.textContent='Key from '+p.where;
-    };
-    cm.oninput=()=>{cm.dataset.touched='1'};
-    prov.onchange=provUpd;provUpd();
-    const inst=$('#ob-ollama');
-    if(inst)inst.onclick=async()=>{
-      const m=$('#ob-ollama-msg');inst.disabled=true;
-      if(m)m.textContent='downloading — a few hundred MB…';
-      try{
-        const r=await (await fetch('/api/components/install',{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'ollama'})})).json();
-        if(m)m.textContent=r.ok?'installed — pull a model with: ollama pull llama3.2'
-          :(r.message||'could not install');
-        if(r.ok)OB_WIRE.model();
-      }catch(e){if(m)m.textContent='could not reach the server'}
-      finally{inst.disabled=false}
-    };
-    $('#ob-model-go').onclick=async()=>{
-      const v=(document.querySelector('input[name=ob-model]:checked')||{}).value||'';
-      let body={};
-      if(v==='cloud'){
-        const p=$('#ob-prov').value,k=($('#ob-key').value||'').trim(),
-              m=($('#ob-cmodel').value||'').trim();
-        if(!k||!m)return obMsg('a key and a model name, please','warn');
-        body={providers:{[p]:{api_key:k}},default_model:p+'/'+m};
-      }else if(v.indexOf('engine:')===0){
-        /* Choosing an agent is not choosing a model, so it is a different save:
-           /api/setup writes the model config, and the engine is what decides who
-           runs the turn at all. It also VALIDATES — an executor that vanished
-           between the page loading and the click is refused with the reason
-           rather than accepted into a machine that then fails on its first turn. */
-        obMsg('saving…');
-        /* Through /api/brain, like every other brain change: the executor and
-           the model it should run on are one write. It also VALIDATES — an
-           executor that vanished between the page loading and the click is
-           refused with the reason rather than accepted into a machine that then
-           fails on its first turn. */
-        const eid=v.slice(7);
-        const known=(BRAINS.executors||[]).find(x=>x.id===eid);
-        const r=await fetch('/api/brain',{method:'PUT',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({executor:eid,model:known?known.model:''})});
-        const jd=await r.json().catch(()=>({}));
-        if(jd.error)return obMsg(jd.error,'warn');
-        await loadConfig();await loadModels();await loadBrains();
-        obMsg('saved','ok');return obRefresh(true);
-      }else if(v){body={default_model:v}}
-      else return obMsg('pick one','warn');
-      obMsg('saving…');
-      await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(body)});
-      await loadConfig();await loadModels();
-      obMsg('saved','ok');obRefresh(true);
-    };
-  },
+  /* The brain step is its own file now (14e-ob-brain.js): three plain choices for somebody
+     who has never set up an AI, a key checked before it is saved, and a model on this
+     computer downloaded for them. */
+  model(){return obBrainWire()},
 
   hello(){
     const ask=async()=>{
