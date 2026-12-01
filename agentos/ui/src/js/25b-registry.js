@@ -717,7 +717,12 @@ async function regCheck(){
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
-  el.innerHTML = regReportHTML(r) + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
+  // what the check found in an app can be fixed in App Studio, where it shows in Problems (26d)
+  const found = kind==='app' && !String(item).startsWith('sample:') ? regFindings(r).length : 0;
+  const fixRow = found ? `<div class="reg-fixrow"><span class="grow">${found===1?'One finding':found+' findings'} to look at.
+      App Studio lists them by line and can fix them for you.</span>
+      <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
+  el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
@@ -726,6 +731,7 @@ async function regCheck(){
     ${r.warnings.length?`<label class="reg-ack"><input type="checkbox" id="rp-ok"><span>I’ve read the personal details marked ! and they’re fine to share</span></label>`:''}
     <div class="prow"><span class="mut grow">Anyone will be able to download it from bentoboxos.com.</span>
       <button class="save" id="rp-go" ${r.warnings.length?'disabled':''}>Publish ${esc(kind)}</button></div>` : '');
+  const fx = document.getElementById('rp-fix'); if(fx) fx.onclick = ()=>regFixInStudio(item, r);
   const ok = document.getElementById('rp-ok'), go = document.getElementById('rp-go');
   if(ok) ok.onchange = ()=>{go.disabled = !ok.checked};
   if(go) go.onclick = regPublish;

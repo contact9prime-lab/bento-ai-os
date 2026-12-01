@@ -367,6 +367,15 @@ From any chat, Telegram and WhatsApp included, your agent can also do it itself,
 
 Your agent's specialists, missions, apps and linked teams can't publish or install at all.
 
+When the check before publishing finds something in an app (a note from the scan, a personal detail, a
+concern from the AI review), **Fix these in App Studio** opens the app with those findings in its
+Problems tab, under "From the registry check", each with its line. Fix it asks the builder for one;
+Fix all of these asks for all of them in one change. Check it again in the Store afterwards.
+
+![The publish report with Fix these in App Studio](screenshots/registry-fix-in-studio.png)
+
+![App Studio's Problems tab with the registry check's findings](screenshots/studio-registry-problems.png)
+
 Before building a new app, App Studio and your agent look here first and offer what fits
 (`/api/store/registry/similar`, which ranks listings by how many of the request's words they
 name). See [Building apps](building-apps.md#get-one-ready-made-first).
