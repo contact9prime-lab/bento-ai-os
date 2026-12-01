@@ -3303,8 +3303,9 @@ class Toolbox(usersmod.Scoped):
         got = hub.card("install", sha256)
         if not got:
             return "[error] check it again with registry_check: that download has expired or wasn't made here"
-        if got["kind"] in ("app", "agent"):
-            # its permissions are granted on its own consent screen, by the person, never here
+        if got["kind"] in ("app", "agent", "company"):
+            # its permissions (a company's people, desks and licences) are agreed to on its own
+            # consent screen, by the person, never here
             ev = {"type": "registry_open", "mode": "get", "kind": got["kind"], "slug": got["slug"],
                   "name": got.get("name") or got["slug"]}
             uid = usersmod.current() or ""
@@ -6912,13 +6913,13 @@ TOOL_SCHEMAS = [
         "name": "open_registry",
         "description": ("Open the Bento Registry (bentoboxos.com/registry) on the person's screen. "
                         "action 'publish' opens the publish card for one of their things (kind app, agent, "
-                        "skill, soul or tool, and its name): the card checks it for secrets and personal "
+                        "skill, soul, tool or company, and its name): the card checks it for secrets and personal "
                         "details, has an AI review it, and the person presses Publish there. You cannot "
                         "publish or install yourself. action 'browse' opens the catalogue with a search."),
         "parameters": {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["publish", "browse"]},
-            "kind": {"type": "string", "enum": ["app", "agent", "skill", "soul", "tool"]},
-            "name": {"type": "string", "description": "the app's, skill's or tool's name (publish)"},
+            "kind": {"type": "string", "enum": ["app", "agent", "skill", "soul", "tool", "company"]},
+            "name": {"type": "string", "description": "the app's, skill's, tool's or company's name (publish)"},
             "query": {"type": "string", "description": "search words (browse)"}}},
     }, {
         "name": "set_engine",
@@ -7203,11 +7204,11 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "registry_search",
-        "description": "Search the Bento Registry (bentoboxos.com) for apps, agents, skills, souls, tools and "
-                       "datasets other people published, or a registry the person added (source). Lists only.",
+        "description": "Search the Bento Registry (bentoboxos.com) for apps, agents, skills, souls, tools, "
+                       "datasets and whole companies other people published, or a registry the person added (source). Lists only.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string", "description": "words to look for; empty lists the most downloaded"},
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool or dataset"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset or company"},
             "source": {"type": "string", "description": "a registry the person added, by its id; empty is Bento's"}}},
     },
     {
@@ -7228,13 +7229,14 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "registry_prepare",
-        "description": "Build one of the person's apps, skills, tools, souls, agents or datasets as the package it "
+        "description": "Build one of the person's apps, skills, tools, souls, agents, datasets or companies as the package it "
                        "would be published as, and check it: credentials refused, personal details listed, an app "
                        "also reviewed by the AI, its licence. Sends nothing. Then registry_publish with its ack.",
         "parameters": {"type": "object", "properties": {
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool or dataset"},
-            "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name or the "
-                                                      "dataset's id; empty for this agent or its soul"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset or company"},
+            "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name, the "
+                                                      "dataset's id or the company's id; empty for this agent, its "
+                                                      "soul or the open company"},
             "licence": {"type": "string", "description": "an id from `bento registry licences`, like MIT; empty "
                                                          "keeps the one it went out under, else MIT is suggested"}},
             "required": ["kind"]},

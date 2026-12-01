@@ -1029,6 +1029,24 @@ stage and blueprint mission and some of the cool features as skills … easy to 
 - **A file has no buttons**, so the Brief skill strips Bento's "Tap …" sentences, and a mission file
   arrives through `flows.save_draft`: switched off, holding nothing until a person enables it.
 
+**A whole company is a registry kind, with a licence for it and for each person in it**
+(`agentos/companypack.py`, kind `company` / `bento-company/1` in `registryhub.KINDS`, `with_licence(pkg, lid, people)`,
+the company branches of `/api/store/registry/report|get|install`, `regPeoplePaint`/`regCompanyGet` in 25b-registry.js,
+`bento registry push company NAME --person NAME=LICENCE`, `get company/…`; `docs/registry.md#companies`,
+`tests/test_registry_company.py`). Asked for as "allow the exports of the companies itself … all these agents and
+companies have to have their own set of licenses, and the look and feel of it". Five rules:
+- **A package is a plan.** `company.normalize` reads every department and person, `office.clean` the look field by
+  field, `licences.of` each licence; what is dropped is named. Never a second reader for a company.
+- **Preview and install are one computation** (`_plan`): the names, faces and counts on the screen are what is made.
+  A face the package doesn't carry is the one the name generates, with the department's shirt (`_face`), because
+  `company.apply` paints that shirt over any look that has no `shirt`.
+- **A new company, nothing of yours touched**: `company.create` parks the open one; a taken name gets the company's
+  on it, cut at a word (`_tag`), so no agent of yours joins a stranger's company; `talk=False`, so no grant at all.
+- **Only souls, tools, looks, kits, the office's look and the work travel.** Never memories, models, folders, hands,
+  grants or a person's own skills. A person with no licence blocks the publish.
+- **The page keeps the result in `REG.coDone`**: the install's broadcasts repaint the Store while it is in flight.
+  The real registry (website repo) needs the kind added before it accepts one; the stand-in hub lists Sunrise Bakery.
+
 ## The Brief: a mission delivers ITEMS a person acts on, never a message
 
 `agentos/brief.py` is how a mission's result reaches somebody, and it is the reason
