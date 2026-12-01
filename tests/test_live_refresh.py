@@ -127,7 +127,10 @@ def test_a_message_sent_while_an_app_builds_in_that_chat_waits_and_runs_after(mo
     with TestClient(servermod.app) as c:
         st = servermod.state
         cid = st["store"].create_conversation("build: Solar")
-        st["build"].update(cid=cid, live=True, uid="")
+        class _Running:                       # a build still running, as far as the chat branch can tell
+            def done(self):
+                return False
+        st["build"].update(cid=cid, live=True, uid="", task=_Running())
         try:
             with c.websocket_connect("/ws") as ws:
                 ws.send_json({"type": "chat", "text": "fix these too", "images": [png], "conversation_id": cid})
@@ -144,7 +147,7 @@ def test_a_message_sent_while_an_app_builds_in_that_chat_waits_and_runs_after(mo
             _a.run(servermod._queue_flush(cid))
             assert ran == [(cid, "fix these too", 1)], ran
         finally:
-            st["build"].update(cid="", live=False)
+            st["build"].update(cid="", live=False, task=None)
             st["queues"].pop(cid, None)
             st["turns"].pop(cid, None)
             st["store"].delete_conversation(cid)
@@ -172,3 +175,12 @@ def test_my_default_model_builds_with_claude_code_when_that_is_the_brain():
     i = rb.index('model = "" if req_model.lower() in ("", "auto") else req_model')
     after = rb[i:i + 700]
     assert '_ex.resolve_engine(cfg) == "claude-code"' in after and 'model = "claude-code"' in after
+
+
+
+def test_a_build_that_ended_without_saying_so_never_holds_a_chat():
+    """`live` is cleared by run_build's terminal(); the chat branch also asks the build's task, so a
+    build that ended any other way (stopped, crashed, a stub in a test) never queues a chat for ever."""
+    src = (ROOT / "agentos/server.py").read_text()
+    i = src.index('cid == build.get("cid") and build.get("live")')
+    assert 'build.get("task") is not None and not build["task"].done()' in src[i:i + 300]

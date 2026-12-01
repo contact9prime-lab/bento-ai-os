@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.45 — 2026-12-01
+
+- **Every open window that shows what changed updates by itself.** Build an app, install something, or let your agent add a skill, a mission or a memory, and the other windows showing it (the Store, App Studio, Skills, Missions, Settings and the rest) repaint on their own, instead of showing the old state until you reload. The window you're working in isn't repainted under you, one you're typing in waits until you leave the field, and the scroll position is kept.
+- **You can scroll up in a chat while it answers.** The chat follows new text only while you're at the bottom. Scroll up and it stays where you are, with a **↓ Latest** button to jump back. Sending a message or opening a chat still goes to the end. The same in every agent panel.
+- **A message sent while an app builds is queued, pictures included.** In Chat it waits for the build and runs when it ends, instead of being refused. In App Studio's Builder, pressing Enter with something in the box queues it (the button reads Queue) instead of cancelling the build.
+- **App Studio's "My default model" builds with Claude Code** when that's your machine's brain. Before, with no other model set up, every build ended "did not produce an app".
+
 ## 0.100.43 — 2026-12-01
 
 - **Share a whole company in the Bento Registry.** Its departments, the people in each with their personas, tools and faces, who reports to whom, the kits, its objective and missions, and how its office looks (style, 3D or flat, the town and its setting, decor, pet) go out as one signed package. Store → Registry → Publish → Company, or `bento registry push company NAME`.

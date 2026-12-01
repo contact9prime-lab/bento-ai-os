@@ -25200,6 +25200,7 @@ async def ws_endpoint(ws: WebSocket):
                                 "message": "That chat isn't yours, so nothing was sent."})
                     continue
                 if (cid and cid not in turns and cid == build.get("cid") and build.get("live")
+                        and build.get("task") is not None and not build["task"].done()
                         and _turn_mine(build, ws_uid)):
                     # An app is being built in this chat: the message, pictures and all, waits
                     # for the build and runs when it ends (terminal() in run_build). Reported as
