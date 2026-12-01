@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.48 — 2026-12-01
+
+- **An app's MCP servers travel with it and land ready to connect.** A package now says how each server connects and which of its tools the app uses. Installing it, a sign-in server Bento knows (Zerodha Kite, Canva…) is added on at Bento's own address with a Sign in button; a key server, a program or a personal address is added off with the sentence that fixes it, and a program shows its command first. No key or sign-in ever travels.
+- An app that calls a server that isn't connected yet is told which one it needs, instead of "unknown tool".
+
 ## 0.100.47 — 2026-12-01
 
 - **Bento starts light.** Porcelain, a light theme with every text pair at WCAG AA or better (body text AAA), is the default. Its first PR was merged into a branch that had already landed, so it never reached master; it's here now.

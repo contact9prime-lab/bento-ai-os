@@ -238,6 +238,26 @@ Kanban Board, Meeting Notes and Daily Planner (see [registry.md](registry.md)). 
 `agentos/sampleapps` is a good place to see an app that meets everything on this page: both
 surfaces, its own data, an AI feature, the assistant, and an example to try.
 
+### An app that uses MCP servers takes them with it
+
+An app built on an MCP server (Zerodha Kite, Canva, your own) carries that server in its package:
+how it connects and which of its tools the app uses, never a key or a sign-in. When somebody
+installs it, the consent screen says what each server needs on their machine:
+
+- **A sign-in server Bento knows** (Kite, Canva and the rest of MCP Servers → Discover) is added
+  switched on at Bento's own address, and a **Sign in** button opens the vendor's page. They sign in
+  to their own account; nothing of yours travels. If the package named a different address for it,
+  the screen says so and Bento's is used.
+- **A server that needs a key** is added off with a placeholder. They put their key in MCP Servers.
+- **A program** is added off and shows its command. Nothing runs until they read it and switch it on.
+- **An address that was personal to your account** (it carried a token) doesn't travel at all. They
+  type their own.
+
+<img src="screenshots/app-mcp-consent.png" alt="Installing an app built on Zerodha Kite and a charts program: what each server needs" width="62%"> <img src="screenshots/app-mcp-consent-phone.png" alt="The same consent on a phone, each server's sentence in full" width="30%">
+
+If the app runs before its server is connected, its call is answered with the server it needs and
+where to add it, and the agent can find and connect it from chat (it always asks first).
+
 ---
 
 ## What apps can do
