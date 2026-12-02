@@ -9328,9 +9328,15 @@ async def api_hub_report(body: dict):
     _HUB_PENDING[(usersmod.current() or "", rep["ack"])] = {
         "kind": kind, "text": text, "name": name, "at": now,
         "app_id": (item if kind == "app" and not item.startswith("sample:") else "")}
+    offer = None
+    if kind == "app" and not item.startswith("sample:"):
+        # an app published from here before, or installed from the registry and changed since:
+        # its listing (or, for somebody else's, one of this person's own), the next version
+        from . import appupdates
+        offer = appupdates.offer_for(state["store"], item, state["cfg"])
     latest, changes, live_licence = "", [], None
     try:
-        rows = await asyncio.to_thread(hub.versions, kind, hub.slug_of(name))
+        rows = await asyncio.to_thread(hub.versions, kind, (offer or {}).get("slug") or hub.slug_of(name))
         latest = rows[0]["version"] if rows else ""
         if rows and kind != "dataset":
             # the version people can download now: one published before licences has none
@@ -9346,11 +9352,6 @@ async def api_hub_report(body: dict):
     if kind == "app":
         from . import sampleapps
         summary = sampleapps.summary_of(pkg)
-    offer = None
-    if kind == "app" and not item.startswith("sample:"):
-        # an app published from here before: its listing, the next version and what changed
-        from . import appupdates
-        offer = appupdates.offer_for(state["store"], item)
     from . import licences
     return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
             # a dataset's licence is in its claims, shown with them
@@ -9732,6 +9733,11 @@ async def api_hub_pin(body: dict):
         aid = ""
     hub.pin(state["cfg"], got, app_id=aid)
     cfgmod.save_config(state["cfg"])
+    if aid:
+        # what it came in as, so a change made here is offered as its next version
+        from . import appupdates
+        appupdates.record_installed(state["store"], aid, got["slug"], str(got.get("version") or ""),
+                                    str(got.get("publisher") or ""))
     _hub_audit("registry.install", f"installed {got['kind']}/{got['slug']}@{got['version']} from "
                f"{got.get('source_name') or 'the Bento registry'}",
                resource=f"registry:{got['kind']}/{got['slug']}")
@@ -9808,7 +9814,7 @@ async def api_hub_updates_check():
             pass
         return appupdates.check(state["cfg"], state["store"], force=True)
     out = await asyncio.to_thread(go)
-    return {**out, "outdated": appupdates.outdated(state["store"])}
+    return {**out, "outdated": appupdates.outdated(state["store"], state["cfg"])}
 
 
 @app.get("/api/store/registry/news")
@@ -9834,7 +9840,7 @@ async def api_hub_outdated_notes(aid: str):
     """Release notes for the next version, drafted by the machine's brain with no tools.
     Not saved: the page puts them in the box for the person to read and change."""
     from . import appupdates
-    o = appupdates.offer_for(state["store"], aid)
+    o = appupdates.offer_for(state["store"], aid, state["cfg"])
     if not o:
         return JSONResponse({"ok": False, "error": "it hasn't changed since it was published"}, status_code=404)
     text, who, why = await appupdates.draft_notes(state["cfg"], state["toolbox"], state["store"], aid)
@@ -25419,7 +25425,11 @@ async def ws_endpoint(ws: WebSocket):
                                    and str(build.get("uid", "") or "") == ws_uid),
                 # which chat that build is writing into, so Chat shows it as running
                 "build_conv": (build.get("cid", "") if build.get("task") and not build["task"].done()
-                               and str(build.get("uid", "") or "") == ws_uid else "")})
+                               and str(build.get("uid", "") or "") == ws_uid else ""),
+                # and which app it is building ('' for a new one), so a page that reattaches
+                # writes its steps into THAT app's Builder, not whichever app is open
+                "build_app": (str(build.get("app_id", "") or "") if build.get("task") and not build["task"].done()
+                              and str(build.get("uid", "") or "") == ws_uid else "")})
     # and every question still waiting for this account: a mission a device started at night
     # asked while no screen was open, and a page opened after that never heard the card
     for entry in list((state.get("pending_approvals") or {}).values()):

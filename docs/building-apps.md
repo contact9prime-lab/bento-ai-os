@@ -182,6 +182,14 @@ While an app builds, you can type the next change (and paste a picture) in the B
 
 ![A change queued in App Studio's Builder while a build runs](screenshots/studio-build-queued.png)
 
+One app builds at a time, and a build belongs to the app it started on. Open another app while it
+runs and its steps stay in their own app's Builder, where you find them when you go back. Ask for a
+change to the app you opened and it waits: the Builder says which build it is waiting for, and your
+change to this app starts when that one ends. When a build finishes while you're on another app, you
+stay where you are, and a toast offers to open it.
+
+![Break Kart open while Vedic Kundali builds: the change for Break Kart waits its turn](screenshots/studio-build-other-app-waits.png)
+
 ### Keep it up to date on a schedule
 
 *Update it every 10 minutes* can mean two things, and an app can do both:

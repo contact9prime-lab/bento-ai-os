@@ -110,7 +110,7 @@ async function renderStudio(body,w){
               <button class="cp-attach st-pick" id="st-pick" type="button" aria-label="Add an image" data-ic="image">🖼</button>
               <input id="st-prompt" placeholder="${STUDIO.sel?'Describe a change and your agent makes it…':'Describe the app to build: what it shows, what it tracks, where the data comes from…'}">
               <select id="st-model" class="stmodel" title="Which model builds"><option value="auto">Auto</option></select>
-              <button class="pact${STUDIO.building?' stop':''}" id="st-build" onclick="studioBuild()">${STUDIO.building?'Cancel':STUDIO.sel?'Update':'Build'}</button>
+              <button class="pact${studioHere()?' stop':''}" id="st-build" onclick="studioBuild()">${studioHere()?'Cancel':STUDIO.sel?'Update':'Build'}</button>
             </div>
             <div class="ide-selchip" id="st-selchip" hidden></div>
           </div>
@@ -131,8 +131,12 @@ async function renderStudio(body,w){
       <div class="ide-status" id="st-status"></div>
     </div></div>`;
   STUDIO.log=$('#st-log');STUDIO.preview=$('#st-prev');
-  const cachedLog=STUDIO.logs[STUDIO._logKey];
-  if(cachedLog){STUDIO.log.innerHTML=cachedLog;studioWireHistory();STUDIO.log.scrollTop=STUDIO.log.scrollHeight}
+  // the app being built gets its live log back, the element its steps are still writing into
+  const live=studioHere()&&STUDIO.buildLog;
+  if(live){STUDIO.log.replaceWith(STUDIO.buildLog);STUDIO.log=STUDIO.buildLog;STUDIO.log.scrollTop=STUDIO.log.scrollHeight}
+  const cachedLog=!live&&STUDIO.logs[STUDIO._logKey];
+  if(live){}
+  else if(cachedLog){STUDIO.log.innerHTML=cachedLog;studioWireHistory();STUDIO.log.scrollTop=STUDIO.log.scrollHeight}
   else if(STUDIO.sel)studioLoadHistory(STUDIO.sel);   // restore this app's build session from the server
   if(STUDIO.sel)studioConvsFor(STUDIO.sel);          // which chats are this app's, even from a cached log
   $('#st-prompt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();studioBuild()}});
@@ -583,7 +587,7 @@ function studioLog(html,cls){
   if(!STUDIO.log)return;
   const d=document.createElement('div');d.className=cls||'';d.style.margin='4px 0';d.innerHTML=html;
   STUDIO.log.appendChild(d);
-  if(STUDIO._status&&STUDIO._status.isConnected&&STUDIO._status!==d)STUDIO.log.appendChild(STUDIO._status); // status line stays last
+  if(studioHeld(STUDIO._status)&&STUDIO._status!==d&&STUDIO.log.contains(STUDIO._status))STUDIO.log.appendChild(STUDIO._status); // status line stays last
   STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
   return d;
 }
@@ -597,7 +601,7 @@ function studioDur(ms){
    markdown is rendered rather than escaped. */
 function studioSay(text){
   if(!STUDIO.log)return;
-  if(!STUDIO._cur||!STUDIO._cur.isConnected){
+  if(!studioHeld(STUDIO._cur)){
     STUDIO._cur=studioLog('','bsay');
     STUDIO._cur._t='';
     STUDIO._first=STUDIO._first||STUDIO._cur;
@@ -605,7 +609,7 @@ function studioSay(text){
   STUDIO._cur._t=(STUDIO._cur._t||'')+text;
   const body=STUDIO._cur._t.trim();
   STUDIO._cur.innerHTML=(STUDIO._cur===STUDIO._first?'<b class="st-who">'+chatWho('@agent',esc(agentName()))+'</b>':'')+md(body);
-  if(STUDIO._status&&STUDIO._status.isConnected)STUDIO.log.appendChild(STUDIO._status);
+  if(studioHeld(STUDIO._status)&&STUDIO.log.contains(STUDIO._status))STUDIO.log.appendChild(STUDIO._status);
   STUDIO.log.scrollTop=STUDIO.log.scrollHeight;
 }
 function studioEndSay(){STUDIO._cur=null}   // the next text starts a fresh block
@@ -614,12 +618,12 @@ function studioTickStart(){
   STUDIO._t0=Date.now();
   STUDIO._status=studioLog('<span class="mut">working…</span>');
   STUDIO._tick=setInterval(()=>{
-    if(!STUDIO._status||!STUDIO._status.isConnected){if(STUDIO._tick){clearInterval(STUDIO._tick);STUDIO._tick=null}return}
+    if(!studioHeld(STUDIO._status)){if(STUDIO._tick){clearInterval(STUDIO._tick);STUDIO._tick=null}return}
     // every open tool line carries its own clock, so a four-minute Bash is
     // visibly a four-minute Bash rather than an unexplained gap
     for(const k in STUDIO.tools){
       const el=STUDIO.tools[k];
-      if(!el||!el.isConnected){delete STUDIO.tools[k];continue}
+      if(!studioHeld(el)){delete STUDIO.tools[k];continue}
       const t=el.querySelector('.bt-t');if(t)t.textContent=studioDur(Date.now()-el._t0);
     }
     const s=Math.round((Date.now()-STUDIO._t0)/1000);
@@ -631,8 +635,27 @@ function studioTickStop(){
   if(STUDIO._tick){clearInterval(STUDIO._tick);STUDIO._tick=null}
   if(STUDIO._status){STUDIO._status.remove();STUDIO._status=null}
 }
+/* One build runs at a time, and it belongs to the app it started on (STUDIO.buildKey, the app
+   id or 'new'). Its steps go into that app's own log (STUDIO.buildLog), which stays alive while
+   another app is open and is put back when that app is opened again. Reported as "I gave an
+   instruction to one app while updating another and it mixed": a build's steps were written
+   into whichever app was open, and the box on the other app queued into the BUILD's chat, so a
+   request meant for Break Kart was sent to Vedic Kundali. */
+function studioHere(){return !!STUDIO.building&&(STUDIO.buildKey||'new')===(STUDIO._logKey||STUDIO.sel||'new')}
+function studioHeld(el){return !!el&&(el.isConnected||!!(STUDIO.buildLog&&STUDIO.buildLog.contains(el)))}
+function studioAppName(key){
+  if(!key||key==='new')return 'the new app';
+  const a=(STUDIO.apps||[]).find(x=>x.id===key);return a?a.name:'another app';
+}
+/* a log element for an app that is not on screen, holding what it already said */
+function studioLogFor(key){
+  if(STUDIO.log&&STUDIO.log.isConnected&&(STUDIO._logKey||'new')===key)return STUDIO.log;
+  const d=document.createElement('div');d.id='st-log';d.className='stlog';
+  d.innerHTML=STUDIO.logs[key]||'';delete STUDIO.logs[key];
+  return d;
+}
 async function studioBuild(){
-  if(STUDIO.building){
+  if(STUDIO.building&&studioHere()){
     // Something in the box while it builds is the next change: it waits in the build's chat and
     // runs when the build ends (the server queues it, as Chat does). An empty box's button is
     // Cancel. It used to cancel the build whatever was typed or pasted.
@@ -640,13 +663,26 @@ async function studioBuild(){
     if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'build_abort'}));
     return;
   }
-  const p=$('#st-prompt');if(!p)return;
+  const req=await studioRequest();if(!req)return;
+  if(STUDIO.building){
+    // another app is building: this one's change waits its turn, and is for THIS app
+    STUDIO.next=(STUDIO.next||[]).filter(n=>n.key!==req.key).concat([req]);
+    const line=studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(req.shown||'(a picture)')}`
+      +`<div class="mut">Waiting for the ${esc(studioAppName(STUDIO.buildKey))} build to finish. This change to ${esc(studioAppName(req.key))} starts right after.</div>`);
+    if(line&&req.msg.images)attachThumbs(line,req.msg.images);
+    return;
+  }
+  studioStart(req);
+}
+/* What the box asks for, ready to send: the request, for the app open now. */
+async function studioRequest(){
+  const p=$('#st-prompt');if(!p)return null;
   let prompt=p.value.trim();
   const imgs=STUDIO.att?STUDIO.att.imgs.slice():[];
-  if(!prompt&&!imgs.length)return;
-  if(!ws||ws.readyState!==1)return toast('not connected');
+  if(!prompt&&!imgs.length)return null;
+  if(!ws||ws.readyState!==1){toast('not connected');return null}
   // a NEW app: what people already shared comes first, and "Build my own" comes back here
-  if(!STUDIO.sel&&prompt&&!STUDIO._anyway&&STUDIO._offered!==prompt&&await studioRegFirst(prompt))return;
+  if(!STUDIO.sel&&prompt&&!STUDIO._anyway&&STUDIO._offered!==prompt&&await studioRegFirst(prompt))return null;
   STUDIO._anyway=false;STUDIO._offered='';
   // The builder starts from the SAVED app. Edits still in the editor would be built over,
   // so they are saved first (or the person says to go ahead without them).
@@ -654,19 +690,12 @@ async function studioBuild(){
   if(doc&&doc.text!==doc.saved){
     const save=await osConfirm('Save your edits first?','The builder works on the saved app. Unsaved edits in the editor would be left out.',
       {confirmText:'Save and build',cancelText:'Build without them'});
-    if(save&&!(await studioSave()))return;
+    if(save&&!(await studioSave()))return null;
   }
   // A selection in the editor travels with the request, so "make this faster" has a "this".
   const sel=STUDIO.useSel&&STUDIO.ed&&STUDIO.ed._aid===STUDIO.sel&&STUDIO.ed.selection();
   const shown=prompt;
   if(sel&&sel.text.trim())prompt+=`\n\n(This is about lines ${sel.from}–${sel.to} of the app's file:)\n\`\`\`html\n${sel.text.slice(0,6000)}\n\`\`\``;
-  STUDIO.building=true;studioStatus();
-  const b=$('#st-build');if(b){b.textContent='Cancel';b.classList.add('stop')}
-  studioEndSay();STUDIO._first=null;STUDIO.tools={};
-  const you=studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(shown||'(a picture)')}${sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:''}`);
-  if(you&&imgs.length)attachThumbs(you,imgs);
-  studioTickStart();
-  jarvisOn();
   const bmodel=$('#st-model')?.value||STUDIO.model||'auto';
   const msg={type:'build',prompt,app_id:STUDIO.sel,model:bmodel};
   // identity travels with the build: an app the user named is not renamed by the model
@@ -675,8 +704,46 @@ async function studioBuild(){
   if(!STUDIO.sel&&STUDIO.newIcon)msg.icon=STUDIO.newIcon;
   if(STUDIO._fixErr){msg.app_error=STUDIO._fixErr;STUDIO._fixErr=null}
   if(imgs.length)msg.images=imgs;
-  ws.send(JSON.stringify(msg));
   p.value='';if(STUDIO.att)STUDIO.att.take();
+  const lines=sel&&sel.text.trim()?` <span class="mut">· lines ${sel.from}–${sel.to}</span>`:'';
+  return {key:STUDIO.sel||'new',msg,shown,lines};
+}
+/* Start a build for its app, whichever app is on screen. */
+function studioStart(req){
+  if(!ws||ws.readyState!==1){toast('not connected');return}
+  STUDIO.building=true;STUDIO.buildKey=req.key;STUDIO.buildLog=studioLogFor(req.key);
+  studioStatus();
+  const here=studioHere();
+  const b=$('#st-build');if(b&&here){b.textContent='Cancel';b.classList.add('stop')}
+  studioInBuildLog(()=>{
+    studioEndSay();STUDIO._first=null;STUDIO.tools={};
+    if(!req.queued){
+      const you=studioLog(`<b style="color:var(--acc2)">You:</b> ${esc(req.shown||'(a picture)')}${req.lines||''}`);
+      if(you&&req.msg.images)attachThumbs(you,req.msg.images);
+    }else studioLog('<span class="mut">Starting the change you asked for while the other build ran.</span>');
+    studioTickStart();
+  });
+  jarvisOn();
+  ws.send(JSON.stringify(req.msg));
+}
+/* run fn with STUDIO.log pointing at the build's own log, wherever the person is */
+function studioInBuildLog(fn){
+  const shown=STUDIO.log,away=!!STUDIO.buildLog&&STUDIO.buildLog!==shown;
+  if(away)STUDIO.log=STUDIO.buildLog;
+  try{return fn()}finally{if(away&&STUDIO.log===STUDIO.buildLog)STUDIO.log=shown}
+}
+/* after a page reload during a build: take it up again in its own app's log */
+function studioReattach(app){
+  STUDIO.building=true;STUDIO.buildKey=app||'new';STUDIO.buildLog=studioLogFor(STUDIO.buildKey);
+  if(studioHere()){const b=$('#st-build');if(b){b.textContent='Cancel';b.classList.add('stop')}}
+  studioInBuildLog(()=>{studioTickStart();studioLog('<span class="mut">re-attached to the running build…</span>')});
+  studioStatus();
+}
+/* the next change asked for on another app while a build ran */
+function studioRunNext(){
+  const n=(STUDIO.next||[]).shift();if(!n)return;
+  n.queued=true;
+  setTimeout(()=>studioStart(n),400);
 }
 /* While a build runs: the box's words and pictures go to the build's chat, where the server keeps
    them until the build ends and then runs them as that chat's next turn (it edits the same app).
@@ -688,14 +755,14 @@ function studioQueueNext(){
   const cid=(typeof BUILD_CONV!=='undefined'&&BUILD_CONV)||'';
   if(!cid||!ws||ws.readyState!==1){toast('The build is still starting. Send this again in a moment.',{kind:'warn'});return true}
   ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:cid,model:''}));
-  const line=studioLog(`<span class="mut">Queued, runs when this build ends:</span> ${esc(text||'(a picture)')}`);
+  const line=studioLog(`<span class="mut">Queued for ${esc(studioAppName(STUDIO.buildKey))}, runs when this build ends:</span> ${esc(text||'(a picture)')}`);
   if(line&&imgs.length)attachThumbs(line,imgs);
   p.value='';if(STUDIO.att)STUDIO.att.take();studioBuildLabel();
   return true;
 }
 /* The button while a build runs: Queue when there's something to send, Cancel when the box is empty. */
 function studioBuildLabel(){
-  const b=$('#st-build'),p=$('#st-prompt');if(!b||!STUDIO.building)return;
+  const b=$('#st-build'),p=$('#st-prompt');if(!b||!studioHere())return;
   const has=!!((p&&p.value.trim())||(STUDIO.att&&STUDIO.att.imgs.length));
   b.textContent=has?'Queue':'Cancel';b.classList.toggle('stop',!has);
 }
@@ -703,13 +770,27 @@ function studioBuildEnded(){
   STUDIO.building=false;STUDIO._smsg='';studioTickStop();jarvisOff();studioEndSay();
   for(const k in STUDIO.tools){                    // nothing is left spinning
     const el=STUDIO.tools[k];
-    if(el&&el.isConnected)el.classList.add('done');
+    if(studioHeld(el))el.classList.add('done');
     delete STUDIO.tools[k];
   }
   const b=$('#st-build');if(b){b.disabled=false;b.classList.remove('stop');b.textContent=STUDIO.sel?'Update':'Build'}
   studioStatus();
 }
+/* A build's events land in its own app's log, wherever the person is looking. */
 function studioBuildEvent(ev){
+  const key=STUDIO.buildKey||'new';
+  const end=ev.type==='build_done'||ev.type==='build_error';
+  studioInBuildLog(()=>studioBuildEventIn(ev,key));
+  if(!end)return;
+  // the build's log is the app's story now: kept for when that app is opened again
+  if(STUDIO.buildLog&&!STUDIO.buildLog.isConnected){
+    const k=ev.type==='build_done'&&ev.app_id?ev.app_id:key;
+    STUDIO.logs[k]=STUDIO.buildLog.innerHTML;if(k!==key&&key==='new')delete STUDIO.logs['new'];
+  }
+  STUDIO.buildLog=null;STUDIO.buildKey='';
+  studioStatus();studioRunNext();
+}
+function studioBuildEventIn(ev,key){
   switch(ev.type){
     case 'build_start': STUDIO._engShown=false;break;
     // Thinking is shown, but as ONE self-replacing line rather than a growing
@@ -722,7 +803,7 @@ function studioBuildEvent(ev){
       if(!el){el=studioLog('','bthink')}
       el._t=((el._t||'')+ev.text).slice(-400);
       el.textContent='… '+el._t.replace(/\s+/g,' ').trim();
-      if(STUDIO._status&&STUDIO._status.isConnected)STUDIO.log.appendChild(STUDIO._status);
+      if(studioHeld(STUDIO._status)&&STUDIO.log.contains(STUDIO._status))STUDIO.log.appendChild(STUDIO._status);
       STUDIO.log.scrollTop=STUDIO.log.scrollHeight;break;}
     case 'build_engine':   // who is building, in its own name ("claude-code · 12 tools" was a log line)
       if(STUDIO._engShown)break;STUDIO._engShown=true;   // once a build, not once a stage
@@ -751,7 +832,7 @@ function studioBuildEvent(ev){
           +` <button class="endbtn" onclick="studioOpenSchedules()">Open in Missions</button>`);studioSchedCount()},0);
       }
       const el=STUDIO.tools[ev.call_id];
-      if(el&&el.isConnected){
+      if(studioHeld(el)){
         delete STUDIO.tools[ev.call_id];
         el.classList.add('done');el.classList.toggle('bad',!ok);
         const n=el.querySelector('.bt-n');if(n)n.textContent=(ok?'✓ ':'✗ ')+(ev.name||n.textContent.replace(/^[▸✓✗]\s*/,''));
@@ -792,8 +873,15 @@ function studioBuildEvent(ev){
       studioLog(`<span style="color:var(--err)">${esc(ev.message||'error')}</span>`);break;
     case 'build_done':
       studioBuildEnded();
-      if(ev.app_id){
-        const wasNew=(STUDIO._logKey||'new')==='new';
+      if(ev.app_id&&(STUDIO._logKey||'new')!==key){
+        // the person moved to another app while this built: tell them, and leave them where they are
+        studioLog(`<span style="color:var(--ok)">✓ ${esc(ev.name||'app')} ready — deployed live</span>`);
+        if(ev.warnings&&ev.warnings.length)
+          studioLog(`<span style="color:var(--warn,#e8b04b)">⚠ shipped with known issues: ${esc(ev.warnings.join('; ').slice(0,300))}</span>`);
+        if(ev.manifest_status==='proposed')studioLog('<span class="mut">it needs permissions to run: open its Permissions tab to review.</span>');
+        toast((ev.name||'app')+' built',{label:'Open',go:()=>{openApp('studio');studioSelect(ev.app_id)}});
+      }else if(ev.app_id){
+        const wasNew=key==='new';
         STUDIO.sel=ev.app_id;STUDIO._lastErr=null;
         
         STUDIO.newName='';STUDIO.newIcon='';                    // consumed by this build
@@ -1010,7 +1098,7 @@ function studioOutlinePaint(){
 }
 function studioStatus(){
   const box=$('#st-status');if(!box)return;
-  if(!STUDIO.sel){box.innerHTML=`<span>New app</span><span class="sp"></span><span>${STUDIO.building?'building…':'ready'}</span>`;return}
+  if(!STUDIO.sel){box.innerHTML=`<span>New app</span><span class="sp"></span><span>${studioHere()?'building…':STUDIO.building?'waiting for another build':'ready'}</span>`;return}
   const doc=STUDIO.docs[STUDIO.sel],ed=STUDIO.ed&&STUDIO.ed._aid===STUDIO.sel?STUDIO.ed:null;
   const p=ed?ed.pos():{line:1,col:1,sel:0},mode={html:'HTML',css:'CSS',js:'JavaScript'}[ed?ed.mode():'html'];
   const probs=STUDIO.probs[STUDIO.sel]||[],errs=probs.filter(x=>x.severity==='broken').length;
@@ -1018,7 +1106,7 @@ function studioStatus(){
   box.innerHTML=`<span>${doc?'v'+doc.base:''}${studioDirty(STUDIO.sel)?' · edited':''}</span>
     <span class="${errs?'bad':''}" onclick="studioTab('problems')" style="cursor:pointer">${errs?'✖ '+errs:'✓'}${probs.length-errs?' · ▲ '+(probs.length-errs):''}</span>
     <span class="sp"></span>
-    ${STUDIO.building?'<span class="acc">building…</span>':''}
+    ${studioHere()?'<span class="acc">building…</span>':STUDIO.building?`<span style="opacity:.85">building ${esc(studioAppName(STUDIO.buildKey))}…</span>`:''}
     <span>Ln ${p.line}, Col ${p.col}${p.sel?' ('+p.sel+' selected)':''}</span>
     <span>${lines} lines</span><span>${mode}</span><span>Spaces: 2</span>`;
 }

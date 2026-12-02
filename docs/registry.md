@@ -199,6 +199,17 @@ save in App Studio) and Bento notices it's ahead of the registry:
 - It still goes through the same report, the AI review and your Publish. Nothing is published for you,
   and no agent can publish.
 
+The same goes for an app you **installed** from the registry and then changed, whether you built it
+on another machine or somebody else did:
+
+- Your own listing (you installed it on this machine, or published it before Bento kept the record) is
+  offered as its next version, the same way.
+- Somebody else's listing can only be updated by them. Your changed copy is offered as **Publish your
+  version**: a listing of your own, at `1.0.0`, under an address like `vedic-kundali-ada`. You can change
+  the address before you publish.
+
+![App Studio's bar on an app installed from somebody else and changed: Publish your version](screenshots/studio-publish-your-version.png)
+
 From a terminal, `bento registry outdated` lists them.
 
 ### Updates to what you installed

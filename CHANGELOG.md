@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.56 — 2026-12-02
+
+- **A build in App Studio stays with its app.** Opening another app while one built showed the build's steps in the wrong app, and a change typed there was queued into the other app's build. Now each build writes only into its own app's Builder, a change asked for on another app waits and then builds that app, and a build that finishes elsewhere leaves you where you are.
+- **Publish your changes to an app you installed from the registry.** Change an app you got from the Bento Registry and Bento offers to publish it: as the next version when the listing is yours, or as your own version when it is somebody else's, since only they can update theirs. This also covers apps you published before Bento kept the record.
+
 ## 0.100.55 — 2026-12-01
 
 - **A company looks like a company, and is managed where you see it.** The Spaces app is now Companies & spaces: each company is a card in its own office's colours, with its name, what it does, its goal, its departments and the people in each. Tap a person to edit them, add a new agent, open its departments in the office, or export the company to the Bento Registry. Get a company from the registry and start a new one from the same place. Settings → Companies opens on the same card.

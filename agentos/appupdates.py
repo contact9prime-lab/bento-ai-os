@@ -190,9 +190,72 @@ def notes_since(store, app_id: str, app_v: int) -> list[str]:
     return out[-20:]
 
 
-def offer_for(store, app_id: str) -> dict | None:
-    """The offer for one published app that has changed since, or None."""
-    rec = (_read().get("published") or {}).get(app_id)
+def record_installed(store, app_id: str, slug: str, version: str, publisher: str = "") -> dict | None:
+    """After an app was installed from the registry: which listing and version it came from,
+    who published it, and which of the app's saved versions that install was. A change made
+    here afterwards is then offered as a new version: of the listing when it is this person's
+    own, as their own listing when it is somebody else's."""
+    a = store.get_app(app_id) if app_id else None
+    if not a:
+        return None
+    vs = store.app_versions(app_id)
+    rec = {"kind": "app", "slug": slug, "version": version, "name": a["name"],
+           "publisher": str(publisher or "")[:40],
+           "app_v": int(vs[0]["version"]) if vs else 0, "sha": sha(a.get("html") or ""), "at": time.time()}
+    st = _read()
+    st.setdefault("installed", {})[app_id] = rec
+    _write(st)
+    return rec
+
+
+def _my_handle() -> str:
+    try:
+        return str(hub._read_state().get("handle") or "")
+    except Exception:                                             # noqa: BLE001
+        return ""
+
+
+def _from_pins(cfg: dict | None, store) -> dict:
+    """Apps installed before the install record was kept: their pins name the listing and the
+    app here. The app's first saved version stands in as what was installed."""
+    out: dict = {}
+    pins = (((cfg or {}).get("registry") or {}).get(hub.PINS_KEY)) or {}
+    for ref, p in pins.items():
+        if not isinstance(p, dict) or not str(ref).startswith("app/") or not p.get("app_id"):
+            continue
+        aid = str(p["app_id"])
+        a = store.get_app(aid)
+        if not a:
+            continue
+        vs = store.app_versions(aid)
+        first = int(vs[-1]["version"]) if vs else 0
+        out[aid] = {"kind": "app", "slug": str(ref).split("/", 1)[1], "version": str(p.get("version") or ""),
+                    "name": a["name"], "publisher": str(p.get("publisher") or ""), "app_v": first,
+                    "sha": sha(_html_at(store, aid, first)), "from_pin": True}
+    return out
+
+
+def _record_of(store, app_id: str, cfg: dict | None = None) -> dict | None:
+    """What this app went out as (published from here) or came in as (installed from the
+    registry). A publish wins: it is the newer fact about the listing."""
+    st = _read()
+    rec = (st.get("published") or {}).get(app_id)
+    if rec:
+        return rec
+    rec = (st.get("installed") or {}).get(app_id)
+    if rec:
+        return {**rec, "installed": True}
+    rec = _from_pins(cfg, store).get(app_id)
+    return {**rec, "installed": True} if rec else None
+
+
+def offer_for(store, app_id: str, cfg: dict | None = None) -> dict | None:
+    """The offer for one published or installed app that has changed since, or None.
+
+    An app installed from somebody else's listing can't be pushed to it: only its publisher
+    signs that listing. It is offered as `fork`, a listing of this person's own, at 1.0.0,
+    and the page says why."""
+    rec = _record_of(store, app_id, cfg)
     a = store.get_app(app_id) if rec else None
     if not rec or not a:
         return None
@@ -200,19 +263,32 @@ def offer_for(store, app_id: str) -> dict | None:
     if sha(html) == rec.get("sha"):
         return None
     old = _html_at(store, app_id, rec.get("app_v") or 0)
-    nxt, why = suggest(rec["version"], old, html)
     vs = store.app_versions(app_id)
-    return {"app_id": app_id, "name": a["name"], "slug": rec["slug"], "published": rec["version"],
+    me = _my_handle()
+    fork = bool(rec.get("installed")) and bool(rec.get("publisher")) and rec.get("publisher") != me
+    if fork:
+        nxt, why = "1.0.0", f"it came from {rec['publisher']}'s listing, which only they can update"
+        slug = (f"{rec['slug']}-{me}" if me else f"{rec['slug']}-mine")[:64].strip("-")
+    else:
+        nxt, why = suggest(rec["version"] or "1.0.0", old, html)
+        slug = rec["slug"]
+    return {"app_id": app_id, "name": a["name"], "slug": slug, "published": rec["version"],
             "app_v": rec.get("app_v") or 0, "now_v": int(vs[0]["version"]) if vs else 0,
             "suggest": nxt, "why": why, "since": notes_since(store, app_id, rec.get("app_v") or 0),
-            "changes": _needs_change(old, html) if old else [], "known_base": bool(old)}
+            "changes": _needs_change(old, html) if old else [], "known_base": bool(old),
+            "installed": bool(rec.get("installed")), "fork": fork,
+            "from": rec.get("publisher") or "", "from_slug": rec["slug"]}
 
 
-def outdated(store) -> list[dict]:
-    """Every app this account published that has changed since."""
+def outdated(store, cfg: dict | None = None) -> list[dict]:
+    """Every app this account published, or installed from the registry, that has changed since."""
+    st = _read()
+    ids = list(st.get("published") or {}) + [a for a in (st.get("installed") or {})
+                                             if a not in (st.get("published") or {})]
+    ids += [a for a in _from_pins(cfg, store) if a not in ids]
     out = []
-    for aid in list((_read().get("published") or {})):
-        o = offer_for(store, aid)
+    for aid in ids:
+        o = offer_for(store, aid, cfg)
         if o:
             out.append(o)
     return out
@@ -286,7 +362,7 @@ async def draft_notes(cfg: dict, toolbox, store, app_id: str) -> tuple[str, str,
 
     from .executors import ask_fenced
     from .policy import Principal
-    o = offer_for(store, app_id)
+    o = offer_for(store, app_id, cfg)
     if not o:
         return "", "", "it hasn't changed since it was published"
     a = store.get_app(app_id)
@@ -509,7 +585,7 @@ def news(cfg: dict, store) -> dict:
     st = _read()
     said = dict(st.get("announced") or {})
     pubs, ups = [], []
-    for o in outdated(store):
+    for o in outdated(store, cfg):
         k = "pub:" + o["app_id"]
         mark = o["published"]              # once per published version, not per save after it
         if said.get(k) != mark:
@@ -529,5 +605,5 @@ def news(cfg: dict, store) -> dict:
 
 def status(cfg: dict, store) -> dict:
     st = _read()
-    return {"outdated": outdated(store), "updates": available(cfg, store),
+    return {"outdated": outdated(store, cfg), "updates": available(cfg, store),
             "checked_at": st.get("checked_at") or 0, "error": st.get("error") or ""}
