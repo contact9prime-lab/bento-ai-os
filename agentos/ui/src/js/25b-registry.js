@@ -727,6 +727,7 @@ async function regCheck(){
       <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
   el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
+      ${rep.offer&&rep.offer.fork?`<p class="sub wide reg-hint">This came from ${esc(rep.offer.from)}'s app/${esc(rep.offer.from_slug)}. Only ${esc(rep.offer.from)} can publish to that listing, so yours goes out under your name at its own address.</p>`:''}
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
       <label class="wide">What changed${rep.latest?` since ${esc(rep.latest)}`:''}<textarea id="rp-notes" rows="4" maxlength="2000">${esc(regUpdNotesStart(rep))}</textarea></label>

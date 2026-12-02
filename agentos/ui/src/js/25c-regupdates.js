@@ -62,8 +62,8 @@ async function regUpdNews(){
   let d; try{ d = await (await fetch('/api/store/registry/news')).json() }catch(e){ return }
   (d.updates||[]).forEach(u=>toast(`${u.name} ${u.latest} is out`+(u.first?`: ${u.first}`:''),
     {label:'What changed', go:()=>regUpdOpen(u.ref), ms:9000}));
-  (d.outdated||[]).forEach(o=>toast(`${o.name} has changed since you published ${o.published}`,
-    {label:'Publish '+o.suggest, go:()=>regPublishFrom('app', o.app_id), ms:9000}));
+  (d.outdated||[]).forEach(o=>toast(o.fork?`You changed ${o.name}. Publish your version to the registry?`:`${o.name} has changed since you ${o.installed?'installed':'published'} ${o.published}`,
+    {label:o.fork?'Publish your version':'Publish '+o.suggest, go:()=>regPublishFrom('app', o.app_id), ms:9000}));
 }
 
 function regUpdOpen(ref){
@@ -93,8 +93,11 @@ function regUpdStoreLine(){
 function regUpdStudioBtn(aid){
   const o = (REGUPD.outdated||[]).find(x=>x.app_id===aid);
   if(!o) return '';
+  // somebody else's listing can't take your change; it goes out as a listing of your own
+  if(o.fork) return `<button class="pact reg-upd-studio" onclick="regPublishFrom('app','${jsq(aid)}')"
+    title="From ${esc(o.from)}'s listing (${esc(o.published)}). Only ${esc(o.from)} can update that one, so your changed version goes out under your name. It's checked and reviewed first.">⇪ Publish your version</button>`;
   return `<button class="pact reg-upd-studio" onclick="regPublishFrom('app','${jsq(aid)}')"
-    title="Published as ${esc(o.published)}. You've changed it since. It's checked and reviewed again before anything is sent.">⇪ Publish ${esc(o.suggest)}</button>`;
+    title="${o.installed?'Installed':'Published'} as ${esc(o.published)}. You've changed it since. It's checked and reviewed again before anything is sent.">⇪ Publish ${esc(o.suggest)}</button>`;
 }
 
 function regUpdPaint(){
@@ -121,7 +124,11 @@ function regUpdPaint(){
       </div>`:''}
     </div>`;
   };
-  const outRow = o=>`<div class="reg-upd-row">
+  const outRow = o=>o.fork?`<div class="reg-upd-row">
+      <div class="reg-upd-t"><b>${esc(o.name)} has changed since you installed ${esc(o.published)}</b>
+        <span>It came from ${esc(o.from)}, and only they can update their listing. ${pInfo('Your version goes out under your name as '+o.slug+', starting at 1.0.0. You can change the address before you publish.')}</span></div>
+      <div class="reg-upd-acts"><button class="pact" onclick="regPublishFrom('app','${jsq(o.app_id)}')">Publish your version</button></div>
+    </div>`:`<div class="reg-upd-row">
       <div class="reg-upd-t"><b>${esc(o.name)} has changed since ${esc(o.published)}</b>
         <span>${o.since.length?esc(o.since.slice(-2).join(' · ')):'Saved again since you published it.'} ${pInfo('Suggested '+o.suggest+': '+o.why+'. Your AI drafts the notes when you check it, and you can change both.')}</span></div>
       <div class="reg-upd-acts"><button class="pact" onclick="regPublishFrom('app','${jsq(o.app_id)}')">Publish ${esc(o.suggest)} to the Bento Registry</button></div>

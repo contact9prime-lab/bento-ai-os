@@ -965,6 +965,8 @@ def pin(cfg: dict, got: dict, app_id: str = "", local: str = "") -> dict:
     if src:
         pins[ref]["from"] = str(src)[:20]           # a registry the person added (regsources.py)
     pins[ref]["name"] = str(got.get("name") or "")[:80]
+    if got.get("publisher"):
+        pins[ref]["publisher"] = str(got["publisher"])[:40]   # whose listing it is: only they update it
     if app_id:
         pins[ref]["app_id"] = str(app_id)[:40]
     if local:

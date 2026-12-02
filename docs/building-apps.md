@@ -200,6 +200,13 @@ says. It works from Chat, the prompt bar, Telegram and WhatsApp, and the app doe
 ![Asked "I'm feeling really low today", the agent asks Astro and answers with its reading](screenshots/chat-asks-your-app.png)
 
 ![App Studio → Permissions: what your agent can ask Astro](screenshots/studio-agent-can-ask.png)
+One app builds at a time, and a build belongs to the app it started on. Open another app while it
+runs and its steps stay in their own app's Builder, where you find them when you go back. Ask for a
+change to the app you opened and it waits: the Builder says which build it is waiting for, and your
+change to this app starts when that one ends. When a build finishes while you're on another app, you
+stay where you are, and a toast offers to open it.
+
+![Break Kart open while Vedic Kundali builds: the change for Break Kart waits its turn](screenshots/studio-build-other-app-waits.png)
 
 ### Keep it up to date on a schedule
 
