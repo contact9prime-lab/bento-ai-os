@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.54 — 2026-12-01
+
+- **App Studio builds with the brain in the menu bar.** With Antigravity CLI as the brain, a build still ran on Claude Code, because the Studio kept its own pick and only knew how to hand a build to Claude Code. "Same as my brain" now names the brain and builds on it, whichever agent CLI that is, and a CLI picked in the Studio is let go when the brain changes.
+
 ## 0.100.53 — 2026-12-01
 
 - **Setup's brain step is written for somebody who has never set up an AI.** It offers three plain ways: an AI service (pick one, follow the numbered steps to its key with a button to the right page, paste it), free on this computer (Bento picks a model that fits the computer's memory and space, installs and downloads it for you), or an AI app you already have. A key is checked before it's saved, a key pasted under the wrong service is moved to the right one, and a key that isn't accepted says what to do. Gemini is marked free to start. `bento setup` asks the same.

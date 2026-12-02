@@ -178,14 +178,15 @@ def test_the_page_queues_during_a_build_and_never_cancels_what_was_typed():
     assert "_queue_flush(_bcid)" in t, "the build's end runs what waited"
 
 
-def test_my_default_model_builds_with_claude_code_when_that_is_the_brain():
+def test_my_default_model_builds_with_the_brain_when_it_is_an_agent_cli():
     """Found on the live run: with Claude Code as the brain and no provider, App Studio's "My default
-    model" ran the built-in builder with no model, and every build ended "did not produce an app"."""
+    model" ran the built-in builder with no model. Then with Antigravity CLI as the brain it built
+    on something else: every CLI this OS drives builds with the brain now."""
     src = (ROOT / "agentos/server.py").read_text()
     rb = src[src.index("async def run_build(data: dict):"):]
     i = rb.index('model = "" if req_model.lower() in ("", "auto") else req_model')
-    after = rb[i:i + 700]
-    assert '_ex.resolve_engine(cfg) == "claude-code"' in after and 'model = "claude-code"' in after
+    after = rb[i:i + 900]
+    assert "_ex.resolve_engine(cfg)) in _ex.DRIVEN" in after and "model = eng" in after
 
 
 
