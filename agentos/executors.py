@@ -2129,10 +2129,13 @@ STAGE_FILE_TOOLS = ("stage_file",)
 MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry")
 # The Bento Registry from a chat (tools.registry_*): a forwarded lead searches, downloads and
 # checks, prepares and, on the person's card, publishes or installs, through this OS's routes.
+# The person's own apps (appservices.py): a forwarded lead asks one when the person's words touch
+# what it is for, as the built-in lead does.
+APPS_DOOR_TOOLS = ("ask_app", "read_app_data")
 REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", "registry_prepare",
                        "registry_publish", "registry_install")
 DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS
-              + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS)
+              + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 
 
@@ -2184,6 +2187,10 @@ async def mind_note(cfg: dict, toolbox, store, space_id: str = "", conversation_
         out += "\n\nWHAT THIS MACHINE REMEMBERS FOR THE PERSON:\n" + mem.strip()[:MIND_CHARS]
     if door:
         try:
+            from . import appservices
+            apps_note = appservices.note(store, tool="mcp__bento__ask_app")
+            if apps_note:
+                out += "\n\n" + apps_note
             out += skills_text(store, tool="mcp__bento__use_skill")
             out += mcp_text(toolbox, how="call their tools through mcp__bento__use_connected_tool",
                             native="mcp__bento__find_tools lists the rest")

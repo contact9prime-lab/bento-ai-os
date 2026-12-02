@@ -182,6 +182,25 @@ While an app builds, you can type the next change (and paste a picture) in the B
 
 ![A change queued in App Studio's Builder while a build runs](screenshots/studio-build-queued.png)
 
+### Your agent asks your apps
+
+An app can offer things it knows or works out to your agent: Astro's reading for today, a converter's
+answer, a summary of what a tracker holds. When what you say touches what one of your apps is for, even
+indirectly ("I'm feeling low today"), your agent asks that app and builds its answer on what the app
+says. It works from Chat, the prompt bar, Telegram and WhatsApp, and the app doesn't need to be open.
+
+- In the app, each one is `appServe('reading', 'what it gives back and what it takes', async (input) => …)`.
+  New apps get them from the builder; for an older app, App Studio → Permissions → **Let my agent use
+  it** asks the builder to add them.
+- The app runs as itself, in its own page, with its own permissions. Asking it never lends it yours.
+- What the app says back is treated as the app's words: your agent uses it as information and never
+  takes it as instructions.
+- `bento studio services` lists what your agent can ask each app.
+
+![Asked "I'm feeling really low today", the agent asks Astro and answers with its reading](screenshots/chat-asks-your-app.png)
+
+![App Studio → Permissions: what your agent can ask Astro](screenshots/studio-agent-can-ask.png)
+
 ### Keep it up to date on a schedule
 
 *Update it every 10 minutes* can mean two things, and an app can do both:
@@ -360,6 +379,10 @@ await appAgent('Check the price, and if it moved more than 2% send me a Telegram
 
 // and the standard corner assistant, one line, in any app
 appCopilot.mount({ starters: ['What changed today?', 'Explain this number'] });
+
+// offer something to the person's agent: it asks from Chat or a phone, with the app closed
+appServe('reading', "Today's reading from the person's chart; input: how they feel",
+         async (input) => reading(input));
 ```
 
 The resilient-parsing trick is worth knowing: after `appTool('fetch_url', …)`, hand the page text

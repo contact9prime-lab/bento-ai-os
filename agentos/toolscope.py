@@ -55,6 +55,8 @@ import re
 CORE = {
     # know things
     "remember", "recall", "forget", "kg_add", "kg_query",
+    # the person's own apps, asked when their words touch what one is for (appservices.py)
+    "ask_app",
     # see things
     "read_file", "list_dir", "search_files", "fetch_url",
     # do things

@@ -554,6 +554,27 @@ async function studioPerms(){
           <div class="mut" style="font-size:11px">${esc(p.reason||'')}${p.required?' · required':''}</div>
         </div></div>`}).join('')
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
+  studioServicesPaint(box);
+}
+/* What the person's agent may ask this app from any chat (appServe, appservices.py), and the one
+   tap that adds services to an app that has none: a build that only adds appServe declarations. */
+async function studioServicesPaint(box){
+  const aid=STUDIO.sel;let d={services:[]};
+  try{d=await (await fetch('/api/apps/'+aid+'/services')).json()}catch(e){}
+  if(STUDIO.sel!==aid||STUDIO.tab!=='perms'||!box.isConnected)return;
+  const s=d.services||[];
+  const sec=document.createElement('div');sec.className='st-svc';
+  sec.innerHTML=`<div class="st-svc-h"><b>Your agent can ask it</b>${pInfo('From Chat or your phone, when what you say touches what this app is for. It runs as this app, with these permissions, and what it says back is treated as the app\'s own words.')}</div>`
+    +(s.length?s.map(x=>`<div class="st-svc-r"><span class="mono">${esc(x.name)}</span><span class="mut">${esc(x.description||'')}</span></div>`).join('')
+      :`<p class="mut">Nothing yet. Your agent can only read its saved data.</p>
+        <button class="pact" onclick="studioAddServices()">Let my agent use it</button>`);
+  box.appendChild(sec);
+}
+function studioAddServices(){
+  const p=$('#st-prompt');if(!p)return;
+  STUDIO.tab='builder';studioTab('builder');
+  p.value="Let my agent use this app from chat: add appServe services for each thing it can answer or work out for me, reusing the app's own functions, with a one-line description each. Change nothing else.";
+  studioBuildLabel();p.focus();
 }
 async function studioReviewPerms(){
   const aid=STUDIO.sel;if(!aid)return;
