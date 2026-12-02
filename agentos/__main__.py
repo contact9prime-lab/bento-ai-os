@@ -2629,12 +2629,17 @@ def _hub_updates_cli(act, target, args):
             appupdates.backfill(store)
         except hub.HubError as e:
             print(f"  (couldn't read your listings: {e})")
-        rows = appupdates.outdated(store)
+        rows = appupdates.outdated(store, cfg)
         if not rows:
-            print("every app you published from here is the version on the registry")
+            print("every app you published or installed from the registry is the version on it")
             return
         for o in rows:
-            print(f"  {o['name']}: published as {o['published']}, changed since. Next: {o['suggest']} ({o['why']})")
+            if o.get("fork"):
+                print(f"  {o['name']}: installed from {o['from']}'s app/{o['from_slug']} {o['published']}, changed since. "
+                      f"Only {o['from']} can update that listing, so it would go out as yours: app/{o['slug']} {o['suggest']}")
+            else:
+                print(f"  {o['name']}: {'installed as' if o.get('installed') else 'published as'} {o['published']}, "
+                      f"changed since. Next: {o['suggest']} ({o['why']})")
             for n in o["since"][-5:]:
                 print(f"      · {n}")
             for c in o["changes"]:

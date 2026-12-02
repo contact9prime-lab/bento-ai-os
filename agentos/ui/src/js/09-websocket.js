@@ -491,7 +491,7 @@ function handle(ev){
       updateSpin();
       if(window.STUDIO){
         if(ev.build_running){
-          if(!STUDIO.building){STUDIO.building=true;const b=$('#st-build');if(b){b.textContent='Cancel';b.classList.add('stop')}studioTickStart();studioLog('<span class="mut">re-attached to the running build…</span>');}
+          if(!STUDIO.building&&ev.build_mine)studioReattach(ev.build_app||'');
         }else if(STUDIO.building){studioBuildEnded();studioLog('<span class="mut">the build ended while disconnected — check the app list</span>');if(typeof loadUserApps==='function')loadUserApps();}
       }
       break;}
