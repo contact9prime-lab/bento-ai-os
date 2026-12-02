@@ -626,6 +626,7 @@ def test_the_route_and_the_loop_share_the_rule():
 # Every tool is placed. A new one fails this until somebody decides which list it is on.
 NOT_MACHINE = {
     "usage_report",       # reads the account's own usage rows; an admin's everyone view is its own check
+    "ask_app",            # runs one of the person's own apps as itself, under its grants (appservices.py)
     # the account's own registry identity; publish and install are _NO_REGISTRY + ALWAYS_ASK
     "registry_search", "registry_check", "registry_updates", "registry_prepare", "registry_publish",
     "registry_install",

@@ -217,3 +217,9 @@
 .stide .st-att{padding:8px 10px 0;border-top:1px solid var(--line)}
 .stide .st-att.on+.stcompose{border-top:0}
 .stide .stcompose .st-pick{align-self:center;min-width:var(--tap,32px);min-height:var(--tap,32px)}
+/* what the person's agent may ask this app (appServe), under its permissions */
+.st-svc{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}
+.st-svc-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.st-svc-r{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line)}
+.st-svc-r .mono{flex:0 0 auto;font-size:11.5px}
+.st-svc .pact{margin-top:6px}

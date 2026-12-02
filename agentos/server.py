@@ -378,6 +378,7 @@ async def startup():
     # WhatsApp request "asked on your Telegram" went to the machine's bot.
     toolbox.bridge = lambda name: (state[name] if name in state else None)
     toolbox.approve = request_approval      # the one approval door (every channel)
+    toolbox.app_runner = _app_service       # ask_app: the person's app, headless (appservices.py)
     toolbox.broadcast = broadcast
     toolbox.broadcast_user = broadcast_user
     control = fabricmod.ControlPlane(cfg, store, toolbox, broadcast)
@@ -8278,10 +8279,20 @@ try{
 //                                             app — risky tools raise the OS's normal approval card
 //   appContext()                              {app_id, app_name, agent_name, model, theme}
 //   appCopilot.mount({starters,system,act})   the standard in-app agent widget (✦ corner button)
+//   appServe(name, description, handler)      offer something to the person's agent in chat (ask_app)
 // Every call is authenticated with the app token and gated by the app's permission grants.
 window.appData = {
   async get(){ try{ return await (await fetch('/api/apps/'+window.APP_ID+'/data',{headers:{'X-App-Token':window.APP_TOKEN}})).json(); }catch(e){ return {}; } },
   async set(obj){ try{ await fetch('/api/apps/'+window.APP_ID+'/data',{method:'PUT',headers:{'Content-Type':'application/json','X-App-Token':window.APP_TOKEN},body:JSON.stringify(obj)}); }catch(e){} },
+};
+// appServe(name, description, handler): something this app does that the person's agent may ask
+// for from any chat (ask_app). handler(input) gets what the agent passes (words or an object) and
+// returns text or JSON. Runs in this page, with this app's permissions (appservices.py).
+window.__appServices = window.__appServices || {};
+window.appServe = (name, description, handler) => {
+  // the first declaration of a name wins, as the source scan reads it
+  if (typeof handler === 'function' && /^[A-Za-z][\\w-]{0,39}$/.test(String(name)) && !window.__appServices[String(name)])
+    window.__appServices[String(name)] = {description: String(description || ''), handler};
 };
 window.appTool = async (name,args={}) => {
   try{ const r = await fetch('/api/tool',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':window.APP_TOKEN},body:JSON.stringify({name,args})}); return await r.json(); }catch(e){ return {error:String(e)}; }
@@ -8534,6 +8545,41 @@ window.addEventListener('unhandledrejection', e => {
     message:('unhandled rejection: '+String(e&&e.reason)).slice(0,300), source:''}, '*'); }catch(_){}
 });
 </script>"""
+
+
+async def _app_service(aid: str, service: str, payload) -> dict:
+    """Run one service of one of this account's apps, for ask_app: its page as the server
+    composes it, with a token minted for this call and dropped after, in a throwaway headless
+    browser (appservices.run). The token names the app and the account the turn runs as, so
+    the app's own calls are decided as that app, under that account's grants."""
+    from . import appservices
+    from . import cdpbrowser
+    a = state["store"].get_app(aid)
+    if not a:
+        return {"error": "that app is gone"}
+    tok = secrets.token_urlsafe(24)
+    state["app_tokens"][tok] = {"app_id": aid, "issued": time.time(), "uid": usersmod.current(), "sid": ""}
+    page = _compose_app_page(a["html"] or "", APP_RUNTIME % (aid, tok, "desktop", "m"))
+    port = os.environ.get("AGENTOS_BOUND_PORT") or str(state["cfg"].get("port", 8321))
+    try:
+        got = await appservices.run(page, f"http://127.0.0.1:{port}", service, payload,
+                                    cdpbrowser.binary(state["cfg"]) or "")
+    finally:
+        state["app_tokens"].pop(tok, None)
+    with contextlib.suppress(Exception):
+        state["store"].log("app", f"{a['name']}: {service} asked from chat"
+                           + (f" ({got['error'][:120]})" if got.get("error") else ""))
+    return got
+
+
+@app.get("/api/apps/{aid}/services")
+async def api_app_services(aid: str):
+    """What an app offers the person's agent (its appServe declarations), for App Studio."""
+    from . import appservices
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return {"services": appservices.scan(a.get("html") or "")}
 
 
 @app.get("/api/apps/{aid}/page")
@@ -10178,6 +10224,11 @@ DATA — every app has its OWN data store (its "MCP"), pre-injected as page glob
 - ALWAYS call appCopilot.mount({starters:[2-3 app-specific prompts]}) once at startup — every app
   ships with its resident agent (the ✦ corner button) IN ADDITION to its bespoke AI feature. Pass
   {act:false} only for pure-content apps where acting makes no sense.
+- OFFER WHAT THE APP KNOWS to the person's agent: for each thing it can answer or work out (a reading,
+  a conversion, a summary of what it tracks), call appServe('name', 'one line on what it gives back and
+  what input it takes', async (input) => text or JSON) at startup, OUTSIDE any surface check. The
+  person's agent then calls it from Chat or their phone (ask_app) when their words touch it, with the
+  app closed. Reuse the app's own functions; never touch the DOM in a handler (it may run headless).
 - Apps may poll (setInterval) or open ws://{location.host}/ws for realtime.
 - THE FULL API REGISTRY of this OS is appended below (also live at GET /api/registry). Anything listed
   there is fair game — your app can drive the whole OS: chat, files, models, tasks, themes, workflows.

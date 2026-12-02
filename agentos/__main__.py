@@ -2364,6 +2364,25 @@ def _studio_cli(args):
     from . import users as usersmod
     _, store = _open_store(getattr(args, "user", ""))
     act, name = args.action, (args.name or "").strip()
+    if act == "services":
+        # what the person's agent may ask each app from a chat (appServe; appservices.py)
+        from . import appservices
+        rows = appservices.catalogue(store)
+        if name:
+            rows = [r for r in rows if r["name"].lower() == name.lower()]
+            if not rows:
+                print(f"no app called {name!r}. `bento studio` lists them")
+                sys.exit(1)
+        if not rows:
+            print("no apps yet")
+            return
+        for r in rows:
+            print(f"  {r['name']}" + (f": {r['description']}" if r["description"] else ""))
+            for x in r["services"]:
+                print(f"      {x['name']:<14} {x['description']}")
+            if not r["services"]:
+                print("      (nothing your agent can ask yet: in App Studio, Permissions → Let my agent use it)")
+        return
 
     def find(n):
         hit = [a for a in store.list_apps() if a["name"].lower() == n.lower()]
@@ -12694,7 +12713,7 @@ def main():
     p_studio = verb("studio", help="your apps' source: list, check, pull, push or edit one "
                                    "from a terminal")
     p_studio.add_argument("action", nargs="?", default="list",
-                          choices=["list", "check", "pull", "push", "edit", "new", "samples"])
+                          choices=["list", "check", "pull", "push", "edit", "new", "samples", "services"])
     p_studio.add_argument("name", nargs="?", default="",
                           help="the app's name (with samples: list, build or check)")
     p_studio.add_argument("file", nargs="?", default="",

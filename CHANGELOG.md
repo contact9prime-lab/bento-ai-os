@@ -1,6 +1,9 @@
 # Changelog
 
 
+## 0.100.57 — 2026-12-02
+
+- **Your agent asks your apps.** An app can offer things to your agent, like Astro's reading for today. When what you say touches what one of your apps is for ("I'm feeling low today"), your agent asks that app and builds its answer on what the app says, in Chat or on your phone. The app runs as itself, with its own permissions. App Studio shows what your agent can ask each app under Permissions, and **Let my agent use it** adds that to an app that has none. New apps offer it from the start. Terminal: `bento studio services`.
 ## 0.100.56 — 2026-12-02
 
 - **A build in App Studio stays with its app.** Opening another app while one built showed the build's steps in the wrong app, and a change typed there was queued into the other app's build. Now each build writes only into its own app's Builder, a change asked for on another app waits and then builds that app, and a build that finishes elsewhere leaves you where you are.

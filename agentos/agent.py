@@ -58,6 +58,7 @@ UNTRUSTED_TOOLS = {
     "read_skill",         # a skill from the open is a stranger's instructions
     "discover_skills",    # and its listing is whatever its author wrote
     "registry_search",    # a listing's name and summary are its publisher's words
+    "ask_app",            # what an app returns is its own words (appservices.py)
     "registry_check",     # and so are a package's notes and claims
     "registry_updates",
     # the shared browser: everything that hands back a page's words or picture
@@ -1027,6 +1028,12 @@ class Agent:
             note = _world.inner_note(_users.current() or "", _world.LEAD)
             if note:
                 mem_text += "\n\n" + note
+        if self.principal is MAIN:
+            # the person's own apps, and the rule to ask one when their words touch it
+            from . import appservices as _apps
+            apps_note = _apps.note(self.toolbox.store)
+            if apps_note:
+                mem_text += "\n\n" + apps_note
         mem_text += skills_text(self.toolbox.store) + mcp_text(self.toolbox)
         from .tools import jail_gap, sandbox_conf, shares_for
         sb_on, sb_root = sandbox_conf(self.cfg)
