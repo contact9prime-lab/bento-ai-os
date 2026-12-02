@@ -9043,6 +9043,78 @@ body.dev-mobile .sca-k{margin-left:auto}
   .obb-key{flex-direction:column}
   .obb-prov{flex:1 1 calc(50% - 8px)}
 }
+/* Companies in the Spaces app and Settings → Companies (12a-spaces.js, 11k-companies.js).
+   A company is drawn in its own office's colours (--co-a accent, --co-w wall, --co-f floor),
+   mixed with the theme's tokens so it reads on light and dark alike. */
+.spco-wrap{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.spco{position:relative;border:1px solid color-mix(in srgb,var(--co-a,var(--acc)) 30%,var(--line));
+  border-radius:var(--r-lg,16px);background:var(--bg2);overflow:hidden;
+  box-shadow:0 1px 2px color-mix(in srgb,#000 8%,transparent),0 8px 24px -14px color-mix(in srgb,var(--co-a,var(--acc)) 45%,transparent)}
+.spco-plain{padding:14px 16px;box-shadow:none;border-color:var(--line)}
+.spco-band{display:flex;align-items:center;gap:18px;padding:28px 22px 24px;
+  background:radial-gradient(90% 160% at 0% 0%,color-mix(in srgb,var(--co-a) 48%,transparent),transparent 62%),
+    radial-gradient(70% 120% at 100% 100%,color-mix(in srgb,var(--co-a) 22%,transparent),transparent 60%),
+    linear-gradient(135deg,color-mix(in srgb,var(--co-w) 34%,var(--bg2)),color-mix(in srgb,var(--co-f) 22%,var(--bg2)));
+  border-bottom:1px solid color-mix(in srgb,var(--co-a) 18%,var(--line))}
+.spco-mark{flex:0 0 auto;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;
+  font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;
+  background:linear-gradient(145deg,var(--co-a),color-mix(in srgb,var(--co-a) 55%,var(--co-w)));
+  box-shadow:0 6px 18px -6px color-mix(in srgb,var(--co-a) 70%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent)}
+.spco-id{min-width:0}
+.spco-kick{font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.08em;font-weight:700;
+  color:color-mix(in srgb,var(--co-a) 60%,var(--txt))}
+.spco-open{color:var(--ok,#16a34a)}
+.spco-id h2{margin:2px 0 4px;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.015em;color:var(--txt)}
+.spco-id p{margin:0;color:color-mix(in srgb,var(--txt) 78%,transparent);font-size:var(--fs-md);line-height:1.45}
+.spco-goal{display:flex;gap:10px;align-items:baseline;padding:12px 20px 0;font-size:var(--fs-md);line-height:1.45}
+.spco-goal span{flex:0 0 auto;font-size:var(--fs-xs,11px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--co-a) 14%,transparent);
+  color:color-mix(in srgb,var(--co-a) 70%,var(--txt))}
+.spco-stats{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
+.spco-stats span{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut));padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg)}
+.spco-stats b{color:var(--txt);font-weight:700;margin-right:2px}
+.spco-depts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:12px 20px}
+.spco-d{border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px;background:var(--bg);
+  border-top:3px solid var(--d,#64748b)}
+.spco-dh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.spco-dh b{font-size:var(--fs-md)}
+.spco-dh span{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut))}
+.spco-da{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut));margin:3px 0 4px;line-height:1.4}
+.spco-ps{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.spco-plain .spco-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px}
+button.spco-p{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tap,44px);padding:6px 8px;
+  border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:var(--txt)}
+button.spco-p:hover,button.spco-p:focus-visible{background:color-mix(in srgb,var(--co-a,var(--acc)) 10%,transparent)}
+.spco-av{width:34px;height:34px;border-radius:10px;flex:0 0 auto;image-rendering:pixelated;
+  background:color-mix(in srgb,var(--co-a,var(--acc)) 12%,var(--bg2))}
+.spco-init{display:grid;place-items:center;font-weight:700;color:var(--txt2,var(--mut))}
+.spco-pt{display:flex;flex-direction:column;min-width:0}
+.spco-pt b{font-size:var(--fs-md);font-weight:600}
+.spco-pt>span{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spco-star{color:#f59e0b}
+.spco-none{grid-column:1/-1;color:var(--txt2,var(--mut));font-size:var(--fs-sm,12px);padding:6px 0}
+.spco-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px 16px}
+.spco-acts>button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--co-a,var(--acc)) 30%,var(--line));
+  background:var(--bg);color:var(--txt);font-weight:600;font-size:var(--fs-sm,13px);cursor:pointer;
+  box-shadow:0 1px 1px color-mix(in srgb,#000 6%,transparent)}
+.spco-acts>button:hover,.spco-acts>button:focus-visible{background:color-mix(in srgb,var(--co-a,var(--acc)) 10%,var(--bg))}
+.spco-acts>button.pact{background:linear-gradient(135deg,var(--co-a,var(--acc)),color-mix(in srgb,var(--co-a,var(--acc)) 60%,var(--co-w,#000)));
+  color:#fff;border-color:transparent}
+.spco-plain .spco-acts{padding:10px 0 0}
+.spco-here{font-size:var(--fs-sm,12px);color:var(--ok,#16a34a);font-weight:600;margin-right:4px}
+.spco-sec{margin-top:6px}
+.spco-set{margin:0 16px 14px}
+@media (max-width:560px){
+  .spco-band{padding:16px 14px 14px;gap:12px}
+  .spco-mark{width:44px;height:44px;font-size:21px;border-radius:13px}
+  .spco-id h2{font-size:20px}
+  .spco-goal,.spco-stats,.spco-depts,.spco-acts{padding-left:14px;padding-right:14px}
+  .spco-depts{grid-template-columns:1fr}
+  .spco-set{margin:0 0 12px}
+}
+/* the Brain picker on an agent's card (11e-hands.js agBrainPick): wide enough to read the model */
+.ag-rows select[aria-label^="Brain for"]{min-width:240px;max-width:100%}
 </style>
 </head>
 <body>
@@ -17377,7 +17449,7 @@ function errBox(ev){
   d.appendChild(t);
   const doors={
     brain:{label:'Give it a brain',go:()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')}},
-    providers:{label:'Open AI providers',go:()=>{if(typeof openModelSettings==='function')openModelSettings();else openApp('settings')}},
+    providers:{label:'Open AI providers',go:()=>placeSettings('ai')()},
     models:{label:'Open Model Manager',go:()=>openApp('models')},
   };
   const door=doors[ev.action];
@@ -18304,7 +18376,7 @@ const APPS={
   models:{id:'models',title:'Model Manager',icon:'',w:620,h:560,desc:'Manage local AI models & GPU',render:renderModels},
   profile:{id:'profile',title:'Profile',icon:'',w:760,h:640,desc:'Everything the agent knows about you: memory, the knowledge graph and its soul',render:renderProfile,
     onClose(w){profileStopGraph(w);return true}},
-  spaces:{id:'spaces',title:'Spaces',icon:'▣',w:640,h:540,desc:'The things you are working on',render:renderSpaces},
+  spaces:{id:'spaces',title:'Companies & spaces',icon:'▣',w:880,h:680,desc:'Your companies, their people, and what you work on',render:renderSpaces},
   timeline:{id:'timeline',title:'Timeline',icon:'⌇',w:700,h:620,desc:'What happened — runs, assets, memory, apps',render:renderTimeline},
   gallery:{id:'gallery',title:'Gallery',icon:'◧',w:860,h:640,desc:'Everything the agent made or was handed',render:renderGallery},
   office:{id:'office',title:'Office',icon:'',w:1180,h:720,desc:'Watch your agents at work — a comic office where they get work, walk over to ask each other and huddle',
@@ -18588,6 +18660,7 @@ var APP_WORDS={
   devices:['device','devices','device hub','machines','pi','raspberry pi','network','inventory','fleet','zero','remove bento','uninstall','demo','warehouse','simulation','simulated','esp32','esphome','sensors','try it','alarms','alarm','faults','fault','live'],
   jobs:['mission','missions','job','jobs','flow','flows','workflow','workflows','fabric','orchestrator','recipe'],
   settings:['preferences','prefs','config','configuration','options'],
+  spaces:['company','companies','my companies','business','org','organisation','organization','team','people','agents','staff','space','spaces','project','projects'],
   timetravel:['undo','rewind','time machine','time travel','go back','revert','restore','fork','checkpoint','history of changes'],
   arena:['benchmark','compare','versus','vs','cage match','race','side by side','models','speed','tokens per second'],
   shortcuts:['shortcut','shortcuts','keyboard','keyboard shortcuts','keys','hotkey','hotkeys','key binding','cheat sheet','minimise all','show desktop'],
@@ -22506,12 +22579,9 @@ async function chatPickModel(v){
   await setBrain(cur,v);
 }
 /* One place to change it, and the chip goes there rather than describing where. */
-function openModelSettings(){
-  const ex=curExecutor();
-  SETTAB=(ex&&ex.kind==='agent')?'executors':'ai';
-  try{localStorage.setItem('settab',SETTAB)}catch(e){}
-  openApp('settings');
-}
+/* The brain chip opens the main agent, whose brain it names: reported as "when I click the model
+   on the top it is opening the executor, but it should open the main agent". */
+function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
   if($('#autosel'))$('#autosel').value=cfg.autonomy;
@@ -22554,8 +22624,7 @@ function paintForwardChip(){
   const name=ex.name.split('—')[0].trim();
   chip.innerHTML=(agent?'⇥ ':'▲ ')+esc(name)+'<span class="fwdmdl">'+esc(model)+'</span>';
   chip.title=(agent
-      ?'Every turn on this machine is answered by '+name
-        +' — apps and App Studio still use '+((cfg&&cfg.agent_name)||'Bento')
+      ?((cfg&&cfg.agent_name)||'Bento')+' answers through '+name+', and App Studio builds with it'
       :((cfg&&cfg.agent_name)||'Bento')+' answers, running on '+(cur.model||'no model yet'))
     +'. Click to change it.';
   chip.classList.toggle('engine',agent);
@@ -26490,6 +26559,7 @@ async function renderAgentsList(){
     // agent must not depend on the overview having loaded
     box.innerHTML='<p class="mut">could not load agents: '+esc(e.message)+'</p>'
       +'<div class="tlk-actions"><button class="pact" onclick="agentEdit(\'\')">＋ New agent</button></div>';return}
+  if(!AGENTS.models||Date.now()-(AGENTS.modelsAt||0)>60000)try{AGENTS.modelsAt=Date.now();AGENTS.models=(((await brainChoices())||{}).models)||[]}catch(e){AGENTS.models=[]}
   const d=AGENTS.data,profs=d.profiles||[];
   const opts=cur=>profs.map(p=>`<option value="${esc(p.name)}" ${p.name===cur?'selected':''}>${esc(p.name)}</option>`).join('');
   const lead=d.agents.find(a=>a.master);
@@ -26531,6 +26601,23 @@ async function agentsOpenCompany(id){
   try{await apiJSON('/api/companies/active',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
     toast('✓ opened');renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
 }
+/* The model an agent answers on, chosen on its card. It was text here and a picker only under
+   Agents → Models, reported as "for the agents why can't I change the model". The same route as
+   that tab (PUT /api/subagents/{name}/brain), so the server still refuses a model it can't run. */
+function agBrainPick(a){
+  if(a.master)return `${esc(a.brain.provider_name)} · ${esc(a.brain.short)}`;
+  const ms=(AGENTS.models||[]),pin=a.pin||'';
+  const opts=[{id:'',name:'This machine’s brain'},...ms];
+  if(pin&&!ms.some(m=>m.id===pin))opts.push({id:pin,name:pin+' · not available now'});
+  return `<select aria-label="Brain for ${esc(a.name)}" onchange="agSetBrain('${jsq(a.key)}',this.value)">${opts.map(m=>
+    `<option value="${esc(m.id)}"${m.id===pin?' selected':''}>${esc(m.name||m.id)}</option>`).join('')}</select>`;
+}
+async function agSetBrain(name,model){
+  const r=await fetch('/api/subagents/'+encodeURIComponent(name)+'/brain',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}).then(r=>r.json()).catch(()=>({error:'the server did not answer'}));
+  if(r.error){toast(r.error,{kind:'err'})}else toast(name+' now answers on '+((r.brain||{}).provider_name||'this machine’s brain'));
+  renderAgentsList();if(typeof paintTeamBrains==='function')paintTeamBrains();
+}
 function agCardHTML(a){
   const opts=cur=>((AGENTS.data||{}).profiles||[]).map(p=>`<option value="${esc(p.name)}" ${p.name===cur?'selected':''}>${esc(p.name)}</option>`).join('');
   {const au=a.authority,fams=Object.entries(au.families||{});
@@ -26540,7 +26627,7 @@ function agCardHTML(a){
       ${a.soul?`<div class="mut ag-soul">${esc(a.soul)}</div>`:''}
       <div class="ag-rows">
         <div><span class="ag-k">Look</span><button class="endbtn" onclick="avatarEdit('${jsq(a.key)}')">Change…</button><button class="endbtn" onclick="avatarDesignAsk('${jsq(a.key)}')">✦ Describe it</button></div>
-        <div><span class="ag-k">Brain</span>${esc(a.brain.provider_name)} · ${esc(a.brain.short)}${a.brain.note?` <span class="mut">(${esc(a.brain.note)})</span>`:''}</div>
+        <div><span class="ag-k">Brain</span>${agBrainPick(a)} <span class="mut">${a.brain.note?esc(a.brain.note):'answers on '+esc(a.brain.provider_name)+' · '+esc(a.brain.short)}</span></div>
         <div><span class="ag-k">Executor</span><select aria-label="Executor for ${esc(a.name)}" onchange="setAgentHands('${jsq(a.key)}',this.value)">${opts(a.hands.name)}</select> <span class="mut">${esc(a.hands.summary)}</span></div>
         <div><span class="ag-k">Permissions</span>autonomy ${esc(au.autonomy)}${au.allow||au.deny?` · ${au.allow} allowed, ${au.deny} refused`:' · nothing granted yet, so it asks'}${fams.length?' <span class="mut">('+fams.map(([k,v])=>esc(k)+' '+v.allow+(v.deny?'/'+v.deny+'✗':'')).join(', ')+')</span>':''}${au.in_missions?` <span class="mut">· ${au.in_missions} more inside missions</span>`:''}
           <button class="endbtn" onclick="openApp('permissions')">Open</button></div>
@@ -26555,7 +26642,7 @@ async function agentEdit(name){
   try{const sa=await fetch('/api/subagents').then(r=>r.json());
     window.__subagents=Object.fromEntries((sa.subagents||[]).map(s=>[s.name,s]))}catch(e){}
   if(typeof openSAW!=='function'){toast('the agent editor is not available');return}
-  openSAW(name||null,{onSaved:()=>{renderAgentsList();renderAgentsGraph()},onCancel:()=>{}});
+  openSAW(name||null,{onSaved:()=>{renderAgentsList();renderAgentsGraph();refreshApp('spaces')},onCancel:()=>{}});
 }
 
 /* ---------------- the map ----------------
@@ -27296,7 +27383,8 @@ function coSetTop(){
       <option value="${CO_DEFAULT}"${COSET.sel===CO_DEFAULT?' selected':''}>Default company · every agent</option>
       ${L.map(c=>`<option value="${esc(c.id)}"${c.id===COSET.sel?' selected':''}>${esc(c.name)}${c.active?' (open)':''}</option>`).join('')}
     </select></label>
-    <button class="endbtn" id="co-add"${full?' disabled title="You keep as many companies as you can here. Remove one first."':''}>＋ New company</button></div>`;
+    <button class="endbtn" id="co-add"${full?' disabled title="You keep as many companies as you can here. Remove one first."':''}>＋ New company</button>
+    <button class="endbtn" onclick="spcoGet()" title="Companies other people shared on the Bento Registry">Get one</button></div>`;
 }
 
 function coSetDraw(){
@@ -27316,7 +27404,11 @@ function coSetDraw(){
           <div class="pdesc">${c.about?esc(c.about)+' · ':''}${n(c.departments,'department')} · ${people(c.people)} · ${n(c.missions||0,'mission')}</div></div>
           <div class="pc co-set-acts"><button class="endbtn" data-co-sel="${esc(c.id)}">Settings</button></div></div>`).join('')
         :'<p class="mut co-set-empty">You don’t keep a company yet. Every agent works for the Default company.</p>'}</div>`
-    :d?`<div class="pgroup" data-f="company about name line objective goal open remove"><h3>About ${esc(d.name)}</h3>
+    :d?`<section class="spco spco-set" style="${spcoStyle(d)}" data-f="company about name people agents export registry">${spcoBand(d)}
+      <div class="spco-acts"><button class="pact" onclick="openApp('spaces')">Its people</button>
+        <button onclick="agentEdit('')">＋ New agent</button>
+        <button onclick="regPublishFrom('company','${jsq(d.id||'')}')" title="Share it on the Bento Registry: its people, look and work, never memories or keys">Export to the registry</button></div></section>
+      <div class="pgroup" data-f="company about name line objective goal open remove"><h3>About ${esc(d.name)}</h3>
       <div class="ghint">${d.active?'Open now: the Office, Chat and new missions belong to it.':'Kept as it is. Open it to work in it.'} ${people((d.departments||[]).reduce((s,x)=>s+(x.people||0),0))} in ${n((d.departments||[]).length,'department')}.</div>
       ${pRow('Name',`<input id="co-s-name" maxlength="48" value="${esc(d.name)}" aria-label="Company name">`,{desc:'What it is called everywhere.',f:'company name rename'})}
       ${pRow('What it does',`<input id="co-s-about" maxlength="200" value="${esc(d.about||'')}" placeholder="One line, e.g. a kids learning YouTube channel" aria-label="What it does">`,
@@ -28468,10 +28560,112 @@ async function newSpace(){
   refreshApp('spaces');
 }
 
-/* ---- the Spaces app ----------------------------------------------------- */
+/* ---- the Spaces app: your companies, the people in them, and what each works on ----
+   Asked for as "Spaces and Companies, we need to start thinking like it's one, I should be able
+   to manage agents from there", and of Settings → Companies: "I can't even understand it is a
+   company … exporting the company and importing from the registry should be possible from there".
+   A company IS a space (its memory lives in its space_id), so here each company is drawn as one:
+   a card in its office's own colours, its departments and people (a tap opens the agent's
+   editor), and the doors to work there, open its office, publish it or get another one.
+   Everything comes from /api/companies/people (company.people_view): nothing is decided here. */
+var SPCO={data:null};
+function spcoFace(name){
+  // the one painter: the character's own face through avatarImg; a name it can't find gets its initial
+  const img=typeof avatarImg==='function'?avatarImg(name,'spco-av'):'';
+  return img||`<span class="spco-av spco-init" aria-hidden="true">${esc((name||'?').slice(0,1).toUpperCase())}</span>`;
+}
+function spcoPerson(p){
+  return `<button class="spco-p" onclick="agentEdit('${jsq(p.name)}')" title="Edit ${esc(p.name)}">
+    ${spcoFace(p.name)}<span class="spco-pt"><b>${esc(p.name)}${p.head?' <span class="spco-star" title="Head of the department">★</span>':''}</b>
+    <span>${esc(p.title||p.about||'')}</span></span></button>`;
+}
+function spcoBand(c,o){
+  // the company's own colours (its office style), its name big, what it does and its goal
+  const lk=c.look||{},fl=lk.floor||[];
+  const nd=c.departments_list?c.departments_list.length:(Array.isArray(c.departments)?c.departments.length:(c.departments||0));
+  const np=c.people!=null?c.people:(Array.isArray(c.departments)?c.departments.reduce((s,x)=>s+(x.people||0),0):0);
+  return `<div class="spco-band">
+      <div class="spco-mark" aria-hidden="true">${esc((c.name||'?').slice(0,1).toUpperCase())}</div>
+      <div class="spco-id">
+        <div class="spco-kick">Company${c.active?' · <span class="spco-open">open</span>':''}${lk.label?' · '+esc(lk.label)+' office':''}</div>
+        <h2>${esc(c.name)}</h2>
+        ${c.about?`<p>${esc(c.about)}</p>`:''}
+      </div>
+    </div>
+    ${c.objective?`<div class="spco-goal"><span>Goal</span>${esc(c.objective)}</div>`:''}
+    <div class="spco-stats">
+      <span><b>${nd}</b> department${nd===1?'':'s'}</span>
+      <span><b>${np}</b> ${np===1?'person':'people'}</span>
+      ${c.missions!=null?`<span><b>${c.missions}</b> mission${c.missions===1?'':'s'}</span>`:''}
+    </div>`;
+}
+function spcoStyle(c){
+  const lk=c.look||{},fl=lk.floor||[];
+  return `--co-a:${esc(lk.accent||'#7c3aed')};--co-w:${esc(lk.wall||'#1e293b')};--co-f:${esc(fl[0]||lk.accent||'#64748b')}`;
+}
+function spcoCompany(c,cur){
+  const here=c.active&&(!c.space_id||c.space_id===cur);
+  const depts=c.departments_list||[];
+  return `<section class="spco" style="${spcoStyle(c)}">
+    ${spcoBand(c)}
+    <div class="spco-depts">${depts.length?depts.map(d=>`<div class="spco-d" style="--d:${esc(d.hex)}">
+        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span></div>
+        ${d.about?`<div class="spco-da">${esc(d.about)}</div>`:''}
+        <div class="spco-ps">${d.people.map(spcoPerson).join('')||'<span class="mut">Nobody here yet.</span>'}</div>
+      </div>`).join(''):`<div class="spco-none">No departments yet. Open the office and use Company to set them up, or describe the company and let your agent draft them.</div>`}</div>
+    <div class="spco-acts">
+      ${here?'<span class="spco-here">You are working here</span>':`<button class="pact" onclick="spcoOpen('${jsq(c.id||c.name)}','${jsq(c.name)}')">Work here</button>`}
+      <button onclick="agentEdit('')">＋ New agent</button>
+      <button onclick="spcoOffice('${jsq(c.id||c.name)}',${c.active?'true':'false'},'${jsq(c.name)}')">Departments in the office</button>
+      <button onclick="placeSettings('companies')()">Settings</button>
+      <button onclick="regPublishFrom('company','${jsq(c.id||'')}')" title="Share it on the Bento Registry: its people, look and work, never memories or keys">Export to the registry</button>
+    </div>
+  </section>`;
+}
+function spcoFree(list){
+  if(!list.length)return '';
+  return `<section class="spco spco-plain">
+    <div class="spco-dh"><b>Agents in no company</b><span>${list.length}</span></div>
+    <div class="spco-da">They work for you directly. Add them to a department in a company's office.</div>
+    <div class="spco-ps">${list.map(spcoPerson).join('')}</div>
+    <div class="spco-acts"><button onclick="agentEdit('')">＋ New agent</button></div>
+  </section>`;
+}
+async function spcoOpen(id,name){
+  try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(id?{id}:{name})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+    toast(`✓ ${j.company.name} is open`);
+    if(typeof officeLoad==='function')officeLoad();
+    await loadSpaces(true);paintSpaceChip();refreshApp('spaces');
+  }catch(e){toast('could not open it: '+(e.message||e),{kind:'err'})}
+}
+async function spcoOffice(id,active,name){
+  // a company's departments are its office's rooms: open it there, then show the Company panel
+  if(!active){await spcoOpen(id,name)}
+  placeCompany()();
+}
+function spcoNew(){
+  // Settings → Companies shows its form for a new company only when asked for one
+  if(typeof COSET!=='undefined')COSET.adding=true;
+  placeSettings('companies','New company')();
+}
+function spcoGet(){
+  // the registry's company shelf, in the Store
+  if(typeof REG!=='undefined'){REG.kind='company';REG.open=false}
+  if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';
+  openApp('store');refreshApp('store');
+}
 async function renderSpaces(body){
   await loadSpaces(true);
   const cur=activeSpace();
+  let d=null;
+  try{d=await fetch('/api/companies/people').then(r=>r.ok?r.json():null)}catch(e){}
+  if(typeof avatarsLoad==='function')try{await avatarsLoad()}catch(e){}
+  SPCO.data=d;
+  const cos=(d&&d.companies)||[];
+  const coSpaces=new Set(cos.map(c=>c.space_id).filter(Boolean));
+  const plain=(SPACES.list||[]).filter(s=>!coSpaces.has(s.id));
   const card=s=>`<div class="item">
     <div class="grow"><b>${s.icon?esc(s.icon)+' ':''}${esc(s.name)}</b>
       ${s.id===cur?'<span class="badge" style="margin-left:6px">active</span>':''}
@@ -28480,15 +28674,21 @@ async function renderSpaces(body){
     <button title="stop offering this space; nothing is deleted" onclick="spaceDispose('${jsq(s.id)}','archive')">Archive</button>
     <button title="move everything in it to the shared scope" onclick="spaceDispose('${jsq(s.id)}','global')">Make shared</button>
     <button title="delete the space and everything scoped to it" onclick="spaceDispose('${jsq(s.id)}','delete')">✕</button></div>`;
-  const pb=panelShell(body,{title:'Spaces',sub:'the things you are working on',
-    actions:`<button class="pact" onclick="newSpace()">New space</button>`});
-  pb.innerHTML=`
-    <div class="item"><div class="grow"><b>Default company</b>
+  const pb=panelShell(body,{title:'Companies & spaces',sub:'your companies, the people in them, and what you work on',
+    actions:`<button onclick="spcoGet()">Get a company</button><button onclick="newSpace()">New space</button><button class="pact" onclick="spcoNew()">＋ New company</button>`});
+  pb.innerHTML=`<div class="spco-wrap">
+    ${cos.map(c=>spcoCompany(c,cur)).join('')}
+    ${cos.length?'':`<section class="spco spco-plain"><div class="spco-dh"><b>No company yet</b></div>
+      <div class="spco-da">A company is a team of agents in departments, with its own goal, memory and office. Start one, or get one somebody published.</div>
+      <div class="spco-acts"><button class="pact" onclick="spcoNew()">＋ New company</button><button onclick="spcoGet()">Get one from the registry</button></div></section>`}
+    ${spcoFree((d&&d.free)||[])}
+    <div class="ptitle spco-sec">Spaces</div>
+    <div class="item"><div class="grow"><b>Shared context</b>
       ${cur===''?'<span class="badge" style="margin-left:6px">active</span>':''}
-      <div class="sub">Shared context: what is true about you no matter what you are working on. Always visible from inside every space.</div></div>
+      <div class="sub">What is true about you whatever you work on. Always visible from inside every company and space.</div></div>
       <button onclick="switchSpace('')" ${cur===''?'disabled':''}>Work here</button></div>
-    ${SPACES.list.map(card).join('')}
-    ${SPACES.list.length?'':emptyBox('No spaces yet','Everything is shared. Make a space when a project starts accumulating its own people, decisions and files — its memory then stops competing with the rest.','','spaces','Create a space for the project I am starting and explain what will go in it.')}`;
+    ${plain.map(card).join('')}
+  </div>`;
 }
 
 /* Three dispositions, each its own button, each confirmed with what is actually

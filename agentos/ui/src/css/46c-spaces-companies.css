@@ -1,0 +1,72 @@
+/* Companies in the Spaces app and Settings → Companies (12a-spaces.js, 11k-companies.js).
+   A company is drawn in its own office's colours (--co-a accent, --co-w wall, --co-f floor),
+   mixed with the theme's tokens so it reads on light and dark alike. */
+.spco-wrap{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.spco{position:relative;border:1px solid color-mix(in srgb,var(--co-a,var(--acc)) 30%,var(--line));
+  border-radius:var(--r-lg,16px);background:var(--bg2);overflow:hidden;
+  box-shadow:0 1px 2px color-mix(in srgb,#000 8%,transparent),0 8px 24px -14px color-mix(in srgb,var(--co-a,var(--acc)) 45%,transparent)}
+.spco-plain{padding:14px 16px;box-shadow:none;border-color:var(--line)}
+.spco-band{display:flex;align-items:center;gap:18px;padding:28px 22px 24px;
+  background:radial-gradient(90% 160% at 0% 0%,color-mix(in srgb,var(--co-a) 48%,transparent),transparent 62%),
+    radial-gradient(70% 120% at 100% 100%,color-mix(in srgb,var(--co-a) 22%,transparent),transparent 60%),
+    linear-gradient(135deg,color-mix(in srgb,var(--co-w) 34%,var(--bg2)),color-mix(in srgb,var(--co-f) 22%,var(--bg2)));
+  border-bottom:1px solid color-mix(in srgb,var(--co-a) 18%,var(--line))}
+.spco-mark{flex:0 0 auto;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;
+  font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;
+  background:linear-gradient(145deg,var(--co-a),color-mix(in srgb,var(--co-a) 55%,var(--co-w)));
+  box-shadow:0 6px 18px -6px color-mix(in srgb,var(--co-a) 70%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent)}
+.spco-id{min-width:0}
+.spco-kick{font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.08em;font-weight:700;
+  color:color-mix(in srgb,var(--co-a) 60%,var(--txt))}
+.spco-open{color:var(--ok,#16a34a)}
+.spco-id h2{margin:2px 0 4px;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.015em;color:var(--txt)}
+.spco-id p{margin:0;color:color-mix(in srgb,var(--txt) 78%,transparent);font-size:var(--fs-md);line-height:1.45}
+.spco-goal{display:flex;gap:10px;align-items:baseline;padding:12px 20px 0;font-size:var(--fs-md);line-height:1.45}
+.spco-goal span{flex:0 0 auto;font-size:var(--fs-xs,11px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--co-a) 14%,transparent);
+  color:color-mix(in srgb,var(--co-a) 70%,var(--txt))}
+.spco-stats{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
+.spco-stats span{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut));padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg)}
+.spco-stats b{color:var(--txt);font-weight:700;margin-right:2px}
+.spco-depts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:12px 20px}
+.spco-d{border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px;background:var(--bg);
+  border-top:3px solid var(--d,#64748b)}
+.spco-dh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.spco-dh b{font-size:var(--fs-md)}
+.spco-dh span{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut))}
+.spco-da{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut));margin:3px 0 4px;line-height:1.4}
+.spco-ps{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.spco-plain .spco-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px}
+button.spco-p{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tap,44px);padding:6px 8px;
+  border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:var(--txt)}
+button.spco-p:hover,button.spco-p:focus-visible{background:color-mix(in srgb,var(--co-a,var(--acc)) 10%,transparent)}
+.spco-av{width:34px;height:34px;border-radius:10px;flex:0 0 auto;image-rendering:pixelated;
+  background:color-mix(in srgb,var(--co-a,var(--acc)) 12%,var(--bg2))}
+.spco-init{display:grid;place-items:center;font-weight:700;color:var(--txt2,var(--mut))}
+.spco-pt{display:flex;flex-direction:column;min-width:0}
+.spco-pt b{font-size:var(--fs-md);font-weight:600}
+.spco-pt>span{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spco-star{color:#f59e0b}
+.spco-none{grid-column:1/-1;color:var(--txt2,var(--mut));font-size:var(--fs-sm,12px);padding:6px 0}
+.spco-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px 16px}
+.spco-acts>button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--co-a,var(--acc)) 30%,var(--line));
+  background:var(--bg);color:var(--txt);font-weight:600;font-size:var(--fs-sm,13px);cursor:pointer;
+  box-shadow:0 1px 1px color-mix(in srgb,#000 6%,transparent)}
+.spco-acts>button:hover,.spco-acts>button:focus-visible{background:color-mix(in srgb,var(--co-a,var(--acc)) 10%,var(--bg))}
+.spco-acts>button.pact{background:linear-gradient(135deg,var(--co-a,var(--acc)),color-mix(in srgb,var(--co-a,var(--acc)) 60%,var(--co-w,#000)));
+  color:#fff;border-color:transparent}
+.spco-plain .spco-acts{padding:10px 0 0}
+.spco-here{font-size:var(--fs-sm,12px);color:var(--ok,#16a34a);font-weight:600;margin-right:4px}
+.spco-sec{margin-top:6px}
+.spco-set{margin:0 16px 14px}
+@media (max-width:560px){
+  .spco-band{padding:16px 14px 14px;gap:12px}
+  .spco-mark{width:44px;height:44px;font-size:21px;border-radius:13px}
+  .spco-id h2{font-size:20px}
+  .spco-goal,.spco-stats,.spco-depts,.spco-acts{padding-left:14px;padding-right:14px}
+  .spco-depts{grid-template-columns:1fr}
+  .spco-set{margin:0 0 12px}
+}
+/* the Brain picker on an agent's card (11e-hands.js agBrainPick): wide enough to read the model */
+.ag-rows select[aria-label^="Brain for"]{min-width:240px;max-width:100%}

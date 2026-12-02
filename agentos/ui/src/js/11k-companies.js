@@ -46,7 +46,8 @@ function coSetTop(){
       <option value="${CO_DEFAULT}"${COSET.sel===CO_DEFAULT?' selected':''}>Default company · every agent</option>
       ${L.map(c=>`<option value="${esc(c.id)}"${c.id===COSET.sel?' selected':''}>${esc(c.name)}${c.active?' (open)':''}</option>`).join('')}
     </select></label>
-    <button class="endbtn" id="co-add"${full?' disabled title="You keep as many companies as you can here. Remove one first."':''}>＋ New company</button></div>`;
+    <button class="endbtn" id="co-add"${full?' disabled title="You keep as many companies as you can here. Remove one first."':''}>＋ New company</button>
+    <button class="endbtn" onclick="spcoGet()" title="Companies other people shared on the Bento Registry">Get one</button></div>`;
 }
 
 function coSetDraw(){
@@ -66,7 +67,11 @@ function coSetDraw(){
           <div class="pdesc">${c.about?esc(c.about)+' · ':''}${n(c.departments,'department')} · ${people(c.people)} · ${n(c.missions||0,'mission')}</div></div>
           <div class="pc co-set-acts"><button class="endbtn" data-co-sel="${esc(c.id)}">Settings</button></div></div>`).join('')
         :'<p class="mut co-set-empty">You don’t keep a company yet. Every agent works for the Default company.</p>'}</div>`
-    :d?`<div class="pgroup" data-f="company about name line objective goal open remove"><h3>About ${esc(d.name)}</h3>
+    :d?`<section class="spco spco-set" style="${spcoStyle(d)}" data-f="company about name people agents export registry">${spcoBand(d)}
+      <div class="spco-acts"><button class="pact" onclick="openApp('spaces')">Its people</button>
+        <button onclick="agentEdit('')">＋ New agent</button>
+        <button onclick="regPublishFrom('company','${jsq(d.id||'')}')" title="Share it on the Bento Registry: its people, look and work, never memories or keys">Export to the registry</button></div></section>
+      <div class="pgroup" data-f="company about name line objective goal open remove"><h3>About ${esc(d.name)}</h3>
       <div class="ghint">${d.active?'Open now: the Office, Chat and new missions belong to it.':'Kept as it is. Open it to work in it.'} ${people((d.departments||[]).reduce((s,x)=>s+(x.people||0),0))} in ${n((d.departments||[]).length,'department')}.</div>
       ${pRow('Name',`<input id="co-s-name" maxlength="48" value="${esc(d.name)}" aria-label="Company name">`,{desc:'What it is called everywhere.',f:'company name rename'})}
       ${pRow('What it does',`<input id="co-s-about" maxlength="200" value="${esc(d.about||'')}" placeholder="One line, e.g. a kids learning YouTube channel" aria-label="What it does">`,

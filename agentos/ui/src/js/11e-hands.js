@@ -138,6 +138,7 @@ async function renderAgentsList(){
     // agent must not depend on the overview having loaded
     box.innerHTML='<p class="mut">could not load agents: '+esc(e.message)+'</p>'
       +'<div class="tlk-actions"><button class="pact" onclick="agentEdit(\'\')">＋ New agent</button></div>';return}
+  if(!AGENTS.models||Date.now()-(AGENTS.modelsAt||0)>60000)try{AGENTS.modelsAt=Date.now();AGENTS.models=(((await brainChoices())||{}).models)||[]}catch(e){AGENTS.models=[]}
   const d=AGENTS.data,profs=d.profiles||[];
   const opts=cur=>profs.map(p=>`<option value="${esc(p.name)}" ${p.name===cur?'selected':''}>${esc(p.name)}</option>`).join('');
   const lead=d.agents.find(a=>a.master);
@@ -179,6 +180,23 @@ async function agentsOpenCompany(id){
   try{await apiJSON('/api/companies/active',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
     toast('✓ opened');renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
 }
+/* The model an agent answers on, chosen on its card. It was text here and a picker only under
+   Agents → Models, reported as "for the agents why can't I change the model". The same route as
+   that tab (PUT /api/subagents/{name}/brain), so the server still refuses a model it can't run. */
+function agBrainPick(a){
+  if(a.master)return `${esc(a.brain.provider_name)} · ${esc(a.brain.short)}`;
+  const ms=(AGENTS.models||[]),pin=a.pin||'';
+  const opts=[{id:'',name:'This machine’s brain'},...ms];
+  if(pin&&!ms.some(m=>m.id===pin))opts.push({id:pin,name:pin+' · not available now'});
+  return `<select aria-label="Brain for ${esc(a.name)}" onchange="agSetBrain('${jsq(a.key)}',this.value)">${opts.map(m=>
+    `<option value="${esc(m.id)}"${m.id===pin?' selected':''}>${esc(m.name||m.id)}</option>`).join('')}</select>`;
+}
+async function agSetBrain(name,model){
+  const r=await fetch('/api/subagents/'+encodeURIComponent(name)+'/brain',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}).then(r=>r.json()).catch(()=>({error:'the server did not answer'}));
+  if(r.error){toast(r.error,{kind:'err'})}else toast(name+' now answers on '+((r.brain||{}).provider_name||'this machine’s brain'));
+  renderAgentsList();if(typeof paintTeamBrains==='function')paintTeamBrains();
+}
 function agCardHTML(a){
   const opts=cur=>((AGENTS.data||{}).profiles||[]).map(p=>`<option value="${esc(p.name)}" ${p.name===cur?'selected':''}>${esc(p.name)}</option>`).join('');
   {const au=a.authority,fams=Object.entries(au.families||{});
@@ -188,7 +206,7 @@ function agCardHTML(a){
       ${a.soul?`<div class="mut ag-soul">${esc(a.soul)}</div>`:''}
       <div class="ag-rows">
         <div><span class="ag-k">Look</span><button class="endbtn" onclick="avatarEdit('${jsq(a.key)}')">Change…</button><button class="endbtn" onclick="avatarDesignAsk('${jsq(a.key)}')">✦ Describe it</button></div>
-        <div><span class="ag-k">Brain</span>${esc(a.brain.provider_name)} · ${esc(a.brain.short)}${a.brain.note?` <span class="mut">(${esc(a.brain.note)})</span>`:''}</div>
+        <div><span class="ag-k">Brain</span>${agBrainPick(a)} <span class="mut">${a.brain.note?esc(a.brain.note):'answers on '+esc(a.brain.provider_name)+' · '+esc(a.brain.short)}</span></div>
         <div><span class="ag-k">Executor</span><select aria-label="Executor for ${esc(a.name)}" onchange="setAgentHands('${jsq(a.key)}',this.value)">${opts(a.hands.name)}</select> <span class="mut">${esc(a.hands.summary)}</span></div>
         <div><span class="ag-k">Permissions</span>autonomy ${esc(au.autonomy)}${au.allow||au.deny?` · ${au.allow} allowed, ${au.deny} refused`:' · nothing granted yet, so it asks'}${fams.length?' <span class="mut">('+fams.map(([k,v])=>esc(k)+' '+v.allow+(v.deny?'/'+v.deny+'✗':'')).join(', ')+')</span>':''}${au.in_missions?` <span class="mut">· ${au.in_missions} more inside missions</span>`:''}
           <button class="endbtn" onclick="openApp('permissions')">Open</button></div>
@@ -203,7 +221,7 @@ async function agentEdit(name){
   try{const sa=await fetch('/api/subagents').then(r=>r.json());
     window.__subagents=Object.fromEntries((sa.subagents||[]).map(s=>[s.name,s]))}catch(e){}
   if(typeof openSAW!=='function'){toast('the agent editor is not available');return}
-  openSAW(name||null,{onSaved:()=>{renderAgentsList();renderAgentsGraph()},onCancel:()=>{}});
+  openSAW(name||null,{onSaved:()=>{renderAgentsList();renderAgentsGraph();refreshApp('spaces')},onCancel:()=>{}});
 }
 
 /* ---------------- the map ----------------
