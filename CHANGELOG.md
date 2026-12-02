@@ -6,6 +6,9 @@
 - **A company looks like a company, and is managed where you see it.** The Spaces app is now Companies & spaces: each company is a card in its own office's colours, with its name, what it does, its goal, its departments and the people in each. Tap a person to edit them, add a new agent, open its departments in the office, or export the company to the Bento Registry. Get a company from the registry and start a new one from the same place. Settings → Companies opens on the same card.
 - **Choose each agent's model on its card.** Agents → Your agents has a Brain picker on every card, the same choice Agents → Models offers.
 - **The brain in the menu bar opens your main agent.** It used to open Executors when the brain was an agent CLI.
+## 0.100.54 — 2026-12-01
+
+- **App Studio builds with the brain in the menu bar.** With Antigravity CLI as the brain, a build still ran on Claude Code, because the Studio kept its own pick and only knew how to hand a build to Claude Code. "Same as my brain" now names the brain and builds on it, whichever agent CLI that is, and a CLI picked in the Studio is let go when the brain changes.
 
 ## 0.100.53 — 2026-12-01
 

@@ -168,6 +168,13 @@ app's file, what it writes is saved as an app with this chat behind it, and the 
 in App Studio. Asking for a change in the same chat saves the app's next version. If Settings →
 Executors doesn't let the CLI write files, it says so before it builds.
 
+App Studio builds with the brain the menu bar shows. "Same as my brain" names it, and on an agent CLI
+Bento drives (Claude Code, Antigravity CLI, Codex) that CLI builds the app as a file. You can pick
+another one for the Studio; that choice is let go when you change the brain, so the two never
+disagree for long.
+
+![App Studio with Antigravity CLI as the brain: the build picker reads Same as my brain, Antigravity CLI](screenshots/studio-builds-with-brain.png)
+
 <img src="screenshots/app-from-telegram.png" alt="From Telegram: a clock app is built and saved to App Studio, then a stopwatch tab is added as its next version" width="300">
 
 While an app builds, you can type the next change (and paste a picture) in the Builder: the button reads

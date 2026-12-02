@@ -236,7 +236,7 @@ function studioPickIcon(){
 }
 async function studioLoadModels(){
   const sel=$('#st-model');if(!sel)return;
-  const cur=STUDIO.model||'auto';
+  let cur=STUDIO.model||'auto';
   try{
     const d=await (await fetch('/api/models')).json();
     const list=(d.models||[]);
@@ -245,8 +245,20 @@ async function studioLoadModels(){
        finished, which is the difference between a sketch and something you could
        demo. Listed first for anything ambitious. */
     // only executors build here: an engine with no file workspace cannot build
-    const engines=(d.engines||[]).filter(e=>e.available&&e.kind==='executor');
-    sel.innerHTML=`<option value="auto">My default model${d.default?' · '+esc(d.default):''}</option>`+
+    const engines=(d.engines||[]).filter(e=>e.available&&e.kind==='executor'&&e.drives!==false);
+    /* "Same as my brain" follows the brain in the menu bar. A CLI picked here was kept per
+       browser, so after the brain moved to Antigravity CLI the Studio still built on Claude
+       Code. A pick is remembered with the brain it was made under, and let go when that changes. */
+    const brain=d.engine&&d.engine!=='aria'?d.engine:'';
+    const brainName=brain?((d.engines||[]).find(e=>e.id===brain)||{}).name||brain:(d.default||'');
+    const pickedUnder=localStorage.getItem('studioModelBrain');
+    const isCli=(d.engines||[]).some(e=>e.id===cur);
+    // an older pick has no brain beside it: a CLI that isn't the brain is let go too
+    if(cur!=='auto'&&(pickedUnder!==null?pickedUnder!==brain:(isCli&&cur!==brain))){
+      cur='auto';STUDIO.model='auto';localStorage.removeItem('studioModel');localStorage.removeItem('studioModelBrain');
+      toast('App Studio builds with your brain now'+(brainName?': '+brainName:''));
+    }
+    sel.innerHTML=`<option value="auto">Same as my brain${brainName?' · '+esc(brainName):''}</option>`+
       engines.map(e=>`<option value="${esc(e.id)}">${esc(e.name||e.id)} · builds as a file, keeps going until done</option>`).join('')+
       list.map(m=>`<option value="${esc(m.id)}">${esc(m.name+' · '+m.provider+(m.provider==='ollama'?' (local)':''))}</option>`).join('');
     // A model you picked is YOUR choice: if the list doesn't have it this second
@@ -255,6 +267,7 @@ async function studioLoadModels(){
     // chosen cloud model turned back into a local one.
     if(cur!=='auto'&&!list.some(m=>m.id===cur)&&!engines.some(e=>e.id===cur))
       sel.insertAdjacentHTML('beforeend',`<option value="${esc(cur)}">${esc(cur)} · unavailable right now</option>`);
+    STUDIO.brain=brain;
     sel.value=cur;
   }catch(e){
     if(cur!=='auto'&&![...sel.options].some(o=>o.value===cur))
@@ -262,7 +275,8 @@ async function studioLoadModels(){
     sel.value=cur;                      // a failed fetch must never rewrite the choice
   }
   sel.onchange=()=>{STUDIO.model=sel.value;localStorage.setItem('studioModel',sel.value);
-    toast(sel.value==='auto'?'builds pick the best available model':'builds will use '+sel.value)};
+    localStorage.setItem('studioModelBrain',STUDIO.brain||'');
+    toast(sel.value==='auto'?'builds use your brain':'builds will use '+sel.value)};
 }
 /* The Builder pane shows how this app came to be: the chat or App Studio sessions
    that built it, as recorded on its versions (/api/apps/{id}/conversations). An app
@@ -762,7 +776,7 @@ function studioBuildEvent(ev){
         box.querySelector('.bc-go').onclick=()=>{
           const m=box.querySelector('.bc-m').value;
           if(!m)return toast('add a cloud key in Settings → AI providers first');
-          const sel=$('#st-model');if(sel){sel.value=m;STUDIO.model=m;localStorage.setItem('studioModel',m)}
+          const sel=$('#st-model');if(sel){sel.value=m;STUDIO.model=m;localStorage.setItem('studioModel',m);localStorage.setItem('studioModelBrain',STUDIO.brain||'')}
           box.remove();studioBuild();
         };
         box.querySelector('.bc-x').onclick=()=>box.remove();

@@ -266,7 +266,7 @@ def test_app_studio_sets_up_a_schedule_for_the_app_it_is_changing():
 
 def test_the_builder_line_is_a_sentence_without_a_folder(tmp_path):
     assert "building with Claude Code in {co['dir']}" not in SERVER
-    assert "Claude Code is {'changing' if existing else 'building'}" in SERVER
+    assert "{who} is {'changing' if existing else 'building'}" in SERVER
     assert "This build can spend up to $" in SERVER
     studio = (JS / "26-studio.js").read_text()
     assert "EXEC_TITLES[ev.engine]" in studio and "STUDIO._engShown" in studio
