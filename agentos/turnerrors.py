@@ -42,7 +42,7 @@ def _provider_name(provider: str) -> str:
     return {
         "ollama": "Ollama", "anthropic": "Anthropic", "openai": "OpenAI",
         "google": "Google", "openrouter": "OpenRouter", "deepseek": "DeepSeek",
-        "moonshot": "Kimi", "custom": "the custom endpoint",
+        "moonshot": "Kimi", "groq": "Groq", "custom": "the custom endpoint",
     }.get(provider, provider or "the provider")
 
 
@@ -100,6 +100,15 @@ def explain(exc: BaseException, model: str, cfg: dict | None = None) -> dict:
                 "kind": "auth", "action": "providers"}
 
     if "429" in low or "rate limit" in low or "rate_limit" in low or "quota" in low:
+        from . import brainsetup
+        if provider in brainsetup.FREE and not (cfg or {}).get("brain_fallbacks"):
+            # a free key's day runs out; a second free key is what keeps the machine answering
+            others = " or ".join(brainsetup.entry(p)["name"] for p in brainsetup.FREE if p != provider)
+            return {"message": f"{who} says to slow down, or today's free allowance is used up. It "
+                               f"comes back by itself. A second free key from {others} keeps "
+                               f"{(cfg or {}).get('agent_name') or 'your agent'} answering meanwhile: "
+                               f"add it as a backup in setup's brain step.",
+                    "kind": "rate", "action": "providers"}
         return {"message": f"{who} is rate-limiting this machine. Wait a minute and try again, "
                            f"or choose another model.",
                 "kind": "rate", "action": ""}

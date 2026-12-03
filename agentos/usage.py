@@ -40,6 +40,9 @@ import time
 DEFAULT_PRICING: list[tuple[str, tuple[float, float]]] = [
     ("ollama/*", (0.0, 0.0)),          # local: the electricity is not billed per token
     ("lmstudio/*", (0.0, 0.0)),
+    # OpenRouter's free models cost nothing by definition (`:free`, and its free router)
+    ("openrouter/*:free", (0.0, 0.0)),
+    ("openrouter/openrouter/free", (0.0, 0.0)),
     ("*claude-fable-5[-.]2*", (8.0, 40.0)),
     ("*claude-fable*", (10.0, 50.0)),
     ("*claude-opus-5[-.]5*", (4.0, 20.0)),
@@ -63,6 +66,10 @@ DEFAULT_PRICING: list[tuple[str, tuple[float, float]]] = [
     ("*gpt-5*", (1.25, 10.0)),
     ("*gpt-4o-mini*", (0.15, 0.6)),
     ("*gpt-4o*", (2.5, 10.0)),
+    # Groq's paid rates (2026-12-03, its models docs as mirrored by two price lists); on its free
+    # plan nothing is billed, so these are what the same use would cost once paid
+    ("*gpt-oss-120b*", (0.15, 0.60)),
+    ("*gpt-oss-20b*", (0.075, 0.30)),
     ("*gemini*flash-lite*", (0.10, 0.40)),
     ("*gemini*flash*", (0.30, 2.50)),
     ("*gemini*pro*", (1.25, 10.0)),
@@ -456,7 +463,7 @@ def spent_today(store, model_id: str, now: float | None = None) -> dict:
 
 
 LLM_NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google Gemini",
-             "openrouter": "OpenRouter", "deepseek": "DeepSeek", "moonshot": "Moonshot (Kimi)",
+             "openrouter": "OpenRouter", "deepseek": "DeepSeek", "moonshot": "Moonshot (Kimi)", "groq": "Groq",
              "custom": "your custom provider", "pool": "your community's leader",
              "claude-code": "Claude Code", "antigravity-cli": "Antigravity CLI", "codex": "Codex",
              "ollama": "Ollama (this machine)"}

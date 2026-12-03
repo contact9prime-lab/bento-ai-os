@@ -4,7 +4,7 @@
   background:color-mix(in srgb,var(--ok) 12%,var(--bg2));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
 .obb-ways .job-card{position:relative}
 .obb-ways.obb-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.obb-ways.obb-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.obb-ways.obb-n2,.obb-ways.obb-n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .obb-rec{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;font-size:var(--fs-2xs);
   font-weight:650;letter-spacing:.02em;vertical-align:2px;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
 .obb{margin-top:var(--sp-2)}
@@ -31,9 +31,15 @@
 .obb-res.bad{color:var(--err)}
 .obb-cost{font-size:var(--fs-xs);margin:10px 0 0}
 .obb-why{font-size:var(--fs-base);line-height:1.5;margin:0 0 var(--sp-2)}
+/* the free way's last screen: the allowance, the offer of a backup, Continue */
+.obb-offer{font-size:var(--fs-sm);line-height:1.5;margin:var(--sp-3) 0 0;padding:10px 14px;border-radius:var(--r-md);
+  background:var(--bg2);border:1px solid var(--hairline)}
+.obb-done{margin-top:var(--sp-3)}
+.obb-done .wiz-next{margin-top:0}
+.obb-done .endbtn{min-height:var(--tap,44px);padding:0 18px;font-size:var(--fs-sm);border-radius:var(--r-full)}
 .obb-bar{height:6px;border-radius:999px;background:var(--bg3);overflow:hidden;margin-top:8px}
 .obb-bar i{display:block;height:100%;background:var(--acc-grad,var(--acc));transition:width .4s var(--ease-out)}
-@media (max-width:640px){.obb-ways.obb-n3,.obb-ways.obb-n2{grid-template-columns:1fr}}
+@media (max-width:640px){.obb-ways.obb-n3,.obb-ways.obb-n2,.obb-ways.obb-n4{grid-template-columns:1fr}}
 @media (max-width:560px){
   .obb-key{flex-direction:column}
   .obb-prov{flex:1 1 calc(50% - 8px)}

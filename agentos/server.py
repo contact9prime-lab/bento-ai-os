@@ -15026,7 +15026,9 @@ async def api_setup_brain(request: Request):
     cfg = state["cfg"]
     local = await providers.ollama_models(cfg["providers"]["ollama"]["base_url"])
     admin = usersmod.is_admin(usersmod.current())
-    return {"guide": brainsetup.guide(), "subscription": brainsetup.NOT_A_SUBSCRIPTION,
+    return {"guide": brainsetup.guide(), "free": list(brainsetup.FREE),
+            "subscription": brainsetup.NOT_A_SUBSCRIPTION,
+            "backups": [fb["model"] for fb in fallbackmod.chain(cfg)],
             "local": brainsetup.local_plan(home=str(cfgmod.AGENTOS_HOME)),
             "ollama": {"installed": brainsetup.ollama_installed(), "running": bool(local) or None,
                        "models": local},
@@ -15039,21 +15041,37 @@ async def api_setup_brain(request: Request):
 @app.post("/api/setup/check-key")
 async def api_setup_check_key(body: dict):
     """Check an AI service's key before it is saved, and save it with the catalogue's model when it
-    works (`save`). A refusal is a sentence that says what to do. The key is never logged."""
+    works (`save`). A refusal is a sentence that says what to do. The key is never logged.
+
+    `free` is the free way (the model with the most room in the free allowance). `backup` keeps the
+    key's model as a brain to fall back on instead of the one it thinks with, so a second free key
+    takes over when the first one's allowance runs out for the day."""
     from . import brainsetup
     from . import setup as setupmod
     b = body or {}
     if usersmod.enabled() and not usersmod.is_admin(usersmod.current()):
         return JSONResponse({"ok": False, "error": "Only an admin can add a key on this machine. "
                                                    "Ask them to, or choose another way."}, status_code=403)
-    got = await brainsetup.check_key(str(b.get("provider") or ""), str(b.get("key") or ""), state["cfg"])
+    got = await brainsetup.check_key(str(b.get("provider") or ""), str(b.get("key") or ""), state["cfg"],
+                                     free=bool(b.get("free")))
     if got.get("ok") and b.get("save"):
+        cfg = state["cfg"]
         pid = got["provider"]
         model = str(b.get("model") or "")
         model = model if model in got["models"] else got["model"]
-        report = setupmod.apply_setup(state["cfg"], {"providers": {pid: {"api_key": brainsetup.clean_key(b.get("key"))}},
-                                                     "default_model": f"{pid}/{model}"})
-        state["store"].log("system", f"brain set up: {pid}/{model}, key checked", {"applied": report.get("applied")})
+        # a backup needs a brain to back up: with none yet, this key becomes the brain
+        backup = bool(b.get("backup")) and bool(cfg.get("default_model")) \
+            and not str(cfg.get("default_model")).startswith(pid + "/")
+        choices = {"providers": {pid: {"api_key": brainsetup.clean_key(b.get("key"))}}}
+        if not backup:
+            choices["default_model"] = f"{pid}/{model}"
+        report = setupmod.apply_setup(cfg, choices)
+        if backup:
+            cfg["brain_fallbacks"] = brainsetup.add_backup(cfg, pid, model)
+            cfgmod.save_config(cfg)
+        state["store"].log("system", f"brain {'backup' if backup else 'set up'}: {pid}/{model}, key checked",
+                           {"applied": report.get("applied")})
+        got["backup"] = backup
         providers.forget_models()
         await state["broadcast"]({"type": "config"})
         got.update(saved=True, model=model)

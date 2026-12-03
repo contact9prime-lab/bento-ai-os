@@ -71,8 +71,8 @@ def test_every_service_says_where_its_key_is_and_what_it_costs():
         assert g["key_url"].startswith("https://") and len(g["steps"]) >= 2 and g["cost"], g["id"]
         assert g["model"] == mc.default(g["id"]), "the model is the catalogue's, never typed"
     free = [g["id"] for g in bs.GUIDE if g["free"]]
-    assert free == ["google"], "only Gemini is said to be free to start"
-    assert [g["id"] for g in bs.GUIDE][0] == "google", "the free one comes first"
+    assert free == list(bs.FREE) == ["google", "groq", "openrouter"], "free, no card, and nothing else"
+    assert [g["id"] for g in bs.GUIDE][0] == "google", "a free one comes first"
     assert "subscription" in bs.NOT_A_SUBSCRIPTION
 
 
@@ -180,7 +180,7 @@ def test_the_page_keeps_no_list_of_its_own_and_offers_no_install_command():
 def test_the_terminal_asks_the_same_and_checks_the_key(keycheck, monkeypatch, capsys):
     """`bento setup` on a headless box: the same ways, steps to the key, check and move."""
     from agentos import setup_tui
-    answers = iter(["1", "1", "AIza-wrong-key-copied-badly-123456", "sk-ant-good-" + "y" * 20])
+    answers = iter(["1", "1", "AIza-wrong-key-copied-badly-123456", "sk-ant-good-" + "y" * 20, "n"])
     monkeypatch.setattr("builtins.input", lambda *_a: next(answers))
     saved = {}
     monkeypatch.setattr(setup_tui, "_save", lambda c: saved.update(c))
@@ -188,6 +188,6 @@ def test_the_terminal_asks_the_same_and_checks_the_key(keycheck, monkeypatch, ca
     c["providers"]["ollama"]["base_url"] = "http://127.0.0.1:9"     # nothing runs here
     setup_tui._step_model(c, None)
     out = capsys.readouterr().out
-    assert "Gemini is free to start" in out and "aistudio.google.com/apikey" in out
+    assert "Free, in the cloud" in out and "free, no card" in out and "aistudio.google.com/apikey" in out
     assert "wasn't accepted" in out and "That's a Claude key" in out and "✓ The key works" in out
     assert saved["default_model"] == "anthropic/" + mc.default("anthropic")

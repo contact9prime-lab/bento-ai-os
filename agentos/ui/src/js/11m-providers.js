@@ -48,7 +48,7 @@ async function paintActiveProviders(){
 function provGo(section,id){
   if(typeof setSubShow==='function')setSubShow(section);
   const main=document.getElementById('prefs-main');if(!main)return;
-  const key={anthropic:'ant',openai:'oai',openrouter:'or',google:'goo',custom:'cus',ollama:'ollama'}[id];
+  const key={anthropic:'ant',openai:'oai',openrouter:'or',google:'goo',groq:'groq',custom:'cus',ollama:'ollama'}[id];
   let card=null;
   if(key){const f=main.querySelector(`#s-${key}-on,#s-${key}-url`);card=f&&f.closest('.pgroup')}
   if(!card)card=main.querySelector('#exec-use');

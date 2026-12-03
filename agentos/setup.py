@@ -195,9 +195,9 @@ def run_cli_wizard() -> None:
     if not model:
         # Same catalogue as the desktop's step, in the same order — a headless Pi
         # over SSH must not offer a smaller menu than the browser does.
-        print("\n  2/5  An AI service to think with — which one?")
+        print("\n  2/5  An AI service to think with — which one? The free ones need no card.")
         for i, g in enumerate(_bs.GUIDE, 1):
-            print(f"       {i}. {_bs.label(g)}{'  · free to start' if g['free'] else ''}")
+            print(f"       {i}. {_bs.label(g)}{'  · free, no card' if g['free'] else ''}")
         pick = _ask("Service", "1")
         idx = int(pick) - 1 if pick.isdigit() and 1 <= int(pick) <= len(CLOUD_PROVIDERS) else 0
         g = _bs.GUIDE[idx]
@@ -205,13 +205,13 @@ def run_cli_wizard() -> None:
         print(f"\n       Get a key: {g['key_url']}")
         for n, step in enumerate(g["steps"], 1):
             print(f"         {n}. {step}")
-        print(f"       {g['cost']}\n       {_bs.NOT_A_SUBSCRIPTION}")
+        print(f"       {g.get('allowance') or g['cost']}\n       {_bs.NOT_A_SUBSCRIPTION}")
         for _try in range(3):
             key = _bs.clean_key(_ask("Paste the key (Enter to skip)"))
             if not key:
                 print("  (no key: add one later in Settings → AI providers)")
                 break
-            got = asyncio.run(_bs.check_key(g["id"], key, cfg))
+            got = asyncio.run(_bs.check_key(g["id"], key, cfg, free=bool(g["free"])))
             if got.get("ok"):
                 prov = got["provider"]
                 prov_choices[prov] = {"api_key": key}

@@ -10,8 +10,13 @@ on now, and `bento setup` reads the same answers:
   runs on this computer, or an AI app already installed here. `local_plan` says from the machine's
   own memory and disk whether the second fits, and which model, before anything downloads.
 - **Each service says where its key is, in steps** (`GUIDE`): the page to open, what to press, what
-  it costs, and that a ChatGPT Plus or Claude Pro subscription is not a key. Only Gemini is free to
-  start, and it says so; the rest are said to need credit.
+  it costs, and that a ChatGPT Plus or Claude Pro subscription is not a key.
+- **Free, no card, is its own way** (`FREE`). Asked for as "the setup needs to be a lot easier for
+  people who don't have an LLM: sign up in a cloud service which offers free tiers". Gemini, Groq and
+  OpenRouter's free models give a daily allowance to anybody who signs in, no card. A free key starts
+  on the model with the most room in that allowance (`free_model`, or for OpenRouter a free model
+  read from its own list), and a second free key can be kept as a backup (`add_backup`): when one
+  allowance runs out, `fallback.py` hands the turn to the next.
 - **A key is checked before it is saved** (`check_key`), by listing the service's models, which
   spends nothing. A refusal is a sentence that says what to do. A key pasted under the wrong
   service is recognised by its start (`guess`) and moved, said in words. The model is the
@@ -35,12 +40,27 @@ NOT_A_SUBSCRIPTION = ("A ChatGPT Plus or Claude Pro subscription isn't an API ke
 # id, the name people know, who makes it, where the key is, the steps on that page, what it costs,
 # how its keys start (only starts that belong to one service), and whether it is in the short list.
 GUIDE: tuple[dict, ...] = (
+    # Free tiers, checked 2026-12-03 (none of the three publishes a fixed table; read through
+    # search): Gemini's free tier gives Flash-Lite the most requests a day (about 500, against
+    # about 20 on Flash); Groq's free plan serves gpt-oss with no card; OpenRouter's `:free`
+    # models take about 50 requests a day on an account that never bought credit.
     {"id": "google", "name": "Gemini", "maker": "Google", "site": "Google AI Studio",
      "key_url": "https://aistudio.google.com/apikey",
      "steps": ("Sign in with your Google account.", "Press Create API key.",
                "Copy the key and paste it below."),
      "cost": "Free to start: Google gives a daily allowance at no charge.", "free": True,
+     "allowance": "Free, no card. Bento starts on Gemini Flash-Lite, which has the biggest free "
+                  "allowance, a few hundred requests a day. Google sets it and can change it.",
+     "free_model": "gemini-3.5-flash-lite",
      "prefix": ("AIza",), "short": True},
+    {"id": "groq", "name": "Groq", "maker": "Groq", "site": "GroqCloud",
+     "key_url": "https://console.groq.com/keys",
+     "steps": ("Sign in with Google, GitHub or an email address.", "Press Create API Key.",
+               "Copy the key and paste it below."),
+     "cost": "Free plan with a daily allowance, no card. Paid plans lift the limits.", "free": True,
+     "allowance": "Free, no card, and very fast. Groq gives a daily allowance on its free plan "
+                  "and can change it.",
+     "prefix": ("gsk_",), "short": False},
     {"id": "anthropic", "name": "Claude", "maker": "Anthropic", "site": "the Claude Console",
      "key_url": "https://console.anthropic.com/settings/keys",
      "steps": ("Sign in, or make an account.", "Add a little credit under Billing.",
@@ -55,9 +75,12 @@ GUIDE: tuple[dict, ...] = (
      "prefix": ("sk-proj-", "sk-svcacct-"), "short": True},
     {"id": "openrouter", "name": "OpenRouter", "maker": "many AI makers, one key", "site": "OpenRouter",
      "key_url": "https://openrouter.ai/keys",
-     "steps": ("Sign in, or make an account.", "Add a little credit.",
-               "Press Create Key, then copy it and paste it below."),
-     "cost": "You pay for what you use, from credit you add.", "free": False,
+     "steps": ("Sign in, or make an account.",
+               "Press Create Key. The free models need no credit.",
+               "Copy the key and paste it below."),
+     "cost": "Its free models cost nothing. The others are paid from credit you add.", "free": True,
+     "allowance": "Free, no card, on OpenRouter's free models: about 50 requests a day across "
+                  "them. Adding $10 of credit once raises that to about 1,000.",
      "prefix": ("sk-or-",), "short": True},
     {"id": "deepseek", "name": "DeepSeek", "maker": "DeepSeek", "site": "the DeepSeek platform",
      "key_url": "https://platform.deepseek.com/api_keys",
@@ -82,6 +105,11 @@ LOCAL = ((14, "qwen3.5:9b", 6.6, "the strongest of the three"),
 MIN_RAM_GB = 4
 
 
+#: The services that give a key with a free daily allowance and ask for no card, in the order the
+#: free way offers them.
+FREE = tuple(g["id"] for g in GUIDE if g.get("free"))
+
+
 def label(g: dict) -> str:
     """'Gemini (Google)', or just the name when the maker has the same one (DeepSeek)."""
     return g["name"] if g["maker"] == g["name"] else f"{g['name']} ({g['maker']})"
@@ -96,6 +124,11 @@ def guide() -> list[dict]:
     return [{**{k: (list(v) if isinstance(v, tuple) else v) for k, v in g.items()},
              "model": modelcatalog.default(g["id"]), "models": modelcatalog.suggested(g["id"])}
             for g in GUIDE]
+
+
+def free_guide() -> list[dict]:
+    """Only the services with a free allowance and no card, for the free way."""
+    return [g for g in guide() if g["id"] in FREE]
 
 
 def clean_key(key) -> str:
@@ -164,12 +197,44 @@ def _models_in(pid: str, body) -> list[str]:
     return out
 
 
-def pick_model(pid: str, listed: list[str]) -> str:
-    """The catalogue's default, or the first catalogue model the key can reach."""
+def pick_model(pid: str, listed: list[str], free: bool = False) -> str:
+    """The catalogue's default, or the first catalogue model the key can reach. On the free way,
+    the service's `free_model` when it has one and the key can reach it."""
+    fm = (entry(pid) or {}).get("free_model", "") if free else ""
+    if fm and (not listed or fm in listed):
+        return fm
     want = modelcatalog.default(pid)
     if not listed or want in listed:
         return want
     return next((m for m in modelcatalog.suggested(pid) if m in listed), want)
+
+
+def free_openrouter(rows) -> str:
+    """A free OpenRouter model that can use tools, read from its own model list, never typed.
+
+    An agent calls tools on nearly every turn, so a free model that can't is no brain at all. Of
+    those, the one with the longest context, then by name, so the answer is the same each time."""
+    good = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str):
+            continue
+        price = r.get("pricing") or {}
+        free = r["id"].endswith(":free") or (str(price.get("prompt")) in ("0", "0.0")
+                                             and str(price.get("completion")) in ("0", "0.0"))
+        if free and "tools" in (r.get("supported_parameters") or []):
+            good.append((-int(r.get("context_length") or 0), r["id"]))
+    return sorted(good)[0][1] if good else ""
+
+
+def add_backup(cfg: dict, pid: str, model: str) -> list[dict]:
+    """`brain_fallbacks` with this provider's model added at the end, once. A second free key is
+    worth having because each allowance runs out on its own day; fallback.py moves the turn on."""
+    from . import fallback
+    have = fallback.chain(cfg)
+    want = {"executor": "aria", "model": f"{pid}/{model}"}
+    if want["model"] == (cfg.get("default_model") or "") or want in have:
+        return have
+    return fallback.clean(have + [want], cfg)
 
 
 def _refusal(pid: str, status: int, text: str) -> str:
@@ -189,12 +254,14 @@ def _refusal(pid: str, status: int, text: str) -> str:
     return f"{maker} answered with an error ({status}). Try again in a moment."
 
 
-async def check_key(pid: str, key: str, cfg: dict | None = None, timeout: float = 12.0) -> dict:
-    """Does this key work? {ok, provider, model, models, moved?} or {ok: False, error}.
+async def check_key(pid: str, key: str, cfg: dict | None = None, timeout: float = 12.0,
+                    free: bool = False) -> dict:
+    """Does this key work? {ok, provider, model, models, moved?, allowance?} or {ok: False, error}.
 
     `pid` may be '' (then the key's start decides), and a key whose start belongs to another
     service moves there with `moved` saying so, because pasting a Claude key under Gemini is the
-    commonest mistake a beginner makes here."""
+    commonest mistake a beginner makes here. `free` is the free way: the model with the most room
+    in the free allowance, and `allowance` says what that allowance is."""
     import httpx
     key = clean_key(key)
     moved = ""
@@ -217,13 +284,35 @@ async def check_key(pid: str, key: str, cfg: dict | None = None, timeout: float 
     if r.status_code != 200:
         return {"ok": False, "provider": pid, "error": _refusal(pid, r.status_code, r.text[:500])}
     try:
-        listed = _models_in(pid, r.json())
+        body = r.json()
     except ValueError:
-        listed = []
-    model = pick_model(pid, listed)
+        body = {}
+    listed = _models_in(pid, body)
+    extra = {"moved": moved} if moved else {}
+    if pid == "openrouter":
+        # an account that never bought credit can only use the free models; so can the free way
+        tier = bool(((body or {}).get("data") or {}).get("is_free_tier")) if isinstance(body, dict) else False
+        if free or tier:
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as c:
+                    rows = (await c.get(_base(pid, cfg or {}) + "/models",
+                                        headers={"User-Agent": "bento-setup"})).json().get("data")
+            except (httpx.HTTPError, OSError, ValueError, AttributeError):
+                rows = []
+            fm = free_openrouter(rows)
+            if not fm:
+                return {"ok": False, "provider": pid,
+                        "error": "The key works, but OpenRouter lists no free model that can use tools "
+                                 "right now. Try Gemini or Groq, or add a little credit on OpenRouter."}
+            return {"ok": True, "provider": pid, "model": fm, "models": [fm], "free": True,
+                    "allowance": entry(pid)["allowance"], **extra}
+    model = pick_model(pid, listed, free)
     choices = [m for m in modelcatalog.suggested(pid) if not listed or m in listed] or [model]
-    return {"ok": True, "provider": pid, "model": model, "models": choices,
-            **({"moved": moved} if moved else {})}
+    if model not in choices:
+        choices = [model] + choices
+    if free and entry(pid).get("allowance"):
+        extra.update(free=True, allowance=entry(pid)["allowance"])
+    return {"ok": True, "provider": pid, "model": model, "models": choices, **extra}
 
 
 def ram_gb() -> float:

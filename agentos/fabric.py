@@ -78,7 +78,7 @@ def min_autonomy(a: str, b: str) -> str:
 
 
 # Keyed providers never answer without a key; ollama and custom may run keyless.
-_KEYED = ("anthropic", "openai", "google", "openrouter", "deepseek", "moonshot")
+_KEYED = ("anthropic", "openai", "google", "openrouter", "deepseek", "moonshot", "groq")
 
 
 def _cli_pin_refused(cli: str) -> str:

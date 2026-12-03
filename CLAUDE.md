@@ -2038,6 +2038,22 @@ empty choice ("whatever it is set to"). AgentOS does not fetch or invent a
 catalogue for it; what the run actually woke up on comes back from the run
 itself (`engine_info`) and that is what the chip shows.
 
+**Setup offers a free AI to somebody who has none** (`brainsetup.FREE`/`free_guide`/`free_openrouter`/`add_backup`,
+the `free` way in 14e-ob-brain.js, `free`/`backup` on `/api/setup/check-key`, `bento setup`; `docs/getting-started.md`,
+`tests/test_free_brain.py`). Asked for as "a lot easier for people who don't have an LLM: sign up in a cloud service which
+offers free tiers". Four rules:
+- **Free means a daily allowance and no card**, checked on each service at the release (Gemini, Groq, OpenRouter's
+  `:free` models). Mistral, Cerebras and GitHub Models were left out on 2026-12-03: their free keys were ending or
+  ended. A service whose free tier needs a card is not on the free way.
+- **A free key starts where the allowance has room**: Gemini's `free_model` (Flash-Lite: about 500 requests a day
+  against about 20 on Flash, and an agent turn is several requests), and a free OpenRouter model that takes tools,
+  read from OpenRouter's own list (`free_openrouter`), never typed. The paid way keeps the catalogue's default.
+- **A second free key is a fallback, never a replacement** (`add_backup` into `brain_fallbacks`), because
+  `fallback.unavailable` already reads a quota or a 429 as "move on". Without one, `turnerrors` says the allowance
+  ran out and what would keep the agent answering.
+- **Allowances are said in words, with no promise in them** ("a few hundred requests a day … can change it"):
+  none of the three publishes a fixed table any more.
+
 ## An agent is a brain, hands, permissions and skills — and Settings has one place for each
 
 `docs/agents.md`. The model, as it was asked for: **AI providers** are the BRAINS (cloud

@@ -122,6 +122,14 @@ DEFAULTS = {
             "api_key": "",
             "models": _mc.suggested("moonshot"),
         },
+        # Groq: a free plan with a daily allowance and no card, so setup offers it to somebody
+        # with no AI yet (brainsetup.FREE). Plain OpenAI dialect, like the two above.
+        "groq": {
+            "enabled": False,
+            "base_url": "https://api.groq.com/openai/v1",
+            "api_key": "",
+            "models": _mc.suggested("groq"),
+        },
     },
     # image generation: provider auto|google|openai|pollinations; model optional
     # (defaults: google → gemini-2.5-flash-image "nano banana", openai → gpt-image-1).
@@ -434,7 +442,9 @@ def load_config() -> dict:
     if not cfg["providers"]["moonshot"]["api_key"]:
         cfg["providers"]["moonshot"]["api_key"] = (os.environ.get("MOONSHOT_API_KEY", "")
                                                    or os.environ.get("KIMI_API_KEY", ""))
-    for name in ("anthropic", "openai", "openrouter", "google", "deepseek", "moonshot"):
+    if not cfg["providers"]["groq"]["api_key"]:
+        cfg["providers"]["groq"]["api_key"] = os.environ.get("GROQ_API_KEY", "")
+    for name in ("anthropic", "openai", "openrouter", "google", "deepseek", "moonshot", "groq"):
         if cfg["providers"][name]["api_key"]:
             cfg["providers"][name]["enabled"] = True
     # backfill Gemini chat models for installs whose saved config predates them
