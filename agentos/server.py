@@ -5564,7 +5564,7 @@ async def api_executors(refresh: bool = False):
     workspace = usersmod.confine_folder(state["cfg"], conf.get("workspace") or execmod.default_workspace(state["cfg"]))
     env = execmod.Envelope(
         workspace=workspace,
-        tools=tuple(conf.get("tools") or execmod.DEFAULT_TOOLS),
+        tools=tuple(conf.get("tools") or execmod.CHAT_TOOLS),
         model=conf.get("model", ""),
         budget_usd=float(conf.get("budget_usd") or execmod.default_budget()),
         allow_source=bool(conf.get("allow_source")),
@@ -7102,6 +7102,15 @@ async def api_account_test(aid: str):
     cfgmod.save_config(cfg)
     return {"ok": bool(res.get("ok")), "detail": res.get("detail", ""),
             "account": next(a for a in accountsmod.state(cfg) if a["id"] == aid)}
+
+
+@app.get("/.well-known/{kind}")
+@app.get("/.well-known/{kind}/{rest:path}")
+async def api_well_known(kind: str, rest: str = ""):
+    """Bento signs nobody in through OAuth discovery: its MCP doors take a Bearer token. Said
+    plainly, so an MCP client moves on to the call instead of retrying or alarming anyone."""
+    return JSONResponse({"error": "no OAuth here: this server takes a Bearer token"}, status_code=404,
+                        headers=NO_STORE)
 
 
 @app.post("/api/mcp/run/{token}")
@@ -11568,6 +11577,13 @@ REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
                      # only, a per-run token in the URL and as Bearer, forgotten
                      # when the run ends — see mcpbridge.py.
                      "/api/mcp/run/",
+                     # An MCP client asks a server's address how to sign in before it calls
+                     # it (OAuth discovery), and the run bridge's address carries its token.
+                     # Antigravity CLI does it on every run; refused, it read as a child process
+                     # taking the person's access, sent an alert to the phone each turn and put
+                     # the token in the security log. Nothing is served here but "none".
+                     "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server",
+                     "/.well-known/openid-configuration",
                      # Sign in with Google / Microsoft coming back. The browser that
                      # arrives may not be the one that started (a URL printed on a
                      # headless box, opened on a laptop); the single-use `state`
@@ -15665,13 +15681,36 @@ async def api_onboarding_hello(body: dict):
     step is proving is that the whole stack works — provider, key, model id, the
     agent loop — and a bare HTTP 200 from an API proves none of that.
     """
+    from . import executors as execmod
     model = (state["cfg"].get("default_model") or "").strip()
-    if not model:
+    engine = execmod.resolve_engine(state["cfg"])
+    if not model and engine == "aria":
         return JSONResponse({"error": "no model is set yet"}, status_code=400)
     text = (body or {}).get("text") or (
         "In two sentences: what can you do on this machine that a chat website cannot?")
     cid = state["store"].create_conversation("✦ First hello")
     state["store"].add_message(cid, "user", text)
+    if engine != "aria":
+        # An AI app chosen as the brain (Claude Code, Antigravity CLI) answers the hello
+        # itself: setup said "no model is set yet" here and stopped.
+        title = execmod.EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
+        knowledge.turn_started()
+        try:
+            reply, run = await asyncio.wait_for(execmod.forward(
+                engine, text, state["cfg"], execmod.default_workspace(state["cfg"]), tools=()),
+                timeout=180)
+        except asyncio.TimeoutError:
+            return JSONResponse({"error": f"{title} did not answer within three minutes."},
+                                status_code=504)
+        finally:
+            knowledge.turn_ended()
+        reply = (reply or "").strip()
+        if not reply or reply.startswith("[error]"):
+            return JSONResponse({"error": f"{title} could not answer: {reply[7:].strip() or 'no reply'}"},
+                                status_code=400)
+        state["store"].add_message(cid, "assistant", reply,
+                                   {"engine": engine, "exec_session": getattr(run, "session_id", "") or ""})
+        return {"ok": True, "model": title, "reply": reply, "conversation_id": cid}
 
     async def emit(_ev):
         pass

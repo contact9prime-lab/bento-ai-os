@@ -110,7 +110,7 @@ def test_antigravity_gets_only_the_bridge_in_a_chat_too(tmp_path):
     assert argv[0] == "--settings"
     import json
     assert json.loads((tmp_path / "antigravity-settings.json").read_text())["permissions"] == {
-        "allow": [f"mcp({executors.BRIDGE_SERVER}/*)"]}
+        "allow": list(executors.AGY_MCP_ALLOW)}
     mcp = json.loads((tmp_path / "bento-plugin" / "mcp_config.json").read_text())
     assert mcp["mcpServers"][executors.BRIDGE_SERVER]["url"] == "http://127.0.0.1:1/x"
 

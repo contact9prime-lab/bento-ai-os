@@ -1231,7 +1231,7 @@ def delegate(prompt: str, workdir: str | None, tools: str | None,
     env = execmod.Envelope(
         workspace=workdir or conf.get("workspace") or str(cfgmod.AGENTOS_HOME / "workspace"),
         tools=tuple(t.strip() for t in tools.split(",") if t.strip()) if tools
-              else tuple(conf.get("tools") or execmod.DEFAULT_TOOLS),
+              else tuple(conf.get("tools") or execmod.CHAT_TOOLS),
         model=model or conf.get("model", ""),
         budget_usd=budget if budget is not None
                    else float(conf.get("budget_usd", execmod.DEFAULT_BUDGET_USD)),

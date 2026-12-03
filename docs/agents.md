@@ -72,7 +72,24 @@ a ChatGPT account (`codex login` once). AgentOS never passes any of them a key.
 | **Gemini CLI** | `npm install --global --prefix ~/.local @google/gemini-cli` (Apache-2.0) | read-only by default; Write/Edit → `auto_edit`; a shell → `yolo`. No spend ceiling |
 | **Codex** | `npm install --global --prefix ~/.local @openai/codex` (Apache-2.0) | its sandbox: `read-only`, or `workspace-write` in the workspace folder. No spend ceiling |
 
-The folder and tools in **Settings → Executors** bound all three. Only Claude Code takes
+The folder and tools in **Settings → Executors** bound all three. By default the agent app can
+read, search the web, and create and edit files in your workspace, so a deck you ask for ends up
+as a file. Running commands is off until you tick it. If you never changed this list, an update
+moves it to the new default once; a list you chose is kept.
+
+Whichever app answers, Bento's own tools reach it through one connection: your memory, skills,
+the Stage, saving a story as a deck or PDF, finding tools, and your team. Every call goes through
+Bento's permissions and lands in the ledger. Antigravity CLI sees them as `bento_bento:<tool>`
+behind its `call_mcp_tool` step, and Bento tells it so.
+
+In setup, choosing an AI app you already have counts as giving Bento a brain, and the next step
+is answered by that app:
+
+![Setup's brain step with Antigravity CLI picked under An AI app you already have](screenshots/setup-brain-agent-app.png)
+
+![The next step, Watch it answer, after Use it: Give it a brain is ticked with Antigravity CLI](screenshots/setup-brain-agent-app-next.png)
+
+Only Claude Code takes
 a spend ceiling, so for the other two the envelope says "no spend ceiling of its own".
 Claude Code continues its own session between turns. Gemini CLI and Codex are sent the
 conversation so far with each turn.

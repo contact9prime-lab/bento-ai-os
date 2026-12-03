@@ -157,6 +157,18 @@ def test_the_model_step_accepts_a_provider_without_a_default_model(store):
     assert s["status"] == "done" and "no default model" in s["detail"]
 
 
+def test_an_ai_app_chosen_as_the_brain_finishes_the_model_step(store, monkeypatch):
+    """Reported as "when I select Antigravity CLI in the setup it doesn't go to next": "Use it"
+    set the engine, and the step looked only at default_model, which a fresh machine has none of."""
+    from agentos import executors
+    monkeypatch.setattr(executors, "probe", lambda e: {"installed": True})
+    cfg = {"engine": "antigravity-cli"}
+    s = by_id(ob.state(cfg, store))["model"]
+    assert s["status"] == "done" and "Antigravity" in s["detail"]
+    monkeypatch.setattr(executors, "probe", lambda e: {"installed": False})
+    assert by_id(ob.state(cfg, store))["model"]["status"] != "done"    # gone: it is not a brain
+
+
 # ---------------------------------------------------------------------------
 # Skipping is a decision, and it is the one thing that IS remembered
 # ---------------------------------------------------------------------------

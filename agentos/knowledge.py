@@ -307,6 +307,11 @@ def _learned(store, added: dict, cid: str, model: str, space_id: str = "") -> No
                         detail=(", ".join(f"{v} {k}" for k, v in added.items() if v) + f" from {model}")[:300])
 
 
+#: Auto-learn may ask the machine's CLI brain when no provider model answers. Off only in the
+#: test suite (tests/conftest.py), whose fake CLIs count every call they get.
+CLI_LEARN = True
+
+
 async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
                             assistant_text: str, broadcast=None):
     """Fire-and-forget after a chat turn. Must never raise into the caller."""
@@ -314,7 +319,16 @@ async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
     if not mc.get("auto_extract", True):
         return
     model = mc.get("model") or cfg.get("default_model") or ""
-    if not model or not (assistant_text or "").strip():
+    # On a machine whose brain is an agent CLI (Antigravity CLI, Claude Code) there is often no
+    # provider model at all, or one that can't be reached (the owner's default_model pointed at
+    # an Ollama on another machine): auto-learn then did nothing, and the person's memory never
+    # grew. The CLI answers instead (`_ask`), one short call after the turn, no tools.
+    from . import executors as _ex
+    try:
+        cli = _ex.resolve_engine(cfg) if CLI_LEARN else "aria"
+    except Exception:
+        cli = "aria"
+    if (not model and cli == "aria") or not (assistant_text or "").strip():
         return
     if turn_tainted(store, cid):
         return
@@ -324,7 +338,8 @@ async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
         await _learn_on_hub(cfg, store, cid, user_text, assistant_text, model, broadcast)
         return
     try:
-        await wait_model_idle(model)  # never make a live conversation queue behind us
+        if model:
+            await wait_model_idle(model)  # never make a live conversation queue behind us
         # The space this conversation lives in decides where what we learn is
         # filed. It comes from the conversation, not from whatever the user last
         # clicked — see spaces.py.
@@ -351,7 +366,21 @@ async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
             user_text=(user_text or "")[:4000],
             assistant_text=(assistant_text or "")[:4000],
         )
-        raw = await providers.complete(cfg, model, prompt)
+        raw = ""
+        if model:
+            try:
+                raw = await providers.complete(cfg, model, prompt)
+            except Exception as e:
+                if cli == "aria":
+                    raise
+                store.log("memory", f"auto-learn: {model} didn't answer ({type(e).__name__}), "
+                          f"so {cli} reads the turn", {"conversation_id": cid})
+        if not raw and cli != "aria":
+            raw, who, why = await _ex.ask_brain(cfg, "You keep a person's memory. Answer with JSON only.",
+                                                prompt, timeout=150)
+            if not raw:
+                return
+            model = who or cli
         data = _parse_json(raw)
         if not data:
             return

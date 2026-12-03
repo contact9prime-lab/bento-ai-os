@@ -1755,6 +1755,21 @@ Whether a Gemini or Codex run reached the bridge is read from the bridge (`Sessi
 set on `tools/list`), since neither names its MCP servers at start; a run that never asked
 for its tools is an error, never "ok" with prose as its result.
 
+**Antigravity CLI calls Bento's tools by its own names, and only a rule in its spelling admits them**
+(`executors.AGY_MCP_ALLOW`, `AGY_SERVER`/`AGY_TOOLS_LINE`/`agy_words`, `agy_model_refused`/`agy_pick_model`,
+`CHAT_TOOLS`, knowledge `CLI_LEARN`; `tests/test_agy_first_run.py`). Reported from the owner's Telegram on a free
+account as "3/10": "remember" kept nothing (no ledger row at all), a deck came back as text, "Hi" failed on a model
+the account lacked, and setup stayed on the brain step. Measured on agy 1.5.21, each with a real CLI:
+- **A plugin's server is `<plugin>_<server>` (`bento_bento`)**, and the allow rule must say `mcp(bento_bento/*)`.
+  `mcp(bento/*)` matched nothing, and headless agy auto-denies what no rule admits: every door call and every
+  mission step on agy was refused while the bridge was up.
+- **Its model sees `bento_bento:<tool>` behind `call_mcp_tool`.** Told `mcp__bento__remember`, it said none of
+  Bento's tools were connected. `_prompt_for` and the plugin's rules rewrite the names (`agy_words`).
+- **Test a CLI live from a FROZEN copy of the tree.** Editing the worktree a throwaway server runs from trips the
+  integrity hold mid-run, and a script in another folder imports the main checkout, not the worktree.
+- The person's brain writes files in the workspace by default (`CHAT_TOOLS`, the owner's call); internal runs keep
+  `DEFAULT_TOOLS`. Auto-learn asks the CLI brain when no provider model answers (off in the suite).
+
 **A forwarded CHAT turn gets a team door, and an address beats the brain.** Reported as: a
 toolsmith on the roster, "build me a tool", and Claude Code built it with Bash and Write. The
 forwarded turn knew nothing of the team (`context_for` even says it cannot use this OS's

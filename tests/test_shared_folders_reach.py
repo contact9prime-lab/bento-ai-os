@@ -117,6 +117,7 @@ def test_claude_code_is_handed_every_share_and_keeps_read_only_ones_read_only(tm
 def test_a_read_only_run_needs_no_deny_rule(tmp_path):
     ro, _ = _dirs(tmp_path)
     cfg = _cfg(tmp_path, [{"path": ro, "mode": "ro", "users": []}])
+    cfg["executors"] = {"claude_code": {"tools": ["Read", "Grep"]}}   # a run that can't write
     cmd = ex.build_command("read it", ex.envelope_from(cfg, cfg["workspace"]))
     assert ro in cmd and "--disallowedTools" not in cmd
 

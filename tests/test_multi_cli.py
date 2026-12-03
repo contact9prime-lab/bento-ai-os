@@ -100,7 +100,7 @@ def test_antigravity_gets_a_plugin_and_settings_file_and_the_token_stays_off_the
     settings = json.loads(settings_path.read_text())
     # fenced: native tools are denied and only bento MCP is allowed
     assert settings["agentMode"] == "" and settings["toolPermission"] == "request-review"
-    assert settings["permissions"]["allow"] == ["mcp(bento/*)"]
+    assert settings["permissions"]["allow"] == ["mcp(bento_bento/*)", "mcp(bento/*)"]
     assert set(settings["permissions"]["deny"]) >= {
         "read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)"}
     assert oct(os.stat(settings_path).st_mode)[-3:] == "600"
@@ -110,7 +110,7 @@ def test_antigravity_gets_a_plugin_and_settings_file_and_the_token_stays_off_the
     assert server["url"] == "http://h/api/mcp/run/T"
     assert server["headers"]["Authorization"] == "Bearer SECRET"
     assert oct(os.stat(mcp_path).st_mode)[-3:] == "600"
-    assert (tmp_path / "bento-plugin" / "rules" / "AGENTS.md").read_text() == "SYSTEM"
+    assert (tmp_path / "bento-plugin" / "rules" / "AGENTS.md").read_text() == executors.AGY_TOOLS_LINE + "\n\nSYSTEM"
     assert (cwd / ".agents" / "plugins" / "bento" / "mcp_config.json").exists()
     assert settings["trustedWorkspaces"] == [str(cwd.resolve())]
 
