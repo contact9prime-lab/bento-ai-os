@@ -3,7 +3,7 @@
 
 ## 0.100.59 — 2026-12-03
 
-- **No real person's name in Bento's examples.** The Memory box's hint, the knowledge graph's tool and extraction prompts, a docstring, the guides, the test data and one doc screenshot used a real name and company. They now use made-up ones (Ada, Northwind).
+- **No real person's name in Bento's examples.** The Memory box's hint, the knowledge graph's tool and extraction prompts, a docstring, the guides, the test data and thirteen screenshots used a real name, company or computer name. They now use made-up ones (Ada, Northwind).
 - **The Publish window's screenshots are in the registry guide.** Four pictures from 0.100.58 were in the repo with no guide using them, which failed the docs check.
 
 ## 0.100.58 — 2026-12-03
