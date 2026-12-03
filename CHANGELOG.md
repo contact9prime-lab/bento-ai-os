@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.58 — 2026-12-03
+
+- **Publishing to the registry has a window of its own.** It used to sit inside the Store, which redraws whenever your apps change, so the form jumped back to its first choices, a check or a "Published" line vanished, and an app you'd sent from App Studio kept getting picked again. Now what you choose stays put, even if you close the window and open it again, and a new app shows up in the list without moving your choice.
+- **A new thing whose name is taken goes out at an address of its own.** Publishing a new app called "Water Log" when somebody else already has `water-log` was refused by the registry. Bento now suggests `water-log-<your name>` and says why, in the window and in `bento registry push`.
+
 ## 0.100.57 — 2026-12-02
 
 - **Your agent asks your apps.** An app can offer things to your agent, like Astro's reading for today. When what you say touches what one of your apps is for ("I'm feeling low today"), your agent asks that app and builds its answer on what the app says, in Chat or on your phone. The app runs as itself, with its own permissions. App Studio shows what your agent can ask each app under Permissions, and **Let my agent use it** adds that to an app that has none. New apps offer it from the start. Terminal: `bento studio services`.

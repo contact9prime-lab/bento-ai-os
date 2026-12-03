@@ -224,6 +224,8 @@ class H(BaseHTTPRequestHandler):
             Ed25519PublicKey.from_public_bytes(base64.b64decode(m["public_key"])).verify(
                 base64.b64decode(b["signature"]), ("sha256:" + hashlib.sha256(data).hexdigest()).encode())
             L = LISTINGS.get((b["kind"], b["slug"]))
+            if L and L["publisher"] != m["handle"]:       # as the real publish function refuses it
+                return self._send(409, {"ok": False, "error": f"{b['kind']}/{b['slug']} belongs to another publisher; choose another name"})
             if L and any(vk(v["version"]) >= vk(b["version"]) for v in L["versions"]):
                 return self._send(409, {"ok": False, "error": f"version {b['version']} isn't newer than what's published"})
             add_version(b["kind"], b["slug"], b.get("name") or b["slug"], b.get("summary") or "", b.get("icon") or "",
