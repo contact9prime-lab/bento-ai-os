@@ -66,7 +66,20 @@ and a new app shows up in its list without moving your choice. A new app whose n
 publishes under goes out at an address with your publisher name on it (`water-log-ada`), because only a
 listing's own publisher can add versions to it.
 
+![The Registry tab's Publish to the registry row at the bottom, under the listings, which opens the Publish window](screenshots/registry-publish-door.png)
+
 ![The Publish window after Check it: the report, then the address with your name on it, because bob already publishes Water Log](screenshots/registry-publish-window.png)
+
+![The Publish window on a 390px phone: nothing personal found, the AI review, what it asks for, its licence and the address water-log-ada](screenshots/registry-publish-phone.png)
+
+The README and disclaimer you wrote stay in the window while you close it and open it again.
+
+![The Publish window opened again with its disclaimer still filled in, and Check it and continue at the bottom](screenshots/registry-publish-kept.png)
+
+Once a version is out, the window shows its page and a badge for your site. When you change the app
+later, a toast offers to publish the next version.
+
+![Published app/water-log-ada 1.1.0, the badge to copy, and a toast saying Water Log changed since 1.0.0 with Publish 1.1.0](screenshots/registry-publish-update.png)
 
 In a terminal:
 

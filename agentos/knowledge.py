@@ -9,7 +9,7 @@ updated or retracted rather than accumulating alongside stale versions.
 A periodic maintenance loop keeps the knowledge healthy:
   - embeds memories for semantic recall (Ollama embed model, auto-detected),
   - rolls idle conversations' session memories up into durable user memories,
-  - merges duplicate knowledge-graph entities ("Piyush" / "piyush accacia").
+  - merges duplicate knowledge-graph entities ("Ada" / "ada lovelace").
 """
 
 import asyncio
@@ -41,8 +41,8 @@ Rules:
 - Do not re-store anything already covered by the existing memories listed below.
 - "updates"/"retractions" must quote an existing memory VERBATIM in "old"/the retraction — only when the user explicitly corrected or withdrew it.
 - Each memory is one short self-contained sentence.
-- Facts are (subject, relation, object) triples about named entities and how they connect, e.g. ("Piyush", "works at", "Accacia").
-- GLOBAL vs SPACE, the one test that decides it: if the fact would STILL BE TRUE after this project ends, it is a user_memory and its triples are "global". If it stops being true when the project does, it is a space_memory and its triples are "space". "Piyush works at Accacia" is global. "This project deploys on Fridays" is space.
+- Facts are (subject, relation, object) triples about named entities and how they connect, e.g. ("Ada", "works at", "Northwind").
+- GLOBAL vs SPACE, the one test that decides it: if the fact would STILL BE TRUE after this project ends, it is a user_memory and its triples are "global". If it stops being true when the project does, it is a space_memory and its triples are "space". "Ada works at Northwind" is global. "This project deploys on Fridays" is space.
 - When there is no current space, put everything durable in "user_memories" and leave "space_memories" empty.
 
 Existing user memories (do NOT duplicate):

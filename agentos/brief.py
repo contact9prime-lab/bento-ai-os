@@ -425,7 +425,7 @@ def fold(items: list) -> list:
 
 
 def greeting(now: float, name: str = "") -> str:
-    """'Good morning, Piyush': the hour's greeting and the person's name when it is known.
+    """'Good morning, Ada': the hour's greeting and the person's name when it is known.
     Asked for as "the brief should be personalized, it should start with good morning or
     evening or afternoon with the name"."""
     h = dt.datetime.fromtimestamp(now).hour

@@ -180,7 +180,7 @@ def arrives(label, act, word):
 
 st = arrives("chat message", lambda: chat(LURL, "second chat, with active sync"), "chat message")
 say("  the cloud's feed:", st["feed"][0]["changes"] if st else None)
-arrives("memory", lambda: lpost("/api/memories", json={"content": "Piyush prefers short answers"}), "memor")
+arrives("memory", lambda: lpost("/api/memories", json={"content": "Ada prefers short answers"}), "memor")
 def change_settings():
     c = json.loads((LAG / "config.json").read_text())
     c["agent_name"] = "Aria Two"

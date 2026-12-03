@@ -166,17 +166,17 @@ def test_the_page_puts_a_redrawn_card_back_on_its_run():
 def test_the_brief_greets_the_person_by_the_hour_and_by_name():
     import datetime as dt
     at = lambda h: dt.datetime(2026, 11, 17, h, 0).timestamp()        # noqa: E731
-    assert brief.greeting(at(8), "piyush chitkara") == "Good morning, Piyush"
+    assert brief.greeting(at(8), "ada lovelace") == "Good morning, Ada"
     assert brief.greeting(at(14), "Ada") == "Good afternoon, Ada"
     assert brief.greeting(at(21), "") == "Good evening", "no name known: no name said"
     s = Store(tempfile.mkdtemp() + "/g.db")
     brief.add(s, "m", "r", "needs_you", "Sign the SOW")
-    scenes = brief.story(brief.page(s)["items"], at(8), name="Piyush")
-    assert scenes[0]["caption"].startswith("Good morning, Piyush. 1 needs you.")
-    assert scenes[0]["say"].startswith("Good morning, Piyush."), "and it is the first thing heard"
+    scenes = brief.story(brief.page(s)["items"], at(8), name="Ada")
+    assert scenes[0]["caption"].startswith("Good morning, Ada. 1 needs you.")
+    assert scenes[0]["say"].startswith("Good morning, Ada."), "and it is the first thing heard"
     # over an AI summary the greeting is still said
-    scenes = brief.story(brief.page(s)["items"], at(8), name="Piyush", summary="One thing waits.")
-    assert scenes[0]["say"].startswith("Good morning, Piyush. One thing waits.")
+    scenes = brief.story(brief.page(s)["items"], at(8), name="Ada", summary="One thing waits.")
+    assert scenes[0]["say"].startswith("Good morning, Ada. One thing waits.")
 
 
 def test_a_phone_is_told_once_when_the_machine_has_no_voice():

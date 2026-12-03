@@ -63,8 +63,8 @@ def say(text):
     NEXT[0] += 1
     UPD.append({"update_id": NEXT[0], "message": {
         "message_id": NEXT[0], "date": int(time.time()), "text": text,
-        "from": {"id": CHAT, "is_bot": False, "first_name": "Piyush"},
-        "chat": {"id": CHAT, "type": "private", "first_name": "Piyush"}}})
+        "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
+        "chat": {"id": CHAT, "type": "private", "first_name": "Ada"}}})
 
 
 def jail(home: Path, argv: list) -> list:
@@ -109,7 +109,7 @@ def main():
     env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper() and not k.startswith("AGENTOS_")}
     env.update(AGENTOS_HOME=str(home), AGENTOS_VAULT_KEYRING="0", NO_PROXY="127.0.0.1,localhost",
                AGENTOS_TELEGRAM_API=f"http://127.0.0.1:{TG}", PYTHONPATH=str(ROOT))
-    db(home, f"from agentos.memory import Store; s=Store(); s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private');"
+    db(home, f"from agentos.memory import Store; s=Store(); s.tg_upsert_chat({CHAT}, 'Ada', '', 'private');"
              f" s.tg_set_allowed({CHAT}, 1, by='the run')", env)
     srv = subprocess.Popen(jail(home, [PY, "-m", "agentos", "serve", "--port", str(PORT), "--no-browser",
                                        "--if-running", "fail"]),

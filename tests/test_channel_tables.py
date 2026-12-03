@@ -72,11 +72,11 @@ def test_a_decision_records_when_and_who(tmp_path, monkeypatch):
     ravi = next(p for p in t["people"] if p["chat_id"] == 6)
     assert ravi["allowed"] and ravi["decided_by"] == "the owner, on Telegram" and ravi["decided_at"]
     assert next(p for p in t["people"] if p["owner"])["decided_by"].startswith("pairing")
-    asyncio.run(b.decide_newcomer(6, False, "Piyush, at the desktop"))
-    assert next(p for p in b.table()["people"] if p["chat_id"] == 6)["decided_by"] == "Piyush, at the desktop"
+    asyncio.run(b.decide_newcomer(6, False, "Ada, at the desktop"))
+    assert next(p for p in b.table()["people"] if p["chat_id"] == 6)["decided_by"] == "Ada, at the desktop"
     asyncio.run(b._handle({"chat": {"id": 5, "type": "private"}, "from": {"id": 5, "first_name": "PC"},
                            "text": "/people"}))
-    assert "blocked " in sent[-1]["text"] and "Piyush, at the desktop" in sent[-1]["text"]
+    assert "blocked " in sent[-1]["text"] and "Ada, at the desktop" in sent[-1]["text"]
 
 
 def test_everybody_who_writes_in_a_group_is_listed_and_one_can_be_blocked(tmp_path, monkeypatch):
@@ -87,11 +87,11 @@ def test_everybody_who_writes_in_a_group_is_listed_and_one_can_be_blocked(tmp_pa
     assert asked == ["what's for dinner", "and the weather"]
     g = b.table()["group_rows"][0]
     assert {m["name"] for m in g["members"]} == {"Asha", "Dev"} and all(m["talks"] for m in g["members"])
-    assert b.decide_member(G, 12, "blocked", "Piyush, at the desktop") == "blocked there"
+    assert b.decide_member(G, 12, "blocked", "Ada, at the desktop") == "blocked there"
     _in_group(b, 12, "Dev", "hello?")
     assert asked[-1] == "and the weather", "a blocked person in an enabled group is not answered"
     dev = next(m for m in b.table()["group_rows"][0]["members"] if m["name"] == "Dev")
-    assert dev["talks"] is False and dev["decided_by"] == "Piyush, at the desktop"
+    assert dev["talks"] is False and dev["decided_by"] == "Ada, at the desktop"
     _in_group(b, 11, "Asha", "still here")
     assert asked[-1] == "still here"
 

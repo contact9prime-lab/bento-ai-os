@@ -68,12 +68,12 @@ def test_a_text_message_arrives_in_the_cloud_api_shape():
     seen = []
     t = _transport(seen)
     asyncio.run(t._inbound({"from": "919812345678", "text": "  hello  ",
-                            "name": "Piyush", "id": "AAA", "kind": "text"}))
+                            "name": "Ada", "id": "AAA", "kind": "text"}))
     (msg, val), = seen
     assert msg["from"] == "919812345678"
     assert msg["type"] == "text"
     assert msg["text"]["body"] == "hello"          # trimmed, like the webhook path
-    assert val["contacts"][0]["profile"]["name"] == "Piyush"
+    assert val["contacts"][0]["profile"]["name"] == "Ada"
 
 
 def test_a_numbered_reply_becomes_the_button_tap_answer_expects():

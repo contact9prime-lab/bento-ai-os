@@ -63,8 +63,8 @@ def say(text):
     NEXT[0] += 1
     UPD.append({"update_id": NEXT[0], "message": {
         "message_id": NEXT[0], "date": int(time.time()), "text": text,
-        "from": {"id": CHAT, "is_bot": False, "first_name": "Piyush"},
-        "chat": {"id": CHAT, "type": "private", "first_name": "Piyush"}}})
+        "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
+        "chat": {"id": CHAT, "type": "private", "first_name": "Ada"}}})
 
 
 def jail(home: Path, argv: list) -> list:
@@ -110,7 +110,7 @@ def main():
                            cwd=ROOT, stdout=open(work / "standin.log", "w"), stderr=subprocess.STDOUT,
                            start_new_session=True)
     time.sleep(1.5)
-    db(home, f"from agentos.memory import Store; s=Store(); s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private');"
+    db(home, f"from agentos.memory import Store; s=Store(); s.tg_upsert_chat({CHAT}, 'Ada', '', 'private');"
              f" s.tg_set_allowed({CHAT}, 1, by='the run')", env)
     (work / "serve.py").write_text(f"from agentos import registryhub as hub; hub.HUB_URL = 'http://127.0.0.1:{HUB}'\n"
                                    "import runpy, sys\nsys.argv = ['agentos', 'serve', '--port', "

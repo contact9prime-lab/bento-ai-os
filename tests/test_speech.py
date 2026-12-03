@@ -411,7 +411,7 @@ def test_the_voice_list_is_read_a_page_at_a_time(monkeypatch):
 
 
 def test_a_key_box_is_not_a_login_form():
-    """Reported as "piyush keeps coming back in the top right corner": a password field
+    """Reported as "a saved username keeps coming back in the top right corner": a password field
     made the browser fill the saved username into Settings' search box. Key boxes are
     drawn through secretField, and the search box is a search field."""
     st = (JS / "11-settings.js").read_text()
