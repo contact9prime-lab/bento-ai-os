@@ -110,7 +110,7 @@ def test_antigravity_gets_a_plugin_and_settings_file_and_the_token_stays_off_the
     assert server["url"] == "http://h/api/mcp/run/T"
     assert server["headers"]["Authorization"] == "Bearer SECRET"
     assert oct(os.stat(mcp_path).st_mode)[-3:] == "600"
-    assert (tmp_path / "bento-plugin" / "rules" / "AGENTS.md").read_text() == "SYSTEM"
+    assert (tmp_path / "bento-plugin" / "rules" / "AGENTS.md").read_text() == executors.AGY_TOOLS_LINE + "\n\nSYSTEM"
     assert (cwd / ".agents" / "plugins" / "bento" / "mcp_config.json").exists()
     assert settings["trustedWorkspaces"] == [str(cwd.resolve())]
 

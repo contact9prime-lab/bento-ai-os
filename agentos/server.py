@@ -7104,6 +7104,15 @@ async def api_account_test(aid: str):
             "account": next(a for a in accountsmod.state(cfg) if a["id"] == aid)}
 
 
+@app.get("/.well-known/{kind}")
+@app.get("/.well-known/{kind}/{rest:path}")
+async def api_well_known(kind: str, rest: str = ""):
+    """Bento signs nobody in through OAuth discovery: its MCP doors take a Bearer token. Said
+    plainly, so an MCP client moves on to the call instead of retrying or alarming anyone."""
+    return JSONResponse({"error": "no OAuth here: this server takes a Bearer token"}, status_code=404,
+                        headers=NO_STORE)
+
+
 @app.post("/api/mcp/run/{token}")
 async def api_mcp_run(token: str, request: Request):
     """The run bridge: this OS's tools, for one flow run, to the executor that is
@@ -11568,6 +11577,13 @@ REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
                      # only, a per-run token in the URL and as Bearer, forgotten
                      # when the run ends — see mcpbridge.py.
                      "/api/mcp/run/",
+                     # An MCP client asks a server's address how to sign in before it calls
+                     # it (OAuth discovery), and the run bridge's address carries its token.
+                     # Antigravity CLI does it on every run; refused, it read as a child process
+                     # taking the person's access, sent an alert to the phone each turn and put
+                     # the token in the security log. Nothing is served here but "none".
+                     "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server",
+                     "/.well-known/openid-configuration",
                      # Sign in with Google / Microsoft coming back. The browser that
                      # arrives may not be the one that started (a URL printed on a
                      # headless box, opened on a laptop); the single-use `state`

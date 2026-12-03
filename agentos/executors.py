@@ -2773,6 +2773,7 @@ def _antigravity_command(task: str, env: Envelope) -> list[str]:
                                     cwd=env.workspace)
         perms["allow"] = list(AGY_MCP_ALLOW)
         env.extra_env.update(envv)
+        cmd += ["--add-dir", str(agy_plugin_root(scratch))]   # found with or without the jail
     if perms:
         settings["permissions"] = perms
     cmd += ["--settings", _private_file(scratch, "antigravity-settings.json", json.dumps(settings))]
@@ -2857,6 +2858,11 @@ def _toml(s: str) -> str:
     return json.dumps(str(s))
 
 
+def agy_plugin_root(scratch: str) -> Path:
+    """The folder handed to Antigravity CLI with --add-dir: it holds only Bento's plugin."""
+    return Path(scratch) / "agy"
+
+
 # Antigravity CLI names a plugin's server `<plugin>_<server>` (both are `bento` here), and an
 # allow rule has to name it that way. `mcp(bento/*)` matched nothing, so in a headless run every
 # Bento tool was auto-denied ("a tool required the mcp permission that headless mode cannot
@@ -2909,6 +2915,14 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
         plugin_dir = Path(scratch) / "bento-plugin"
         system = (AGY_TOOLS_LINE + "\n\n" + agy_words(system)) if system else system
         _write_antigravity_plugin(plugin_dir, url, token, system=system)
+        # agy finds plugins under `<workspace dir>/.agents/plugins`. The jail mounts the copy
+        # above into the run's folder; with no jail (a machine without bubblewrap, one that
+        # blocks it, or a server already inside one) nothing did, and every Bento tool was
+        # missing. A folder of its own holding only the plugin, added with --add-dir, is
+        # found either way. Measured on agy 1.5.21: a plugin in both places loads once.
+        _write_antigravity_plugin(agy_plugin_root(scratch) / ".agents" / "plugins" / BRIDGE_SERVER,
+                                  url, token, system=system)
+        add_dir = ["--add-dir", str(agy_plugin_root(scratch))]
         # In an isolated scratch cwd (e.g. run_on_bridge without a jail), also place the
         # plugin under `<cwd>/.agents/plugins/bento` so `agy` discovers it directly.
         if cwd:
@@ -2933,7 +2947,7 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
                              "read_url(*)", "execute_url(*)"]
         settings["permissions"] = perms
         path = _private_file(scratch, "antigravity-settings.json", json.dumps(settings))
-        argv += ["--settings", path]
+        argv += ["--settings", path] + add_dir
     elif engine == "codex":
         # the URL goes on a command line here, so it names the session by a digest
         from . import mcpbridge

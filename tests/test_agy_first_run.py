@@ -108,3 +108,36 @@ def test_auto_learn_asks_the_cli_brain_when_there_is_no_provider_model(monkeypat
                                             "remember my favourite colour is teal", "Noted."))
     assert asked
     assert any("teal" in m["content"] for m in store.search_memories("", limit=10, scope="user"))
+
+
+def test_the_plugin_is_found_without_the_jail_too(tmp_path):
+    """agy reads plugins from `<workspace dir>/.agents/plugins`. Only the jail put Bento's there,
+    so a machine whose CLI ran unjailed (no bubblewrap, or a server inside a jail) had no tools."""
+    env = ex.envelope_from({}, str(tmp_path / "ws"), "antigravity-cli")
+    env.scratch = str(tmp_path / "scratch")
+    Path(env.scratch).mkdir()
+    env.team_mcp = ("http://127.0.0.1:1/api/mcp/run/t", "t")
+    cmd = ex.build_command("x", env)
+    root = ex.agy_plugin_root(env.scratch)
+    assert str(root) in [cmd[i + 1] for i, a in enumerate(cmd) if a == "--add-dir"]
+    cfg = json.loads((root / ".agents" / "plugins" / ex.BRIDGE_SERVER / "mcp_config.json").read_text())
+    assert cfg["mcpServers"][ex.BRIDGE_SERVER]["serverUrl"] == "http://127.0.0.1:1/api/mcp/run/t"
+    argv, _ = ex.bridge_parts("antigravity-cli", "http://127.0.0.1:1/x", "t", scratch=env.scratch, fence=True)
+    assert "--add-dir" in argv     # a mission run on agy finds it the same way
+
+
+def test_mcp_oauth_discovery_is_answered_and_flags_nothing(monkeypatch):
+    """Antigravity asks `/.well-known/oauth-protected-resource/api/mcp/run/<token>` before every
+    run. Refused, it was flagged as a child process taking the person's access: an alert on the
+    phone each turn, and the bridge token in the security log."""
+    from fastapi.testclient import TestClient
+    from agentos import secevents, server
+    flagged = []
+    monkeypatch.setattr(secevents, "flag", lambda kind, detail="", **k: flagged.append((kind, detail)))
+    monkeypatch.setattr(server, "_authed", lambda request: False)     # a caller with no cookie
+    with TestClient(server.app) as c:
+        for path in ("/.well-known/oauth-protected-resource/api/mcp/run/SECRETTOKEN",
+                     "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"):
+            r = c.get(path)
+            assert r.status_code == 404 and "Bearer" in r.json()["error"]
+    assert not flagged
