@@ -56,33 +56,49 @@ anything:
 ### Giving it a brain, if you've never set up an AI
 
 Bento needs an AI to think with, and this step is written for somebody who has never set one up.
-It offers three ways, and marks the one that suits this machine:
+It offers up to four ways, and marks the one that suits this machine:
 
-- **An AI service.** The quickest start and the smartest answers. Pick one (Gemini says it's free
-  to start; the others need a little credit), and the step shows the steps to its key: a button
-  that opens the right page, what to press there, and a box to paste the key into. The key is
-  checked before anything is saved, and the model is chosen for you. A key pasted under the wrong
-  service is recognised and moved, and a key that isn't accepted stays in the box with a sentence
-  saying what to do. A ChatGPT Plus or Claude Pro subscription isn't a key; the step says so.
+- **Free, in the cloud.** For somebody with no AI yet, and the one marked when nothing else is
+  here. Three services give a free daily allowance to anybody who signs in, with no card:
+  **Gemini** (Google AI Studio), **Groq** and **OpenRouter**'s free models. Pick one, press the
+  button that opens its page, make a key there and paste it. The key is checked before anything is
+  saved, and Bento starts it on the model with the most room in the free allowance: Gemini
+  Flash-Lite, Groq's gpt-oss-120b, or a free OpenRouter model that can use tools, read from
+  OpenRouter's own list. Each service sets its allowance and can change it.
+- **A backup free key.** A free allowance can run out late in a busy day. After the first key
+  works, **Add a backup free key** asks for one from another of the three. It doesn't replace the
+  first: when the first one says its allowance is used up, the turn moves to the backup by itself
+  (the same fallback as Settings → AI providers → Fallbacks). With no backup, the chat says the
+  allowance ran out and that a second free key would keep the agent answering.
+- **A paid AI service.** The smartest answers: Claude, GPT, OpenRouter's paid models, DeepSeek or
+  Kimi, with a little credit added. The same steps to the key and the same check. A key pasted
+  under the wrong service is recognised and moved, and a key that isn't accepted stays in the box
+  with a sentence saying what to do. A ChatGPT Plus or Claude Pro subscription isn't a key; the
+  step says so.
 - **Free, on this computer.** Bento reads how much memory and space the computer has and picks a
   model that fits (or says why none does). One button installs Ollama and downloads it, and it
   becomes the brain when the download finishes.
 - **An AI app you already have.** Shown when Claude Code or another agent is installed here: it
   answers with its own sign-in and model.
 
-`bento setup` asks the same, with the same steps to the key and the same check.
+`bento setup` asks the same four ways, with the same steps to the key, the same check and the same
+offer of a backup free key.
 
-![bento setup in a terminal: the three ways, Gemini chosen, its steps to the key, a wrong key refused in a sentence, then a Claude key moved to Claude and checked](screenshots/onboarding-brain-terminal.png)
+![bento setup in a terminal: the four ways, Free in the cloud and Gemini chosen, its steps to the key, the key checked and Bento on Gemini Flash-Lite, then a Groq key added as a backup](screenshots/onboarding-brain-terminal.png)
 
-![The brain step: three ways (an AI service, free on this computer, an AI app you already have, which is recommended here)](screenshots/onboarding-brain-ways.png)
+![The brain step on a machine with no AI yet: Free in the cloud is recommended, with Gemini, Groq and OpenRouter (each free, no card), the steps to Gemini's key and its free allowance](screenshots/onboarding-brain-ways.png)
 
-![An AI service chosen: Gemini, Claude, GPT and OpenRouter, the numbered steps to the key with a button that opens Google AI Studio, and the box to paste it into](screenshots/onboarding-brain-service.png)
+![A free Gemini key that works: Bento thinks with gemini-3.5-flash-lite, the allowance in one line, and the offer of a backup free key from Groq or OpenRouter](screenshots/onboarding-brain-free-works.png)
+
+![A Groq key kept as the backup: it answers when the first one's free allowance runs out for the day, and Continue moves on](screenshots/onboarding-brain-free-backup.png)
+
+![A paid AI service chosen: Claude, GPT, Gemini, OpenRouter and More, the numbered steps to Claude's key with a button that opens the Claude Console, and the box to paste it into](screenshots/onboarding-brain-service.png)
 
 ![A Claude key pasted under Gemini: the key works, it was moved to Claude, and the agent will think with claude-sonnet-5-5](screenshots/onboarding-brain-works.png)
 
 ![Free, on this computer: with 15.7 GB of memory Bento picks qwen3.5:9b and says it downloads about 6.6 GB once](screenshots/onboarding-brain-local.png)
 
-<img src="screenshots/onboarding-brain-ways-phone.png" alt="The brain step on a 390px phone: the three ways stacked, with the brain already chosen said at the top" width="30%"> <img src="screenshots/onboarding-brain-refused-phone.png" alt="A key that wasn't accepted, on a phone: the sentence says to copy it again and how it starts" width="30%">
+<img src="screenshots/onboarding-brain-ways-phone.png" alt="The brain step on a 390px phone: Free in the cloud recommended, then the paid way and this computer, stacked" width="30%"> <img src="screenshots/onboarding-brain-free-works-phone.png" alt="A free key that works, on a phone: the allowance, the offer of a backup, Continue and Add a backup free key" width="30%"> <img src="screenshots/onboarding-brain-refused-phone.png" alt="A key that wasn't accepted, on a phone: the sentence says to copy it again and how it starts" width="30%">
 
 ![The "Build a specialist" step, showing the researcher-plus card — what it does and the six tools it will hold — with "Create this agent" beneath it](screenshots/onboarding-2-agent.png)
 

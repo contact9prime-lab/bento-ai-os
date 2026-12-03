@@ -1814,7 +1814,9 @@ PROVIDER_EXECUTORS = (
     ("google", "Google Gemini — cloud",
      "Gemini models over Google's API. A free key comes from aistudio.google.com."),
     ("openrouter", "OpenRouter — cloud",
-     "One key, hundreds of models, billed per token."),
+     "One key, hundreds of models. Its free models need no credit."),
+    ("groq", "Groq — cloud",
+     "Fast open models over Groq's API. A free key, no card, comes from console.groq.com."),
     ("custom", "llama.cpp / LM Studio / vLLM",
      "Whatever the custom base URL points at — anything speaking the OpenAI API."),
 )

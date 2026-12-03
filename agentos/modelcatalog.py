@@ -58,6 +58,13 @@ CATALOGUE: dict[str, dict] = {
         "models": ["deepseek-v4-flash", "deepseek-v4-pro"],
         "source": "https://api-docs.deepseek.com/quick_start/pricing/",
     },
+    "groq": {
+        # 2026-12-03: Groq's model page names it `openai/gpt-oss-120b`, served on the free plan
+        # with no card; the 20b is the smaller one beside it. Its Llama models left the free plan.
+        "default": "openai/gpt-oss-120b",
+        "models": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+        "source": "https://console.groq.com/docs/models",
+    },
     "moonshot": {
         "default": "kimi-k3.1-pro",
         "models": ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "kimi-k3"],

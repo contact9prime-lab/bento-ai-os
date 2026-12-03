@@ -630,6 +630,8 @@ body.immersive .ob-rail{background:color-mix(in srgb,var(--bg2) 88%,transparent)
 body.immersive .ob-item{border-radius:12px}
 body.immersive .ob-item.on{background:var(--acc-grad);color:var(--on-acc)}
 body.immersive .ob-item.on .ob-t{color:var(--on-acc)}
+/* the selected step's own detail (its model, its name) sits on the accent too */
+body.immersive .ob-item.on .ob-t em{color:color-mix(in srgb,var(--on-acc) 78%,transparent)}
 body.immersive .ob-item.on .ob-tick{border-color:rgba(0,0,0,.3);color:var(--on-acc)}
 
 /* ---- overview & switcher ---- */

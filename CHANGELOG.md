@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.61 — 2026-12-03
+
+- **No AI yet? Setup gets you a free one.** The brain step now starts with **Free, in the cloud** when nothing else is on the computer: sign in to Gemini, Groq or OpenRouter, press the button that opens the right page, make a key and paste it. None of them asks for a card. Bento checks the key and starts it on the model with the most room in that service's free daily allowance, and says what the allowance is. The paid services are their own choice next to it.
+- **A second free key keeps your agent answering.** Free allowances run out, often late in a busy day. After the first key works, **Add a backup free key** takes one from another of the three. It never replaces the first one: when the first says its allowance is used up, the turn moves to the backup by itself. Without one, the chat now says the allowance ran out and what would keep the agent answering, instead of "rate-limiting this machine".
+- **Groq is a provider.** Groq's fast open models (gpt-oss-120b and 20b) have their own row in Settings → AI providers, a `GROQ_API_KEY` is read at start, and they're priced in Usage. Terminal: `bento setup` offers the same four ways, the same check and the same backup.
 ## 0.100.60 — 2026-12-03
 
 - **Antigravity CLI can use Bento's tools.** With Antigravity as the brain, every Bento tool it reached for (memory, the Stage, saving a deck, finding skills, your team) was quietly refused, so it said "noted" and kept nothing, and answered a deck request with text. Bento now allows the server under the name Antigravity gives it, and tells it the tools by those names. Missions on Antigravity had the same problem and are fixed too.

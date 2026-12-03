@@ -176,15 +176,16 @@ def _step_model(cfg, store) -> None:
     except Exception:
         local = []
     plan = bs.local_plan()
-    print("  Bento needs an AI to think with. Three ways:")
-    print("    1. An AI service: the quickest start. You paste a key; Gemini is free to start.")
-    print("    2. Free, on this computer: " + (f"already here: {', '.join(local[:2])}." if local
+    print("  Bento needs an AI to think with. Four ways:")
+    print("    1. Free, in the cloud: sign in to Gemini, Groq or OpenRouter and paste the key. No card.")
+    print("    2. A paid AI service: the smartest answers. You add a little credit and paste a key.")
+    print("    3. Free, on this computer: " + (f"already here: {', '.join(local[:2])}." if local
                                             else plan["why"]))
-    print("    3. Skip for now (Settings → AI providers, or `bento setup` again).")
-    way = _ask("Which way", "2" if local else "1")
-    if way == "3":
+    print("    4. Skip for now (Settings → AI providers, or `bento setup` again).")
+    way = _ask("Which way", "3" if local else "1")
+    if way == "4":
         return
-    if way == "2":
+    if way == "3":
         if not local and plan["fits"]:
             if not bs.ollama_installed():
                 from . import setup as setupmod
@@ -202,32 +203,55 @@ def _step_model(cfg, store) -> None:
             _save(cfg)
             print(f"  ✓ {cfg.get('agent_name') or 'Bento'} thinks with {m}, on this computer.")
             return
-        print("  Nothing to run here yet, so an AI service it is.")
-    for i, g in enumerate(bs.GUIDE, 1):
-        print(f"    {i}. {bs.label(g)}{'  · free to start' if g['free'] else ''}")
+        print("  Nothing to run here yet, so a free service in the cloud it is.")
+        way = "1"
+    free = way != "2"
+    got = _key_step(cfg, [g for g in bs.GUIDE if g["id"] in bs.FREE] if free else list(bs.GUIDE), free)
+    if not (got and free):
+        return
+    left = [g for g in bs.GUIDE if g["id"] in bs.FREE and g["id"] != got["provider"]]
+    if left and _yes("Free allowances run out, usually late in a busy day. Add a second free key "
+                     f"({' or '.join(g['name'] for g in left)}) as a backup?", False):
+        _key_step(cfg, left, True, backup=True)
+
+
+def _key_step(cfg, offer: list, free: bool, backup: bool = False) -> dict | None:
+    """Choose a service, follow its steps to a key, paste it, and keep it once it is checked:
+    as the brain, or (`backup`) as the brain to fall back on when the first one's allowance runs out."""
+    from . import brainsetup as bs
+    for i, g in enumerate(offer, 1):
+        tag = "  · free, no card" if free else ("  · free to start" if g["free"] else "")
+        print(f"    {i}. {bs.label(g)}{tag}")
     pick = _ask("Which service", "1")
-    g = bs.GUIDE[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(bs.GUIDE) else bs.GUIDE[0]
+    g = offer[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(offer) else offer[0]
     print(f"\n  Get a key: {g['key_url']}")
     for n, step in enumerate(g["steps"], 1):
         print(f"    {n}. {step}")
-    print(f"  {g['cost']}\n  {bs.NOT_A_SUBSCRIPTION}")
+    print(f"  {g.get('allowance') if free and g.get('allowance') else g['cost']}\n  {bs.NOT_A_SUBSCRIPTION}")
     for _try in range(3):
         key = bs.clean_key(_ask("Paste the key (Enter to skip)"))
         if not key:
             print("  (nothing set: add one later with `bento setup` or in Settings)")
-            return
-        got = asyncio.run(bs.check_key(g["id"], key, cfg))
+            return None
+        got = asyncio.run(bs.check_key(g["id"], key, cfg, free=free))
         if got.get("ok"):
             prov = got["provider"]
             p = cfg.setdefault("providers", {}).setdefault(prov, {})
             p["api_key"], p["enabled"] = key, True
-            cfg["default_model"] = f"{prov}/{got['model']}"
+            if backup and cfg.get("default_model"):
+                cfg["brain_fallbacks"] = bs.add_backup(cfg, prov, got["model"])
+            else:
+                cfg["default_model"] = f"{prov}/{got['model']}"
             _save(cfg)
             if got.get("moved"):
                 print(f"  {got['moved']}")
-            print(f"  ✓ The key works. {cfg.get('agent_name') or 'Bento'} thinks with {got['model']}.")
-            return
+            if backup:
+                print(f"  ✓ The key works. {bs.label(bs.entry(prov))} ({got['model']}) answers when the first one can't.")
+            else:
+                print(f"  ✓ The key works. {cfg.get('agent_name') or 'Bento'} thinks with {got['model']}.")
+            return got
         print(f"  ✗ {got.get('error')}")
+    return None
 
 
 def _pull(cfg, model: str) -> bool:

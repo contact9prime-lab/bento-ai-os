@@ -54,11 +54,17 @@ between them from the chat window's dropdowns at any time.
 | **Ollama** (local) | Auto-discovered when running. Fully private — nothing leaves your machine. |
 | **Anthropic** | Paste an API key; list the models you want. |
 | **OpenAI** | Paste an API key; list the models you want. |
-| **OpenRouter** | One key, hundreds of models (e.g. `anthropic/claude-…`, `google/gemini-…`). |
-| **Custom** | Any OpenAI-compatible endpoint (LM Studio, vLLM, Groq, …) — set the base URL. |
+| **Google (Gemini)** | A free key with a daily allowance and no card, from Google AI Studio. Flash-Lite has the most room in it. |
+| **OpenRouter** | One key, hundreds of models (e.g. `anthropic/claude-…`, `google/gemini-…`). Its `:free` models need no credit, about 50 requests a day. |
+| **Groq** | Fast open models (`openai/gpt-oss-120b`). A free key with a daily allowance and no card, from console.groq.com. |
+| **Custom** | Any OpenAI-compatible endpoint (LM Studio, vLLM, …): set the base URL. |
+
+Gemini, Groq and OpenRouter's free models are what setup offers somebody with no AI yet (Free, in
+the cloud). Two free keys are better than one: keep the second as a fallback, and a turn moves to
+it when the first one's allowance runs out for the day.
 
 These environment variables are picked up automatically if set: `ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`, `OPENROUTER_API_KEY`.
+`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `GROQ_API_KEY`.
 
 > **Tool capability matters.** The agent works by calling tools. Choose a model that supports
 > tool/function calling — any `qwen` model locally, or a cloud model. Some small local models won't

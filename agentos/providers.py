@@ -425,7 +425,7 @@ async def chat(cfg: dict, model_id: str, messages: list, tools: list,
             raise ProviderError("Google (Gemini) API key not set — add it in Settings.")
         # Gemini speaks an OpenAI-compatible dialect under /v1beta/openai
         gen = _chat_openai(openai_base(provider, p), _key(p), model, messages, tools, options)
-    elif provider in ("openai", "custom", "openrouter", "deepseek", "moonshot"):
+    elif provider in ("openai", "custom", "openrouter", "deepseek", "moonshot", "groq"):
         if provider == "custom" and not p.get("base_url"):
             raise ProviderError("Custom provider base URL not set — add it in Settings.")
         # Name the provider the way the user chose it — somebody who picked "Kimi"
@@ -439,7 +439,7 @@ async def chat(cfg: dict, model_id: str, messages: list, tools: list,
         # with no route to openai.com got a confusing connection error for a
         # mistake this line can state plainly.
         _KEYED = {"openai": "OpenAI", "openrouter": "OpenRouter",
-                  "deepseek": "DeepSeek", "moonshot": "Moonshot (Kimi)"}
+                  "deepseek": "DeepSeek", "moonshot": "Moonshot (Kimi)", "groq": "Groq"}
         if provider in _KEYED and not p.get("api_key"):
             raise ProviderError(f"{_KEYED[provider]} API key not set — add it in Settings.")
         # openai_base, not the raw setting: the URL that answers a turn has to be

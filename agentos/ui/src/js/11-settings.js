@@ -231,6 +231,7 @@ function setTab(body,all){
     P.push(prov('openai','OpenAI','s-oai-on','s-oai-key','s-oai-models','sk-…','GPT models.',p.openai));
     P.push(prov('openrouter','OpenRouter','s-or-on','s-or-key','s-or-models','sk-or-…','One key, hundreds of models.',p.openrouter));
     P.push(prov('google','Google (Gemini)','s-goo-on','s-goo-key','s-goo-models','AIza…','Gemini chat and images. Get a free key at aistudio.google.com.',p.google||{}));
+    P.push(prov('groq','Groq','s-groq-on','s-groq-key','s-groq-models','gsk_…','Fast open models. A free key, no card, at console.groq.com.',p.groq||{}));
     P.push(pGroup('',[
       pRow('Custom server',pSwitch('s-cus-on',p.custom.enabled),{desc:'Anything that speaks the OpenAI API, like LM Studio, vLLM or Groq.',f:'custom enable',cls:'phead-row'}),
       pRow('Base URL',pText('s-cus-url',p.custom.base_url||'','http://localhost:1234/v1'),{cls:'pmore',f:'custom base url'}),
@@ -1055,6 +1056,7 @@ async function saveSettings(){
   add('openrouter',prov('openrouter','s-or-on','s-or-key','s-or-models'));
   add('custom',prov('custom','s-cus-on','s-cus-key','s-cus-models','s-cus-url'));
   add('google',prov('google','s-goo-on','s-goo-key','s-goo-models'));
+  add('groq',prov('groq','s-groq-on','s-groq-key','s-groq-models'));
   if(Object.keys(providers).length)patch.providers=providers;
   if(val('s-build-model')!==undefined)patch.build={model:val('s-build-model')};
   if(val('s-img-prov')!==undefined)patch.image={provider:val('s-img-prov'),model:(val('s-img-model')||'').trim()};
@@ -1101,7 +1103,7 @@ async function saveSettings(){
    before its first await, so a field committed by clicking another tab is still in the
    page when it is read. Cards with a form of their own (a channel, a mail account, the
    locale) keep their own button: those talk to another service and can be refused. */
-var SET_AUTO=/^(s-(workspace|steps|name|sb-on|sb-root|taint|fetch-allow|audit-strict|hist-compact|ollama-url|ant-|oai-|or-|cus-|goo-|build-model|img-|vid-|gh-|upd-on|upd-repo|upd-branch|exec-)|v-(tts|voice|rate|lang|agents|live)$)/;
+var SET_AUTO=/^(s-(workspace|steps|name|sb-on|sb-root|taint|fetch-allow|audit-strict|hist-compact|ollama-url|ant-|oai-|or-|cus-|goo-|groq-|build-model|img-|vid-|gh-|upd-on|upd-repo|upd-branch|exec-)|v-(tts|voice|rate|lang|agents|live)$)/;
 function setAutoSave(e){
   const t=e&&e.target;if(!t)return;
   if(!(t.dataset&&t.dataset.tool)&&!SET_AUTO.test(t.id||''))return;
