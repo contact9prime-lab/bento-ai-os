@@ -236,7 +236,7 @@ def test_the_cli_takes_accounts_as_the_lock(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cfgmod, "CONFIG_PATH", tmp_path / "config.json")
     monkeypatch.setattr(cfgmod, "AGENTOS_HOME", tmp_path)
     monkeypatch.setattr(usersmod, "enabled", lambda: True)
-    monkeypatch.setattr(usersmod, "list_users", lambda *a, **k: [{"name": "piyush"}])
+    monkeypatch.setattr(usersmod, "list_users", lambda *a, **k: [{"name": "ada"}])
 
     args = SimpleNamespace(on=True, off=False, passphrase="", bind="0.0.0.0", port=0)
     cli._remote_cli(args)                       # must not SystemExit

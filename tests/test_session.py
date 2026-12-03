@@ -209,7 +209,7 @@ def test_autologin_refuses_over_ssh_without_force(home, monkeypatch, capsys):
 def test_autologin_prints_the_escape_hatch_before_changing_anything(home, monkeypatch, capsys):
     monkeypatch.delenv("SSH_CONNECTION", raising=False)
     monkeypatch.delenv("SSH_TTY", raising=False)
-    monkeypatch.setenv("USER", "piyush")
+    monkeypatch.setenv("USER", "ada")
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     session.install_autologin(force=False)   # sudo is disabled → prints commands
     out = capsys.readouterr().out
@@ -223,7 +223,7 @@ def test_profile_hook_is_guarded_and_strippable(home, monkeypatch):
     profile.write_text("# my existing profile\nexport EDITOR=vim\n")
     monkeypatch.delenv("SSH_CONNECTION", raising=False)
     monkeypatch.delenv("SSH_TTY", raising=False)
-    monkeypatch.setenv("USER", "piyush")
+    monkeypatch.setenv("USER", "ada")
     session.install_autologin(force=False)
 
     text = profile.read_text()

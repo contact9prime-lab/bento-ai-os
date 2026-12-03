@@ -88,8 +88,8 @@ def say(text):
     SEEN.append({"who": "me", "text": text, "at": time.time()})
     UPD.append({"update_id": NEXT[0], "message": {
         "message_id": NEXT[0], "date": int(time.time()), "text": text,
-        "from": {"id": CHAT, "is_bot": False, "first_name": "Piyush"},
-        "chat": {"id": CHAT, "type": "private", "first_name": "Piyush"}}})
+        "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
+        "chat": {"id": CHAT, "type": "private", "first_name": "Ada"}}})
 
 
 def wait_for(pred, secs=60):
@@ -157,7 +157,7 @@ def main():
         "providers": {"custom": {"enabled": True, "base_url": f"http://127.0.0.1:{BRAIN}/v1",
                                  "api_key": "", "models": ["fake-1"]}}}))
     subprocess.run([PY, "-c", f"from agentos.memory import Store; s=Store(); "
-                    f"s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private'); s.tg_set_allowed({CHAT}, 1, by='the run')"],
+                    f"s.tg_upsert_chat({CHAT}, 'Ada', '', 'private'); s.tg_set_allowed({CHAT}, 1, by='the run')"],
                    env=env, cwd=ROOT, check=True)
     srv = subprocess.Popen([PY, "-m", "agentos", "serve", "--port", str(PORT), "--no-browser",
                             "--if-running", "fail"], env=env, cwd=ROOT,

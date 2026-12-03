@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.59 — 2026-12-03
+
+- **No real person's name in Bento's examples.** The Memory box's hint, the knowledge graph's tool and extraction prompts, a docstring, the guides, the test data and one doc screenshot used a real name and company. They now use made-up ones (Ada, Northwind).
+- **The Publish window's screenshots are in the registry guide.** Four pictures from 0.100.58 were in the repo with no guide using them, which failed the docs check.
+
 ## 0.100.58 — 2026-12-03
 
 - **Publishing to the registry has a window of its own.** It used to sit inside the Store, which redraws whenever your apps change, so the form jumped back to its first choices, a check or a "Published" line vanished, and an app you'd sent from App Studio kept getting picked again. Now what you choose stays put, even if you close the window and open it again, and a new app shows up in the list without moving your choice.

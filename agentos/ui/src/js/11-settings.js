@@ -85,7 +85,7 @@ const pSwitch=(id,on)=>`<label class="psw"><input type="checkbox" id="${id}" ${o
    with the last four characters, and "Replace" swaps in an empty field. That
    way nothing can echo the mask back to the server, and a shoulder-surfer sees
    nothing useful. */
-/* A key box the browser must not take for a login form. Reported as "piyush keeps coming
+/* A key box the browser must not take for a login form. Reported as "a saved username keeps coming
    back in the top right corner": a type=password field made Chrome see a sign-in page,
    and it filled the saved username into the text box before it, which is Settings' own
    search box, again on every repaint. So a key is a TEXT field drawn as dots

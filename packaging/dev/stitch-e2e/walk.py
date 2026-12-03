@@ -28,7 +28,7 @@ shutil.rmtree(HOME, ignore_errors=True); HOME.mkdir(parents=True)
 env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper()}
 env.update(AGENTOS_HOME=str(HOME), AGENTOS_VAULT_KEYRING="0", NO_PROXY="127.0.0.1,localhost")
 subprocess.run([ROOT + "/.venv/bin/python", "-c",
-                "from agentos import users; users.create('piyush2','correct horse battery staple 9','admin')"],
+                "from agentos import users; users.create('ada2','correct horse battery staple 9','admin')"],
                env=env, check=True, cwd=ROOT)
 brain = subprocess.Popen([ROOT + "/.venv/bin/python", SP + "fake_brain.py", str(BRAIN)], env=env,
                          stdout=open(OUT + "brain.log", "w"), stderr=subprocess.STDOUT)
@@ -52,7 +52,7 @@ async def main():
         p = await c.new_page(); errs = []
         p.on("pageerror", lambda e: errs.append(str(e)))
         r = await p.request.post(f"http://127.0.0.1:{PORT}/api/users/login",
-                                 data={"name": "piyush2", "password": "correct horse battery staple 9"})
+                                 data={"name": "ada2", "password": "correct horse battery staple 9"})
         print("login", r.status)
         base = f"http://127.0.0.1:{PORT}"
 

@@ -36,11 +36,11 @@ CREATE TABLE grants (id TEXT PRIMARY KEY, principal_kind TEXT, principal_id TEXT
                      resource TEXT, effect TEXT, source TEXT, created_at REAL);
 CREATE TABLE user_apps (id TEXT PRIMARY KEY, name TEXT UNIQUE, icon TEXT, description TEXT,
                         html TEXT, created_at REAL, updated_at REAL);
-INSERT INTO memories (id, content, scope, created_at) VALUES ('m1','Piyush works at Accacia','user',1.0);
+INSERT INTO memories (id, content, scope, created_at) VALUES ('m1','Ada works at Northwind','user',1.0);
 INSERT INTO memories (id, content, scope, created_at) VALUES ('m2','prefers short answers','user',2.0);
 INSERT INTO conversations (id,title,created_at,updated_at) VALUES ('c1','old chat',1.0,1.0);
-INSERT INTO kg_nodes VALUES ('n1','Piyush','person',1.0);
-INSERT INTO kg_nodes VALUES ('n2','Accacia','org',1.0);
+INSERT INTO kg_nodes VALUES ('n1','Ada','person',1.0);
+INSERT INTO kg_nodes VALUES ('n2','Northwind','org',1.0);
 INSERT INTO kg_edges VALUES ('e1','n1','n2','works at',1.0);
 """
 
@@ -57,41 +57,41 @@ def _legacy_db(tmp_path) -> Path:
 def test_migration_keeps_every_row_and_shows_it_everywhere(tmp_path):
     store = Store(_legacy_db(tmp_path))
     assert len(store.search_memories()) == 2
-    assert store.kg_query("Piyush") == ["Piyush —works at→ Accacia"]
+    assert store.kg_query("Ada") == ["Ada —works at→ Northwind"]
 
     # a brand-new space still sees everything that predates it: pre-spaces rows
     # are global, which is the correct reading of "we did not know about projects"
     sid = store.create_space("Launch", description="the Q3 launch")
     assert len(store.search_memories(space=sid)) == 2
-    assert store.kg_query("", space=sid) == ["Piyush —works at→ Accacia"]
+    assert store.kg_query("", space=sid) == ["Ada —works at→ Northwind"]
 
 
 def test_reads_are_space_union_global(tmp_path):
     store = Store(tmp_path / "t.db")
     a = store.create_space("Alpha")
     b = store.create_space("Beta")
-    store.add_memory("my name is Piyush")                 # global
+    store.add_memory("my name is Ada")                 # global
     store.add_memory("alpha ships on Friday", space_id=a)
     store.add_memory("beta is paused", space_id=b)
 
     def texts(space=""):
         return {m["content"] for m in store.search_memories(space=space)}
 
-    assert texts(a) == {"my name is Piyush", "alpha ships on Friday"}
-    assert texts(b) == {"my name is Piyush", "beta is paused"}
-    assert texts(store.GLOBAL_ONLY) == {"my name is Piyush"}
+    assert texts(a) == {"my name is Ada", "alpha ships on Friday"}
+    assert texts(b) == {"my name is Ada", "beta is paused"}
+    assert texts(store.GLOBAL_ONLY) == {"my name is Ada"}
     assert len(texts()) == 3          # no space asked for = no filtering at all
 
 
 def test_the_graph_is_scoped_on_edges_not_nodes(tmp_path):
     store = Store(tmp_path / "t.db")
     a = store.create_space("Alpha")
-    store.kg_add("Ana", "works at", "Accacia")                     # global
+    store.kg_add("Ana", "works at", "Northwind")                     # global
     store.kg_add("Ana", "reviews", "launch copy", space_id=a)
 
     assert store.kg_query("", space=a) == [
-        "Ana —reviews→ launch copy", "Ana —works at→ Accacia"]
-    assert store.kg_query("", space=store.GLOBAL_ONLY) == ["Ana —works at→ Accacia"]
+        "Ana —reviews→ launch copy", "Ana —works at→ Northwind"]
+    assert store.kg_query("", space=store.GLOBAL_ONLY) == ["Ana —works at→ Northwind"]
     # one entity, not one per space — a person does not fork when you switch project
     names = [n["name"] for n in store.kg_graph()["nodes"]]
     assert names.count("Ana") == 1

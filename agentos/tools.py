@@ -2300,7 +2300,7 @@ class Toolbox(usersmod.Scoped):
             return await zeromind.tool(self.cfg, self.store, "recall", query=query)
         mems = self.store.search_memories(query, limit=15, space=space_id)
         if query:
-            # semantic recall finds what keyword LIKE misses ("job" → "works at Accacia").
+            # semantic recall finds what keyword LIKE misses ("job" → "works at Northwind").
             # The scoping happened in search_memories above; semantic_rank only orders
             # the list it is handed, which is the right layer for it.
             try:
@@ -6836,13 +6836,13 @@ TOOL_SCHEMAS = [
         "name": "kg_add",
         "description": "Add a fact to the knowledge graph as a (subject, relation, object) triple. "
                        "Use for structured knowledge about people, projects, tools, and how they relate — "
-                       "e.g. (Piyush, works_at, Accacia). Types are optional labels like person/org/project/tool.",
+                       "e.g. (Ada, works_at, Northwind). Types are optional labels like person/org/project/tool.",
         "parameters": {
             "type": "object",
             "properties": {
-                "subject": {"type": "string", "description": "The entity the fact is about, e.g. 'Piyush'."},
+                "subject": {"type": "string", "description": "The entity the fact is about, e.g. 'Ada'."},
                 "relation": {"type": "string", "description": "snake_case verb, e.g. works_at, uses, depends_on"},
-                "object": {"type": "string", "description": "The entity the subject relates to, e.g. 'Accacia'."},
+                "object": {"type": "string", "description": "The entity the subject relates to, e.g. 'Northwind'."},
                 "subject_type": {"type": "string", "description": "Optional label for the subject: person/org/project/tool/…"},
                 "object_type": {"type": "string", "description": "Optional label for the object: person/org/project/tool/…"},
             },
