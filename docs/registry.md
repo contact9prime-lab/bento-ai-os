@@ -59,7 +59,16 @@ You need three things, and the Store's Registry tab walks you through them:
    (`registry/machine.key`, readable only by you) and sends the registry the public half.
    `bento registry register "Ada's laptop"`
 
-Then:
+Then press **Publish to the registry** at the bottom of the Registry tab, or **Publish to the Bento
+Registry…** on an app in App Studio or the dock. Publishing opens in a window of its own, so it stays put
+while the Store and your apps change around it: what you chose is kept when you close it and open it again,
+and a new app shows up in its list without moving your choice. A new app whose name somebody else already
+publishes under goes out at an address with your publisher name on it (`water-log-ada`), because only a
+listing's own publisher can add versions to it.
+
+![The Publish window after Check it: the report, then the address with your name on it, because bob already publishes Water Log](screenshots/registry-publish-window.png)
+
+In a terminal:
 
 ```
 bento registry report skill "Meeting Notes"           # read it, send nothing

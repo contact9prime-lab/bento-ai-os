@@ -288,9 +288,32 @@ def test_app_studio_publishes_through_the_registrys_own_check():
     reg = (ui / "25b-registry.js").read_text()
     assert "regPublishFrom('app',aid)" in studio
     body = reg[reg.index("function regPublishFrom"):reg.index("async function regPubPaint")]
-    assert "REG.open = true" in body and "'registry'" in body and "regPublish(" not in body
+    assert "openApp('publish')" in body and "regPublish(" not in body
     paint = reg[reg.index("async function regPubPaint"):reg.index("async function regCheck")]
     assert "REG.want" in paint and "regCheck()" in paint
+
+
+def test_the_publish_window_keeps_what_you_chose():
+    """Reported as "it doesn't refresh or it goes back to selecting the old values when I change
+    anything": the card lived inside the Store, which every `apps` broadcast rebuilt, and an App
+    Studio request that hadn't finished checking picked the old app again on each repaint."""
+    ui = Path(__file__).parent.parent / "agentos" / "ui" / "src" / "js"
+    reg = (ui / "25b-registry.js").read_text()
+    apps = (ui / "05-apps-registry.js").read_text()
+    ws = (ui / "09-websocket.js").read_text()
+    assert "publish:{id:'publish'" in apps and "render:renderRegPublish" in apps, "a window of its own"
+    store = reg[reg.index("async function renderStoreRegistry"):reg.index("async function regCall")]
+    assert "regPubPaint" not in store and "reg-pub-body" not in store, "the Store no longer draws the form"
+    paint = reg[reg.index("async function regPubPaint"):reg.index("async function regCheck")]
+    assert "const want = REG.want; REG.want = null;" in paint, "a request from elsewhere is taken once"
+    assert "REG.form" in paint and "regPubKeep()" in paint, "every paint starts from what you chose"
+    assert "regPubLists" in ws, "a new app refreshes the list in place"
+    lists = reg[reg.index("async function regPubLists"):reg.index("async function regPubPaint")]
+    assert "sel.value = cur" in lists, "keeping the choice"
+    check = reg[reg.index("async function regCheck"):reg.index("function regRepShow")]
+    assert "now.item!==asked.item" in check, "a report for something no longer chosen is not shown"
+    # the published line isn't wiped by the broadcast the publish itself sends
+    assert "refreshApp('publish')" not in ws
 
 
 # ---- what goes with an app: the AI's review, what it needs, its pictures (apppublish.py) ----
@@ -477,7 +500,7 @@ def test_the_card_ends_on_what_to_do_next_and_offers_icons_without_an_image_serv
     icon; give some default icons"."""
     js = (ROOT / "agentos/ui/src/js/25b-registry.js").read_text()
     paint = js[js.index("async function regPubPaint"):js.index("function regFootHTML")]
-    assert "foot()" in paint and "innerHTML=''" not in paint.split("const fill")[1], "the card never ends empty"
+    assert "foot()" in paint and "innerHTML=''" not in paint.split("const foot")[1], "the card never ends empty"
     assert "Check it and continue" in js and "Ready to publish?" in js
     pics = js[js.index("async function regPicsPaint"):js.index("async function regDocsPaint")]
     assert "data-def" in pics and "regDrawIcon(512" in pics, "a default icon is drawn here and uploaded like any other"
@@ -492,3 +515,20 @@ def test_an_answer_out_of_shape_is_unchecked_and_says_what_it_was():
     assert v == "unchecked" and not found
     assert "security files changed" in why, "the person sees the real reason"
     assert apppublish.read_review("**CLEAN**")[0] == "clean"
+
+
+def test_a_new_thing_whose_name_is_taken_goes_out_at_an_address_of_its_own(monkeypatch):
+    """The registry refuses a push to another publisher's listing ("belongs to another
+    publisher; choose another name"), and the report offered exactly that address for a
+    new app with a common name."""
+    from agentos import registryhub as hub
+    monkeypatch.setattr(hub, "owner_of", lambda kind, slug: {"water-log": "bob", "mine": "ada"}.get(slug, ""))
+    assert hub.own_address("app", "water-log", "ada") == ("water-log-ada", "bob")
+    assert hub.own_address("app", "mine", "ada") == ("mine", ""), "your own listing stays yours"
+    assert hub.own_address("app", "fresh", "ada") == ("fresh", ""), "a free address is kept"
+    assert hub.own_address("app", "water-log", "") == ("water-log", ""), "no publisher name yet: nothing to add"
+
+    def down(kind, slug):
+        raise hub.HubError("offline")
+    monkeypatch.setattr(hub, "owner_of", down)
+    assert hub.own_address("app", "water-log", "ada") == ("water-log", ""), "an unreachable registry decides nothing"

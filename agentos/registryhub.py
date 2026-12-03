@@ -902,6 +902,30 @@ def versions(kind: str, slug: str) -> list[dict]:
                  "&order=created_at.desc&listing_id=eq." + rows[0]["id"])
 
 
+def owner_of(kind: str, slug: str) -> str:
+    """The publisher name on a listing, or '' when nobody has that address yet."""
+    rows = _call("GET", "/rest/v1/catalog?select=publisher&kind=eq.{}&slug=in.({})".format(
+        urllib.parse.quote(kind), urllib.parse.quote(slug)))
+    return str((rows or [{}])[0].get("publisher") or "") if isinstance(rows, list) else ""
+
+
+def own_address(kind: str, slug: str, handle: str) -> tuple[str, str]:
+    """An address this publisher can publish to: the one asked for, or, when another publisher
+    holds it, the same with this publisher's name on it. Returns (slug, whose it was).
+    The registry refuses a push to somebody else's listing ("belongs to another publisher"),
+    and the report used to offer that address for a new app with a common name."""
+    if not slug or not handle:
+        return slug, ""
+    try:
+        whose = owner_of(kind, slug)
+    except Exception:                                             # noqa: BLE001
+        return slug, ""
+    if not whose or whose == handle:
+        return slug, ""
+    mine = f"{slug}-{handle}"[:64].strip("-")
+    return mine, whose
+
+
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()

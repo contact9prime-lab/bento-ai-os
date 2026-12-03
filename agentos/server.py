@@ -9381,8 +9381,12 @@ async def api_hub_report(body: dict):
         from . import appupdates
         offer = appupdates.offer_for(state["store"], item, state["cfg"])
     latest, changes, live_licence = "", [], None
+    slug, taken_by = (offer or {}).get("slug") or hub.slug_of(name), ""
+    if not (offer or {}).get("slug") and kind != "dataset":
+        # a new thing whose name another publisher already uses: an address of this person's own
+        slug, taken_by = await asyncio.to_thread(hub.own_address, kind, slug, hub.status().get("handle") or "")
     try:
-        rows = await asyncio.to_thread(hub.versions, kind, (offer or {}).get("slug") or hub.slug_of(name))
+        rows = await asyncio.to_thread(hub.versions, kind, slug)
         latest = rows[0]["version"] if rows else ""
         if rows and kind != "dataset":
             # the version people can download now: one published before licences has none
@@ -9399,7 +9403,8 @@ async def api_hub_report(body: dict):
         from . import sampleapps
         summary = sampleapps.summary_of(pkg)
     from . import licences
-    return {**rep, "name": name, "slug": (offer or {}).get("slug") or hub.slug_of(name), "latest": latest,
+    return {**rep, "name": name, "slug": slug, "latest": latest,
+            "taken": {"by": taken_by, "slug": hub.slug_of(name)} if taken_by else None,
             # a dataset's licence is in its claims, shown with them
             "licence": None if kind == "dataset" else licences.of(pkg),
             # what the licences of what an app loads mean for the one chosen (licences.cautions)

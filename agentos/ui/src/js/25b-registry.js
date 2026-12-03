@@ -34,22 +34,20 @@ async function renderStoreRegistry(box){
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
     <div id="ags-fork"></div>
-    <details class="reg-pub" id="reg-pub" ${REG.open?'open':''}>
-      <summary><span class="reg-pub-ico" aria-hidden="true">⇪</span>
+    <div class="reg-pub" id="reg-pub">
+      <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
         <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a skill, a soul or a tool. It's checked for secrets first.</span></span>
-        <span class="reg-chev" aria-hidden="true">›</span></summary>
-      <div id="reg-pub-body"><p class="mut">Loading what you could publish…</p></div>
-    </details>
+        <span class="reg-chev" aria-hidden="true">›</span></button>
+    </div>
   </div>`;
   box.querySelectorAll('.reg-kinds button').forEach(b=>b.onclick=()=>{REG.kind=b.dataset.k;
     box.querySelectorAll('.reg-kinds button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});regSearch()});
   const q = box.querySelector('#reg-q');
   let t = 0;
   q.oninput = ()=>{clearTimeout(t);t=setTimeout(()=>{REG.q=q.value.trim();regSearch()},300)};
-  box.querySelector('#reg-pub').ontoggle = e=>{REG.open=e.target.open;if(REG.open)regPubPaint()};
+  box.querySelector('#reg-pub-open').onclick = ()=>regPublishFrom('','');
   regAcct();
   regSrcLoad(); regSearch(); regUpdPaint();
-  if(REG.open)regPubPaint();
   regCoDonePaint();
 }
 
@@ -114,7 +112,7 @@ async function regAcct(){
       <button class="pact" id="reg-go">Register this machine</button><button class="endbtn" id="reg-out">Sign out</button></div>`;
     el.querySelector('#reg-go').onclick = async()=>{
       const d = await regCall('register',{name:el.querySelector('#reg-mname').value});
-      if(d.error) return toast(d.error,{kind:'err'}); toast('this machine can publish for you'); regAcct(); if(REG.open)regPubPaint()};
+      if(d.error) return toast(d.error,{kind:'err'}); toast('this machine can publish for you'); regAcct(); regPubPaint()};
     el.querySelector('#reg-out').onclick = regLogout;
     return;
   }
@@ -136,7 +134,7 @@ async function regAcct(){
     const save = async()=>{
       const d = await regCall('handle',{handle:el.querySelector('#reg-handle').value});
       if(d.error){ REG.err = 'Not changed: '+d.error+'.'; return regAcct() }
-      REG.renaming=false; REG.err=''; toast('you publish as '+d.handle+' now'); regAcct(); if(REG.open)regPubPaint();
+      REG.renaming=false; REG.err=''; toast('you publish as '+d.handle+' now'); regAcct(); regPubPaint();
     };
     el.querySelector('#reg-hgo').onclick = save;
     el.querySelector('#reg-handle').onkeydown = e=>{if(e.key==='Enter')save()};
@@ -175,9 +173,9 @@ async function regVerify(){
   const d = await regCall('verify',{code, email:REG.email});
   regBusy(false);
   if(d.error){ REG.err = 'Not signed in: '+d.error+'.'; return regAcct() }
-  REG.step = ''; toast('signed in to the Bento registry'); regAcct(); if(REG.open)regPubPaint();
+  REG.step = ''; toast('signed in to the Bento registry'); regAcct(); regPubPaint();
 }
-async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err=''; regAcct(); if(REG.open)regPubPaint() }
+async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err=''; regAcct(); regPubPaint() }
 
 /* ---- registries you add beside the Bento Registry (regsources.py) ----
    A GitHub repository or an https address with a bento-registry.json. Adding one shows the
@@ -445,24 +443,72 @@ async function regGet(it, version, into, opts){
   };
 }
 
-/* ---- publishing ---- */
-/* App Studio's ⋯ → Publish lands here: the Store opens on the Registry with the publish card
-   open, that app chosen and checked. Checking only reads it here; Publish is still pressed by you. */
+/* ---- publishing ----
+   Publishing has a window of its own (APPS.publish). It sat inside the Store's Registry tab, and
+   every `apps` broadcast (a publish sends one itself) rebuilt the Store: the card went back to its
+   first choices, the report and the "Published" line vanished, and a request from App Studio that
+   had not finished checking picked the old app again on every repaint. Reported as "it doesn't
+   refresh, or it goes back to selecting the old values when I change anything".
+   So: the window is drawn when it opens and when you sign in, never by a broadcast; what you chose
+   lives in REG.form and every paint starts from it; a request from elsewhere (REG.want) is taken
+   once, at the paint that receives it; the lists are asked for again at every paint, and a new or
+   changed app only refreshes the list in place (regPubLists), keeping what is chosen. */
 function regPublishFrom(kind, item){
-  REG.open = true; REG.want = {kind, item: String(item)};
-  if(typeof STORE_TAB!=='undefined') STORE_TAB = 'registry';
-  openApp('store'); refreshApp('store');
+  if(kind) REG.want = {kind, item: String(item)};
+  const had = typeof winsOf==='function' && winsOf('publish').length;
+  openApp('publish');
+  if(had) regPubPaint();          // an open window isn't drawn again by openApp
+}
+function renderRegPublish(box){
+  box.innerHTML = `<div class="reg reg-pubwin"><div id="reg-pub-body"><p class="mut">Loading what you could publish…</p></div></div>`;
+  REG.pub = null;                 // asked again each time the window opens: new apps, new versions
+  regPubPaint();
+}
+// The choice in the window, read as it is now.
+function regPubSel(){
+  const v = id=>(document.getElementById(id)||{}).value||'';
+  return {kind: v('rp-kind'), item: v('rp-item'), lic: v('rp-lic')};
+}
+function regPubKeep(){ const f = regPubSel(); if(f.kind) REG.form = f }
+function regItemsHTML(can, k){
+  const list = can[k]||[];
+  const opts = l=>l.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  const own = k==='app' ? (can.samples||[]) : [];
+  return (list.length||own.length)
+    ? (own.length ? `<optgroup label="Bento's own apps">${opts(own)}</optgroup>`
+                    + (list.length?`<optgroup label="Your apps">${opts(list)}</optgroup>`:'')
+                  : opts(list))
+    : '<option value="">nothing of this kind here yet</option>';
+}
+// A new or renamed app: the list is asked again and redrawn in place, the choice kept.
+async function regPubLists(){
+  const sel = document.getElementById('rp-item'); if(!sel) return;
+  const can = await regCall('publishables'); if(can.error || !sel.isConnected) return;
+  REG.pub = can;
+  const k = (document.getElementById('rp-kind')||{}).value||'app', cur = sel.value;
+  sel.innerHTML = regItemsHTML(can, k);
+  if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
 }
 async function regPubPaint(){
   const el = document.getElementById('reg-pub-body'); if(!el) return;
-  const st = REG.st || await regCall('status');
+  const st = REG.st = await regCall('status');
+  if(!el.isConnected) return;
   if(!st.can_publish){
-    el.innerHTML = `<p class="mut">${esc(st.next||'Sign in above to publish.')}</p>`; return;
+    el.innerHTML = `<div class="reg-pubwin-in"><p class="mut">${esc(st.next||'Sign in to the Bento Registry to publish.')}</p>
+      <button class="pact" id="rp-signin">Open the Registry to sign in</button></div>`;
+    el.querySelector('#rp-signin').onclick = ()=>{ if(typeof STORE_TAB!=='undefined') STORE_TAB='registry'; openApp('store'); refreshApp('store') };
+    return;
   }
   const can = REG.pub || (REG.pub = await regCall('publishables'));
-  if(!el.isConnected) return;             // a later paint of the Store took this card's place
+  if(!el.isConnected) return;
+  // what to show: a request from elsewhere, taken now and only now; else what you had chosen
+  const want = REG.want; REG.want = null;
+  if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
   const kinds = ['app','agent','skill','soul','tool','dataset','company'];
-  el.innerHTML = `<div class="reg-form">
+  el.innerHTML = `<div class="reg-pubwin-in">
+    <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
+      <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
+    <div class="reg-form">
       <label>What<select id="rp-kind">${kinds.map(k=>`<option value="${k}">${REG_KIND_ONE[k]}</option>`).join('')}</select></label>
       <label>Which<select id="rp-item"></select></label>
       <label id="rp-lic-l">Licence<select id="rp-lic"><option value="">Choose one…</option>${(can.licences||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></label>
@@ -472,40 +518,33 @@ async function regPubPaint(){
     <div id="rp-lic-more"></div>
     <div id="rp-lic-all">${regLicenceTableHTML(can.licences, can.licence_note)}</div>
     <div id="rp-people"></div>
-    <p class="sub mut">Checking reads the package on this machine. Nothing is sent until you press Publish.</p>
     <p class="sub reg-hint" id="rp-hint"></p>
     <div id="rp-pics"></div>
     <div id="rp-docs"></div>
-    <div id="rp-rep"></div>`;
+    <div id="rp-rep"></div></div>`;
+  const kindEl = el.querySelector('#rp-kind'), itemEl = el.querySelector('#rp-item'), licEl = el.querySelector('#rp-lic');
   const foot = ()=>{ const r=el.querySelector('#rp-rep'); if(r) r.innerHTML = regFootHTML(); regFootWire() };
-  const fill = ()=>{
-    const k = el.querySelector('#rp-kind').value;
-    const list = can[k]||[];
-    const opts = l=>l.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-    const own = k==='app' ? (can.samples||[]) : [];
-    el.querySelector('#rp-item').innerHTML = (list.length||own.length)
-      ? (own.length ? `<optgroup label="Bento's own apps">${opts(own)}</optgroup>`
-                      + (list.length?`<optgroup label="Your apps">${opts(list)}</optgroup>`:'')
-                    : opts(list))
-      : '<option value="">nothing of this kind here yet</option>';
-    hintFor(); licFor(); regPicsPaint(); regDocsPaint(); regPeoplePaint(can);
-    foot();
+  // a report still standing for exactly this choice is drawn again, not thrown away
+  const showRep = ()=>{
+    const f = regPubSel(), rep = REG.rep;
+    if(rep && REG.repFor && REG.repFor.kind===f.kind && REG.repFor.item===f.item && (REG.repFor.lic===f.lic || f.kind==='dataset')) regRepShow(rep, f.kind, f.item);
+    else { REG.rep = null; foot() }
   };
+  const fillItems = ()=>{ itemEl.innerHTML = regItemsHTML(can, kindEl.value) };
   // The licence it went out under last time, so the next version starts there.
   // Something never shared under one starts on the permissive suggestion (licences.DEFAULT), said so.
   let licSuggested = false;
   const licFor = ()=>{
-    const k = el.querySelector('#rp-kind').value, v = el.querySelector('#rp-item').value;
+    const k = kindEl.value, v = itemEl.value;
     const row = [...(can[k]||[]), ...(k==='app'?(can.samples||[]):[])].find(x=>x.id===v);
-    el.querySelector('#rp-lic').value = (row&&row.licence) || '';
+    licEl.value = (row&&row.licence) || '';
     licSuggested = !!(row&&row.licence_suggested);
-    licSays();
   };
   const licSays = ()=>{
-    const id = el.querySelector('#rp-lic').value, l = (can.licences||[]).find(x=>x.id===id);
+    const id = licEl.value, l = (can.licences||[]).find(x=>x.id===id);
     const says = el.querySelector('#rp-lic-says');
     // a dataset's licence is a data licence, chosen with its claims below
-    const data = el.querySelector('#rp-kind').value==='dataset';
+    const data = kindEl.value==='dataset';
     el.querySelector('#rp-lic-l').hidden = data;
     says.textContent = data ? '' : l ? l.words + (licSuggested && can.licence_default && id===can.licence_default.id
       ? ' ' + can.licence_default.words : '') : 'Choose the licence people may use it under. It goes inside the signed package.';
@@ -513,31 +552,39 @@ async function regPubPaint(){
     el.querySelector('#rp-lic-all').hidden = data;
     el.querySelector('#rp-check').disabled = !l && !data;
     const b2 = document.getElementById('rp-check2'); if(b2) b2.disabled = !l && !data;
-    if(REG.rep && REG.rep.licence && REG.rep.licence.id !== id){       // changed after the check: check again
-      const r = el.querySelector('#rp-rep'); if(r){ REG.rep = null; r.innerHTML = regFootHTML('The licence changed, so check it again.'); regFootWire() }
-    }
   };
-  el.querySelector('#rp-lic').onchange = ()=>{ licSuggested = false; licSays() };
   // The badge line is about Bento's own apps, so it shows only while one of them is chosen.
   const hintFor = ()=>{
-    const hint = el.querySelector('#rp-hint'), v = el.querySelector('#rp-item').value;
+    const hint = el.querySelector('#rp-hint'), v = itemEl.value;
     if(hint) hint.textContent = v.startsWith('sample:') && st.handle!=='bento'
       ? `Bento's own apps get the Bento badge when published as bento. You publish as ${st.handle}.` : '';
   };
-  el.querySelector('#rp-item').onchange = ()=>{hintFor(); licFor(); regPicsPaint(); regDocsPaint(); regPeoplePaint(can); foot()};
-  // Kept until its check has drawn: opening the Store paints this card more than once,
-  // and a later paint replaced the first one's report.
-  const want = REG.want;
-  if(want) el.querySelector('#rp-kind').value = want.kind;
-  el.querySelector('#rp-kind').onchange = fill; fill();
+  const extras = ()=>{ hintFor(); regPicsPaint(); regDocsPaint(); regPeoplePaint(can) };
+  // what you change is kept at once; a change after a check means checking again
+  const changed = (note)=>{
+    regPubKeep(); licSays(); extras();
+    if(REG.rep){ REG.rep = null; const r=el.querySelector('#rp-rep'); if(r){ r.innerHTML = regFootHTML(note); regFootWire() } }
+    else foot();
+  };
+  kindEl.onchange = ()=>{ fillItems(); licFor(); changed() };
+  itemEl.onchange = ()=>{ licFor(); changed() };
+  licEl.onchange = ()=>{ licSuggested = false; changed(REG.rep ? 'The licence changed, so check it again.' : '') };
   el.querySelector('#rp-check').onclick = regCheck;
-  if(want){
-    const sel = el.querySelector('#rp-item');
-    if([...sel.options].some(o=>o.value===want.item)){ sel.value = want.item; hintFor(); licFor(); regPicsPaint(); regDocsPaint();
-      // a dataset opens on its claims, which are asked first; anything else is checked straight away
-      if(want.kind==='dataset'){ foot(); setTimeout(()=>document.querySelector('.reg-claims')?.scrollIntoView({block:'start'}),400) }
-      else regCheck().then(()=>document.getElementById('reg-pub')?.scrollIntoView({block:'start'})) }
-  }
+  // start from the kept choice
+  const f = REG.form || {};
+  if(f.kind && kinds.includes(f.kind)) kindEl.value = f.kind;
+  fillItems();
+  const has = v=>[...itemEl.options].some(o=>o.value===v);
+  if(f.item && has(f.item)) itemEl.value = f.item;
+  else if(want && want.item) toast(`${REG_KIND_ONE[want.kind]||'That'} isn't in the list of what you can publish`,{kind:'warn'});
+  licFor();
+  if(f.lic && (!want) && [...licEl.options].some(o=>o.value===f.lic)) licEl.value = f.lic;
+  licSays(); extras(); regPubKeep();
+  if(want && itemEl.value===want.item){
+    // a dataset opens on its claims, which are asked first; anything else is checked straight away
+    if(want.kind==='dataset'){ foot(); setTimeout(()=>document.querySelector('.reg-claims')?.scrollIntoView({block:'start'}),400) }
+    else if(licEl.value) regCheck(); else foot();
+  } else showRep();
 }
 
 /* The end of the card always says what happens next. Publish appears here once the check has
@@ -703,8 +750,8 @@ async function regDocsPaint(){
 async function regCheck(){
   const el = document.getElementById('rp-rep');
   if(!el || !document.getElementById('rp-kind')) return;
-  const kind = document.getElementById('rp-kind').value, item = document.getElementById('rp-item').value;
-  const licence = (document.getElementById('rp-lic')||{}).value||'';
+  const {kind, item, lic: licence} = regPubSel();
+  if(!item){ el.innerHTML = regFootHTML('Choose what to publish first.'); regFootWire(); return }
   if(!licence && kind!=='dataset'){ el.innerHTML = regFootHTML('Choose the licence it’s shared under first.'); regFootWire(); return }
   const words = kind==='app' ? 'Reading it for anything secret or personal, and asking your AI to review its security. That can take a minute or two'
     : 'Reading it for anything secret or personal';
@@ -712,11 +759,21 @@ async function regCheck(){
   el.scrollIntoView({block:'nearest'});
   const t0 = Date.now(), tick = setInterval(()=>{ const w=document.getElementById('rp-wait');
     if(!w) return clearInterval(tick); w.textContent = `${words}… ${Math.round((Date.now()-t0)/1000)}s` }, 1000);
-  const rep = REG.rep = await regCall('report',{kind, item, licence, people_licences: regPeopleLicences()});
+  const asked = {kind, item, lic: licence};
+  const rep = await regCall('report',{kind, item, licence, people_licences: regPeopleLicences()});
   clearInterval(tick);
-  if(!el.isConnected) return;
-  REG.want = null;
-  if(rep.error && !rep.report){ el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>` + regFootHTML(); regFootWire(); return }
+  // the choice may have moved while it was read: a report for something else is not shown
+  const now = regPubSel();
+  if(now.kind!==asked.kind || now.item!==asked.item || (now.lic!==asked.lic && kind!=='dataset')) return;
+  REG.rep = rep; REG.repFor = asked;
+  regRepShow(rep, kind, item);
+}
+
+/* The report and the form under it: drawn after a check, and again when the window is drawn
+   again with the same choice. */
+function regRepShow(rep, kind, item){
+  const el = document.getElementById('rp-rep'); if(!el) return;
+  if(rep.error && !rep.report){ REG.rep = null; el.innerHTML = `<div class="ghint" style="border-color:var(--err)">${esc(rep.error)}</div>` + regFootHTML(); regFootWire(); return }
   const r = rep.report || rep;
   const next = regUpdNext(rep);
   r.changes = rep.changes; r.latest = rep.latest;
@@ -727,6 +784,7 @@ async function regCheck(){
       <button class="pact" id="rp-fix">Fix these in App Studio</button></div>` : '';
   el.innerHTML = regReportHTML(r) + fixRow + regLicenceHTML(rep.licence, 'Shared under') + regLicenceNotesHTML(rep) + (r.ok ? `<div class="reg-form reg-meta-form">
       <label>Address<input id="rp-slug" value="${esc(rep.slug||'')}" maxlength="64"></label>
+      ${rep.taken?`<p class="sub wide reg-hint">${esc(rep.taken.by)} already publishes ${esc(kind)}/${esc(rep.taken.slug)}, so yours goes out at its own address.</p>`:''}
       ${rep.offer&&rep.offer.fork?`<p class="sub wide reg-hint">This came from ${esc(rep.offer.from)}'s app/${esc(rep.offer.from_slug)}. Only ${esc(rep.offer.from)} can publish to that listing, so yours goes out under your name at its own address.</p>`:''}
       <label>Version<input id="rp-ver" value="${esc(next)}" maxlength="20"></label>
       <label class="wide">One line on what it does<input id="rp-sum" maxlength="280" value="${esc(rep.summary||'')}"></label>
@@ -751,7 +809,7 @@ async function regPublish(){
     version:document.getElementById('rp-ver').value.trim(), name:rep.name,
     summary:document.getElementById('rp-sum').value.trim(), notes:document.getElementById('rp-notes').value.trim(),
     understood:!!(document.getElementById('rp-ok')||{}).checked});
-  if(d.error){ go.disabled=false; go.textContent='Publish'; return toast(d.error,{kind:'err'}) }
+  if(d.error){ go.disabled=false; go.textContent='Publish '+(REG.repFor&&REG.repFor.kind||''); return toast(d.error,{kind:'err'}) }
   const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
   const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
   // the registry reviews every push itself, an update by what it changes; a serious finding holds it
@@ -763,7 +821,7 @@ async function regPublish(){
       <p class="sub">${esc(d.held_why||rv.summary||'')}</p>${finds}
       <p class="sub mut">It isn't listed or downloadable until the registry's admins release it, and its page keeps
       showing the version before. Reviewed by ${esc(rv.model||'the registry')}${rv.delta&&rv.delta.against?`, by what changed since ${esc(rv.delta.against)}`:''}.</p></div>`;
-    REG.rep = null; regSearch(); return;
+    REG.rep = null; regPubLists(); regSearch(); return;
   }
   const said = rv.verdict==='pass' ? `The registry's review (${esc(rv.model||'')}) checked ${rv.delta&&rv.delta.against?'the changes since '+esc(rv.delta.against):'it'} and found nothing to hold.`
     : rv.verdict==='concerns' ? `The registry's review (${esc(rv.model||'')}) has notes, shown on its page:`
@@ -775,7 +833,7 @@ async function regPublish(){
     <div class="reg-share"><b>Share it</b><span class="sub mut">Put this badge on your site or in your repo's README. It links people straight to it.</span>
       <pre class="reg-pre" id="rp-badge">${esc(badge)}</pre><button class="endbtn" id="rp-badge-copy">Copy</button></div></div>`;
   const cb=document.getElementById('rp-badge-copy'); if(cb) cb.onclick=()=>{ try{navigator.clipboard.writeText(badge); cb.textContent='Copied'}catch(e){} };
-  REG.rep = null; regSearch();
+  REG.rep = null; regPubLists(); regSearch();
 }
 
 

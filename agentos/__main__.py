@@ -2899,6 +2899,11 @@ def _hub_cli(args):
                 return
             version = args.version or "1.0.0"
             slug = args.slug or hub.slug_of(name)
+            if not args.slug and kind != "dataset":
+                slug, whose = hub.own_address(kind, slug, hub.status().get("handle") or "")
+                if whose:
+                    print(f"  {whose} already publishes {kind}/{hub.slug_of(name)}, so this goes out as {slug} "
+                          "(--slug to choose another)")
             print(f"\npublish {kind}/{slug} {version} as {hub.status()['handle'] or '(no name yet)'} "
                   f"to {hub.SITE} — anyone will be able to download it.")
             if rep["warnings"]:
