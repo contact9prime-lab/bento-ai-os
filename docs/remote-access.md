@@ -34,7 +34,7 @@ and no username.
 If you would rather sign in *as somebody*, add an account:
 
 ```bash
-bento user add piyush            # the first account is an admin, whatever you ask for
+bento user add ada               # the first account is an admin, whatever you ask for
 bento remote --on --bind 0.0.0.0 # no passphrase needed — the account IS the lock
 ```
 

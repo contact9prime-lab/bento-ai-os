@@ -19,9 +19,9 @@ laptop_start()
 r = subprocess.run([f"{REPO}/.venv/bin/python", "-c", "from agentos import vault; print(vault.put('mail.password','s3cret-mail-pw'))"],
                    cwd=REPO, env=lenv(), capture_output=True, text=True)
 say("vault put:", r.stdout.strip() or r.stderr[-300:])
-for m in ("Piyush prefers short answers", "The launch is on the 14th", "Board meeting every Monday"):
+for m in ("Ada prefers short answers", "The launch is on the 14th", "Board meeting every Monday"):
     lpost("/api/memories", json={"content": m})
-for s, rel, o in (("Accacia", "builds", "Bento"), ("Bento", "runs on", "Raspberry Pi"), ("Piyush", "founded", "Accacia")):
+for s, rel, o in (("Northwind", "builds", "Bento"), ("Bento", "runs on", "Raspberry Pi"), ("Ada", "founded", "Northwind")):
     lpost("/api/kg", json={"subject": s, "relation": rel, "object": o})
 say("skill:", lpost("/api/skills", json={"name": "weekly-summary", "description": "Summarise the week", "content": "List what happened."}).json())
 say("agent:", lpost("/api/subagents", json={"name": "scout", "description": "Looks things up", "persona": "You look things up.", "tools": ["fetch_url"]}).text[:120])

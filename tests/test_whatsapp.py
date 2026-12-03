@@ -43,7 +43,7 @@ def sign(body: bytes, secret: str = SECRET) -> str:
 
 def envelope(text: str, frm: str = "919812345678", mid: str = "wamid.1") -> dict:
     return {"object": "whatsapp_business_account", "entry": [{"changes": [{"value": {
-        "contacts": [{"wa_id": frm, "profile": {"name": "Piyush"}}],
+        "contacts": [{"wa_id": frm, "profile": {"name": "Ada"}}],
         "messages": [{"from": frm, "id": mid, "type": "text",
                       "text": {"body": text}}]}}]}]}
 

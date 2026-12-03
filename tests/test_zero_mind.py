@@ -107,7 +107,7 @@ def test_only_means_that_space_and_nothing_global(tmp_path):
     s.add_memory("pi fact", space_id=sid)
     s.add_memory("garage fact", space_id=other)
     s.kg_add("Ada", "likes", "tea", space_id=sid)
-    s.kg_add("Ada", "works at", "Accacia", space_id="")
+    s.kg_add("Ada", "works at", "Northwind", space_id="")
     s.kg_add("Lonely", "is", "orphan")
     s.kg_delete_edges(Store.only(other))      # nothing of garage's: a no-op
     got = [m["content"] for m in s.search_memories("", space=Store.only(sid))]
@@ -118,7 +118,7 @@ def test_only_means_that_space_and_nothing_global(tmp_path):
     g = s.kg_graph(Store.only(sid))
     assert {n["name"] for n in g["nodes"]} == {"Ada", "tea"}, "no orphan and no global entity alone"
     assert s.kg_delete_edges(Store.only(sid)) == 1 and s.kg_query("", space=Store.only(sid)) == []
-    assert s.kg_query("Accacia"), "a section forgets its own assertions, never the hub's"
+    assert s.kg_query("Northwind"), "a section forgets its own assertions, never the hub's"
     assert s.search_memories("", space=Store.only("")) == [], "an empty section is no section"
 
 

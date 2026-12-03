@@ -237,7 +237,7 @@ restarts.
   `recall` finds facts by meaning, not just keywords.
 - **Housekeeping** — a background maintenance loop (and the Tidy button) embeds new
   memories, rolls idle conversations' session memory up into durable user memory, and merges
-  duplicate knowledge-graph entities ("Piyush" / "piyush chandra").
+  duplicate knowledge-graph entities ("Ada" / "ada lovelace").
 - **Profile ()** — one page showing everything the agent knows about you: stats, user
   memories, graph facts, and soul, with links to manage each.
 - **Knowledge Graph ()** — structured relationships (people, projects, tools) shown as a live

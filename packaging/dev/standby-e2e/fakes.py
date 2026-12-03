@@ -87,7 +87,7 @@ async def inject(req: Request):
     b = await req.json()
     NEXT[0] += 1
     UPD.append({"update_id": NEXT[0], "message": {"message_id": NEXT[0], "date": int(time.time()), "text": b["text"],
-                "from": {"id": 777, "is_bot": False, "first_name": "Piyush"}, "chat": {"id": 777, "type": "private", "first_name": "Piyush"}}})
+                "from": {"id": 777, "is_bot": False, "first_name": "Ada"}, "chat": {"id": 777, "type": "private", "first_name": "Ada"}}})
     return {"update_id": NEXT[0]}
 
 @tg.get('/log')

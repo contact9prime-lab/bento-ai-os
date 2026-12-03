@@ -74,7 +74,7 @@ async def api(token: str, method: str, req: Request):
 def tap(data, mid):
     NEXT[0] += 1
     UPD.append({"update_id": NEXT[0], "callback_query": {
-        "id": str(NEXT[0]), "data": data, "from": {"id": CHAT, "is_bot": False, "first_name": "Piyush"},
+        "id": str(NEXT[0]), "data": data, "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
         "message": {"message_id": mid, "chat": {"id": CHAT, "type": "private"}, "date": int(time.time())}}})
 
 
@@ -82,8 +82,8 @@ def say(text):
     NEXT[0] += 1
     UPD.append({"update_id": NEXT[0], "message": {
         "message_id": NEXT[0], "date": int(time.time()), "text": text,
-        "from": {"id": CHAT, "is_bot": False, "first_name": "Piyush"},
-        "chat": {"id": CHAT, "type": "private", "first_name": "Piyush"}}})
+        "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
+        "chat": {"id": CHAT, "type": "private", "first_name": "Ada"}}})
 
 
 def jail(home: Path, work: Path, argv: list) -> list:
@@ -139,7 +139,7 @@ from agentos.memory import Store
 hub.start_login('ada@example.org'); hub.finish_login('123456'); hub.set_handle('ada'); hub.register_machine('box')
 s = Store(); s.save_skill('Meeting Notes Helper', 'notes, decisions and actions from a meeting',
     '# Meeting notes\\n\\nList the decisions, then each action with its owner and date.')
-s.tg_upsert_chat({CHAT}, 'Piyush', '', 'private'); s.tg_set_allowed({CHAT}, 1, by='the run')
+s.tg_upsert_chat({CHAT}, 'Ada', '', 'private'); s.tg_set_allowed({CHAT}, 1, by='the run')
 """]), env=env, cwd=ROOT, check=True)
     (work / "serve.py").write_text(patch + "import runpy, sys\nsys.argv = ['agentos', 'serve', '--port', "
                                    f"'{PORT}', '--no-browser', '--if-running', 'fail']\n"

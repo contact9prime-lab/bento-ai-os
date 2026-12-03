@@ -40,7 +40,7 @@ async function renderMemory(body){
     ${d.kept_on?mindKeptOn(d):''}
     ${items}
     <div class="sect">Add a ${memTab==='user'?'user':'session'} memory</div>
-    <div class="row"><input id="mem-new" placeholder="${memTab==='user'?'e.g. My name is Piyush; I work at Accacia.':'e.g. We decided to use SQLite for this project.'}">
+    <div class="row"><input id="mem-new" placeholder="${memTab==='user'?'e.g. My name is Ada; I work at Northwind.':'e.g. We decided to use SQLite for this project.'}">
       <button class="pact" style="flex:0 0 90px" onclick="addMemory()">Add</button></div>
     ${memTab==='session'&&!currentConv?'<p class="mut" style="margin-top:8px">Session memories attach to the active chat — open a conversation first.</p>':''}`;
 }

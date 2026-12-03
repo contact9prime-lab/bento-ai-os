@@ -41,7 +41,7 @@ After every turn the memory pass classifies what it learned, with one test:
 > If the fact would still be true after this project ends, it is a **user memory** (global).
 > If it stops being true when the project does, it is a **space memory**.
 
-"Piyush works at Accacia" is global. "This project deploys on Fridays" is not. Session
+"Ada works at Northwind" is global. "This project deploys on Fridays" is not. Session
 rollup follows the same logic: an idle conversation's context distils into its *space*, not
 into your global memory, because promoting it further is a judgement worth a human.
 

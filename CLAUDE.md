@@ -3764,7 +3764,7 @@ speech.py (`tests/test_speech.py`):
   voices; it is only a fallback for a 404.
 - **A key box is never a password field** (`secretField` in 11-settings.js): a type=password
   input made the browser treat Settings as a login form and fill the saved username into the
-  search box before it ("piyush keeps coming back"). Text drawn as dots, with the password
+  search box before it ("a saved username keeps coming back"). Text drawn as dots, with the password
   managers' opt-outs; `test_a_key_box_is_not_a_login_form`.
 - **Speak as it answers is the page's, the stream is the server's.** `speechLiveFeed` (from
   `text_delta`) says whole sentences, holds an open code fence, and `speechLiveEnd` says the

@@ -60,7 +60,7 @@ envelope carries:
   "subagent": { …definition above… },    // the contract travels with the task
   "context": {
     "memories": ["…relevant user memories, filtered by semantic recall…"],
-    "facts": ["Piyush —works at→ Accacia"],
+    "facts": ["Ada —works at→ Northwind"],
     "files": [{"name": "input.csv", "sha256": "…", "bytes": "…base64 or fetch-ref…"}]
   },
   "skills": [{"name": "deep-research", "version": "1.2.0", "content": "…md…"}],
