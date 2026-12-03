@@ -134,6 +134,88 @@ def text_of(out) -> str:
     return t
 
 
+# ---------------------------------------------------------------------------
+# Opening an app's page where it can reach nothing of this machine
+# ---------------------------------------------------------------------------
+#
+# The page used to be written to a file and opened as file:// with
+# --allow-file-access-from-files, in a browser that is not in any jail. An app's handler
+# could then `fetch('file:///…')` anything the server's user can read (the session key, a
+# vault key, another account's home) and call any service on loopback or the LAN. `ask_app`
+# is a safe tool, so that ran with no card. Found by the 2026-12 audit.
+#
+# Now the page is never a file. The browser is told to open an address that does not
+# exist, and this process answers that one request with the page (CDP's Fetch domain),
+# under the same sandbox the desktop's frame has: an opaque origin, so its calls carry
+# `Origin: null` and the token, and it can open no file. Every other request the page
+# makes is looked at here first: this server (the app runtime's routes) and public web
+# addresses go through; loopback, private and link-local addresses, and any other
+# scheme, are refused. Sockets are closed to it by the page's own policy (connect-src).
+#
+# What this does not do, said plainly: the address check resolves a name and the browser
+# resolves it again, so a name that changes its answer in between could still be
+# reached; and the browser itself is an ordinary process of the server's user.
+
+APP_PAGE = "http://bento-app.invalid/"
+
+
+def _origin(url: str) -> str:
+    from urllib.parse import urlsplit
+    u = urlsplit(url or "")
+    return f"{u.scheme}://{u.netloc}" if u.scheme and u.netloc else ""
+
+
+def may_fetch(url: str, base: str) -> bool:
+    """May a headless app page ask for this address? Its own server, or the public web."""
+    from urllib.parse import urlsplit
+    from . import netguard
+    if url.startswith(("data:", "blob:", "about:")):
+        return True
+    u = urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return False
+    if _origin(url) == _origin(base):
+        return True
+    try:
+        netguard.check_url_sync(url)
+    except Exception:                                             # noqa: BLE001
+        return False
+    return True
+
+
+async def open_app_page(cdp, session: str, html: str, base: str) -> None:
+    """Show `html` in this tab as an app's own frame would see it, and stand at its door."""
+    import base64 as _b64
+    from . import cdpbrowser
+    home = _origin(base)
+    csp = ("sandbox allow-scripts allow-forms; "
+           f"connect-src {home} https:; object-src 'none'; base-uri {home}")
+    body = _b64.b64encode(html.encode("utf-8")).decode()
+
+    async def paused(params, sid):
+        if sid != session:
+            return
+        rid, url = params.get("requestId"), str((params.get("request") or {}).get("url") or "")
+        try:
+            if url.split("#", 1)[0] == APP_PAGE:
+                await cdp.send("Fetch.fulfillRequest", {
+                    "requestId": rid, "responseCode": 200, "body": body, "responseHeaders": [
+                        {"name": "Content-Type", "value": "text/html; charset=utf-8"},
+                        {"name": "Content-Security-Policy", "value": csp},
+                        {"name": "Cache-Control", "value": "no-store"}]}, session=session)
+            elif await asyncio.to_thread(may_fetch, url, base):
+                await cdp.send("Fetch.continueRequest", {"requestId": rid}, session=session)
+            else:
+                await cdp.send("Fetch.failRequest", {"requestId": rid, "errorReason": "BlockedByClient"},
+                               session=session)
+        except cdpbrowser.CDPError:
+            pass
+
+    cdp.on("Fetch.requestPaused", paused)
+    await cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}, session=session)
+    await cdp.send("Page.navigate", {"url": APP_PAGE}, session=session)
+
+
 async def run(page_html: str, base: str, service: str, payload, binary: str) -> dict:
     """Open the composed page in a throwaway headless browser and call one service.
     Returns {ok, out} or {error}."""
@@ -146,11 +228,9 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
         tag = f'<base href="{base.rstrip("/")}/">'
         html = re.sub(r"(<head[^>]*>)", r"\1" + tag, page_html, count=1, flags=re.I) \
             if re.search(r"<head[^>]*>", page_html, re.I) else tag + page_html
-        page = tmp / "app.html"
-        page.write_text(html, encoding="utf-8")
         args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={tmp / 'p'}",
                 "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
-                "--disable-sync", "--mute-audio", "--allow-file-access-from-files", "about:blank"]
+                "--disable-sync", "--mute-audio", "about:blank"]
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.insert(2, "--no-sandbox")
         proc = await asyncio.create_subprocess_exec(
@@ -161,7 +241,7 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
         tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
         s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
         await cdp.send("Page.enable", session=s)
-        await cdp.send("Page.navigate", {"url": page.as_uri()}, session=s)
+        await open_app_page(cdp, s, html, base)
         r = await asyncio.wait_for(cdp.send("Runtime.evaluate", {
             "returnByValue": True, "awaitPromise": True, "expression": _expr(service, payload)}, session=s),
             CALL_S + READY_S + 10)

@@ -1222,6 +1222,10 @@ class Agent:
             except Exception:
                 desk = ""
             args.update({"_desk": desk, "_conv": self.conversation_id or ""})
+        if name in ("department_task", "huddle", "run_flow"):
+            # what this turn has read goes with the work it hands on, as it does with
+            # `delegate`: the loop's field, never the model's (strip_forged dropped any)
+            args = {**{k: v for k, v in args.items() if k != "_taint"}, "_taint": list(self.taint)}
         if name in APP_BOUND_TOOLS:
             # the app this run works for (App Studio building it, a schedule that belongs
             # to it): the agent's and never the model's, or a model could write another
@@ -1466,7 +1470,12 @@ class Agent:
         # Content this machine did not write enters here. Mark it before it
         # reaches the model, and remember it for the rest of the turn: from
         # this point on the PDP holds risky steps back for a human.
-        untrusted = ok and is_untrusted(name, args) and bool(output.strip())
+        # A step that RAN and failed still brought somebody else's words back: a git
+        # server's "remote error:" line, a page behind a command that exits 1, an MCP server
+        # answering with an error. Those were read unfenced and left the turn unmarked
+        # (2026-12 audit). Only a refusal is Bento's own words.
+        ran = not output.startswith(("[denied]", "[stopped]"))
+        untrusted = ran and is_untrusted(name, args) and bool(output.strip())
         if ok and name in TAINT_CARRIERS and output.startswith(TAINTED_REPLY):
             # the colleague read something nobody here wrote: its answer arrives as
             # what it is, and this turn inherits the ceiling

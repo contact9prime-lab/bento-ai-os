@@ -519,6 +519,7 @@ async def startup():
             asyncio.create_task(_resume_whatsapp_link())
         asyncio.create_task(scheduler.run_forever())
         asyncio.create_task(_stage_loop())
+        asyncio.create_task(_oversight_loop())
         asyncio.create_task(_registry_updates_loop())
         state["parked_task"] = asyncio.create_task(_parked_loop(time.time()))
         if not hub_only:
@@ -10715,6 +10716,362 @@ async def api_quarantine_release(qid: str, body: dict):
     await state["broadcast"]({"type": "apps"})
     await state["broadcast"]({"type": "fabric_defs"})
     return {"ok": True, "mode": mode}
+
+
+# ---- Oversight: what is working, who can reach what, what looks wrong (oversight.py) ----
+#
+# Every number on that screen is read from records kept elsewhere (grants, the ledger, the
+# security record, the vault's own status). These routes add only the person's choices and
+# the two stops: a hold on one principal, and the pause on every agent. No agent tool
+# reaches any of it, and `oversight` is not in CONFIG_SAFE_KEYS.
+
+def _oversight_live() -> dict:
+    """What only a running server knows, as rows for oversight.systems. Each reader is on
+    its own: one that breaks says so and the rest still answer."""
+    rows = []
+
+    def row(sid, name, state_, line, door=""):
+        rows.append({"id": sid, "name": name, "state": state_, "line": line, "door": door})
+
+    cfg = state["cfg"]
+    with contextlib.suppress(Exception):
+        from . import executors as execmod
+        eng = execmod.resolve_engine(cfg)
+        if eng and eng != "aria":
+            row("brain", "Brain", "ok", f"{(execmod.EXECUTORS_BY_ID.get(eng) or {}).get('title') or eng} answers.", "settings:providers")
+        elif cfg.get("default_model"):
+            row("brain", "Brain", "ok", f"{cfg['default_model']} answers.", "settings:providers")
+        else:
+            row("brain", "Brain", "bad", "No brain is set up, so no agent can answer.", "settings:providers")
+    with contextlib.suppress(Exception):
+        wait = pending_restart()
+        if wait:
+            row("build", "Bento", "warn", "An update is on disk and waits for a restart.", "settings:system")
+        else:
+            from . import __version__
+            row("build", "Bento", "ok", f"Version {__version__}, running the code on disk.", "settings:system")
+    with contextlib.suppress(Exception):
+        from . import standby as _sb
+        if _sb.passive():
+            row("standby", "Standby", "note", "This machine is standing by. Its main machine does the work.",
+                "settings:system")
+    with contextlib.suppress(Exception):
+        tasks = [t for t in state["store"].list_tasks() if t.get("enabled")]
+        failed = [t for t in tasks if str(t.get("last_result") or "").lower().startswith(("error", "failed"))]
+        if not tasks:
+            row("scheduler", "Schedules", "off", "Nothing is scheduled.", "app:mission")
+        elif failed:
+            row("scheduler", "Schedules", "warn",
+                f"{len(tasks)} on, and {len(failed)} ended in an error last time.", "app:mission")
+        else:
+            row("scheduler", "Schedules", "ok", f"{len(tasks)} on.", "app:mission")
+    with contextlib.suppress(Exception):
+        info = state["telegram"].info()
+        if not info.get("enabled"):
+            row("telegram", "Telegram", "off", "Not connected.", "settings:channels")
+        elif info.get("error"):
+            row("telegram", "Telegram", "bad", "Not answering: " + str(info["error"])[:160], "settings:channels")
+        else:
+            row("telegram", "Telegram", "ok",
+                f"@{info.get('bot_username') or 'bot'} is {info.get('status') or 'on'}.", "settings:channels")
+    with contextlib.suppress(Exception):
+        info = state["whatsapp"].info()
+        st_ = info.get("status") or "off"
+        if st_ == "off":
+            row("whatsapp", "WhatsApp", "off", "Not connected.", "settings:channels")
+        elif st_ == "needs":
+            row("whatsapp", "WhatsApp", "warn", "Switched on but not finished setting up.", "settings:channels")
+        else:
+            row("whatsapp", "WhatsApp", "ok", f"Connected ({info.get('mode') or 'cloud'}).", "settings:channels")
+    with contextlib.suppress(Exception):
+        servers = [s for s in state["mcp"].status() if s.get("enabled", True)]
+        bad = [s for s in servers if s.get("error") or s.get("status") in ("error", "failed")]
+        if not servers:
+            row("mcp", "Tool servers", "off", "None connected.", "app:mcp")
+        elif bad:
+            row("mcp", "Tool servers", "warn",
+                f"{len(servers) - len(bad)} of {len(servers)} working. Not working: "
+                + ", ".join(str(s.get("name"))[:30] for s in bad[:5]) + ".", "app:mcp")
+        else:
+            row("mcp", "Tool servers", "ok", f"{len(servers)} connected.", "app:mcp")
+    with contextlib.suppress(Exception):
+        held = state["store"].quarantine_list()
+        if held:
+            row("quarantine", "Quarantine", "note",
+                f"{len(held)} held until a person releases " + ("it." if len(held) == 1 else "them."),
+                "app:permissions:quarantine")
+    return {"services": rows}
+
+
+def _oversight_snapshot(scope: str = "mine") -> dict:
+    """Runs in a worker thread (it reads databases and the vault's status)."""
+    from . import oversight
+    uid = usersmod.current() or ""
+    live = _oversight_live()
+    if scope == "everyone" and usersmod.enabled():
+        return oversight.everyone(uid, live)
+    snap = oversight.snapshot(state["cfg"], state["store"], live, uid)
+    snap["scope"] = "machine" if not usersmod.enabled() else "mine"
+    if usersmod.enabled() and (usersmod.is_admin(uid) or usersmod.is_tenant_admin(uid)):
+        snap["principals"].extend(oversight.accounts_rows(uid))
+    return snap
+
+
+_OVERSIGHT_VIEWED: dict[str, float] = {}
+
+
+@app.get("/api/oversight")
+async def api_oversight(scope: str = "mine"):
+    """One snapshot: what is working, who can reach what, the findings. `scope=everyone` is an
+    admin's view across accounts (the machine's admin every account, a tenant's admin its own)."""
+    uid = usersmod.current() or ""
+    if scope == "everyone" and usersmod.enabled():
+        if not (usersmod.is_admin(uid) or usersmod.is_tenant_admin(uid)):
+            return JSONResponse({"error": "Only an admin sees every account."}, status_code=403)
+        # looking across accounts is itself on the record, once an hour per admin
+        if time.time() - _OVERSIGHT_VIEWED.get(uid, 0) > 3600:
+            _OVERSIGHT_VIEWED[uid] = time.time()
+            _ledger("oversight.view", "accounts:*", "looked at every account's access in Oversight")
+    try:
+        snap = await asyncio.to_thread(_oversight_snapshot, scope)
+    except PermissionError as e:
+        return JSONResponse({"error": str(e)}, status_code=403)
+    snap["can_everyone"] = bool(usersmod.enabled() and (usersmod.is_admin(uid) or usersmod.is_tenant_admin(uid)))
+    snap["can_machine"] = bool(usersmod.is_admin(uid))
+    return snap
+
+
+@app.put("/api/oversight/settings")
+async def api_oversight_settings(body: dict):
+    from . import oversight
+    new, dropped = oversight.clean_settings(body or {}, state["cfg"])
+    state["cfg"]["oversight"] = new
+    cfgmod.save_config(state["cfg"])
+    _ledger("oversight.settings", "oversight", "report " + new["report"] + ", tell me from " + new["notify"]
+            + (", hold on a burst" if new["auto_hold"] else ""))
+    return {"ok": True, "settings": new, "dropped": dropped}
+
+
+@app.post("/api/oversight/ack")
+async def api_oversight_ack(body: dict):
+    """Mark a finding as seen and accepted, with a note, or take that back."""
+    from . import oversight
+    fid = str((body or {}).get("id") or "").strip()
+    if not fid:
+        return JSONResponse({"error": "which finding?"}, status_code=400)
+    on = (body or {}).get("on") is not False
+    uid = usersmod.current() or ""
+    who = next((u.get("name") for u in usersmod.list_users() if u["id"] == uid), "") if uid else ""
+    await asyncio.to_thread(oversight.acknowledge, fid,
+                            str((body or {}).get("note") or ""), uid, who or "", on)
+    _ledger("oversight.ack" if on else "oversight.unack", fid[:200], str((body or {}).get("note") or "")[:300])
+    await state["broadcast_user"]({"type": "oversight"}, uid)
+    return {"ok": True}
+
+
+def _oversight_target(body: dict):
+    """(owner uid, refusal). An admin may stop something in an account they manage; changing
+    what it may do stays with its owner."""
+    uid = usersmod.current() or ""
+    owner = str((body or {}).get("owner") or uid)
+    if owner != uid and not usersmod.can_manage(uid, owner):
+        return "", JSONResponse({"error": "That belongs to another account."}, status_code=403)
+    if owner and not any(u["id"] == owner for u in usersmod.list_users()):
+        return "", JSONResponse({"error": "There is no such account."}, status_code=404)
+    return owner, None
+
+
+@app.post("/api/oversight/hold")
+async def api_oversight_hold(body: dict):
+    """Stop one principal until a person releases it. It becomes a Quarantine row, so the
+    gate refuses it and Permissions → Quarantine lists it like any other."""
+    from . import oversight
+    owner, no = _oversight_target(body)
+    if no:
+        return no
+    uid = usersmod.current() or ""
+    kind, pid = str((body or {}).get("kind") or ""), str((body or {}).get("id") or "")
+    reason = str((body or {}).get("reason") or "")
+    who = next((u.get("name") for u in usersmod.list_users() if u["id"] == uid), "") or "a person"
+    with usersmod.as_user(owner):
+        qid, err = await asyncio.to_thread(oversight.hold,
+                                           state["store"], kind, pid, reason, who)
+        if err:
+            return JSONResponse({"error": err}, status_code=400)
+        _ledger("oversight.hold", f"{kind}:{pid}", (reason or "held by a person")[:300]
+                + (f" (by {who}, an admin)" if owner != uid else ""))
+        state["store"].log("policy", f"{kind} '{pid}' was held in Oversight by {who}",
+                           {"principal": f"{kind}:{pid}", "quarantine": qid, "rule": "quarantined"})
+    if owner != uid:
+        _ledger("oversight.hold", f"{kind}:{pid}", f"held in another account ({owner})")
+    for ev in ({"type": "quarantine"}, {"type": "apps"}, {"type": "fabric_defs"}, {"type": "oversight"}):
+        await state["broadcast_user"](ev, owner)
+    if owner != uid:
+        await state["broadcast_user"]({"type": "oversight"}, uid)
+    return {"ok": True, "id": qid}
+
+
+@app.post("/api/oversight/release")
+async def api_oversight_release(body: dict):
+    """Let a held principal run again (still watched). For an account's own holds the
+    Quarantine tab offers the other two ways out; an admin acting on another account only
+    gets this one."""
+    owner, no = _oversight_target(body)
+    if no:
+        return no
+    uid = usersmod.current() or ""
+    qid = str((body or {}).get("qid") or "")
+    with usersmod.as_user(owner):
+        store = state["store"]
+        row = store.quarantine_release(qid, "once")
+        if not row:
+            return JSONResponse({"error": "That hold isn't there any more."}, status_code=404)
+        if row["principal_kind"] == "app":
+            store.resume_app(row["principal_id"])
+        with contextlib.suppress(Exception):
+            state["pdp"].forget_rate(row["principal_kind"], row["principal_id"])
+        _ledger("quarantine.release", f"{row['principal_kind']}:{row['principal_id']}", "released: once (Oversight)")
+    for ev in ({"type": "quarantine"}, {"type": "apps"}, {"type": "fabric_defs"}, {"type": "oversight"}):
+        await state["broadcast_user"](ev, owner)
+    if owner != uid:
+        await state["broadcast_user"]({"type": "oversight"}, uid)
+    return {"ok": True}
+
+
+@app.put("/api/oversight/pause")
+async def api_oversight_pause(body: dict):
+    """Stop every agent, or let them run. `machine: true` is every account's, and an admin's;
+    otherwise it is this account's own agents."""
+    from . import oversight
+    uid = usersmod.current() or ""
+    on = bool((body or {}).get("on"))
+    machine = bool((body or {}).get("machine")) or not usersmod.enabled()
+    if machine and not usersmod.is_admin(uid):
+        return JSONResponse({"error": "Only an admin can pause every account's agents."}, status_code=403)
+    who = next((u.get("name") for u in usersmod.list_users() if u["id"] == uid), "") if uid else ""
+    reason = str((body or {}).get("reason") or "")
+    now = await asyncio.to_thread(lambda: oversight.pause(
+        on, machine=machine, uid=uid, by=who or "", reason=reason))
+    _ledger("oversight.pause" if on else "oversight.resume", "agents:" + ("machine" if machine else "account"),
+            (reason or ("paused" if on else "resumed"))[:300])
+    state["store"].log("policy", ("every agent was paused" if on else "agents were resumed")
+                       + (" on this machine" if machine else " for this account")
+                       + (f" by {who}" if who else ""), {"rule": "paused"})
+    # a turn already running stops at its next step: the gate refuses it
+    ev = {"type": "oversight", "paused": bool(now)}
+    if machine:
+        await state["broadcast"](ev)
+    else:
+        await state["broadcast_user"](ev, uid)
+    return {"ok": True, "paused": now}
+
+
+@app.get("/api/oversight/reports")
+async def api_oversight_reports():
+    from . import oversight
+    return {"reports": await asyncio.to_thread(oversight.list_reports,
+                                               usersmod.current() or "")}
+
+
+@app.post("/api/oversight/report")
+async def api_oversight_report(body: dict | None = None):
+    """Keep a report now: this snapshot and what changed since the last one."""
+    from . import oversight
+    uid = usersmod.current() or ""
+    scope = "everyone" if (body or {}).get("scope") == "everyone" and usersmod.enabled() \
+        and (usersmod.is_admin(uid) or usersmod.is_tenant_admin(uid)) else "mine"
+
+    def make():
+        return oversight.keep_report(_oversight_snapshot(scope), uid, how="asked")
+    rep = await asyncio.to_thread(make)
+    _ledger("oversight.report", rep["name"], "kept a report" + (" across accounts" if scope == "everyone" else ""))
+    return {"ok": True, "report": rep}
+
+
+@app.get("/api/oversight/report/{name}")
+async def api_oversight_report_get(name: str, format: str = "json"):
+    from . import oversight
+    rep = await asyncio.to_thread(oversight.read_report, name,
+                                  usersmod.current() or "")
+    if not rep:
+        return JSONResponse({"error": "There is no report by that name."}, status_code=404)
+    if format == "md":
+        return Response(oversight.report_md(rep, socket.gethostname()), media_type="text/markdown; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.md"'})
+    return rep
+
+
+@app.get("/api/oversight/export")
+async def api_oversight_export(days: float = 7):
+    """The ledger and the security record as JSON lines, for a log collector. The whole
+    machine's record, so an admin's (or anyone's on a machine with no accounts)."""
+    from . import oversight
+    if (no := _require_admin()):
+        return no
+    days = min(90.0, max(0.05, float(days)))
+
+    def lines():
+        return "\n".join(oversight.export_lines(state["store"], days)) + "\n"
+    body = await asyncio.to_thread(lines)
+    _ledger("oversight.export", f"ledger:{days:g}d", "exported the ledger and the security record")
+    return Response(body, media_type="application/x-ndjson",
+                    headers={"Content-Disposition": 'attachment; filename="bento-oversight.jsonl"'})
+
+
+async def _oversight_sweep(uid: str) -> None:
+    """One account's look: hold what the person asked to have held, tell them what is new,
+    keep the report when it is due. Runs as that account."""
+    from . import oversight
+    with usersmod.as_user(uid):
+        cfg, store = state["cfg"], state["store"]
+
+        def look():
+            snap = _oversight_snapshot("mine")
+            held = oversight.auto_holds(cfg, store, snap["principals"])
+            if held:
+                snap = _oversight_snapshot("mine")
+            rep = oversight.keep_report(snap, uid, how="scheduled") if oversight.due(cfg, uid) else None
+            return snap, held, oversight.to_tell(snap, cfg, uid), rep
+        snap, held, news, rep = await asyncio.to_thread(look)
+        for h in held:
+            _ledger("oversight.hold", h["key"], f"held by itself: refused {h['n']} times in ten minutes",
+                    surface="task")
+            store.log("policy", f"{h['name']} was held by Oversight: refused {h['n']} times in ten minutes",
+                      {"principal": h["key"], "quarantine": h["qid"], "rule": "quarantined"})
+            with contextlib.suppress(Exception):
+                await state["toolbox"].notify(f"Held “{h['name']}”", f"It was refused {h['n']} times in ten minutes.")
+        if held:
+            for ev in ({"type": "quarantine"}, {"type": "apps"}, {"type": "fabric_defs"}):
+                await state["broadcast_user"](ev, uid)
+        if news or held or rep:
+            await state["broadcast_user"]({"type": "oversight", "new": [
+                {"id": f["id"], "level": f["level"], "title": f["title"]} for f in news[:5]],
+                "report": (rep or {}).get("name", "")}, uid)
+        worst = [f for f in news if f["level"] in ("critical", "high")]
+        if worst:
+            with contextlib.suppress(Exception):
+                await state["toolbox"].notify(
+                    "Oversight: " + (worst[0]["title"] if len(worst) == 1 else f"{len(worst)} things need you"),
+                    worst[0]["words"][:180])
+        if rep:
+            ch = rep.get("changes") or {}
+            store.log("system", f"oversight report kept: {rep['line']}"
+                      + (f" {len(ch.get('new_findings') or [])} new, {len(ch.get('resolved') or [])} resolved."
+                         if not ch.get("first") else ""), {"kind": "oversight", "report": rep["name"]})
+
+
+async def _oversight_loop() -> None:
+    """Every account, every ten minutes. Reading a few tables and three status files: cheap
+    enough for a Pi, and skipped while this machine is standing by."""
+    await asyncio.sleep(90)                      # after start-up has settled
+    while True:
+        uids = [u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]
+        for uid in uids:
+            with contextlib.suppress(Exception):
+                from . import standby as _sb
+                if _sb.may_act():
+                    await _oversight_sweep(uid)
+        await asyncio.sleep(600)
 
 
 async def _sweep_parked(boot: bool = False, since: float | None = None) -> dict:

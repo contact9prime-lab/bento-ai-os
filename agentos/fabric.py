@@ -2479,7 +2479,7 @@ class ControlPlane(usersmod.Scoped):
     async def department_task(self, department: str, task: str, conversation_id: str = "",
                               approver=None, surface: str = "gui", ui_emit=None,
                               agent_slot=None, decided: bool = False, company: str = "",
-                              tainted: bool = False, space_id: str = "") -> dict:
+                              tainted: bool = False, space_id: str = "", taint_from=None) -> dict:
         """A task for a department of the open company: a run of its desk, led by its
         head, signed off by the bosses above it and checked by the auditor. One door for
         every way a department is reached by name: `@Sales …` in Chat, Telegram and
@@ -2513,7 +2513,7 @@ class ControlPlane(usersmod.Scoped):
                                           "head": dept.get("lead") or ""},
                                   conversation_id=conversation_id, approver=approver,
                                   ui_emit=ui_emit, agent_slot=agent_slot, tainted=tainted,
-                                  space_id=space_id)
+                                  space_id=space_id, taint_from=taint_from)
         return {"department": dept["name"], "head": dept.get("lead") or "",
                 "flow": flow["name"], "result": res}
 
@@ -2561,7 +2561,7 @@ class ControlPlane(usersmod.Scoped):
 
     async def huddle(self, names: list, topic: str, rounds: int = 2,
                      conversation_id: str = "", space_id: str = "", say=None,
-                     approver=None) -> dict:
+                     approver=None, taint=None) -> dict:
         """Two to four specialists talk a question through, in turns, each on its OWN
         brain — so a researcher on a local model, a validator on Claude and a writer on
         GPT can disagree with each other in one conversation.
@@ -2599,7 +2599,8 @@ class ControlPlane(usersmod.Scoped):
         # local turn is tainted, so a risky step it talks somebody into needs a person
         guest_taint = [{"tool": "linked team", "source": d["label"]} for d in cast if d.get("linked")]
         # and what one agent read reaches everybody after it the same way, then the lead
-        heard = list(guest_taint)
+        # ...and what the turn that called the huddle had read reaches all of them in the topic
+        heard = [t for t in (taint or []) if isinstance(t, dict)] + list(guest_taint)
         for r in range(1, rounds + 1):
             spoke = 0
             for d in cast:
@@ -3251,7 +3252,7 @@ class ControlPlane(usersmod.Scoped):
                        conversation_id: str = "", space_id: str = "", trigger_id: str = "",
                        tainted: bool = False, approver=None, ui_emit=None,
                        agent_slot: dict | None = None, run_id_out=None,
-                       resume: dict | None = None, decision=None) -> dict:
+                       resume: dict | None = None, decision=None, taint_from=None) -> dict:
         """One mission, one master, one blackboard. The graph the UI draws is this run's
         event stream — nodes appear as the master delegates, which is why there is no DAG
         to author: the plan is made while it runs.
@@ -3320,9 +3321,16 @@ class ControlPlane(usersmod.Scoped):
             # machinery: the PDP's taint ceiling escalates risky steps to `ask` (or
             # refuses them under `strict`) and deliberately offers no "remember", so
             # "Always" cannot hand the next payload the same key.
-            taint.append({"tool": "device", "source": f"a device reading that started {name}"}
-                         if (origin or {}).get("surface") == "device" else
-                         {"tool": "webhook", "source": f"the {name} hook"})
+            # `taint_from`: what the turn that handed this over had read (a lead's
+            # run_flow or department_task after a web page or a linked team's task). The
+            # run carries those same entries, so the gate's same-link and same-site rules
+            # read them as they would in the turn they came from.
+            if taint_from:
+                taint.extend(t for t in taint_from if isinstance(t, dict) and t not in taint)
+            else:
+                taint.append({"tool": "device", "source": f"a device reading that started {name}"}
+                             if (origin or {}).get("surface") == "device" else
+                             {"tool": "webhook", "source": f"the {name} hook"})
 
         eff_autonomy = min_autonomy(self.cfg.get("autonomy", "balanced"),
                                     flow.get("autonomy_cap", "balanced"))
@@ -3372,7 +3380,8 @@ class ControlPlane(usersmod.Scoped):
         mission = flow.get("mission") or ""
         opening = mission if not raw else (
             f"{mission}\n\n=== what started this run ({origin.get('surface') or 'manual'}) ===\n"
-            + (fence(f"the {name} hook", raw[:6000]) if tainted else raw[:6000])
+            + (fence("what the asking turn had read" if taint_from else f"the {name} hook", raw[:6000])
+               if tainted else raw[:6000])
             + "\n\n(the full payload is on the board as handle `in1`)")
         agent = Agent(child_cfg, toolbox, model, emit, master_approver,
                       extra_system=self._master_persona(flow), tool_filter=tool_names,

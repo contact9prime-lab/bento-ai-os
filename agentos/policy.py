@@ -50,6 +50,11 @@ class Principal:
 
 MAIN = Principal("user", "")  # the main agent acts AS the user (today's semantics)
 
+# What Quarantine can hold. The rate ceiling holds the first four by itself; a person holds
+# any of them from Oversight (oversight.hold). The user's own agent acts as the user and has
+# no row of its own: the pause is what stops it.
+HOLDABLE_KINDS = ("app", "subagent", "flow", "pool", "peer", "team")
+
 
 @dataclass
 class Decision:
@@ -69,6 +74,7 @@ class Decision:
 # everything before it was passed and everything after it never looked.
 STAGES = (
     ("held", "Security hold", "A security file changed, so agents wait until a person clears it."),
+    ("paused", "Paused", "A person paused every agent in Oversight. Nothing runs until they resume."),
     ("hard", "Hard blocks", "Commands that would wreck the machine are always refused."),
     ("ethics", "Ethics", "Harm to others is refused whoever says yes. Deleting lots of yours is typed."),
     ("builtin", "Built-in protection", "Apps, agents and other machines may never change the OS's own rules."),
@@ -83,7 +89,7 @@ STAGES = (
     ("person", "Always a person", "Power, installs, code from a specialist and setting a device are confirmed every time."),
 )
 _STAGE_OF_RULE = {
-    "integrity-hold": "held", "hard-block": "hard", "audit-unavailable": "hard", "ethics": "ethics",
+    "integrity-hold": "held", "paused": "paused", "hard-block": "hard", "audit-unavailable": "hard", "ethics": "ethics",
     "builtin-deny": "builtin", "reach": "reach", "company-folders": "folders", "channel-read-only": "channel",
     "taint": "taint", "quarantined": "rate", "steered": "rate",
     "message-off": "team", "message-flow": "team", "department-same": "team",
@@ -1238,7 +1244,7 @@ class PDP(usersmod.Scoped):
     def _held(self, principal: Principal) -> dict | None:
         """Is this principal in quarantine? Cached against the store's version counter,
         because this is asked on every capability call."""
-        if principal.kind not in ("app", "subagent", "flow"):
+        if principal.kind not in HOLDABLE_KINDS or not principal.id:
             return None
         uid = self._who()
         ver = getattr(self.store, "quarantine_version", 0)
@@ -1249,7 +1255,11 @@ class PDP(usersmod.Scoped):
         key = uid + "|" + principal.label
         if key not in self._q_cache:
             try:
-                self._q_cache[key] = self.store.quarantined(principal.kind, principal.id)
+                hit = self.store.quarantined(principal.kind, principal.id)
+                if not hit and principal.kind == "team" and "/" in principal.id:
+                    # a held link stops every agent of that team (oversight.hold writes <label>/*)
+                    hit = self.store.quarantined("team", principal.id.split("/", 1)[0] + "/*")
+                self._q_cache[key] = hit
             except Exception:
                 self._q_cache[key] = None
         return self._q_cache[key]
@@ -1302,15 +1312,13 @@ class PDP(usersmod.Scoped):
                         f"{principal.label} is held until a person releases it.",
                         rule="steered")
 
-    def _rate_check(self, principal: Principal, ctx: dict) -> "Decision | None":
+    def _rate_check(self, principal: Principal, ctx: dict, meter: bool = True) -> "Decision | None":
         """None to carry on; a Decision to refuse.
 
         Something already held is refused outright — that is what being held means. Anything
         else is metered per class of call, and going over puts it in quarantine: this is the
         one ceiling that decides, by itself, that something should stop.
         """
-        if principal.kind not in ("app", "subagent", "flow", "pool"):
-            return None
         held = self._held(principal)
         if held:
             why = held.get("reason") or "it was calling too fast"
@@ -1318,6 +1326,8 @@ class PDP(usersmod.Scoped):
                             f"{principal.label} is quarantined — {why}. Nothing it asks for "
                             f"runs until you let it out.",
                             rule="quarantined")
+        if not meter or principal.kind not in ("app", "subagent", "flow", "pool"):
+            return None              # held by a person is refused above; only these are metered
         lim = rate_limits(self.cfg, principal.kind)
         if not lim:
             return None
@@ -1568,7 +1578,11 @@ class PDP(usersmod.Scoped):
             if g["principal_kind"] not in (principal.kind, "*"):
                 continue
             ref = str(g.get("source_ref") or "")
-            if mine and g.get("source") == "definition" and ref.startswith("flow:") and ref != mine:
+            # ...and outside every flow, NO flow's. `mine` was only compared when a flow was
+            # running, so at the desk (a chat's hand-over, a linked team's question) a
+            # specialist held every enabled mission's grants at once: the mail a mission
+            # reads, the site it posts to. Found by the 2026-12 audit.
+            if g.get("source") == "definition" and ref.startswith("flow:") and ref != mine:
                 continue
             # "Allow for this chat" is a grant that applies inside that one conversation
             if ref.startswith("conv:") and ref != f"conv:{conversation}":
@@ -1709,6 +1723,17 @@ class PDP(usersmod.Scoped):
         # autonomy: the code that would decide this may be the code that changed.
         if integrity.held():
             return Decision("deny", integrity.REFUSAL, rule="integrity-hold")
+        # 0b. the pause (oversight.py): a person stopped every agent, on this machine or in
+        # this account. Before grants and autonomy for the same reason as the hold: it is
+        # the one switch that has to work when nobody yet knows what is wrong. A reader that
+        # breaks is read as paused, never as running.
+        from . import oversight as _oversight
+        try:
+            _p = _oversight.paused(self._who())
+        except Exception:  # noqa: BLE001
+            _p = {"scope": "machine", "reason": "the pause record can't be read"}
+        if _p:
+            return Decision("deny", _oversight.pause_words(_p), rule="paused")
         # 1. hard blocks (BLOCKED_PATTERNS + legacy deny policies, via risk_of)
         if risk == "blocked":
             return Decision("deny", ctx.get("reason") or "blocked", rule="hard-block")
@@ -1813,10 +1838,11 @@ class PDP(usersmod.Scoped):
         # 2d. the rate ceiling. Before grants, for the same reason as the two above:
         # "allow fetch_url" is consent to fetch pages, not consent to fetch them without
         # end. This is the only ceiling that can decide, by itself, to stop something.
-        if ctx.get("audit") is not False:      # probes are not calls; do not meter them
-            rl = self._rate_check(principal, ctx)
-            if rl is not None:
-                return rl
+        # A probe is not a call, so it isn't metered; something HELD is refused either way,
+        # or "why was this refused?" would answer "it wasn't" about a quarantined app.
+        rl = self._rate_check(principal, ctx, meter=ctx.get("audit") is not False)
+        if rl is not None:
+            return rl
         # 2e. agent messages: two refusals no grant can undo. Inside a flow run the
         # consent block the person enabled has no line for agents messaging each
         # other, so a matrix grant written at the desk must not widen it; and with

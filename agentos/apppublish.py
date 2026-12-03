@@ -482,7 +482,7 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
     never pressed (TOUR_NEVER), and a picture identical to one already taken is dropped.
 
     Each page is the app as the server composes it (its runtime and a token minted for this), with
-    ``<base>`` pointing at this server, opened from a file in a throwaway headless Chromium: its calls
+    ``<base>`` pointing at this server, opened in a throwaway headless Chromium as its frame is: its calls
     carry Origin null and the token, exactly like the app's own frame."""
     from . import cdpbrowser
     binary = binary or cdpbrowser.binary(None)
@@ -495,17 +495,17 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
     raw: list[tuple[bytes, str, str]] = []          # (png, caption, kind: wide|phone|widget)
     try:
         base_tag = f'<base href="{base.rstrip("/")}/">'
+        # never a file: the app's own code runs in these pages, and a page opened from a
+        # file could read files (appservices.open_app_page says how it is opened now)
         pages = []
         for nm, html in (("desktop", page_desktop), ("widget", page_widget)):
-            p = tmp / f"{nm}.html"
             html = re.sub(r"(<head[^>]*>)", r"\1" + base_tag, html, count=1, flags=re.I) \
                 if re.search(r"<head[^>]*>", html, re.I) else base_tag + html
-            p.write_text(html, encoding="utf-8")
-            pages.append(p)
+            pages.append((html, base))
         args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={tmp / 'p'}",
                 "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
                 "--disable-sync", "--mute-audio", "--hide-scrollbars", "--force-color-profile=srgb",
-                "--allow-file-access-from-files", "--window-size=1280,800", "about:blank"]
+                "--window-size=1280,800", "about:blank"]
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.insert(2, "--no-sandbox")
         proc = await asyncio.create_subprocess_exec(
@@ -515,14 +515,14 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
         cdp = cdpbrowser.CDP(proc)
         accent = "#6d5efc"
         try:
-            tour = await asyncio.wait_for(_tour(cdp, pages[0].as_uri(), name, chooser), 150)
+            tour = await asyncio.wait_for(_tour(cdp, pages[0], name, chooser), 150)
             raw.extend(tour["shots"])
             accent = tour.get("accent") or accent
         except Exception as e:                                    # noqa: BLE001
             SHOT_WHY[0] = f"the browser stopped before it could photograph the app ({str(e)[:120]})"
         ww, wh = WIDGETS.get(widget, WIDGETS["m"])
         with contextlib.suppress(Exception):
-            png = await asyncio.wait_for(_shoot(cdp, pages[1].as_uri(), ww, wh, 2), 30)
+            png = await asyncio.wait_for(_shoot(cdp, pages[1], ww, wh, 2), 30)
             if png:
                 raw.append((png, "As a widget on your desktop", "widget"))
         # identical screens say nothing new; the first of each is kept
@@ -556,7 +556,17 @@ async def _eval(cdp, s, expr: str):
     return (r.get("result") or {}).get("value")
 
 
-async def _tab(cdp, url: str, w: int, h: int, scale: int, mobile: bool = False, settle: float = 2.5):
+async def _go(cdp, s, where) -> None:
+    """`where` is (html, base) for the app's own page, opened as its frame is (no file, no
+    private address: appservices.open_app_page), or an address of Bento's own making."""
+    if isinstance(where, tuple):
+        from . import appservices
+        await appservices.open_app_page(cdp, s, where[0], where[1])
+    else:
+        await cdp.send("Page.navigate", {"url": where}, session=s)
+
+
+async def _tab(cdp, url, w: int, h: int, scale: int, mobile: bool = False, settle: float = 2.5):
     tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
     s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
     await cdp.send("Page.enable", session=s)
@@ -565,7 +575,7 @@ async def _tab(cdp, url: str, w: int, h: int, scale: int, mobile: bool = False, 
     await cdp.send("Emulation.setEmulatedMedia", {"features": [
         {"name": "prefers-reduced-motion", "value": "reduce"},
         {"name": "prefers-color-scheme", "value": "dark"}]}, session=s)
-    await cdp.send("Page.navigate", {"url": url}, session=s)
+    await _go(cdp, s, url)
     await asyncio.sleep(settle)               # its first data and fonts; an app draws on its own
     return tgt, s
 
@@ -588,7 +598,7 @@ async def _press(cdp, s, i: int):
     await asyncio.sleep(1.4)
 
 
-async def _tour(cdp, url: str, name: str, chooser) -> dict:
+async def _tour(cdp, url, name: str, chooser) -> dict:
     """The desktop page, walked: (png, caption, kind) for the first screen or its example, the views
     chosen, and the same at phone width; and the app's accent colour, read from the page."""
     shots: list[tuple[bytes, str, str]] = []
@@ -682,7 +692,7 @@ async def _frame(cdp, tmp: Path, png: bytes, cap: str, kind: str, name: str, acc
             await cdp.send("Target.closeTarget", {"targetId": tgt})
 
 
-async def _shoot(cdp, url: str, w: int, h: int, scale: int) -> bytes:
+async def _shoot(cdp, url, w: int, h: int, scale: int) -> bytes:
     tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
     s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
     await cdp.send("Page.enable", session=s)
@@ -691,7 +701,7 @@ async def _shoot(cdp, url: str, w: int, h: int, scale: int) -> bytes:
     await cdp.send("Emulation.setEmulatedMedia", {"features": [
         {"name": "prefers-reduced-motion", "value": "reduce"},
         {"name": "prefers-color-scheme", "value": "dark"}]}, session=s)
-    await cdp.send("Page.navigate", {"url": url}, session=s)
+    await _go(cdp, s, url)
     await asyncio.sleep(2.5)                  # its first data and fonts; an app draws on its own
     # cut to what the app drew: a short app photographed at 800px tall was mostly empty
     r = await cdp.send("Runtime.evaluate", {"returnByValue": True, "expression":

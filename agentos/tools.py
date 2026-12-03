@@ -2397,7 +2397,7 @@ class Toolbox(usersmod.Scoped):
         return "Linked teams:\n" + "\n".join(out)
 
     async def huddle(self, agents: list, topic: str, rounds: int = 2,
-                     conversation_id: str = "") -> str:
+                     conversation_id: str = "", _taint=None) -> str:
         """Let two to four specialists talk a question through, each on its own brain.
 
         The control plane moderates (fabric.huddle) — agents never call each other —
@@ -2411,8 +2411,11 @@ class Toolbox(usersmod.Scoped):
                 await self.broadcast({"type": "agent_say", "conversation_id": conversation_id,
                                       **e})
         try:
+            # `_taint` is the agent loop's: what this turn had read goes into the room with
+            # the topic, so nobody in it acts on a page's words unasked
             res = await self.fabric.huddle(list(agents or []), topic or "", rounds,
-                                           conversation_id=conversation_id, say=say)
+                                           conversation_id=conversation_id, say=say,
+                                           taint=list(_taint or []))
         except ValueError as e:
             return f"[error] {e}"
         return (TAINTED_REPLY if res.get("tainted") else "") + res["text"]
@@ -4650,7 +4653,7 @@ class Toolbox(usersmod.Scoped):
                        f"starts: {trig}\n    {(f.get('mission') or '')[:140]}")
         return "\n".join(out)
 
-    async def run_flow(self, flow: str, input: str = "", conversation_id: str = "") -> str:
+    async def run_flow(self, flow: str, input: str = "", conversation_id: str = "", _taint=None) -> str:
         defn = self.store.get_flow(flow)
         if not defn:
             names = ", ".join(f["name"] for f in self.store.list_flows()) or "(none)"
@@ -4658,7 +4661,8 @@ class Toolbox(usersmod.Scoped):
         if not self.fabric:
             return "[error] fabric not available"
         res = await self.fabric.run_flow(defn, input, origin={"surface": "api"},
-                                         conversation_id=conversation_id)
+                                         conversation_id=conversation_id,
+                                         tainted=bool(_taint), taint_from=list(_taint or []))
         from . import company as companymod
         co = companymod.of_flow(self.cfg, defn)
         head = (f"[flow {defn['name']} · {res['status']} · {res['delegations']} delegations"
@@ -4666,7 +4670,7 @@ class Toolbox(usersmod.Scoped):
         return ((TAINTED_REPLY if res.get("tainted") else "")
                 + f"{head}\n{handed_back(res['content'] or res['fault'] or '(no output)', res.get('run_id') or '')}")
 
-    async def department_task(self, department: str, task: str, _conv: str = "") -> str:
+    async def department_task(self, department: str, task: str, _conv: str = "", _taint=None) -> str:
         """Hand a task to a department of the company: a run of its desk, led by its
         head, signed off by the bosses above it and checked by the auditor before the
         answer comes back. The gate decided it as `agent.invoke` on the desk's flow
@@ -4675,8 +4679,12 @@ class Toolbox(usersmod.Scoped):
         if not self.fabric:
             return "[error] fabric not available"
         try:
+            # `_taint` is the agent loop's. A lead that had read a page, or was working a
+            # linked team's task, handed the desk a clean run: its specialists then wrote
+            # memory with nobody asked (2026-12 audit).
             got = await self.fabric.department_task(department, task, conversation_id=_conv or "",
-                                                    decided=True)
+                                                    decided=True, tainted=bool(_taint),
+                                                    taint_from=list(_taint or []))
         except (ValueError, PermissionError) as e:
             return f"[error] {e}"
         res = got["result"]
@@ -6448,7 +6456,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv"} if name in ("create_app", "department_task", "show_scene", "stage_file", "create_subagent") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
