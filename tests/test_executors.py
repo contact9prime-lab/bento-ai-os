@@ -34,8 +34,30 @@ def test_budget_is_clamped_at_both_ends():
 
 
 def test_the_default_envelope_cannot_change_anything():
-    """Switching an executor on must not, by itself, grant write access."""
+    """A run with no envelope of its own (a draft, a designer) can't write or run anything."""
     assert set(ex.DEFAULT_TOOLS).isdisjoint({"Write", "Edit", "Bash"})
+
+
+def test_the_persons_brain_can_make_files_but_has_no_shell_by_default():
+    """The owner's call: a new user's agent must be able to save a file. A shell stays theirs to tick."""
+    assert {"Write", "Edit"} <= set(ex.CHAT_TOOLS) and "Bash" not in ex.CHAT_TOOLS
+    assert set(ex.envelope_from({}, "/w", "antigravity-cli").tools) == set(ex.CHAT_TOOLS)
+    from agentos import config as cfgmod
+    assert set(cfgmod.DEFAULTS["executors"]["claude_code"]["tools"]) == set(ex.CHAT_TOOLS)
+
+
+def test_an_untouched_old_default_moves_once_and_a_choice_stays(tmp_path, monkeypatch):
+    import json
+    from agentos import config as cfgmod
+    p = tmp_path / "config.json"
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    p.write_text(json.dumps({"executors": {"claude_code": {"tools": ["Read", "Glob", "Grep", "WebSearch"]}}}))
+    assert "Write" in cfgmod.load_config()["executors"]["claude_code"]["tools"]
+    # saved after the move (tools_v 2), a person who unticks Write keeps it off
+    p.write_text(json.dumps({"executors": {"claude_code": {"tools": ["Read", "Grep"], "tools_v": 2}}}))
+    assert cfgmod.load_config()["executors"]["claude_code"]["tools"] == ["Read", "Grep"]
+    p.write_text(json.dumps({"executors": {"claude_code": {"tools": ["Read", "Bash"]}}}))
+    assert cfgmod.load_config()["executors"]["claude_code"]["tools"] == ["Read", "Bash"]
 
 
 def test_the_envelope_says_plainly_whether_it_can_write():
@@ -698,10 +720,12 @@ def test_permission_mode_follows_the_envelope():
 
 
 def test_a_read_only_run_never_bypasses_permissions():
-    """The default envelope must not reach the permissive mode."""
+    """The default envelope must not reach the permissive mode: it edits, it never bypasses."""
     env = ex.envelope_from({}, "/tmp/ws")
-    assert ex.permission_mode(env) == "dontAsk"
+    assert ex.permission_mode(env) == "acceptEdits"
     assert "bypassPermissions" not in ex.build_command("x", env)
+    ro = ex.envelope_from({"executors": {"claude_code": {"tools": ["Read", "Grep"]}}}, "/tmp/ws")
+    assert ex.permission_mode(ro) == "dontAsk"
 
 
 def test_the_spend_ceiling_follows_how_the_cli_is_billed(monkeypatch):

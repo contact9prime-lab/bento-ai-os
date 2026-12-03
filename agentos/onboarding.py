@@ -268,6 +268,16 @@ def set_shape(cfg: dict, shape: str, use: str = "", screen: bool = False) -> dic
 # ---------------------------------------------------------------------------
 
 def _has_model(cfg: dict) -> tuple[bool, str]:
+    # An AI app chosen as the brain (Claude Code, Antigravity CLI…) is a brain with no provider
+    # model at all. Checked only on default_model, setup stayed on this step after "Use it".
+    try:
+        from . import executors
+        eng = executors.resolve_engine(cfg)
+    except Exception:
+        eng = "aria"
+    if eng != "aria":
+        title = next((e.get("title") for e in executors.EXECUTOR_CATALOGUE if e.get("id") == eng), eng)
+        return True, str(title or eng)
     m = (cfg.get("default_model") or "").strip()
     if m and cfg.get("_tenant"):
         # an Isolated Tenant starts with none of the machine's keys: a model name it inherited is

@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.60 — 2026-12-03
+
+- **Antigravity CLI can use Bento's tools.** With Antigravity as the brain, every Bento tool it reached for (memory, the Stage, saving a deck, finding skills, your team) was quietly refused, so it said "noted" and kept nothing, and answered a deck request with text. Bento now allows the server under the name Antigravity gives it, and tells it the tools by those names. Missions on Antigravity had the same problem and are fixed too.
+- **Your agent can make files from the start.** The agent app that answers your chats (Antigravity CLI, Claude Code) can now create and edit files in your workspace by default, so "make me a deck" ends in a file. Running commands still needs your tick in Settings → Executors. If you never changed that list, it moves to the new default once; a list you chose stays.
+- **What you tell it builds up.** Bento's own memory-keeping after each turn now uses the brain you chose when there's no other model to ask, so a machine running only on an agent app learns too. Your agent is told that saying "noted" keeps nothing, and to save a procedure that worked as a skill and check its skills before a job that comes back.
+- **A first "Hi" on a free Antigravity account works.** When Antigravity's own default model isn't on your account, Bento tries again on one your account has, instead of showing the error.
+- **Setup moves on after you pick an AI app.** Choosing Claude Code or Antigravity CLI as the brain left setup on the same step, and the next step said "no model is set yet". Both now count the app as the brain, and the hello is answered by it.
+
 ## 0.100.59 — 2026-12-03
 
 - **No real person's name in Bento's examples.** The Memory box's hint, the knowledge graph's tool and extraction prompts, a docstring, the guides, the test data and seventeen screenshots used a real name, company or computer name. They now use made-up ones (Ada, Northwind).
