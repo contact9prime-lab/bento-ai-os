@@ -100,7 +100,7 @@ def test_antigravity_gets_a_plugin_and_settings_file_and_the_token_stays_off_the
     settings = json.loads(settings_path.read_text())
     # fenced: native tools are denied and only bento MCP is allowed
     assert settings["agentMode"] == "" and settings["toolPermission"] == "request-review"
-    assert settings["permissions"]["allow"] == ["mcp(bento/*)"]
+    assert settings["permissions"]["allow"] == ["mcp(bento_bento/*)", "mcp(bento/*)"]
     assert set(settings["permissions"]["deny"]) >= {
         "read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)"}
     assert oct(os.stat(settings_path).st_mode)[-3:] == "600"

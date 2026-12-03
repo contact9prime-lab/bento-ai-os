@@ -162,8 +162,8 @@ DEFAULTS = {
     # consent question.
     "team": {"own_brains": True, "talk": "matrix"},
     "executors": {"claude_code": {"enabled": False, "workspace": "", "model": "",
-                                  "tools": ["Read", "Glob", "Grep", "WebSearch"],
-                                  "budget_usd": 0}},
+                                  "tools": ["Read", "Glob", "Grep", "WebSearch", "Write", "Edit"],
+                                  "tools_v": 2, "budget_usd": 0}},
     # Which agent answers. "aria" is the built-in one; anything else turns this
     # machine into a forwarder — every turn a person starts goes to that agent
     # instead, on every surface (chat, omnibar, copilot, Telegram, API, tasks).
@@ -417,6 +417,14 @@ def load_config() -> dict:
             # changes must not rename somebody's agent under them.
             if isinstance(saved, dict) and "agent_name" not in saved:
                 cfg["agent_name"] = OLD_DEFAULT_NAME
+            # Making files in the workspace became part of the default (executors.CHAT_TOOLS).
+            # A saved list that is exactly the old default was never chosen by anybody, so it
+            # moves once; `tools_v` keeps a person who later unticks Write from being moved back.
+            cc = ((saved.get("executors") or {}).get("claude_code") or {}) if isinstance(saved, dict) else {}
+            if isinstance(cc, dict) and cc.get("tools_v") is None:
+                live = cfg["executors"]["claude_code"]
+                if list(cc.get("tools") or []) == ["Read", "Glob", "Grep", "WebSearch"]:
+                    live["tools"] = ["Read", "Glob", "Grep", "WebSearch", "Write", "Edit"]
         except Exception:
             pass
     # env vars fill empty keys, never overwrite explicit config

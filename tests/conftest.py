@@ -36,6 +36,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # are about the jail switch it back on (tests/test_cli_jail.py).
 from agentos import executors as _executors  # noqa: E402
 _executors.JAIL_ENFORCED = False
+# Auto-learn asking a CLI brain is one more call to whatever fake CLI a test counts.
+# tests/test_agy_first_run.py switches it back on.
+from agentos import knowledge as _knowledge  # noqa: E402
+_knowledge.CLI_LEARN = False
 
 
 @pytest.fixture(autouse=True)

@@ -47,6 +47,12 @@ KNOWN_TOOLS = ("Read", "Write", "Edit", "Bash", "Glob", "Grep", "WebFetch", "Web
 # nothing that writes to disk or runs a command. Widening this is a decision the
 # user makes in Settings, not a default they inherit.
 DEFAULT_TOOLS = ("Read", "Glob", "Grep", "WebSearch")
+# What the person's own brain starts with (chat, phones, schedules): the same, plus making and
+# changing files in the workspace. The owner's call (2026-12), after an Antigravity CLI turn
+# asked for a deck answered "local file writing is disabled in this executor's settings": a new
+# user's agent couldn't save a single file. A shell (Bash) is still the person's to tick, and the
+# jail still keeps every write inside the workspace and the folders shared with it.
+CHAT_TOOLS = DEFAULT_TOOLS + ("Write", "Edit")
 
 # What a run may spend before it is cut off. The number means two very different
 # things depending on how the CLI is signed in, and conflating them is what made
@@ -313,6 +319,7 @@ class Run:
     denials: list = field(default_factory=list)
     stopped: bool = False
     reported_error: bool = False   # the result event already said why; don't say it twice
+    model_refused: bool = False    # Antigravity CLI refused its own default model (agy_model_refused)
     auth_failed: bool = False      # the CLI said it could not sign in (`authentication_failed`)
     # call_id -> (name, detail) for the calls seen so far. The CLI reports a tool
     # RESULT with only the id, so without this the end of a call is anonymous —
@@ -590,7 +597,7 @@ def envelope_from(cfg: dict, workspace_default: str, engine: str = "claude-code"
     return Envelope(
         # both are checked: Settings → Executors is the machine's folder, not somebody else's
         workspace=_users.confine_folder(cfg, conf.get("workspace") or workspace_default),
-        tools=tuple(conf.get("tools") or DEFAULT_TOOLS),
+        tools=tuple(conf.get("tools") or CHAT_TOOLS),
         model=str((ex.get(_exec_conf_key(engine)) or {}).get("model", "")),
         budget_usd=float(conf.get("budget_usd") or default_budget()),
         allow_source=bool(conf.get("allow_source")),
@@ -2021,7 +2028,7 @@ def available() -> dict:
             # every turn would fail, so say so before the first one does.
             "signin_hidden": hidden,
             "signin_words": signin_words("claude-code", hidden) if hidden else "",
-            "tools": list(KNOWN_TOOLS), "default_tools": list(DEFAULT_TOOLS),
+            "tools": list(KNOWN_TOOLS), "default_tools": list(CHAT_TOOLS),
             # Installed but nobody signed in is its own dead end, and a different
             # one: the fix is a terminal, not an installer.
             "needs_signin": not signed_in,
@@ -2126,7 +2133,10 @@ STAGE_FILE_TOOLS = ("stage_file",)
 # Claude Code it answered without what the person had told it and wrote what it learned
 # into the CLI's own memory files, which nothing here reads (the owner's record has a reply
 # saying it "recorded these rules in memory": none of them is in this OS's memory).
-MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry")
+MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry",
+                   # a procedure that worked, kept for next time (the owner: "the kb, skills… should
+                   # evolve"); safe, watched by the taint rule like remember
+                   "save_skill")
 # The Bento Registry from a chat (tools.registry_*): a forwarded lead searches, downloads and
 # checks, prepares and, on the person's card, publishes or installs, through this OS's routes.
 # The person's own apps (appservices.py): a forwarded lead asks one when the person's words touch
@@ -2166,7 +2176,13 @@ def mind_rule(prefix: str = "mcp__bento__") -> str:
             f"worth keeping (a preference, a fact about them or their work, a decision, a rule "
             f"they want followed), save it with {prefix}remember, and a link between things with "
             f"{prefix}kg_add. Never keep it in your own memory files or notes: nothing on this "
-            f"machine reads those, and the person's other screens would never know it.")
+            f"machine reads those, and the person's other screens would never know it. Saying "
+            f"\"noted\" without calling {prefix}remember keeps nothing. "
+            f"SKILLS. Before a job of a kind that comes back (a deck, a report, a weekly check), "
+            f"look at the skills listed below and load the right one with {prefix}use_skill. When "
+            f"you worked out how to do such a job and it worked, keep the steps with "
+            f"{prefix}save_skill (a short name, one line on when it applies, the steps), so the "
+            f"next time is quicker. Don't save one for a one-off answer.")
 
 
 async def mind_note(cfg: dict, toolbox, store, space_id: str = "", conversation_id: str = "",
@@ -2670,12 +2686,36 @@ def prompt_of(task: str, env: Envelope) -> str:
     return _claude_prompt(task, env) if env.engine == "claude-code" else _prompt_for(task, env)
 
 
+# Antigravity CLI shows a plugin's MCP tools to its model as `<server>:<tool>` on a server named
+# `<plugin>_<server>` (`bento_bento:remember`), called through its own `call_mcp_tool` step. Every
+# note Bento writes names a tool the way Claude Code sees it (`mcp__bento__remember`). Measured
+# live on agy 1.5.21 over Telegram: told "save it with mcp__bento__remember", the model looked
+# for that name, didn't find it, and answered "None of the mcp__bento__* tools are connected in
+# this run" while the bridge was up and its rule admitted the call.
+AGY_SERVER = "bento_bento"
+AGY_TOOLS_LINE = (f"BENTO'S TOOLS. This machine's tools (memory, skills, the Stage, files, your team "
+                  f"and the rest) are on the MCP server {AGY_SERVER}. Call one with call_mcp_tool, "
+                  f"ServerName \"{AGY_SERVER}\" and ToolName the tool's name, for example "
+                  f"{AGY_SERVER}:remember. They are connected in this run; use them.")
+
+
+def agy_words(text: str) -> str:
+    """Bento's notes in Antigravity CLI's names for the same tools (see AGY_SERVER)."""
+    if not text:
+        return text
+    return re.sub(r"mcp__bento__([A-Za-z0-9_]+)", AGY_SERVER + r":\1", text) \
+        .replace("mcp__bento__<name>", f"{AGY_SERVER}:<name>") \
+        .replace("mcp__bento__*", f"{AGY_SERVER}:*")
+
+
 def _prompt_for(task: str, env: Envelope) -> str:
     """One prompt for a CLI with no system-prompt flag: the context, the conversation
     so far (it cannot resume a session), then the task — each labelled, so the
     executor can tell what it is looking at from what it is being asked."""
     parts = []
     ctx = with_shares_note(env)
+    if env.engine == "antigravity-cli" and env.team_mcp:
+        ctx = AGY_TOOLS_LINE + ("\n\n" + agy_words(ctx) if ctx else "")
     if ctx:
         parts.append("CONTEXT (from AgentOS, the desktop you are answering inside):\n" + ctx)
     if env.transcript:
@@ -2731,7 +2771,7 @@ def _antigravity_command(task: str, env: Envelope) -> list[str]:
     if env.team_mcp:
         _extra, envv = bridge_parts("antigravity-cli", *env.team_mcp, scratch=scratch,
                                     cwd=env.workspace)
-        perms["allow"] = [f"mcp({BRIDGE_SERVER}/*)"]
+        perms["allow"] = list(AGY_MCP_ALLOW)
         env.extra_env.update(envv)
     if perms:
         settings["permissions"] = perms
@@ -2817,6 +2857,15 @@ def _toml(s: str) -> str:
     return json.dumps(str(s))
 
 
+# Antigravity CLI names a plugin's server `<plugin>_<server>` (both are `bento` here), and an
+# allow rule has to name it that way. `mcp(bento/*)` matched nothing, so in a headless run every
+# Bento tool was auto-denied ("a tool required the mcp permission that headless mode cannot
+# prompt for"): the owner's agy remembered nothing, showed no story and saved no deck. Measured
+# on agy 1.5.21: `mcp(bento_bento/*)` and `mcp(*)` admit the call, `mcp(bento)`,
+# `mcp(bento:*)` and `mcp(bento/remember)` don't. The old spelling is kept for older CLIs.
+AGY_MCP_ALLOW = ("mcp(bento_bento/*)", "mcp(bento/*)")   # BRIDGE_SERVER is "bento", defined below
+
+
 def _write_antigravity_plugin(dest: Path, url: str, token: str, system: str = "") -> None:
     """Write a per-run Antigravity plugin exposing only the Bento MCP bridge (and optional rules)."""
     dest.mkdir(parents=True, exist_ok=True)
@@ -2826,7 +2875,7 @@ def _write_antigravity_plugin(dest: Path, url: str, token: str, system: str = ""
     fd = os.open(str(mcp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps({"mcpServers": {BRIDGE_SERVER: {
-            "url": url, "headers": {"Authorization": f"Bearer {token}"}}}}))
+            "url": url, "serverUrl": url, "headers": {"Authorization": f"Bearer {token}"}}}}))
     if system:
         rules_dir = dest / "rules"
         rules_dir.mkdir(parents=True, exist_ok=True)
@@ -2858,6 +2907,7 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
     envv: dict = {}
     if engine == "antigravity-cli":
         plugin_dir = Path(scratch) / "bento-plugin"
+        system = (AGY_TOOLS_LINE + "\n\n" + agy_words(system)) if system else system
         _write_antigravity_plugin(plugin_dir, url, token, system=system)
         # In an isolated scratch cwd (e.g. run_on_bridge without a jail), also place the
         # plugin under `<cwd>/.agents/plugins/bento` so `agy` discovers it directly.
@@ -2870,7 +2920,7 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
                                               url, token, system=system)
             except OSError:
                 pass
-        perms: dict = {"allow": [f"mcp({BRIDGE_SERVER}/*)"]}
+        perms: dict = {"allow": list(AGY_MCP_ALLOW)}
         settings: dict = {
             "disableSlashCommands": True,
             "allowNonWorkspaceAccess": False,
@@ -3207,6 +3257,45 @@ def translate(event: dict, run: Run) -> list[dict]:
     return out
 
 
+AGY_MODEL_WORDS = ("Antigravity CLI's default model isn't available on this account. Choose one of its "
+                   "models in Settings → AI providers.")
+
+
+def agy_model_refused(msg: str) -> bool:
+    """Antigravity CLI saying the model it was started on is not one this account has."""
+    m = msg.lower()
+    return "invalid model selection" in m or "not recognized as a known model" in m
+
+
+_AGY_MODELS: dict = {}
+
+
+def agy_models() -> list[str]:
+    """The model ids `agy models` lists for the signed-in account, kept for the process."""
+    if "ids" in _AGY_MODELS:
+        return _AGY_MODELS["ids"]
+    exe = _find_bin(("agy",))
+    ids: list[str] = []
+    if exe:
+        try:
+            out = subprocess.run([exe, "models"], capture_output=True, text=True, timeout=30,
+                                 env=child_env("antigravity-cli")).stdout
+            ids = [ln.split("\t", 1)[0].strip() for ln in out.splitlines()
+                   if "\t" in ln and ln.split("\t", 1)[0].strip()]
+        except (OSError, subprocess.SubprocessError):
+            ids = []
+    if ids:
+        _AGY_MODELS["ids"] = ids
+    return ids
+
+
+def agy_pick_model(refused: str = "") -> str:
+    """A model to retry on: a medium one first (the CLI's own default tier), else the first listed.
+    '' when the CLI lists nothing, or only the model that was just refused."""
+    ids = [i for i in agy_models() if i != refused]
+    return next((i for i in ids if i.endswith("-medium") and "orchestrator" not in i), ids[0] if ids else "")
+
+
 def translate_antigravity(event: dict, run: Run) -> list[dict]:
     """One Antigravity CLI (`agy`) `stream-json` event → AgentOS turn events (the same shapes
     `translate` makes for Claude Code, so no surface knows which CLI answered)."""
@@ -3495,6 +3584,19 @@ async def run_task(task: str, env: Envelope, emit, run: Run | None = None) -> Ru
     if env.images and env.engine not in ("claude-code", ""):
         task = task + _attach(env)
 
+    # Antigravity CLI's own default model can be one the signed-in account doesn't have: a free
+    # account said "model gemini-3.8-flash-medium is not recognized" to the owner's first "Hi".
+    # With no model of ours named, that refusal is held back and the turn runs once more on a
+    # model the CLI itself lists for this account (`agy_models`).
+    shown = emit
+
+    async def emit(ev: dict, _shown=shown):
+        if (ev.get("type") == "error" and env.engine == "antigravity-cli" and not run.model_refused
+                and agy_model_refused(str(ev.get("message") or ""))):
+            run.model_refused = True
+            return
+        await _shown(ev)
+
     async def once(e: Envelope) -> Run:
         words = prompt_of(task, e)
         cmd = _jailed(build_command(task, e), e)
@@ -3515,6 +3617,17 @@ async def run_task(task: str, env: Envelope, emit, run: Run | None = None) -> Ru
                 run.resume_missing = run.reported_error = False
                 run.session_id = ""
                 run = await once(env)
+            if run.model_refused and not run.stopped and not run.saw_text:
+                pick = agy_pick_model(env.model)
+                if pick:
+                    await shown({"type": "status", "message": f"Antigravity CLI's default model isn't "
+                                 f"available on this account, so it answers on {pick}"})
+                    env = Envelope(**{**env.__dict__, "model": pick})
+                    run.reported_error = False
+                    run = await once(env)
+                else:
+                    await shown({"type": "error", "message": AGY_MODEL_WORDS})
+                    run.reported_error = True
         except JailRefused as e:
             await emit({"type": "error", "message": str(e)})
             run.reported_error = True

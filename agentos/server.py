@@ -5564,7 +5564,7 @@ async def api_executors(refresh: bool = False):
     workspace = usersmod.confine_folder(state["cfg"], conf.get("workspace") or execmod.default_workspace(state["cfg"]))
     env = execmod.Envelope(
         workspace=workspace,
-        tools=tuple(conf.get("tools") or execmod.DEFAULT_TOOLS),
+        tools=tuple(conf.get("tools") or execmod.CHAT_TOOLS),
         model=conf.get("model", ""),
         budget_usd=float(conf.get("budget_usd") or execmod.default_budget()),
         allow_source=bool(conf.get("allow_source")),
@@ -15647,13 +15647,36 @@ async def api_onboarding_hello(body: dict):
     step is proving is that the whole stack works — provider, key, model id, the
     agent loop — and a bare HTTP 200 from an API proves none of that.
     """
+    from . import executors as execmod
     model = (state["cfg"].get("default_model") or "").strip()
-    if not model:
+    engine = execmod.resolve_engine(state["cfg"])
+    if not model and engine == "aria":
         return JSONResponse({"error": "no model is set yet"}, status_code=400)
     text = (body or {}).get("text") or (
         "In two sentences: what can you do on this machine that a chat website cannot?")
     cid = state["store"].create_conversation("✦ First hello")
     state["store"].add_message(cid, "user", text)
+    if engine != "aria":
+        # An AI app chosen as the brain (Claude Code, Antigravity CLI) answers the hello
+        # itself: setup said "no model is set yet" here and stopped.
+        title = execmod.EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
+        knowledge.turn_started()
+        try:
+            reply, run = await asyncio.wait_for(execmod.forward(
+                engine, text, state["cfg"], execmod.default_workspace(state["cfg"]), tools=()),
+                timeout=180)
+        except asyncio.TimeoutError:
+            return JSONResponse({"error": f"{title} did not answer within three minutes."},
+                                status_code=504)
+        finally:
+            knowledge.turn_ended()
+        reply = (reply or "").strip()
+        if not reply or reply.startswith("[error]"):
+            return JSONResponse({"error": f"{title} could not answer: {reply[7:].strip() or 'no reply'}"},
+                                status_code=400)
+        state["store"].add_message(cid, "assistant", reply,
+                                   {"engine": engine, "exec_session": getattr(run, "session_id", "") or ""})
+        return {"ok": True, "model": title, "reply": reply, "conversation_id": cid}
 
     async def emit(_ev):
         pass
