@@ -10985,11 +10985,15 @@ async def api_oversight_pause(body: dict):
                        + (" on this machine" if machine else " for this account")
                        + (f" by {who}" if who else ""), {"rule": "paused"})
     # a turn already running stops at its next step: the gate refuses it
-    ev = {"type": "oversight", "paused": bool(now)}
-    if machine:
-        await state["broadcast"](ev)
+    if machine and usersmod.enabled():
+        # each account hears what is true for IT: after a machine-wide resume, an account
+        # whose own pause is still on was told its agents were running
+        for u in usersmod.list_users():
+            await state["broadcast_user"]({"type": "oversight", "paused": bool(oversight.paused(u["id"]))}, u["id"])
+    elif machine:
+        await state["broadcast"]({"type": "oversight", "paused": bool(now)})
     else:
-        await state["broadcast_user"](ev, uid)
+        await state["broadcast_user"]({"type": "oversight", "paused": bool(now)}, uid)
     return {"ok": True, "paused": now}
 
 

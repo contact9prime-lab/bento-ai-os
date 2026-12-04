@@ -114,7 +114,7 @@ _LEAK_RULES: tuple[tuple[str, str], ...] = (
      r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----)?"),
     ("a Telegram bot token", r"(?<!\d)\d{8,10}:[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])"),
     ("a bearer credential", r"(?i)bearer\s+[A-Za-z0-9._\-]{20,}"),
-    ("an address with a password in it", r"[a-z][a-z0-9+.-]{1,20}://[^\s/:@\"'<>]{1,64}:[^\s/@\"'<>]{3,}@[\w.-]"),
+    ("an address with a password in it", r"[a-z][a-z0-9+.-]{1,20}://[^\s/:@\"'<>]{1,64}:[^\s/@\"'<>]{3,}@(?=[\w.-])"),
     ("a Twilio key", r"\bSK[0-9a-f]{32}\b"),
     ("a key in a header line",
      r"(?i)\b(?:x-api-key|api-key|authorization)[\"']?\s*[:=]\s*[\"']?(?:basic\s+|token\s+)?[A-Za-z0-9+/=._\-]{16,}"),

@@ -1032,6 +1032,7 @@ def everyone(viewer: str, live: dict | None = None, now: float | None = None) ->
     open_ = [f for f in base["findings"] if not f.get("ack") and f["level"] != "info"]
     base["counts"] = {lv: sum(1 for f in open_ if f["level"] == lv) for lv in LEVELS}
     base["scope"] = "everyone"
+    base["viewer"] = viewer            # whose own rows these are, so a page offers Acknowledge only on those
     return base
 
 

@@ -1624,7 +1624,12 @@ class PDP(usersmod.Scoped):
             # specialist held every enabled mission's grants at once: the mail a mission
             # reads, the site it posts to. Found by the 2026-12 audit.
             if g.get("source") == "definition" and ref.startswith("flow:") and ref != mine:
-                continue
+                # Inside a flow: only that flow's rows. Outside every flow two kinds still
+                # count: the flow principal's OWN rows (the master is that flow, wherever
+                # it is asked), and a deny, which only ever narrows.
+                own = principal.kind == "flow" and ref == f"flow:{principal.id}"
+                if mine or not (own or g.get("effect") == "deny"):
+                    continue
             # "Allow for this chat" is a grant that applies inside that one conversation
             if ref.startswith("conv:") and ref != f"conv:{conversation}":
                 continue
