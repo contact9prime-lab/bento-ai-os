@@ -26,6 +26,7 @@ var OV_IC={
   access:'<circle cx="8" cy="12" r="3.500"/><path d="M11.500 12H21M17 12v3M20 12v2"/>',
   findings:'<path d="M5 21V4M5 4h12l-2.200 4 2.200 4H5"/>',
   activity:'<path d="M5 20v-9M10.500 20V5M16 20v-6M2.500 20h19"/>',
+  exposure:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 2.600 3.900 5.600 3.900 9S14.600 18.400 12 21c-2.600-2.600-3.900-5.600-3.900-9S9.400 5.600 12 3z"/>',
   reports:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/>',
   note:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.010"/>',
@@ -65,10 +66,11 @@ var OV_ELSEWHERE={'system:Remote access':()=>{
   const had=typeof winsOf==='function'&&winsOf('syssettings').length;
   openApp('syssettings');if(had)refreshApp('syssettings')}};
 var OV_NAMES={'app:mcp':'MCP Servers','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
-  'app:permissions:quarantine':'Quarantine','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause'};
+  'app:permissions:quarantine':'Quarantine','oversight:exposure':'Exposure','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause'};
 function ovDoorName(door){return OV_NAMES[door]||(String(door||'').startsWith('settings:')?'Settings':'it')}
 function ovGo(door){
   const p=String(door||'').split(':'),k=p[0],a=p[1]||'',b=p.slice(2).join(':');
+  if(k==='oversight'&&a==='exposure'){OVERSIGHT.tab='exposure';openApp('oversight');ovPaint();return true}
   if(k==='oversight'){OVERSIGHT.tab='overview';if(a==='pause'&&!OVERSIGHT.paused)OVERSIGHT.ask={t:'pause'};openApp('oversight');ovPaint();return true}
   if(k==='app'){
     const id=OV_APPS[a];if(!id)return false;
@@ -219,7 +221,7 @@ function ovPaint(){
   const keep={};box.querySelectorAll('[data-keep]').forEach(el=>{keep[el.id]={v:el.value,f:document.activeElement===el,s:el.selectionStart}});
   const sc=(box.querySelector('.ov-pane')||{}).scrollTop||0;
   const c=d.counts||{},open=(c.critical|0)+(c.high|0)+(c.medium|0)+(c.low|0);
-  const tabs=[['overview','Overview'],['access','Access',(d.principals||[]).length],['findings','Findings',open],['activity','Activity'],['reports','Reports']];
+  const tabs=[['overview','Overview'],['access','Access',(d.principals||[]).length],['findings','Findings',open],['exposure','Exposure'],['activity','Activity'],['reports','Reports']];
   box.innerHTML=`<div class="ov-g">
     <nav class="ov-rail" aria-label="Oversight">
       <div class="ov-tabs">${tabs.map(([id,l,n])=>`<button class="${OVERSIGHT.tab===id?'on':''}" ${OVERSIGHT.tab===id?'aria-current="page"':''} data-ov="tab" data-t="${id}">${ovIc(id)}<span>${l}</span>${n?`<small>${n|0}</small>`:''}</button>`).join('')}</div>
@@ -227,7 +229,7 @@ function ovPaint(){
         <button class="endbtn" data-ov="refresh" ${OVERSIGHT.busy?'disabled':''}>${ovIc('refresh')}Check again</button></div>
     </nav>
     <div class="ov-pane">${ovPausedHTML(d)}${OVERSIGHT.err?`<div class="ov-warnline">${ovIc('warn')}<span>Could not check again. ${esc(OVERSIGHT.err)}</span></div>`:''}
-      ${({overview:ovOverview,access:ovAccess,findings:ovFindings,activity:ovActivity,reports:ovReports})[OVERSIGHT.tab](d)}</div></div>`;
+      ${({overview:ovOverview,access:ovAccess,findings:ovFindings,exposure:ovExposure,activity:ovActivity,reports:ovReports})[OVERSIGHT.tab](d)}</div></div>`;
   for(const id in keep){const el=box.querySelector('#'+id);if(el){el.value=keep[id].v;if(keep[id].f){el.focus();try{el.setSelectionRange(keep[id].s,keep[id].s)}catch(e){}}}}
   const pane=box.querySelector('.ov-pane');if(pane)pane.scrollTop=sc;
   /* a report just opened or kept: bring it into view, once */
@@ -365,6 +367,50 @@ function ovAccess(d){
   return h;
 }
 
+/* ---- Exposure: what the network sees, and what agents reach on the disk ----
+   Every row is measured on the server (exposure.py): the sockets this process holds, whether a
+   firewall is on, and the folders the jail and the file tools allow. Ports and the firewall are
+   the machine's, so an admin's; everybody sees their own folders. */
+function ovExposure(d){
+  const x=d.exposure||{},r=x.reach,ports=x.ports,fw=x.firewall;
+  let h=`<h1 class="ov-title">Exposure</h1>`;
+  if(ports){
+    const rows=ports.ports||[],net=rows.filter(p=>p.scope==='network');
+    h+=`<h2 class="ov-sec">What the network sees ${ports.known?`<span class="mut">${rows.length}</span>`:''}</h2>`;
+    if(!ports.known)h+=`<p class="mut">${esc(ports.why||'Not known here.')}</p>`;
+    else h+=`<div class="ov-ports" role="table" aria-label="Ports Bento listens on">
+      <div class="ov-prow ov-phead" role="row"><span role="columnheader">Port</span><span role="columnheader">What it is</span><span role="columnheader">Who can reach it</span></div>
+      ${rows.map(p=>`<div class="ov-prow" role="row"><span role="cell"><b>${esc(String(p.proto).toUpperCase())} ${p.port|0}</b></span>
+        <span role="cell">${esc(p.name||'')}</span>
+        <span role="cell">${p.scope==='network'?`<span class="ov-st ov-st-warn">${ovIc('warn')}<b>${p.addr==='0.0.0.0'||p.addr==='::'?'Every network':esc(p.addr)}</b></span>`:`<span class="ov-st ov-st-ok">${ovIc('ok')}<b>This computer</b></span>`}</span></div>`).join('')}</div>
+      <p class="mut">${net.length?`${ovN(net.length,'port')} other machines can reach. Anything they send still has to get past the sign-in.`:'Nothing here can be reached from another machine.'}</p>`;
+  }
+  if(fw){
+    const st={on:'ok',off:'warn',unknown:'unknown'}[fw.state]||'unknown';
+    h+=`<h2 class="ov-sec">Firewall</h2><div class="ov-list"><div class="ov-sys"><span class="ov-stc">${ovState(st)}</span>
+      <div class="grow"><b>${esc(fw.kind||'Firewall')}</b><span>${esc(fw.words||'')}</span>
+      ${(x.commands||[]).length?`<span class="mut">Run these in a terminal on this computer. Bento doesn't switch a firewall on for you, because a wrong rule can lock you out of SSH.</span>
+        <pre class="ov-cmd">${(x.commands||[]).map(esc).join('\n')}</pre>`:''}</div></div></div>`;
+  }
+  if(r){
+    const can=d.machine||d.can_machine;
+    h+=`<h2 class="ov-sec">What agents reach on this disk</h2>
+    <section class="ov-card ov-jail">${ovIc(r.strict?'ok':'note')}
+      <div class="grow"><b>${r.strict?'Strict jail':'Open jail'}</b><span class="mut">${esc(r.shell||'')}</span>
+      ${can&&r.enabled&&r.mechanism?`<div class="ov-row">${r.strict
+        ?`<button class="endbtn" data-ov="strict" data-on="0" ${OVERSIGHT.busy?'disabled':''}>Let commands read the rest of the disk</button>`
+        :`<button class="pact" data-ov="strict" data-on="1" ${OVERSIGHT.busy?'disabled':''}>${OVERSIGHT.busy==='strict'?'Switching…':'Make it strict'}</button>`}</div>`:''}</div></section>
+    <div class="ov-reach">
+      <div class="ov-rcol"><h3>${ovIc('ok')}Allowed</h3>${(r.allowed||[]).map(a=>`<div class="ov-rrow"><code>${esc(a.path)}</code>
+        <span class="ov-tag">${a.mode==='rw'?'read and write':'read only'}</span><span class="mut">${esc(a.why||'')}</span></div>`).join('')}
+        ${r.strict&&(r.system||[]).length?`<div class="ov-rrow"><code>${(r.system||[]).map(esc).join(' ')}</code><span class="ov-tag">read only</span><span class="mut">The system's programs and settings, for commands</span></div>`:''}</div>
+      <div class="ov-rcol"><h3>${ovIc('bad')}Never shown to a command</h3>${(r.hidden||[]).map(a=>`<div class="ov-rrow"><code>${esc(a.path)}</code><span class="mut">${esc(a.why||'')}</span></div>`).join('')}
+        ${r.strict?`<div class="ov-rrow"><code>everything else</code><span class="mut">Not there at all in a strict jail</span></div>`:''}</div></div>
+    <p class="mut">File tools: ${esc(r.files||'')}</p>`;
+  }
+  return h;
+}
+
 /* ---- Findings ---- */
 function ovFinding(f,d){
   const a=OVERSIGHT.ask,fo=f.owner||'',mine=ovMine(f);
@@ -376,6 +422,7 @@ function ovFinding(f,d){
   let fixBtn='',fixDoor='';
   if(fix.do==='hold')fixBtn=`<button class="pact ov-danger" data-ov="hold?" data-k="${esc(fix.kind+':'+fix.id)}" ${at}>Hold it…</button>`;
   else if(fix.do==='release')fixBtn=`<button class="pact" data-ov="release" data-q="${esc(fix.qid||'')}" data-o="${esc(fo)}" ${OVERSIGHT.busy?'disabled':''}>Release</button>`;
+  else if(fix.do==='strict')fixBtn=`<button class="pact" data-ov="strict" data-on="1" ${OVERSIGHT.busy?'disabled':''}>Make it strict</button>`;
   else if(fix.do==='open'||fix.do==='revoke'){fixDoor=fix.door||f.door||'app:permissions';
     fixBtn=`<button class="pact" data-ov="go" data-d="${esc(fixDoor)}">Open ${esc(ovDoorName(fixDoor))}</button>`}
   const door=f.door&&f.door!==fixDoor?`<button class="endbtn" data-ov="go" data-d="${esc(f.door)}">Open ${esc(ovDoorName(f.door))}</button>`:'';
@@ -565,6 +612,10 @@ async function ovClick(e){
   if(act==='keep-report')return ovDo('report',async()=>{
     const r=await ovApi('/api/oversight/report','POST',OVERSIGHT.scope==='everyone'?{scope:'everyone'}:{});
     OVERSIGHT.rep=r.report||null;await ovReportsLoad();OVERSIGHT._show=true;toast('Saved the report.',{kind:'ok'})});
+  if(act==='strict'){
+    const on=b.dataset.on==='1';
+    return ovDo('strict',async()=>{await ovApi('/api/oversight/strict','PUT',{on});
+      toast(on?'Strict. Commands see only their folders and the system\u2019s programs.':'Open. Commands can read the disk outside the homes again.',{kind:'ok'})})}
   if(act==='rep-close'){OVERSIGHT.rep=null;return ovPaint()}
   if(act==='rep-open'){
     const name=b.dataset.n||'';

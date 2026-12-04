@@ -4216,7 +4216,8 @@ def jail_server(argv: list[str], name: str) -> list[str]:
 
 def _bwrap(entries: list[tuple]) -> list[str]:
     """Mounts in order, shallowest first: see `jail_cli`."""
-    out = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+    from .tools import jail_base
+    out = ["bwrap", *jail_base(), "--dev", "/dev", "--proc", "/proc",
            "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--new-session", "--die-with-parent"]
     for entry in sorted(entries, key=lambda e: len(Path(e[-1]).parts)):   # stable: same depth keeps its order
         kind, path = entry[0], entry[-1]

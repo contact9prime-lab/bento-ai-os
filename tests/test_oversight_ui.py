@@ -96,7 +96,9 @@ def test_every_door_oversight_names_goes_somewhere_real():
         kind, _, rest = door.partition(":")
         a, _, b = rest.partition(":")
         if kind == "oversight":
-            assert a == "pause", door
+            assert a in ("pause", "exposure"), door
+            if a == "exposure":
+                assert "exposure:ovExposure" in _js("27c-oversight.js"), "the page draws no Exposure tab"
             continue
         if kind == "app":
             assert a in apps, f"{door}: the page has no app for '{a}'"

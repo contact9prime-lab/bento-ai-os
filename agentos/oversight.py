@@ -437,11 +437,39 @@ def systems(cfg: dict, store, live: dict | None = None, uid: str = "") -> list[d
                     f"{len(hooks)} address{'es' if len(hooks) != 1 else ''} can start a mission "
                     "for anyone who holds one.", "app:mission")
 
-    for fn in (_agents, _watcher, _ledger, _jail, _autonomy, _vault, _db, _disk, _offsite,
-               _remote, _accounts, _share, _hooks):
-        add(fn)
+    def _firewall():
+        from . import exposure
+        fw = exposure.firewall()
+        st = {"on": "ok", "off": "warn", "unknown": "unknown"}[fw["state"]]
+        return _sys("firewall", "Firewall", "Doors", st, _plain(fw["words"], 260), "oversight:exposure")
 
-    if live is None:
+    def _strict():
+        from . import exposure
+        r = exposure.reach(cfg, uid or None)
+        if not r["enabled"]:
+            return None                     # the sandbox row already says it is off
+        st = "ok" if r["strict"] and r["mechanism"] == "bwrap" else "note"
+        return _sys("strict", "Folders agents reach", "Protection", st, _plain(r["shell"], 260),
+                    "oversight:exposure")
+
+    for fn in (_agents, _watcher, _ledger, _jail, _strict, _autonomy, _vault, _db, _disk, _offsite,
+               _remote, _firewall, _accounts, _share, _hooks):
+        add(fn)
+    ports = (live or {}).get("ports")
+    if isinstance(ports, dict) and ports.get("known"):
+        net = [p for p in ports.get("ports") or [] if p.get("scope") == "network"]
+        mine = [p for p in ports.get("ports") or [] if p.get("scope") != "network"]
+        if net:
+            line = (f"{len(net)} port{'s' if len(net) != 1 else ''} other machines can reach: "
+                    + ", ".join(f"{p['proto'].upper()} {p['port']} ({_plain(p['name'], 40)})" for p in net[:5])
+                    + (f". {len(mine)} more only for this computer." if mine else "."))
+            out.append(_sys("ports", "Listening", "Doors", "note", line, "oversight:exposure"))
+        else:
+            out.append(_sys("ports", "Listening", "Doors", "ok",
+                            f"Only this computer can reach Bento ({len(mine)} port{'s' if len(mine) != 1 else ''}).",
+                            "oversight:exposure"))
+
+    if live is None or "services" not in live:
         out.append(_sys("server", "Bento's server", "Services", "unknown",
                         "Not asked from here, so the services that only run with it aren't listed."))
         return out
@@ -785,7 +813,7 @@ _SYS_LEVEL = {  # system id -> (level when bad, level when warn)
     "jail": ("high", "high"), "autonomy": ("medium", "medium"), "vault": ("high", "medium"),
     "db": ("medium", "medium"), "offsite": ("medium", "medium"), "remote": ("critical", "medium"),
 }
-_ALERT_LEVEL = {"login.locked": "high", "session.forged": "high", "child.refused": "high",
+_ALERT_LEVEL = {"login.new_place": "medium", "api.unauthed": "medium", "login.locked": "high", "session.forged": "high", "child.refused": "high",
                 "peer.other_user": "high", "ledger.broken": "critical", "integrity.changed": "critical",
                 "pool.claim": "high", "ws.foreign_turn": "high", "develop.refused": "high",
                 "protected.refused": "high", "account.reach": "high", "timetravel.forged": "high",
@@ -858,6 +886,20 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
             out.append(_finding(f"hookkey:{k}", "low", f"The webhook that {r['name']} never expires",
                                 "Its address is a key. `bento flow rotate --days N` gives it a lifetime.",
                                 subject=k, door="app:mission"))
+
+    sysmap = {x["id"]: x for x in sysrows}
+    fw, lst = sysmap.get("firewall"), sysmap.get("ports")
+    if fw and fw["state"] == "warn" and lst and lst["state"] == "note":
+        out.append(_finding("doors:nofirewall", "high", "Bento listens on the network with no firewall",
+                            "Any machine that can reach this one reaches those ports, and so does anything else "
+                            "this computer runs. Switch a firewall on and allow only what you use.",
+                            subject="firewall", fix={"do": "open", "door": "oversight:exposure"},
+                            door="oversight:exposure"))
+    st = sysmap.get("strict")
+    if st and st["state"] == "note" and "Open:" in st["line"]:
+        out.append(_finding("reach:open", "low", "Commands can read the whole disk outside the homes",
+                            "A strict jail shows them only the folders they were given and the system's programs.",
+                            subject="strict", fix={"do": "strict"}, door="oversight:exposure"))
 
     # permissions left behind by something that is gone
     try:
@@ -985,7 +1027,27 @@ def snapshot(cfg: dict, store, live: dict | None = None, uid: str = "", now: flo
     return {"at": now, "state": state, "line": line, "counts": counts, "machine": machine,
             "systems": sysrows, "working": working, "principals": prows, "exposures": exps,
             "findings": fnds, "activity": activity(store, now), "paused": paused(uid),
-            "settings": settings(cfg), "holdable": list(HOLDABLE)}
+            "settings": settings(cfg), "holdable": list(HOLDABLE),
+            "exposure": exposure_view(cfg, live, uid, machine)}
+
+
+def exposure_view(cfg: dict, live: dict | None, uid: str = "", machine: bool = True) -> dict:
+    """The Exposure tab: what the network sees (ports, firewall; the machine's, so an admin's) and
+    what agents reach on the disk (everyone sees their own)."""
+    from . import exposure
+    out: dict = {"reach": None, "ports": None, "firewall": None, "commands": []}
+    try:
+        out["reach"] = exposure.reach(cfg, uid or None)
+    except Exception as e:  # noqa: BLE001
+        out["reach_error"] = type(e).__name__
+    if machine:
+        fw = exposure.firewall()
+        out["firewall"] = fw
+        out["commands"] = exposure.firewall_commands(fw)
+        ports = (live or {}).get("ports")
+        out["ports"] = ports if isinstance(ports, dict) else {
+            "known": False, "ports": [], "why": "Ask with Bento's server running to see what it listens on."}
+    return out
 
 
 def everyone(viewer: str, live: dict | None = None, now: float | None = None) -> dict:
@@ -1105,7 +1167,8 @@ def _trim(snap: dict) -> dict:
                            | {"held": bool(r.get("held")), "tools": list(r.get("tools") or [])[:12],
                               "reach": [x["family"] for x in r.get("reach") or []]} for r in snap["principals"]],
             "exposures": [{k: e.get(k) for k in ("kind", "name", "words", "owner_name")} for e in snap["exposures"]],
-            "activity": {k: snap["activity"].get(k) for k in ("day", "week", "top", "refused")}}
+            "activity": {k: snap["activity"].get(k) for k in ("day", "week", "top", "refused")},
+            "exposure": snap.get("exposure") or {}}
 
 
 def compare(new: dict, old: dict | None) -> dict:
@@ -1277,12 +1340,43 @@ def report_md(rep: dict, machine_name: str = "") -> str:
     ex = rep.get("exposures") or []
     if ex:
         L += ["", "## Works with nobody there", ""] + [f"- {e['kind']}: {e['name']}. {e['words']}" for e in ex]
+    L += exposure_lines(rep.get("exposure") or {}, md=True)
     a = (rep.get("activity") or {}).get("week") or {}
     if a:
         L += ["", "## The gate, last 7 days", "",
               f"{a.get('allowed', 0):,} allowed, {a.get('asked', 0):,} asked of a person, {a.get('denied', 0):,} refused, "
               f"{a.get('changes', 0):,} permission changes."]
     return "\n".join(L) + "\n"
+
+
+def exposure_lines(ex: dict, md: bool = False) -> list[str]:
+    """Ports, the firewall and folder reach, for a terminal (`md=False`) or a report."""
+    from . import exposure as exmod
+    L: list[str] = []
+    h, b, ind = ("## ", "- ", "") if md else ("  ", "    ", "      ")
+    ports = ex.get("ports")
+    if ports is not None:
+        L += ["", f"{h}What the network sees", ""] if md else [f"{h}What the network sees"]
+        if not ports.get("known"):
+            L.append(b + str(ports.get("why") or "Not known."))
+        for p_ in ports.get("ports") or []:
+            L.append(b + exmod.port_words(p_))
+    fw = ex.get("firewall")
+    if fw:
+        L.append(b + "Firewall: " + str(fw.get("words") or fw.get("state")))
+        for c in ex.get("commands") or []:
+            L.append(ind + ("  " if md else "") + c)
+    r = ex.get("reach")
+    if r:
+        L += ["", f"{h}What agents reach on this disk", ""] if md else [f"{h}What agents reach on this disk"]
+        for a in r.get("allowed") or []:
+            L.append(b + f"{'read and write' if a['mode'] == 'rw' else 'read only'}: {a['path']} ({a['why']})")
+        L.append(b + "File tools: " + str(r.get("files") or ""))
+        L.append(b + "Commands: " + str(r.get("shell") or ""))
+        L.append(b + "Never shown to a command: " + ", ".join(x["path"] for x in r.get("hidden") or []))
+        if not r.get("strict"):
+            L.append(ind + ("  " if md else "") + "Strict: bento oversight strict on")
+    return L
 
 
 def text(snap: dict, section: str = "") -> str:
@@ -1334,6 +1428,8 @@ def text(snap: dict, section: str = "") -> str:
             for e in snap["exposures"]:
                 L.append(f"    {e['kind']:<8} {e['name']}: {e['words']}")
         L.append("")
+    if section in ("", "exposure"):
+        L += exposure_lines(snap.get("exposure") or {}) + [""]
     return "\n".join(L).rstrip() + "\n"
 
 

@@ -10827,7 +10827,12 @@ def _oversight_live() -> dict:
             row("quarantine", "Quarantine", "note",
                 f"{len(held)} held until a person releases " + ("it." if len(held) == 1 else "them."),
                 "app:permissions:quarantine")
-    return {"services": rows}
+    ports = {"known": False, "ports": [], "why": "Couldn't be read."}
+    with contextlib.suppress(Exception):
+        from . import exposure
+        web = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
+        ports = exposure.listening(exposure.names_for(state.machine_cfg(), web))
+    return {"services": rows, "ports": ports}
 
 
 def _oversight_snapshot(scope: str = "mine") -> dict:
@@ -10995,6 +11000,22 @@ async def api_oversight_pause(body: dict):
     else:
         await state["broadcast_user"]({"type": "oversight", "paused": bool(now)}, uid)
     return {"ok": True, "paused": now}
+
+
+@app.put("/api/oversight/strict")
+async def api_oversight_strict(body: dict):
+    """Strict jail on or off: a command sees only its folders and the system's programs, or the whole
+    disk outside the homes, read-only. The machine's, so an admin's (machineroutes). Every change is a
+    `sandbox.strict` ledger row; the jail reads it from the file at its next command."""
+    from . import exposure
+    on = bool((body or {}).get("on"))
+    mcfg = state.machine_cfg()
+    mcfg.setdefault("sandbox", {})["strict"] = on
+    with usersmod.as_user(""):
+        cfgmod.save_config(mcfg)
+    _ledger("sandbox.strict", "sandbox", "strict jail " + ("on" if on else "off"))
+    state["store"].log("policy", "the jail is now " + ("strict" if on else "open"), {"rule": "strict"})
+    return {"ok": True, "reach": exposure.reach(mcfg)}
 
 
 @app.get("/api/oversight/reports")
@@ -12144,6 +12165,18 @@ def _take_entry(request: Request):
     return resp
 
 
+def _note_unauthed(request: Request) -> None:
+    """A request from the network with no session cookie at all was turned away. Many of them from
+    one address is somebody walking the API, and Oversight hears it (`api.unauthed`). Loopback and
+    a browser carrying any cookie (an expired one is an honest browser coming back) don't count."""
+    if request.cookies.get(remotemod.COOKIE):
+        return
+    addr = _client_addr(request)
+    if not addr or remotemod.is_loopback(addr):
+        return
+    secevents.flag("api.unauthed", f"{request.method} {request.url.path}"[:120], source=addr)
+
+
 @app.middleware("http")
 async def remote_access_gate(request: Request, call_next):
     entered = _take_entry(request)
@@ -12155,6 +12188,7 @@ async def remote_access_gate(request: Request, call_next):
     if _open_path(path):
         return await call_next(request)
     words = _refused_words(request)
+    _note_unauthed(request)
     # an API caller gets a machine-readable 401; a browser gets the sign-in page
     if path.startswith("/api/") or path.startswith("/ws"):
         return JSONResponse({"error": words or "sign in required", "login": "/login"},
@@ -14149,6 +14183,7 @@ async def api_remote_login(body: dict, request: Request):
     resp = JSONResponse({"ok": True})
     _set_session_cookie(resp, request, remotemod.issue_session(cfg),
                         days=int(cfg["remote"].get("session_days") or 30))
+    asyncio.create_task(_note_sign_in("", "", request))
     return resp
 
 
@@ -14164,6 +14199,32 @@ def _login_source(request: Request) -> str:
     if remotemod.is_loopback(addr) and _peer_verdict(request) in peercheck.REFUSED:
         return "child"
     return addr
+
+
+async def _note_sign_in(uid: str, who: str, request: Request) -> None:
+    """A sign-in worked: record where it came from (signins.py). A place this account never used
+    before is told to that account's own screens and phone chats, and lands in the security record.
+    Never raises: a sign-in that worked must not fail on its own bookkeeping."""
+    from . import signins
+    try:
+        addr = _client_addr(request)
+        seen = await asyncio.to_thread(signins.note, uid, addr, request.headers.get("user-agent", ""))
+        if not seen["new"]:
+            return
+        text = signins.words(seen, who)
+        secevents.flag("login.new_place", f"{seen['device']} from {seen['network']}", source=addr, uid=uid)
+        with contextlib.suppress(Exception):
+            (usersmod.store_for(uid) if uid else dict.__getitem__(state, "store")).log(
+                "system", "sign-in from a new place", {"device": seen["device"], "network": seen["network"]})
+        send = state.get("broadcast_user")
+        if send:
+            await send({"type": "security_alert", "kind": "login.new_place", "words": text,
+                        "source": seen["network"], "count": 1, "at": time.time()}, uid)
+        for _key, _ask, say in _owner_wall_phones(uid):
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(say("⚠ Bento: " + text, []), 10)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _login_failed(addr: str, target: str, what: str) -> int:
@@ -15025,7 +15086,8 @@ def _security_alert(alert: dict) -> None:
         await _tell_admins(ev)
         # A developer's own edits are for their screen, and a hold gets its own message with what
         # to do about it (_hold_phones), so the phone isn't told twice.
-        if alert["kind"] not in ("integrity.dev", "integrity.changed"):
+        # A new sign-in place is the account's own news, told to its own phone by the login route.
+        if alert["kind"] not in ("integrity.dev", "integrity.changed", "login.new_place"):
             await _security_phone(f"⚠ Bento security: {alert['words']}. See Settings → Permissions.")
 
     with contextlib.suppress(RuntimeError):
@@ -15645,6 +15707,7 @@ async def api_users_login(body: dict, request: Request):
     _lend_seal(resp, request, u["id"], tok, priv)
     priv = None
     usersmod.store_for(u["id"]).log("system", f"signed in: {u['name']}")
+    asyncio.create_task(_note_sign_in(u["id"], u["name"], request))
     return resp
 
 

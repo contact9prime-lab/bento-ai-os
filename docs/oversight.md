@@ -20,9 +20,9 @@ Four groups, read from each part's own status every time you look.
 
 | Group | What it shows |
 |---|---|
-| Protection | Whether agents are paused, the security watcher, the ledger's chain, the sandbox, your autonomy level |
+| Protection | Whether agents are paused, the security watcher, the ledger's chain, the sandbox, how far commands reach on the disk, your autonomy level |
 | Data | Your secrets, the databases, the disk, and whether a copy of this machine is kept somewhere else |
-| Doors | Remote access, accounts, a hosted agent share, webhooks |
+| Doors | Remote access, the firewall, the ports Bento listens on, accounts, a hosted agent share, webhooks |
 | Services | The brain, Bento's version, schedules, Telegram, WhatsApp, tool servers |
 
 Each row has a mark and a word, so the state never depends on colour. A row that needs something says what,
@@ -30,6 +30,48 @@ and has a button to the place that fixes it.
 
 A row only says what was measured. The disk row reads `not encrypted` or `encrypted` from the operating
 system. When it can't tell, it says it can't tell.
+
+## Exposure: what the network sees, and what agents reach on the disk
+
+The Exposure tab answers two questions, each measured on this machine rather than read from a setting.
+
+**What the network sees.** Every port Bento's own process listens on, read from its sockets: what each one
+is, and whether only this computer or every network it's on can reach it. A listener a feature opened and
+didn't mention still shows. Next to it, whether a firewall is on (ufw, firewalld, nftables, or the macOS
+firewall). Bento can read whether one is on without root, but not its rules. When none is on, it shows the
+commands to switch one on and doesn't run them, because a wrong rule can lock you out of an SSH session.
+
+Bento listening on the network with no firewall on is a **high** finding.
+
+![The Exposure tab: three ports with who can reach each, ufw on, the open jail with Make it strict, and the folders allowed and never shown](screenshots/oversight-exposure.png)
+
+**What agents reach on the disk.** The folders the file tools and commands may use (the workspace and any
+shared folders, each read-write or read-only) and the ones a command never sees: every home, `/tmp`, `/run`
+and Bento's own data. Then which jail commands run in:
+
+- **Open** (the default): a command can also read the rest of the disk outside the homes, such as `/opt`,
+  `/srv`, `/var` and other drives. It still writes only its folders.
+- **Strict**: a command sees its folders, the system's programs and settings (`/usr`, `/bin`, `/lib`,
+  `/etc`) read-only, and nothing else. `/opt`, `/srv`, `/var`, `/mnt` and other drives aren't there at all.
+  It applies to agents' commands, the Terminal, agent apps like Claude Code and tool servers. A tool you
+  installed under `/opt` won't run in it.
+
+Press **Make it strict** on the tab, or run `bento oversight strict on`. An admin's, on a machine with
+accounts. Each change is a ledger row, and the jail reads it at its next command. Strict needs bubblewrap
+(Linux); on macOS the jail has no such mode and the tab says so.
+
+## Traffic from outside
+
+Two kinds of event land in the security record and show as findings:
+
+- **Requests with no sign-in kept arriving**: 30 in a minute from one address on the network, each carrying
+  no session cookie at all. That's somebody walking the API. A browser coming back with an expired cookie
+  doesn't count, and neither does this computer.
+- **A sign-in from a new place**: an account signed in from a network and kind of browser it never used
+  before (an IPv4 /24 or IPv6 /48, and the browser's family and system, like "Safari on iPhone"). The
+  account's own screens and its paired Telegram and WhatsApp chats hear it, with what to do if it wasn't
+  them. The first sign-in ever, and sign-ins at this computer, are only recorded. Each account keeps at most
+  40 places, in a private file in its own home, as networks and never full addresses.
 
 ## Who can reach what
 
@@ -162,6 +204,8 @@ owner. An Isolated Tenant's admin sees their own tenant.
 bento oversight                    what is working, and how many findings
 bento oversight findings           the findings, with their ids
 bento oversight access             who can reach what
+bento oversight exposure           ports, the firewall, and the folders agents reach
+bento oversight strict on          a strict jail (off for the open one)
 bento oversight hold subagent researcher --reason "looking into it"
 bento oversight release subagent researcher
 bento oversight pause --reason "checking something"
