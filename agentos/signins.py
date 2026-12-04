@@ -65,8 +65,9 @@ def device(user_agent: str) -> str:
     b = next((name for key, name in _BROWSERS if key in ua), "")
     s = next((name for key, name in _SYSTEMS if key in ua), "")
     if not b and not s:
-        word = re.split(r"[/ ]", ua.strip(), maxsplit=1)[0][:24] if ua.strip() else ""
-        return word or "an unknown program"
+        # A program, not a browser: the terminal signs in with one HTTP library and opens its socket
+        # with another, and a session must not read that as two devices.
+        return "a program"
     return f"{b or 'a browser'} on {s or 'an unknown system'}"
 
 

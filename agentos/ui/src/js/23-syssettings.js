@@ -284,6 +284,7 @@ async function sysRemote(el){
   try{REMOTE=await (await fetch('/api/remote')).json()}catch(e){REMOTE={}}
   try{TUNNEL=await (await fetch('/api/tunnel')).json()}catch(e){TUNNEL={}}
   try{HANDOFF=await apiJSON('/api/handoff')}catch(e){HANDOFF={}}
+  if(typeof sessionPolicyLoad==='function'&&!SESSIONP.policy)await sessionPolicyLoad();
   const on=!!REMOTE.enabled, set=!!REMOTE.configured,
         byAccounts=REMOTE.lock==='accounts';   // the accounts ARE the lock — see remote.py
   el.innerHTML=`
@@ -384,6 +385,8 @@ async function sysRemote(el){
         '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart AgentOS for this to take effect — it is still listening on loopback only.</p>'}
     </div>`:''}
 
+    ${rmSessionHTML(byAccounts)}
+
     <div class="provbox" id="rm-handoff">
       <div class="ptitle">Sign-in links for your phone
         <label class="psw" style="margin-left:auto"><input type="checkbox" id="rm-ho" ${HANDOFF.enabled?'checked':''}
@@ -406,6 +409,49 @@ async function sysRemote(el){
         <li>Sign-in attempts back off after ${5} failures from one address, and every attempt is written to the Logs app.</li>
       </ul>
     </div>`;
+}
+/* How long a sign-in lasts (remote.policy): the machine's ceiling here, and on a machine with
+   accounts, your own shorter choice. The server keeps the clock; this only sets it. */
+var RM_IDLE=[[0,'Never'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[720,'12 hours'],[1440,'1 day']];
+function rmIdleOpts(cur,first){
+  const rows=RM_IDLE.slice();if(cur&&!rows.some(r=>r[0]===cur))rows.push([cur,cur+' minutes']);
+  return rows.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${v===0&&first?esc(first):l}</option>`).join('');
+}
+function rmSessionHTML(byAccounts){
+  const r=REMOTE||{},days=r.session_days|0||30,idle=r.idle_minutes|0,net=!!r.bind_network;
+  const me=(SESSIONP.policy&&SESSIONP.policy.mine)||{};
+  return `<div class="provbox" id="rm-session">
+    <div class="ptitle">How long a sign-in lasts</div>
+    <p class="mut" style="margin-top:8px;line-height:1.6">For phones and other machines. A sign-in also stops if it's used from another browser, another name for this machine, or from the internet after being made at home.
+      ${pInfo('Each sign-in remembers the kind of browser, the address you typed and whether it was this computer, your network or the internet. A copied sign-in used anywhere else stops working and shows in Oversight.')}</p>
+    <div class="rm-sess">
+      <label>Stays signed in for
+        <span class="row" style="gap:6px"><input id="rm-days" type="number" min="1" max="${SESSIONP.policy?SESSIONP.policy.max_days:365}" value="${days}" style="width:84px"><span class="mut">days</span></span></label>
+      <label>Signs out after nothing is done for
+        <select id="rm-idle">${rmIdleOpts(idle)}</select></label>
+      <label class="rm-tick"><input type="checkbox" id="rm-net" ${net?'checked':''}><span>Keep each sign-in on the exact network it was made on ${pInfo('Strictest. A phone that moves from your Wi-Fi to mobile data signs in again.')}</span></label>
+      <button class="endbtn" onclick="rmSessionSave()">Save for this machine</button>
+    </div>
+    ${byAccounts?`<div class="rm-sess mine">
+      <b>Just for you</b><span class="mut">Shorter than the machine's, never longer.</span>
+      <label>Stays signed in for
+        <span class="row" style="gap:6px"><input id="rm-mdays" type="number" min="0" max="${days}" value="${me.days|0||''}" placeholder="${days}" style="width:84px"><span class="mut">days</span></span></label>
+      <label>Signs out after nothing is done for
+        <select id="rm-midle">${rmIdleOpts(me.idle_minutes|0,'As the machine')}</select></label>
+      <label class="rm-tick"><input type="checkbox" id="rm-mnet" ${me.bind_network?'checked':''}><span>Keep my sign-ins on the network they were made on</span></label>
+      <button class="endbtn" onclick="rmSessionMine()">Save for me</button>
+    </div>`:''}
+  </div>`;
+}
+async function rmSessionSave(){
+  const d=await rmPost({session_days:+$('#rm-days').value||30,idle_minutes:+$('#rm-idle').value,bind_network:$('#rm-net').checked});
+  if(d){toast('\u2713 Saved. New sign-ins use it; the idle time applies now.',{kind:'ok'});sessionPolicyLoad();refreshApp('syssettings')}
+}
+async function rmSessionMine(){
+  try{await apiJSON('/api/session/policy',{method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({days:+$('#rm-mdays').value||0,idle_minutes:+$('#rm-midle').value,bind_network:$('#rm-mnet').checked})});
+    toast('\u2713 Saved for you.',{kind:'ok'});sessionPolicyLoad();refreshApp('syssettings')}
+  catch(e){toast(e.message||'Could not save that',{kind:'err'})}
 }
 async function rmHandoff(on){
   try{await apiJSON('/api/handoff/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!!on})});

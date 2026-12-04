@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.64 — 2026-12-04
+
+- **A sign-in stays where it was made.** It remembers the kind of browser, the name you typed for this machine, and whether that was this computer, your network or the internet. A copy of it used in another browser, at another name, or from the internet after signing in at home stops working, and the sign-in page says why. It shows in Oversight.
+- **You choose how long a sign-in lasts.** Settings → System → Remote access → **How long a sign-in lasts**: how many days, and how long it may sit with nothing done before it signs out. Only a key, a tap or a change you make counts as doing something, never a page left open. You can also keep each sign-in on the exact network it was made on. On a machine with accounts, each person can choose shorter for themselves. Terminal: `bento remote --session-days 7 --idle-minutes 30 --bind-network on`.
+- **Passwords are hashed with 600,000 rounds.** That's the current recommendation, three times what Bento used before. An account's password is upgraded the next time that person signs in, with nothing for them to do. A remote passphrase is upgraded the next time it's set, because changing it signs every device out.
+- **A page whose sign-in ended goes to the sign-in page with the reason**, instead of trying to reconnect forever.
+
 ## 0.100.63 — 2026-12-04
 
 - **Oversight shows what the network sees.** A new Exposure tab lists every port Bento listens on, read from its own sockets: what each one is, and whether only this computer or every network can reach it. It also says whether a firewall is on (ufw, firewalld, nftables, or the macOS firewall). Listening on the network with no firewall is a high finding. Bento shows the commands to switch one on and doesn't run them, because a wrong rule can lock you out of SSH.

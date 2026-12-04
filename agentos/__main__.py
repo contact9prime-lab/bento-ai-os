@@ -10586,6 +10586,7 @@ def _remote_cli(args):
         # passphrase still rotates the hash and signs every device out.
         if not remotemod.check_passphrase({"remote": r}, pw):
             r["pass_hash"], r["pass_salt"] = remotemod.hash_passphrase(pw)
+            r["pass_rounds"] = remotemod.PBKDF2_ROUNDS
     if args.bind:
         r["bind"] = args.bind
     allow, forget = getattr(args, "allow_host", None) or [], getattr(args, "forget_host", None) or []
@@ -10615,7 +10616,17 @@ def _remote_cli(args):
         from . import tunnel as tunmod
         for t in _aio.run(tunmod.stop_published(cfg)):
             print(f"stopped {t}, which was publishing this machine")
-    if args.on or args.off or pw or args.bind or args.port or allow or forget:
+    sess = False
+    if getattr(args, "session_days", None) is not None:
+        r["session_days"] = max(1, min(remotemod.MAX_SESSION_DAYS, args.session_days))
+        sess = True
+    if getattr(args, "idle_minutes", None) is not None:
+        r["idle_minutes"] = max(0, min(remotemod.MAX_IDLE_MINUTES, args.idle_minutes))
+        sess = True
+    if getattr(args, "bind_network", ""):
+        r["bind_network"] = args.bind_network == "on"
+        sess = True
+    if args.on or args.off or pw or args.bind or args.port or allow or forget or sess:
         remotemod.sanitize_remote(cfg)
         cfgmod.save_config(cfg)
         if args.port:
@@ -10649,6 +10660,10 @@ def _remote_cli(args):
         print("  a running server keeps its address until it restarts: bento service restart")
     if st["allowed_hosts"]:
         print(f"  also answers to: {', '.join(st['allowed_hosts'])}")
+    pol = remotemod.policy(cfg)
+    print(f"  sign-ins last {pol['days']} day{'s' if pol['days'] != 1 else ''}, "
+          + (f"end after {pol['idle']} minutes with nothing done" if pol["idle"] else "with no idle limit")
+          + (", and stay on the network they were made on." if pol["network"] else "."))
 
 
 # ---------------------------------------------------------------------------
@@ -12935,6 +12950,12 @@ def main():
                           help="stop answering to a name added with --allow-host")
     p_remote.add_argument("--passphrase", default="", help="set the sign-in passphrase (prompted if omitted)")
     p_remote.add_argument("--bind", default="", help="interface to listen on once enabled (default 0.0.0.0)")
+    p_remote.add_argument("--session-days", dest="session_days", type=int, default=None, metavar="N",
+                          help="how many days a sign-in lasts (the ceiling; an account may choose shorter)")
+    p_remote.add_argument("--idle-minutes", dest="idle_minutes", type=int, default=None, metavar="N",
+                          help="sign out after N minutes with nothing done (0: never)")
+    p_remote.add_argument("--bind-network", dest="bind_network", default="", choices=["", "on", "off"],
+                          help="hold each sign-in to the exact network it was made on")
     p_remote.add_argument("--port", type=int, default=0,
                           help="the port this machine answers on, saved to config "
                                "(the service picks it up on `bento service install`)")

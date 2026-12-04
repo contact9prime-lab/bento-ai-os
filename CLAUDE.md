@@ -265,6 +265,25 @@ page's `/api/users/who`. And say WHICH lock is on: "where is the user?" is the f
 question anybody asks of a machine they have just made reachable, and on a machine with
 no accounts the honest answer is that there isn't one — you are the machine.
 
+**A session is bound to where it was made, and lasts as long as the person says** (`remote.policy`/`where_of`/
+`moved`/`touch`/`WHERE`, `server._where`/`_authed`/`_note_activity`, `/api/session/policy|alive`, `09d-session.js`,
+`bento remote --session-days|--idle-minutes|--bind-network`; `docs/remote-access.md`, `tests/test_session_hardening.py`).
+Asked for as "session expiry can be set by the user" and "map the cookie to the host or which is calling it". Five rules:
+- **`remote.WHERE` is the request's place, set around every gate** (`_authed`, `resolve_user`, `_ws_user`, and the
+  sign-in inside `resolve_user`). `_verify` checks the binding and the idle clock only when it is set, so a
+  background check (the perimeter loop's own) is not refused for having no browser.
+- **The cookie carries short hashes** (`d` browser family, `h` host name without port, `w` local/lan/net, `n` the
+  network only when held): another browser, another name, or `net` after `local`/`lan` is `moved`, refused in
+  words (`MOVED_WORDS`) and a `session.moved` alert. A cookie without the claims keeps working. A non-browser is
+  one device, "a program" (`signins.device`), or the terminal's httpx and websockets halves read as two.
+- **Only a person moves the idle clock**: `/api/session/alive` (the page's key/tap ping, once a minute) and a
+  non-GET under /api. A GET never does: an open page polls. `touch` writes `session-seen.json` once a minute.
+- **The machine sets the ceiling (`remote.session_days`/`idle_minutes`/`bind_network`), an account only shortens**
+  (`session`, a USER_KEY). Each change is a ledger row.
+- **600,000 PBKDF2 rounds, stored beside the hash** (`rounds` on an account, `remote.pass_rounds`). An account moves
+  up at its next sign-in (`users._rehash`, `sgen` untouched). A passphrase moves only when set: its hash signs
+  sessions, so rehashing at sign-in would sign every device out. Hash off the event loop (`asyncio.to_thread`).
+
 **A locked screen is a third refusal, and it sits in front of both.** `remote.session_locked`
 reads a lock out of the SIGNED cookie, and `_authed` / `_ws_authed` refuse it BEFORE loopback
 trust and before the account check — otherwise the page would be behind a lock screen while its

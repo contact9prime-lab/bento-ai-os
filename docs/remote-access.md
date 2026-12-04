@@ -180,12 +180,46 @@ is an unauthenticated door left open.
 | **Off by default** | `remote.enabled` starts false, and `enabled` without a passphrase is not a reachable state — the config is re-checked on every load, so hand-editing `config.json` cannot open it. |
 | **Refuses to bind** | `agentos serve --host 0.0.0.0` exits with an error unless remote access is properly on. The flag alone is not consent. |
 | **Loopback is trusted, for a person** | Using AgentOS on the machine it runs on is unchanged, signed in or not. The kernel decides the source address, so a LAN client cannot forge it. A request naming a host this machine doesn't answer to, one carrying a proxy's headers, and a process Bento started are not given that trust, as below. |
-| **Everything else needs a session** | Passphrase → PBKDF2-SHA256 (210k rounds) → an HMAC-signed cookie. The passphrase itself is never stored. |
+| **Everything else needs a session** | Passphrase or password → PBKDF2-SHA256 (600,000 rounds) → an HMAC-signed cookie. Neither is stored. An account's password made before 0.100.64 moves up to 600,000 rounds at its next sign-in, with nothing for anybody to do. A passphrase moves up the next time it's set, because changing its hash signs every device out. |
+| **A sign-in stays where it was made** | The cookie carries the kind of browser, the name you typed for this machine, and whether that was this computer, your network or the internet. Used from another browser, another name, or the internet after being made at home, it stops, says why on the sign-in page, and shows in Oversight. |
+| **It lasts as long as you say** | The machine sets how many days a sign-in lasts and how long it may sit with nothing done. Each account may choose shorter for itself. See [How long a sign-in lasts](#how-long-a-sign-in-lasts). |
 | **Websockets too** | `/ws` and `/ws/terminal` are gated by hand, because they bypass HTTP middleware — and the terminal one is literally a shell. |
 | **Backoff** | Five wrong guesses from one address and it starts waiting, doubling up to an hour. Every attempt is written to the Logs app. |
 | **Only from the machine** | `POST /api/remote` is refused unless it comes from somebody at this machine who is its admin. An agent, an app, a process Bento started, or someone already signed in remotely cannot widen access. |
 | **Nothing cached** | The desktop shell and the lock screen are the same URL with different answers, so both are `no-store` — a browser can never serve one in place of the other. |
 | **Changing the passphrase signs everyone out** | Sessions are signed with the passphrase hash. |
+
+### How long a sign-in lasts
+
+Settings → System → Remote access → **How long a sign-in lasts**, or in a terminal:
+
+```
+bento remote --session-days 7 --idle-minutes 30
+bento remote --bind-network on      # strictest: a phone that leaves your Wi-Fi signs in again
+```
+
+- **Stays signed in for** (days, 30 by default): a cookie ends on this date whatever happens.
+- **Signs out after nothing is done for** (off by default): only a key, a tap or a change you make
+  counts. A page left open polls the server, and that never keeps it alive. A minute before the end
+  the page says so. When it ends, the sign-in page says why.
+- **Keep each sign-in on the exact network it was made on**: a sign-in made on 192.168.1.x stops
+  working on another network.
+
+On a machine with accounts, each person can choose shorter for themselves under **Just for you**. Nobody
+can choose longer than the machine.
+
+![How long a sign-in lasts, in Settings → System → Remote access](screenshots/session-length.png)
+
+<img src="screenshots/session-length-phone.png" alt="How long a sign-in lasts, on a 390px phone" width="300"> <img src="screenshots/session-moved-phone.png" alt="The sign-in page saying a sign-in was used from another browser" width="300">
+
+![bento remote setting the session length in a terminal](screenshots/session-terminal.png)
+
+**Can a cookie be copied?** Yes. A session cookie is like a key: whoever holds it is signed in. Bento
+makes it `HttpOnly` (a page's scripts can't read it), `SameSite=Lax`, `Secure` over HTTPS, and binds it
+as above, so a copy taken to another browser, another address or out to the internet stops working.
+A copy used from the same kind of browser on the same network still works until it expires or goes
+idle. Over plain HTTP the cookie crosses your network readable by anyone on it, so keep remote access
+on a network you trust, or use Tailscale or HTTPS.
 
 ---
 

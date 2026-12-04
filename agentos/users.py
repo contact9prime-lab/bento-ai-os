@@ -197,6 +197,7 @@ def list_users(safe: bool = True) -> list[dict]:
         if safe:
             d.pop("pass_hash", None)
             d.pop("salt", None)
+            d.pop("rounds", None)
         out.append(d)
     return sorted(out, key=lambda u: (u.get("role") != "admin", u.get("name", "")))
 
@@ -462,11 +463,17 @@ def _drop_tenant(tid: str) -> str:
 # Passwords
 # ---------------------------------------------------------------------------
 
-def hash_password(password: str, salt: str = "") -> tuple[str, str]:
+#: OWASP's floor for PBKDF2-HMAC-SHA256. A hash made before 0.100.63 has no `rounds` and used
+#: OLD_ROUNDS; it moves up at that person's next sign-in (`verify_login`), with nothing for them to do.
+PW_ROUNDS = 600_000
+OLD_ROUNDS = 200_000
+
+
+def hash_password(password: str, salt: str = "", rounds: int = PW_ROUNDS) -> tuple[str, str]:
     """PBKDF2-HMAC-SHA256, the same shape `remote.py` already uses for the remote
     passphrase — one hashing story on this machine rather than two."""
     salt = salt or secrets.token_hex(16)
-    h = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000)
+    h = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), int(rounds))
     return h.hex(), salt
 
 
@@ -474,8 +481,23 @@ def check_password(uid: str, password: str) -> bool:
     u = get(uid)
     if not u or not u.get("pass_hash"):
         return False
-    got, _ = hash_password(password or "", u.get("salt", ""))
-    return constcmp.same(got, u["pass_hash"])
+    rounds = [int(u["rounds"])] if u.get("rounds") else [OLD_ROUNDS, PW_ROUNDS]
+    ok = False
+    for n in rounds:
+        got, _ = hash_password(password or "", u.get("salt", ""), n)
+        ok = constcmp.same(got, u["pass_hash"]) or ok
+    return ok
+
+
+def _rehash(uid: str, password: str) -> None:
+    """A password that just proved itself, hashed again at PW_ROUNDS. The session generation is left
+    alone: the password did not change, so nobody's devices are signed out."""
+    pw, salt = hash_password(password)
+    d = _read()
+    for x in d["users"]:
+        if x["id"] == uid:
+            x["pass_hash"], x["salt"], x["rounds"] = pw, salt, PW_ROUNDS
+    _write(d)
 
 
 # What a sign-in spends on a name nobody has, so that a name that exists takes no longer to refuse.
@@ -489,7 +511,12 @@ def verify_login(name: str, password: str) -> dict | None:
     if not u or not u.get("pass_hash"):
         hash_password(password or "", _DUMMY_SALT)
         return None
-    return u if check_password(u["id"], password) else None
+    if not check_password(u["id"], password):
+        return None
+    if int(u.get("rounds") or OLD_ROUNDS) < PW_ROUNDS:
+        with contextlib.suppress(Exception):
+            _rehash(u["id"], password)
+    return u
 
 
 def password_problem(password: str) -> str:
@@ -547,7 +574,7 @@ def create(name: str, password: str, role: str = "executor",
         tenant = ""
     d = _read()
     d["users"].append({"id": uid, "name": n, "display": (display or n).strip()[:60],
-                       "role": role, "pass_hash": pw, "salt": salt,
+                       "role": role, "pass_hash": pw, "salt": salt, "rounds": PW_ROUNDS,
                        "created_at": time.time(), "tenant": tenant})
     _write(d)
     if first:
@@ -559,7 +586,7 @@ def create(name: str, password: str, role: str = "executor",
             share_own_workspace(uid)
         except Exception:
             pass   # sharing a folder must never be why an account could not be made
-    return {k: v for k, v in (get(uid) or {}).items() if k not in ("pass_hash", "salt")}
+    return {k: v for k, v in (get(uid) or {}).items() if k not in ("pass_hash", "salt", "rounds")}
 
 
 def adopt(uid: str) -> None:
@@ -738,7 +765,7 @@ def set_password(uid: str, password: str) -> dict:
     found = False
     for x in d["users"]:
         if x["id"] == uid:
-            x["pass_hash"], x["salt"] = pw, salt
+            x["pass_hash"], x["salt"], x["rounds"] = pw, salt, PW_ROUNDS
             x["sgen"] = int(x.get("sgen") or 0) + 1     # a stolen cookie must not outlive the password
             found = x
     if not found:
@@ -966,6 +993,8 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # where this person's approvals are asked besides their screens (server.
              # approval_channels): their phones, so theirs
              "approvals",
+             # how long MY sign-ins last, shorter than the machine's ceiling (remote.policy)
+             "session",
              "desktop", "widgets", "shortcuts", "spaces",
              "agent_name", "soul", "onboarding", "setup_complete",
              "autonomy", "default_model", "brain_fallbacks", "max_steps", "workspace",

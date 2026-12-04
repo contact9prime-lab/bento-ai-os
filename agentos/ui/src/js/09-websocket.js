@@ -36,7 +36,8 @@ function connect(){
     for(const k in ACT)actDone(k);   // no socket, no honest "what it is doing"
     removeWorking(); // never leave "thinking…" on screen with no live socket behind it
     if(window.STUDIO&&STUDIO.building)studioLog('<span class="mut">connection lost — reconnecting…</span>');
-    setTimeout(connect,1500)};
+    /* a sign-in that ended (idle, moved, signed out elsewhere) goes to the sign-in page with its reason */
+    Promise.resolve(typeof sessionGoneCheck==='function'?sessionGoneCheck():false).then(gone=>{if(!gone)setTimeout(connect,1500)})};
   ws.onmessage=e=>handle(JSON.parse(e.data));
 }
 function setStatus(on){

@@ -813,7 +813,7 @@ _SYS_LEVEL = {  # system id -> (level when bad, level when warn)
     "jail": ("high", "high"), "autonomy": ("medium", "medium"), "vault": ("high", "medium"),
     "db": ("medium", "medium"), "offsite": ("medium", "medium"), "remote": ("critical", "medium"),
 }
-_ALERT_LEVEL = {"login.new_place": "medium", "api.unauthed": "medium", "login.locked": "high", "session.forged": "high", "child.refused": "high",
+_ALERT_LEVEL = {"session.moved": "high", "login.new_place": "medium", "api.unauthed": "medium", "login.locked": "high", "session.forged": "high", "child.refused": "high",
                 "peer.other_user": "high", "ledger.broken": "critical", "integrity.changed": "critical",
                 "pool.claim": "high", "ws.foreign_turn": "high", "develop.refused": "high",
                 "protected.refused": "high", "account.reach": "high", "timetravel.forged": "high",

@@ -12038,7 +12038,22 @@ def _at_machine(conn) -> bool:
     return remotemod.is_loopback(_client_addr(conn)) and _peer_verdict(conn) not in peercheck.REFUSED
 
 
+def _where(conn) -> dict:
+    """Where this request or socket comes from, as a session's binding reads it (remote.where_of)."""
+    return remotemod.where_of(_client_addr(conn), conn.headers.get("user-agent", ""), conn.headers.get("host", ""))
+
+
 def _authed(conn) -> bool:
+    """`_authed_here` with this connection's place set, so a cookie is checked against where it was
+    signed in (remote.moved) and its idle clock (remote.policy)."""
+    tok = remotemod.WHERE.set(_where(conn))
+    try:
+        return _authed_here(conn)
+    finally:
+        remotemod.WHERE.reset(tok)
+
+
+def _authed_here(conn) -> bool:
     """May this request or socket come in? One function for both, because an HTTP gate and a socket gate
     that disagree are how the shell ends up behind the weaker one."""
     cfg = state.machine_cfg()
@@ -12086,6 +12101,9 @@ CHILD_WORDS = ("This is running inside Bento, so it can't act as you on this mac
 # The same refusal, as a browser sees it: Bento (or an app it started) opened this window.
 CHILD_PAGE_WORDS = ("Bento started this browser, so it isn't let in on its own. Open Bento from your own "
                     "browser, or use Open in browser from the desktop.")
+MOVED_WORDS = ("This sign-in belongs to another browser or network, so it stopped here. "
+               "Sign in again. If you didn't move it, change your password.")
+IDLE_WORDS = "You were signed out after a while with nothing done. Sign in again."
 OTHER_USER_WORDS = "Another user on this computer can't use this person's Bento. Sign in."
 LOCKED_WORDS = "This desktop is locked. Unlock it in its browser, or sign in with the passphrase."
 
@@ -12098,6 +12116,17 @@ def _refused_words(conn) -> str:
     src = _client_addr(conn)
     if token and remotemod.cookie_forged(cfg, token):
         secevents.flag("session.forged", conn.url.path, source=src)
+    if token:
+        tok = remotemod.WHERE.set(_where(conn))
+        try:
+            why = remotemod.why_refused(cfg, token)
+        finally:
+            remotemod.WHERE.reset(tok)
+        if why == "moved":
+            secevents.flag("session.moved", conn.url.path, source=src)
+            return MOVED_WORDS
+        if why == "idle":
+            return IDLE_WORDS
     if not remotemod.is_loopback(src) or remotemod.valid_session(cfg, token):
         return ""
     verdict = _peer_verdict(conn)
@@ -12121,6 +12150,8 @@ async def resolve_user(request: Request, call_next):
     directory gets opened.
     """
     uid = ""
+    where_tok = remotemod.WHERE.set(_where(request))
+    _note_activity(request)
     if usersmod.enabled():
         uid = remotemod.session_user(state.machine_cfg(),
                                      request.cookies.get(remotemod.COOKIE, "")) or ""
@@ -12145,6 +12176,24 @@ async def resolve_user(request: Request, call_next):
     finally:
         sealmod.reset_request(share)
         usersmod._current.reset(token)
+        remotemod.WHERE.reset(where_tok)
+
+
+# What a person doing something looks like to the idle clock: the page's own ping on a key or a tap,
+# and a change they made. A page that sits open polls with GETs, and that must never count, or a
+# desktop left open in another room would stay signed in for good.
+_NOT_ACTIVITY = ("/api/seal/", "/api/session/lock", "/api/users/logout", "/api/remote/logout")
+
+
+def _note_activity(request: Request) -> None:
+    path = request.url.path
+    if not path.startswith("/api/"):
+        return
+    if path != "/api/session/alive" and (request.method == "GET" or path.startswith(_NOT_ACTIVITY)):
+        return
+    claims = remotemod.session_claims(state.machine_cfg(), request.cookies.get(remotemod.COOKIE, ""))
+    if claims:
+        remotemod.touch(claims)
 
 
 def _take_entry(request: Request):
@@ -14170,7 +14219,7 @@ async def api_remote_login(body: dict, request: Request):
     if wait:
         return JSONResponse({"error": f"too many attempts — try again in {wait}s"},
                             status_code=429)
-    if not remotemod.check_passphrase(cfg, (body or {}).get("passphrase", "")):
+    if not await asyncio.to_thread(remotemod.check_passphrase, cfg, (body or {}).get("passphrase", "")):
         held = _login_failed(addr, "passphrase", "the passphrase")
         state["store"].log("system", "remote sign-in failed", {"from": addr})
         return JSONResponse(
@@ -14185,6 +14234,59 @@ async def api_remote_login(body: dict, request: Request):
                         days=int(cfg["remote"].get("session_days") or 30))
     asyncio.create_task(_note_sign_in("", "", request))
     return resp
+
+
+@app.get("/api/session/policy")
+async def api_session_policy(request: Request):
+    """How long this sign-in lasts: the machine's ceiling, this account's own choice, and what applies."""
+    cfg = state.machine_cfg()
+    uid = usersmod.current() or ""
+    r = cfg.get("remote") or {}
+    mine = ((usersmod.cfg_for(uid) or {}).get("session") or {}) if uid else {}
+    claims = remotemod.session_claims(cfg, request.cookies.get(remotemod.COOKIE, ""))
+    eff = remotemod.policy(cfg, uid)
+    return {"machine": {"days": int(r.get("session_days") or 30), "idle_minutes": int(r.get("idle_minutes") or 0),
+                        "bind_network": bool(r.get("bind_network"))},
+            "mine": {"days": int(mine.get("days") or 0), "idle_minutes": int(mine.get("idle_minutes") or 0),
+                     "bind_network": bool(mine.get("bind_network"))},
+            "effective": eff, "accounts": usersmod.enabled(),
+            "signed_in": bool(claims), "expires": int((claims or {}).get("exp") or 0),
+            "max_days": remotemod.MAX_SESSION_DAYS, "max_idle": remotemod.MAX_IDLE_MINUTES}
+
+
+@app.put("/api/session/policy")
+async def api_session_policy_set(body: dict):
+    """This account's own sign-in length, shorter than the machine's ceiling. A machine with no accounts
+    has one, set by its admin in Remote access. Each change is a `session.policy` ledger row. It applies
+    to sign-ins made after it; the idle time applies at once."""
+    uid = usersmod.current() or ""
+    if not usersmod.enabled() or not uid:
+        return JSONResponse({"error": "This machine has no accounts. Set it in Settings → System → Remote access."},
+                            status_code=400)
+    b = body or {}
+    out = {}
+    for k, hi in (("days", remotemod.MAX_SESSION_DAYS), ("idle_minutes", remotemod.MAX_IDLE_MINUTES)):
+        try:
+            out[k] = max(0, min(hi, int(b.get(k) or 0)))
+        except (TypeError, ValueError):
+            return JSONResponse({"error": f"{k} must be a whole number"}, status_code=400)
+    out["bind_network"] = bool(b.get("bind_network"))
+    cfg = state["cfg"]
+    cfg["session"] = out
+    cfgmod.save_config(cfg)
+    _ledger("session.policy", f"user:{uid}", f"days {out['days'] or 'machine'}, idle {out['idle_minutes'] or 'machine'}, "
+            f"network {'held' if out['bind_network'] else 'machine'}")
+    return {"ok": True, "effective": remotemod.policy(state.machine_cfg(), uid)}
+
+
+@app.post("/api/session/alive")
+async def api_session_alive(request: Request):
+    """The page saw a key or a tap: the idle clock starts again (`_note_activity` did it on the way in).
+    Answers how long is left, so the page can warn before the end."""
+    cfg = state.machine_cfg()
+    claims = remotemod.session_claims(cfg, request.cookies.get(remotemod.COOKIE, ""))
+    idle = remotemod.policy(cfg, usersmod.current() or "")["idle"]
+    return {"ok": True, "idle_minutes": idle, "signed_in": bool(claims)}
 
 
 @app.post("/api/remote/logout")
@@ -14565,10 +14667,12 @@ async def api_remote_configure(body: dict, request: Request):
             problem = remotemod.passphrase_problem(pw)
             if problem:
                 return JSONResponse({"error": problem}, status_code=400)
-            r["pass_hash"], r["pass_salt"] = remotemod.hash_passphrase(pw)
+            r["pass_hash"], r["pass_salt"] = await asyncio.to_thread(remotemod.hash_passphrase, pw)
+            r["pass_rounds"] = remotemod.PBKDF2_ROUNDS
             remotemod.reset_failures()
         else:
             r["pass_hash"] = r["pass_salt"] = ""      # clearing it also disarms below
+            r.pop("pass_rounds", None)
         remotemod.set_desk_locked(False)
         remotemod.quiet_forgeries()                   # every old cookie now reads as a bad signature
 
@@ -14582,9 +14686,18 @@ async def api_remote_configure(body: dict, request: Request):
                                           "— or add user accounts, which lock it themselves"},
                                 status_code=400)
         r["enabled"] = want
-    for k in ("bind", "session_days", "trust_loopback"):
+    for k in ("bind", "trust_loopback"):
         if k in body:
             r[k] = body[k]
+    # How long a sign-in lasts is the machine's ceiling; each account may choose shorter (/api/session/policy)
+    for k, lo, hi in (("session_days", 1, remotemod.MAX_SESSION_DAYS), ("idle_minutes", 0, remotemod.MAX_IDLE_MINUTES)):
+        if k in body:
+            try:
+                r[k] = max(lo, min(hi, int(body[k])))
+            except (TypeError, ValueError):
+                return JSONResponse({"error": f"{k} must be a whole number"}, status_code=400)
+    if "bind_network" in body:
+        r["bind_network"] = bool(body["bind_network"])
     if "allowed_hosts" in body:
         names = [str(h).strip().lower() for h in (body["allowed_hosts"] or []) if str(h).strip()]
         bad = [h for h in names if h != "*" and not remotemod.parse_host(h.removeprefix("*."))]
@@ -15692,7 +15805,7 @@ async def api_users_login(body: dict, request: Request):
                             status_code=429)
     # One message for both failures, on purpose: "no such user" tells somebody
     # probing which names exist. And the same work for both, or the clock says it.
-    u = usersmod.verify_login(name, pw)
+    u = await asyncio.to_thread(usersmod.verify_login, name, pw)
     if not u:
         _login_failed(addr, name, f"sign-in as {name}")
         return JSONResponse({"error": "that username and password do not match"},
@@ -23176,14 +23289,18 @@ def _ws_user(ws) -> str | None:
     pre-accounts home, and one of those sockets is a shell.
     """
     cfg = state.machine_cfg()
-    if remotemod.session_locked(cfg, ws.cookies.get(remotemod.COOKIE, "")):
-        return None               # locked is nobody, on a single-user machine too
-    if not usersmod.enabled():
-        return ""
-    uid = remotemod.session_user(cfg, ws.cookies.get(remotemod.COOKIE, ""))
-    if not uid or not usersmod.get(uid):
-        return None
-    return uid
+    tok = remotemod.WHERE.set(_where(ws))
+    try:
+        if remotemod.session_locked(cfg, ws.cookies.get(remotemod.COOKIE, "")):
+            return None               # locked is nobody, on a single-user machine too
+        if not usersmod.enabled():
+            return ""
+        uid = remotemod.session_user(cfg, ws.cookies.get(remotemod.COOKIE, ""))
+        if not uid or not usersmod.get(uid):
+            return None
+        return uid
+    finally:
+        remotemod.WHERE.reset(tok)
 
 
 @app.websocket("/ws/vnc")
