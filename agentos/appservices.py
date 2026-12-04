@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 MAX_SERVICES = 8          # per app, in what the agent is shown
@@ -183,7 +184,7 @@ def may_fetch(url: str, base: str) -> bool:
     return True
 
 
-async def open_app_page(cdp, session: str, html: str, base: str) -> None:
+async def open_app_page(cdp, session: str, html: str, base: str, wait: float = 30.0) -> None:
     """Show `html` in this tab as an app's own frame would see it, and stand at its door."""
     import base64 as _b64
     from . import cdpbrowser
@@ -212,8 +213,14 @@ async def open_app_page(cdp, session: str, html: str, base: str) -> None:
             pass
 
     cdp.on("Fetch.requestPaused", paused)
-    await cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}, session=session)
-    await cdp.send("Page.navigate", {"url": APP_PAGE}, session=session)
+    await cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}, session=session, timeout=wait)
+    await cdp.send("Page.navigate", {"url": APP_PAGE}, session=session, timeout=wait)
+
+
+# How long each part of the last run took, in seconds: the browser's start, the page's
+# opening, the handler's answer. Numbers only, for a test or a log line to read. The first
+# browser start on a machine is the slow one, and nothing said where the time had gone.
+TIMES: dict = {}
 
 
 async def run(page_html: str, base: str, service: str, payload, binary: str) -> dict:
@@ -224,6 +231,8 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
     from . import cdpbrowser
     tmp = Path(tempfile.mkdtemp(prefix="bento-appserve-"))
     proc = None
+    stage = "browser"
+    TIMES.clear()
     try:
         tag = f'<base href="{base.rstrip("/")}/">'
         html = re.sub(r"(<head[^>]*>)", r"\1" + tag, page_html, count=1, flags=re.I) \
@@ -239,21 +248,32 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
             stderr=asyncio.subprocess.DEVNULL, limit=16 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
-        tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
-        s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
-        await cdp.send("Page.enable", session=s)
-        await open_app_page(cdp, s, html, base)
+        # a browser that was just started gets a start's allowance, never one command's
+        TIMES["browser"] = round(await cdpbrowser.started(cdp), 1)
+        stage, t0 = "page", time.monotonic()
+        wait = cdpbrowser.START_S
+        tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}, timeout=wait))["targetId"]
+        s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}, timeout=wait))["sessionId"]
+        await cdp.send("Page.enable", session=s, timeout=wait)
+        await open_app_page(cdp, s, html, base, wait=wait)
+        TIMES["page"] = round(time.monotonic() - t0, 1)
+        stage, t0 = "answer", time.monotonic()
         # the command's own wait is the handler's whole allowance: its default of 30 seconds
         # cut a handler off half-way through the 60 this module promises
         r = await cdp.send("Runtime.evaluate", {
             "returnByValue": True, "awaitPromise": True, "expression": _expr(service, payload)}, session=s,
             timeout=CALL_S + READY_S + 10)
+        TIMES["answer"] = round(time.monotonic() - t0, 1)
         val = (r.get("result") or {}).get("value")
         got = json.loads(val) if isinstance(val, str) else {}
         return got if isinstance(got, dict) and (got.get("ok") or got.get("error")) else \
             {"error": "the app gave no answer"}
     except asyncio.TimeoutError:
-        return {"error": f"the app didn't answer within {CALL_S} seconds"}
+        # say which wait ran out: for a long time every one of them read "the app didn't answer"
+        if stage == "answer":
+            return {"error": f"the app didn't answer within {CALL_S} seconds"}
+        what = "the browser didn't start" if stage == "browser" else "the app's page didn't open"
+        return {"error": f"{what} within {cdpbrowser.START_S} seconds"}
     except Exception as e:                                        # noqa: BLE001
         return {"error": f"the app couldn't be opened ({type(e).__name__}: {str(e)[:160]})"}
     finally:

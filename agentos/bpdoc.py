@@ -316,6 +316,7 @@ async def pdf(page_html: str, cfg: dict | None = None) -> bytes:
             stderr=asyncio.subprocess.DEVNULL, limit=256 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
+        await cdpbrowser.started(cdp)        # a first start can take longer than one command may
         return await asyncio.wait_for(_print(cdp, page.as_uri()), PDF_TIMEOUT)
     except Exception:
         return b""

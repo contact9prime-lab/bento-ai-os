@@ -514,6 +514,7 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
             stderr=asyncio.subprocess.DEVNULL, limit=64 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
+        await cdpbrowser.started(cdp)        # a first start can take longer than one command may
         accent = "#6d5efc"
         try:
             tour = await asyncio.wait_for(_tour(cdp, pages[0], name, chooser), 150)

@@ -55,6 +55,7 @@ async def render(html: str, cfg: dict | None = None) -> list[bytes]:
             stderr=asyncio.subprocess.DEVNULL, limit=64 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
+        await cdpbrowser.started(cdp)        # a first start can take longer than one command may
         return await asyncio.wait_for(_shoot(cdp, page.as_uri()), TIMEOUT)
     except Exception:
         return []

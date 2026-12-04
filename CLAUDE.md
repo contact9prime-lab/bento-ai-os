@@ -5057,14 +5057,19 @@ or a CAPTCHA is handed to the person in the same session the agent then carries 
   window manager, so `_x11_fit` sizes and focuses the app's windows: without it xterm came up
   80x24 in a corner and typing went to the root window. waypipe and PipeWire are not used, and
   `status()` says why; a missing tool names its component (`COMPONENT`).
-- **A browser that is started, used once and deleted is started off the bus** (`cdpbrowser.throwaway_env`:
-  both D-Bus addresses `disabled:`; the app page, Stage pictures and clips, printed pages, app screenshots;
-  `tests/test_app_services.py`). Chromium asks the session and system buses about keyrings and power while it
-  starts and reads no command until they answer. On the build machines the first launch of a run took about
-  30 s, and now and then the first command's 30 s ran out: "the app didn't answer within 60 seconds", on
-  master too. Measured against a bus that never answers: 30.1 s and a refusal, then 0.3 s.
-  `--password-store=basic` alone did not help. Never for the shared browser, which keeps a person's profile.
-  The command that calls an app's handler also waits the handler's whole allowance now, where it gave up at 30 s.
+- **A browser that was just started gets a start's wait, and is started off the bus** (`cdpbrowser.started`/
+  `START_S`, `throwaway_env`, `appservices.TIMES`; the app page, app screenshots, Stage pictures and clips,
+  printed pages; `tests/test_app_services.py`). On the build machines the first browser start of a run takes
+  15 to 30 s and now and then more, and every command had the pipe's 30 s: "the app didn't answer within
+  60 seconds" after exactly 30, on master too. Two things were found. A bus that accepts and never answers
+  holds Chromium's start (measured: 30.1 s and that refusal, 0.3 s with both D-Bus addresses `disabled:`;
+  `--password-store=basic` alone did not help). That was fixed first and the build machines STILL failed, so
+  it is not their reason, which is not pinned down. So the first answer is waited for on its own (`started`,
+  90 s; measured with a browser that sleeps 35 s before starting: refused at 30.0 s before, answered at 35.4 s
+  after), the refusal says which wait ran out (start, page, answer), and the test warns with `TIMES` when a
+  run is slow, so the log says where the time went. Never `throwaway_env` for the shared browser, which keeps
+  a person's profile. The command that calls an app's handler waits the handler's whole allowance (it gave
+  up at 30 s while promised 60).
 - **The view uses the LAYOUT size** (`clientWidth`), never `getBoundingClientRect`: a window
   opens under a scale transform, the transformed box made the remote page 320x240, and a
   transform never fires the ResizeObserver to fix it. Keys typed in a `.sv` are the stream's:

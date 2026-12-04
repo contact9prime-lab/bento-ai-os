@@ -124,7 +124,14 @@ def test_a_service_runs_in_the_apps_own_page_headless():
     from agentos import server
     page = server._compose_app_page(ASTRO, server.APP_RUNTIME % ("a1", "tok", "desktop", "m"))
     got = asyncio.run(appservices.run(page, "http://127.0.0.1:9", "reading", "I feel low", _chrome()))
-    assert got == {"ok": True, "out": "The Moon is in Cancer today: a day to rest. You said: I feel low"}
+    took = dict(appservices.TIMES)
+    if sum(took.values()) > 10:
+        # the first browser start of a run is the slow one, and on the build machines it has
+        # passed 30 seconds: say where the time went, in a line the log keeps even on a pass
+        import warnings
+        warnings.warn(f"the hidden browser's first run here took {took} seconds")
+    assert got == {"ok": True, "out": "The Moon is in Cancer today: a day to rest. You said: I feel low"}, took
+    assert set(took) == {"browser", "page", "answer"}
     got = asyncio.run(appservices.run(page, "http://127.0.0.1:9", "chart", "", _chrome()))
     assert got["out"] == {"sun": "Leo", "moon": "Cancer"}
     got = asyncio.run(appservices.run(page, "http://127.0.0.1:9", "missing", "", _chrome()))
@@ -188,12 +195,12 @@ def test_every_throwaway_browser_is_started_off_the_bus_and_the_shared_one_is_no
         n = src.count(pipe)
         launches += n
         assert src.count("env=cdpbrowser.throwaway_env()") == n, f"{path.name} starts a throwaway browser on the bus"
+        assert src.count("cdpbrowser.started(cdp)") == n, f"{path.name} gives a starting browser one command's wait"
     assert launches >= 5
 
 
-def test_a_handler_gets_the_whole_wait_it_was_promised(monkeypatch):
-    """The command that calls the handler waited 30 seconds, the pipe's default, while the
-    handler was promised 60 and the refusal said 60."""
+def _fake_browser(monkeypatch, hang=""):
+    """A pipe that records each command's wait, and never answers the one named."""
     from agentos import cdpbrowser
     waits = {}
 
@@ -206,6 +213,8 @@ def test_a_handler_gets_the_whole_wait_it_was_promised(monkeypatch):
 
         async def send(self, method, params=None, session=None, timeout=30.0):
             waits[method] = timeout
+            if method == hang:
+                raise asyncio.TimeoutError()
             if method == "Runtime.evaluate":
                 return {"result": {"value": '{"ok": true, "out": 1}'}}
             return {"targetId": "t", "sessionId": "s"}
@@ -218,6 +227,36 @@ def test_a_handler_gets_the_whole_wait_it_was_promised(monkeypatch):
         return Proc()
     monkeypatch.setattr(cdpbrowser, "CDP", Pipe)
     monkeypatch.setattr(appservices.asyncio, "create_subprocess_exec", started)
-    assert asyncio.run(appservices.run("<html><head></head></html>", "http://127.0.0.1:9", "x", "", "chrome")) == \
-        {"ok": True, "out": 1}
+    return waits
+
+
+def _ask():
+    return asyncio.run(appservices.run("<html><head></head></html>", "http://127.0.0.1:9", "x", "", "chrome"))
+
+
+def test_a_starting_browser_and_a_handler_each_get_the_wait_they_were_promised(monkeypatch):
+    """Every command waited 30 seconds, the pipe's default. That is one command's wait: the
+    first start on a machine took longer on the build machines, on master too, and a handler
+    was cut off at 30 while promised 60."""
+    from agentos import cdpbrowser
+    waits = _fake_browser(monkeypatch)
+    assert _ask() == {"ok": True, "out": 1}
+    assert cdpbrowser.START_S > 30
+    for first in ("Browser.getVersion", "Target.createTarget", "Target.attachToTarget", "Page.enable",
+                  "Fetch.enable", "Page.navigate"):
+        assert waits[first] == cdpbrowser.START_S, first
     assert waits["Runtime.evaluate"] >= appservices.CALL_S + appservices.READY_S
+
+
+@pytest.mark.parametrize("hang,words", [
+    ("Browser.getVersion", "the browser didn't start within"),
+    ("Page.navigate", "the app's page didn't open within"),
+    ("Runtime.evaluate", "the app didn't answer within 60 seconds"),
+])
+def test_a_wait_that_runs_out_says_which_one(monkeypatch, hang, words):
+    """All three read "the app didn't answer within 60 seconds", after 30."""
+    _fake_browser(monkeypatch, hang=hang)
+    got = _ask()
+    assert words in got["error"], got
+    if hang != "Runtime.evaluate":
+        assert "the app didn't answer" not in got["error"]

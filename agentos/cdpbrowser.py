@@ -234,6 +234,21 @@ def throwaway_env() -> dict:
     return env
 
 
+# How long a browser that was just started may take to answer its first command. The pipe's
+# own wait for one command is 30 seconds, which is right for a browser that is up and wrong
+# for one that is starting: the first start on a machine (cold disk, caches not built yet)
+# took about that long on the build machines, and now and then longer.
+START_S = 90
+
+
+async def started(cdp, wait: float = START_S) -> float:
+    """Wait for a just-started browser's first answer. Returns the seconds it took.
+    Raises asyncio.TimeoutError when it never came up."""
+    t0 = time.monotonic()
+    await cdp.send("Browser.getVersion", timeout=wait)
+    return time.monotonic() - t0
+
+
 def binary(cfg: dict | None = None) -> str:
     """The Chromium-family browser to drive: an explicit setting, then the usual names on
     PATH, then the macOS app bundles. '' when there is none."""

@@ -127,9 +127,12 @@ finished first had its "done" replaced, and the job then read as failed. It only
 It is fixed, with a test that fails on the old code.
 
 On the build machines one more test failed now and then, on the code from before the audit too: the hidden
-browser for an app's background service waited on the system's message bus while starting, and its first
-command gave up after 30 seconds. That browser no longer asks the bus. Against a bus that never answers it
-took 30.1 seconds and failed before, and 0.3 seconds after.
+browser for an app's background service gave up after 30 seconds. Two things were found. A message bus that
+accepts a connection and never answers holds that browser's start (30.1 seconds and a failure before, 0.3
+after it stopped asking the bus). The build machines still failed with that fixed, so their first start is
+slow for a reason that isn't pinned down. The browser now gets 90 seconds to start: with one that takes 35
+seconds, the old code failed at 30.0 and the new one answered at 35.4. The message says which wait ran out,
+and the test prints how long each part took.
 
 **Watching it afterwards.** [Oversight](oversight.md) reads the same records every day: what is working, who
 can reach what, and findings such as a rule for anything or something refused again and again. It holds one

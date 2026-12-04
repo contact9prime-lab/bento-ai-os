@@ -175,6 +175,7 @@ async def _film_with(html: str, cfg: dict | None, timeout: float, gl: str) -> tu
             stderr=asyncio.subprocess.DEVNULL, limit=256 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
+        await cdpbrowser.started(cdp)        # a first start can take longer than one command may
         got = await asyncio.wait_for(_record(cdp, page.as_uri()), timeout)
         if not got:
             return None
