@@ -197,6 +197,27 @@ def _write(path: Path, data) -> None:
     os.replace(tmp, path)
 
 
+def _write_new(path: Path, data) -> bool:
+    """Write only when nothing is there yet, in one step. For a file a child process also
+    writes: a worker that finished at once had its last word replaced by ours, written a
+    moment later, and the job then read as "ended without finishing"."""
+    mine = path.with_name(f"{path.name}.{os.getpid()}.new")     # never the worker's own .tmp
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mine.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    try:
+        os.link(mine, path)
+        return True
+    except FileExistsError:
+        return False
+    except OSError:                         # a folder that can't link: the next best thing
+        if path.exists():
+            return False
+        os.replace(mine, path)
+        return True
+    finally:
+        mine.unlink(missing_ok=True)
+
+
 _CONTROLS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f‪-‮⁦-⁩]")
 
 
@@ -912,8 +933,9 @@ def start_job(base: Path, name: str, dataset_id: str, base_model: str = "", hp: 
         proc = subprocess.Popen([py, "-I", "-u", str(WORKER), "train", str(d)], stdout=log,
                                 stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=str(d),
                                 start_new_session=True, env=_env())
-    _write(d / "status.json", {"state": "running", "phase": "starting", "pid": proc.pid, "step": 0,
-                               "total": 0, "started": time.time(), "at": time.time()})
+    # the worker may have said something already, even its last word: ours never replaces it
+    _write_new(d / "status.json", {"state": "running", "phase": "starting", "pid": proc.pid, "step": 0,
+                                   "total": 0, "started": time.time(), "at": time.time()})
     _write(_lock_path(), {"pid": proc.pid, "job": ident, "name": spec["name"], "owner": owner, "dir": str(d)})
     return job(base, ident)
 

@@ -447,6 +447,25 @@ def _model(stack):
     return wait(stack, slm.start_job(stack, "", ds["id"])["id"])["id"]
 
 
+def test_a_worker_that_finished_before_we_wrote_keeps_its_last_word(stack, monkeypatch):
+    """Found in the full run only: the starting status was written after the worker was started,
+    and late in a long run this process was slow enough for the stand-in to finish first. Its
+    "done" was replaced by "running", and two seconds later the job read as failed."""
+    real = slm.subprocess.Popen
+
+    def slow_parent(*a, **k):
+        proc = real(*a, **k)
+        proc.wait(timeout=20)                   # the worker has said everything it will say
+        return proc
+    monkeypatch.setattr(slm.subprocess, "Popen", slow_parent)
+    ds = slm.add_dataset(stack, "notes", pairs(40), "file")
+    j = slm.start_job(stack, "", ds["id"])
+    assert j["state"] == "done" and not j["error"], j
+    time.sleep(2.2)                             # past the moment a dead worker's job is called failed
+    assert slm.job(stack, j["id"])["state"] == "done" and slm.model(stack, j["id"])["id"] == j["id"]
+    assert not list((stack / "jobs" / j["id"]).glob("*.new")), "nothing of ours is left beside it"
+
+
 def test_a_model_goes_into_ollama_with_its_instruction_and_a_refusal_is_ollamas_own_words(stack, tmp_path, monkeypatch):
     mid = _model(stack)
     with monkeypatch.context() as mp:

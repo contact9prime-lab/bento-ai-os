@@ -5257,6 +5257,9 @@ address was `YOUR_ORG`). Two of the old tools called routes it never had. Ten ru
 - **A job is a process of its own, one at a time on the machine** (`train.lock` in the machine home, whoever
   started it). It survives a restart and is read back from its files. A finished child is a zombie until waited
   for and a zombie answers signal 0: `_alive` waits first, and `busy()` also reads the job's own status.
+  The starting status is written with `_write_new` (a hard link, so only when nothing is there): written
+  after the worker started, it replaced a quick worker's last word and the job read as failed two seconds
+  later. Found because one test failed only late in the full run, where this process is slower.
 - **The loss is on the answer only, four examples to an update, and an answer stops at the end of a turn**
   (`Rows`, `collate`, `stops` in the worker). With doneitrightai's whole-text loss and sixteen to an update, a
   135M model taught to sort mail answered "billing\n\nother": 6 of 24. With these, 24 of 24 on the same examples.

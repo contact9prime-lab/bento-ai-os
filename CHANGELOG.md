@@ -16,6 +16,7 @@
   - The check that stops a key leaving in a shared agent or a published skill missed most current key formats. It knows them now, and a tool server's address and arguments are scrubbed too.
 - **Smaller ones from the same audit.** Downloads are capped as they unpack. After your mail was read, an address with data in it asks first. A read-only git command can't start a program a folder's own settings name. A linked machine has an hourly ceiling and can't point this one at a private address. A non-admin no longer sees other accounts' shared folders, or learns whether a path exists in somebody else's home.
 - **One thing to do on the website.** The registry keeps its own copy of the key formats that block a publish. Its weekly check will say the two differ until that copy is updated to match this release.
+- **Train: a job that ends at once keeps what it said.** A training process that finished, or failed, in its first moment could have its last status replaced by "starting", and the job then read as "ended without finishing" with the real reason lost.
 
 ## 0.100.61 — 2026-12-03
 
