@@ -189,6 +189,41 @@ is an unauthenticated door left open.
 | **Nothing cached** | The desktop shell and the lock screen are the same URL with different answers, so both are `no-store` — a browser can never serve one in place of the other. |
 | **Changing the passphrase signs everyone out** | Sessions are signed with the passphrase hash. |
 
+### HTTPS on your network
+
+Remote access used to speak plain HTTP, so a password and the sign-in cookie crossed your Wi-Fi readable by
+anything on it. Switch on **HTTPS on your network** in Settings → System → Remote access, or:
+
+```
+bento remote --https on     # then restart Bento
+```
+
+- **This computer keeps plain HTTP** on `127.0.0.1`: nothing crosses a network there.
+- **Every other machine reaches HTTPS** on its own port (8443 unless you set `remote.https_port`). The plain
+  port is no longer on the network at all.
+- **The certificate is made and signed by this machine.** It names every way the machine is reached (its
+  name, `<name>.local`, its addresses, Tailscale's, and any names you added) and is made again when that list
+  changes. The authority's key never leaves this machine.
+
+**A phone trusts it once.** Open `https://<this machine>:8443/bento-ca.crt` on the phone (Settings has a
+Copy button), then check that the fingerprint the phone shows matches the one in Settings before you
+install it. That check is what makes it safe: a download over the network could be swapped, the
+fingerprint on this machine's own screen can't.
+
+- iPhone: open the link in Safari, Allow, then Settings → Profile Downloaded → Install, then Settings →
+  General → About → Certificate Trust Settings → switch it on.
+- Android: download it, then Settings → Security → Encryption & credentials → Install a certificate → CA
+  certificate.
+
+From the internet, a public certificate (Tailscale's `tailscale cert`, or a reverse proxy) is still the
+better road. Oversight lists remote access over plain HTTP as a finding.
+
+![HTTPS on your network in Settings → System → Remote access: the fingerprint, the certificate download and how a phone trusts it](screenshots/https-card.png)
+
+<img src="screenshots/https-card-phone.png" alt="HTTPS on your network, on a 390px phone" width="300">
+
+![Checked with curl: the plain port only on this computer, HTTPS for the network, refused without this machine's certificate, and a Secure cookie](screenshots/https-terminal.png)
+
 ### How long a sign-in lasts
 
 Settings → System → Remote access → **How long a sign-in lasts**, or in a terminal:
@@ -282,8 +317,8 @@ before anything runs. Your message waits; send it again once it says Unlocked.
 This is **one shared passphrase protecting one machine**, not multi-user authentication. There are
 no accounts and no roles. Sign out every device ends all of its sessions, and changing the passphrase does too.
 
-It also speaks **plain HTTP**. On your own network that is a reasonable trade; on the open internet
-it is not — the passphrase would cross the wire in the clear, and so would everything else.
+Without HTTPS on (above) it speaks **plain HTTP**. On the open internet that is never a reasonable trade:
+the passphrase would cross the wire in the clear, and so would everything else.
 
 **Do not port-forward AgentOS to the internet.** If you want it from outside your home:
 

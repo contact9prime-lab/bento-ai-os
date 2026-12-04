@@ -44,7 +44,7 @@ import json
 import os
 import secrets
 import time
-from . import constcmp
+from . import constcmp, lantls
 
 # Cookies ignore ports. A second Bento on 127.0.0.1 (the warehouse demo's four) would overwrite this
 # machine's own sign-in with its cookie unless each has a name of its own.
@@ -740,8 +740,9 @@ def sanitize_remote(cfg: dict) -> dict:
 
 def bind_host(cfg: dict) -> str:
     """The interface the server should listen on — loopback unless remote access
-    is genuinely on. This is the single place that decision is made."""
-    if not enabled(cfg):
+    is genuinely on. This is the single place that decision is made. With HTTPS on
+    (lantls.py) the plain port stays on loopback and other machines reach the HTTPS one."""
+    if not enabled(cfg) or lantls.on(cfg):
         return "127.0.0.1"
     return (cfg.get("remote") or {}).get("bind") or "0.0.0.0"
 
@@ -810,7 +811,7 @@ def note_target_success(name: str) -> None:
 # what to tell the user
 # ---------------------------------------------------------------------------
 
-def lan_addresses(port: int) -> list[str]:
+def lan_addresses(port: int, scheme: str = "http") -> list[str]:
     """Best-effort list of URLs this machine is reachable at, for the QR/copy UI.
     A UDP socket to a public address never sends a packet; it just asks the
     routing table which local interface would be used."""
@@ -819,7 +820,7 @@ def lan_addresses(port: int) -> list[str]:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
-        out.append(f"http://{s.getsockname()[0]}:{port}")
+        out.append(f"{scheme}://{s.getsockname()[0]}:{port}")
         s.close()
     except Exception:
         pass
@@ -834,7 +835,7 @@ def lan_addresses(port: int) -> list[str]:
         if host.endswith(".local"):
             host = host[: -len(".local")]
         if host and not host.startswith("localhost"):
-            out.append(f"http://{host}.local:{port}")
+            out.append(f"{scheme}://{host}.local:{port}")
     except Exception:
         pass
     return out
@@ -854,6 +855,9 @@ def status(cfg: dict) -> dict:
         "bind_network": bool(r.get("bind_network")),
         "trust_loopback": bool(r.get("trust_loopback", True)),
         "allowed_hosts": list(r.get("allowed_hosts") or []),
-        "addresses": lan_addresses(port) if enabled(cfg) else [],
+        # with HTTPS on, other machines reach the HTTPS port, and the plain one stays on this computer
+        "addresses": (lan_addresses(lantls.port(cfg), "https") if lantls.on(cfg) else lan_addresses(port))
+        if enabled(cfg) else [],
+        "https": lantls.status(cfg),
         "listening_on": os.environ.get("AGENTOS_BOUND_HOST", ""),
     }

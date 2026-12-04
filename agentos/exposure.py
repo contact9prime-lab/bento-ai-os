@@ -160,6 +160,12 @@ def names_for(cfg: dict, web_port: int) -> dict:
     except (TypeError, ValueError):
         pass
     out[("udp", 5353)] = "Hearing device names on the network (mDNS)"
+    try:
+        from . import lantls
+        if lantls.on(cfg):
+            out[("tcp", lantls.port(cfg))] = "Bento's page and API over HTTPS, for other machines"
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 

@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.66 — 2026-12-04
+
+- **HTTPS for remote access on your network.** Switch on **HTTPS on your network** in Settings → System → Remote access, or `bento remote --https on`, and restart. Other machines then reach Bento over HTTPS on its own port, with a certificate this machine makes and signs, and plain HTTP stays on this computer only. Passwords and sign-ins no longer cross your Wi-Fi in the clear.
+- **A phone trusts it once.** Download the certificate on the phone, check its fingerprint matches the one in Settings, and install it. The card says how on an iPhone and on Android.
+- **Oversight names remote access over plain HTTP** as a finding, and lists the HTTPS port among the ports Bento listens on.
+
 ## 0.100.65 — 2026-12-04
 
 - **Two-step sign-in.** After your password, a six-digit code from an authenticator app on your phone, so a password that leaks opens nothing. Set it up in Settings → System → Remote access, from your own row in Users, in setup, or with `bento user totp NAME`. You scan a code, type the six digits once to prove it works, and get ten backup codes. A code works once, and five wrong codes in a quarter hour make that account wait. Switching it off needs your password and a code. An admin can remove it for somebody who lost their phone.

@@ -386,6 +386,8 @@ async function sysRemote(el){
         '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart AgentOS for this to take effect — it is still listening on loopback only.</p>'}
     </div>`:''}
 
+    ${rmHttpsHTML(on)}
+
     ${rmSessionHTML(byAccounts)}
 
     ${typeof twoStepCardHTML==='function'?twoStepCardHTML():''}
@@ -407,12 +409,44 @@ async function sysRemote(el){
         <li>${byAccounts
           ?'Signing in gets somebody <b>their own desktop</b> — their memory, their agents, their channels. It does not sandbox them from the <b>machine</b>: an executor still has the Terminal and the agent\'s shell.'
           :'This is <b>one shared passphrase for one machine</b>, not per-user accounts. Treat it like the key to the machine, because it is. Adding accounts in Users changes that.'}</li>
-        <li>Keep it on your <b>home network or a VPN</b>. Don't port-forward it to the open internet — there is no TLS here, so a passphrase would cross the network in the clear.</li>
+        <li>Keep it on your <b>home network or a VPN</b>. Don't port-forward it to the open internet. ${((REMOTE||{}).https||{}).on?'HTTPS is on, with a certificate only your own devices trust.':'Without HTTPS above, a password crosses your network in the clear.'}</li>
         <li>Over the internet, put it behind something that terminates TLS and authenticates — Tailscale, WireGuard, or a reverse proxy you trust.</li>
         <li>Sign-in attempts back off after ${5} failures from one address, and every attempt is written to the Logs app.</li>
       </ul>
     </div>`;
 }
+/* HTTPS for other machines (lantls.py): this computer keeps plain HTTP on loopback, everything else reaches
+   the HTTPS port with a certificate this machine signs. A phone trusts it once, checking the fingerprint
+   shown here against the one its certificate screen shows. Changing it takes effect at the next start. */
+function rmHttpsHTML(remoteOn){
+  const h=(REMOTE||{}).https||{},on=!!h.on;
+  const fp=String(h.ca_fp||'');
+  const first=((REMOTE||{}).addresses||[]).find(a=>/^https:/.test(a));
+  const link=first?first+'/bento-ca.crt':'';
+  return `<div class="provbox" id="rm-https">
+    <div class="ptitle">HTTPS on your network
+      <label class="psw" style="margin-left:auto"><input type="checkbox" ${on?'checked':''} onchange="rmHttps(this.checked)" aria-label="HTTPS for other machines"><i></i></label></div>
+    <p class="mut" style="margin-top:8px;line-height:1.6">${on
+      ?`Other machines reach Bento at <b>https://</b> on port ${h.port|0}, and plain HTTP stays on this computer.`
+      :'Passwords and sign-ins cross your network readable by anything on it. With this on, other machines use HTTPS with a certificate this machine makes.'}
+      ${pInfo('Your phone trusts this machine once. Open the certificate link on the phone, check its fingerprint matches the one here, and install it. Tailscale or a reverse proxy with a public certificate is still the better road from the internet.')}</p>
+    ${on&&fp?`<div class="rm-fp"><span class="mut">Fingerprint (SHA-256)</span><code>${esc(fp)}</code></div>
+      <div class="row rm-https-acts" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="endbtn" onclick="location.href='/bento-ca.crt'">Download the certificate</button>
+        ${link?`<button class="endbtn" onclick="rmCopy('${jsq(link)}')">Copy the link for your phone</button>`:''}</div>
+      <details class="rm-howto"><summary>How a phone trusts it</summary>
+        <p><b>iPhone:</b> open the link in Safari, Allow, then Settings → Profile Downloaded → Install. Then Settings → General → About → Certificate Trust Settings → switch it on.</p>
+        <p><b>Android:</b> download it, then Settings → Security → Encryption &amp; credentials → Install a certificate → CA certificate.</p>
+        <p>Check the fingerprint the phone shows is the one above before you trust it.</p></details>`:''}
+    ${on&&!remoteOn?'<p class="mut" style="margin-top:8px;color:var(--warn)">Remote access is off, so nothing listens on the network yet.</p>':''}
+    <p class="mut" style="margin-top:8px;font-size:11px">Restart Bento for a change to take effect.</p>
+  </div>`;
+}
+async function rmHttps(on){
+  if(await rmPost({https:!!on})){toast(on?'\u2713 HTTPS is on. Restart Bento to start it.':'\u2713 HTTPS is off. Restart Bento.',{kind:'ok'});refreshApp('syssettings')}
+  else refreshApp('syssettings');
+}
+
 /* How long a sign-in lasts (remote.policy): the machine's ceiling here, and on a machine with
    accounts, your own shorter choice. The server keeps the clock; this only sets it. */
 var RM_IDLE=[[0,'Never'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[720,'12 hours'],[1440,'1 day']];

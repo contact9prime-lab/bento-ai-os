@@ -11957,6 +11957,9 @@ async def standby_gate(request: Request, call_next):
 # ---------------------------------------------------------------------------
 
 REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
+                     # This machine's CA certificate (lantls.py), for a phone to trust before it signs in.
+                     # It is a public certificate; the fingerprint on this machine's screen is the proof.
+                     "/bento-ca.crt",
                      # Coming back from a locked screen. Open for the same reason
                      # the sign-in routes are: the gate is what it has to get past.
                      # Its own defence is the password plus the same per-address
@@ -14420,6 +14423,18 @@ async def api_session_alive(request: Request):
     return {"ok": True, "idle_minutes": idle, "signed_in": bool(claims)}
 
 
+@app.get("/bento-ca.crt")
+async def bento_ca_crt():
+    """This machine's web CA (lantls.py): a phone installs it once and then trusts the HTTPS port. Public,
+    so open; compare its fingerprint with the one Settings shows before trusting it."""
+    from . import lantls
+    if not lantls.on(state.machine_cfg()):
+        return JSONResponse({"error": "HTTPS for remote access is off."}, status_code=404)
+    ca = await asyncio.to_thread(lantls.ensure_ca)
+    return Response(ca["pem"].encode(), media_type="application/x-x509-ca-cert",
+                    headers={"Content-Disposition": 'attachment; filename="bento-ca.crt"', **NO_STORE})
+
+
 @app.post("/api/remote/logout")
 async def api_remote_logout(request: Request):
     return await _sign_out(request)
@@ -14843,6 +14858,25 @@ async def api_remote_configure(body: dict, request: Request):
                 return JSONResponse({"error": f"{k} must be a whole number"}, status_code=400)
     if "bind_network" in body:
         r["bind_network"] = bool(body["bind_network"])
+    # HTTPS for other machines (lantls.py). Takes effect at the next start: the listener is made there.
+    if "https" in body:
+        r["https"] = bool(body["https"])
+        if r["https"]:
+            from . import lantls
+            try:
+                await asyncio.to_thread(lantls.ensure_cert, cfg)
+            except Exception as e:  # noqa: BLE001
+                r["https"] = False
+                return JSONResponse({"error": f"the certificate couldn't be made: {e}"}, status_code=500)
+        _ledger("remote.https", "remote", "HTTPS for other machines " + ("on" if r["https"] else "off"))
+    if "https_port" in body:
+        try:
+            hp = int(body["https_port"])
+        except (TypeError, ValueError):
+            return JSONResponse({"error": "https_port must be a number"}, status_code=400)
+        if not (1024 <= hp <= 65535) or hp == int(cfg.get("port") or 8321):
+            return JSONResponse({"error": "choose a port from 1024 to 65535 that isn't Bento's own"}, status_code=400)
+        r["https_port"] = hp
     if "allowed_hosts" in body:
         names = [str(h).strip().lower() for h in (body["allowed_hosts"] or []) if str(h).strip()]
         bad = [h for h in names if h != "*" and not remotemod.parse_host(h.removeprefix("*."))]
