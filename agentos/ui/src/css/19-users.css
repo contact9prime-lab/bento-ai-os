@@ -162,3 +162,15 @@
 .rm-sess.mine{padding-top:14px;border-top:1px solid var(--hairline)}
 .rm-sess.mine>b{grid-column:1/-1;margin-bottom:-6px}
 .rm-sess.mine>.mut{grid-column:1/-1;font-size:var(--fs-sm)}
+/* Two-step sign-in's sheet (11p-twostep.js) */
+.ts-dlg{max-width:420px}
+.ts-qr{display:block;width:200px;height:200px;margin:12px auto;border-radius:10px;image-rendering:pixelated}
+.ts-secret{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;font-size:var(--fs-sm);margin-bottom:6px}
+.ts-secret code{white-space:nowrap;font:var(--fs-sm)/1.4 var(--mono,ui-monospace,monospace);letter-spacing:.04em;overflow-wrap:anywhere}
+.ts-err{min-height:18px;color:var(--err);font-size:var(--fs-sm);margin:6px 0}
+.ts-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:12px 0;padding:12px;border:1px solid var(--hairline);border-radius:10px}
+.ts-codes code{font:var(--fs-md)/1.4 var(--mono,ui-monospace,monospace);text-align:center}
+.ts-tick{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:var(--fs-sm)}
+.ts-tick input{width:auto;margin:0}
+#ts-card .row>button{flex:0 0 auto;min-height:var(--tap,38px);padding:0 18px}
+.ts-dlg .dlg-ok:disabled{opacity:.45;cursor:not-allowed}

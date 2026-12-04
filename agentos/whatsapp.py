@@ -610,7 +610,13 @@ class WhatsAppBridge(usersmod.Scoped):
             return
         # A button tap answers a pending approval; it is not a new sentence.
         inter = msg.get("interactive") or {}
+        from . import phonelock
+        _uid = usersmod.current() or ""
+        _owner = wa_id == (self._c().get("owner_wa_id") or "") and not msg.get("group")
         if inter.get("type") == "button_reply":
+            if _owner and phonelock.needed(_uid, f"wa:{wa_id}"):
+                await self.send(phonelock.LOCKED, wa_id)
+                return
             self._answer(wa_id, (inter.get("button_reply") or {}).get("id") or "")
             return
         text = ((msg.get("text") or {}).get("body") or "").strip()
@@ -661,6 +667,17 @@ class WhatsAppBridge(usersmod.Scoped):
                 self.store.log("whatsapp", f"the chat {wa_id} acknowledged an alarm")
                 await self.send(said, wa_id)
                 return
+
+        # Two-step sign-in for a quiet paired chat (phonelock.py), caught before the text is logged or
+        # saved. WhatsApp can't delete a message, so a spent code stays in the chat's own history.
+        if _owner and text:
+            if phonelock.needed(_uid, f"wa:{wa_id}"):
+                _ok, said = phonelock.answer(_uid, f"wa:{wa_id}", text)
+                self.store.log("whatsapp", "the owner's chat was asked for its two-step code"
+                               + (" and gave it" if _ok else ""))
+                await self.send(said, wa_id)
+                return
+            phonelock.seen(_uid, f"wa:{wa_id}")
 
         name = self._profile_name(val, wa_id)
         chat = self.store.wa_upsert_chat(wa_id, name)

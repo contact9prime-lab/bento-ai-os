@@ -14225,6 +14225,9 @@ async def api_remote_login(body: dict, request: Request):
         return JSONResponse(
             {"error": "wrong passphrase" + (f" — locked out for {held}s" if held else "")},
             status_code=401)
+    refused = await asyncio.to_thread(_second_step, "", (body or {}).get("code"), "the passphrase")
+    if refused:
+        return refused
     remotemod.note_success(addr)
     remotemod.note_target_success("passphrase")
     remotemod.set_desk_locked(False)               # whoever holds the key has unlocked this machine
@@ -14234,6 +14237,134 @@ async def api_remote_login(body: dict, request: Request):
                         days=int(cfg["remote"].get("session_days") or 30))
     asyncio.create_task(_note_sign_in("", "", request))
     return resp
+
+
+# ---------------------------------------------------------------------------
+# Two-step sign-in (totp.py): set up, checked at every sign-in, and asked of a paired phone after
+# it has been quiet. An account's own; on a machine with no accounts, the machine's passphrase's,
+# set at the machine by its admin. No agent tool reaches any of it.
+def _totp_who(request: Request) -> tuple[str, JSONResponse | None]:
+    if usersmod.enabled():
+        uid = usersmod.current() or ""
+        if not uid:
+            return "", JSONResponse({"error": "sign in first"}, status_code=401)
+        return uid, None
+    if not _at_machine(request):
+        return "", JSONResponse({"error": "Set it up at this computer: it guards the machine's passphrase."},
+                                status_code=403)
+    if not remotemod.lock_kind(state.machine_cfg()):
+        return "", JSONResponse({"error": "Set a remote passphrase first, or add accounts. A code goes with one."},
+                                status_code=400)
+    return "", None
+
+
+def _totp_label(uid: str) -> str:
+    u = usersmod.get(uid) if uid else None
+    import socket as _s
+    return (u or {}).get("name") or _s.gethostname()
+
+
+@app.get("/api/totp")
+async def api_totp(request: Request):
+    from . import totp
+    uid = usersmod.current() or ""
+    st = totp.state(uid) if (uid or not usersmod.enabled()) else {"on": False}
+    cfg = state["cfg"]
+    later = float(((cfg.get("security_nudge") or {}).get("totp_until")) or 0)
+    reachable = remotemod.enabled(state.machine_cfg()) or usersmod.enabled()
+    can = bool(uid) or (not usersmod.enabled() and bool(remotemod.lock_kind(state.machine_cfg())))
+    return {**st, "can": can, "nudge": bool(can and reachable and not st.get("on") and time.time() > later),
+            "phone_hours": int(((cfg.get("phone_lock") or {}).get("hours")) or 0)}
+
+
+@app.post("/api/totp/start")
+async def api_totp_start(request: Request):
+    from . import totp
+    uid, no = _totp_who(request)
+    if no:
+        return no
+    if totp.on(uid):
+        return JSONResponse({"error": "Two-step sign-in is already on. Switch it off first to move it to a new phone."},
+                            status_code=409)
+    got = await asyncio.to_thread(totp.start, uid, _totp_label(uid))
+    return {"ok": True, **got}
+
+
+@app.post("/api/totp/confirm")
+async def api_totp_confirm(request: Request, body: dict):
+    from . import totp
+    uid, no = _totp_who(request)
+    if no:
+        return no
+    backup = await asyncio.to_thread(totp.confirm, uid, str((body or {}).get("code") or ""))
+    if backup is None:
+        return JSONResponse({"error": "That code doesn't match. Check the app shows Bento, and use the code it shows now."},
+                            status_code=400)
+    _ledger("account.totp", f"user:{uid}" if uid else "machine", "two-step sign-in switched on")
+    return {"ok": True, "backup": backup}
+
+
+@app.post("/api/totp/off")
+async def api_totp_off(request: Request, body: dict):
+    """Off needs the password (or passphrase) and a code, or a backup code: a stolen session alone
+    must not be able to take the second step away."""
+    from . import totp
+    uid, no = _totp_who(request)
+    if no:
+        return no
+    pw = str((body or {}).get("password") or "")
+    ok_pw = await asyncio.to_thread(usersmod.check_password, uid, pw) if uid else \
+        await asyncio.to_thread(remotemod.check_passphrase, state.machine_cfg(), pw)
+    if not ok_pw:
+        return JSONResponse({"error": "That password isn't right."}, status_code=401)
+    ok, why = await asyncio.to_thread(totp.check, uid, str((body or {}).get("code") or ""), "switching it off")
+    if not ok:
+        return JSONResponse({"error": why}, status_code=401)
+    await asyncio.to_thread(totp.remove, uid)
+    _ledger("account.totp", f"user:{uid}" if uid else "machine", "two-step sign-in switched off")
+    secevents.flag("account.totp_off", "by its owner", uid=uid)
+    return {"ok": True}
+
+
+@app.post("/api/totp/later")
+async def api_totp_later():
+    """Not now: the reminder comes back in a week."""
+    from . import totp
+    cfg = state["cfg"]
+    cfg.setdefault("security_nudge", {})["totp_until"] = time.time() + totp.NUDGE_DAYS * 86400
+    cfgmod.save_config(cfg)
+    return {"ok": True}
+
+
+@app.post("/api/users/{uid}/totp/remove")
+async def api_user_totp_remove(uid: str):
+    """An admin takes the second step away from somebody who lost their phone. Their next sign-in is the
+    password alone, and they're reminded to set it up again."""
+    from . import totp
+    me = usersmod.current() or ""
+    if not (usersmod.is_admin(me) or usersmod.can_manage(me, uid)):
+        return JSONResponse({"error": "Only an admin can do that."}, status_code=403)
+    if not usersmod.get(uid):
+        return JSONResponse({"error": "no such user"}, status_code=404)
+    await asyncio.to_thread(totp.remove, uid)
+    _ledger("account.totp", f"user:{uid}", "two-step sign-in removed by an admin")
+    secevents.flag("account.totp_off", "by an admin", uid=uid)
+    return {"ok": True}
+
+
+@app.put("/api/phone-lock")
+async def api_phone_lock(body: dict):
+    """How long a paired phone chat may be quiet before it is asked for the code again (0: never)."""
+    try:
+        hours = max(0, min(24 * 30, int((body or {}).get("hours") or 0)))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "hours must be a whole number"}, status_code=400)
+    cfg = state["cfg"]
+    cfg["phone_lock"] = {"hours": hours}
+    cfgmod.save_config(cfg)
+    uid = usersmod.current() or ""
+    _ledger("phone.lock", f"user:{uid}" if uid else "machine", f"ask for the code after {hours} quiet hours" if hours else "never ask")
+    return {"ok": True, "hours": hours}
 
 
 @app.get("/api/session/policy")
@@ -14327,6 +14458,20 @@ async def _note_sign_in(uid: str, who: str, request: Request) -> None:
                 await asyncio.wait_for(say("⚠ Bento: " + text, []), 10)
     except Exception:  # noqa: BLE001
         pass
+
+
+def _second_step(uid: str, code, where: str):
+    """None when this account needs no code or gave the right one; else the answer to send."""
+    from . import totp
+    if not totp.on(uid):
+        return None
+    if not str(code or "").strip():
+        return JSONResponse({"need_code": True, "error": "",
+                             "words": "Type the six-digit code from your authenticator app."}, status_code=200)
+    ok, why = totp.check(uid, str(code), where)
+    if ok:
+        return None
+    return JSONResponse({"need_code": True, "error": why}, status_code=401)
 
 
 def _login_failed(addr: str, target: str, what: str) -> int:
@@ -15810,6 +15955,12 @@ async def api_users_login(body: dict, request: Request):
         _login_failed(addr, name, f"sign-in as {name}")
         return JSONResponse({"error": "that username and password do not match"},
                             status_code=401)
+    # Two-step sign-in (totp.py): the password was right, and this account also wants its code. The
+    # page asks for it and sends the password again with it, so nothing here holds a password between
+    # the two requests. A wrong code counts against the account, from anywhere.
+    refused = await asyncio.to_thread(_second_step, u["id"], (body or {}).get("code"), f"sign-in as {name}")
+    if refused:
+        return refused
     remotemod.note_success(addr)
     remotemod.note_target_success(name)
     tok = remotemod.issue_session(state.machine_cfg(), u["id"])
@@ -16016,7 +16167,7 @@ async def api_users_update(uid: str, body: dict, request: Request):
         return JSONResponse({"error": str(e)}, status_code=400)
     resp = JSONResponse({"ok": True, "user": usersmod.get(uid) and
                          {k: v for k, v in usersmod.get(uid).items()
-                          if k not in ("pass_hash", "salt")}})
+                          if k not in ("pass_hash", "salt", "rounds", "totp")}})
     if ended:
         # Those two ended every session of the account. The browser that made the change stays signed in
         # with a new cookie, because a person changing their own password expects to carry on.

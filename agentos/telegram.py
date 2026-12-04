@@ -605,6 +605,21 @@ class TelegramBridge(usersmod.Scoped):
                 self.store.log("telegram", f"the chat {chat_id} acknowledged an alarm")
                 await self.send(said, chat_id)
                 return
+        # Two-step sign-in for a quiet paired chat (phonelock.py): the owner's chat sends its code before
+        # anything runs, and the code is caught here, before it is logged, saved or seen by an agent.
+        from . import phonelock
+        _uid = usersmod.current() or ""
+        if chat_id == (self._t().get("owner_chat_id") or 0) and chat_info.get("type", "private") == "private":
+            if phonelock.needed(_uid, f"tg:{chat_id}"):
+                _ok, said = phonelock.answer(_uid, f"tg:{chat_id}", text)
+                self.store.log("telegram", "the owner's chat was asked for its two-step code"
+                               + (" and gave it" if _ok else ""))
+                with contextlib.suppress(Exception):
+                    if msg.get("message_id") and said != phonelock.LOCKED:
+                        await self._api("deleteMessage", chat_id=chat_id, message_id=msg["message_id"])
+                await self.send(said, chat_id)
+                return
+            phonelock.seen(_uid, f"tg:{chat_id}")
         frm = msg.get("from", {})
         title = (chat_info.get("title")
                  or " ".join(filter(None, [frm.get("first_name", ""), frm.get("last_name", "")])).strip()
@@ -1325,6 +1340,14 @@ class TelegramBridge(usersmod.Scoped):
                 await self._sessions(chat, tapped=cq["data"][3:])
             return
         if cq.get("from", {}).get("id") != (self._t().get("owner_chat_id") or 0):
+            return
+        from . import phonelock
+        _owner = self._t().get("owner_chat_id") or 0
+        if phonelock.needed(usersmod.current() or "", f"tg:{_owner}"):
+            with contextlib.suppress(Exception):
+                await self._api("answerCallbackQuery", callback_query_id=cq["id"],
+                                text="Send your two-step code first.")
+            await self.send(phonelock.LOCKED, _owner)
             return
         data = cq.get("data", "")
         try:

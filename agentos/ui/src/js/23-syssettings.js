@@ -285,6 +285,7 @@ async function sysRemote(el){
   try{TUNNEL=await (await fetch('/api/tunnel')).json()}catch(e){TUNNEL={}}
   try{HANDOFF=await apiJSON('/api/handoff')}catch(e){HANDOFF={}}
   if(typeof sessionPolicyLoad==='function'&&!SESSIONP.policy)await sessionPolicyLoad();
+  if(typeof twoStepLoad==='function')await twoStepLoad();
   const on=!!REMOTE.enabled, set=!!REMOTE.configured,
         byAccounts=REMOTE.lock==='accounts';   // the accounts ARE the lock — see remote.py
   el.innerHTML=`
@@ -386,6 +387,8 @@ async function sysRemote(el){
     </div>`:''}
 
     ${rmSessionHTML(byAccounts)}
+
+    ${typeof twoStepCardHTML==='function'?twoStepCardHTML():''}
 
     <div class="provbox" id="rm-handoff">
       <div class="ptitle">Sign-in links for your phone

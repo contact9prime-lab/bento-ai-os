@@ -144,6 +144,8 @@ function usersRoster(){
             `<option value="${esc(r)}"${r===u.role?' selected':''}>${esc(usersRoleName(r))}</option>`).join('')}</select>`
         : `<span class="usr-tag ${u.role==='admin'?'adm':''}">${esc(usersRoleName(u.role))}</span>`}
       ${isMe||manage?`<button class="usr-pw" data-uid="${esc(u.id)}" data-me="${isMe?1:''}">${isMe?'Change my password…':'Reset password…'}</button>`:''}
+      ${isMe&&typeof twoStepOpen==='function'?`<button class="usr-2s" onclick="${u.two_step?'twoStepOff()':'twoStepOpen()'}">${u.two_step?'Two-step sign-in: on':'Set up two-step sign-in…'}</button>`:''}
+      ${!isMe&&manage&&u.two_step?`<button class="usr-2s-rm" data-uid="${esc(u.id)}" onclick="twoStepRemoveFor(this.dataset.uid)">Remove two-step sign-in…</button>`:''}
       ${isMe||manage?`<button class="usr-end" data-uid="${esc(u.id)}" data-me="${isMe?1:''}">Sign out everywhere</button>`:''}
       ${manage&&!isMe?`<button class="usr-del danger" data-uid="${esc(u.id)}"
         data-name="${esc(u.name)}">Remove</button>`:''}
@@ -506,4 +508,11 @@ async function usersShare(kind,name){
     body:JSON.stringify({kind,name})})).json();
   toast(r.error||`✓ "${name}" is in the shared library`);
   return !r.error;
+}
+
+/* an admin takes the second step away from somebody who lost their phone (totp.py) */
+async function twoStepRemoveFor(uid){
+  if(!await osConfirm('Remove two-step sign-in?','Their password alone will sign them in until they set it up again. Use this when they’ve lost their phone and their backup codes.',{danger:true,confirmText:'Remove it'}))return;
+  try{await apiJSON('/api/users/'+encodeURIComponent(uid)+'/totp/remove',{method:'POST'});toast('Removed. They’ll be reminded to set it up again.',{kind:'ok'});refreshApp('users')}
+  catch(e){toast(e.message||'Could not remove it',{kind:'err'})}
 }

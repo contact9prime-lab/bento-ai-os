@@ -198,6 +198,7 @@ def list_users(safe: bool = True) -> list[dict]:
             d.pop("pass_hash", None)
             d.pop("salt", None)
             d.pop("rounds", None)
+            d["two_step"] = bool((d.pop("totp", None) or {}).get("on"))
         out.append(d)
     return sorted(out, key=lambda u: (u.get("role") != "admin", u.get("name", "")))
 
@@ -586,7 +587,7 @@ def create(name: str, password: str, role: str = "executor",
             share_own_workspace(uid)
         except Exception:
             pass   # sharing a folder must never be why an account could not be made
-    return {k: v for k, v in (get(uid) or {}).items() if k not in ("pass_hash", "salt", "rounds")}
+    return {k: v for k, v in (get(uid) or {}).items() if k not in ("pass_hash", "salt", "rounds", "totp")}
 
 
 def adopt(uid: str) -> None:
@@ -995,6 +996,8 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              "approvals",
              # how long MY sign-ins last, shorter than the machine's ceiling (remote.policy)
              "session",
+             # the two-step sign-in reminder's snooze, and how long a phone chat stays unlocked
+             "security_nudge", "phone_lock",
              "desktop", "widgets", "shortcuts", "spaces",
              "agent_name", "soul", "onboarding", "setup_complete",
              "autonomy", "default_model", "brain_fallbacks", "max_steps", "workspace",

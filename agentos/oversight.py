@@ -813,7 +813,7 @@ _SYS_LEVEL = {  # system id -> (level when bad, level when warn)
     "jail": ("high", "high"), "autonomy": ("medium", "medium"), "vault": ("high", "medium"),
     "db": ("medium", "medium"), "offsite": ("medium", "medium"), "remote": ("critical", "medium"),
 }
-_ALERT_LEVEL = {"session.moved": "high", "login.new_place": "medium", "api.unauthed": "medium", "login.locked": "high", "session.forged": "high", "child.refused": "high",
+_ALERT_LEVEL = {"login.code_failed": "high", "account.totp_off": "medium", "session.moved": "high", "login.new_place": "medium", "api.unauthed": "medium", "login.locked": "high", "session.forged": "high", "child.refused": "high",
                 "peer.other_user": "high", "ledger.broken": "critical", "integrity.changed": "critical",
                 "pool.claim": "high", "ws.foreign_turn": "high", "develop.refused": "high",
                 "protected.refused": "high", "account.reach": "high", "timetravel.forged": "high",
@@ -886,6 +886,31 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
             out.append(_finding(f"hookkey:{k}", "low", f"The webhook that {r['name']} never expires",
                                 "Its address is a key. `bento flow rotate --days N` gives it a lifetime.",
                                 subject=k, door="app:mission"))
+
+    # a password alone, on a machine other machines can reach (totp.py)
+    try:
+        from . import remote as remotemod, totp
+        from . import users as usersmod
+        if remotemod.enabled(cfg if not usersmod.enabled() else (usersmod._machine[0] or cfg)):
+            if usersmod.enabled():
+                bare = [u for u in usersmod.list_users() if not u.get("two_step")]
+                if machine and bare:
+                    out.append(_finding("signin:password-only", "medium",
+                                        f"{len(bare)} account{'s' if len(bare) != 1 else ''} sign in with a password alone",
+                                        "Remote access is on. " + ", ".join(u["name"] for u in bare[:6])
+                                        + (" has" if len(bare) == 1 else " have") + " no two-step sign-in, so a "
+                                        "leaked password opens the desktop from anywhere it reaches.",
+                                        subject="totp", door="settings:system:Remote access"))
+                elif uid and not totp.on(uid):
+                    out.append(_finding("signin:password-only", "medium", "You sign in with a password alone",
+                                        "Remote access is on. Add two-step sign-in so a leaked password opens nothing.",
+                                        subject="totp", door="settings:system:Remote access"))
+            elif not totp.on(""):
+                out.append(_finding("signin:password-only", "medium", "The passphrase alone opens this machine",
+                                    "Remote access is on. Add two-step sign-in so a leaked passphrase opens nothing.",
+                                    subject="totp", door="settings:system:Remote access"))
+    except Exception:  # noqa: BLE001
+        pass
 
     sysmap = {x["id"]: x for x in sysrows}
     fw, lst = sysmap.get("firewall"), sysmap.get("ports")

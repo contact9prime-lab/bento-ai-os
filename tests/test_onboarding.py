@@ -226,6 +226,8 @@ def test_everything_answered_counts_as_finished(store):
     ob.skip(cfg, "copy")
     # and somebody who will never publish passes over the registry (browsing needs no account)
     ob.skip(cfg, "registry")
+    # and a machine nobody signs in to from elsewhere passes over two-step sign-in (totp.py)
+    ob.skip(cfg, "twostep")
     # one agent, on a machine with its own screen: every step it keeps is answered
     ob.set_shape(cfg, "one", "everyone", screen=True)
     store.create_conversation("hi")
