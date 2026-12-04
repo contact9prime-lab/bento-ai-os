@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.66 — 2026-12-04
+
+- **The Ledger says each decision in words.** "Aria wanted to save to your own memory" instead of `memory.write memory:user@a1beaa25b84e`: who did it (accounts by their name, never a hex id), what it did, and how it ended. Allowed reads as done, asked as "wanted to", refused as "tried to". Times read as "waited 5 min" rather than milliseconds, and a long reason folds to two lines until you tap it. The raw record stays under each sentence. Most refused reads the same way.
+
 ## 0.100.65 — 2026-12-04
 
 - **Backups on a schedule.** Settings → System → Backup → Back up on a schedule: every 6 or 12 hours, daily or weekly at a time you pick, into a folder of your choice. It runs in a process of its own at low priority, so nothing waits for it, and a backup missed while the machine was off is made when it's back. In a terminal: `bento backup --schedule on`.
