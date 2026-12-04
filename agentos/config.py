@@ -268,6 +268,8 @@ DEFAULTS = {
     # phones this account's approvals also go to; a channel listed in `off` gets only the
     # approvals of chats that came from it (server.approval_channels)
     "approvals": {"off": []},
+    # how long this account's own sign-ins last, shorter than the machine's (remote.policy); 0 is "as the machine"
+    "session": {"days": 0, "idle_minutes": 0, "bind_network": False},
     "steer_triage_timeout": 30,
     "workspace": str(Path.home() / "AgentOS"),
     "port": 8321,

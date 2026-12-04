@@ -35,6 +35,7 @@ to be behind your home network or a VPN rather than on the open internet.
 from __future__ import annotations
 
 import base64
+import contextvars
 import contextlib
 import hashlib
 import hmac
@@ -48,7 +49,10 @@ from . import constcmp
 # Cookies ignore ports. A second Bento on 127.0.0.1 (the warehouse demo's four) would overwrite this
 # machine's own sign-in with its cookie unless each has a name of its own.
 COOKIE = os.environ.get("AGENTOS_SESSION_COOKIE") or "agentos_session"
-PBKDF2_ROUNDS = 210_000          # OWASP's 2023 floor for PBKDF2-HMAC-SHA256
+PBKDF2_ROUNDS = 600_000          # OWASP's floor for PBKDF2-HMAC-SHA256 (210,000 is SHA-512's)
+OLD_ROUNDS = 210_000             # what a passphrase set before 0.100.63 was hashed with
+MAX_SESSION_DAYS = 365
+MAX_IDLE_MINUTES = 7 * 24 * 60
 MIN_PASSPHRASE = 8
 LOCKOUT_AFTER = 5                # failures from one address before it waits
 LOCKOUT_SECS = 60                # ...and how long it waits, doubling to a cap
@@ -66,22 +70,32 @@ _target_fails: dict[str, list] = {}  # account -> [count, unlock_at]
 # passphrase
 # ---------------------------------------------------------------------------
 
-def hash_passphrase(passphrase: str, salt: str = "") -> tuple[str, str]:
-    """(hash, salt), both hex. A fresh salt is generated when none is given."""
+def hash_passphrase(passphrase: str, salt: str = "", rounds: int = PBKDF2_ROUNDS) -> tuple[str, str]:
+    """(hash, salt), both hex. A fresh salt is generated when none is given. A new hash is written
+    with `pass_rounds` beside it; one without it was made with OLD_ROUNDS."""
     salt = salt or secrets.token_hex(16)
-    dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode(), bytes.fromhex(salt), PBKDF2_ROUNDS)
+    dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode(), bytes.fromhex(salt), int(rounds))
     return dk.hex(), salt
 
 
 def check_passphrase(cfg: dict, passphrase: str) -> bool:
+    """The passphrase is checked with the rounds it was hashed with. It is NOT rehashed here: sessions
+    are signed with its hash, so a new hash would sign every device out. It moves to PBKDF2_ROUNDS the
+    next time the passphrase is set."""
     r = cfg.get("remote") or {}
     if not r.get("pass_hash") or not r.get("pass_salt"):
         return False
-    try:
-        got, _ = hash_passphrase(passphrase, r["pass_salt"])
-    except ValueError:
-        return False
-    return constcmp.same(got, r["pass_hash"])
+    # a hash with its rounds beside it says how it was made; one without was made either before
+    # 0.100.64 (OLD_ROUNDS) or by something that wrote the hash and not the number
+    rounds = [int(r["pass_rounds"])] if r.get("pass_rounds") else [OLD_ROUNDS, PBKDF2_ROUNDS]
+    ok = False
+    for n in rounds:
+        try:
+            got, _ = hash_passphrase(passphrase, r["pass_salt"], n)
+        except ValueError:
+            return False
+        ok = constcmp.same(got, r["pass_hash"]) or ok
+    return ok
 
 
 def passphrase_problem(passphrase: str) -> str:
@@ -143,6 +157,140 @@ def _secret(cfg: dict) -> bytes:
     return _machine_key() + (r.get("pass_hash", "") + r.get("pass_salt", "")).encode()
 
 
+# ---------------------------------------------------------------------------
+# where a session was signed in, and how long it may last
+# ---------------------------------------------------------------------------
+
+#: The request or socket being decided, as `where_of` describes it. Set by the server around every
+#: gate (`_authed`, `resolve_user`, `_ws_user`) and around a sign-in. Unset (a background check, a
+#: terminal) means nothing to compare against, so a cookie's binding is not checked there.
+WHERE: contextvars.ContextVar = contextvars.ContextVar("bento_where", default=None)
+
+_TAILNET = ipaddress.ip_network("100.64.0.0/10")
+
+
+def place_kind(addr: str) -> str:
+    """'local' (this computer), 'lan' (a private network, a tailnet) or 'net' (the internet)."""
+    if is_loopback(addr):
+        return "local"
+    try:
+        ip = ipaddress.ip_address((addr or "").split("%")[0])
+    except ValueError:
+        return "net"
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if ip.is_private or ip.is_link_local or (ip.version == 4 and ip in _TAILNET):
+        return "lan"
+    return "net"
+
+
+def host_name(host_header: str) -> str:
+    """The name a browser used, without the port: cookies ignore ports, so this does too."""
+    h = (host_header or "").strip().lower()
+    if h.startswith("["):
+        return h[1:h.find("]")] if "]" in h else h
+    return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+
+
+def where_of(addr: str, user_agent: str, host: str) -> dict:
+    from . import signins
+    return {"kind": place_kind(addr), "device": signins.device(user_agent), "host": host_name(host),
+            "net": signins.network(addr)}
+
+
+def _short(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:10]
+
+
+def policy(cfg: dict, uid: str = "") -> dict:
+    """{days, idle, network}: how long a sign-in lasts, how many minutes of nothing end it (0 is never),
+    and whether it is held to the exact network it was signed in on. The machine's (`remote`) is the
+    ceiling; an account may choose shorter for itself (`session`, a USER_KEY), never longer."""
+    r = (cfg or {}).get("remote") or {}
+
+    def num(v, lo, hi, default):
+        try:
+            return max(lo, min(hi, int(v)))
+        except (TypeError, ValueError):
+            return default
+    days = num(r.get("session_days"), 1, MAX_SESSION_DAYS, 30)
+    idle = num(r.get("idle_minutes"), 0, MAX_IDLE_MINUTES, 0)
+    network = bool(r.get("bind_network"))
+    if uid:
+        mine = {}
+        with contextlib.suppress(Exception):
+            from . import users as usersmod
+            mine = (usersmod.cfg_for(uid) or {}).get("session") or {}
+        d = num(mine.get("days"), 0, MAX_SESSION_DAYS, 0)
+        if d:
+            days = min(days, d)
+        i = num(mine.get("idle_minutes"), 0, MAX_IDLE_MINUTES, 0)
+        if i:
+            idle = min(idle, i) if idle else i
+        network = network or bool(mine.get("bind_network"))
+    return {"days": days, "idle": idle, "network": network}
+
+
+_seen: dict = {"ids": None, "dirty": 0.0, "wrote": 0.0}
+SEEN_WRITE_S = 60
+
+
+def _seen_path():
+    from . import config as cfgmod
+    return cfgmod.AGENTOS_HOME / "session-seen.json"
+
+
+def _seen_ids() -> dict:
+    if _seen["ids"] is None:
+        ids = {}
+        with contextlib.suppress(OSError, ValueError):
+            got = json.loads(_seen_path().read_text())
+            ids = {str(k): float(v) for k, v in got.items()} if isinstance(got, dict) else {}
+        _seen["ids"] = ids
+    return _seen["ids"]
+
+
+def touch(claims: dict | None, now: float | None = None) -> None:
+    """Somebody did something in this session: the idle clock starts again. Kept in memory and written
+    at most once a minute, so a restart forgets at most a minute of it."""
+    jti = str((claims or {}).get("jti") or "")
+    if not jti:
+        return
+    now = now or time.time()
+    ids = _seen_ids()
+    ids[jti] = now
+    if now - _seen["wrote"] >= SEEN_WRITE_S:
+        exp_by = now - MAX_IDLE_MINUTES * 60
+        keep = {k: v for k, v in ids.items() if v > exp_by}
+        _seen["ids"] = keep
+        _seen["wrote"] = now
+        with contextlib.suppress(OSError):
+            from . import config as cfgmod
+            cfgmod.write_private(_seen_path(), json.dumps(keep))
+
+
+def last_seen(claims: dict) -> float:
+    return max(float(_seen_ids().get(str(claims.get("jti") or ""), 0)), float(claims.get("iat") or 0))
+
+
+def moved(claims: dict, where: dict | None) -> str:
+    """Why this cookie is somewhere it wasn't signed in, or ''. A cookie carries the kind of browser,
+    the name it was signed in at and whether that was this computer, a private network or the internet:
+    copied to another browser, sent to another name, or carried from the house to the internet, it stops.
+    One from before these claims existed carries none, and keeps working until it expires."""
+    if not where:
+        return ""
+    if claims.get("d") and claims["d"] != _short(where["device"]):
+        return "another browser"
+    if claims.get("h") and where.get("host") and claims["h"] != _short(where["host"]):
+        return "another address"
+    if claims.get("w") in ("local", "lan") and where.get("kind") == "net":
+        return "the internet, after signing in on this network"
+    if claims.get("n") and claims["n"] != _short(where["net"]):
+        return "another network"
+    return ""
+
+
 def issue_session(cfg: dict, uid: str = "", locked: bool = False) -> str:
     """A signed cookie.
 
@@ -155,10 +303,21 @@ def issue_session(cfg: dict, uid: str = "", locked: bool = False) -> str:
     flag in the desktop, a class on the body, or a row in memory. It is part of
     what the cookie SAYS, under the same signature as the identity.
     """
-    days = int((cfg.get("remote") or {}).get("session_days") or 30)
-    claims = {"exp": int(time.time()) + days * 86400,
+    pol = policy(cfg, uid)
+    now = int(time.time())
+    claims = {"exp": now + pol["days"] * 86400,
               "uid": uid or "",
-              "jti": secrets.token_hex(8)}
+              "jti": secrets.token_hex(8),
+              "iat": now}
+    where = WHERE.get()
+    if where:
+        # where it was signed in, as short hashes: the cookie names no address in clear
+        claims["d"] = _short(where["device"])
+        claims["w"] = where["kind"]
+        if where.get("host"):
+            claims["h"] = _short(where["host"])
+        if pol["network"]:
+            claims["n"] = _short(where["net"])
     gen = session_gen(cfg, uid)
     if gen:
         claims["g"] = gen             # absent, not 0, so a cookie from before this reads the same
@@ -208,7 +367,19 @@ def _verify(cfg: dict, token: str) -> tuple[dict | None, str]:
         return None, "forged"
     if str(d.get("jti") or "") in _denied():
         return None, "ended"
+    where = WHERE.get()
+    if where is not None:
+        if moved(d, where):
+            return None, "moved"
+        idle = policy(cfg, str(d.get("uid") or ""))["idle"]
+        if idle and d.get("iat") and time.time() - last_seen(d) > idle * 60:
+            return None, "idle"
     return d, ""
+
+
+def why_refused(cfg: dict, token: str) -> str:
+    """The reason a cookie was refused here: none, forged, expired, ended, moved or idle ('' when good)."""
+    return _verify(cfg, token)[1]
 
 
 def cookie_forged(cfg: dict, token: str) -> bool:
@@ -679,6 +850,8 @@ def status(cfg: dict) -> dict:
         "bind": r.get("bind") or "0.0.0.0",
         "port": port,
         "session_days": int(r.get("session_days") or 30),
+        "idle_minutes": int(r.get("idle_minutes") or 0),
+        "bind_network": bool(r.get("bind_network")),
         "trust_loopback": bool(r.get("trust_loopback", True)),
         "allowed_hosts": list(r.get("allowed_hosts") or []),
         "addresses": lan_addresses(port) if enabled(cfg) else [],

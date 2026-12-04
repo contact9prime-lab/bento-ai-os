@@ -106,6 +106,9 @@ const UNLOCK=location.pathname==='/unlock';
 const LINK=location.pathname.indexOf('/handoff/')===0||UNLOCK;
 const LINK_WORDS=UNLOCK?'Sign in to open your secrets for your missions.':'Sign in to open the page your agent is waiting on.';
 if(LINK)sub.textContent=LINK_WORDS;
+// why the last sign-in ended (09d-session.js), said once and then taken out of the address bar
+try{const why=new URLSearchParams(location.search).get('why');
+  if(why){err.textContent=why.slice(0,240);history.replaceState(null,'',location.pathname)}}catch(e){}
 fetch('/api/users/who').then(r=>r.json()).then(d=>{
   if(!d)return;
   // a door this browser can't open with a password (Bento itself started it): say so, ask nothing

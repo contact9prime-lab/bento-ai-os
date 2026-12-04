@@ -46,6 +46,7 @@ KINDS: dict[str, tuple[str, int, int]] = {
     # cookie is an honest browser coming back, and a scanner sends none.
     "api.unauthed": ("Requests with no sign-in kept arriving from the network", 30, 60),
     "session.forged": ("A session cookie with a bad signature was presented", 3, 300),
+    "session.moved": ("A sign-in was used from another browser or network than it was made on", 1, 300),
     "token.forged": ("A bad token was presented", 5, 300),
     "host.refused": ("A request named a host this machine does not answer to", 5, 300),
     "origin.refused": ("A cross-origin request was refused", 5, 300),
