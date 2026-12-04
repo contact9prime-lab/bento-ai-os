@@ -172,7 +172,8 @@ async def _film_with(html: str, cfg: dict | None, timeout: float, gl: str) -> tu
         proc = await asyncio.create_subprocess_exec(
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL, limit=256 * 1024 * 1024)
+            stderr=asyncio.subprocess.DEVNULL, limit=256 * 1024 * 1024,
+            env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
         got = await asyncio.wait_for(_record(cdp, page.as_uri()), timeout)
         if not got:

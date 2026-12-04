@@ -236,15 +236,18 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
         proc = await asyncio.create_subprocess_exec(
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL, limit=16 * 1024 * 1024)
+            stderr=asyncio.subprocess.DEVNULL, limit=16 * 1024 * 1024,
+            env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
         tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
         s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
         await cdp.send("Page.enable", session=s)
         await open_app_page(cdp, s, html, base)
-        r = await asyncio.wait_for(cdp.send("Runtime.evaluate", {
-            "returnByValue": True, "awaitPromise": True, "expression": _expr(service, payload)}, session=s),
-            CALL_S + READY_S + 10)
+        # the command's own wait is the handler's whole allowance: its default of 30 seconds
+        # cut a handler off half-way through the 60 this module promises
+        r = await cdp.send("Runtime.evaluate", {
+            "returnByValue": True, "awaitPromise": True, "expression": _expr(service, payload)}, session=s,
+            timeout=CALL_S + READY_S + 10)
         val = (r.get("result") or {}).get("value")
         got = json.loads(val) if isinstance(val, str) else {}
         return got if isinstance(got, dict) and (got.get("ok") or got.get("error")) else \

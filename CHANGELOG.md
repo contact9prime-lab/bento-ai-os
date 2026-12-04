@@ -17,6 +17,8 @@
 - **Smaller ones from the same audit.** Downloads are capped as they unpack. After your mail was read, an address with data in it asks first. A read-only git command can't start a program a folder's own settings name. A linked machine has an hourly ceiling and can't point this one at a private address. A non-admin no longer sees other accounts' shared folders, or learns whether a path exists in somebody else's home.
 - **One thing to do on the website.** The registry keeps its own copy of the key formats that block a publish. Its weekly check will say the two differ until that copy is updated to match this release.
 - **Train: a job that ends at once keeps what it said.** A training process that finished, or failed, in its first moment could have its last status replaced by "starting", and the job then read as "ended without finishing" with the real reason lost.
+- **Hidden browsers start at once where the system bus is slow.** The browser Bento starts for an app's background service, a Stage picture, a clip or a printed page waited on the desktop's message bus before doing anything, which could take half a minute and fail the first try. It no longer asks the bus.
+- **An app's background service gets its full minute.** The call gave up after 30 seconds while saying 60.
 
 ## 0.100.61 — 2026-12-03
 

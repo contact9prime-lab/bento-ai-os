@@ -126,6 +126,11 @@ audit hadn't touched. A training job wrote "starting" after it had started its w
 finished first had its "done" replaced, and the job then read as failed. It only showed late in a long run.
 It is fixed, with a test that fails on the old code.
 
+On the build machines one more test failed now and then, on the code from before the audit too: the hidden
+browser for an app's background service waited on the system's message bus while starting, and its first
+command gave up after 30 seconds. That browser no longer asks the bus. Against a bus that never answers it
+took 30.1 seconds and failed before, and 0.3 seconds after.
+
 **Watching it afterwards.** [Oversight](oversight.md) reads the same records every day: what is working, who
 can reach what, and findings such as a rule for anything or something refused again and again. It holds one
 thing or pauses every agent, and no agent can use it. `test_oversight.py` holds it.

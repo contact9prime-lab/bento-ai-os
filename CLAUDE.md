@@ -5057,6 +5057,14 @@ or a CAPTCHA is handed to the person in the same session the agent then carries 
   window manager, so `_x11_fit` sizes and focuses the app's windows: without it xterm came up
   80x24 in a corner and typing went to the root window. waypipe and PipeWire are not used, and
   `status()` says why; a missing tool names its component (`COMPONENT`).
+- **A browser that is started, used once and deleted is started off the bus** (`cdpbrowser.throwaway_env`:
+  both D-Bus addresses `disabled:`; the app page, Stage pictures and clips, printed pages, app screenshots;
+  `tests/test_app_services.py`). Chromium asks the session and system buses about keyrings and power while it
+  starts and reads no command until they answer. On the build machines the first launch of a run took about
+  30 s, and now and then the first command's 30 s ran out: "the app didn't answer within 60 seconds", on
+  master too. Measured against a bus that never answers: 30.1 s and a refusal, then 0.3 s.
+  `--password-store=basic` alone did not help. Never for the shared browser, which keeps a person's profile.
+  The command that calls an app's handler also waits the handler's whole allowance now, where it gave up at 30 s.
 - **The view uses the LAYOUT size** (`clientWidth`), never `getBoundingClientRect`: a window
   opens under a scale transform, the transformed box made the remote page 320x240, and a
   transform never fires the ResizeObserver to fix it. Keys typed in a `.sv` are the stream's:
