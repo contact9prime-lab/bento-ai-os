@@ -37,7 +37,13 @@ function secDetails(st){
   const leds=st.ledgers||[];
   if(leds.length){
     const bad=leds.filter(l=>!l.ok);
-    out.push(secRow('Ledger',bad.length?'A row was changed or removed: '+bad[0].reason:'Checked at start and every ten minutes. Intact.'));
+    out.push(secRow('Ledger',bad.length?(bad[0].kind==='restarted'?'Started again after its key was made. Nothing in it was changed.':'Doesn’t check out: '+bad[0].reason):'Checked at start and every ten minutes. Intact.'));
+    if(bad.length){
+      const b=secEl('button','endbtn','See what changed');
+      const db=String(bad[0].db||''),m=db.match(/\/users\/([^/]+)\/agentos\.db$/);
+      b.onclick=()=>ledgerFixOpen(m?m[1]:'machine');
+      out[out.length-1].appendChild(b);
+    }
   }
   return out;
 }
@@ -60,12 +66,20 @@ async function secCardPaint(){
   if(alerts.length&&(SEC_OPEN||held)){
     const list=secEl('div','prow stack'),inner=secEl('div','pl');
     inner.appendChild(secEl('b','','Recent alerts'));
+    const seenLedger=new Set();
     alerts.slice(0,SEC_OPEN?10:3).forEach(a=>{
       const line=secEl('div','sec-alert');
       line.appendChild(secEl('span','mut',secWhen(a.at)+'  '));
       line.appendChild(secEl('span','',a.words||''));
       const d=[a.source,a.detail].filter(Boolean).join(': ');
       if(d)line.appendChild(secEl('small','',d));
+      if(a.kind==='ledger.broken'&&!seenLedger.has(a.source||'')){
+        // the newest alert per ledger gets the door: what changed, and the way back
+        seenLedger.add(a.source||'');
+        const b=secEl('button','endbtn sec-alert-go','See what changed');
+        b.onclick=()=>ledgerFixOpen(a.source==='machine'?'machine':(a.source||''));
+        line.appendChild(b);
+      }
       inner.appendChild(line);
     });
     list.appendChild(inner);kids.push(list);

@@ -11860,14 +11860,43 @@ def _security_cli(args):
 
 def _audit_cli(args):
     _, store = _open_store(getattr(args, "user", ""))
-    if getattr(args, "verify", False):
-        # the ledger is hash-chained: an edited or deleted row breaks the chain here
-        v = store.audit_verify()
-        if v.get("ok"):
-            print(f"✓ the ledger is intact: {v.get('checked', 0)} rows, each chained to the last")
+    if getattr(args, "verify", False) or getattr(args, "repair", False):
+        # the ledger is hash-chained: an edited or deleted row breaks the chain here, and
+        # ledgerfix says which kind of break it is and whether it can be put back
+        from . import ledgerfix
+        d = ledgerfix.diagnose(store.db, store.path)
+        if d["ok"]:
+            print(f"✓ the ledger is intact: {d['check'].get('checked', 0)} rows, each chained to the last")
+            if d["check"].get("note"):
+                print(f"  {d['check']['note']}")
             return
-        print(f"✗ the ledger was changed: {v.get('reason')} at row {v.get('at_seq')}")
-        sys.exit(1)
+        print(f"✗ {d['words']}")
+        r = d.get("row") or {}
+        if r:
+            print(f"  row {r['seq']} now reads: {r['when']}  {r['who']}  {r['action']}  {r['resource']}  → {r['effect']}")
+        for c in d.get("changes") or []:
+            print(f"  {c['label']}: now {c['now']!r}, recorded {c['was']!r}")
+        if not d.get("repair"):
+            print(f"  {d.get('why_not') or 'This cannot be repaired from here.'}")
+            sys.exit(1)
+        print(f"  repair: {d['fix_words']}")
+        if not getattr(args, "repair", False):
+            print("  run: bento audit --repair")
+            sys.exit(1)
+        try:
+            typed = input("  type repair to go ahead: ").strip().lower()
+        except EOFError:
+            typed = ""
+        if typed != "repair":
+            print("  left as it is.")
+            sys.exit(1)
+        import getpass
+        out = ledgerfix.repair(store, d["repair"], by=f"{getpass.getuser()} at the terminal")
+        if out.get("error"):
+            print(f"✗ {out['error']}")
+            sys.exit(1)
+        print(f"✓ {out['did']}." + ("" if out["ok"] else f" Still: {out['now']['words']}"))
+        return
     since = _since_secs(args.since)
     ts = (time.time() - since) if since else 0.0
     summary = store.audit_summary(since=ts)
@@ -12350,7 +12379,9 @@ def main():
                          help="gui | tui | telegram | whatsapp | api | task | webhook")
     p_audit.add_argument("--limit", type=int, default=50)
     p_audit.add_argument("--verify", action="store_true",
-                         help="check the ledger's hash chain for edited or deleted rows")
+                         help="check the ledger's hash chain for edited or deleted rows, and say what it found")
+    p_audit.add_argument("--repair", action="store_true",
+                         help="put the ledger back where that can be proved (asks you to type repair)")
 
     p_security = verb("security", help="what this machine noticed: failed sign-ins, forged tokens, changed security files")
     p_security.add_argument("--limit", type=int, default=50)

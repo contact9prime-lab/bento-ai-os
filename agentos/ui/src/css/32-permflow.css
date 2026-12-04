@@ -20,7 +20,7 @@
 
 .pf-steps{display:flex;flex-direction:column;align-items:stretch}
 .pf-step{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:11px;
-  border:1px solid var(--line,#232a35);background:var(--card,#171b22);transition:opacity .2s,border-color .2s}
+  border:1px solid var(--line,#232a35);background:var(--bg2);transition:opacity .2s,border-color .2s}
 .pf-num{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:12px;font-weight:700;background:color-mix(in srgb,var(--txt) 9%,transparent);color:var(--dim)}
 .pf-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}

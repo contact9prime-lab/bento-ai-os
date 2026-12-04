@@ -2947,6 +2947,25 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   empty (no system bus). `python -I` ignores PYTHONPATH and runs the installed checkout instead: don't. The
   tests reset the watcher's hold between tests (`conftest.py`).
 
+**A ledger that doesn't check out says what changed, and is put back only where that can be proved**
+(`agentos/ledgerfix.py`, `memory._restart_of`/`verify_chain`'s `kind`, `/api/audit/diagnose|repair`,
+`19b-ledgerfix.js`, `bento audit --verify|--repair`; `docs/security.md`, `tests/test_ledger_repair.py`). Reported as
+"the ledger needs to tell more what has been changed and an option to restore" over "row was altered … at row 1".
+Read from the owner's machine: the database had been started again a day after `ledger.key` was made, so the key's
+record named a 303-row ledger and the 11 new rows, all intact under the key, were walked by the old ledger's rules.
+Five rules:
+- **Started again is said as that.** Row 1 signed with the key means it was written after the key: `verify_chain`
+  returns `kind: "restarted"`, never "altered". The repair is `ledger.restart.json` (an HMAC under the key, naming
+  the old boundary and row 1's hash, in HOME_TRACKED and written through `integrity.noted`). `ledger.key` is a
+  HOME_FIXED file and is never rewritten.
+- **An outcome is signed when its row is** (`audit_finish` asks the row, never the boundary): on a restarted ledger
+  every row under the old boundary finished unsigned and broke the check again after the repair.
+- **A row is restored only from a copy that proves itself**: a snapshot or `.before-restore-*` whose row is signed
+  with this key and fits between its neighbours here. A snapshot is a file copy locked with the live home's key, so
+  `_read_row` tries that key too. What the row said is kept in `ledger-restored/` (a SECRET_DIR) first.
+- **Deleted rows and a lost key have no way back here**, and the dialog says so instead of offering a button.
+- **Only a person repairs**: an admin, `repair` typed, a `ledger.repair` row; a SECURITY_MODULE; no agent tool.
+
 ## Oversight: one place for what works, who reaches what, and the two stops
 
 `agentos/oversight.py` + `/api/oversight*` + the Oversight app (`27c-oversight.js`, `47-oversight.css`) + `bento oversight`

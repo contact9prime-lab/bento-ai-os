@@ -69,7 +69,7 @@ SKIP_SUFFIX = (".pyc", ".pyo", ".tmp", ".swp")
 # own save (`noted`), so a change that was not noted came from somewhere else. STRICT is watched
 # from nothing as well: a trust list appearing by itself is the attack.
 HOME_FIXED = ("session.key", "vault.key", "ledger.key", "pki/ca.key", "pki/ca.crt")
-HOME_TRACKED = ("config.json", "users.json")
+HOME_TRACKED = ("config.json", "users.json", "ledger.restart.json")
 HOME_STRICT = (KEYS,)
 # What in config.json can open a door. The rest is preferences and window state, written by many
 # hands, and a watcher that fires on those is one somebody switches off.
@@ -1107,8 +1107,7 @@ def verify_ledgers(full: bool = False) -> list[dict]:
             brk = (str(v.get("reason") or ""), int(v.get("at_seq") or 0))
             if _broken_said.get(key) != brk:
                 _broken_said[key] = brk
-                secevents.flag("ledger.broken", f"{who}: {v.get('reason')} at row {v.get('at_seq')}",
-                               source=who)
+                secevents.flag("ledger.broken", f"{v.get('reason')} at row {v.get('at_seq')}", source=who)
         out.append(v)
     return out
 

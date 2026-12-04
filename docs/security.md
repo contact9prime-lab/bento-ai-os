@@ -590,6 +590,27 @@ anybody who can write the file can drop them.
 
 A decision went from about 85 µs to about 105 µs here, nearly all of it still SQLite's commit.
 
+#### When the check fails: what changed, and the way back
+
+Settings → Permissions → Security shows **See what changed** beside the alert and the Ledger row, and the
+Ledger's Check it opens the same thing. From a terminal it's `bento audit --verify`, and `bento audit --repair`.
+It says which kind of break it is, shows the row as it reads now, and offers a repair only where it can be proved:
+
+- **Started again.** Row 1 is signed with this key, so it was written after the key existed, but the key's record
+  still describes an older ledger. That happens when the database is replaced while `ledger.key` stays, and it
+  isn't an edit: nothing in the rows changed. The repair writes `ledger.restart.json`, signed with the key, saying
+  the ledger is checked from row 1. The key file never changes. The watcher tracks the record, so one written by
+  anything else is a hold, and the note "the 303 rows before were not kept" stays on every check after.
+- **A row was changed.** The chain proves it changed but can't say what it said. A copy can: a snapshot or a
+  restore's aside whose row at that place is signed with this key and fits between the rows around it. Then each
+  field is shown as it reads now and as it was recorded, and Restore writes the recorded values back. What the row
+  said before is kept in `ledger-restored/` first. With no such copy there's nothing to restore from, and it says so.
+- **Rows deleted, or the key gone.** Nothing here can bring them back. A backup from before can.
+
+Every repair needs an admin, the word `repair` typed, and is itself a `ledger.repair` row. No agent tool reaches it.
+
+![The ledger's check explained: started again after its key was made, its first row, and the typed repair](screenshots/ledger-started-again.png)
+
 ## The known trade-offs (read this)
 
 - **Local trust:** the HTTP/WS surface has no authentication — protection is the localhost
