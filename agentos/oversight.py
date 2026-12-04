@@ -552,6 +552,9 @@ def principals(cfg: dict, store, uid: str = "", now: float | None = None) -> lis
         reach, c = _reach(grants.get(k, []) + (grants.get((k[0], "*"), []) if k[1] != "*" else []))
         r["reach"] = reach
         r.update(c)
+        own = [float(g.get("created_at") or 0) for g in grants.get(k, [])
+               if g.get("effect") != "deny" and g.get("source") != "definition" and g.get("created_at")]
+        r["granted_at"] = min(own) if own else 0.0
         q = held.get((r["kind"], r["id"])) or held.get((r["kind"], r["id"] + "/*"))
         if q:
             r["held"] = {"id": q["id"], "reason": _plain(q.get("reason"), 200), "at": q.get("created_at") or 0,
@@ -830,7 +833,8 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                                 "Look at what it asked for in the Ledger. Hold it if that isn't its job.",
                                 subject=k, fix={"do": "hold", "kind": r["kind"], "id": r["id"]}, door="app:permissions:ledger"))
         if (r["kind"] in ("app", "subagent", "team", "peer") and r["allow"] and not r["last"]
-                and not r["extra"].get("builtin")):
+                and not r["extra"].get("builtin")
+                and 0 < float(r.get("granted_at") or 0) < now - STALE_DAYS * DAY):
             out.append(_finding(f"stale:{k}", "low", f"{r['name']} hasn't been used in {STALE_DAYS} days",
                                 f"It still holds {r['allow']} permission{'s' if r['allow'] != 1 else ''}. "
                                 "Take back what nobody uses.", subject=k,
@@ -862,7 +866,7 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                 gone.setdefault((k, i), []).append(g["id"])
         for (k, i), ids in sorted(gone.items()):
             out.append(_finding(f"orphan:{k}:{i}", "low", f"Permissions for {k} “{_plain(i, 40)}”, which is gone",
-                                f"{len(ids)} rule{'s' if len(ids) != 1 else ''} name something that no longer exists. "
+                                f"{len(ids)} rule{'s name' if len(ids) != 1 else ' names'} something that no longer exists. "
                                 "Anything made under that name later would inherit them.",
                                 subject=f"{k}:{i}", fix={"do": "revoke", "grants": ids[:50]}, door="app:permissions"))
     except Exception:  # noqa: BLE001
@@ -893,7 +897,11 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                 d["last"] = max(d["last"], float(ev.get("at") or 0))
                 if ev.get("source"):
                     d["src"].add(_plain(ev["source"], 60))
+            said = {f["id"] for f in out}
             for kind, d in sorted(seen.items()):
+                if (kind == "integrity.changed" and "sys:watcher" in said) \
+                        or (kind == "ledger.broken" and "sys:ledger" in said):
+                    continue                 # the row above already says it: one finding, not two
                 lv = _ALERT_LEVEL.get(kind, "medium")
                 src = (" From " + ", ".join(sorted(d["src"])[:3]) + ".") if d["src"] else ""
                 out.append(_finding(f"alert:{kind}", lv, _plain(d["words"], 120),

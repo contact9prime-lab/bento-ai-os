@@ -3677,6 +3677,16 @@ async def _drive(cmd: list[str], cwd: str, emit, run: Run, extra_env: dict | Non
     `prompt` is written on stdin and the input closed; `first` is a steerable turn's first
     message, and its input stays open. Neither ever reaches argv.
     """
+    # Paused in Oversight: no agent CLI starts. The gate refuses every step of Bento's own
+    # tools while paused (policy step 0b); a CLI has tools of its own that never reach the
+    # gate, so the pause is also here, where its process would begin.
+    from . import oversight as _oversight
+    from . import users as _users
+    _held = _oversight.paused(_users.current() or "")
+    if _held:
+        await emit({"type": "error", "message": _oversight.pause_words(_held)})
+        run.reported_error = True
+        return run
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=cwd,

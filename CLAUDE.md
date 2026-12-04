@@ -2947,6 +2947,51 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   empty (no system bus). `python -I` ignores PYTHONPATH and runs the installed checkout instead: don't. The
   tests reset the watcher's hold between tests (`conftest.py`).
 
+## Oversight: one place for what works, who reaches what, and the two stops
+
+`agentos/oversight.py` + `/api/oversight*` + the Oversight app (`27c-oversight.js`, `47-oversight.css`) + `bento oversight`
++ `_oversight_loop`; `docs/oversight.md`, `tests/test_oversight.py`. Asked for as "a tool that monitors internal systems
+to see what is working and what has access to what … the enterprise pack … quarantine it and take actions". Seven rules:
+- **It stores nothing of its own but choices.** Every row is read from records kept elsewhere: grants, the ledger, the
+  security record, each protection's own `status()`. The home holds what was acknowledged and told (`oversight.json`),
+  kept reports (`oversight/`, 60) and the pause file. A second list of principals would drift from the grants.
+- **Findings are plain rules, never a model's** (`findings`: a rule for anything, refused in a burst, an old unused
+  permission, rules left by something gone, a full-autonomy specialist, the day's security alerts, a protection that
+  is off). A level is from `LEVELS`; an acknowledged one stays listed and stops counting. No numeric score.
+- **Hold is Quarantine, reached by a person** (`oversight.hold`): the gate's `_held` now honours a row for every
+  non-user kind (`policy.HOLDABLE_KINDS`), a team as `<label>/*`, and a probe (`audit=False`) sees it too. The lead acts
+  as the user, so it has no hold: pause instead.
+- **Pause is step 0b of the gate** (`rule="paused"`, a STAGES row) and the top of `executors._drive`, so no built-in
+  step runs and no agent CLI starts. One small file, stat-cached; one that can't be read is a pause. The machine's is
+  an admin's, an account's is its own, and resuming one never lifts the other. A CLI's native step already running
+  finishes: say so.
+- **No agent tool reaches any of it**, and `oversight` (a USER_KEY) is not in CONFIG_SAFE_KEYS. A model that could
+  resume, release or acknowledge could be talked into it by a page.
+- **An admin's every-account view reads each account's own database** (`everyone`, as `usage.everyone` does), marks
+  each row with whose it is, and is a ledger row once an hour. An admin may hold or release in an account they manage
+  (`can_manage`); permissions stay the owner's.
+- **The sweep is ten minutes per account** (`_oversight_sweep`): the one automatic hold (off by default, the burst rule
+  only), new findings told once at the person's level, and the report when `due`. A report is `_trim`med and says what
+  changed since the one before (`compare`, by stable ids).
+
+**The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
+perimeter. What it changed, for whoever touches these next:
+- **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never
+  `--allow-file-access-from-files`, the frame's own sandbox as a CSP header, and every request judged by `may_fetch`.
+- **Words for a program go on stdin** (`speech._system_speak`): as an argument, `-f/path` was an option.
+- **A mission's definition grants match only when `flow` is theirs** (`PDP._matching`), outside every flow included.
+- **Untrusted is "it ran"**, not "it succeeded" (`Agent._call_tool`); `department_task`, `huddle` and `run_flow` take
+  `_taint` like `delegate`; `policy.carries_out` asks for a data-carrying address after private mail or calendar.
+- **The ethics reader unwraps** (`SHELL_WORDS`, `WRAPPERS`, `LAUNCHERS`, `cd`, `eval`, any `-…c` cluster) and refuses a
+  raw-disk write by any program (`_DISK`). A new wrapper is a row, with a control in the test's "ordinary lines".
+- **Shell git gets `git_shell_env()`** in `jail_env` and `unjailed_env`; a folder whose config names a program asks
+  (`git_folder_runs_program`); `ls-remote` and `remote show` are not safe.
+- **A download is `netguard.get_capped`**, never `client.get` then `.text`.
+- **`_LEAK_RULES` grew**, and the website's copy (`leakrules.ts`) must be changed with it. The host refuses a push
+  holding a key-shaped test string, made up or not: don't write one in pieces to get it through; check the row by name.
+- **`_open_path` matches a whole path**; a linked team has `LINK_HOUR`; `cfrelay.relay_refusal` (tests set
+  `AGENTOS_RELAY_LOCAL=1`); `zero.unpack` writes new files only, never through a link.
+
 ## Ethics: only the party who would be hurt can consent
 
 `agentos/ethics.py` + step 1b of `PDP._decide` + `apEthics` (09-websocket.js) + `11m-ethics.js` (Settings →

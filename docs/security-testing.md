@@ -93,6 +93,36 @@ admin. Test that a non-admin is refused, or replace the program it runs.
 The security tests are in 20 new test files with about 500 tests between them, plus tests added to files
 that already existed.
 
+## The December 2026 audit
+
+A second audit asked what somebody outside can reach: the HTTP doors, the doors between machines, the tool
+gate, text that becomes markup or a command, and what the server fetches and gives away. Five reviews ran
+separately, and each finding was run again by somebody who hadn't written it before anything was changed.
+
+No way in was found for somebody with no account and no link. Twenty-seven things were found for somebody
+who already has a foothold (an installed app, a non-admin account, a linked machine, a page an agent reads):
+one critical, seven high, nine medium and ten low. All are fixed.
+[Security audit, December 2026](security-audit-2026-12.md) lists each one with what an attacker could do,
+the fix and what held.
+
+| Layer | What changed | Test |
+|---|---|---|
+| An app's page in a hidden browser | Never a file, the desktop's sandbox, every request checked | `test_audit_2026_12.py` |
+| The gate | A mission's permissions only inside that mission; a failed fetch marks the turn; every hand-over carries the mark; data-carrying addresses ask after private mail | `test_audit_2026_12.py` |
+| The ethics check | Reads through shells, `eval`, `cd`, wrappers and launchers; refuses a raw-disk write by any program | `test_audit_2026_12.py`, `test_ethics.py` |
+| Shell git | A folder's own settings start nothing on a read | `test_audit_2026_12.py` |
+| What travels | The credential scan knows current key shapes; a server's address and arguments are scrubbed | `test_audit_2026_12.py`, `test_agentbundle.py` |
+| What is fetched | Capped as it unpacks; a tenant's provider and a non-admin's mail host stay on the public internet | `test_audit_2026_12.py` |
+| Between machines | An hourly ceiling per link, a folder cap, a relay only on the public internet, a Zero found by its certificate | `test_audit_2026_12.py` |
+| The voice route | Words go to the program on its input, never as an argument | `test_audit_2026_12.py` |
+
+Each new test was run against the code from before its fix. The ones that describe a fix fail there. The
+rest are controls, which check that ordinary commands and text are still left alone.
+
+**Watching it afterwards.** [Oversight](oversight.md) reads the same records every day: what is working, who
+can reach what, and findings such as a rule for anything or something refused again and again. It holds one
+thing or pauses every agent, and no agent can use it. `test_oversight.py` holds it.
+
 ## What is not proved yet
 
 These are open, and nothing above should be read as covering them:
@@ -113,8 +143,12 @@ These are open, and nothing above should be read as covering them:
   untested; a real `sshd`, which was a stand-in; a real WebKitGTK session for the desktop host bridge.
 - **The network stays open in the jail,** so an agent's command can still reach the internet and abstract
   sockets. The process check is what keeps it from acting as you on loopback.
-- **A second independent attempt to break the fixes** on the combined code is not finished. When it is, its
-  results go here.
+- **Pages were not all read by hand.** The December audit read about a third of the places where a page
+  builds markup and scanned the rest with a script.
+- **The ethics check reads commands, and some harm has no command it knows.** Turning a firewall off,
+  flooding a host with `ping` and a port sweep with `nc` still pass it.
+- **A name can change its answer** between the address check and the connection, where another program
+  connects (git, the hidden browser that runs an app's service).
 
 ## Latest full run
 

@@ -4045,6 +4045,11 @@ async def api_platform(request: Request):
     from . import ptyhub as _ph
     state_["terminal_sessions"] = {"ok": not _ph.available(), "why": _ph.available()}
     state_["appstream"] = _aps.status()
+    # whether a person paused every agent (oversight.py), so the desktop says so from its
+    # first paint with the Oversight app closed: one stat of one small file, cached
+    with contextlib.suppress(Exception):
+        from . import oversight as _ov
+        state_["agents_paused"] = _ov.paused(usersmod.current() or "")
     return state_
 
 
