@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import textwrap
 import time
 from pathlib import Path
 
@@ -1294,7 +1295,9 @@ def text(snap: dict, section: str = "") -> str:
             if s["group"] != group:
                 group = s["group"]
                 L.append(f"  {group}")
-            L.append(f"    {_MARK.get(s['state'], '?')} {s['name']:<18} {s['line']}")
+            # a terminal gets the first sentence; the app and a report have the rest
+            first = re.split(r"(?<=[.!?])\s", str(s["line"]), maxsplit=1)[0]
+            L.append(f"    {_MARK.get(s['state'], '?')} {s['name']:<18} {first}")
         L.append("")
     if section in ("", "findings"):
         fs = snap["findings"]
@@ -1304,7 +1307,7 @@ def text(snap: dict, section: str = "") -> str:
         for f in fs:
             who = f" [{f['owner_name']}]" if f.get("owner_name") else ""
             L.append(f"    {f['level']:<8} {f['title']}{who}{'  (acknowledged)' if f.get('ack') else ''}")
-            L.append(f"             {f['words']}")
+            L += textwrap.wrap(str(f["words"]), 84, initial_indent=" " * 13, subsequent_indent=" " * 13)
             L.append(f"             id: {f['id']}")
         L.append("")
     if section in ("", "access"):
@@ -1313,7 +1316,7 @@ def text(snap: dict, section: str = "") -> str:
             who = f" [{r['owner_name']}]" if r.get("owner_name") else ""
             held = "  HELD" if r.get("held") else ""
             L.append(f"    {r['what']:<18} {r['name']}{who}{held}")
-            L.append(f"      {r['words']}")
+            L += textwrap.wrap(str(r["words"]), 90, initial_indent=" " * 6, subsequent_indent=" " * 6)
             bits = []
             if r["reach"]:
                 bits.append("rules: " + ", ".join(f"{x['family']} {x['allow']}✓{(' ' + str(x['deny']) + '✗') if x['deny'] else ''}"

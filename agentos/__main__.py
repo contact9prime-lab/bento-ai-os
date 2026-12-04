@@ -9936,8 +9936,8 @@ def _oversight_cli(args) -> int:
         print(oversight.text(snap, "" if act == "status" and args.all else act), end="")
         if act == "status" and not args.all:
             c = snap["counts"]
-            print(f"  {c['critical']} critical, {c['high']} high, {c['medium']} medium, {c['low']} low. "
-                  f"`bento oversight findings` lists them; `bento oversight access` is who can reach what.")
+            print(f"  {c['critical']} critical, {c['high']} high, {c['medium']} medium, {c['low']} low.\n"
+                  f"  `bento oversight findings` lists them. `bento oversight access` is who can reach what.")
         return 1 if snap["state"] == "attention" else 0
     if act == "report":
         t = target() if many and uid else (admin if many else "")
@@ -10000,7 +10000,8 @@ def _oversight_cli(args) -> int:
         ledger(admin if machine else t, "oversight.pause" if on else "oversight.resume",
                "agents:" + ("machine" if machine else "account"), args.reason or act)
         if on:
-            print("✓ " + oversight.pause_words(now or {"scope": "machine"}))
+            print("✓ every agent " + ("on this machine" if machine else "of that account") + " is paused. "
+                  "Nothing runs until: bento oversight resume")
         else:
             still = oversight.paused(t)
             print("✓ agents may run again." if not still else "✓ resumed here, but " + oversight.pause_words(still))

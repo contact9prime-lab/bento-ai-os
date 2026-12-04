@@ -12,7 +12,7 @@ It also holds the two stops. You can hold one thing, or pause every agent.
 
 Open it from the dock or the app wall, or run `bento oversight` in a terminal.
 
-<!-- screenshots:overview -->
+![Oversight's overview: two things need you now, the counts by level, Pause every agent, and Protection rows each with a mark, a word and a sentence](screenshots/oversight-overview.png)
 
 ## What is working
 
@@ -53,7 +53,7 @@ anything, how many steps it took in seven days, how many were refused, and when 
 Under the table, **Works with nobody there** lists standing arrangements: secrets a mission may use while
 you're signed out, sites you're signed in to in Bento's browser, folders shared with you, and tool servers.
 
-<!-- screenshots:access -->
+![Who can reach what: your agent, then each specialist with its rules by family, its tools that change things, when it was last used and how often it was refused, with Hold and Open](screenshots/oversight-access.png)
 
 ## Findings
 
@@ -80,7 +80,9 @@ Each finding says what it is about and what to do. You can:
 - **Fix it.** The button goes to the place that changes it, or holds or releases the thing.
 - **Acknowledge it**, with a note. It stays on the list and stops counting. You can take that back.
 
-<!-- screenshots:findings -->
+![Findings: an app with a permission for anything and the same app refused 30 times in ten minutes, each with what to do, Hold it and Acknowledge](screenshots/oversight-findings.png)
+
+![What the gate decided: allowed, asked and refused today and this week, fourteen days as stacked bars with a legend in words, who asked the most and what was refused most](screenshots/oversight-activity.png)
 
 ## Hold one thing
 
@@ -105,6 +107,8 @@ you. It is off unless you switch it on.
 
 The desktop shows a pill that says agents are paused, with who paused them and why, until you resume.
 
+![Every agent on this machine is paused: the banner with the reason and Resume, and the Agents row reading Warning](screenshots/oversight-paused.png)
+
 On a machine with accounts, an admin can pause the whole machine. Anyone can pause their own agents.
 
 A step an agent app is already running with its own tools finishes. Bento can't stop a program in the
@@ -124,7 +128,11 @@ up, or none. A finding is announced once.
 Reports are files in your own home (`oversight/`, the newest 60). A report holds no secret. It names keys by
 what they are for, never by value.
 
-<!-- screenshots:reports -->
+![A kept report opened on what changed since the one a week before: seven new findings, each with its level in a word](screenshots/oversight-report.png)
+
+On a phone the same five places are a row of tabs, and every button is a full fingertip.
+
+<img src="screenshots/oversight-overview-phone.png" alt="The overview on a 390px phone: the headline, the counts wrapped onto two rows, Pause every agent as a full-width button, then Protection" width="30%"> <img src="screenshots/oversight-access-phone.png" alt="Who can reach what on a phone: the filter, kind chips that scroll, and one card per agent with a full-width Open" width="30%"> <img src="screenshots/oversight-findings-phone.png" alt="Findings on a phone: each finding a card with its level, what it is about and its buttons stacked" width="30%">
 
 ## For a log collector
 
@@ -168,7 +176,7 @@ bento oversight export --days 7    the record as JSON lines
 These read the same records with the server down. Add `--user NAME` for one account, or `--json` for the
 raw answer. `bento oversight` exits with 1 when something needs you now, so a script can check it.
 
-<!-- screenshots:terminal -->
+![bento oversight in a terminal: every system with a mark and its first sentence, the findings with their ids, a hold, a pause and a resume](screenshots/oversight-terminal.png)
 
 ## What it doesn't do
 
