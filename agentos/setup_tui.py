@@ -780,6 +780,32 @@ def _step_copy(cfg, store) -> None:
     print(f"  ✓ {m['path']}. Keep it on another disk: a copy on this one is lost with it.")
 
 
+def _step_twostep(cfg, store) -> None:
+    """Two-step sign-in from a terminal: for the passphrase on a machine with no accounts, or for one
+    account, named here. The same sheet as the desktop's, drawn in half blocks."""
+    from . import remote as remotemod, totp
+    from . import users as usersmod
+    from .__main__ import _totp_terminal
+    print(_wrap("A six-digit code from an app on your phone after the password, so a password alone "
+                "opens nothing."))
+    if usersmod.enabled():
+        names = [u["name"] for u in usersmod.list_users() if not u.get("two_step")]
+        if not names:
+            print("\n  Every account has it already.")
+            return
+        print("\n  Without it: " + ", ".join(names))
+        who = input("  Set it up for which account? (Enter to skip) ").strip().lower()
+        u = usersmod.by_name(who) if who else None
+        if u:
+            _totp_terminal(u["id"], u["name"])
+        return
+    if not remotemod.lock_kind(cfg):
+        print("\n  It goes with a sign-in. Add an account or a remote passphrase first.")
+        return
+    if input("\n  Set it up for the remote passphrase now? [y/N] ").strip().lower() == "y":
+        _totp_terminal("")
+
+
 def _step_account(cfg, store) -> None:
     """Accounts from a terminal, which is where a headless machine needs them.
 
@@ -840,7 +866,7 @@ HANDLERS = {
     "fork": _step_fork, "app": _step_app,
     "agent": _step_agent, "crew": _step_crew, "screen": _step_screen, "voice": _step_voice,
     "flow": _step_flow, "schedule": _step_schedule,
-    "channel": _step_channel, "look": _step_look, "registry": _step_registry, "copy": _step_copy, "account": _step_account,
+    "channel": _step_channel, "look": _step_look, "registry": _step_registry, "copy": _step_copy, "account": _step_account, "twostep": _step_twostep,
 }
 
 

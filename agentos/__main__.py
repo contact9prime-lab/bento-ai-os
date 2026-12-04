@@ -10675,6 +10675,33 @@ def _remote_cli(args):
 # which sets the TUI surface's own default — never the GUI's.
 # ---------------------------------------------------------------------------
 
+def _totp_terminal(uid: str, label: str = "") -> bool:
+    """Set up two-step sign-in in a terminal: the QR code in half blocks, the key in words, one code to
+    prove the app has it, and the backup codes printed once. True when it was switched on."""
+    import socket as _socket
+
+    from . import qr, totp
+    if totp.on(uid):
+        print("two-step sign-in is already on. `bento user totp NAME remove` takes it away.")
+        return True
+    got = totp.start(uid, label or _socket.gethostname())
+    print("\n  Scan this with an authenticator app (Google Authenticator, 1Password, Aegis…):\n")
+    print(qr.text(got["uri"]))
+    print("  or type this key:  " + " ".join(got["secret"][i:i + 4] for i in range(0, len(got["secret"]), 4)))
+    for _ in range(3):
+        code = input("\n  The six digits the app shows for Bento: ").strip()
+        backup = totp.confirm(uid, code)
+        if backup:
+            print("\n✓ two-step sign-in is on. Keep these backup codes somewhere safe; each signs in once:\n")
+            for i in range(0, len(backup), 2):
+                print("    " + "    ".join(backup[i:i + 2]))
+            print("\n  Bento won't show them again.")
+            return True
+        print("  that code doesn't match. Use the one the app shows now.")
+    print("  not switched on. Run it again when the app is set up.")
+    return False
+
+
 def _user_cli(args):
     """`bento user` — accounts from a terminal.
 
@@ -10688,6 +10715,25 @@ def _user_cli(args):
 
     from . import users as usersmod
     act = args.action
+
+    if act == "totp":
+        # Two-step sign-in from a terminal (totp.py): the machine's admin at the box, for an account or, on a
+        # machine with no accounts, for the remote passphrase. `remove` takes it away from a lost phone.
+        uid = ""
+        if usersmod.enabled():
+            u = usersmod.by_name(args.name) or usersmod.get(args.name) if args.name else None
+            if not u:
+                raise SystemExit("usage: bento user totp NAME [on|remove]   (bento user list)")
+            uid = u["id"]
+        what = (args.scope or "on").lower()
+        if what == "remove":
+            from . import totp, secevents
+            totp.remove(uid)
+            secevents.flag("account.totp_off", "from the terminal", uid=uid)
+            print("✓ two-step sign-in removed. The password alone signs in until it is set up again.")
+            return
+        _totp_terminal(uid, (usersmod.get(uid) or {}).get("name") or "")
+        return
 
     if act == "list":
         if not usersmod.enabled():
@@ -12583,7 +12629,7 @@ def main():
     p_user = verb("user", help="accounts — several people on one machine, "
                                          "each with their own home")
     p_user.add_argument("action", nargs="?", default="list",
-                        choices=["list", "add", "role", "passwd", "signout", "remove", "scope", "tenants"])
+                        choices=["list", "add", "role", "passwd", "signout", "remove", "scope", "tenants", "totp"])
     p_user.add_argument("name", nargs="?", default="")
     p_user.add_argument("scope", nargs="?", default="",
                         help="scope: shared (the machine's LLM keys) or isolated (its own tenant)")

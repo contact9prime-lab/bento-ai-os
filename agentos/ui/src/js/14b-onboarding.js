@@ -414,6 +414,8 @@ var OB_PANES={
       people have published. Browsing and installing need no account. Sign in here only if you want to publish.</p>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>`,
   copy:s=>`<div id="ob-copy"><p class="mut">Looking for a copy…</p></div>`,
+  twostep:s=>`<div id="ob-2s"><p class="mut">${s.status==='done'?'Two-step sign-in is on.':esc(s.detail||'Scan a code with an authenticator app on your phone, then type the six digits it shows.')}</p>
+    ${s.status==='done'?'':`<button class="pact" id="ob-2s-go">Set it up</button>`}</div>`,
 
   /* Deliberately the last step. Everything above is somebody setting this machine
      up, and the first account inherits all of it — so the honest order is "make it
@@ -458,6 +460,12 @@ var OB_APP_IDEAS=[
 var OB_WIRE={
   /* The same account card as the Store's Registry tab (25b-registry.js). */
   registry(){ if(typeof regAcct==='function') regAcct() },
+  /* Two-step sign-in (11p-twostep.js): the same sheet as Settings; when it closes, setup asks again */
+  twostep(){
+    const b=$('#ob-2s-go');if(!b)return;
+    b.onclick=async()=>{await twoStepOpen();
+      const watch=setInterval(()=>{if(!document.querySelector('.ts-dlg')){clearInterval(watch);obRefresh(true)}},700)};
+  },
   /* Where a copy of this machine is kept (offsite.py). Each door opens its card in Settings →
      System, and closing that window brings setup back, re-probed. */
   async copy(s){

@@ -72,6 +72,9 @@ label.tick input{width:20px;height:20px;margin-top:2px;flex:none}
          autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next">
   <input id="pw" type="password" name="password" placeholder="Passphrase"
          autocomplete="current-password" autofocus enterkeyhint="go">
+  <!-- Two-step sign-in (totp.py): shown only after the password was right and the account wants a code. -->
+  <input id="code" type="text" name="one-time-code" placeholder="Six-digit code" hidden
+         autocomplete="one-time-code" inputmode="numeric" spellcheck="false" enterkeyhint="go" maxlength="12">
   <button id="go" type="submit">Sign in</button>
   <div class="err" id="err"></div>
   <!-- Only on a locked screen: the way out of somebody else's lock. -->
@@ -84,7 +87,7 @@ label.tick input{width:20px;height:20px;margin-top:2px;flex:none}
 const f=document.getElementById('f'),pw=document.getElementById('pw'),
       who=document.getElementById('who'),sub=document.getElementById('sub'),
       go=document.getElementById('go'),err=document.getElementById('err'),
-      other=document.getElementById('other');
+      other=document.getElementById('other'),code=document.getElementById('code');
 
 // One page, three questions, and the server decides which one is asked.
 //
@@ -147,9 +150,15 @@ f.addEventListener('submit',async e=>{
     const r=mode==='lock'
       ? await post('/api/session/unlock',{password:pw.value})
       : mode==='accounts'
-        ? await post('/api/users/login',{name:who.value,password:pw.value})
-        : await post('/api/remote/login',{passphrase:pw.value});
+        ? await post('/api/users/login',{name:who.value,password:pw.value,code:code.value})
+        : await post('/api/remote/login',{passphrase:pw.value,code:code.value});
     const d=await r.json().catch(()=>({}));
+    // the password was right and this account wants its code: ask for it, keep the password in its box
+    if(d.need_code){
+      code.hidden=false;sub.textContent=d.words||'Type the six-digit code from your authenticator app.';
+      err.textContent=d.error||'';go.disabled=false;go.textContent=label;
+      code.value='';code.focus();return;
+    }
     // a sign-in link (handoff.py) is served this page at its own address: go back to it
     if(r.ok&&(d.recovery_code||d.needs_recovery))return sealStep(d,pw.value);
     if(r.ok)return location.replace(LINK?location.pathname:'/');

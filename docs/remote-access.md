@@ -221,6 +221,60 @@ A copy used from the same kind of browser on the same network still works until 
 idle. Over plain HTTP the cookie crosses your network readable by anyone on it, so keep remote access
 on a network you trust, or use Tailscale or HTTPS.
 
+### Two-step sign-in
+
+After the password, a six-digit code from an authenticator app on your phone (Google Authenticator,
+Microsoft Authenticator, 1Password, Aegis and the rest all work). A password that leaks then opens nothing.
+
+Set it up in Settings → System → Remote access → **Two-step sign-in**, from your own row in the Users app,
+in setup (the step **Add a second step to signing in**), or in a terminal:
+
+```
+bento user totp ada            # an account: shows the QR code in the terminal
+bento user totp                # a machine with no accounts: guards the remote passphrase
+bento user totp ada remove     # an admin, for somebody who lost their phone
+```
+
+![Two-step sign-in in Settings → System → Remote access, off, with Set it up and the weekly reminder](screenshots/twostep-card.png)
+
+![Setting it up: a QR code to scan, the key for typing in, and the box for the first code](screenshots/twostep-setup.png)
+
+![Ten backup codes, shown once, with Copy, Download and a tick before Done](screenshots/twostep-backup.png)
+
+<img src="screenshots/twostep-setup-phone.png" alt="Setting up two-step sign-in on a 390px phone" width="300"> <img src="screenshots/twostep-signin-phone.png" alt="The sign-in page asking for the six-digit code after the password, on a phone" width="300">
+
+![The sign-in page asking for the six-digit code after the password](screenshots/twostep-signin.png)
+
+![bento user totp in a terminal: the QR code drawn in blocks, the code typed, and the backup codes](screenshots/twostep-terminal.png)
+
+- You scan a code, then type the six digits the app shows. It switches on only when that works, so a
+  bad scan never locks you out.
+- You get ten **backup codes**, shown once. Each signs you in once without your phone.
+- A code works once. Five wrong codes in a quarter of an hour, from anywhere, and that account waits
+  fifteen minutes. Each burst is an alert in Oversight.
+- Switching it off needs your password and a code (or a backup code), so a stolen session can't.
+- Until it's on, Bento reminds you about once a week, and Oversight lists every account that signs in
+  with a password alone while remote access is on.
+
+The secret is kept in this machine's vault, locked with its service key, so that a phone chat can check
+a code without your password. Root on this machine could read it. Nothing in Bento shows it again after
+the setup screen.
+
+### Your phone chats ask for the code too
+
+With two-step sign-in on, choose **Ask my phone chats for the code after they've been quiet for** (an hour
+to a week). After that long with no message, your own paired Telegram or WhatsApp chat has to send the code
+before anything runs. Your message waits; send it again once it says Unlocked.
+
+- Only your own paired chat. People you let in are your call, and have no code to give.
+- The code is caught before anything reads it: it isn't logged, saved in the conversation, or seen by an
+  agent. Telegram deletes it from the chat as well. WhatsApp can't delete a message, so its history keeps
+  six digits that have already been used and are worth nothing.
+- A chat never asks for your password. Chat history keeps whatever is typed, and a password there would
+  stay useful to whoever reads it later.
+- It protects against somebody holding your unlocked phone or your Telegram account. If they also have
+  your authenticator app on that same phone, it doesn't, so keep the app locked.
+
 ---
 
 ## What it is not

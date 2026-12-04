@@ -202,6 +202,13 @@ STEPS: list[Step] = [
     # the first account inherits all of it — so asking this first would mean
     # asking "who are you?" of a machine that does not yet do anything, and then
     # handing the result to an account nobody had a reason to want yet.
+    # Encouraged here and reminded later (totp.py): a password alone is one leak from somebody else's
+    # desktop. Optional, because a machine nobody reaches from elsewhere has less to gain from it.
+    Step("twostep", "Add a second step to signing in", icon="⚿",
+         blurb="A six-digit code from an app on your phone after the password, so a password "
+               "alone opens nothing. Your paired phone chats can ask for it too.",
+         produces="a sign-in that needs your phone as well as your password",
+         panel="system"),
     Step("account", "Add the people who will use it", icon="◱",
          blurb="An account gives somebody their own home on this machine — their "
                "own memory, agents, channels and credentials — and it is the same "
@@ -221,9 +228,9 @@ SHAPES = ("one", "company")
 #: `bento setup` and the tests read one table.
 PLANS = {
     "one": ("shape", "name", "model", "hello", "app", "schedule", "channel", "look", "registry",
-            "copy"),
+            "copy", "twostep"),
     "company": ("shape", "name", "model", "hello", "company", "crew", "schedule",
-                "channel", "look", "registry", "copy", "account"),
+                "channel", "look", "registry", "copy", "account", "twostep"),
 }
 #: Added to either plan when the machine has a screen of its own (a kiosk, a Pi).
 SCREEN_STEPS = ("crew", "screen", "voice")
@@ -438,6 +445,16 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             if st.get("registered"):
                 return "done", f"publishing as {st.get('handle') or st.get('email')}"
             return ("todo", "signed in, not registered yet") if st.get("signed_in") else ("todo", "")
+        if sid == "twostep":
+            try:
+                from . import remote as remotemod, totp
+                from . import users as usersmod
+                uid = usersmod.current() or ""
+                if not usersmod.enabled() and not remotemod.lock_kind(cfg):
+                    return "todo", "it goes with a sign-in: add an account or a remote passphrase first"
+                return ("done", "on: signing in asks for a code") if totp.on(uid) else ("todo", "")
+            except Exception:
+                return "todo", ""
         if sid == "copy":
             try:
                 from . import users as usersmod

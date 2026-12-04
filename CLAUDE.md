@@ -284,6 +284,25 @@ Asked for as "session expiry can be set by the user" and "map the cookie to the 
   up at its next sign-in (`users._rehash`, `sgen` untouched). A passphrase moves only when set: its hash signs
   sessions, so rehashing at sign-in would sign every device out. Hash off the event loop (`asyncio.to_thread`).
 
+**Two-step sign-in is a code after the password, and a quiet phone chat asks for it too** (`agentos/totp.py`,
+`agentos/phonelock.py`, `_second_step`, `/api/totp*`, `/api/phone-lock`, `11p-twostep.js`, login.html's code box, setup's
+`twostep` step, `bento user totp`; `docs/remote-access.md`, `tests/test_two_step.py`). Asked for as "TOTP should be
+encouraged at setup or prompted time and again" and "Telegram and WhatsApp ask for the TOTP when the session times out".
+Six rules:
+- **The secret is in the MACHINE's vault** (`totp.<uid>`, `totp.machine` for a passphrase machine), because a phone
+  chat has no password to open the sealed one. The record (`totp` on the account in users.json, `remote.totp`) holds
+  the last step used and hashed backup codes, and never leaves a listing (`two_step` is all `list_users` says).
+- **The page sends the password again with the code**: nothing holds a password between the two requests. A wrong
+  code is metered per account from anywhere (`TRIES`/`WINDOW_S`), a `login.code_failed` alert.
+- **A code counts once** (`last` step), and **an app's code is digits only**: a backup code (`xxxx-xxxx` hex) can
+  hold six digits, and was read as an app code one run in three.
+- **Off needs the password and a code**; an admin may remove it for somebody else (`account.totp_off` alert).
+- **A phone chat's code is caught before the bridge logs, saves or forwards anything** (Telegram `_handle`, WhatsApp
+  `_one`), owner chat only, after `phone_lock.hours` quiet. Telegram deletes it; WhatsApp can't, and the docs say so.
+  A chat is never asked for a password.
+- **Reminded, not forced**: `nudge` on `/api/totp` (weekly through `security_nudge`), the setup step, and Oversight's
+  `signin:password-only` while remote access is on.
+
 **A locked screen is a third refusal, and it sits in front of both.** `remote.session_locked`
 reads a lock out of the SIGNED cookie, and `_authed` / `_ws_authed` refuse it BEFORE loopback
 trust and before the account check — otherwise the page would be behind a lock screen while its

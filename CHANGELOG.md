@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.65 — 2026-12-04
+
+- **Two-step sign-in.** After your password, a six-digit code from an authenticator app on your phone, so a password that leaks opens nothing. Set it up in Settings → System → Remote access, from your own row in Users, in setup, or with `bento user totp NAME`. You scan a code, type the six digits once to prove it works, and get ten backup codes. A code works once, and five wrong codes in a quarter hour make that account wait. Switching it off needs your password and a code. An admin can remove it for somebody who lost their phone.
+- **It works on a machine with no accounts too**, in front of the remote passphrase.
+- **Your phone chats can ask for it.** Choose how long your own Telegram or WhatsApp chat may be quiet before its next message has to be your code. The code is caught before anything reads it, and Telegram deletes it from the chat. A chat never asks for your password.
+- **Bento reminds you.** Until two-step sign-in is on, setup offers it, a reminder comes about once a week, and Oversight lists every account that signs in with a password alone while remote access is on.
+
 ## 0.100.64 — 2026-12-04
 
 - **A sign-in stays where it was made.** It remembers the kind of browser, the name you typed for this machine, and whether that was this computer, your network or the internet. A copy of it used in another browser, at another name, or from the internet after signing in at home stops working, and the sign-in page says why. It shows in Oversight.

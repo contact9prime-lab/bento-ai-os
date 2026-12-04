@@ -270,6 +270,10 @@ DEFAULTS = {
     "approvals": {"off": []},
     # how long this account's own sign-ins last, shorter than the machine's (remote.policy); 0 is "as the machine"
     "session": {"days": 0, "idle_minutes": 0, "bind_network": False},
+    # when "Later" quieted the two-step sign-in reminder until (totp.NUDGE_DAYS)
+    "security_nudge": {"totp_until": 0},
+    # how many quiet hours before a paired phone chat is asked for the code again (0: never; totp.py)
+    "phone_lock": {"hours": 0},
     "steer_triage_timeout": 30,
     "workspace": str(Path.home() / "AgentOS"),
     "port": 8321,
