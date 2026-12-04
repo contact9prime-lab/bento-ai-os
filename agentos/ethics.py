@@ -478,8 +478,33 @@ def _wreck_of(words: list[str], tops: list[str], cwd: str) -> str:
     return ""
 
 
+def _not_mine(path: str, cfg: dict) -> bool:
+    """On a machine with accounts: is this outside the acting account's home and the folders
+    shared with it? Then it isn't looked at."""
+    try:
+        from . import users as usersmod
+        if not usersmod.enabled():
+            return False
+        home = os.path.realpath(str(usersmod.home_for(usersmod.current())))
+        rp = os.path.realpath(path)
+        if rp == home or rp.startswith(home + os.sep):
+            return False
+        from .tools import _under_any, safe_folders
+        return not _under_any(rp, safe_folders(cfg, write=False))
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def _paths_verdict(what: str, tops: list[str], cfg: dict, upto: bool = False,
                    force: bool = False) -> Verdict | None:
+    # Before anything is looked at. Counting what a command would delete told any account
+    # whether a path exists in somebody else's home, and how many files and bytes it holds
+    # (2026-12 audit): the answer is the same now whether it is there or not.
+    foreign = [t for t in tops if _not_mine(t, cfg)]
+    if foreign:
+        return Verdict("caution", "unread",
+                       "This names a place outside your account, so Bento didn't look at what is there.",
+                       ["command names: " + foreign[0][:200]], "run it anyway", "you")
     tops = [t for t in tops if os.path.lexists(t)]
     if not tops:
         return None

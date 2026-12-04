@@ -44,6 +44,7 @@ MAX_HUBS = 4                     # addresses a Zero announces to
 SHIP_FILES = 8                   # files one answer may carry back
 SHIP_FILE_CAP = 1_500_000        # bytes, one file
 SHIP_TOTAL_CAP = 2_500_000       # bytes, all of them (base64 fits a pinned peer's 4 MiB line)
+SHIP_FOLDER_CAP = 512 * 1024 * 1024      # everything one machine's from-<label>/ may hold
 EXECUTIONS = ("hub", "here")
 #: What the hub's lead may do with its own Zero's task without a card: hand it to one of
 #: this machine's specialists or departments (fabric._lead_for_link).
@@ -317,6 +318,14 @@ def unpack(files, workspace: Path, hub: str) -> list[Path]:
     dest = Path(workspace) / f"from-{safe_name(hub)}"
     out: list[Path] = []
     total = 0
+    if dest.is_symlink():
+        return []                    # the folder itself points somewhere else: nothing is written
+    # what the folder already holds counts: every question could bring files, and nothing
+    # bounded what one linked machine could fill a disk with
+    try:
+        held = sum(f.lstat().st_size for f in dest.iterdir()) if dest.is_dir() else 0
+    except OSError:
+        held = 0
     for f in files[:SHIP_FILES]:
         if not isinstance(f, dict):
             continue
@@ -324,17 +333,24 @@ def unpack(files, workspace: Path, hub: str) -> list[Path]:
             data = base64.b64decode(str(f.get("data") or ""), validate=True)
         except (ValueError, TypeError):
             continue
-        if len(data) > SHIP_FILE_CAP or total + len(data) > SHIP_TOTAL_CAP:
+        if len(data) > SHIP_FILE_CAP or total + len(data) > SHIP_TOTAL_CAP \
+                or held + total + len(data) > SHIP_FOLDER_CAP:
             continue
         total += len(data)
         dest.mkdir(parents=True, exist_ok=True)
         name = safe_name(f.get("name"))
         p, n = dest / name, 2
-        while p.exists():
+        while os.path.lexists(p):            # a link that points nowhere is still a name taken
             stem, dot, ext = name.rpartition(".")
             p = dest / (f"{stem}-{n}.{ext}" if dot and stem else f"{name}-{n}")
             n += 1
-        p.write_bytes(data)
+        try:
+            # a new file only, and never through a link
+            fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+        except OSError:
+            continue
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
         out.append(p)
     return out
 

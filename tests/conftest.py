@@ -29,6 +29,8 @@ import pytest
 # names a home on purpose keeps it.
 if not os.environ.get("AGENTOS_HOME") or os.environ.get("AGENTOS_HOME") == str(Path.home() / ".agentos"):
     os.environ["AGENTOS_HOME"] = tempfile.mkdtemp(prefix="bento-suite-home-")
+# the tests' stand-in relay listens on loopback; a real relay is never there (cfrelay.relay_refusal)
+os.environ.setdefault("AGENTOS_RELAY_LOCAL", "1")
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 

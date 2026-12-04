@@ -1133,7 +1133,10 @@ def modelfile(base: Path, m: dict) -> str:
     the model was trained under as its system prompt."""
     text = f"FROM {base / MODELS / m['id']}\n"
     if m.get("system"):
-        text += 'SYSTEM """' + m["system"].replace('"""', '"') + '"""\n'
+        # No run of quotes survives. One replace turned five in a row into three, which
+        # closed the block: a dataset's description could then write its own FROM and
+        # SYSTEM lines into the model every account can choose (2026-12 audit).
+        text += 'SYSTEM """' + re.sub(r'"{2,}', '"', str(m["system"])).strip('"') + '"""\n'
     return text
 
 

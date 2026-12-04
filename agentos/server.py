@@ -5665,6 +5665,12 @@ async def api_put_config(patch: dict):
         u = updmod.conf(cfg)
         for k in ("enabled", "branch", "check_interval_hours"):
             if k in patch["updates"]:
+                if k == "branch":
+                    # the one git argument this route wrote unchecked: a branch is a plain
+                    # name and never starts an option (updates.set_source says the same)
+                    b = str(patch["updates"][k] or "").strip()
+                    if b and (b.startswith("-") or not re.match(r"^[A-Za-z0-9_./-]+$", b)):
+                        return JSONResponse({"error": f"'{b[:60]}' is not a branch name"}, status_code=400)
                 u[k] = patch["updates"][k]
         # Turning checks back on means "tell me about the current one again":
         # a skip that outlived the decision is a machine that never updates.
@@ -11824,7 +11830,7 @@ async def csrf_origin_guard(request: Request, call_next):
                        source=_client_addr(request))
         return JSONResponse({"error": "denied: this needs a valid app token "
                              "(cross-origin request)"}, status_code=403)
-    if method in _MUTATING and not path.startswith(REMOTE_OPEN_PATHS):
+    if method in _MUTATING and not _open_path(path):
         so = _same_origin(request)
         if app_runtime:
             # its own runtime: a valid app token, or the desktop itself (same-origin,
@@ -11968,6 +11974,18 @@ REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
                      # it checks the pairing's Bearer token in constant time behind a
                      # per-address guess ceiling, or (pairing itself) the one-time code.
                      "/api/standby/peer/")
+
+
+def _open_path(path: str) -> bool:
+    """Is this path one of the doors that open without a session? A whole path, or a path
+    under one that ends in a slash. It was `startswith`, so `/api/users/who` also opened
+    PUT and DELETE on `/api/users/whoever`: harmless only because an account's id is random
+    hex (2026-12 audit)."""
+    return any(path == p or (p.endswith("/") and path.startswith(p))
+               # a client asks for a server's metadata with the resource's own path after it
+               or (p.startswith("/.well-known/") and path.startswith(p + "/"))
+               for p in REMOTE_OPEN_PATHS)
+
 
 
 def _client_addr(conn) -> str:
@@ -12125,7 +12143,7 @@ async def remote_access_gate(request: Request, call_next):
     if _authed(request) or _app_token_admits(request):
         return await call_next(request)
     path = request.url.path
-    if path.startswith(REMOTE_OPEN_PATHS):
+    if _open_path(path):
         return await call_next(request)
     words = _refused_words(request)
     # an API caller gets a machine-readable 401; a browser gets the sign-in page
@@ -15861,13 +15879,22 @@ async def api_folders():
     """
     from .tools import folder_problems, folder_risk, folder_shares
     cfg = state.machine_cfg()
+    me, admin = usersmod.current() or "", usersmod.is_admin(usersmod.current())
     shares = [{**s, "risk": folder_risk(s["path"], s["mode"])} for s in folder_shares(cfg)]
+    people = [{"id": u["id"], "name": u.get("name") or "", "display": u.get("display") or u["id"]}
+              for u in usersmod.list_users()]
+    if usersmod.enabled() and not admin:
+        # Only what is shared with you, and nobody else's name: the list named every folder
+        # on the machine and which accounts each was for (the agent's own list_folders tool
+        # already kept to this; the route did not).
+        mine_names = {me} | {p["name"] for p in people if p["id"] == me}
+        shares = [{**s, "users": [x for x in (s.get("users") or []) if x in mine_names]}
+                  for s in shares if not s.get("users") or mine_names & set(s.get("users") or [])]
+        people = [p for p in people if p["id"] == me]
     return {"folders": shares,
-            "problems": [{"entry": e, "why": w} for e, w in folder_problems(cfg)],
-            "users": [{"id": u["id"], "name": u.get("name") or "",
-                       "display": u.get("display") or u["id"]}
-                      for u in usersmod.list_users()],
-            "admin": usersmod.is_admin(usersmod.current()),
+            "problems": [{"entry": e, "why": w} for e, w in folder_problems(cfg)] if admin else [],
+            "users": people,
+            "admin": admin,
             "multiuser": usersmod.enabled()}
 
 
@@ -19143,7 +19170,17 @@ def _device_zero(machine: str, space_id: str = "") -> tuple[dict | None, dict | 
     if not mine and machine.lower() == here.lower() and usersmod.is_admin(me):
         # this hub's own boards (the ESP32 nodes it holds directly): the machine's, so an admin's
         return {"label": here, "here": True, "owner": ""}, _here_row(), ""
-    lk = next((x for x in zeros if machine.lower() == str(x.get("label")).lower()), None)
+    lk = None
+    if mine:
+        # In a Zero's own chat the machine is found by its CERTIFICATE, never its name: two
+        # Pis can both be `raspberrypi` (one set up at the terminal, one from an account),
+        # and the first one by that name was read and switched for the other (2026-12 audit).
+        fp = next((f for f, e in (provision.load().get("enabled") or {}).items()
+                   if e.get("space") and e.get("space") == space_id), "")
+        byfp = teamlink._by_fp(fp) if fp else None
+        lk = next((x for x in zeros if byfp and x.get("id") == byfp.get("id")), None)
+    else:
+        lk = next((x for x in zeros if machine.lower() == str(x.get("label")).lower()), None)
     if not lk:
         names = [x["label"] for x in zeros] + ([here] if usersmod.is_admin(me) else [])
         return None, None, (f"no machine called '{machine}' was set up from here"

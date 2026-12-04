@@ -330,6 +330,14 @@ def set_limits(cfg: dict, patch: dict) -> dict:
 # is marked tainted too (agent.py strips it and marks). A page read by B must not reach
 # A as if B had written it — that is prompt injection travelling one hop.
 TAINTED_REPLY = "[this reply carries content from an untrusted source]\n"
+LINK_HOUR = 60        # questions one linked team may ask here in an hour, whatever task it names
+
+
+def _link_key(lk: dict, req: dict) -> str:
+    """The task a linked team's question belongs to. Their word for it, held to a short
+    plain name: it was kept whole, and three megabytes of it sat in memory as a key."""
+    root = re.sub(r"[^A-Za-z0-9_.:@-]", "", str((req or {}).get("root") or ""))[:64]
+    return f"link:{lk.get('id')}:{root}"
 HUDDLE_WORDS = 120          # per turn: long enough to argue, short enough to read
 HUDDLE_CONTEXT = 6_000      # chars of transcript handed to each turn
 
@@ -2052,13 +2060,12 @@ class ControlPlane(usersmod.Scoped):
         chain = [re.sub(r"[^A-Za-z0-9_@.-]", "", str(c))[:80] for c in (req.get("chain") or [frm])][:10]
         chain = [f"{c}@{lk['label']}" if "@" not in c else c for c in chain if c]
         lim = team_limits(self.cfg)
-        key = f"link:{lk.get('id')}:{req.get('root') or ''}"
         if d["name"].lower() in (c.lower() for c in chain) or len(chain) > lim["hops"]:
             return {"ok": False, "error": "that would loop or pass the hop limit here"}
-        if self._sent.get(key, 0) >= lim["budget"]:
-            return {"ok": False, "error": f"this team's budget of {lim['budget']} questions "
-                                          f"for that task is used"}
-        self._sent[key] = self._sent.get(key, 0) + 1
+        over = self._link_budget(lk, req, lim)
+        if over:
+            return {"ok": False, "error": over}
+        key = _link_key(lk, req)
         question = teamlink.plain(req.get("question"), 2000, newlines=False)
         if say:
             try:
@@ -2107,6 +2114,30 @@ class ControlPlane(usersmod.Scoped):
                 pass
         return {"ok": True, "text": text[:6000], "model": res["model"],
                 "provider": brain["provider_name"], **self._ship_back(lk, text, since=started)}
+
+    _link_hour: dict = {}            # link id -> times of its questions this hour
+
+    def _link_budget(self, lk: dict, req: dict, lim: dict) -> str:
+        """'' or why this link may not ask now. Two ceilings. The task's own budget is keyed
+        on `root`, which is the OTHER machine's word: a fresh root on every question was a
+        fresh budget, each with files written before anything else was checked (2026-12
+        audit). So there is also a count per link per hour that no word of theirs resets.
+        A machine this one set up to do its work here (a Zero) is this machine's own."""
+        from . import zero as zeromod
+        key = _link_key(lk, req)
+        if self._sent.get(key, 0) >= lim["budget"]:
+            return f"this team's budget of {lim['budget']} questions for that task is used"
+        if not zeromod.ships_to(lk):
+            now = time.time()
+            q = [t for t in self._link_hour.get(lk.get("id") or "", []) if now - t < 3600]
+            if len(q) >= LINK_HOUR:
+                self._link_hour[lk.get("id") or ""] = q
+                return (f"this team has asked {LINK_HOUR} questions here in the last hour; "
+                        f"that is the most one linked team may ask")
+            q.append(now)
+            self._link_hour[lk.get("id") or ""] = q
+        self._sent[key] = self._sent.get(key, 0) + 1
+        return ""
 
     def _files_in(self, lk: dict, req: dict) -> str:
         """Files another team sent with its task (linkfiles.py), saved in from-<them>/ and
@@ -2225,11 +2256,11 @@ class ControlPlane(usersmod.Scoped):
         name = self.cfg.get("agent_name") or "Bento"
         who = f"{frm}@{lk['label']}"
         question = teamlink.plain(req.get("question"), 4000, newlines=True)
-        key = f"link:{lk.get('id')}:{req.get('root') or ''}"
         lim = team_limits(self.cfg)
-        if self._sent.get(key, 0) >= lim["budget"]:
-            return {"ok": False, "error": f"this team's budget of {lim['budget']} questions for that task is used"}
-        self._sent[key] = self._sent.get(key, 0) + 1
+        over = self._link_budget(lk, req, lim)
+        if over:
+            return {"ok": False, "error": over}
+        key = _link_key(lk, req)
         own_zero = zeromod.ships_to(lk)
         # a Zero's task is worked inside its section here: what it remembers, and what the
         # hub's team learns doing it, stay with that Zero (zeromind.py)
