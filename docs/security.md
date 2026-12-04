@@ -590,6 +590,17 @@ anybody who can write the file can drop them.
 
 A decision went from about 85 µs to about 105 µs here, nearly all of it still SQLite's commit.
 
+#### Reading it
+
+Permissions → Ledger says each decision in a sentence: who (your agent, a specialist, an app, an account by
+its name), what it did or tried to do, and how it ended. An allowed step reads in the past tense ("saved to
+your own memory"), an asked one as "wanted to", a refused one as "tried to", so a sentence never claims
+something the gate held back. An account's own memory is recorded as `memory:user@<id>`; the page names the
+account instead of the id. The raw record stays under each sentence in small type and on hover, and a long
+reason folds to two lines until you tap it.
+
+![Permissions → Ledger in words: who, what, how it ended, the raw record under it](screenshots/ledger-in-words.png)
+
 #### When the check fails: what changed, and the way back
 
 Settings → Permissions → Security shows **See what changed** beside the alert and the Ledger row, and the

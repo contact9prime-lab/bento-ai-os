@@ -2984,6 +2984,11 @@ Five rules:
   `_read_row` tries that key too. What the row said is kept in `ledger-restored/` (a SECRET_DIR) first.
 - **Deleted rows and a lost key have no way back here**, and the dialog says so instead of offering a button.
 - **Only a person repairs**: an admin, `repair` typed, a `ledger.repair` row; a SECURITY_MODULE; no agent tool.
+- **A row is a sentence, and its tense follows the outcome** (`audSay`/`audBase`/`audWho`/`audNamed` in 19a-audit.js,
+  `/api/audit`'s `names` from `_audit_names`; `tests/test_ledger_words.py`). Reported as "I don't know what @ means
+  here" over `memory.write memory:user@a1beaa25b84e`. Allowed is past tense, asked is "wanted to", refused is
+  "tried to". Every `user@<id>`/`user:<id>` becomes the account's name, or "an account"; no hex id is left in a
+  sentence. The raw action and resource stay under it and on hover. A new action gets words in `audBase`.
 
 ## Oversight: one place for what works, who reaches what, and the two stops
 

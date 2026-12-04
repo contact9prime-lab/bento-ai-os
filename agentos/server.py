@@ -15128,7 +15128,31 @@ async def api_audit(limit: int = 300, effect: str = "", action: str = "",
     for r in rows:      # which step of the gate decided it (policy.STAGES)
         r["stage"] = "" if str(r.get("action") or "").startswith("grant.") \
             else stage_of(r.get("rule") or "", r.get("action") or "")
-    return {"entries": rows}
+    return {"entries": rows, "names": _audit_names(rows)}
+
+
+_ACCOUNT_ID = re.compile(r"user[@:]([0-9a-f]{6,32})\b")
+
+
+def _audit_names(rows: list[dict]) -> dict:
+    """The accounts these rows name by id (`memory:user@<id>`, an account acting), as their names, so the
+    Ledger reads "Ada's memory" instead of a random hex id. Only ids that appear, and only names: the
+    roster a non-admin sees is already this much."""
+    ids: set[str] = set()
+    for r in rows:
+        ids.update(_ACCOUNT_ID.findall(str(r.get("resource") or "")))
+        if r.get("principal_kind") == "user" and r.get("principal_id"):
+            ids.add(str(r["principal_id"]))
+        if r.get("uid"):
+            ids.add(str(r["uid"]))
+    me = usersmod.current() or ""
+    out = {}
+    for i in ids:
+        with contextlib.suppress(Exception):
+            u = usersmod.get(i)
+            if u:
+                out[i] = {"name": u.get("display") or u.get("name") or i, "me": i == me}
+    return out
 
 
 @app.get("/api/audit/summary")
