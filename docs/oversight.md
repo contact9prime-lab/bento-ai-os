@@ -56,9 +56,19 @@ and Bento's own data. Then which jail commands run in:
   It applies to agents' commands, the Terminal, agent apps like Claude Code and tool servers. A tool you
   installed under `/opt` won't run in it.
 
+![The Exposure tab after Make it strict: the system's folders listed as read only, and everything else not there at all](screenshots/oversight-exposure-strict.png)
+
 Press **Make it strict** on the tab, or run `bento oversight strict on`. An admin's, on a machine with
 accounts. Each change is a ledger row, and the jail reads it at its next command. Strict needs bubblewrap
 (Linux); on macOS the jail has no such mode and the tab says so.
+
+On a phone the ports read as cards:
+
+<img src="screenshots/oversight-exposure-phone.png" alt="The Exposure tab on a 390px phone" width="300">
+
+The overview now carries the firewall and the ports under Doors, and how far commands reach under Protection:
+
+![Oversight's overview with Folders agents reach, Firewall and Listening](screenshots/oversight-overview-doors.png)
 
 ## Traffic from outside
 
@@ -219,6 +229,8 @@ bento oversight export --days 7    the record as JSON lines
 
 These read the same records with the server down. Add `--user NAME` for one account, or `--json` for the
 raw answer. `bento oversight` exits with 1 when something needs you now, so a script can check it.
+
+![bento oversight exposure in a terminal: the ports, the firewall and the folders](screenshots/oversight-exposure-terminal.png)
 
 ![bento oversight in a terminal: every system with a mark and its first sentence, the findings with their ids, a hold, a pause and a resume](screenshots/oversight-terminal.png)
 
