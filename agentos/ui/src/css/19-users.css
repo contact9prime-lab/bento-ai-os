@@ -174,3 +174,10 @@
 .ts-tick input{width:auto;margin:0}
 #ts-card .row>button{flex:0 0 auto;min-height:var(--tap,38px);padding:0 18px}
 .ts-dlg .dlg-ok:disabled{opacity:.45;cursor:not-allowed}
+/* HTTPS on your network (23-syssettings.js rmHttpsHTML) */
+.rm-fp{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:10px 12px;border:1px solid var(--hairline);border-radius:10px}
+.rm-fp code{font:var(--fs-sm)/1.5 var(--mono,ui-monospace,monospace);overflow-wrap:anywhere;letter-spacing:.02em}
+.rm-https-acts>button{flex:0 0 auto;min-height:var(--tap,38px)}
+.rm-howto{margin-top:10px;font-size:var(--fs-sm)}
+.rm-howto summary{cursor:pointer;font-weight:600}
+.rm-howto p{margin:6px 0;line-height:1.55}

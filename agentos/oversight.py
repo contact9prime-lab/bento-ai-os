@@ -887,6 +887,19 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                                 "Its address is a key. `bento flow rotate --days N` gives it a lifetime.",
                                 subject=k, door="app:mission"))
 
+    # plain HTTP on the network (lantls.py): passwords and the session cookie cross it readable
+    try:
+        from . import lantls, remote as remotemod
+        from . import users as usersmod
+        mcfg = cfg if not usersmod.enabled() else (usersmod._machine[0] or cfg)
+        if machine and remotemod.enabled(mcfg) and not lantls.on(mcfg):
+            out.append(_finding("doors:plain-http", "medium", "Remote access speaks plain HTTP",
+                                "Passwords and sign-ins cross your network readable by anything on it. Switch "
+                                "on HTTPS, or reach this machine through Tailscale.",
+                                subject="https", door="settings:system:Remote access"))
+    except Exception:  # noqa: BLE001
+        pass
+
     # a password alone, on a machine other machines can reach (totp.py)
     try:
         from . import remote as remotemod, totp

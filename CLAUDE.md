@@ -303,6 +303,19 @@ Six rules:
 - **Reminded, not forced**: `nudge` on `/api/totp` (weekly through `security_nudge`), the setup step, and Oversight's
   `signin:password-only` while remote access is on.
 
+**HTTPS on the network is this machine's own CA, and plain HTTP stays on loopback** (`agentos/lantls.py`, `serve`'s
+second uvicorn server, `remote.bind_host`, `/bento-ca.crt`, the Remote access card, `bento remote --https`;
+`docs/remote-access.md`, `tests/test_lan_https.py`). Asked for as "how can we handle plain HTTP over LAN?". Four rules:
+- **Two listeners, one app**: the plain port binds 127.0.0.1 (`bind_host` returns loopback when `remote.https`), and a
+  second uvicorn server serves `remote.https_port` with `lifespan="off"`, or the app's startup (scheduler, channels)
+  would run twice. It runs `_serve()` beside the main server's `serve()`, which owns the signals; its exit stops it.
+- **The CA is made once and never re-made** (`pki/web-ca.*`, 0600); the server certificate names every way the
+  machine is reached and is made again when that list changes or it nears its end (397 days, Apple's limit).
+- **The fingerprint is the proof, the download is not**: `/bento-ca.crt` is open (a public certificate), and every
+  face says to compare its SHA-256 with the one on this machine's own screen.
+- Measured live: plain port on 127.0.0.1 only, the network refused it (curl exit 7), HTTPS 200 with the CA and
+  exit 60 without, and the session cookie came back `Secure`.
+
 **A locked screen is a third refusal, and it sits in front of both.** `remote.session_locked`
 reads a lock out of the SIGNED cookie, and `_authed` / `_ws_authed` refuse it BEFORE loopback
 trust and before the account check — otherwise the page would be behind a lock screen while its

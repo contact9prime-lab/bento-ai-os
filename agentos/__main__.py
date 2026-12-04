@@ -397,8 +397,43 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
     # proxy_headers off: uvicorn's default rewrites the client address from X-Forwarded-For for any peer
     # on 127.0.0.1, so a visitor's "X-Forwarded-For: 127.0.0.1" through a proxy became a loopback client.
     # remote.client_addr reads the header itself and never lets it say loopback.
-    uvicorn.run("agentos.server:app", host=host, port=port, log_level="warning",
-                proxy_headers=False, forwarded_allow_ips="")
+    tls = None
+    if remotemod.enabled(cfg):
+        try:
+            from . import lantls
+            if lantls.on(cfg):
+                tls = lantls.ensure_cert(cfg)
+                tls["port"] = lantls.port(cfg)
+                tls["host"] = (cfg.get("remote") or {}).get("bind") or "0.0.0.0"
+        except Exception as e:      # a certificate that can't be made never keeps the machine from starting
+            print(f"  ✗ HTTPS could not start ({e}); other machines can't reach this one until it can.",
+                  file=sys.stderr)
+    if not tls:
+        uvicorn.run("agentos.server:app", host=host, port=port, log_level="warning",
+                    proxy_headers=False, forwarded_allow_ips="")
+        return
+    # HTTPS for the network (lantls.py): this computer keeps plain HTTP on loopback, and other machines
+    # reach the HTTPS port. Two servers over one app in one loop: the second has no lifespan of its own,
+    # or the app's startup (the scheduler, the channels) would run twice.
+    print(f"  HTTPS for other machines on port {tls['port']}:")
+    for a in remotemod.lan_addresses(tls["port"], "https"):
+        print(f"    {a}")
+    print("  a phone trusts it once: open /bento-ca.crt there and check the fingerprint in Settings.\n")
+    import asyncio as _aio
+    common = dict(log_level="warning", proxy_headers=False, forwarded_allow_ips="")
+    main = uvicorn.Server(uvicorn.Config("agentos.server:app", host=host, port=port, **common))
+    sec = uvicorn.Server(uvicorn.Config("agentos.server:app", host=tls["host"], port=tls["port"], lifespan="off",
+                                        ssl_certfile=tls["crt"], ssl_keyfile=tls["key"], **common))
+
+    async def both():
+        side = _aio.ensure_future(sec._serve())     # the main server owns the signals and the lifespan
+        try:
+            await main.serve()
+        finally:
+            sec.should_exit = True
+            with contextlib.suppress(Exception):
+                await _aio.wait_for(side, 10)
+    _aio.run(both())
 
 
 def ask(prompt: str, model: str | None, full: bool):
@@ -10626,6 +10661,13 @@ def _remote_cli(args):
     if getattr(args, "bind_network", ""):
         r["bind_network"] = args.bind_network == "on"
         sess = True
+    if getattr(args, "https", ""):
+        r["https"] = args.https == "on"
+        if r["https"]:
+            from . import lantls
+            got = lantls.ensure_cert(cfg)
+            print(f"  HTTPS certificate for: {', '.join(got['names'] + got['ips'])}")
+        sess = True
     if args.on or args.off or pw or args.bind or args.port or allow or forget or sess:
         remotemod.sanitize_remote(cfg)
         cfgmod.save_config(cfg)
@@ -10660,6 +10702,13 @@ def _remote_cli(args):
         print("  a running server keeps its address until it restarts: bento service restart")
     if st["allowed_hosts"]:
         print(f"  also answers to: {', '.join(st['allowed_hosts'])}")
+    hs = st.get("https") or {}
+    if hs.get("on"):
+        print(f"  HTTPS:   on, port {hs.get('port')} (plain HTTP stays on this computer)")
+        if hs.get("ca_fp"):
+            print(f"           a phone checks this fingerprint before trusting /bento-ca.crt:\n           {hs['ca_fp']}")
+    elif st["enabled"]:
+        print("  HTTPS:   off. Passwords cross your network readable: bento remote --https on")
     pol = remotemod.policy(cfg)
     print(f"  sign-ins last {pol['days']} day{'s' if pol['days'] != 1 else ''}, "
           + (f"end after {pol['idle']} minutes with nothing done" if pol["idle"] else "with no idle limit")
@@ -13002,6 +13051,8 @@ def main():
                           help="sign out after N minutes with nothing done (0: never)")
     p_remote.add_argument("--bind-network", dest="bind_network", default="", choices=["", "on", "off"],
                           help="hold each sign-in to the exact network it was made on")
+    p_remote.add_argument("--https", default="", choices=["", "on", "off"],
+                          help="other machines reach Bento over HTTPS with this machine's own certificate")
     p_remote.add_argument("--port", type=int, default=0,
                           help="the port this machine answers on, saved to config "
                                "(the service picks it up on `bento service install`)")
