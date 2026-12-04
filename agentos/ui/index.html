@@ -54871,6 +54871,11 @@ function ovAgo(t){
 }
 function ovWhen(t){try{return new Date(t*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
 function ovN(n,one,many){n=n|0;return n.toLocaleString()+' '+(n===1?one:(many||one+'s'))}
+/* "11 of 20 working" read as nine broken when seven were only switched off: each count says what it is */
+function ovWorkingLine(d,sys){
+  const off=sys.filter(x=>x.state==='off').length,look=sys.filter(x=>x.state==='warn'||x.state==='bad'||x.state==='unknown').length;
+  return `${(d.working|0)} working`+(look?`, ${look} to look at`:'')+(off?`, ${off} switched off`:'')+'.';
+}
 function ovMe(){try{return (USERS&&USERS.me&&USERS.me.id)||''}catch(e){return ''}}
 function ovMine(x){return !x.owner||x.owner===ovMe()}       /* in the every-account view: is this row my own */
 
@@ -55023,7 +55028,7 @@ function ovOverview(d){
     <div class="ov-headmark">${ovIc(head[0])}</div>
     <div class="grow"><span class="ov-k">${head[1]}</span><h1>${esc(d.line||'')}</h1>
       <div class="ov-counts">${OV_LEVELS.map(l=>`<button class="ov-count${(c[l]|0)?'':' zero'}" data-ov="tab" data-t="findings" title="Open the findings">${ovIc(l)}<b>${c[l]|0}</b><span>${OV_LEVEL[l]}</span></button>`).join('')}</div>
-      <span class="mut">${(d.working|0)} of ${sys.length} systems are working. Checked ${esc(ovAgo(d.at))}.</span></div>
+      <span class="mut">${ovWorkingLine(d,sys)} Checked ${esc(ovAgo(d.at))}.</span></div>
   </section>`;
   h+=ovPauseCard(d);
   ['Protection','Data','Doors','Services'].forEach(g=>{

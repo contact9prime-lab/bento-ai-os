@@ -307,7 +307,9 @@ def systems(cfg: dict, store, live: dict | None = None, uid: str = "") -> list[d
     def _agents():
         p = paused(uid)
         if p:
-            return _sys("pause", "Agents", "Protection", "warn", pause_words(p), "oversight:pause")
+            where = "on this machine" if p.get("scope") == "machine" else "for this account"
+            return _sys("pause", "Agents", "Protection", "warn",
+                        f"Paused {where}. Nothing runs until somebody resumes them.", "oversight:pause")
         return _sys("pause", "Agents", "Protection", "ok", "Running. You can pause every agent from here.")
 
     def _watcher():
@@ -933,7 +935,8 @@ def activity(store, now: float | None = None, days: int = 14) -> dict:
         rows = store.db.execute(
             "SELECT CAST((ts-?)/86400 AS INTEGER) d, effect, COUNT(*) n FROM audit "
             "WHERE ts>=? AND action NOT LIKE 'grant.%' GROUP BY d, effect", (start, start)).fetchall()
-        series = [{"day": time.strftime("%d %b", time.localtime(start + i * DAY + DAY / 2)),
+        # each bar is 24 hours ending now, named for the day it ends on, so the last one is today
+        series = [{"day": time.strftime("%d %b", time.localtime(start + (i + 1) * DAY - 1)),
                    "allowed": 0, "asked": 0, "denied": 0} for i in range(days)]
         for r in rows:
             i = int(r["d"] or 0)
