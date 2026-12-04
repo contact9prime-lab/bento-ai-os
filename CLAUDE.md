@@ -1306,6 +1306,25 @@ what follows. Kept free of HTTP and asyncio, so both verbs work with the server 
 - **The shipped bundle must parse** (`test_the_shipped_bundle_parses`, with Node): one
   dropped `pRow(` in Settings killed every app while every other test passed.
 
+**Backups run on a schedule in a process of their own, are thinned by a rolling policy, and every one is
+written down** (`agentos/backupsched.py`, `backup.note`/`history`/`HISTORY`, `server._backup_loop`/`_backup_start`,
+`/api/backup/schedule[/run]`, `backupSchedPaint` in 11g, `bento backup --schedule|--scheduled|--history`;
+`docs/backup.md`, `tests/test_backup_schedule.py`). Asked for as "any backup taken by the machine should be logged;
+the backups should have a process of their own on a regular basis, and a rolling policy". Five rules:
+- **`backup.create` writes the note** (`why`: download, terminal, scheduled, standby, keep, setup), so no caller can
+  forget. A person's or the schedule's backup is also a `backup.create` ledger row (the CLI's had none); a prune is
+  `backup.prune`. `backups.jsonl` and the schedule's state are in `PRIVATE`: never in a backup, never moved.
+- **The server never seals a home itself on a schedule**: `_backup_loop` starts `bento backup --scheduled` under
+  nice/ionice (never a preexec_fn), one at a time, and the child holds `backups.lock` (flock) for a cron one too.
+  Not on a standby that isn't acting.
+- **Prune deletes only files the history says the schedule made in that folder**, keeps the newest always
+  (`keep_set`: newest N, then the newest of each day, ISO week and month). File names carry seconds, or two runs
+  in a minute were one file.
+- **The passphrase is a machine vault reference** (`backup.passphrase`), set with `passphrase_new` and never sent
+  back; the route drops a bare `passphrase`. On needs one.
+- **The folder is outside the home and the workspace** (`folder_refusal`), or each backup carried the last. The
+  default is `~/Backups/Bento`. Admin only, a MACHINE_ONLY route, not in CONFIG_SAFE_KEYS, no agent tool.
+
 **Off the machine is one answer, said everywhere** (`agentos/offsite.py`, `/api/backup`'s `offsite`,
 `backupOffsite` in 11g, setup's `copy` step and `_step_copy`, `bento doctor`'s copy elsewhere;
 `tests/test_offsite.py`). Asked for after ransomware at seventeen hospitals in a day: a backup on the same disk

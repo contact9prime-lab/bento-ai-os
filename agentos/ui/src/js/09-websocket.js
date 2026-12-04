@@ -993,6 +993,11 @@ function handle(ev){
     // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
     // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
     case 'oversight': if(typeof oversightPulse==='function')oversightPulse(ev); break;
+    case 'backup_done':
+      // the scheduled backup's own process finished: say so, and repaint the card if it is open
+      toast(ev.ok?'✓ Scheduled backup made.':'Scheduled backup failed: '+(ev.error||''),{kind:ev.ok?'ok':'err'});
+      if(typeof backupSchedPaint==='function')backupSchedPaint();
+      break;
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;

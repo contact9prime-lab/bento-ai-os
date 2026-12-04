@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.65 — 2026-12-04
+
+- **Backups on a schedule.** Settings → System → Backup → Back up on a schedule: every 6 or 12 hours, daily or weekly at a time you pick, into a folder of your choice. It runs in a process of its own at low priority, so nothing waits for it, and a backup missed while the machine was off is made when it's back. In a terminal: `bento backup --schedule on`.
+- **A rolling policy.** Keep the newest few, then one a day, a week and a month for as long as you say. Only files the schedule made are ever removed, and the newest is always kept.
+- **Every backup is written down.** Recent backups lists every one this machine made (download, terminal, schedule, cloud standby, storage bucket, setup), and `bento backup --history` says the same. Backups made by a person or the schedule are rows in the ledger too, and so is every file the policy removes. A backup made in a terminal used to leave none.
+
 ## 0.100.64 — 2026-12-04
 
 - **The ledger's check says what changed.** When the chain doesn't check out, Settings → Permissions → Security and the Ledger's Check it now show which kind of break it is, the row as it reads now, and, when a copy on this machine still proves it, each field as it reads now and as it was recorded. `bento audit --verify` says the same.

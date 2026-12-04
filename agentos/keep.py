@@ -543,7 +543,7 @@ def _save(home, force: bool, final: bool) -> dict:
     out = _dir(home) / f".backup-out-keep-{os.getpid()}.bento"
     t0 = time.time()
     try:
-        m = bk.create(out, pw, home=home, workspace=ws)
+        m = bk.create(out, pw, home=home, workspace=ws, why="keep")
         size = out.stat().st_size
         if size > CAP:
             _update(home, error=f"The sealed home is {_size(size)}, over the {_size(CAP)} kept in storage.")

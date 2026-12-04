@@ -103,7 +103,9 @@ PRIVATE = (".restoring-", ".before-restore-", ".restore-ready", ".backup-out-",
            ".keep",
            # what the watcher knows about this machine's code (integrity.py). Which tree is
            # sealed, and what is locked, are facts about this computer.
-           "integrity.")
+           "integrity.",
+           # which backups this machine made, and its schedule's own state (backupsched.py)
+           "backups.jsonl", "backups-state.json", "backups.lock")
 READY = ".restore-ready"
 LAST = "last-restore.json"
 
@@ -436,7 +438,8 @@ def _add_bytes(tar: tarfile.TarFile, arc: str, data: bytes, mode: int = 0o600) -
     tar.addfile(ti, io.BytesIO(data))
 
 
-def create(dest, passphrase: str, *, home=None, workspace: bool = True, version: str = "") -> dict:
+def create(dest, passphrase: str, *, home=None, workspace: bool = True, version: str = "",
+           why: str = "") -> dict:
     """Write an encrypted backup of the whole home to `dest`. Returns the manifest with
     the file's path and size added. The file is 0600 and written beside itself first,
     so an interrupted backup never leaves a file that looks finished."""
@@ -517,7 +520,64 @@ def create(dest, passphrase: str, *, home=None, workspace: bool = True, version:
         shutil.rmtree(tmp_root, ignore_errors=True)
     manifest["path"] = str(dest)
     manifest["size"] = dest.stat().st_size
+    note(home, manifest, why)
     return manifest
+
+
+# ------------------------------------------------------------------------------- every backup, written down
+# Asked for as "any backup taken by the machine should be logged". Every backup this machine makes goes
+# through create(), so this is the one place: the download, the terminal, the schedule, the standby's copy,
+# the cloud keep's save and setup's. Kept beside the home, never inside a backup (PRIVATE), capped.
+HISTORY = "backups.jsonl"
+HISTORY_KEEP = 2000
+WHY_WORDS = {"download": "downloaded from Settings", "terminal": "made in a terminal",
+             "scheduled": "made on the schedule", "standby": "copy for the cloud standby",
+             "keep": "saved to your storage bucket", "setup": "made during setup"}
+
+
+def note(home, manifest: dict, why: str = "") -> None:
+    """One line per backup made. Never raises: a backup that worked must not fail on its note."""
+    try:
+        p = _home(home) / HISTORY
+        line = json.dumps({"at": time.time(), "why": why or "other", "ok": True,
+                           "path": str(manifest.get("path") or ""), "size": int(manifest.get("size") or 0),
+                           "files": int(manifest.get("files") or 0),
+                           "accounts": len(manifest.get("accounts") or []),
+                           "workspace": bool(manifest.get("workspace"))})
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as f:
+            f.write(line + "\n")
+        if p.stat().st_size > HISTORY_KEEP * 400:
+            lines = p.read_text().splitlines()[-HISTORY_KEEP:]
+            tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
+            tmp.write_text("\n".join(lines) + "\n")
+            os.replace(tmp, p)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def history(home=None, limit: int = 50) -> list[dict]:
+    """The backups this machine made, newest first, each with what it was for in words and whether
+    its file is still where it was written."""
+    try:
+        lines = (_home(home) / HISTORY).read_text().splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in reversed(lines):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        e["words"] = WHY_WORDS.get(str(e.get("why")), "made by Bento")
+        p = str(e.get("path") or "")
+        e["kept"] = bool(p) and Path(p).is_file() and ".backup-out-" not in p
+        out.append(e)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def _vault_entry(rel: str, p: Path, keys: dict) -> dict:

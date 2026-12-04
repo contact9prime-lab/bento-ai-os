@@ -22,8 +22,47 @@ bento backup --no-workspace        # leave the workspace folder out
 bento backup --inspect FILE        # what a backup holds, without restoring it
 ```
 
-It works while Bento is running. For a backup on a schedule (cron, a systemd timer), give
-it the passphrase with `--passphrase-file FILE` or `BENTO_BACKUP_PASSPHRASE`.
+It works while Bento is running.
+
+## Backups on a schedule
+
+Settings → System → Backup → **Back up on a schedule**. Choose how often (every 6 or 12 hours,
+every day or every week, at a time you pick), a folder, and how many to keep. Then a passphrase,
+once: it goes into this machine's vault, because nobody is there to type it at 3 a.m., and nothing
+shows it again.
+
+![Back up on a schedule: how often, the folder, what to keep, and every backup this machine made](screenshots/backup-schedule.png)
+
+- **It runs in a process of its own.** The server checks once a minute and, when one is due, starts
+  `bento backup --scheduled` at low priority, so a turn never waits behind it. A backup missed while
+  the machine was off is made once when it's back. A cloud standby that isn't acting makes none.
+- **Older backups are thinned out as new ones arrive.** It keeps the newest few, then one a day, one a
+  week and one a month for as long as you say. Only files the schedule made are ever removed: your own
+  backups and anything else in the folder are left alone, and the newest is always kept.
+- **The folder must be outside Bento's own folder and your workspace**, because each backup would
+  otherwise carry the one before it. Keep it on another disk if you can.
+
+From a terminal:
+
+```
+bento backup --schedule on --every daily --at 03:00 --folder /mnt/backups --keep 3,7,4,6
+bento backup --schedule show
+bento backup --scheduled          # make the scheduled one now (what the schedule runs; fine from cron)
+bento backup --history            # every backup this machine made
+```
+
+For your own cron line without the schedule, give the passphrase with `--passphrase-file FILE` or
+`BENTO_BACKUP_PASSPHRASE`.
+
+## Every backup is written down
+
+Every backup this machine makes is listed under **Recent backups** and by `bento backup --history`:
+when, what made it (a download, the terminal, the schedule, the cloud standby's copies, the storage
+bucket's saves, setup), its size, and whether its file is still there. A backup a person or the
+schedule makes is also a `backup.create` row in the ledger, each file the rolling policy removes is a
+`backup.prune` row, and changing the schedule is a `backup.schedule` row.
+
+![bento backup --schedule show, --scheduled, --history and the ledger rows](screenshots/backup-schedule-terminal.png)
 
 The passphrase is the only way to open the file. Nobody can recover it for you.
 
