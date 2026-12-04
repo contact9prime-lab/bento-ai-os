@@ -119,6 +119,13 @@ the fix and what held.
 Each new test was run against the code from before its fix. The ones that describe a fix fail there. The
 rest are controls, which check that ordinary commands and text are still left alone.
 
+The full suite on the combined code, on 2026-12-04: 7,662 passed, 17 skipped, none failed.
+
+The run before that one had a single failure, in a model-training test. It was a real fault in code the
+audit hadn't touched. A training job wrote "starting" after it had started its worker, so a worker that
+finished first had its "done" replaced, and the job then read as failed. It only showed late in a long run.
+It is fixed, with a test that fails on the old code.
+
 **Watching it afterwards.** [Oversight](oversight.md) reads the same records every day: what is working, who
 can reach what, and findings such as a rule for anything or something refused again and again. It holds one
 thing or pauses every agent, and no agent can use it. `test_oversight.py` holds it.
