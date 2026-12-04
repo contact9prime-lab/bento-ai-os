@@ -875,8 +875,9 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
     programs = [e for e in exps if e["kind"] == "program"]
     if programs:
         out.append(_finding("mcp:programs", "info",
-                            f"{len(programs)} tool server{'s' if len(programs) != 1 else ''} run as programs here",
-                            "Each one is code from somebody else running as you: "
+                            (f"{len(programs)} tool servers run as programs here" if len(programs) != 1
+                             else "1 tool server runs as a program here"),
+                            ("Each one is" if len(programs) != 1 else "It is") + " code from somebody else running as you: "
                             + ", ".join(e["name"] for e in programs[:6]) + ".", door="app:mcp"))
     always = [e for e in exps if e["kind"] == "secret" and "until you stop it" in e["words"]]
     if always:
