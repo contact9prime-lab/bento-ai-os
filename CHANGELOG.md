@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.64 — 2026-12-04
+
+- **The ledger's check says what changed.** When the chain doesn't check out, Settings → Permissions → Security and the Ledger's Check it now show which kind of break it is, the row as it reads now, and, when a copy on this machine still proves it, each field as it reads now and as it was recorded. `bento audit --verify` says the same.
+- **A way back where one can be proved.** A ledger started again after its key was made is said as that ("nothing here was changed"), and can be checked from its first row. A changed row can be put back from a snapshot that still proves itself under the key. Each repair needs the word repair typed and is a row in the ledger. A deleted row or a lost key says it can't be brought back here.
+- **Permissions → Flow and Map are readable on light themes.** Their cards fell back to near-black behind dark text.
+
 ## 0.100.63 — 2026-12-04
 
 - **Oversight shows what the network sees.** A new Exposure tab lists every port Bento listens on, read from its own sockets: what each one is, and whether only this computer or every network can reach it. It also says whether a firewall is on (ufw, firewalld, nftables, or the macOS firewall). Listening on the network with no firewall is a high finding. Bento shows the commands to switch one on and doesn't run them, because a wrong rule can lock you out of SSH.

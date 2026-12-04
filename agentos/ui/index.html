@@ -6423,7 +6423,7 @@ body.dev-mobile .st-tree-b{min-height:var(--tap,40px)}
 
 .pf-steps{display:flex;flex-direction:column;align-items:stretch}
 .pf-step{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:11px;
-  border:1px solid var(--line,#232a35);background:var(--card,#171b22);transition:opacity .2s,border-color .2s}
+  border:1px solid var(--line,#232a35);background:var(--bg2);transition:opacity .2s,border-color .2s}
 .pf-num{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:12px;font-weight:700;background:color-mix(in srgb,var(--txt) 9%,transparent);color:var(--dim)}
 .pf-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -6497,7 +6497,7 @@ body.dev-mobile .pf-at{display:none}
 .pm-grp{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin:6px 2px 1px}
 .pm-grp:first-child{margin-top:0}
 .pm-node{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--tap,30px);padding:4px 9px;text-align:left;
-  border-radius:10px;border:1px solid var(--line,#232a35);background:var(--card,#171b22);color:inherit;cursor:pointer;
+  border-radius:10px;border:1px solid var(--line,#232a35);background:var(--bg2);color:inherit;cursor:pointer;
   transition:border-color .15s,opacity .15s}
 .pm-node:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line,#232a35))}
 .pm-node.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
@@ -6525,7 +6525,7 @@ body.dev-mobile .pf-at{display:none}
 
 .pm-empty{font-size:12px;margin:12px 4px}
 #pm-detail{overflow-y:auto;overscroll-behavior:contain;margin-top:4px}
-.pm-card{margin-top:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--line,#232a35);background:var(--card,#171b22)}
+.pm-card{margin-top:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--line,#232a35);background:var(--bg2)}
 .pm-cardh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pm-cardh b{font-size:14px}
 .pm-acts{margin-left:auto;display:flex;gap:6px}
@@ -6572,7 +6572,7 @@ body.dev-mobile .pm-what .pm-node{width:auto;flex:1 1 140px}
 .pr-chip.on{color:var(--txt);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .pr-rev{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;font-size:12px;font-weight:400}
 .pr-sum{font-size:12px;margin:2px 0 10px}
-.pr-grp{border:1px solid var(--line,#232a35);border-radius:12px;background:var(--card,#171b22);margin-bottom:8px}
+.pr-grp{border:1px solid var(--line,#232a35);border-radius:12px;background:var(--bg2);margin-bottom:8px}
 .pr-grp>summary{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;list-style:none;min-height:var(--tap,36px)}
 .pr-grp>summary::-webkit-details-marker{display:none}
 .pr-grp>summary::before{content:'›';color:var(--dim);transition:transform .15s;display:inline-block;width:10px}
@@ -6589,7 +6589,7 @@ body.dev-mobile .pm-what .pm-node{width:auto;flex:1 1 140px}
 .pa-sec>summary{cursor:pointer;list-style:none;min-height:var(--tap,28px)}
 .pa-sec.warn .pa-row{border-color:color-mix(in srgb,var(--warn) 40%,var(--line,#232a35))}
 .pa-row{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:12px;
-  border:1px solid var(--line,#232a35);background:var(--card,#171b22)}
+  border:1px solid var(--line,#232a35);background:var(--bg2)}
 .pa-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .pa-txt b{font-size:13px}
 .pa-txt .mut{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -9449,6 +9449,28 @@ body.dev-mobile #ov-paused{left:10px;transform:none;max-width:calc(100vw - 110px
 body.dev-mobile #ov-paused button{font-size:13px}
 /* on a phone the voice's Stop pill sits under the menu bar too: this one steps below it */
 body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--safe-t,0px) + var(--tap,44px) + 22px)}
+/* The ledger's check explained (19b-ledgerfix.js). Colours from the theme's tokens only. */
+.dlg.lf-dlg{width:460px;max-width:92vw;max-height:86vh;overflow:auto;text-align:left}
+.lf-dlg .dlg-t{text-align:left;font-size:var(--fs-lg,16px)}
+.lf-dlg .lf-who{font-size:var(--fs-xs,11px);margin:-2px 0 8px}
+.lf-dlg .lf-words{color:var(--txt);margin-bottom:12px}
+.lf-row,.lf-diff{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--bg2)}
+.lf-h{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.lf-kv{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:2px 0}
+.lf-kv span:last-child,.lf-d span{overflow-wrap:anywhere}
+.lf-d{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:4px 0;
+  border-top:1px solid color-mix(in srgb,var(--txt) 8%,transparent)}
+.lf-d.lf-dh{border-top:0;font-size:11px;color:var(--dim);font-weight:600;padding-top:0}
+.lf-now{color:var(--err)}
+.lf-was{color:var(--ok)}
+.lf-src{font-size:11px;margin:-6px 0 12px}
+.lf-fix{font-size:var(--fs-sm,12.5px);line-height:1.45;margin-bottom:10px}
+.lf-err{color:var(--err);font-size:var(--fs-sm,12.5px);min-height:1em;margin:-8px 0 8px}
+.lf-dlg .dlg-b{justify-content:flex-end}
+.lf-dlg .dlg-ok:disabled{opacity:.45;cursor:not-allowed;filter:none}
+@media (max-width:600px){.lf-d{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}}
+.sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}
+.lf-dlg .dlg-b button{flex:0 0 auto;max-width:none;white-space:nowrap;min-height:var(--tap,36px)}
 </style>
 </head>
 <body>
@@ -27462,7 +27484,13 @@ function secDetails(st){
   const leds=st.ledgers||[];
   if(leds.length){
     const bad=leds.filter(l=>!l.ok);
-    out.push(secRow('Ledger',bad.length?'A row was changed or removed: '+bad[0].reason:'Checked at start and every ten minutes. Intact.'));
+    out.push(secRow('Ledger',bad.length?(bad[0].kind==='restarted'?'Started again after its key was made. Nothing in it was changed.':'Doesn’t check out: '+bad[0].reason):'Checked at start and every ten minutes. Intact.'));
+    if(bad.length){
+      const b=secEl('button','endbtn','See what changed');
+      const db=String(bad[0].db||''),m=db.match(/\/users\/([^/]+)\/agentos\.db$/);
+      b.onclick=()=>ledgerFixOpen(m?m[1]:'machine');
+      out[out.length-1].appendChild(b);
+    }
   }
   return out;
 }
@@ -27485,12 +27513,20 @@ async function secCardPaint(){
   if(alerts.length&&(SEC_OPEN||held)){
     const list=secEl('div','prow stack'),inner=secEl('div','pl');
     inner.appendChild(secEl('b','','Recent alerts'));
+    const seenLedger=new Set();
     alerts.slice(0,SEC_OPEN?10:3).forEach(a=>{
       const line=secEl('div','sec-alert');
       line.appendChild(secEl('span','mut',secWhen(a.at)+'  '));
       line.appendChild(secEl('span','',a.words||''));
       const d=[a.source,a.detail].filter(Boolean).join(': ');
       if(d)line.appendChild(secEl('small','',d));
+      if(a.kind==='ledger.broken'&&!seenLedger.has(a.source||'')){
+        // the newest alert per ledger gets the door: what changed, and the way back
+        seenLedger.add(a.source||'');
+        const b=secEl('button','endbtn sec-alert-go','See what changed');
+        b.onclick=()=>ledgerFixOpen(a.source==='machine'?'machine':(a.source||''));
+        line.appendChild(b);
+      }
       inner.appendChild(line);
     });
     list.appendChild(inner);kids.push(list);
@@ -34731,7 +34767,7 @@ async function audVerify(btn){
   try{
     const v=await apiJSON('/api/audit/verify');
     if(v.ok)toast('✓ the ledger is intact: '+(v.checked||0)+' rows, each chained to the last');
-    else toast('✗ the ledger was changed: '+(v.reason||'a row does not match')+(v.at_seq?' at row '+v.at_seq:''),{kind:'err'});
+    else ledgerFixOpen('');   // what changed, and the way back when there is one (19b-ledgerfix.js)
   }catch(e){toast('could not check the ledger: '+(e.message||e))}
   finally{if(btn)btn.disabled=false}
 }
@@ -34834,6 +34870,92 @@ function audPath(ev,id){
   const a=AUD_ROWS.find(x=>x.id===id);if(!a)return;
   PF.trace=null;PF.pick=a;PF.recent=[a,...PF.recent.filter(x=>x.id!==a.id)].slice(0,12);
   PERM.tab='flow';openApp('permissions');refreshApp('permissions');
+}
+/* ================= The ledger's check, explained, and put back where that can be proved =================
+   agentos/ledgerfix.py decides everything (/api/audit/diagnose, /api/audit/repair): which kind of break
+   it is, the row as it reads now, what it said when a copy kept on this machine proves it, and which
+   repair fits. This page only shows that and asks for the typed word. Opened by the Ledger's Verify and
+   by a "The ledger's chain does not verify" alert in Settings → Permissions → Security.
+   Everything is text nodes: a row's words are whatever was written into it, possibly by an attacker.
+   TUI: `bento audit --verify` and `bento audit --repair`. SUI: the same page. */
+var LEDGERFIX={busy:false};
+
+function lfEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e}
+
+function lfRow(r,title){
+  const box=lfEl('div','lf-row');
+  box.appendChild(lfEl('div','lf-h',title));
+  [['When',r.when],['Who',r.who],['Did',r.action],['On',r.resource],['Decision',r.effect],['Ended',r.outcome]]
+    .forEach(([k,v])=>{if(!v)return;const l=lfEl('div','lf-kv');l.appendChild(lfEl('span','mut',k));l.appendChild(lfEl('span','',v));box.appendChild(l)});
+  return box;
+}
+
+async function ledgerFixOpen(who){
+  who=who==='machine'?'machine':(who||'');
+  const scr=lfEl('div','dlg-scrim'),dlg=lfEl('div','dlg lf-dlg');
+  dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+  scr.appendChild(dlg);document.body.appendChild(scr);
+  const close=()=>scr.remove();
+  scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  scr.addEventListener('click',e=>{if(e.target===scr)close()});
+  dlg.appendChild(lfEl('div','dlg-t','Checking the ledger…'));
+  let d;
+  try{d=await apiJSON('/api/audit/diagnose'+(who?'?who='+encodeURIComponent(who):''))}
+  catch(e){dlg.replaceChildren(lfEl('div','dlg-t','Could not check the ledger'),lfEl('div','dlg-m',e.message||String(e)),
+    lfButtons([['Close',close]]));return}
+  lfPaint(dlg,d,who,close);
+}
+
+function lfButtons(list){
+  const b=lfEl('div','dlg-b');
+  list.forEach(([label,fn,cls])=>{const x=lfEl('button',cls||'dlg-cancel',label);x.onclick=fn;b.appendChild(x)});
+  return b;
+}
+
+function lfPaint(dlg,d,who,close){
+  const kids=[];
+  const title=d.ok?'The ledger is intact':d.kind==='restarted'?'The ledger was started again':
+    d.kind==='altered'?'A row in the ledger was changed':d.kind==='deleted'?'Rows are missing from the ledger':'The ledger does not check out';
+  kids.push(lfEl('div','dlg-t',title));
+  if(who==='machine')kids.push(lfEl('div','lf-who mut','The machine’s own ledger'));
+  kids.push(lfEl('div','dlg-m lf-words',d.words||''));
+  if(!d.ok&&d.row&&d.row.seq){
+    if(d.changes&&d.changes.length){
+      const t=lfEl('div','lf-diff');
+      t.appendChild(lfEl('div','lf-h','Row '+d.row.seq+': what changed'));
+      const head=lfEl('div','lf-d lf-dh');['','Now','Recorded'].forEach(x=>head.appendChild(lfEl('span','',x)));t.appendChild(head);
+      d.changes.forEach(c=>{const l=lfEl('div','lf-d');l.appendChild(lfEl('span','mut',c.label));
+        l.appendChild(lfEl('span','lf-now',c.now==null||c.now===''?'(empty)':c.now));
+        l.appendChild(lfEl('span','lf-was',c.was==null||c.was===''?'(empty)':c.was));t.appendChild(l)});
+      kids.push(t);
+      if(d.source)kids.push(lfEl('div','lf-src mut','Recorded copy: '+d.source.split('/').slice(-2).join('/')));
+    }else kids.push(lfRow(d.row,d.kind==='restarted'?'Its first row':'Row '+d.row.seq+' as it reads now'));
+  }
+  if(d.repair){
+    kids.push(lfEl('div','lf-fix',d.fix_words||''));
+    const inp=lfEl('input','dlg-in');inp.placeholder='Type repair to go ahead';inp.autocomplete='off';inp.spellcheck=false;
+    const msg=lfEl('div','lf-err');
+    const ok=lfEl('button','dlg-ok',d.repair==='row'?'Restore the row':'Check from row 1');ok.disabled=true;
+    inp.oninput=()=>{ok.disabled=inp.value.trim().toLowerCase()!=='repair'||LEDGERFIX.busy};
+    ok.onclick=async()=>{
+      if(LEDGERFIX.busy)return;LEDGERFIX.busy=true;ok.disabled=true;msg.textContent='';
+      try{
+        const r=await apiJSON('/api/audit/repair',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({who,how:d.repair,confirm:inp.value})});
+        toast(r.ok?'✓ The ledger checks out again.':'Repaired, but: '+((r.now||{}).words||''),{kind:r.ok?'ok':'warn'});
+        lfPaint(dlg,r.now||{ok:r.ok,words:r.did||''},who,close);
+        if(typeof secCardPaint==='function')secCardPaint();
+      }catch(e){msg.textContent=e.message||String(e)}
+      finally{LEDGERFIX.busy=false;ok.disabled=inp.value.trim().toLowerCase()!=='repair'}
+    };
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!ok.disabled)ok.onclick()});
+    kids.push(inp,msg,lfButtons([['Cancel',close]]));
+    kids[kids.length-1].appendChild(ok);
+    dlg.replaceChildren(...kids);inp.focus();return;
+  }
+  if(!d.ok&&d.why_not)kids.push(lfEl('div','lf-fix',d.why_not));
+  kids.push(lfButtons([['Close',close,'dlg-ok']]));
+  dlg.replaceChildren(...kids);
 }
 /* ================= permissions app: the policy console ================= */
 var PERM={tab:'flow',sel:null,q:'',showRevoked:false,grants:[],apps:[],opts:{principals:[],actions:[],resources:{}},att:null,_attPs:[],_mapPs:[],held:[],qhistory:[]};

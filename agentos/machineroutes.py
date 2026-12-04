@@ -36,6 +36,8 @@ MACHINE_ONLY: tuple[tuple[frozenset, str], ...] = (
     (WRITE, "/api/security/*"),
     # how strict the jail is: the jail is the machine's (exposure.py)
     (WRITE, "/api/oversight/strict"),
+    # putting the ledger back: an admin's, and typed (ledgerfix.py)
+    (WRITE, "/api/audit/repair"),
     # the ethics library's overlay is the machine's (ethicslib.py): it only adds, and only an admin adds
     (WRITE, "/api/ethics/library/*"),
     # native apps run outside every account's jail

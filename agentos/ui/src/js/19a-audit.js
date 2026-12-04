@@ -15,7 +15,7 @@ async function audVerify(btn){
   try{
     const v=await apiJSON('/api/audit/verify');
     if(v.ok)toast('✓ the ledger is intact: '+(v.checked||0)+' rows, each chained to the last');
-    else toast('✗ the ledger was changed: '+(v.reason||'a row does not match')+(v.at_seq?' at row '+v.at_seq:''),{kind:'err'});
+    else ledgerFixOpen('');   // what changed, and the way back when there is one (19b-ledgerfix.js)
   }catch(e){toast('could not check the ledger: '+(e.message||e))}
   finally{if(btn)btn.disabled=false}
 }

@@ -817,6 +817,16 @@ def _legacy_walk(db, boundary: int) -> dict | None:
     return _walk_rows(rows, lambda prev, r: Store._audit_hash(prev, _old_fields(r)))
 
 
+def _restart_of(db, db_path, led: dict) -> dict | None:
+    """A person's record that this ledger was started again, when it still names this ledger's row 1."""
+    from . import ledgerfix
+    rec = ledgerfix.read_restart(db_path, led)
+    if not rec:
+        return None
+    r = db.execute("SELECT row_hash FROM audit WHERE seq=1").fetchone()
+    return rec if r and (r["row_hash"] or "") == rec.get("first_hash") else None
+
+
 def verify_chain(db, db_path, *, limit: int | None = None, after: tuple | None = None) -> dict:
     """The whole answer to "has this ledger been changed?". `after` is a (seq, hash) already
     walked: only newer rows are read, and that row must still say what it said.
@@ -854,12 +864,25 @@ def verify_chain(db, db_path, *, limit: int | None = None, after: tuple | None =
                     "at_seq": prev_seq, "checked": 0}
         if (at["row_hash"] or "") != prev_hash:
             return {"ok": False, "reason": "row was altered after it was recorded", "at_seq": prev_seq, "checked": 0}
+    elif boundary and (restart := _restart_of(db, db_path, led)) is not None:
+        # started again after the key was made, and a person said so: checked from row 1 under the key
+        note = (f"Started again on {time.strftime('%b %d %Y', time.localtime(restart.get('first_ts') or 0))}; "
+                f"the {boundary} rows before were not kept.")
+        boundary = 0
     elif boundary:
         broke = _legacy_walk(db, boundary)
         was = led.get("legacy_break")
         same = broke == was or (broke and was and broke.get("at_seq") == was.get("at_seq")
                                 and broke.get("reason") == was.get("reason"))
         if not same:
+            from . import ledgerfix
+            fresh = ledgerfix.fresh_start(db, key)
+            if fresh:
+                # Row 1 is signed with this key, so it was written after the key existed: the ledger the
+                # key's record describes is gone and a new one began. Said as that, never as an edit.
+                return {"ok": False, "kind": "restarted", "at_seq": 1, "checked": 0,
+                        "reason": "the ledger was started again after its key was made",
+                        "old_rows": boundary, "since": fresh["first_ts"]}
             return {"ok": False, **(broke or {"reason": "older rows changed", "at_seq": boundary, "checked": 0})}
         at = db.execute("SELECT row_hash FROM audit WHERE seq=?", (boundary,)).fetchone()
         if not at or (at["row_hash"] or "") != led.get("boundary_hash"):
@@ -1692,12 +1715,16 @@ class Store:
         if not aid:
             return
         det = (detail or "")[:1000]
-        row = self.db.execute("SELECT seq, row_hash FROM audit WHERE id=?", (aid,)).fetchone()
+        row = self.db.execute("SELECT * FROM audit WHERE id=?", (aid,)).fetchone()
         mac = ""
         if row:
-            led = self._ledger()
-            if led and int(row["seq"] or 0) > int(led.get("boundary_seq") or 0):
-                mac = outcome_mac(led.get("k") or b"", row["row_hash"] or "", outcome, det, int(duration_ms))
+            # Signed when the row is: asked of the row, never of the key's boundary. A ledger started
+            # again after its key was made has keyed rows below the boundary, and an unsigned outcome
+            # there read as tampering the moment the ledger was checked from row 1.
+            key = (self._ledger() or {}).get("k") or b""
+            if key and int(row["seq"] or 0) > 0 and constcmp.same(
+                    ledger_mac(key, row["prev_hash"] or "", _old_fields(row)), row["row_hash"] or ""):
+                mac = outcome_mac(key, row["row_hash"] or "", outcome, det, int(duration_ms))
         self.db.execute(
             "UPDATE audit SET outcome=?, detail=?, duration_ms=?, out_mac=? WHERE id=?",
             (outcome, det, int(duration_ms), mac, aid))

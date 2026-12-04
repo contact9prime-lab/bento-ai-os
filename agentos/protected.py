@@ -40,7 +40,7 @@ SECURITY_MODULES = frozenset({
     "agentos/fabric.py",
     "agentos/flows.py",
     "agentos/hands.py",
-    "agentos/integrity.py",
+    "agentos/integrity.py", "agentos/ledgerfix.py",
     "agentos/mcpbridge.py",
     "agentos/mcp_client.py",
     "agentos/memory.py",
@@ -74,7 +74,7 @@ SECRET_FILES = frozenset({
     "session.key", "vault.key", "vault.json", "users.json", "seal.json", "away.key", "away.json",
     "security-events.jsonl", "integrity.json", "integrity.anchor", "entry.token",
     "integrity.keys", "integrity.held", "integrity.writes", "integrity.updating", "integrity.lock",
-    "ledger.key", "ledger.anchor",
+    "ledger.key", "ledger.anchor", "ledger.restart.json",
     "config.json", "agentos.db", "agentos.db-wal", "agentos.db-shm", "provision.json",
     "git-askpass.sh", "registry_signing.key", "timetravel.key",
     "session-denied.json", "session.locked",
@@ -82,7 +82,7 @@ SECRET_FILES = frozenset({
 WRITE_LOCKED_FILES = frozenset({"inventory.json", "update-history.json", "ethics-library.json"})
 # Sign-ins (MCP tokens, the WhatsApp device, the browser's cookies), and whole copies of a home
 # with all of the above in them (snapshots, time travel's blobs, a restore's staging).
-SECRET_DIRS = frozenset({"pki", ".standby", ".keep", "oauth", "whatsapp", "browser", "appwindow",
+SECRET_DIRS = frozenset({"pki", "ledger-restored", ".standby", ".keep", "oauth", "whatsapp", "browser", "appwindow",
                          "snapshots", ".timetravel", "edge-runs"})
 SECRET_PREFIXES = (".restoring-", ".before-restore-", ".backup-out-", ".stage-", "screen-")
 # The only parts of a home an agent has any business in. This is the real rule, and the names above

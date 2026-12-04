@@ -15351,6 +15351,49 @@ async def api_audit_verify():
     return state["store"].audit_verify()
 
 
+def _ledger_store(who: str):
+    """Whose ledger: "" yours, "machine" the machine's, or an account id. Admin only, as verify is."""
+    if usersmod.enabled() and not usersmod.is_admin(usersmod.current()):
+        return None, JSONResponse({"error": "only an admin can look into the ledger"}, status_code=403)
+    if not who:
+        return state["store"], None
+    uid = "" if who == "machine" else who
+    if uid and not any(u.get("id") == uid for u in usersmod.list_users()):
+        return None, JSONResponse({"error": "no account by that id"}, status_code=404)
+    return usersmod.store_for(uid), None
+
+
+@app.get("/api/audit/diagnose")
+async def api_audit_diagnose(who: str = ""):
+    """The check and what it means (ledgerfix.diagnose): the row as it reads now, what it said when a
+    copy proves it, and which repair can put it back."""
+    from . import ledgerfix
+    store, refused = _ledger_store(who)
+    if refused:
+        return refused
+    return await asyncio.to_thread(ledgerfix.diagnose, store.db, store.path)
+
+
+@app.post("/api/audit/repair")
+async def api_audit_repair(request: Request):
+    """A person's repair, typed: `repair` must be the word on the screen. Only what diagnose offered."""
+    from . import ledgerfix
+    body = await request.json()
+    store, refused = _ledger_store(str(body.get("who") or ""))
+    if refused:
+        return refused
+    if str(body.get("confirm") or "").strip().lower() != "repair":
+        return JSONResponse({"error": "type repair to confirm"}, status_code=400)
+    me = usersmod.current()
+    by = (usersmod.get(me) or {}).get("name") if me else ""
+    out = await asyncio.to_thread(ledgerfix.repair, store, str(body.get("how") or ""), by or "the person at this machine")
+    if out.get("error"):
+        return JSONResponse(out, status_code=409)
+    with contextlib.suppress(Exception):
+        await asyncio.to_thread(integrity.verify_ledgers, True)   # the alert's own check, now
+    return out
+
+
 @app.get("/api/memories")
 async def api_memories(scope: str = "", conversation_id: str = "", q: str = "",
                        space: str = ""):

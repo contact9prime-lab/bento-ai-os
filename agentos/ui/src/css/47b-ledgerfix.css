@@ -1,0 +1,22 @@
+/* The ledger's check explained (19b-ledgerfix.js). Colours from the theme's tokens only. */
+.dlg.lf-dlg{width:460px;max-width:92vw;max-height:86vh;overflow:auto;text-align:left}
+.lf-dlg .dlg-t{text-align:left;font-size:var(--fs-lg,16px)}
+.lf-dlg .lf-who{font-size:var(--fs-xs,11px);margin:-2px 0 8px}
+.lf-dlg .lf-words{color:var(--txt);margin-bottom:12px}
+.lf-row,.lf-diff{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--bg2)}
+.lf-h{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.lf-kv{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:2px 0}
+.lf-kv span:last-child,.lf-d span{overflow-wrap:anywhere}
+.lf-d{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:4px 0;
+  border-top:1px solid color-mix(in srgb,var(--txt) 8%,transparent)}
+.lf-d.lf-dh{border-top:0;font-size:11px;color:var(--dim);font-weight:600;padding-top:0}
+.lf-now{color:var(--err)}
+.lf-was{color:var(--ok)}
+.lf-src{font-size:11px;margin:-6px 0 12px}
+.lf-fix{font-size:var(--fs-sm,12.5px);line-height:1.45;margin-bottom:10px}
+.lf-err{color:var(--err);font-size:var(--fs-sm,12.5px);min-height:1em;margin:-8px 0 8px}
+.lf-dlg .dlg-b{justify-content:flex-end}
+.lf-dlg .dlg-ok:disabled{opacity:.45;cursor:not-allowed;filter:none}
+@media (max-width:600px){.lf-d{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}}
+.sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}
+.lf-dlg .dlg-b button{flex:0 0 auto;max-width:none;white-space:nowrap;min-height:var(--tap,36px)}
