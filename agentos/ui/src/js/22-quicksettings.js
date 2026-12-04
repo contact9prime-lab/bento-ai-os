@@ -5,6 +5,9 @@ async function loadPlatform(){
   try{PLATFORM=await (await fetch('/api/platform')).json()}catch(e){}
   if(typeof glassSmall==='function')glassSmall(PLATFORM.small);
   if(typeof liteScreenSet==='function')liteScreenSet();
+  // Oversight's pause, said on the desktop from the first paint. Only when the server says
+  // either way: an older one that leaves the field out must not clear what the socket said.
+  if(typeof ovPausedSet==='function'&&'agents_paused' in PLATFORM)ovPausedSet(PLATFORM.agents_paused||null);
   updateBell();
 }
 function cap(id){return PLATFORM.capabilities?.[id]||{available:false,supported:false,reason:'',component:''}}

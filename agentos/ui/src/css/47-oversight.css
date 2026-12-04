@@ -1,0 +1,287 @@
+/* Oversight (27c-oversight.js): what is working, who can reach what, what needs you.
+   A rail and a pane, as in Train. Every state and level is an icon and a word; the colour
+   only repeats what they say. Colours are the theme's tokens, mixed, never written out.
+   The phone layout is a container query on .ov, because the window is what gets narrow,
+   and the grid sits one level in (.ov-g): a container can't be restyled by its own query. */
+.ov{height:100%;container-type:inline-size;container-name:ov;min-width:0;
+  --ov-soft:color-mix(in srgb,var(--bg2) 72%,transparent);--ov-tint:color-mix(in srgb,var(--acc) 12%,transparent);
+  --ov-quiet:color-mix(in srgb,var(--txt) 50%,var(--bg2))}
+.ov-g{height:100%;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0}
+.ov-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ov-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ov .mut{line-height:1.45}
+.ov .grow{flex:1;min-width:0}
+
+/* ---- the rail ---- */
+.ov-rail{display:flex;flex-direction:column;gap:4px;padding:14px 10px;border-right:1px solid var(--line);min-height:0;background:color-mix(in srgb,var(--bg) 35%,transparent)}
+.ov-tabs{display:flex;flex-direction:column;gap:4px}
+.ov-tabs button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-md);color:var(--dim);font-size:var(--fs-md);font-weight:600;text-align:left;min-height:var(--tap,36px)}
+.ov-tabs button:hover{background:var(--ov-soft);color:var(--txt)}
+.ov-tabs button.on{background:var(--ov-tint);color:var(--txt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent)}
+.ov-tabs button.on .ov-ic{color:var(--acc)}
+.ov-tabs button span{flex:1}
+.ov-tabs small{font-size:var(--fs-2xs);color:var(--dim);background:var(--bg3);border-radius:var(--r-full);padding:1px 7px;font-weight:700}
+.ov-foot{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--ov-soft)}
+.ov-foot span{font-size:var(--fs-2xs);color:var(--dim2);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.ov-foot b{font-size:var(--fs-sm)}
+.ov .ov-foot .endbtn{margin-top:6px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.ov-foot .ov-ic{width:14px;height:14px}
+
+.ov-pane{overflow:auto;padding:24px clamp(16px,4cqw,40px) 40px;min-height:0;min-width:0}
+.ov-pane>*{max-width:980px;margin-left:auto;margin-right:auto}
+.ov-title{font-size:var(--fs-xl,20px);font-weight:700;margin-top:0;margin-bottom:14px;letter-spacing:-.01em}
+.ov-sec{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--dim2);font-weight:700;margin-top:26px;margin-bottom:10px}
+.ov-sec .mut,.ov-sub .mut{text-transform:none;letter-spacing:0;font-weight:400;margin-left:4px}
+.ov-sub{font-size:var(--fs-sm);font-weight:700;margin:16px 0 8px}
+.ov-h{font-weight:700;font-size:var(--fs-md);margin:0 0 8px}
+.ov-k{font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.07em;color:var(--dim2);font-weight:700}
+
+/* ---- a state or a level: an icon and a word ---- */
+.ov-st{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:var(--r-full);border:1px solid var(--line);
+  font-size:var(--fs-xs);color:var(--txt);white-space:nowrap;flex:none;background:var(--bg2)}
+.ov-st b{font-weight:700}
+.ov-st .ov-ic{width:15px;height:15px;stroke-width:2;color:var(--dim)}
+.ov-st-ok .ov-ic{color:var(--ok)}
+.ov-st-warn,.ov-lv-high,.ov-lv-medium{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.ov-st-warn .ov-ic,.ov-lv-high .ov-ic,.ov-lv-medium .ov-ic{color:var(--warn)}
+.ov-st-bad,.ov-lv-critical{border-color:color-mix(in srgb,var(--err) 60%,var(--line));background:color-mix(in srgb,var(--err) 9%,var(--bg2))}
+.ov-st-bad .ov-ic,.ov-lv-critical .ov-ic{color:var(--err)}
+.ov-lv-high{background:color-mix(in srgb,var(--warn) 9%,var(--bg2))}
+.ov-st-note .ov-ic,.ov-lv-info .ov-ic,.ov-lv-low .ov-ic{color:var(--acc)}
+.ov-tag{display:inline-block;font-size:var(--fs-2xs);font-weight:700;color:var(--dim);border:1px solid var(--line);border-radius:var(--r-full);padding:1px 8px;white-space:nowrap;vertical-align:middle;flex:none}
+.ov-tag.who{color:var(--txt);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+
+/* ---- the headline ---- */
+.ov-head{display:flex;gap:16px;align-items:flex-start;padding:20px;border:1px solid var(--line);border-radius:var(--r-lg,16px);background:var(--ov-soft)}
+.ov-head h1{font-size:clamp(20px,2.6cqw,28px);line-height:1.15;font-weight:750;letter-spacing:-.015em;margin:2px 0 12px}
+.ov-headmark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--bg2);border:1px solid var(--line);color:var(--dim)}
+.ov-headmark .ov-ic{width:24px;height:24px;stroke-width:1.9}
+.ov-is-ok .ov-headmark{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.ov-is-note .ov-headmark{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.ov-is-bad{border-color:color-mix(in srgb,var(--err) 50%,var(--line))}
+.ov-is-bad .ov-headmark{color:var(--err);border-color:color-mix(in srgb,var(--err) 55%,var(--line))}
+.ov-counts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ov-count{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border:1px solid var(--line);border-radius:var(--r-full);background:var(--bg2);
+  font-size:var(--fs-sm);color:var(--txt);min-height:var(--tap,30px)}
+.ov-count b{font-variant-numeric:tabular-nums;font-size:var(--fs-md)}
+.ov-count span{color:var(--dim)}
+.ov-count .ov-ic{width:15px;height:15px;stroke-width:2;color:var(--dim)}
+.ov-count.zero{opacity:.62}
+.ov-count:not(.zero):nth-child(1) .ov-ic{color:var(--err)}
+.ov-count:not(.zero):nth-child(2) .ov-ic,.ov-count:not(.zero):nth-child(3) .ov-ic{color:var(--warn)}
+button.ov-count:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.ov-counts.small{margin:12px 0 0}
+.ov-counts.small .ov-count{min-height:0;padding:3px 10px 3px 7px}
+
+/* ---- cards, rows ---- */
+.ov-card{border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);padding:16px 18px;margin-top:12px;margin-bottom:12px;min-width:0}
+.ov-pausecard{display:flex;align-items:flex-start;gap:12px}
+.ov-pausecard>.ov-ic{margin-top:2px;color:var(--dim)}
+.ov-pausecard .grow{display:flex;flex-direction:column;gap:3px}
+.ov-pausecard:not(.open){align-items:center}
+.ov-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);overflow:hidden}
+.ov-sys{display:flex;align-items:center;gap:12px;padding:11px 14px;min-width:0;text-align:left}
+.ov-sys+.ov-sys{border-top:1px solid var(--line)}
+.ov-sys .grow{display:flex;flex-direction:column;gap:2px}
+.ov-sys .grow>b{font-size:var(--fs-md);overflow-wrap:anywhere}
+.ov-sys .grow>span{color:var(--dim);font-size:var(--fs-sm);line-height:1.45;overflow-wrap:anywhere}
+.ov-stc{flex:none;width:98px;display:flex;align-items:center}
+.ov-was{display:flex;align-items:center;gap:6px;flex:none;color:var(--dim2)}
+.ov .pact,.ov .endbtn{min-height:var(--tap,32px);flex:none}
+.ov .endbtn{padding:5px 12px;font-size:var(--fs-sm)}
+.ov a.endbtn{display:inline-flex;align-items:center;text-decoration:none}
+/* a link dressed as a button is not a `button`, so the touch floor in 15-responsive.css misses it */
+body.dev-touch .ov a.endbtn{min-height:var(--tap)}
+.ov .endbtn.ov-danger{border-color:color-mix(in srgb,var(--err) 45%,var(--line))}
+.ov .endbtn.ov-danger:hover{background:color-mix(in srgb,var(--err) 10%,transparent)}
+.ov-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;min-width:0}
+.ov-row .sp{flex:1}
+.ov-l{display:block;font-size:var(--fs-xs);color:var(--dim);margin:10px 0 0;font-weight:600}
+.ov-l input,.ov-l select{display:block;margin-top:5px;width:100%;font-weight:400}
+.ov input:not([type=checkbox]),.ov select{min-width:0;box-sizing:border-box;min-height:var(--tap,34px)}
+.ov-ask{margin-top:10px;padding-top:4px;border-top:1px solid var(--line)}
+.ov-ask .ov-row{justify-content:flex-end}
+.ov .ov-seg{margin-top:10px;align-self:flex-start}
+.ov-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:44px 10px;color:var(--dim);font-size:var(--fs-md);text-align:center}
+.ov-empty .ov-ic{width:34px;height:34px;stroke-width:1.2;opacity:.75}
+.ov-warnline{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:var(--fs-sm);margin-bottom:12px}
+.ov-warnline .ov-ic{color:var(--warn)}
+
+/* ---- paused: at the top of every tab ---- */
+.ov-paused{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:16px;border-radius:var(--r-lg,14px);
+  border:1px solid color-mix(in srgb,var(--warn) 60%,var(--line));background:color-mix(in srgb,var(--warn) 10%,var(--bg2))}
+.ov-paused>.ov-ic{width:22px;height:22px;stroke-width:2.4;color:var(--warn)}
+.ov-paused .grow{display:flex;flex-direction:column;gap:2px}
+.ov-paused b{font-size:var(--fs-md)}
+.ov-paused span{color:var(--dim);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.ov-paused span:empty{display:none}
+/* the same thing said on the desktop, with the app closed */
+#ov-paused{position:fixed;z-index:9460;top:calc(var(--mbh,30px) + var(--safe-t,0px) + 8px);left:50%;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:var(--r-full,999px);max-width:calc(100vw - 20px);
+  background:color-mix(in srgb,var(--bg2) 94%,transparent);border:1px solid color-mix(in srgb,var(--warn) 60%,var(--line));box-shadow:var(--el-3);
+  color:var(--txt)}
+#ov-paused button{display:inline-flex;align-items:center;gap:7px;min-height:var(--tap,28px);padding:0 12px;border-radius:var(--r-full,999px);color:var(--txt);
+  font-family:inherit;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+/* the Oversight window in front says it on every tab, so the pill stands down */
+body:has(.win.active .ov) #ov-paused{display:none}
+#ov-paused .ov-ic{width:15px;height:15px;stroke-width:2.6;color:var(--warn)}
+#ov-paused .ovp-go{background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);font-weight:700}
+#ov-paused button:hover{filter:brightness(1.08)}
+#ov-paused .ovp-open:hover{background:color-mix(in srgb,var(--txt) 8%,transparent);filter:none}
+#ov-paused button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+body.kiosk #ov-paused{top:calc(var(--safe-t,0px) + 8px)}
+
+/* ---- Access ---- */
+.ov-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ov-tools input{flex:1 1 220px}
+.ov .ov-tools .ov-seg{margin-top:0}
+.ov-kinds{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ov-kinds button{border:1px solid var(--line);border-radius:var(--r-full);padding:5px 12px;font-size:var(--fs-xs);font-weight:600;color:var(--dim);min-height:var(--tap,30px);white-space:nowrap;flex:none}
+.ov-kinds button small{font-weight:700;color:var(--dim2);margin-left:2px}
+.ov-kinds button:hover{color:var(--txt)}
+.ov-kinds button.on{color:var(--txt);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:var(--ov-tint)}
+.ov-p,.ov-f{border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);padding:14px 16px;margin-bottom:10px;min-width:0}
+.ov-p header,.ov-f header{display:flex;align-items:center;gap:10px;min-width:0}
+.ov-p header .grow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ov-p header .grow>b,.ov-f header>b{font-size:var(--fs-md);font-weight:700;overflow-wrap:anywhere}
+.ov-acts{display:flex;gap:6px;flex:none}
+.ov-p p,.ov-f p{margin:8px 0 0;color:var(--dim);font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere}
+.ov-p.held{border-color:color-mix(in srgb,var(--err) 45%,var(--line))}
+.ov-p .ov-heldline{color:var(--txt)}
+.ov-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ov-chip{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-xs);color:var(--dim);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 8px;background:var(--bg2);overflow-wrap:anywhere}
+.ov-chip b{color:var(--txt);font-variant-numeric:tabular-nums}
+.ov-chip.wide{color:var(--txt);font-weight:700;border-color:color-mix(in srgb,var(--warn) 60%,var(--line));background:color-mix(in srgb,var(--warn) 9%,var(--bg2))}
+.ov-chip.wide .ov-ic{width:13px;height:13px;stroke-width:2.2;color:var(--warn)}
+.ov-chip.ov-tool,.ov-mono{font-family:var(--mono,ui-monospace,monospace);font-size:var(--fs-xs)}
+.ov-meta .ov-tag{vertical-align:baseline;margin-left:2px}
+.ov-meta{margin-top:8px;color:var(--dim2);font-size:var(--fs-xs);line-height:1.5;overflow-wrap:anywhere}
+
+/* ---- Findings ---- */
+.ov-f-critical{border-color:color-mix(in srgb,var(--err) 55%,var(--line))}
+.ov-f-high{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
+.ov-f.acked{opacity:.78}
+.ov-f header>b{flex:1;min-width:0}
+.ov-fold{margin-top:22px}
+.ov-fold summary{cursor:pointer;color:var(--dim);font-size:var(--fs-sm);font-weight:600;min-height:var(--tap,32px);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ov-fold summary::before{content:'▸';color:var(--dim2)}
+.ov-fold[open] summary::before{content:'▾'}
+.ov-fold summary::-webkit-details-marker{display:none}
+
+/* ---- Activity ---- */
+.ov-tiles{display:grid;grid-template-columns:92px repeat(4,minmax(0,1fr));gap:10px;align-items:center;margin-bottom:10px}
+.ov-tile{border:1px solid var(--line);border-radius:var(--r-md);background:var(--ov-soft);padding:10px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.ov-tile b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.ov-tile span{font-size:var(--fs-xs);color:var(--dim)}
+.ov-fig{margin:24px auto 6px}
+.ov-fig figcaption{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-sm);margin-bottom:8px}
+.ov-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:var(--fs-xs);color:var(--txt);margin-bottom:10px}
+.ov-legend span{display:inline-flex;align-items:center;gap:6px}
+.ov-legend i{width:12px;height:12px;border-radius:3px;flex:none}
+.ov-chart{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.ov-yax{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;height:180px;font-size:var(--fs-2xs);color:var(--dim2);font-variant-numeric:tabular-nums}
+.ov-yax span{line-height:1;transform:translateY(-50%)}
+.ov-yax span:last-child{transform:translateY(50%)}
+.ov-plot{position:relative;min-width:0}
+.ov-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:180px;align-items:end;
+  background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat;
+  border-bottom:1px solid var(--line);margin-bottom:22px}
+.ov-col{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;outline:0;border-radius:4px 4px 0 0}
+.ov-col:hover,.ov-col:focus-visible{background:color-mix(in srgb,var(--txt) 6%,transparent)}
+.ov-col:focus-visible{box-shadow:inset 0 0 0 2px var(--acc)}
+.ov-stack{width:min(26px,62%);display:flex;flex-direction:column;gap:2px;min-height:0}
+.ov-stack i{display:block;min-height:2px}
+.ov-stack i:first-child{border-radius:4px 4px 0 0}
+.ov-stack .al,.ov-legend .al{background:var(--ov-quiet)}
+.ov-stack .as,.ov-legend .as{background:var(--acc)}
+.ov-stack .rf,.ov-legend .rf{background:repeating-linear-gradient(135deg,var(--err) 0 3px,color-mix(in srgb,var(--err) 45%,var(--bg2)) 3px 5px)}
+.ov-xl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;font-size:var(--fs-2xs);color:var(--dim2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-xl b{font-weight:600}
+.ov-tip{position:absolute;top:-4px;transform:translate(-50%,-100%);pointer-events:none;background:var(--bg4);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 9px;
+  font-size:var(--fs-xs);color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2}
+.ov-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.ov-rank{display:flex;align-items:center;gap:12px;padding:10px 14px;min-width:0}
+.ov-rank+.ov-rank{border-top:1px solid var(--line)}
+.ov-rank .grow{display:flex;flex-direction:column;gap:5px}
+.ov-rank .grow>b{font-size:var(--fs-sm);overflow-wrap:anywhere}
+.ov-rbar{height:6px;border-radius:0 3px 3px 0;background:color-mix(in srgb,var(--txt) 7%,transparent);overflow:hidden}
+.ov-rbar i{display:block;height:100%;border-radius:0 3px 3px 0;background:var(--ov-quiet)}
+.ov-num{display:flex;flex-direction:column;align-items:flex-end;flex:none;font-variant-numeric:tabular-nums}
+.ov-num small{font-size:var(--fs-2xs);color:var(--dim)}
+.ov-doors{margin-top:20px}
+
+/* ---- Reports ---- */
+.ov-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ov-fields .ov-l{margin-top:0}
+.ov-switch{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ov-switch .grow{display:flex;flex-direction:column;gap:2px}
+.ov-switch b{font-size:var(--fs-md)}
+.ov-keep{margin:22px auto 10px}
+.ov-keep .grow{display:flex;flex-direction:column;gap:2px}
+.ov-keep b{font-size:var(--fs-md)}
+.ov-rep header{display:flex;align-items:flex-start;gap:12px}
+.ov-rep header .grow{display:flex;flex-direction:column;gap:3px}
+.ov-rep header b{font-size:var(--fs-lg,16px)}
+.ov-rep header span{color:var(--dim);font-size:var(--fs-sm)}
+.ov-rep .ov-list{background:var(--bg2)}
+.ov-replink{width:100%;min-height:var(--tap,44px);color:var(--txt)}
+.ov-replink:hover,.ov-replink.on{background:var(--ov-tint)}
+.ov-delta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.ov-delta b{font-weight:700}
+.ov-delta small{color:var(--dim2);font-size:var(--fs-2xs)}
+
+/* ---- narrow ---- */
+@container ov (max-width:820px){
+  .ov-two{grid-template-columns:minmax(0,1fr)}
+  .ov-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ov-tiles .ov-k{grid-column:1/-1}
+}
+@container ov (max-width:600px){
+  .ov-g{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .ov-rail{border-right:0;border-bottom:1px solid var(--line);padding:6px 8px}
+  /* five places fit a phone as a tab bar: the icon over the word, a fifth each */
+  .ov-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:100%}
+  .ov-tabs button{flex-direction:column;gap:3px;padding:6px 0;min-height:var(--tap,44px);font-size:var(--fs-2xs);position:relative;justify-content:center;text-align:center}
+  .ov-tabs button span{flex:none}
+  .ov-tabs small{position:absolute;top:2px;right:8%;padding:0 5px}
+  .ov-foot{display:none}
+  .ov-pane{padding:14px 12px 28px}
+  .ov-head{flex-direction:column;gap:10px;padding:16px}
+  .ov-sys{gap:10px;padding:12px}
+  .ov-stc{width:auto}
+  .ov-pausecard{flex-wrap:wrap}
+  .ov-pausecard:not(.open) .endbtn{width:100%}
+  .ov-paused{flex-wrap:wrap}
+  .ov-paused .pact{width:100%}
+  .ov-f header{flex-wrap:wrap}
+  /* a row reads name, what it is, what it reaches, and then what you can do about it: the
+     header's two halves become the card's own children so the buttons can go last */
+  .ov-p{display:flex;flex-direction:column}
+  .ov-p header{display:contents}
+  .ov-p header .grow{flex:none}
+  .ov-acts{order:8;width:100%;margin-top:12px}
+  .ov .ov-acts button{flex:1}
+  .ov-p .ov-ask{order:9}
+  .ov-kinds{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .ov-kinds button{scroll-snap-align:start;min-height:var(--tap,40px)}
+  .ov .pact,.ov .endbtn{min-height:var(--tap,40px)}
+  .ov-count{min-height:var(--tap,36px)}
+  .ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-fields{grid-template-columns:minmax(0,1fr)}
+  .ov-xl small,.ov-xl.odd{display:none}
+  .ov-yax,.ov-bars{height:150px}
+  .ov-keep .pact{width:100%}
+  .ov-replink{flex-wrap:wrap}
+  .ov-delta{flex-direction:row;gap:10px;align-items:baseline;flex-basis:100%;justify-content:flex-start}
+  .ov-ask .ov-row button{flex:1}
+}
+@media (prefers-reduced-motion:no-preference){
+  #ov-paused{animation:ov-in .22s ease-out 1}
+  @keyframes ov-in{from{opacity:0}}
+}
+/* on a phone the desktop's own button is fixed at the top right, so the pill keeps to the left */
+body.dev-mobile #ov-paused{left:10px;transform:none;max-width:calc(100vw - 110px)}
+body.dev-mobile #ov-paused button{font-size:13px}
+/* on a phone the voice's Stop pill sits under the menu bar too: this one steps below it */
+body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--safe-t,0px) + var(--tap,44px) + 22px)}

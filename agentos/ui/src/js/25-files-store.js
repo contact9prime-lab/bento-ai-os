@@ -173,7 +173,7 @@ function storeDiscoverCards(){
     return `<div class="catcard${c.installed?' inst':''}" title="${esc(c.registry_name)}${c.version?' · v'+esc(c.version):''}">
       <span class="cn">${esc(c.registry_name.split(/[/:]/).pop())}</span>
       <span class="cd" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(c.description||'(no description)')}</span>
-      <span class="ck">${esc(kind)}${req.length?' · 🔑 key needed':''}${c.homepage?` · <a href="${esc(c.homepage)}" target="_blank" style="color:var(--acc2,#22d3ee)" onclick="event.stopPropagation()">homepage ↗</a>`:''}</span>
+      <span class="ck">${esc(kind)}${req.length?' · 🔑 key needed':''}${/^https:\/\//i.test(c.homepage||'')?` · <a href="${esc(c.homepage)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc2,#22d3ee)" onclick="event.stopPropagation()">homepage ↗</a>`:''}</span>
       ${c.agentic
         ?`<button class="save" style="margin-top:8px;padding:6px" title="No published package — the agent reads the repo, works out how to run it, and connects it (you approve each step)" onclick="storeAgentSetup(${i})">🤖 Set up with AI</button>`
         :`<button class="save" style="margin-top:8px;padding:6px" onclick="storeDiscoverInstall(${i})">Install</button>`}

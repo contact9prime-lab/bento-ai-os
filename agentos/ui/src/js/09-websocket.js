@@ -990,6 +990,9 @@ function handle(ev){
     case 'automation.run': onAutomationBroadcast(ev); break;
     case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;localStorage.setItem('theme',t.name);localStorage.setItem('theme.chosen','1')}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
     case 'train': if(typeof trainPulse==='function')trainPulse(ev); break;
+    // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
+    // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
+    case 'oversight': if(typeof oversightPulse==='function')oversightPulse(ev); break;
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
