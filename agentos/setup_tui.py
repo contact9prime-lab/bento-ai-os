@@ -772,7 +772,7 @@ def _step_copy(cfg, store) -> None:
     if p.is_dir():
         p = p / bk.default_name()
     try:
-        m = bk.create(p, pw)
+        m = bk.create(p, pw, why="setup")
     except bk.BackupError as e:
         print(f"  {e}")
         return

@@ -297,3 +297,28 @@ body.dev-touch .prefs label:has(> input[type=checkbox]:not(.psw input)){min-heig
 .ar-box .ar-row .ar-i{display:block;text-align:center;line-height:1.4}
 .ar-row.ok .ar-i{color:var(--ok)}.ar-row.warn .ar-i{color:var(--warn,#d9a400)}
 .ar-t{min-width:0;flex:1 1 auto}.ar-h{font-weight:600}.ar-d{margin-top:4px;font-size:.92em}
+/* backups on a schedule and the list of every backup made (11g-backup.js) */
+.bks{width:100%;gap:14px}
+.bks-top{display:flex;align-items:center;gap:12px}
+.bks-top .psw{flex:0 0 auto}
+.bks-top>span{min-width:0;overflow-wrap:anywhere}
+.bks-bad{color:var(--err)}
+.bks-grid{display:flex;flex-wrap:wrap;gap:10px 14px;width:100%}
+.bks-grid label,.bks-kh{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);margin:0}
+.bks-grid label{flex:0 1 190px;min-width:0}
+.bks-grid .bks-wide{flex:1 1 100%}
+.bks-grid label[hidden]{display:none}
+.bks-grid select,.bks-grid input{min-height:var(--tap,32px);width:100%;min-width:0;box-sizing:border-box}
+.bks-keep{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 14px;width:100%}
+.bks-kh{grid-column:1/-1}
+.bks-keep label{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0;white-space:nowrap}
+.prefs .bks-keep input[type=number]{width:64px;flex:0 0 64px;min-height:var(--tap,32px);box-sizing:border-box}
+.bks-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bks-acts button{min-height:var(--tap,32px)}
+.bks-kept{overflow-wrap:anywhere}
+.bks-hist{display:flex;flex-direction:column;width:100%}
+.bks-h{display:grid;grid-template-columns:150px minmax(0,1fr) 70px minmax(0,1.4fr);gap:10px;padding:6px 0;font-size:12.5px;
+  border-top:1px solid color-mix(in srgb,var(--txt) 8%,transparent);align-items:baseline}
+.bks-h:first-child{border-top:0}
+.bks-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){.bks-h{grid-template-columns:1fr auto}.bks-h .bks-path{grid-column:1/-1}.bks-grid label{flex:1 1 100%}}

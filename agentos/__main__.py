@@ -5095,12 +5095,80 @@ def _standby_cli(args):
         raise SystemExit(f"  ✗ {e}")
 
 
+def _backup_schedule_cli(args):
+    """`bento backup --schedule show|on|off` with --every, --at, --folder, --keep: the same save the
+    Settings card makes (backupsched.save). Turning it on asks for the passphrase the first time."""
+    from . import backupsched, config as cfgmod, users as usersmod
+    with usersmod.as_user(""):
+        cfg = cfgmod.load_config()
+        patch: dict = {}
+        if args.schedule in ("on", "off"):
+            patch["on"] = args.schedule == "on"
+        for k in ("every", "at", "folder"):
+            if getattr(args, k, ""):
+                patch[k] = getattr(args, k)
+        if args.keep:
+            try:
+                vals = [int(x) for x in args.keep.split(",")]
+            except ValueError:
+                print("✗ --keep is four numbers: newest, days, weeks, months (e.g. 3,7,4,6)", file=sys.stderr)
+                sys.exit(2)
+            patch.update(zip(("last", "daily", "weekly", "monthly"), vals))
+        if patch.get("on") and not backupsched.policy(cfg)["passphrase"]:
+            args.passphrase_file = getattr(args, "passphrase_file", "")
+            patch["passphrase_new"] = _backup_passphrase(args, twice=True)
+        if patch:
+            try:
+                backupsched.save(cfg, patch)
+            except ValueError as e:
+                print(f"✗ {e}", file=sys.stderr)
+                sys.exit(1)
+            cfgmod.save_config(cfg)
+        v = backupsched.view(cfg)
+    pol = v["policy"]
+    print(f"  scheduled backups: {'on' if pol['on'] else 'off'}, {pol['every']}"
+          + (f" at {pol['at']}" if pol["every"] in ("daily", "weekly") else ""))
+    print(f"  into: {v['folder']}")
+    print(f"  keeps: the newest {pol['last']}, one a day for {pol['daily']} days, a week for {pol['weekly']} "
+          f"weeks, a month for {pol['monthly']} months. Only its own files are ever removed.")
+    if v["next_at"]:
+        print("  next: " + time.strftime("%Y-%m-%d %H:%M", time.localtime(v["next_at"])))
+    st = v["state"]
+    if st.get("last_at"):
+        print("  last: " + time.strftime("%Y-%m-%d %H:%M", time.localtime(st["last_at"]))
+              + (f"  {Path(st.get('last_path') or '').name}" if st.get("last_ok") else f"  failed: {st.get('last_error')}"))
+    print(f"  kept now: {len(v['kept'])} file(s)")
+
+
 def _backup_cli(args):
     """`bento backup` — the whole machine in one encrypted file (backup.py): every
     account, the databases, the settings, the vault keys and the workspace. It runs
     beside a running server (the databases are copied through SQLite's backup API).
     `--inspect FILE` says what a backup holds without restoring it."""
     from . import backup as bk
+    from . import config as cfgmod
+    if getattr(args, "history", False):
+        rows = bk.history(limit=40)
+        if not rows:
+            print("  No backups made on this machine yet.")
+        for e in rows:
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(e["at"]))
+            where = e["path"] if e["kept"] else ("(handed to the browser)" if e["why"] == "download" else "(gone)")
+            print(f"  {when}  {_size(e['size']):>9}  {e['words']:<32} {where}")
+        return
+    if getattr(args, "scheduled", False):
+        from . import backupsched
+        out = backupsched.run(cfgmod.load_config(), version=bk._version())
+        if not out["ok"]:
+            print(f"✗ {out['error']}", file=sys.stderr)
+            sys.exit(1)
+        print(f"✓ {out['path']} ({_size(out['size'])})")
+        for n in out["pruned"]:
+            print(f"  removed by the rolling policy: {n}")
+        return
+    if getattr(args, "schedule", ""):
+        _backup_schedule_cli(args)
+        return
     if getattr(args, "inspect", ""):
         pw = _backup_passphrase(args, twice=False)
         try:
@@ -5121,12 +5189,19 @@ def _backup_cli(args):
     print("  The passphrase is the only way to open it. Keep it somewhere safe.")
     pw = _backup_passphrase(args, twice=True)
     try:
-        m = bk.create(dest, pw, workspace=not args.no_workspace)
+        m = bk.create(dest, pw, workspace=not args.no_workspace, why="terminal")
     except bk.BackupError as e:
         print(f"✗ {e}", file=sys.stderr)
         sys.exit(1)
     from . import offsite
     offsite.note_made(m["size"], str(m["path"]))
+    with contextlib.suppress(Exception):
+        import getpass as _gp
+        from .memory import Store as _Store
+        _st = _Store(cfgmod.AGENTOS_HOME / "agentos.db")
+        _st.audit_add(principal_kind="user", principal_id=_gp.getuser(), surface="tui", action="backup.create",
+                      resource="machine", effect="allow", rule="person", outcome="ok",
+                      reason=f"backup made in a terminal: {m['path']}", detail=f"{m['files']} files, {m['size']} bytes")
     print(f"✓ backed up to {m['path']} ({_size(m['size'])}, {m['files']} files, "
           f"{len(m['accounts']) or 'no'} account{'s' if len(m['accounts']) != 1 else ''}).")
     if m["changed_while_reading"]:
@@ -12055,6 +12130,16 @@ def main():
                           help="say what a backup holds, without restoring it")
     p_backup.add_argument("--passphrase-file", default="",
                           help="read the passphrase from a file (for an unattended backup)")
+    p_backup.add_argument("--history", action="store_true", help="every backup this machine made")
+    p_backup.add_argument("--scheduled", action="store_true",
+                          help="make the scheduled backup now and apply the rolling policy (what the schedule runs)")
+    p_backup.add_argument("--schedule", default="", choices=["", "show", "on", "off"],
+                          help="show | on | off: backups on a schedule, kept by a rolling policy")
+    p_backup.add_argument("--every", default="", choices=["", "6h", "12h", "daily", "weekly"])
+    p_backup.add_argument("--at", default="", help="schedule: the time of day, HH:MM (daily and weekly)")
+    p_backup.add_argument("--folder", default="", help="schedule: where the backups go (outside Bento's folder)")
+    p_backup.add_argument("--keep", default="", metavar="L,D,W,M",
+                          help="schedule: keep the newest L, one a day for D days, a week for W weeks, a month for M months")
     p_keep = verb("keep", help="a free cloud machine's memory, kept sealed in your own storage bucket")
     p_keep.add_argument("action", nargs="?", default="status", choices=["status", "save", "restore"],
                         help="status | save (now) | restore (into an empty home; the container does this)")

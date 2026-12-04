@@ -520,6 +520,7 @@ async def startup():
         asyncio.create_task(scheduler.run_forever())
         asyncio.create_task(_stage_loop())
         asyncio.create_task(_oversight_loop())
+        asyncio.create_task(_backup_loop())
         asyncio.create_task(_registry_updates_loop())
         state["parked_task"] = asyncio.create_task(_parked_loop(time.time()))
         if not hub_only:
@@ -11126,6 +11127,53 @@ async def _oversight_loop() -> None:
         await asyncio.sleep(600)
 
 
+_BACKUP_CHILD: dict = {}
+
+
+async def _backup_start(why: str = "schedule") -> dict:
+    """Start `bento backup --scheduled` as a process of its own, at low priority: sealing a whole home is
+    scrypt and AES over every file, and no turn should wait behind it. One at a time (and the child holds
+    a lock as well, for one started from cron). Its result is in backups-state.json and the history."""
+    import shutil as _sh
+    import sys as _sys
+    from . import backupsched
+    proc = _BACKUP_CHILD.get("proc")
+    if proc is not None and proc.returncode is None:
+        return {"ok": False, "error": "A scheduled backup is already running."}
+    argv = [_sys.executable, "-m", "agentos", "backup", "--scheduled"]
+    if _sh.which("nice"):
+        argv = ["nice", "-n", "10", *argv]
+    if _sh.which("ionice"):
+        argv = ["ionice", "-c", "3", *argv]
+    env = {**os.environ, "AGENTOS_HOME": str(cfgmod.AGENTOS_HOME)}
+    proc = await asyncio.create_subprocess_exec(*argv, env=env, stdout=asyncio.subprocess.DEVNULL,
+                                                stderr=asyncio.subprocess.PIPE, start_new_session=True)
+    _BACKUP_CHILD.update(proc=proc, at=time.time(), why=why)
+
+    async def wait():
+        err = await proc.stderr.read()
+        await proc.wait()
+        st = backupsched.read_state()
+        with contextlib.suppress(Exception):
+            await broadcast({"type": "backup_done", "ok": bool(st.get("last_ok")),
+                             "error": st.get("last_error") or err.decode(errors="replace")[-300:]})
+    asyncio.create_task(wait())
+    return {"ok": True}
+
+
+async def _backup_loop() -> None:
+    """Once a minute: is the machine's scheduled backup due? A standby that isn't acting makes none
+    (the main machine's copy is the one that counts)."""
+    from . import backupsched
+    await asyncio.sleep(120)
+    while True:
+        with contextlib.suppress(Exception):
+            from . import standby as _sb
+            if _sb.may_act() and not _sb.passive() and backupsched.due(state.machine_cfg()):
+                await _backup_start()
+        await asyncio.sleep(60)
+
+
 async def _sweep_parked(boot: bool = False, since: float | None = None) -> dict:
     """Every home's waiting missions: interrupted runs marked (at boot), runs nobody
     answered in time stopped, and runs answered while this server was not listening
@@ -12953,7 +13001,7 @@ async def api_backup(body: dict):
     try:
         m = await asyncio.to_thread(bk.create, dest, str(b.get("passphrase") or ""),
                                     workspace=bool(b.get("workspace", True)),
-                                    version=_running_version())
+                                    version=_running_version(), why="download")
     except bk.BackupError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     _backup_audit("backup.create", f"backup made: {m['files']} files, {m['size']} bytes, "
@@ -12963,6 +13011,52 @@ async def api_backup(body: dict):
     return FileResponse(dest, media_type="application/octet-stream", filename=bk.default_name(),
                         headers={"X-Bento-Files": str(m["files"])},
                         background=BackgroundTask(lambda: dest.unlink(missing_ok=True)))
+
+
+@app.get("/api/backup/schedule")
+async def api_backup_schedule():
+    """The schedule, its rolling policy, what it keeps now and every backup this machine made.
+    Never the passphrase. Admin only: the backups hold every account."""
+    from . import backupsched
+    if not _backup_admin():
+        return JSONResponse({"error": "Only an admin can see this machine's backups."}, status_code=403)
+    v = await asyncio.to_thread(backupsched.view, state.machine_cfg())
+    proc = _BACKUP_CHILD.get("proc")
+    v["running"] = bool(proc is not None and proc.returncode is None)
+    return v
+
+
+@app.put("/api/backup/schedule")
+async def api_backup_schedule_set(body: dict):
+    """Change the schedule (backupsched.save): the machine's setting, an admin's, never an agent's.
+    A new passphrase goes into the machine's vault and is never sent back."""
+    from . import backupsched
+    if not _backup_admin():
+        return JSONResponse({"error": "Only an admin can change this machine's backups."}, status_code=403)
+    b = dict(body or {})
+    b.pop("passphrase", None)                  # only `passphrase_new`, and only into the vault
+    m = state.machine_cfg()
+    try:
+        with usersmod.as_user(""):
+            pol = await asyncio.to_thread(backupsched.save, m, b)
+            cfgmod.save_config(m)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except Exception as e:  # noqa: BLE001
+        return JSONResponse({"error": f"Could not keep the passphrase: {e}"}, status_code=400)
+    _backup_audit("backup.schedule", f"backup schedule {'on' if pol['on'] else 'off'}: {pol['every']}"
+                                     f" at {pol['at']}, keep {pol['last']}/{pol['daily']}/{pol['weekly']}/"
+                                     f"{pol['monthly']}, into {backupsched.where(m)}")
+    return await api_backup_schedule()
+
+
+@app.post("/api/backup/schedule/run")
+async def api_backup_schedule_run():
+    """Make the scheduled backup now, in its own process, as the schedule would."""
+    if not _backup_admin():
+        return JSONResponse({"error": "Only an admin can back up this machine."}, status_code=403)
+    out = await _backup_start("now")
+    return out if out["ok"] else JSONResponse(out, status_code=409)
 
 
 def _restore_refusal(request: Request):

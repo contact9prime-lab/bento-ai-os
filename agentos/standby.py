@@ -483,7 +483,7 @@ def _push(home=None, force: bool = False) -> dict:
     out = _dir(home) / f".backup-out-standby-{os.getpid()}.bento"
     t0 = time.time()
     try:
-        m = bk.create(out, st["secret"], home=home, workspace=ws)
+        m = bk.create(out, st["secret"], home=home, workspace=ws, why="standby")
         size = out.stat().st_size
         with open(out, "rb") as f:
             r = _push_file(st, f, copy_id)
@@ -892,7 +892,7 @@ def release(home=None) -> dict:
     st.update(active=False, holds_work=True, released_at=time.time())
     save(st, home)
     tmp = _dir(home) / f".backup-out-release-{os.getpid()}.bento"
-    bk.create(tmp, st["secret"], home=home, workspace=True)
+    bk.create(tmp, st["secret"], home=home, workspace=True, why="standby")
     os.replace(tmp, out)
     return {"ok": True, "bytes": out.stat().st_size, "epoch": st.get("epoch", 0), "restart": True}
 

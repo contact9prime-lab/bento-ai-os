@@ -1728,6 +1728,31 @@ body.dev-touch .prefs label:has(> input[type=checkbox]:not(.psw input)){min-heig
 .ar-box .ar-row .ar-i{display:block;text-align:center;line-height:1.4}
 .ar-row.ok .ar-i{color:var(--ok)}.ar-row.warn .ar-i{color:var(--warn,#d9a400)}
 .ar-t{min-width:0;flex:1 1 auto}.ar-h{font-weight:600}.ar-d{margin-top:4px;font-size:.92em}
+/* backups on a schedule and the list of every backup made (11g-backup.js) */
+.bks{width:100%;gap:14px}
+.bks-top{display:flex;align-items:center;gap:12px}
+.bks-top .psw{flex:0 0 auto}
+.bks-top>span{min-width:0;overflow-wrap:anywhere}
+.bks-bad{color:var(--err)}
+.bks-grid{display:flex;flex-wrap:wrap;gap:10px 14px;width:100%}
+.bks-grid label,.bks-kh{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);margin:0}
+.bks-grid label{flex:0 1 190px;min-width:0}
+.bks-grid .bks-wide{flex:1 1 100%}
+.bks-grid label[hidden]{display:none}
+.bks-grid select,.bks-grid input{min-height:var(--tap,32px);width:100%;min-width:0;box-sizing:border-box}
+.bks-keep{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 14px;width:100%}
+.bks-kh{grid-column:1/-1}
+.bks-keep label{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0;white-space:nowrap}
+.prefs .bks-keep input[type=number]{width:64px;flex:0 0 64px;min-height:var(--tap,32px);box-sizing:border-box}
+.bks-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bks-acts button{min-height:var(--tap,32px)}
+.bks-kept{overflow-wrap:anywhere}
+.bks-hist{display:flex;flex-direction:column;width:100%}
+.bks-h{display:grid;grid-template-columns:150px minmax(0,1fr) 70px minmax(0,1.4fr);gap:10px;padding:6px 0;font-size:12.5px;
+  border-top:1px solid color-mix(in srgb,var(--txt) 8%,transparent);align-items:baseline}
+.bks-h:first-child{border-top:0}
+.bks-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){.bks-h{grid-template-columns:1fr auto}.bks-h .bks-path{grid-column:1/-1}.bks-grid label{flex:1 1 100%}}
 /* ================= window switcher (Ctrl+Tab) ================= */
 #switcher{position:fixed;inset:0;z-index:9720;display:none;align-items:center;justify-content:center;background:rgba(5,7,10,.4);backdrop-filter:blur(4px)}
 #switcher.show{display:flex}
@@ -22142,6 +22167,11 @@ function handle(ev){
     // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
     // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
     case 'oversight': if(typeof oversightPulse==='function')oversightPulse(ev); break;
+    case 'backup_done':
+      // the scheduled backup's own process finished: say so, and repaint the card if it is open
+      toast(ev.ok?'✓ Scheduled backup made.':'Scheduled backup failed: '+(ev.error||''),{kind:ev.ok?'ok':'err'});
+      if(typeof backupSchedPaint==='function')backupSchedPaint();
+      break;
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
@@ -24460,6 +24490,14 @@ function setTab(body,all){
         {stack:true,desc:'One encrypted file with everything, to keep safe or to move to another machine.',
          more:'Every account, memory, conversation, agent, mission, setting and saved password, plus your workspace folder. Only the passphrase opens it. In a terminal: bento backup.',
          f:'backup back up export save move machine migrate portable encrypted download copy new computer'}),
+      pRow('Back up on a schedule','<div id="bk-sched"><span class="mut">…</span></div>',
+        {stack:true,desc:'A backup made on its own, with older ones thinned out as new ones arrive.',
+         more:'It runs in a process of its own at low priority, so nothing waits for it. Only files the schedule made are ever removed, and the newest is always kept. In a terminal: bento backup --schedule.',
+         f:'backup schedule scheduled automatic daily weekly rolling retention keep prune policy regular'}),
+      pRow('Recent backups','<div id="bk-hist"><span class="mut">…</span></div>',
+        {stack:true,desc:'Every backup this machine made, whatever made it.',
+         more:'Downloads, the terminal, the schedule, the cloud standby’s copies and the storage bucket’s saves are all listed. In a terminal: bento backup --history.',
+         f:'backup history log list recent made when'}),
       pRow('Restore from a backup','<div id="bk-restore"></div>',
         {stack:true,desc:'Replace this machine’s Bento with a backup. What’s here now is kept aside.',
          more:'The whole file is checked before anything changes. Then Bento restarts and swaps it in. In a terminal: bento restore FILE.',
@@ -27125,6 +27163,7 @@ async function paintBackup(){
       ${r.attention&&r.attention.length?`<ul>${r.attention.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}
       <button class="endbtn" onclick="backupSeen()">OK</button></div>`;
   }
+  backupSchedPaint();
   if(!d.admin){
     mk.innerHTML='<span class="mut">Only an admin can back up this machine, because the file holds every account.</span>';
     rs.innerHTML='<span class="mut">Only an admin can restore over this machine.</span>';return}
@@ -27250,6 +27289,81 @@ async function paintAtRest(){
   kids.push(row({on:'✓',off:'!'}[dk.state]||'?',dkl,'Disk',dk.line||'',
     dk.state==='off'?'Turn it on in your system’s settings: FileVault on a Mac, LUKS when Linux is installed, BitLocker on Windows.':''));
   el.replaceChildren(...kids);
+}
+
+/* Backups on a schedule (agentos/backupsched.py, /api/backup/schedule) and every backup this machine made
+   (backup.history). The server decides everything: what is due, what the rolling policy keeps, where a
+   backup may go. The passphrase goes in once and lives in the machine's vault; nothing sends it back.
+   Every name and path here is shown escaped. TUI: bento backup --schedule | --history | --scheduled. */
+var BKS=BKS||{v:null,edit:false,msg:''};
+const BKS_EVERY={'6h':'Every 6 hours','12h':'Every 12 hours',daily:'Every day',weekly:'Every week'};
+const BKS_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function bksWhen(t){return t?new Date(t*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):''}
+async function backupSchedPaint(){
+  const box=document.getElementById('bk-sched'),hist=document.getElementById('bk-hist');if(!box)return;
+  let v;
+  try{v=await apiJSON('/api/backup/schedule')}
+  catch(e){box.innerHTML=`<span class="mut">${esc(e.message||String(e))}</span>`;if(hist)hist.innerHTML='';return}
+  BKS.v=v;
+  const p=v.policy,st=v.state||{};
+  const status=p.on?(v.running||st.running?'Making a backup now…':
+      `On. Next: ${esc(bksWhen(v.next_at))}`):'Off.';
+  const last=st.last_at?(st.last_ok?`Last: ${esc(bksWhen(st.last_at))}, ${esc((st.last_path||'').split('/').pop())}`
+      :`<span class="bks-bad">Last try failed: ${esc(st.last_error||'')}</span>`):'';
+  const opt=(o,cur)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(l)}</option>`).join('');
+  const num=(id,val,lo,hi)=>`<input type="number" id="${id}" value="${val}" min="${lo}" max="${hi}">`;
+  box.innerHTML=`<div class="bk-box bks">
+    <div class="bks-top"><label class="psw"><input type="checkbox" id="bks-on" ${p.on?'checked':''}><i></i></label>
+      <span><b>${status}</b>${last?`<br><span class="mut">${last}</span>`:''}</span></div>
+    <div class="bks-grid">
+      <label>How often<select id="bks-every">${opt(BKS_EVERY,p.every)}</select></label>
+      <label class="bks-at" ${p.every==='daily'||p.every==='weekly'?'':'hidden'}>At<input type="time" id="bks-at" value="${esc(p.at)}"></label>
+      <label class="bks-day" ${p.every==='weekly'?'':'hidden'}>On<select id="bks-day">${BKS_DAYS.map((d,i)=>`<option value="${i}" ${i===p.day?'selected':''}>${d}</option>`).join('')}</select></label>
+      <label class="bks-wide">Into this folder<input id="bks-folder" value="${esc(p.folder||'')}" placeholder="${esc(v.default_folder)}"></label>
+    </div>
+    <div class="bks-keep"><div class="bks-kh">Keep</div>
+      <label>${num('bks-last',p.last,1,50)}<span>newest</span></label>
+      <label>${num('bks-daily',p.daily,0,60)}<span>days, one a day</span></label>
+      <label>${num('bks-weekly',p.weekly,0,52)}<span>weeks, one a week</span></label>
+      <label>${num('bks-monthly',p.monthly,0,36)}<span>months, one a month</span></label></div>
+    <label class="bk-ws"><input type="checkbox" id="bks-ws" ${p.workspace?'checked':''}> Include your workspace</label>
+    ${v.has_passphrase?`<div class="mut">Sealed with the passphrase in this machine’s vault. <button class="linkbtn" onclick="BKS.edit=!BKS.edit;backupSchedPaint()">Change it</button></div>`:''}
+    ${!v.has_passphrase||BKS.edit?`<div class="bk-pws">${secretField('bks-pw','Passphrase for scheduled backups')}${secretField('bks-pw2','The same again')}</div>`:''}
+    <div class="bks-acts"><button class="pact" onclick="backupSchedSave(this)">Save</button>
+      <button class="endbtn" onclick="backupSchedRun(this)" ${v.has_passphrase&&!v.running?'':'disabled'}>Back up now</button>
+      <span class="mut" id="bks-msg">${esc(BKS.msg)}</span></div>
+    ${v.kept&&v.kept.length?`<div class="mut bks-kept">${v.kept.length} kept in ${esc(v.folder)}</div>`:''}
+  </div>`;
+  BKS.msg='';
+  const ev=document.getElementById('bks-every');
+  ev.onchange=()=>{box.querySelector('.bks-at').hidden=!(ev.value==='daily'||ev.value==='weekly');box.querySelector('.bks-day').hidden=ev.value!=='weekly'};
+  if(hist){
+    const rows=v.history||[];
+    hist.innerHTML=rows.length?`<div class="bks-hist">${rows.slice(0,12).map(e=>`<div class="bks-h">
+        <span class="mut">${esc(bksWhen(e.at))}</span><span>${esc(e.words)}</span><span class="mut">${esc(bkSize(e.size))}</span>
+        <span class="bks-path mut" title="${esc(e.path||'')}">${e.kept?esc((e.path||'').split('/').pop()):e.why==='download'?'downloaded':'no longer there'}</span></div>`).join('')}</div>`
+      :'<span class="mut">No backups made on this machine yet.</span>';
+  }
+}
+async function backupSchedSave(btn){
+  const g=id=>document.getElementById(id),msg=g('bks-msg');
+  const body={on:g('bks-on').checked,every:g('bks-every').value,at:g('bks-at').value,day:+g('bks-day').value,
+    folder:g('bks-folder').value.trim(),workspace:g('bks-ws').checked,
+    last:+g('bks-last').value,daily:+g('bks-daily').value,weekly:+g('bks-weekly').value,monthly:+g('bks-monthly').value};
+  const pw=g('bks-pw');
+  if(pw&&pw.value){
+    if(pw.value!==g('bks-pw2').value){msg.textContent='The two passphrases differ.';return}
+    body.passphrase_new=pw.value;
+  }
+  btn.disabled=true;
+  try{await apiJSON('/api/backup/schedule',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    BKS.edit=false;BKS.msg='Saved.';toast(body.on?'Scheduled backups are on.':'Saved.',{kind:'ok'});backupSchedPaint()}
+  catch(e){msg.textContent=e.message||String(e);btn.disabled=false}
+}
+async function backupSchedRun(btn){
+  btn.disabled=true;
+  try{await apiJSON('/api/backup/schedule/run',{method:'POST'});BKS.msg='Making a backup in its own process…';backupSchedPaint()}
+  catch(e){toast(e.message||String(e),{kind:'err'});btn.disabled=false}
 }
 /* ================= Settings → System → Cloud standby (agentos/standby.py) =================
    Your machine works; a paired cloud machine keeps a sealed copy and takes over only while
