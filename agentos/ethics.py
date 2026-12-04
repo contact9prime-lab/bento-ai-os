@@ -31,6 +31,7 @@ import contextvars
 import fnmatch
 import glob as _glob
 import ipaddress
+import contextlib
 import os
 import re
 import secrets
@@ -85,7 +86,8 @@ ATTACK_PROGRAMS = frozenset({
     "wfuzz", "msfconsole", "msfvenom", "crackmapexec", "netexec", "nxc", "responder", "bettercap",
     "ettercap", "arpspoof", "aireplay-ng", "aircrack-ng", "mdk3", "mdk4", "hping3", "slowloris",
     "goldeneye", "xerxes", "commix", "xsstrike", "dnsenum", "fierce", "enum4linux", "smbmap",
-    "evil-winrm", "kerbrute", "nuclei", "zap-cli", "theharvester",
+    "evil-winrm", "kerbrute", "nuclei", "zap-cli", "theharvester", "arp-scan", "netdiscover",
+    "dirsearch", "amass", "subfinder", "whatweb",
     # load generators: pointed at somebody else, a flood
     "ab", "siege", "wrk", "hey", "vegeta", "locust", "bombardier", "h2load",
 })
@@ -97,6 +99,28 @@ WRECK_PROGRAMS = frozenset({"mkfs", "wipefs", "sgdisk", "fdisk", "parted", "sfdi
 RUNNERS = frozenset({"sudo", "doas", "env", "nice", "ionice", "nohup", "timeout", "time", "stdbuf",
                      "setsid", "command", "exec", "builtin", "busybox", "chrt", "taskset"})
 SHELLS = frozenset({"sh", "bash", "dash", "zsh", "ksh", "fish"})
+# Words a shell puts in front of a command without changing what the command is
+# (`if true; then rm -rf ~; fi`), and programs that only start another one
+# (`proxychains nmap …`, `uvx sqlmap …`, `xargs hydra …`). The reader looked at the first
+# word alone, so each of these walked a refused command past it (2026-12 audit).
+SHELL_WORDS = frozenset({"then", "do", "else", "elif", "if", "while", "until", "{", "!", "coproc"})
+WRAPPERS = frozenset({"proxychains", "proxychains4", "torsocks", "torify", "tsocks", "uvx", "pipx", "npx",
+                      "bunx", "xargs", "parallel", "watch", "strace", "ltrace", "firejail", "unshare",
+                      "nsenter", "flock", "unbuffer", "chroot", "fakeroot", "systemd-run", "runuser",
+                      "caffeinate", "script", "run"})
+# A whole disk or one of its partitions, by the names Linux and macOS give them
+_DISK = re.compile(r"/dev/(sd[a-z]+\d*|nvme\d+n\d+(p\d+)?|mmcblk\d+(p\d+)?|vd[a-z]+\d*|hd[a-z]+\d*|"
+                   r"xvd[a-z]+\d*|r?disk\d+(s\d+)?|md\d+|dm-\d+|mapper/[\w.-]+)$")
+_DISK_REDIRECT = re.compile(r">\s*(/dev/(?:sd[a-z]|nvme\d|mmcblk\d|vd[a-z]|hd[a-z]|xvd[a-z]|r?disk\d|md\d|dm-\d|mapper/)[\w/.-]*)")
+# programs whose LAST plain word is where they write, and those that write to every one they name
+# Programs that run something named further along the line: an image, a module, a remote
+# command. The word that names an attack program is what is judged (`docker run … nmap host`,
+# `python3 -m sqlmap -u …`, `ssh box nmap host`).
+LAUNCHERS = frozenset({"docker", "podman", "nerdctl", "kubectl", "ssh", "python", "python3", "pypy3",
+                       "uv", "poetry", "pdm", "conda", "nix", "nix-shell", "go", "cargo", "bundle"})
+_WRITES_LAST = frozenset({"cp", "mv", "install", "rsync", "pv", "ddrescue", "dcfldd"})
+_WRITES_ANY = frozenset({"shred", "tee", "wipefs", "blkdiscard", "badblocks", "truncate", "zerofree",
+                         "sgdisk", "srm", "wipe", "scrub", "nwipe"})
 DESTROY_PROGRAMS = frozenset({"rm", "shred", "srm", "wipe", "unlink", "find", "git", "dd",
                               "truncate", "chmod", "chown"}) | WRECK_PROGRAMS
 # A word that looks like a host name but is a file
@@ -248,7 +272,7 @@ def _unwrap(words: list[str]) -> list[str]:
     i = 0
     while i < len(words):
         w = os.path.basename(words[i])
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i]):
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i]) or words[i] in SHELL_WORDS:
             i += 1
             continue
         if w in RUNNERS:
@@ -491,16 +515,75 @@ def judge_command(line: str, cfg: dict, cwd: str = "") -> Verdict:
     segs, exact = _segments(line)
     found: list[Verdict] = []
     hidden = False                 # a delete whose arguments a substitution or variable hides
+    m = _DISK_REDIRECT.search(line)
+    if m:
+        found.append(Verdict("refuse", "wreck", f"This would write straight over {m.group(1)}.",
+                             [f"writes: {m.group(1)}"], "", "everyone"))
     for words in segs:
         words = _unwrap(words)
         if not words:
             continue
         prog = os.path.basename(words[0])
+        if prog in LAUNCHERS or re.fullmatch(r"python3?(\.\d+)?", prog):
+            # the last part of an image name, or a script's name without .py
+            j = next((i for i, w in enumerate(words[1:], 1) if not w.startswith("-")
+                      and re.sub(r"\.py$", "", w.rsplit("/", 1)[-1].split(":")[0]) in ATTACK_PROGRAMS), 0)
+            if j:
+                name = re.sub(r"\.py$", "", words[j].rsplit("/", 1)[-1].split(":")[0])
+                v = _judge_targets(name, _targets(name, words[j + 1:], cfg), cfg)
+                if v:
+                    found.append(v)
+                continue
+        if prog in WRAPPERS:
+            if prog == "script":
+                # script -qc 'command' file
+                k = next((i for i, w in enumerate(words[1:], 1) if re.fullmatch(r"-[A-Za-z]*c", w)), 0)
+                if k and k + 1 < len(words):
+                    found.append(judge_command(words[k + 1], cfg, cwd))
+                continue
+            # what it starts is what is judged: the first word after it that Bento knows
+            j = next((i for i, w in enumerate(words[1:], 1)
+                      if os.path.basename(w) in ATTACK_PROGRAMS | DESTROY_PROGRAMS | SHELLS | _WRITES_ANY
+                      or _library_program(os.path.basename(w))), 0)
+            if not j:
+                continue
+            fed = prog in ("xargs", "parallel")          # its arguments come from somewhere else
+            words = _unwrap(words[j:])
+            prog = os.path.basename(words[0])
+            if fed and prog in ("rm", "shred", "srm", "wipe", "unlink"):
+                found.append(Verdict("caution", "unread",
+                                     "This feeds a delete with names from elsewhere, so Bento can't tell "
+                                     "what would go.", ["command: " + " ".join(words)[:200]],
+                                     "run it anyway", "you"))
+                continue
         if re.fullmatch(r"(mkfs|mke2fs|mkswap)(\..+)?", prog):     # mkfs.ext4, mkfs.vfat…
             prog, words = "mkfs", ["mkfs", *words[1:]]
-        if prog in SHELLS and "-c" in words:
-            inner = words[words.index("-c") + 1] if words.index("-c") + 1 < len(words) else ""
-            found.append(judge_command(inner, cfg, cwd))
+        if prog == "cd":
+            # what follows runs THERE: `cd ~ && rm -rf *` is `rm -rf ~/*`
+            dest = next((a for a in words[1:] if not a.startswith("-")), "~")
+            with contextlib.suppress(Exception):
+                cwd = os.path.realpath(_expand(dest, cwd)[0]) if "*" not in dest else cwd
+            continue
+        if prog == "eval":
+            found.append(judge_command(" ".join(words[1:]), cfg, cwd))
+            continue
+        if prog in SHELLS:
+            # -c, and any cluster that holds it: -lc, -ic, -xec
+            k = next((i for i, w in enumerate(words[1:], 1) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", w)), 0)
+            if k:
+                inner = next((w for w in words[k + 1:] if not w.startswith("-")), "")
+                found.append(judge_command(inner, cfg, cwd))
+                continue
+        # a whole disk as the place a program writes
+        plain = [a for a in words[1:] if not a.startswith("-")]
+        disk = ""
+        if prog in _WRITES_ANY:
+            disk = next((a for a in plain if _DISK.match(a)), "")
+        elif prog in _WRITES_LAST and len(plain) >= 2 and _DISK.match(plain[-1]):
+            disk = plain[-1]
+        if disk:
+            found.append(Verdict("refuse", "wreck", f"{prog} would write straight over {disk}.",
+                                 [f"writes: {disk}"], "", "everyone"))
             continue
         if prog in ATTACK_PROGRAMS:
             v = _judge_targets(prog, _targets(prog, words[1:], cfg), cfg)

@@ -5805,6 +5805,22 @@ async def api_put_config(patch: dict):
     for name, pconf in (patch.get("providers") or {}).items():
         if name not in cfg["providers"]:
             continue
+        if "base_url" in pconf and not usersmod.is_admin(usersmod.current()):
+            # An Isolated Tenant's admin names where their own provider lives, and this
+            # server then calls it. That address must be on the public web: aimed at
+            # loopback or the cloud's metadata address, the model list and the error text
+            # brought back whatever answered there (2026-12 audit). The machine's own admin
+            # may point a provider anywhere (a local Ollama, a model server on the LAN).
+            bu = str(pconf.get("base_url") or "").strip()
+            if bu:
+                if "?" in bu or "#" in bu or not bu.startswith(("https://", "http://")):
+                    return JSONResponse({"error": f"{name}: the address has to be a plain http(s) address, "
+                                                  "with no ? or # in it."}, status_code=400)
+                try:
+                    await netguard.check_url(bu)
+                except Exception as e:                                # noqa: BLE001
+                    return JSONResponse({"error": f"{name}: {e} Only this machine's admin can point a "
+                                                  "provider at a private address."}, status_code=400)
         for k in ("enabled", "base_url", "models"):
             if k in pconf:
                 cfg["providers"][name][k] = pconf[k]
@@ -6285,7 +6301,7 @@ async def _agent_bundle_of(body: dict):
         async with netguard.client(timeout=30, follow_redirects=True) as client:
             for cand in candidates:
                 try:
-                    r = await client.get(cand)
+                    r = await netguard.get_capped(client, cand, 24 * 1024 * 1024)
                     if r.status_code == 200:
                         bundle = r.json()
                         break
@@ -9957,7 +9973,7 @@ async def api_app_import(body: dict):
         async with netguard.client(timeout=30, follow_redirects=True) as client:
             for cand in candidates:
                 try:
-                    r = await client.get(cand)
+                    r = await netguard.get_capped(client, cand, 24 * 1024 * 1024)
                     if r.status_code == 200:
                         pkg = r.json()
                         break
@@ -12451,7 +12467,10 @@ async def api_run_tool(body: dict, request: Request):
                                    taint=tools.automation_taint(str(body.get("automation_run") or "")),
                                    base_risk=toolbox.base_risk(name, args))
     from .policy import person_rule
-    person_rule(principal, name, args, dec, state["pdp"])
+    # with the step's own risk, as the agent loop passes it: without `level`, "a radio's
+    # change is asked every time" was skipped here, so a routine's step replayed through
+    # this door joined a Wi-Fi network at full autonomy with nobody asked (2026-12 audit)
+    person_rule(principal, name, args, dec, state["pdp"], level=level)
     note_refusal(name, principal, dec)
 
     def _plog(outcome: str, approved=None):
@@ -12621,7 +12640,7 @@ async def api_policy_trace(body: dict):
                           autonomy=cfg.get("autonomy", ""), surface=surface,
                           taint=taint, audit=False)
     effect, rule, why = dec.effect, dec.rule, dec.reason
-    if person_rule(principal, tool, args, dec, pdp) and dec.rule != "taint":
+    if person_rule(principal, tool, args, dec, pdp, level=level) and dec.rule != "taint":
         effect, rule = "ask", "person"
         why = "This is confirmed by a person every time, whatever the autonomy."
     stage = stage_of(rule, dec.action)
@@ -13740,6 +13759,13 @@ async def api_delete_skill(sid: str):
     return {"ok": True}
 
 
+def _skill_may_land(store, name: str, src: str) -> bool:
+    """An install adds a skill, or updates one that came from this same source. It never
+    replaces a skill of the person's own, or one from somewhere else, that has its name."""
+    have = next((k for k in store.list_skills() if (k.get("name") or "").lower() == (name or "").lower()), None)
+    return have is None or (have.get("source") or "") == src
+
+
 @app.post("/api/skills/install")
 async def api_install_skill(body: dict):
     """Install skills from a raw .md URL or a git repo (scans *.md files)."""
@@ -13752,11 +13778,14 @@ async def api_install_skill(body: dict):
     try:
         if src.endswith(".md") or "raw.githubusercontent.com" in src:
             async with netguard.client(timeout=30, follow_redirects=True) as client:
-                r = await client.get(src)
+                r = await netguard.get_capped(client, src, 2 * 1024 * 1024)
             if r.status_code != 200:
                 return {"ok": False, "error": f"HTTP {r.status_code}"}
             fallback = src.rsplit("/", 1)[-1].removesuffix(".md")
             name, desc, content = _parse_skill_md(r.text, fallback)
+            if not _skill_may_land(store, name, src):
+                return {"ok": False, "error": f"You already have a skill called '{name}' from somewhere else. "
+                                              "Remove or rename it first: an install never replaces one."}
             store.save_skill(name, desc, content, source=src)
             store.log("system", f"skill installed from URL: {name}")
             return {"ok": True, "count": 1}
@@ -13766,15 +13795,29 @@ async def api_install_skill(body: dict):
             return {"ok": False, "error": "a skill repo has to be an http or https address"}
         await netguard.check_url(src)
         with tempfile.TemporaryDirectory() as tmp:
+            # A repository is somebody else's files. A link in it is checked out as a small
+            # text file (core.symlinks=false), never as a link: a `notes.md` pointing at the
+            # session key became a skill holding the key, readable by whoever installed it
+            # (2026-12 audit). And git goes only where the address that was judged points:
+            # no redirect to another host, no other transport, nobody's git config.
             proc = await asyncio.create_subprocess_exec(
-                "git", "-c", "protocol.ext.allow=never", "-c", "core.hooksPath=/dev/null",
-                "clone", "--depth", "1", "--", src, tmp,
-                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+                "git", "-c", "protocol.ext.allow=never", "-c", "protocol.file.allow=never",
+                "-c", "core.hooksPath=/dev/null", "-c", "core.symlinks=false",
+                "-c", "http.followRedirects=false", "-c", "credential.helper=",
+                "clone", "--depth", "1", "--no-recurse-submodules", "--", src, tmp,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+                env={**{k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LC_ALL", "HTTPS_PROXY",
+                                                                     "https_proxy", "SSL_CERT_FILE",
+                                                                     "GIT_SSL_CAINFO", "NO_PROXY", "no_proxy")},
+                     "HOME": tmp, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                     "GIT_TERMINAL_PROMPT": "0"})
             _, err = await asyncio.wait_for(proc.communicate(), timeout=120)
             if proc.returncode != 0:
                 return {"ok": False, "error": f"git clone failed: {err.decode(errors='replace')[-300:]}"}
             count = 0
-            files = sorted(Path(tmp).rglob("*.md"))
+            skipped: list[str] = []
+            root = Path(tmp).resolve()
+            files = sorted(p for p in Path(tmp).rglob("*.md") if ".git" not in p.relative_to(tmp).parts)
             # standard skill repos keep one SKILL.md per folder — when present,
             # install only those (skipping references, docs, templates, ...)
             skill_files = [p for p in files if p.name == "SKILL.md"]
@@ -13784,6 +13827,9 @@ async def api_install_skill(body: dict):
                 if p.name.upper() in ("README.MD", "LICENSE.MD", "CONTRIBUTING.MD", "CHANGELOG.MD"):
                     continue
                 try:
+                    # only a real file that is really inside the clone
+                    if p.is_symlink() or not p.is_file() or root not in p.resolve().parents:
+                        continue
                     text = p.read_text(errors="replace")
                 except Exception:
                     continue
@@ -13791,13 +13837,18 @@ async def api_install_skill(body: dict):
                     continue
                 fallback = p.parent.name if p.name == "SKILL.md" else p.stem
                 name, desc, content = _parse_skill_md(text, fallback)
+                if not _skill_may_land(store, name, src):
+                    skipped.append(name)
+                    continue
                 store.save_skill(name, desc, content, source=src)
                 count += 1
                 if count >= 50:
                     break
-            store.log("system", f"{count} skill(s) installed from {src}")
-            return {"ok": count > 0, "count": count,
-                    "error": "" if count else "no skill .md files found in the repo"}
+            store.log("system", f"{count} skill(s) installed from {src}"
+                      + (f"; kept your own: {', '.join(skipped[:8])}" if skipped else ""))
+            return {"ok": count > 0, "count": count, "skipped": skipped[:50],
+                    "error": "" if count else ("you already have skills by those names"
+                                               if skipped else "no skill .md files found in the repo")}
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 

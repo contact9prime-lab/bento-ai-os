@@ -332,6 +332,48 @@ async def read_capped(url: str, cap: int, *, strict: bool = False, timeout: floa
             return r.status_code, r.headers.get("content-type", ""), bytes(body)
 
 
+class TooLarge(Refused):
+    """Stopped for its size. Not an address anybody was refused, so not a security event."""
+
+
+class Got:
+    """What `get_capped` read: the parts of a response its callers use."""
+
+    def __init__(self, status_code: int, headers, content: bytes, encoding: str | None, url: str):
+        self.status_code, self.headers, self.content, self.url = status_code, headers, content, url
+        self._enc = encoding or "utf-8"
+
+    @property
+    def text(self) -> str:
+        try:
+            return self.content.decode(self._enc, errors="replace")
+        except LookupError:
+            return self.content.decode("utf-8", errors="replace")
+
+    def json(self):
+        import json as _json
+        return _json.loads(self.content)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError(f"HTTP {self.status_code} for {self.url}", request=None, response=self)
+        return self
+
+
+async def get_capped(c, url: str, cap: int = 8 * 1024 * 1024) -> Got:
+    """A GET through an open guarded client, stopped past `cap` bytes AS THEY ARE UNPACKED.
+    `client.get` reads the whole body first: 600 kB of gzip was 1.8 GB in the server's memory
+    before anything cut it (2026-12 audit), which on a small machine is the server gone."""
+    async with c.stream("GET", url) as r:
+        body = bytearray()
+        async for chunk in r.aiter_bytes():
+            body += chunk
+            if len(body) > cap:
+                raise TooLarge(f"that is larger than {max(1, cap // (1024 * 1024))} MB, so it was not read.",
+                               urlsplit(str(url)).hostname or "")
+        return Got(r.status_code, r.headers, bytes(body), r.encoding, str(url))
+
+
 def host_port(url: str) -> tuple[str, int]:
     p = urlsplit(str(url or ""))
     if p.scheme not in ("http", "https") or not p.hostname:

@@ -87,6 +87,18 @@ BODY_LIMIT = 12_000      # chars of body a read returns — a newsletter is not 
 MAX_RESULTS = 50
 
 
+def _host_ok(host: str, port: int) -> None:
+    """A mail server somebody typed, which this server then connects to. Anyone but the
+    machine's admin gets the public internet (and what the admin listed under Local
+    addresses): a non-admin's "mail host" was a way to knock on this machine's own ports and
+    read back what answered (2026-12 audit). Raises ConnectionError with the sentence."""
+    from . import netguard, users as usersmod
+    try:
+        netguard.check_url_sync(f"https://{host}:{int(port)}", local_ok=usersmod.is_admin(usersmod.current()))
+    except Exception as e:                                        # noqa: BLE001
+        raise ConnectionError(str(e)) from None
+
+
 def conf(cfg: dict) -> dict:
     """The mail section with its secret RESOLVED — config holds `vault:mail.password`,
     the mailbox needs the bytes. Only the code that opens the mailbox calls this;
@@ -448,6 +460,7 @@ class Mailbox:
         c = self.c
         port = int(c.get("port") or 993)
         timeout = 25
+        _host_ok(c["host"], port)
         use_ssl = c.get("ssl")
         if use_ssl is None:
             use_ssl = port != 143
@@ -572,6 +585,10 @@ def test_login(cfg: dict) -> dict:
         preset = c.get("preset") or guess_preset(c["user"], c["host"])
         if preset in PRESETS and "AUTHENTICATIONFAILED" in text.upper() or "Invalid credentials" in text:
             hint = " — " + PRESETS.get(preset, PRESETS["custom"])["hint"]
+        if "unexpected response" in text.lower():
+            # whatever answered isn't a mail server; its words are not repeated to the asker
+            return {"ok": False, "detail": f"{c['host']}:{c.get('port')} didn't answer like a mail server.",
+                    "at": time.time()}
         return {"ok": False, "detail": f"sign-in refused: {text[:160]}{hint}", "at": time.time()}
     except (socket.gaierror, socket.timeout, ConnectionError, OSError) as e:
         return {"ok": False, "detail": f"could not reach {c['host']}:{c.get('port')}: {e}",
@@ -646,6 +663,7 @@ def send(cfg: dict, to: str, subject: str, body: str) -> str:
     msg.set_content(str(body or ""))
     port = int(c.get("smtp_port") or 587)
     try:
+        _host_ok(host, port)
         if port == 465:
             with smtplib.SMTP_SSL(host, port, timeout=25,
                                   context=ssl.create_default_context()) as s:

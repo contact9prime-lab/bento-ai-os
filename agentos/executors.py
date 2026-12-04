@@ -3543,13 +3543,19 @@ def _taint_door(env: "Envelope", emit):
         return emit
 
     async def wrapped(ev: dict):
-        if ev.get("type") == "tool_start" and ev.get("name") in NATIVE_UNTRUSTED:
+        native = ev.get("type") == "tool_start" and ev.get("name") in NATIVE_UNTRUSTED
+        if ev.get("type") == "tool_start" and ev.get("name") in ("Bash", "run_shell_command", "shell") and not native:
+            # the CLI's own shell fetching from outside is a page read like WebFetch
+            from .tools import shell_fetches
+            a = ev.get("args") or {}
+            native = bool(shell_fetches(str(a.get("command") or a.get("cmd") or "")))
+        if native:
             from . import mcpbridge
             sess = mcpbridge.SESSIONS.get(env.team_mcp[1])
             agent = getattr(sess, "agent", None)
             if agent is not None and hasattr(agent, "taint"):
                 args = ev.get("args") or {}
-                src = str(args.get("url") or args.get("query") or ev.get("name"))[:120]
+                src = str(args.get("url") or args.get("query") or args.get("command") or ev.get("name"))[:120]
                 agent.taint.append({"tool": ev.get("name"), "source": src})
         await emit(ev)
     return wrapped

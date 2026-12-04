@@ -67,11 +67,20 @@ UNTRUSTED_TOOLS = {
     "browser_upload",
     "pool_task",          # what another machine's worker wrote
     "linked_teams",       # names another machine chose
+    # found by the 2026-12 audit: each hands back words nobody here wrote
+    "discover_mcp_servers",   # the public registry's listings, as their publishers wrote them
+    "terminal_read",          # whatever a program printed in a shared terminal
+    "list_notifications",     # other apps' notifications: a chat message from anybody
+    "app_window_look",        # an installed app's screen
+    "read_app_data",          # an app's own store, written by the app
+    "list_openclaw_plugins",  # a plugin's manifest is its author's
+    "port_openclaw_plugin",
 }
 # Tools whose answer another agent wrote. The answer starts with TAINTED_REPLY when that agent
 # read something from outside, and this turn inherits the ceiling: a `delegate` used to drop
 # it, so a page a specialist read could steer its lead with nothing held back.
-TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle"}
+TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
+                  "find_tools"}     # when its answer lists a server from the open registry
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
 
