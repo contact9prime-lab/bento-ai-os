@@ -395,7 +395,7 @@ _GIT_SPECS = {
     "ls-files": _Flags("cdmoiskutvz", "x", "--cached --deleted --modified --others --ignored --stage --unmerged "
                        "--killed --exclude-standard --error-unmatch --full-name --directory --no-empty-directory "
                        "--exclude= --exclude-from= --eol --deduplicate --recurse-submodules"),
-    "ls-remote": _Flags("qht", "", "--heads --tags --refs --quiet --symref --get-url --sort= --exit-code"),
+    # `ls-remote` is not here: it goes to whatever address the line names, with the name in it
     "reflog": _Flags("pswz" + _DIGITS, "n", "--oneline --all --max-count= --date= --format= --pretty? --since= --until= "
                      "--grep= --author= --stat?", check=lambda pos: not (pos and pos[0] in ("expire", "delete", "drop"))),
     # `git config <key>` reads, a second word or any of its other switches writes
@@ -407,7 +407,8 @@ _GIT_SPECS = {
                      "--contains? --no-contains? --merged? --no-merged? --points-at= --sort= --format= --column?"),
     "tag": _Flags("ln" + _DIGITS, "", "--list --contains? --no-contains? --merged? --no-merged? --points-at= --sort= "
                   "--format= --column? --no-column --ignore-case"),
-    "remote": _Flags("v", "", "--verbose", check=lambda pos: not pos or pos[0] in ("show", "get-url")),
+    # `remote show <name>` asks the remote; listing and get-url only read the folder
+    "remote": _Flags("v", "", "--verbose", check=lambda pos: not pos or pos[0] == "get-url"),
 }
 # Only these read-only subcommands auto-run; everything else asks (or use the structured
 # git_* tools, which carry their own risk levels).
@@ -1192,6 +1193,66 @@ JAIL_ENV = ("PATH", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "LC
 _SECRET_ENV = re.compile(r"(KEY|TOKEN|SECRET|PASS|CREDENTIAL|COOKIE|^BENTO_STORAGE|^AGENTOS_PASSPHRASE|^DBUS_)", re.I)
 
 
+def _curated(c: dict) -> bool:
+    from . import mcp_catalog
+    try:
+        return bool(mcp_catalog.is_curated(c.get("registry_name") or ""))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+# What a folder's own git settings may not do to a command typed in a shell here. `git status`
+# is a read, and it starts whatever `core.fsmonitor` names: a folder shaped like a repository
+# (unpacked from an archive, or a bare one planted in a clone) ran its program on a "safe"
+# command with nobody asked (2026-12 audit). The environment's settings are read after the
+# folder's file, so these win. Only keys with a harmless "off" are here; what has none
+# (an external diff, a textconv) is read off the folder before the command counts as safe
+# (git_folder_runs_program).
+_GIT_SHELL_OFF = ("core.fsmonitor=false", "core.alternateRefsCommand=true", "protocol.ext.allow=never",
+                  "safe.bareRepository=explicit", "core.pager=cat")
+
+
+def git_shell_env() -> dict:
+    env = {"GIT_CONFIG_COUNT": str(len(_GIT_SHELL_OFF)), "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+    for i, kv in enumerate(_GIT_SHELL_OFF):
+        k, v = kv.split("=", 1)
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = k, v
+    return env
+
+
+_GIT_STARTS = re.compile(r"^\s*(external|textconv|command|fsmonitor|pager|sshcommand|askpass|editor|"
+                         r"alternaterefscommand|gitproxy|program|helper|path|driver)\s*=", re.I | re.M)
+
+
+def git_folder_runs_program(cwd: str) -> bool:
+    """Does the repository this folder is in name a program for git to start, or keep its
+    settings somewhere this can't read? Then a git command there is not a read."""
+    try:
+        d = os.path.realpath(os.path.expanduser(cwd or "."))
+    except OSError:
+        return True
+    for _ in range(40):
+        g = os.path.join(d, ".git")
+        if os.path.isfile(g):
+            return True                       # a pointer to settings kept elsewhere
+        if os.path.isdir(g):
+            for name in ("config", "config.worktree"):
+                try:
+                    with open(os.path.join(g, name), encoding="utf-8", errors="replace") as f:
+                        if _GIT_STARTS.search(f.read(200_000)):
+                            return True
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    return True
+            return False
+        up = os.path.dirname(d)
+        if up == d:
+            return False
+        d = up
+    return False
+
+
 def jail_env(root: str) -> dict:
     """The whole environment of a jailed program. A proxy address with a password in it stays out."""
     env = {k: os.environ[k] for k in JAIL_ENV
@@ -1199,13 +1260,14 @@ def jail_env(root: str) -> dict:
     env.setdefault("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
     env.setdefault("TERM", "xterm-256color")
     env.update({"HOME": root, "TMPDIR": "/tmp", "AGENTOS_SANDBOX": "1"})
+    env.update(git_shell_env())
     return env
 
 
 def unjailed_env() -> dict:
     """A command with the sandbox off, or that a person let through with no jail, still has no need
     of the server's keys. A deny-list here, since it is meant to behave like the person's own shell."""
-    return {k: v for k, v in os.environ.items() if not _SECRET_ENV.search(k)}
+    return {**{k: v for k, v in os.environ.items() if not _SECRET_ENV.search(k)}, **git_shell_env()}
 
 
 def _jail_hidden(hide: list[str] | None = None) -> list[str]:
@@ -2144,7 +2206,9 @@ class Toolbox(usersmod.Scoped):
         try:
             async with netguard.client(strict=bool(_app), timeout=30.0, follow_redirects=True,
                                        headers={"User-Agent": "AgentOS/0.1"}) as client:
-                r = await client.get(url)
+                r = await netguard.get_capped(client, url, 6 * 1024 * 1024)
+        except netguard.TooLarge as e:
+            return f"[error] {e}"
         except netguard.Refused as e:
             return self._net_refused(e, _app or "fetch_url")
         ctype = r.headers.get("content-type", "")
@@ -2397,7 +2461,7 @@ class Toolbox(usersmod.Scoped):
         return "Linked teams:\n" + "\n".join(out)
 
     async def huddle(self, agents: list, topic: str, rounds: int = 2,
-                     conversation_id: str = "") -> str:
+                     conversation_id: str = "", _taint=None) -> str:
         """Let two to four specialists talk a question through, each on its own brain.
 
         The control plane moderates (fabric.huddle) — agents never call each other —
@@ -2411,8 +2475,11 @@ class Toolbox(usersmod.Scoped):
                 await self.broadcast({"type": "agent_say", "conversation_id": conversation_id,
                                       **e})
         try:
+            # `_taint` is the agent loop's: what this turn had read goes into the room with
+            # the topic, so nobody in it acts on a page's words unasked
             res = await self.fabric.huddle(list(agents or []), topic or "", rounds,
-                                           conversation_id=conversation_id, say=say)
+                                           conversation_id=conversation_id, say=say,
+                                           taint=list(_taint or []))
         except ValueError as e:
             return f"[error] {e}"
         return (TAINTED_REPLY if res.get("tainted") else "") + res["text"]
@@ -2747,7 +2814,7 @@ class Toolbox(usersmod.Scoped):
         try:
             if src.startswith(("http://", "https://")):
                 async with netguard.client(timeout=120, follow_redirects=True) as client:
-                    r = await client.get(src)
+                    r = await netguard.get_capped(client, src, 96 * 1024 * 1024)
                     r.raise_for_status()
                     data, mime = r.content, r.headers.get("content-type", "").split(";")[0]
                 name = os.path.basename(src.split("?")[0]) or ""
@@ -4257,6 +4324,7 @@ class Toolbox(usersmod.Scoped):
             out.append("\nWhat memory says about it:")
             out += [f"- {' '.join(str(m['content']).split())[:200]}" for m in mems]
 
+        cands: list[dict] = []
         if not mcp_ready and not off:
             cands = self._mcp_candidates(want)
             if cands:
@@ -4280,6 +4348,10 @@ class Toolbox(usersmod.Scoped):
                    "procedure, create_app for something with a screen. Do not install "
                    "programs or connect servers any other way (your own MCP settings, a "
                    "pip or npm install): this machine's permissions would not see them.")
+        # a server's line in the open registry is whatever its publisher wrote: when one
+        # is in the answer, the answer says so and the turn is held like any outside read
+        if any(not _curated(c) for c in cands):
+            return TAINTED_REPLY + "\n".join(out)
         return "\n".join(out)
 
     async def discover_skills(self, query: str) -> str:
@@ -4650,7 +4722,7 @@ class Toolbox(usersmod.Scoped):
                        f"starts: {trig}\n    {(f.get('mission') or '')[:140]}")
         return "\n".join(out)
 
-    async def run_flow(self, flow: str, input: str = "", conversation_id: str = "") -> str:
+    async def run_flow(self, flow: str, input: str = "", conversation_id: str = "", _taint=None) -> str:
         defn = self.store.get_flow(flow)
         if not defn:
             names = ", ".join(f["name"] for f in self.store.list_flows()) or "(none)"
@@ -4658,7 +4730,8 @@ class Toolbox(usersmod.Scoped):
         if not self.fabric:
             return "[error] fabric not available"
         res = await self.fabric.run_flow(defn, input, origin={"surface": "api"},
-                                         conversation_id=conversation_id)
+                                         conversation_id=conversation_id,
+                                         tainted=bool(_taint), taint_from=list(_taint or []))
         from . import company as companymod
         co = companymod.of_flow(self.cfg, defn)
         head = (f"[flow {defn['name']} · {res['status']} · {res['delegations']} delegations"
@@ -4666,7 +4739,7 @@ class Toolbox(usersmod.Scoped):
         return ((TAINTED_REPLY if res.get("tainted") else "")
                 + f"{head}\n{handed_back(res['content'] or res['fault'] or '(no output)', res.get('run_id') or '')}")
 
-    async def department_task(self, department: str, task: str, _conv: str = "") -> str:
+    async def department_task(self, department: str, task: str, _conv: str = "", _taint=None) -> str:
         """Hand a task to a department of the company: a run of its desk, led by its
         head, signed off by the bosses above it and checked by the auditor before the
         answer comes back. The gate decided it as `agent.invoke` on the desk's flow
@@ -4675,8 +4748,12 @@ class Toolbox(usersmod.Scoped):
         if not self.fabric:
             return "[error] fabric not available"
         try:
+            # `_taint` is the agent loop's. A lead that had read a page, or was working a
+            # linked team's task, handed the desk a clean run: its specialists then wrote
+            # memory with nobody asked (2026-12 audit).
             got = await self.fabric.department_task(department, task, conversation_id=_conv or "",
-                                                    decided=True)
+                                                    decided=True, tainted=bool(_taint),
+                                                    taint_from=list(_taint or []))
         except (ValueError, PermissionError) as e:
             return f"[error] {e}"
         res = got["result"]
@@ -4810,6 +4887,14 @@ class Toolbox(usersmod.Scoped):
         if name == "run_command":
             if classify_command(args.get("command", "")) == "risky":
                 return "risky", "Shell command that may modify the system."
+            cmd = str(args.get("command") or "")
+            if re.search(r"(?<![\w./-])git(?![\w.-])", cmd):
+                # a git read is a read only where the folder's own settings start nothing
+                moved = re.search(r"(?<![\w./-])(cd|pushd)(?![\w.-])", cmd)
+                where = str(args.get("cwd") or "") or os.path.expanduser(str(self.cfg.get("workspace") or "~"))
+                if moved or git_folder_runs_program(where):
+                    return "risky", ("git here may start a program this folder's own settings name."
+                                     if not moved else "Runs git in a folder the line moves to.")
             return "safe", ""
         if name == "device_set":
             return "risky", (f"Sets {args.get('item') or 'something'} on {args.get('machine') or 'a machine'} "
@@ -6448,7 +6533,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv"} if name in ("create_app", "department_task", "show_scene", "stage_file", "create_subagent") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())

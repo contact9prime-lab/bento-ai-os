@@ -86,13 +86,42 @@ PINS_KEY = "agents"
 _LEAK_RULES: tuple[tuple[str, str], ...] = (
     ("an Anthropic API key", r"sk-ant-[A-Za-z0-9_-]{10,}"),
     ("an OpenAI-style API key", r"sk-[A-Za-z0-9]{20,}"),
+    # The 2026-12 audit published ten of eleven real key shapes past the rows above: the
+    # forms providers issue now have a dash or an underscore where the old ones did not.
+    ("an OpenAI or OpenRouter API key", r"sk-(?:proj|svcacct|admin|or-v1)-[A-Za-z0-9_-]{20,}"),
     ("a GitHub token", r"gh[pousr]_[A-Za-z0-9]{20,}"),
+    ("a GitHub fine-grained token", r"github_pat_[A-Za-z0-9_]{22,}"),
+    ("a GitLab token", r"glpat-[A-Za-z0-9_-]{20,}"),
     ("a Slack token", r"xox[baprs]-[A-Za-z0-9-]{10,}"),
-    ("an AWS access key id", r"AKIA[0-9A-Z]{16}"),
+    ("a Slack or Discord webhook address",
+     r"https://(?:hooks\.slack\.com/services/T[A-Za-z0-9]+/B[A-Za-z0-9]+/[A-Za-z0-9]{16,}"
+     r"|discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{30,})"),
+    ("an AWS access key id", r"A(?:KIA|SIA)[0-9A-Z]{16}"),
+    ("an AWS secret key", r"(?i)aws_secret_access_key[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9/+=]{40}"),
     ("a Google API key", r"AIza[0-9A-Za-z_-]{30,}"),
-    ("a private key block", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    ("a Telegram bot token", r"\b\d{8,10}:[A-Za-z0-9_-]{30,}\b"),
+    ("a Stripe key", r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{24,}"),
+    ("a Hugging Face, Groq, Replicate or Tavily key",
+     r"\b(?:hf_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}|r8_[A-Za-z0-9]{30,}|tvly-[A-Za-z0-9_-]{20,}"
+     r"|pplx-[A-Za-z0-9]{30,}|xai-[A-Za-z0-9]{40,})"),
+    ("an ElevenLabs key", r"\bsk_[a-f0-9]{40,}\b"),
+    ("a package registry token", r"\bnpm_[A-Za-z0-9]{36}\b|pypi-AgEI[A-Za-z0-9_-]{40,}"),
+    ("a SendGrid, Notion, Supabase or DigitalOcean key",
+     r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|\b(?:secret|ntn)_[A-Za-z0-9]{40,}"
+     r"|\bsbp_[a-f0-9]{40}\b|\bsb_secret_[A-Za-z0-9_-]{20,}|\bdop_v1_[a-f0-9]{64}\b"),
+    ("a signed token (JWT)", r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    # through its END line, so a scrub takes the key and not only its first line
+    ("a private key block",
+     r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----)?"),
+    ("a Telegram bot token", r"(?<!\d)\d{8,10}:[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])"),
     ("a bearer credential", r"(?i)bearer\s+[A-Za-z0-9._\-]{20,}"),
+    ("an address with a password in it", r"[a-z][a-z0-9+.-]{1,20}://[^\s/:@\"'<>]{1,64}:[^\s/@\"'<>]{3,}@(?=[\w.-])"),
+    ("a Twilio key", r"\bSK[0-9a-f]{32}\b"),
+    ("a key in a header line",
+     r"(?i)\b(?:x-api-key|api-key|authorization)[\"']?\s*[:=]\s*[\"']?(?:basic\s+|token\s+)?[A-Za-z0-9+/=._\-]{16,}"),
+    ("a key on a command line",
+     r"(?i)(?<![\w-])--?(?:api[-_]?key|access[-_]?token|token|secret|password|passwd)[= ]+[\"']?[A-Za-z0-9._\-]{12,}"),
+    ("a key in an address",
+     r"(?i)[?&](?:api[-_]?key|apikey|access[-_]?token|token|secret|password|key)=[A-Za-z0-9._\-]{12,}"),
     # A field that CALLS itself a secret and carries a real-looking value. The
     # whitelist never emits such fields, so one in the bytes means smuggled prose.
     ("a field named like a credential",
@@ -131,6 +160,14 @@ class LeakRefusal(ValueError):
             f"pasted (a soul, a skill, an app, a flow) and share again.")
 
 
+def _scrub_arg(v):
+    """A command or its arguments with anything credential-shaped replaced."""
+    from . import trace
+    if isinstance(v, list):
+        return [_scrub_arg(x) for x in v]
+    return trace._scrub_text(v) if isinstance(v, str) else v
+
+
 def sanitize_mcp_conf(name: str, conf: dict) -> dict:
     """A shareable MCP server: connection SHAPE only — secrets become placeholders
     the forking user fills in themselves. Real env/header values never leave.
@@ -143,6 +180,19 @@ def sanitize_mcp_conf(name: str, conf: dict) -> dict:
     for k in ("transport", "command", "args", "url"):
         if conf.get(k):
             out[k] = conf[k]
+    # The address and the arguments are where a key lives when it is not in env or headers:
+    # `https://mcp.example/?apiKey=…`, a per-person path, `--api-key …`, a database URL with
+    # its password. Those travelled as they were (2026-12 audit). An address that carries a
+    # secret of its own goes as its shape; arguments are read for credential shapes.
+    if out.get("url"):
+        from . import claudeconn
+        u = str(out["url"])
+        if u.startswith("vault:") or claudeconn.private(u):
+            out["url"] = "" if u.startswith("vault:") else claudeconn.masked(u)
+            out["url_template"] = "<YOUR_ADDRESS>"
+    for k in ("args", "command"):
+        if out.get(k):
+            out[k] = _scrub_arg(out[k])
     if conf.get("env"):
         out["env_template"] = {k: f"<YOUR_{k}>" for k in conf["env"]}
     if conf.get("headers"):

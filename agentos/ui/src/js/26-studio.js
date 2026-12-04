@@ -1068,7 +1068,7 @@ function studioProblemsPaint(){
     return `<div class="ide-prob ${s[0]}${p.line?' go':''}" ${p.line?`onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"`:''}>
       <span class="ic" title="${esc(s[2])}">${s[1]}</span>
       <span class="grow"><span>${esc(p.message)}</span>${p.fix?`<span class="sub">${esc(p.fix)}</span>`:''}</span>
-      <span class="ln mut">${p.line?'line '+p.line:'file'}</span>
+      <span class="ln mut">${p.line?'line '+(+p.line||0):'file'}</span>
       <button class="endbtn" onclick="event.stopPropagation();studioFixWith(${i})" title="Ask the builder to fix this">Fix it</button>
     </div>`}).join('')+(bad?'':'<p class="mut ide-empty">Only small things left.</p>');
 }

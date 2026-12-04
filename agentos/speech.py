@@ -33,6 +33,7 @@ import base64
 import hashlib
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -151,7 +152,8 @@ def _piper_model() -> str:
 def _run(args: list[str], stdin: str | None = None, timeout: float = TIMEOUT) -> tuple[bool, str]:
     try:
         r = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
-        return r.returncode == 0, (r.stderr or r.stdout or "")[-300:]
+        # the tool's own complaint, never what it printed: with -x espeak prints what it read
+        return r.returncode == 0, (r.stderr or "").strip()[-300:] or f"it ended with code {r.returncode}"
     except Exception as e:                                  # missing, timed out
         return False, str(e)[:300]
 
@@ -203,20 +205,30 @@ def system_voices() -> list[dict]:
     return out
 
 
+_VOICE_NAME = re.compile(r"[\w+.()' -]{1,80}")
+
+
 def _system_speak(text: str, voice: str) -> tuple[bytes, str]:
+    """The words go to the tool on its STDIN, never as an argument. As an argument, a line
+    that read `-f/path/to/file` was an option: espeak-ng and `say` both read that file aloud,
+    so any signed-in account could hear (or, with -x, read) any file the server can open.
+    Found by the 2026-12 audit. A voice is a name off the tool's list and never starts an option."""
     tool, why = system_tool()
     if not tool:
         raise RuntimeError(why)
+    if voice and voice != "default" and (voice.startswith("-") or not _VOICE_NAME.fullmatch(voice)):
+        raise RuntimeError("That isn't a voice this computer has.")
     with tempfile.TemporaryDirectory() as d:
         wav = Path(d) / "out.wav"
         if tool == "say":
             args = ["say", "-o", str(wav), "--file-format=WAVE", "--data-format=LEI16@22050"]
-            ok, err = _run(args + (["-v", voice] if voice and voice != "default" else []) + [text])
+            # with no message argument `say` reads the words from its standard input
+            ok, err = _run(args + (["-v", voice] if voice and voice != "default" else []), stdin=text)
         elif tool == "piper":
             ok, err = _run(["piper", "--model", _piper_model(), "--output_file", str(wav)], stdin=text)
         elif tool in ("espeak-ng", "espeak"):
             ok, err = _run([tool, "-w", str(wav)] + (["-v", voice] if voice and voice != "default" else [])
-                           + [text])
+                           + ["--stdin"], stdin=text)
         else:
             safe = text.replace("'", "''")
             v = (f"$s.SelectVoice('{voice.replace(chr(39), '')}');" if voice and voice != "default" else "")

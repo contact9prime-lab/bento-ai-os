@@ -9876,6 +9876,184 @@ def _trace_cli(args) -> int:
     return 0
 
 
+def _oversight_cli(args) -> int:
+    """`bento oversight`: what is working, who can reach what, what looks wrong, and the two
+    stops (hold one thing, pause every agent). The terminal is the machine's admin at the box,
+    as for `bento user`: with accounts it reads every account unless `--user` names one. It
+    reads the same records the Oversight app does (agentos/oversight.py), with the server down
+    too; what only a running server knows (its channels, its tool servers) reads "not asked"."""
+    import json as _json
+    import socket as _socket
+    from . import config as cfgmod
+    from . import oversight
+    from . import users as usersmod
+    act, rest = args.action, list(args.rest or [])
+    many = usersmod.enabled()
+
+    def who(name: str) -> str:
+        if not many:
+            return ""
+        u = usersmod.by_name(name) or usersmod.get(name) if name else None
+        if name and not u:
+            raise SystemExit(f"✗ no account called {name} (bento user list)")
+        return u["id"] if u else ""
+
+    uid = who(args.user)
+    admin = next((u["id"] for u in usersmod.list_users() if usersmod.is_admin(u["id"])), "") if many else ""
+
+    def snap_for() -> dict:
+        if many and not uid:
+            return oversight.everyone(admin)
+        with usersmod.as_user(uid):
+            return oversight.snapshot(usersmod.cfg_for(uid) if uid else cfgmod.load_config(),
+                                      usersmod.store_for(uid), None, uid)
+
+    def target() -> str:
+        """The account a change is for: the one named, or the only one."""
+        if not many:
+            return ""
+        if uid:
+            return uid
+        people = usersmod.list_users()
+        if len(people) == 1:
+            return people[0]["id"]
+        raise SystemExit("✗ which account? add --user NAME (" + ", ".join(u["name"] for u in people) + ")")
+
+    def ledger(t: str, action: str, resource: str, reason: str):
+        with usersmod.as_user(t):
+            usersmod.store_for(t).audit_add(uid=t, principal_kind="user", principal_id="", surface="cli",
+                                            action=action, resource=resource, effect="allow", rule="person",
+                                            reason=reason[:400], outcome="ok")
+
+    if act in ("status", "access", "findings"):
+        snap = snap_for()
+        if args.json:
+            print(_json.dumps(snap, indent=1, default=str))
+            return 0
+        p = snap.get("paused")
+        if p:
+            print("‼ " + oversight.pause_words(p) + "\n")
+        print(oversight.text(snap, "" if act == "status" and args.all else act), end="")
+        if act == "status" and not args.all:
+            c = snap["counts"]
+            print(f"  {c['critical']} critical, {c['high']} high, {c['medium']} medium, {c['low']} low.\n"
+                  f"  `bento oversight findings` lists them. `bento oversight access` is who can reach what.")
+        return 1 if snap["state"] == "attention" else 0
+    if act == "report":
+        t = target() if many and uid else (admin if many else "")
+        snap = snap_for()
+        rep = oversight.keep_report(snap, t, how="asked")
+        ledger(t, "oversight.report", rep["name"], "kept a report from the terminal")
+        print(oversight.report_md(rep, _socket.gethostname()), end="")
+        print(f"\n(kept as {rep['name']})")
+        return 0
+    if act == "reports":
+        t = uid or admin
+        if rest:
+            rep = oversight.read_report(rest[0], t)
+            if not rep:
+                raise SystemExit(f"✗ no report called {rest[0]} (bento oversight reports)")
+            print(oversight.report_md(rep, _socket.gethostname()), end="")
+            return 0
+        rows = oversight.list_reports(t)
+        if not rows:
+            print("no reports kept yet. `bento oversight report` keeps one now.")
+        for r in rows:
+            print(f"  {r['name']}  {r['line']}  (+{r['new']} new, {r['resolved']} resolved, {r['how']})")
+        return 0
+    if act == "hold":
+        if len(rest) < 2:
+            raise SystemExit("usage: bento oversight hold KIND NAME [--reason WHY]   (kinds: "
+                             + ", ".join(oversight.HOLDABLE) + ")")
+        t = target()
+        with usersmod.as_user(t):
+            qid, err = oversight.hold(usersmod.store_for(t), rest[0], rest[1], args.reason, by="the terminal")
+        if err:
+            raise SystemExit("✗ " + err)
+        ledger(t, "oversight.hold", f"{rest[0]}:{rest[1]}", args.reason or "held from the terminal")
+        print(f"✓ {rest[0]} {rest[1]} is held ({qid}). Nothing it asks for runs until: bento oversight release {qid}")
+        return 0
+    if act == "release":
+        if not rest:
+            raise SystemExit("usage: bento oversight release HOLD_ID   (bento oversight access shows what is held)")
+        t = target()
+        with usersmod.as_user(t):
+            store = usersmod.store_for(t)
+            qid = rest[0]
+            if len(rest) >= 2:                       # KIND NAME
+                want = rest[1] if rest[0] != "team" or rest[1].endswith("/*") else rest[1].split("/", 1)[0] + "/*"
+                qid = next((q["id"] for q in store.quarantine_list()
+                            if q["principal_kind"] == rest[0] and q["principal_id"] == want), "")
+            row = store.quarantine_release(qid, "once") if qid else None
+            if not row:
+                raise SystemExit("✗ nothing held by that name")
+            if row["principal_kind"] == "app":
+                store.resume_app(row["principal_id"])
+        ledger(t, "quarantine.release", f"{row['principal_kind']}:{row['principal_id']}", "released: once (terminal)")
+        print(f"✓ {row['principal_kind']} {row['principal_id']} may run again. A running server sees it at once.")
+        return 0
+    if act in ("pause", "resume"):
+        on = act == "pause"
+        machine = not many or not args.user
+        t = "" if machine else uid
+        now = oversight.pause(on, machine=machine, uid=t, by="the terminal", reason=args.reason)
+        ledger(admin if machine else t, "oversight.pause" if on else "oversight.resume",
+               "agents:" + ("machine" if machine else "account"), args.reason or act)
+        if on:
+            print("✓ every agent " + ("on this machine" if machine else "of that account") + " is paused. "
+                  "Nothing runs until: bento oversight resume")
+        else:
+            still = oversight.paused(t)
+            print("✓ agents may run again." if not still else "✓ resumed here, but " + oversight.pause_words(still))
+        return 0
+    if act in ("ack", "unack"):
+        if not rest:
+            raise SystemExit("usage: bento oversight ack FINDING_ID [--note WHY]   (ids: bento oversight findings)")
+        t = target() if many else ""
+        oversight.acknowledge(rest[0], args.note, t, "the terminal", on=act == "ack")
+        ledger(t, "oversight." + act, rest[0][:200], args.note)
+        print("✓ acknowledged." if act == "ack" else "✓ open again.")
+        return 0
+    if act == "schedule":
+        t = target() if many else ""
+        cfg = usersmod.cfg_for(t) if t else cfgmod.load_config()
+        patch = {}
+        if rest:
+            patch["report"] = rest[0]
+        for k in ("hour", "weekday"):
+            if getattr(args, k) is not None:
+                patch[k] = getattr(args, k)
+        if args.notify:
+            patch["notify"] = args.notify
+        if args.auto_hold:
+            patch["auto_hold"] = args.auto_hold == "on"
+        if patch:
+            new, dropped = oversight.clean_settings(patch, cfg)
+            if dropped:
+                raise SystemExit("✗ not understood: " + ", ".join(dropped) + ". report is off, daily or weekly; "
+                                 "--notify is off, critical, high or medium; --hour 0-23; --weekday 0-6 (Monday is 0)")
+            cfg["oversight"] = new
+            usersmod.save_user_cfg(t, cfg)
+            ledger(t, "oversight.settings", "oversight", "report " + new["report"] + ", tell me from " + new["notify"])
+        s = oversight.settings(cfg)
+        days = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+        when = {"off": "no report is kept on a schedule",
+                "daily": f"a report every day at {s['hour']:02d}:00",
+                "weekly": f"a report every {days[s['weekday']]} at {s['hour']:02d}:00"}[s["report"]]
+        print(f"  {when}\n  tell me about: " + {"off": "nothing", "critical": "critical findings",
+              "high": "high and critical findings", "medium": "medium findings and up"}[s["notify"]]
+              + f"\n  hold what is refused {oversight.BURST_N} times in ten minutes: {'on' if s['auto_hold'] else 'off'}")
+        return 0
+    if act == "export":
+        t = uid or admin
+        with usersmod.as_user(t):
+            for line in oversight.export_lines(usersmod.store_for(t), args.days):
+                print(line)
+        return 0
+    raise SystemExit(f"✗ unknown: {act}")
+
+
+
 def _brief_cli(args):
     """`bento brief` — today's Brief in a terminal, and the same hands.
 
@@ -11885,6 +12063,26 @@ def main():
     p_usage.add_argument("--by", default="model",
                          choices=["model", "day", "surface", "kind", "conversation", "space"])
 
+    p_ov = verb("oversight", help="what is working, who can reach what, findings; hold one thing or pause every agent")
+    p_ov.add_argument("action", nargs="?", default="status",
+                      choices=["status", "access", "findings", "report", "reports", "hold", "release", "pause",
+                               "resume", "ack", "unack", "schedule", "export"],
+                      help="status (default) | access | findings | report | reports [NAME] | hold KIND NAME | "
+                           "release HOLD_ID | pause | resume | ack ID | unack ID | schedule [off|daily|weekly] | export")
+    p_ov.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
+    p_ov.add_argument("--user", default="", help="one account's (default: every account, or the only one)")
+    p_ov.add_argument("--all", action="store_true", help="status: findings and access as well")
+    p_ov.add_argument("--json", action="store_true", help="status, access, findings: the raw answer")
+    p_ov.add_argument("--reason", default="", help="hold, pause: why (kept in the ledger)")
+    p_ov.add_argument("--note", default="", help="ack: why this is accepted")
+    p_ov.add_argument("--hour", type=int, default=None, help="schedule: the hour a report is kept (0-23)")
+    p_ov.add_argument("--weekday", type=int, default=None, help="schedule: the day for weekly (Monday is 0)")
+    p_ov.add_argument("--notify", default="", choices=["", "off", "critical", "high", "medium"],
+                      help="schedule: tell me about findings from this level up")
+    p_ov.add_argument("--auto-hold", dest="auto_hold", default="", choices=["", "on", "off"],
+                      help="schedule: hold whatever is refused 25 times in ten minutes")
+    p_ov.add_argument("--days", type=float, default=7.0, help="export: how far back (default 7)")
+
     p_eval = verb("eval", help="run the behavioural evals against a model (does the agent still behave?)")
     p_eval.add_argument("--model", action="append", default=None,
                         help="model to test; repeat to compare several (default: the configured one)")
@@ -12947,6 +13145,8 @@ def main():
         _user_cli(args)
     elif args.cmd == "config":
         raise SystemExit(_config_cli(args))
+    elif args.cmd == "oversight":
+        raise SystemExit(_oversight_cli(args))
     elif args.cmd == "brief":
         _brief_cli(args)
     elif args.cmd == "trace":

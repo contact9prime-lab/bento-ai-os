@@ -255,6 +255,9 @@ DEFAULTS = {
     # which of MY companies each machine is for (devboard.company_map): a view, not a permission
     "device_companies": {},
     "brief": {"times": ["08:00"], "days": "daily", "summary": "plain", "telegram": True},
+    # Oversight (oversight.py): when a report is kept, what is worth telling you about, and
+    # whether a principal refused in a burst is held without waiting for you
+    "oversight": {"report": "weekly", "hour": 8, "weekday": 0, "notify": "high", "auto_hold": False},
     # Typing again while a turn is running queues the message. With this on, the agent
     # decides at each step boundary whether that message belongs to the run in flight
     # (fold it in) or is a separate ask (leave it queued for the next turn). Off = every

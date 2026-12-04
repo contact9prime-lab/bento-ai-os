@@ -215,6 +215,40 @@ async def from_phone(uid: str, key: str, text: str) -> str:
 
 # ---- which browser, and can it run here ------------------------------------------------
 
+def throwaway_env() -> dict:
+    """The environment for a browser that is started, used once and deleted (an app's hidden
+    page, a picture of the Stage, a printed page): this process's, with both D-Bus buses
+    switched off.
+
+    Chromium asks the session and system buses about keyrings, power and portals while it
+    starts, and it waits for the answers before it reads its first command. A bus that
+    accepts and answers late held the first command past its 30 seconds: one test failed
+    that way now and then on the build machines, on master too. Measured against a bus that
+    never answers: 30.1 s and a refusal before, 0.3 s with this. A keyring flag alone
+    (`--password-store=basic`) did not help. A throwaway profile has nothing on either bus.
+
+    Not for the shared browser: that one keeps a person's profile."""
+    env = dict(os.environ)
+    env["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
+    env["DBUS_SYSTEM_BUS_ADDRESS"] = "disabled:"
+    return env
+
+
+# How long a browser that was just started may take to answer its first command. The pipe's
+# own wait for one command is 30 seconds, which is right for a browser that is up and wrong
+# for one that is starting: the first start on a machine (cold disk, caches not built yet)
+# took about that long on the build machines, and now and then longer.
+START_S = 90
+
+
+async def started(cdp, wait: float = START_S) -> float:
+    """Wait for a just-started browser's first answer. Returns the seconds it took.
+    Raises asyncio.TimeoutError when it never came up."""
+    t0 = time.monotonic()
+    await cdp.send("Browser.getVersion", timeout=wait)
+    return time.monotonic() - t0
+
+
 def binary(cfg: dict | None = None) -> str:
     """The Chromium-family browser to drive: an explicit setting, then the usual names on
     PATH, then the macOS app bundles. '' when there is none."""

@@ -27,7 +27,8 @@ import re
 import time
 
 FORMAT = "bento-trace/1"
-SECRET = re.compile(r"(api_?key|key$|token|secret|password|passphrase|cookie|credential|bearer|private|auth$|authorization|_pat$)", re.I)
+SECRET = re.compile(r"(api_?key|key$|token|secret|password|passphrase|passwd|pwd$|^pass$|cookie|credential|bearer|"
+                    r"private|auth$|authorization|_pat$|jwt|otp$|^pin$|psk|dsn$|refresh|webhook|recovery|signature)", re.I)
 MAX_EVENTS = 3000
 MAX_AUDIT = 5000
 MAX_LOGS = 2000

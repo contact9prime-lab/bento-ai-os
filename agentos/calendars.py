@@ -405,7 +405,7 @@ async def _get_ics(c: dict) -> str:
     # home network is listed in Settings → Permissions → Local addresses
     async with netguard.client(timeout=30.0, follow_redirects=True,
                                headers={"User-Agent": "AgentOS/0.1"}, auth=_auth(c)) as cl:
-        r = await cl.get(c["url"])
+        r = await netguard.get_capped(cl, c["url"], 16 * 1024 * 1024)
         r.raise_for_status()
         return r.text
 

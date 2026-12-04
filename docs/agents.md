@@ -89,6 +89,8 @@ is answered by that app:
 
 ![The next step, Watch it answer, after Use it: Give it a brain is ticked with Antigravity CLI](screenshots/setup-brain-agent-app-next.png)
 
+<img src="screenshots/setup-hello-agent-app-phone.png" alt="Watch it answer on a 390px phone, with an agent app as the brain: the question box, Ask it something, and Antigravity CLI's own reply under it" width="30%">
+
 Only Claude Code takes
 a spend ceiling, so for the other two the envelope says "no spend ceiling of its own".
 Claude Code continues its own session between turns. Gemini CLI and Codex are sent the

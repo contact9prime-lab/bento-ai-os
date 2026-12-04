@@ -33,6 +33,7 @@ import ipaddress
 import json
 import re
 import secrets
+import os
 import socket
 import urllib.request
 from urllib.parse import urlparse
@@ -202,16 +203,43 @@ def _pair() -> tuple[socket.socket, socket.socket]:
     return a, b
 
 
+def relay_refusal(netloc: str) -> str:
+    """'' when a relay at this address may be dialled, or why not. A relay is a Worker on the
+    public internet. The address a link dials can come from the OTHER machine (it says where
+    its relay is, on every contact), so one that named `cf:127.0.0.1:<port>/…` or a private
+    or cloud-metadata address made this machine open a connection there (2026-12 audit).
+    Loopback is for the tests' stand-in only (AGENTOS_RELAY_LOCAL=1)."""
+    if _loopback(netloc):
+        return "" if os.environ.get("AGENTOS_RELAY_LOCAL") == "1" else \
+            "a relay is never on this machine itself"
+    from . import netguard
+    try:
+        netguard.check_url_sync(f"https://{netloc}")
+    except Exception as e:                                    # noqa: BLE001
+        return f"a relay has to be on the public internet ({str(e)[:120]})"
+    return ""
+
+
 async def dial(addr: str) -> socket.socket:
     """Open a stream to the Bento behind `addr` (cf:host/door). Returns the local socket to run TLS on."""
     from websockets.asyncio.client import connect
+
+    class _Straight(connect):
+        """No redirects: where the relay's host sends us next is not ours to follow."""
+
+        def process_redirect(self, exc):
+            return exc
+
     m = ADDR.match(str(addr or ""))
     if not m:
         raise ValueError("that is not a relay address (cf:HOST/CODE)")
     netloc, door = m.group(1), m.group(2)
+    no = await asyncio.to_thread(relay_refusal, netloc)
+    if no:
+        raise ConnectionError(no)
     try:
-        ws = await asyncio.wait_for(connect(f"{_ws_base(netloc)}/dial?door={door}", max_size=2 * FRAME,
-                                            open_timeout=15, user_agent_header="bento-relay-client"), 20)
+        ws = await asyncio.wait_for(_Straight(f"{_ws_base(netloc)}/dial?door={door}", max_size=2 * FRAME,
+                                              open_timeout=15, user_agent_header="bento-relay-client"), 20)
     except Exception as e:                                # noqa: BLE001
         raise ConnectionError(_refusal(e, netloc)) from None
     ours, theirs = _pair()

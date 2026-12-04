@@ -33,6 +33,7 @@ var APP_WORDS={
   brief:['inbox','today','digest','summary'],
   stage:['show','map','chart','story','visual','board','answer big','scenes'],
   permissions:['grants','grant','allow','deny','matrix','consent','policy','policies'],
+  oversight:['oversight','security','monitor','audit','access','who has access','quarantine','pause','report','compliance','observability'],
   profile:['about me','what it knows','knowledge','memory','memories'],
   mcp:['tools','tool server','connectors'],
   telegram:['bot'],

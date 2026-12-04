@@ -9,7 +9,7 @@ const DECK_DEFAULTS=[
   ['Create',['store','studio','themes','personalize','gallery']],
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
-  ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','snapshots','logs','tokens']],
+  ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','oversight','snapshots','logs','tokens']],
   ['Library',['docs','shortcuts','mission','train','about']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to

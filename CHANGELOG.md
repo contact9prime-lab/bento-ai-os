@@ -1,6 +1,25 @@
 # Changelog
 
 
+## 0.100.62 — 2026-12-04
+
+- **Oversight: one place to see what is working, who can reach what, and what looks wrong.** A new app, and `bento oversight` in a terminal. It lists every protection, door and service with its state in a sentence; every agent, app, mission, linked machine, shared key, phone chat and webhook with what it may do and what it did this week; and findings sorted by how much they matter, each with the step that fixes it. Nothing in it is written by a model. [The guide](docs/oversight.md) has the whole list.
+- **Hold one thing, or pause every agent.** Hold stops one agent, app, mission, linked team or shared key at the gate until you release it, and takes nothing it was granted away. Pause stops every step by every agent and starts no agent app until you resume; the desktop says so while it's on. No agent can lift either. On a machine with accounts an admin can pause the whole machine and hold something in an account they manage.
+- **A report on a schedule, with what changed.** Weekly by default (off, daily or weekly): new findings, findings that went away, what appeared or was removed, and protections that changed state. Each downloads as Markdown, and the ledger with the security record exports as JSON lines for a log collector. You choose which new findings raise a notification.
+- **A security audit from the outside, and 27 fixes.** Five reviews tried to get in the way an attacker or an outside agent would. Nobody with no account and no link got in. Past that line 27 things were found and fixed, one critical and seven high. [The report](docs/security-audit-2026-12.md) lists each with what could be done, the fix and what held. The ones you'd notice:
+  - An installed app's background service could read any file on the machine. It now runs with no file access and can reach only Bento and the public web.
+  - Any signed-in account could make the voice route read a file aloud. Spoken words are no longer passed where a program reads options.
+  - A mission's permissions also applied to its specialists outside the mission. They now count only inside that mission's own runs.
+  - A fetch that failed, and work handed to a department, a huddle or a mission, dropped the mark that makes risky steps ask after outside content. Both keep it now.
+  - The ethics check could be walked past by wrapping a command (`bash -lc`, `eval`, `cd ~ && rm -rf *`, a write to a raw disk). It reads through those now.
+  - Installing skills from a repository could copy a file from elsewhere on the machine into a skill, and replace a skill of yours by name. It does neither now.
+  - The check that stops a key leaving in a shared agent or a published skill missed most current key formats. It knows them now, and a tool server's address and arguments are scrubbed too.
+- **Smaller ones from the same audit.** Downloads are capped as they unpack. After your mail was read, an address with data in it asks first. A read-only git command can't start a program a folder's own settings name. A linked machine has an hourly ceiling and can't point this one at a private address. A non-admin no longer sees other accounts' shared folders, or learns whether a path exists in somebody else's home.
+- **One thing to do on the website.** The registry keeps its own copy of the key formats that block a publish. Its weekly check will say the two differ until that copy is updated to match this release.
+- **Train: a job that ends at once keeps what it said.** A training process that finished, or failed, in its first moment could have its last status replaced by "starting", and the job then read as "ended without finishing" with the real reason lost.
+- **A hidden browser's first start is waited for.** The browser Bento starts for an app's background service, a Stage picture, a clip or a printed page had 30 seconds to answer its first command, and the first start after a boot can take longer, so the first try failed with a message that blamed the app. It now gets 90 seconds to start, and the message says whether the browser, the page or the app was slow. It also no longer waits on the desktop's message bus, which could hold a start for half a minute.
+- **An app's background service gets its full minute.** The call gave up after 30 seconds while saying 60.
+
 ## 0.100.61 — 2026-12-03
 
 - **No AI yet? Setup gets you a free one.** The brain step now starts with **Free, in the cloud** when nothing else is on the computer: sign in to Gemini, Groq or OpenRouter, press the button that opens the right page, make a key and paste it. None of them asks for a card. Bento checks the key and starts it on the model with the most room in that service's free daily allowance, and says what the allowance is. The paid services are their own choice next to it.

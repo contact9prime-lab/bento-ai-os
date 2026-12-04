@@ -49,7 +49,7 @@ function studioRegProbsHTML(){
       return `<div class="ide-prob ${s[0]}${p.line ? ' go' : ''}" ${p.line ? `onclick="studioGoto(${+p.line})" title="Go to line ${+p.line}"` : ''}>
         <span class="ic" title="${esc(s[2])}">${s[1]}</span>
         <span class="grow"><span>${esc(p.message)}</span><span class="sub">${esc([p.from, p.fix].filter(Boolean).join(' · '))}</span></span>
-        <span class="ln mut">${p.line ? 'line ' + p.line : 'file'}</span>
+        <span class="ln mut">${p.line ? 'line ' + (+p.line || 0) : 'file'}</span>
         <button class="endbtn" onclick="event.stopPropagation();studioRegFix(${i})" title="Ask the builder to fix this">Fix it</button>
       </div>` }).join('');
 }

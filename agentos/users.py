@@ -987,6 +987,9 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # when MY Brief comes and how (brief.py schedule): my times, my phone. It
              # spends nothing unless I ask for the AI summary, which is my own call.
              "brief",
+             # when MY oversight report is kept and what I'm told about (oversight.py). Mine
+             # by the same test: it reads my own records and spends nothing.
+             "oversight",
              # who I am, as the Missions catalogue asks it (founder / coder /
              # consultant). A filter over which standing jobs are offered first —
              # personal by the same test: it costs nothing and reconfigures nothing.
