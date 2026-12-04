@@ -2974,6 +2974,25 @@ to see what is working and what has access to what … the enterprise pack … q
   only), new findings told once at the person's level, and the report when `due`. A report is `_trim`med and says what
   changed since the one before (`compare`, by stable ids).
 
+**Oversight measures the doors and the disk; it never reads a setting and calls it the truth** (`agentos/exposure.py`,
+`agentos/signins.py`, the Exposure tab, `tools.strict_jail`/`jail_base`, `/api/oversight/strict`, `bento oversight
+exposure|strict`; `tests/test_oversight_exposure.py`). Asked for as "does oversight show the system firewall … the
+ports Bento is listening on, the folders it has access and deny to all, strict jailboxing". Five rules:
+- **Ports are this process's own sockets** (`/proc/<pid>/fd` against `/proc/<pid>/net/*`, `lsof` on macOS), named
+  by `exposure.names_for`; the terminal reads the server's pid from its port. Found on the first run: a fresh
+  machine with remote access off still listens on UDP 5353 and 8620 on every network (the mDNS ear, new machines).
+- **The firewall is on, off or unknown, read without root**, and never switched on for you (a rule can lock an SSH
+  session out): the commands are shown. Look for tools outside PATH too: a service's PATH has no /usr/sbin.
+- **Strict is one switch for every jail** (`sandbox.strict`, the machine's, read from its config.json by mtime so a
+  running server sees a terminal's change): `jail_base` replaces `--ro-bind / /` in `bwrap_argv` AND executors'
+  `_bwrap`, binding only `STRICT_SYSTEM` (a merged-/usr link stays a `--symlink`). Off by default: a tool under /opt
+  stops working in it. An open jail with a working bwrap is a low finding whose fix is the switch.
+- **`api.unauthed` counts only cookieless requests from the network** (`_note_unauthed` in the remote gate): an
+  expired cookie is an honest browser, and loopback is the machine.
+- **A sign-in from a new place is the account's news** (`signins.note` in both login routes, `_note_sign_in`): a
+  /24 or /48 and the browser's family, never the full address or user-agent; the first sign-in and loopback are
+  only recorded; the account's own screens and paired phones hear it, admins' phones do not (`_security_alert`).
+
 **The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
 perimeter. What it changed, for whoever touches these next:
 - **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never

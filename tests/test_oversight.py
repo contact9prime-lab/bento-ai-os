@@ -111,7 +111,8 @@ def test_every_systems_door_and_every_findings_level_is_from_the_closed_sets(wor
     snap = oversight.snapshot(cfg, store, {"services": [{"id": "brain", "name": "Brain", "state": "bad",
                                                          "line": "No brain.", "door": "settings:providers"}]}, "")
     for s in snap["systems"]:
-        assert not s["door"] or s["door"].split(":")[0] in ("app", "settings"), s
+        assert not s["door"] or s["door"].split(":")[0] in ("app", "settings") \
+            or s["door"] in ("oversight:pause", "oversight:exposure"), s
     for f in snap["findings"]:
         assert f["level"] in oversight.LEVELS and f["title"] and f["words"]
     assert "sys:brain" in _ids(snap)

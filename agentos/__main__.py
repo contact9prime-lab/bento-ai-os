@@ -9901,12 +9901,27 @@ def _oversight_cli(args) -> int:
     uid = who(args.user)
     admin = next((u["id"] for u in usersmod.list_users() if usersmod.is_admin(u["id"])), "") if many else ""
 
+    def live() -> dict | None:
+        """What the running server listens on, read from its own sockets: the terminal is another
+        process, so it asks the kernel about the one holding Bento's port."""
+        from . import desktop, exposure
+        mcfg = cfgmod.load_config()
+        port = int(os.environ.get("AGENTOS_PORT") or mcfg.get("port") or 8321)
+        pid = desktop._listening_pid(port)
+        if not pid or not str(pid).isdigit():
+            return None
+        got = exposure.listening(exposure.names_for(mcfg, port), int(pid))
+        if not got["known"] or not got["ports"]:
+            return None
+        return {"ports": got}
+
     def snap_for() -> dict:
+        lv = live()
         if many and not uid:
-            return oversight.everyone(admin)
+            return oversight.everyone(admin, lv)
         with usersmod.as_user(uid):
             return oversight.snapshot(usersmod.cfg_for(uid) if uid else cfgmod.load_config(),
-                                      usersmod.store_for(uid), None, uid)
+                                      usersmod.store_for(uid), lv, uid)
 
     def target() -> str:
         """The account a change is for: the one named, or the only one."""
@@ -9925,7 +9940,26 @@ def _oversight_cli(args) -> int:
                                             action=action, resource=resource, effect="allow", rule="person",
                                             reason=reason[:400], outcome="ok")
 
-    if act in ("status", "access", "findings"):
+    if act == "strict":
+        if many and not usersmod.is_admin(admin):
+            raise SystemExit("✗ the jail is the machine's; an admin sets it")
+        mcfg = cfgmod.load_config()
+        sb = mcfg.setdefault("sandbox", {})
+        if not rest:
+            from . import exposure
+            print(exposure.reach(mcfg)["shell"])
+            return 0
+        if rest[0] not in ("on", "off"):
+            raise SystemExit("usage: bento oversight strict [on|off]")
+        sb["strict"] = rest[0] == "on"
+        cfgmod.save_config(mcfg)
+        ledger(admin, "sandbox.strict", "sandbox", "strict jail " + rest[0] + " from the terminal")
+        from . import exposure
+        print("✓ " + exposure.reach(mcfg)["shell"])
+        print("  A running server uses it from its next command. A Terminal already open keeps its jail until it is closed.")
+        return 0
+
+    if act in ("status", "access", "findings", "exposure"):
         snap = snap_for()
         if args.json:
             print(_json.dumps(snap, indent=1, default=str))
@@ -12066,8 +12100,8 @@ def main():
     p_ov = verb("oversight", help="what is working, who can reach what, findings; hold one thing or pause every agent")
     p_ov.add_argument("action", nargs="?", default="status",
                       choices=["status", "access", "findings", "report", "reports", "hold", "release", "pause",
-                               "resume", "ack", "unack", "schedule", "export"],
-                      help="status (default) | access | findings | report | reports [NAME] | hold KIND NAME | "
+                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict"],
+                      help="status (default) | access | findings | exposure | strict [on|off] | report | reports [NAME] | hold KIND NAME | "
                            "release HOLD_ID | pause | resume | ack ID | unack ID | schedule [off|daily|weekly] | export")
     p_ov.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
     p_ov.add_argument("--user", default="", help="one account's (default: every account, or the only one)")

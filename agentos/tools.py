@@ -918,6 +918,51 @@ def jail_gap(cfg: dict) -> str:
             + jail_why_not())
 
 
+# A strict jail shows the system's programs and settings and nothing else of the disk (asked for as
+# "deny to all"). Off by default: an open jail reads /opt, /srv, /var and other drives, which tools a
+# person installed by hand may need, and switching that off under a running mission would break it.
+# Oversight says which one is on and offers the switch. bwrap only: sandbox-exec has no such mode here.
+STRICT_SYSTEM = ("/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32", "/etc")
+_strict_cache: dict = {"path": "", "mtime": -1, "on": False}
+
+
+def strict_jail(cfg: dict | None = None) -> bool:
+    """Is the jail strict? It is the machine's (`sandbox.strict` in the machine's config.json), read
+    from the file with its mtime cached, so a change from `bento oversight strict` or the page reaches
+    a running server's next command. `cfg` wins when it carries the key (a test, a preview)."""
+    sb = (cfg or {}).get("sandbox") or {}
+    if "strict" in sb:
+        return bool(sb.get("strict"))
+    from . import config as _cfgmod
+    path = Path(_cfgmod.AGENTOS_HOME) / "config.json"
+    try:
+        m = path.stat().st_mtime_ns
+    except OSError:
+        return False
+    if _strict_cache["path"] != str(path) or _strict_cache["mtime"] != m:
+        on = False
+        try:
+            on = bool(((json.loads(path.read_text()) or {}).get("sandbox") or {}).get("strict"))
+        except (OSError, ValueError, AttributeError):
+            on = _strict_cache["on"] if _strict_cache["path"] == str(path) else False
+        _strict_cache.update(path=str(path), mtime=m, on=on)
+    return _strict_cache["on"]
+
+
+def jail_base(strict: bool | None = None) -> list[str]:
+    """The jail's view of the disk before anything is bound back: the whole filesystem read-only, or,
+    strict, only the system's own folders. A merged-/usr link (/bin -> usr/bin) stays a link."""
+    if not (strict_jail() if strict is None else strict):
+        return ["--ro-bind", "/", "/"]
+    out: list[str] = []
+    for p in STRICT_SYSTEM:
+        if os.path.islink(p):
+            out += ["--symlink", os.readlink(p), p]
+        elif os.path.isdir(p):
+            out += ["--ro-bind", p, p]
+    return out
+
+
 def jail_state(cfg: dict) -> dict:
     """The one answer every face reads: Settings, `bento doctor`, the agent's prompt."""
     on = bool((cfg.get("sandbox") or {}).get("enabled"))
@@ -1383,7 +1428,7 @@ def bwrap_argv(root: str, tail: list[str], chdir: str | None = None,
     if chdir is None or not _under_any(os.path.realpath(chdir), [root, *(extra or []), *(ro_extra or [])]):
         chdir = root
     hidden = _jail_hidden(hide)
-    argv = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/home"]
+    argv = ["bwrap", *jail_base(), "--tmpfs", "/home"]
     for h in hidden:
         argv += ["--tmpfs", h]              # order matters: blank the homes first…
     argv += ["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", "/run"]

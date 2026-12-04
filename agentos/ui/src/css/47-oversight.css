@@ -276,6 +276,29 @@ body.kiosk #ov-paused{top:calc(var(--safe-t,0px) + 8px)}
   .ov-delta{flex-direction:row;gap:10px;align-items:baseline;flex-basis:100%;justify-content:flex-start}
   .ov-ask .ov-row button{flex:1}
 }
+/* ---- Exposure ---- */
+.ov-ports{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);overflow:hidden;margin-bottom:8px}
+.ov-prow{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;font-size:var(--fs-sm)}
+.ov-prow+.ov-prow{border-top:1px solid var(--line)}
+.ov-phead{color:var(--dim);font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.05em;padding-top:8px;padding-bottom:8px}
+.ov-prow b{font-variant-numeric:tabular-nums}
+.ov-cmd{margin:8px 0 0;padding:10px 12px;border-radius:var(--r-md,10px);background:var(--bg);border:1px solid var(--line);font:var(--fs-sm)/1.5 var(--mono,ui-monospace,monospace);white-space:pre-wrap;overflow-wrap:anywhere}
+.ov-jail{display:flex;gap:12px;align-items:flex-start}
+.ov-jail .grow{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ov-jail .ov-row{margin-top:8px}
+.ov-reach{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:10px}
+.ov-rcol{border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);padding:12px 14px;min-width:0}
+.ov-rcol h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-md)}
+.ov-rrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:7px 0;min-width:0}
+.ov-rrow+.ov-rrow{border-top:1px solid var(--line)}
+.ov-rrow code{font:var(--fs-sm)/1.4 var(--mono,ui-monospace,monospace);overflow-wrap:anywhere;min-width:0}
+.ov-rrow .mut{flex-basis:100%;font-size:var(--fs-sm)}
+@container ov (max-width:600px){
+  .ov-prow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+  .ov-prow>span:nth-child(2){grid-column:1/-1;grid-row:2;color:var(--dim)}
+  .ov-phead{display:none}
+  .ov-jail .ov-row button{flex:1;min-height:var(--tap,40px)}
+}
 @media (prefers-reduced-motion:no-preference){
   #ov-paused{animation:ov-in .22s ease-out 1}
   @keyframes ov-in{from{opacity:0}}

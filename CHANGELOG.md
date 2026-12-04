@@ -1,6 +1,15 @@
 # Changelog
 
 
+## 0.100.63 — 2026-12-04
+
+- **Oversight shows what the network sees.** A new Exposure tab lists every port Bento listens on, read from its own sockets: what each one is, and whether only this computer or every network can reach it. It also says whether a firewall is on (ufw, firewalld, nftables, or the macOS firewall). Listening on the network with no firewall is a high finding. Bento shows the commands to switch one on and doesn't run them, because a wrong rule can lock you out of SSH.
+- **And what agents reach on the disk.** The folders agents may use, each read-write or read-only, and what a command never sees (every home, `/tmp`, `/run`, Bento's own data).
+- **A strict jail.** **Make it strict** (or `bento oversight strict on`) shows commands only their own folders and the system's programs and settings. `/opt`, `/srv`, `/var`, `/mnt` and other drives aren't there at all. It covers agents' commands, the Terminal, agent apps like Claude Code and tool servers. It's off by default, because a tool installed under `/opt` won't run in it, and Oversight suggests it.
+- **Somebody walking the API is noticed.** Thirty requests a minute from one address with no sign-in at all is an alert in Oversight. A browser coming back with an expired sign-in doesn't count.
+- **A sign-in from a new place is said.** When an account signs in from a network and kind of browser it never used before, its own screens and its Telegram and WhatsApp chats are told, with what to do if it wasn't them. The first sign-in and sign-ins at this computer are only recorded.
+- **Terminal:** `bento oversight exposure` and `bento oversight strict [on|off]`.
+
 ## 0.100.62 — 2026-12-04
 
 - **Oversight: one place to see what is working, who can reach what, and what looks wrong.** A new app, and `bento oversight` in a terminal. It lists every protection, door and service with its state in a sentence; every agent, app, mission, linked machine, shared key, phone chat and webhook with what it may do and what it did this week; and findings sorted by how much they matter, each with the step that fixes it. Nothing in it is written by a model. [The guide](docs/oversight.md) has the whole list.
