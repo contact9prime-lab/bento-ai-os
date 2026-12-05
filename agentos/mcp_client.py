@@ -312,6 +312,10 @@ class MCPServer:
                     await self._serve(read, write, on_change)
             else:
                 exe, argv, env = stdio_launch(self.conf, self.name)
+                # the program's own connections are watched and asked about (netwatch.py); the mark
+                # is how its process is known, since the SDK starts it
+                from . import netwatch
+                env = netwatch.tag_env(env, netwatch.origin("mcp", self.name))
                 params = StdioServerParameters(command=exe, args=argv, env=env)
                 async with stdio_client(params) as (read, write):
                     await self._serve(read, write, on_change)

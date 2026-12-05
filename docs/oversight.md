@@ -83,6 +83,56 @@ Two kinds of event land in the security record and show as findings:
   them. The first sign-in ever, and sign-ins at this computer, are only recorded. Each account keeps at most
   40 places, in a private file in its own home, as networks and never full addresses.
 
+## Connections: where the programs Bento started go
+
+Every couple of seconds Bento looks at the programs it started and the connections they have open going
+out. Bento knows who each program is because it started it: code an agent ran, an MCP program, an agent's
+terminal, an agent app like Claude Code, the shared browser. A program you start in your own terminal, outside
+Bento, isn't watched.
+
+When code an agent ran, an MCP program or an agent's terminal connects somewhere it hasn't been allowed to
+go, Bento pauses that program and asks the account it runs for. The question comes on the same card as a
+tool's approval, on your screens and your phones:
+
+- **Allow once** lets it carry on. The next program that connects there asks again.
+- **1 hour** or **Always** writes a rule for that agent or MCP program and that address and port. You'll find
+  it in Permissions → Rules.
+- **Deny**, or no answer in two minutes, ends the program.
+- **Ask AI what it means** has your AI explain the connection in a few sentences: what the address and port
+  probably are, whether that fits the program, and what allowing it would let it do. It explains and decides
+  nothing.
+
+![The card for a code run paused on 1.1.1.1 port 443, with the AI's explanation and Allow once, Deny, 1 hour and Always, beside the Connections tab showing it waiting](screenshots/oversight-connection-card.png)
+
+The **Connections** tab lists every place a program went, what Bento did about it, and whether it's still
+open. Open a row to write a rule for next time: for that address, for anything under its confirmed domain,
+or anywhere. Refusing a connection that is still open ends its program now.
+
+![The Connections tab: Ask me chosen, and an allowed connection to 1.1.1.1 opened to show the rule and the AI's explanation](screenshots/oversight-connections.png)
+
+<img src="screenshots/oversight-connections-phone.png" alt="The Connections tab on a 390px phone" width="300">
+
+An admin chooses what happens for the whole machine:
+
+- **Ask me** (the default) pauses the program and asks.
+- **Watch only** writes each new connection in the ledger and raises a finding, and pauses nothing.
+- **Off** doesn't look.
+
+Agent apps (Claude Code, Gemini CLI, Codex) and the shared browser are listed but never paused. An agent app's
+own tools are switched off or jailed when Bento runs it, and the browser is decided site by site. Bento's own
+connections, like your AI provider or Telegram, are checked when they're made and aren't listed here. An MCP
+server you reach by its address was your choice when you added it.
+
+What it can't do, said plainly:
+
+- **It looks every two seconds.** A connection that opens and closes in between isn't seen, and one that is
+  seen may have sent something before its program is paused. It isn't a firewall, and it needs no root.
+- **It reads addresses, not what is sent.** A name is shown only when the address's own reverse name looks
+  back up to the same address.
+- **It is watching on `bento serve`.** A server started any other way says so on the tab.
+
+Each decision is a `net.connect` row in the ledger, and a program that was ended is a security alert.
+
 ## Who can reach what
 
 One row for everything that can act for you or reach into your account.
@@ -216,6 +266,8 @@ bento oversight findings           the findings, with their ids
 bento oversight access             who can reach what
 bento oversight exposure           ports, the firewall, and the folders agents reach
 bento oversight strict on          a strict jail (off for the open one)
+bento oversight connections        where the programs Bento started went (ask, watch or off to choose)
+bento oversight connections explain ID    ask the AI what one connection means
 bento oversight hold subagent researcher --reason "looking into it"
 bento oversight release subagent researcher
 bento oversight pause --reason "checking something"
@@ -230,6 +282,8 @@ bento oversight export --days 7    the record as JSON lines
 These read the same records with the server down. Add `--user NAME` for one account, or `--json` for the
 raw answer. `bento oversight` exits with 1 when something needs you now, so a script can check it.
 
+![bento oversight connections in a terminal: the watcher asks, two connections to 1.1.1.1, and the AI's answer for one](screenshots/oversight-connections-terminal.png)
+
 ![bento oversight exposure in a terminal: the ports, the firewall and the folders](screenshots/oversight-exposure-terminal.png)
 
 ![bento oversight in a terminal: every system with a mark and its first sentence, the findings with their ids, a hold, a pause and a resume](screenshots/oversight-terminal.png)
@@ -239,7 +293,8 @@ raw answer. `bento oversight` exits with 1 when something needs you now, so a sc
 - **No agent can use it.** There is no tool for it. A model can't resume a pause, release a hold,
   acknowledge a finding or change the schedule.
 - **It finds what the rules above describe.** It doesn't read what an agent meant to do.
-- **It reads Bento's own record.** A program you run in your own terminal isn't in it.
+- **It reads Bento's own record.** A program you run in your own terminal isn't in it, and neither are its
+  connections.
 - **An agent app's own tools never reach the gate.** Claude Code's own shell runs in a jail that hides your
   home, and Bento's tools are the only way it changes anything of yours. Oversight shows the steps that went
   through Bento.

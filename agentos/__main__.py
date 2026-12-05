@@ -392,6 +392,8 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
         _open_when_ready(url, port)
     from . import integrity as _integrity
     _integrity.arm()        # this process is the server: its startup starts the watcher
+    from . import netwatch as _netwatch
+    _netwatch.arm()         # and the connection watcher (netwatch.py)
     from . import peercheck
     peercheck.arm()
     # proxy_headers off: uvicorn's default rewrites the client address from X-Forwarded-For for any peer
@@ -9876,6 +9878,82 @@ def _trace_cli(args) -> int:
     return 0
 
 
+def _connections_cli(args, rest, many, uid, admin, ledger) -> int:
+    """`bento oversight connections [ask|watch|off|explain ID]`: what the programs Bento started connect
+    to (agentos/netwatch.py). The list lives in the running server; with it down, the ledger's
+    net.connect rows say what was decided. Ask AI what it means needs the server (it asks its brain)."""
+    from . import config as cfgmod
+    from . import netwatch
+    from . import users as usersmod
+    mcfg = cfgmod.load_config()
+    port = int(os.environ.get("AGENTOS_PORT") or mcfg.get("port") or 8321)
+    if rest and rest[0] in netwatch.MODES:
+        if many and not usersmod.is_admin(admin):
+            raise SystemExit("✗ the connection watcher is the machine's; an admin sets it")
+        mcfg.setdefault("netwatch", {})["mode"] = rest[0]
+        cfgmod.save_config(mcfg)
+        ledger(admin, "netwatch.mode", "netwatch", f"connection watcher: {rest[0]}, from the terminal")
+        print("✓ " + netwatch.MODE_WORDS[rest[0]])
+        return 0
+    if rest and rest[0] == "explain":
+        if len(rest) < 2:
+            raise SystemExit("usage: bento oversight connections explain ID")
+        try:
+            got = _api_call(port, "/api/oversight/connections/explain", "POST", {"id": rest[1]})
+        except OSError:
+            raise SystemExit("✗ Bento's server isn't answering, and Ask AI needs it: start it with bento serve")
+        if got.get("error"):
+            raise SystemExit("✗ " + str(got["error"]))
+        print("  " + _wrap_plain(got.get("text") or "No answer came back.", 2, 88))
+        print(f"\n  {got.get('who') or 'The AI'}'s reading. It explains, and decides nothing.")
+        return 0
+    if rest:
+        raise SystemExit("usage: bento oversight connections [ask|watch|off|explain ID]")
+    m = netwatch.mode(mcfg)
+    live = None
+    try:
+        live = _api_call(port, "/api/oversight/connections")
+        if live.get("error"):
+            live = None
+    except OSError:
+        live = None
+    if args.json:
+        print(json.dumps(live or {"mode": m}, indent=1))
+        return 0
+    print(f"Connection watcher: {m}\n  {netwatch.MODE_WORDS[m]}\n")
+    if live:
+        rows = live.get("connections") or []
+        if live.get("waiting"):
+            print(f"  {live['waiting']} waiting for you: answer the card on a screen or a phone.")
+        if not rows:
+            print("  No program Bento started has connected anywhere yet.")
+        for c in rows[:40]:
+            st = {"asking": "WAITING", "allowed": "allowed", "blocked": "ENDED", "unapproved": "NOT ALLOWED",
+                  "shown": "shown"}.get(c.get("state"), c.get("state") or "")
+            print(f"  {c['id']}  {st:<11} {(c.get('name') or c['ip'])[:40]}:{c['port']}  {c.get('who', '')[:44]}")
+        for c in live.get("counted") or []:
+            print(f"  {c['words']}: {c['n']} connections, decided site by site.")
+        if rows:
+            print("\n  bento oversight connections explain ID   asks the AI what one means")
+        return 0
+    print("  Bento's server isn't answering here, so this is what the ledger kept:")
+    since = time.time() - 7 * 86400
+    targets = [u["id"] for u in usersmod.list_users()] if (many and not uid) else [uid]
+    n = 0
+    for t in targets:
+        with usersmod.as_user(t):
+            rows = [r for r in usersmod.store_for(t).audit_list(limit=400, action=netwatch.ACTION)
+                    if float(r.get("ts") or 0) >= since]
+        for r in rows[:40]:
+            n += 1
+            when = time.strftime("%d %b %H:%M", time.localtime(float(r.get("ts") or 0)))
+            print(f"  {when}  {r.get('effect'):<5} {r.get('resource', '')[:48]}  "
+                  f"{r.get('principal_kind')}:{r.get('principal_id') or 'your agent'}  {r.get('outcome') or ''}")
+    if not n:
+        print("  Nothing in the last week.")
+    return 0
+
+
 def _oversight_cli(args) -> int:
     """`bento oversight`: what is working, who can reach what, what looks wrong, and the two
     stops (hold one thing, pause every agent). The terminal is the machine's admin at the box,
@@ -9940,6 +10018,8 @@ def _oversight_cli(args) -> int:
                                             action=action, resource=resource, effect="allow", rule="person",
                                             reason=reason[:400], outcome="ok")
 
+    if act == "connections":
+        return _connections_cli(args, rest, many, uid, admin, ledger)
     if act == "strict":
         if many and not usersmod.is_admin(admin):
             raise SystemExit("✗ the jail is the machine's; an admin sets it")
@@ -12129,8 +12209,9 @@ def main():
     p_ov = verb("oversight", help="what is working, who can reach what, findings; hold one thing or pause every agent")
     p_ov.add_argument("action", nargs="?", default="status",
                       choices=["status", "access", "findings", "report", "reports", "hold", "release", "pause",
-                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict"],
-                      help="status (default) | access | findings | exposure | strict [on|off] | report | reports [NAME] | hold KIND NAME | "
+                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict", "connections"],
+                      help="status (default) | access | findings | exposure | strict [on|off] | "
+                           "connections [ask|watch|off|explain ID] | report | reports [NAME] | hold KIND NAME | "
                            "release HOLD_ID | pause | resume | ack ID | unack ID | schedule [off|daily|weekly] | export")
     p_ov.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
     p_ov.add_argument("--user", default="", help="one account's (default: every account, or the only one)")

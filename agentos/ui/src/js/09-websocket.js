@@ -248,6 +248,9 @@ function buildApprovalBox(ev,cur){
     pre.classList.add('clip');more.hidden=false}});
   if(ev.ethics){apEthics(box,ev);return box}
   apChoices(box,card);
+  /* a connection a program opened (netwatch.py): the AI may explain it, never answer it */
+  if(ev.name==='net_connect'&&ev.args&&ev.args.connection&&typeof netExplainButton==='function')
+    box.querySelector('.btns').before(netExplainButton(ev.args.connection));
   box.querySelector('.allow').onclick=()=>resolveApproval(ev.id,true);
   box.querySelector('.deny:not(.always)').onclick=()=>resolveApproval(ev.id,false);
   box.querySelectorAll('.always').forEach(b=>b.onclick=()=>{
@@ -1038,6 +1041,7 @@ function permPrincipalLabel(kind,id){
   if(kind==='user')return agentName();
   if(kind==='subagent')return 'agent "'+id+'"';
   if(kind==='team')return 'the linked team "'+String(id||'').replace(/\/\*$/,'')+'"';
+  if(kind==='mcp')return 'MCP program "'+id+'"';
   return kind+(id?' "'+id+'"':'');
 }
 function flushText(){

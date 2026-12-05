@@ -62,6 +62,7 @@ GOALS = {
     "git_pull": "Pull from a remote",
     "git_clone": "Clone a repository",
     "fetch_url": "Open a web page",
+    "net_connect": "Keep a connection it opened",
     "run_python": "Run Python code",
     "install_mcp_server": "Install a tool server",
     "install_skill": "Install a skill from the internet",
@@ -157,6 +158,16 @@ def body(name: str, args: dict) -> str:
     args = args if isinstance(args, dict) else {}
     if name in ("run_command", "Bash") and isinstance(args.get("command"), str):
         return args["command"]
+    if name == "net_connect":
+        # where it went, then which program: the connection id and the raw fields are the page's
+        to = str(args.get("address") or args.get("ip") or "")
+        ip = str(args.get("ip") or "")
+        lines = [f"{to}{' (' + ip + ')' if ip and ip != to else ''} · port {args.get('port')}"
+                 f"{' over UDP' if args.get('protocol') == 'udp' else ''} · {args.get('where') or ''}",
+                 f"program: {args.get('program') or ''}"]
+        if args.get("process"):
+            lines.append(f"process: {args['process']}")
+        return "\n".join(lines)
     if name == "send_files":
         # what leaves this machine, by name, and for whom (linkfiles.py)
         names = [str(x) for x in (args.get("files") or [])][:12]
@@ -286,6 +297,8 @@ def who_of(offer: dict | None, app_name=None, agent_name: str = "") -> str:
         return f'The linked team "{pid.rstrip("/*")}"'
     if kind == "flow":
         return f'The mission "{pid}"'
+    if kind == "mcp":
+        return f'The MCP program "{pid}"'
     return agent_name or "Your agent"
 
 
@@ -303,6 +316,13 @@ def _covers(offer: dict | None) -> str:
     if res.startswith("fs:"):
         path = res[3:]
         return f"files in {path[:-2]}" if path.endswith("/*") else f"the file {path}"
+    if res.startswith("conn:"):
+        if res == "conn:*":
+            return "connections to anywhere"
+        host, _, port = res[5:].rpartition(":")
+        if host.startswith("*."):
+            return f"connections to anything under {host[2:]}"
+        return f"connections to {host}" + (f" on port {port}" if port and port != "*" else "")
     if res.startswith("net:"):
         u = res[4:].rstrip("*").rstrip("/")
         return f"pages on {u}"
@@ -323,6 +343,11 @@ def choices(offer: dict | None, who: str) -> dict:
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no.",
                 "always": str(offer.get("note") or offer["label"])}
     what = _covers(offer)
+    if str(offer.get("resource") or "").startswith("conn:"):
+        return {"allow": "It carries on now. The next program that connects there asks again.",
+                "deny": "The program is ended now, and its connection with it.",
+                "hour": f"{who} may make {what} without asking, for the next hour.",
+                "always": f"{who} may make {what} without asking, until you remove it in Permissions → Rules."}
     out = {"allow": "It runs now, this once. Next time it asks again.",
            "deny": f"Nothing runs, and {_lc(who)} is told you said no."}
     if offer.get("conversation_id"):
@@ -354,6 +379,12 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict]) -> list[str]:
     elif name in ("write_file", "Write", "Edit", "edit_file"):
         path = args.get("path") or args.get("file_path") or "a file"
         lines.append(f"{who} wants to change {path} on this computer.")
+    elif name == "net_connect":
+        to = args.get("address") or args.get("ip") or "an address"
+        lines.append(f"{args.get('by') or who} opened a connection to {to} on port {args.get('port')}, on "
+                     f"{args.get('where') or 'the internet'}. It is paused until you answer.")
+        lines.append("A connection can carry anything the program has, so allow it only if you expect "
+                     "this program to talk to that place. Ask AI what it means if you're not sure.")
     elif name == "run_python":
         lines.append(f"{who} wants to run Python code on this computer.")
         found = does(str(args.get("code") or ""))

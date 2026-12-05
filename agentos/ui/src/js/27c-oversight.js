@@ -65,12 +65,13 @@ var OV_ELSEWHERE={'system:Remote access':()=>{
   if(typeof SYS!=='undefined'&&typeof SYS_TABS!=='undefined')SYS.tab=Math.max(0,SYS_TABS.indexOf('Remote access'));
   const had=typeof winsOf==='function'&&winsOf('syssettings').length;
   openApp('syssettings');if(had)refreshApp('syssettings')}};
-var OV_NAMES={'app:mcp':'MCP Servers','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
+var OV_NAMES={'oversight:connections':'Connections','app:mcp':'MCP Servers','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
   'app:permissions:quarantine':'Quarantine','oversight:exposure':'Exposure','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause'};
 function ovDoorName(door){return OV_NAMES[door]||(String(door||'').startsWith('settings:')?'Settings':'it')}
 function ovGo(door){
   const p=String(door||'').split(':'),k=p[0],a=p[1]||'',b=p.slice(2).join(':');
   if(k==='oversight'&&a==='exposure'){OVERSIGHT.tab='exposure';openApp('oversight');ovPaint();return true}
+  if(k==='oversight'&&a==='connections'){OVERSIGHT.tab='connections';openApp('oversight');ovPaint();return true}
   if(k==='oversight'){OVERSIGHT.tab='overview';if(a==='pause'&&!OVERSIGHT.paused)OVERSIGHT.ask={t:'pause'};openApp('oversight');ovPaint();return true}
   if(k==='app'){
     const id=OV_APPS[a];if(!id)return false;
@@ -221,7 +222,7 @@ function ovPaint(){
   const keep={};box.querySelectorAll('[data-keep]').forEach(el=>{keep[el.id]={v:el.value,f:document.activeElement===el,s:el.selectionStart}});
   const sc=(box.querySelector('.ov-pane')||{}).scrollTop||0;
   const c=d.counts||{},open=(c.critical|0)+(c.high|0)+(c.medium|0)+(c.low|0);
-  const tabs=[['overview','Overview'],['access','Access',(d.principals||[]).length],['findings','Findings',open],['exposure','Exposure'],['activity','Activity'],['reports','Reports']];
+  const tabs=[['overview','Overview'],['access','Access',(d.principals||[]).length],['findings','Findings',open],['exposure','Exposure'],['connections','Connections',((d.connections||{}).waiting|0)],['activity','Activity'],['reports','Reports']];
   box.innerHTML=`<div class="ov-g">
     <nav class="ov-rail" aria-label="Oversight">
       <div class="ov-tabs">${tabs.map(([id,l,n])=>`<button class="${OVERSIGHT.tab===id?'on':''}" ${OVERSIGHT.tab===id?'aria-current="page"':''} data-ov="tab" data-t="${id}">${ovIc(id)}<span>${l}</span>${n?`<small>${n|0}</small>`:''}</button>`).join('')}</div>
@@ -229,7 +230,8 @@ function ovPaint(){
         <button class="endbtn" data-ov="refresh" ${OVERSIGHT.busy?'disabled':''}>${ovIc('refresh')}Check again</button></div>
     </nav>
     <div class="ov-pane">${ovPausedHTML(d)}${OVERSIGHT.err?`<div class="ov-warnline">${ovIc('warn')}<span>Could not check again. ${esc(OVERSIGHT.err)}</span></div>`:''}
-      ${({overview:ovOverview,access:ovAccess,findings:ovFindings,exposure:ovExposure,activity:ovActivity,reports:ovReports})[OVERSIGHT.tab](d)}</div></div>`;
+      ${({overview:ovOverview,access:ovAccess,findings:ovFindings,exposure:ovExposure,connections:ovConnections,activity:ovActivity,reports:ovReports})[OVERSIGHT.tab](d)}</div></div>`;
+  if(OVERSIGHT.tab==='connections')nwAfterPaint(box);
   for(const id in keep){const el=box.querySelector('#'+id);if(el){el.value=keep[id].v;if(keep[id].f){el.focus();try{el.setSelectionRange(keep[id].s,keep[id].s)}catch(e){}}}}
   const pane=box.querySelector('.ov-pane');if(pane)pane.scrollTop=sc;
   /* a report just opened or kept: bring it into view, once */
@@ -583,6 +585,7 @@ async function ovClick(e){
   if(act==='fold'){OVERSIGHT.fold=!b.parentNode.open;return}       /* the details toggles itself */
   if(act==='retry'||act==='refresh')return ovDo('check',async()=>{});
   if(act==='tab')return ovTab(b.dataset.t);
+  if(act.startsWith('nw-'))return nwClick(b);
   if(act==='go'){if(!ovGo(b.dataset.d))toast('That place is not in this version of Bento.',{kind:'warn'});return}
   if(act==='cancel'){OVERSIGHT.ask=null;return ovPaint()}
   if(act==='kind'){OVERSIGHT.kind=b.dataset.kd||'';return ovPaint()}

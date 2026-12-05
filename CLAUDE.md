@@ -3012,6 +3012,32 @@ ports Bento is listening on, the folders it has access and deny to all, strict j
   /24 or /48 and the browser's family, never the full address or user-agent; the first sign-in and loopback are
   only recorded; the account's own screens and paired phones hear it, admins' phones do not (`_security_alert`).
 
+**Where the programs Bento started connect is watched, and a new place is the person's yes** (`agentos/netwatch.py`,
+`_netwatch_loop`/`_netwatch_ask`/`_netwatch_mode`, `/api/oversight/connections*`, Oversight → Connections
+(`27d-netwatch.js`), the `net_connect` card, `bento oversight connections`; `docs/oversight.md`, `tests/test_netwatch.py`).
+Asked for as "the agents that run code should be in the purview of Bento if it's invoked from Bento, anything outside is
+outside; MCP connections and others going out should be authorized … approved in connection; an Ask AI what it means".
+Six rules:
+- **Who a process is comes from Bento, never from the process**: a pid registered where Bento starts it
+  (`netwatch.start`: run_command, `_spawn`, run_tests, git, the terminal, agent CLIs, the browser; start time checked, so a
+  reused pid is not believed), or the `BENTO_NET_TAG` in an MCP program's env (the SDK starts it, so there is no pid; the
+  outer bwrap carries the tag), or the nearest registered ancestor. The agent part is `ORIGIN`, set in `Agent._execute`
+  from who the agent IS. A new place Bento starts a program must register it, or its connections read as unknown.
+- **Only `ASKS` pause** (code, an MCP program, an agent's terminal). A CLI and the person's own terminal are shown; the
+  browser is only counted (`QUIET`: it connects to everything, and is decided per site). Bento's own process isn't
+  watched: its connections go through netguard.
+- **Asking stops the whole program** (SIGSTOP on its tree) and goes through `request_approval` like a tool, so screens and
+  phones get it and Remember is an ordinary grant: `net.connect` on `conn:<ip>:<port>`, `conn:*.<domain>:*`, `conn:*`.
+  No or `ASK_S` of silence is SIGKILL. A domain counts only for a reverse name whose forward lookup gives the address back.
+- **Only `bento serve` watches** (`arm()`, as integrity): the suite's in-process server would otherwise pause the test
+  runner's children. The mode (`netwatch.mode`, ask by default) is the machine's, read from config.json by mtime, and an
+  admin's route; never in CONFIG_SAFE_KEYS, and no agent tool reaches any of it.
+- **Ask AI explains and decides nothing**: `ask_fenced`, no tools, the measured facts fenced and each line cleaned,
+  drawn with text nodes, and the page says it is the AI's reading.
+- **Said, never overclaimed**: it samples every `POLL_S`, so a short connection is missed and a seen one may have sent
+  for up to two seconds; addresses, not packets; no root. Measured: 0.04 ms a look with nothing running, 6.6 ms with five
+  programs and 25 connections.
+
 **The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
 perimeter. What it changed, for whoever touches these next:
 - **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never
