@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.67 — 2026-12-05
+
+- **Oversight watches where the programs Bento started connect.** Code an agent ran, an MCP program and an agent's terminal are paused when they connect somewhere new, and the card asks you on your screens and phones: Allow once, an hour, always, or Deny, which ends the program. A new Connections tab lists every place they went and lets you allow or refuse an address, its domain or anywhere from now on. An admin can switch it to watch only or off. Agent apps and the shared browser are shown, not paused, and programs you start outside Bento aren't watched.
+- **Ask AI what it means.** The connection card and each row in the tab have a button that asks your AI to explain the address and port in plain words. It explains and decides nothing.
+- **In a terminal:** `bento oversight connections`, with `ask`, `watch` or `off`, and `explain ID`.
+
 ## 0.100.64 — 2026-12-04
 
 - **The ledger's check says what changed.** When the chain doesn't check out, Settings → Permissions → Security and the Ledger's Check it now show which kind of break it is, the row as it reads now, and, when a copy on this machine still proves it, each field as it reads now and as it was recorded. `bento audit --verify` says the same.

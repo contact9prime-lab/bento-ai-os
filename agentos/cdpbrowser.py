@@ -521,6 +521,9 @@ class Browser:
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=64 * 1024 * 1024)
+        # counted by the connection watcher, never asked: every step here is decided per site
+        from . import netwatch
+        netwatch.start("browser", self.proc.pid, "The shared browser")
         self.cdp = CDP(self.proc)
         try:
             ver = await self.cdp.send("Browser.getVersion", timeout=START_WAIT)

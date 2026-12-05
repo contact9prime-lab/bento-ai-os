@@ -757,6 +757,15 @@ _GIT_NAMED = (
 _ENV_SECRET = re.compile(r"(?i)^(agentos_|bento_|git_)|token|secret|passw|passphrase|api_?key|_key$|credential|cookie")
 
 
+def _code_name(command: str) -> str:
+    """What the connection watcher calls a run: "Python code" for run_python (its command is a temp
+    file's path, which says nothing), else the command line, cut."""
+    from . import netwatch
+    if (netwatch.ORIGIN.get() or {}).get("tool") == "run_python":
+        return "Python code"
+    return " ".join((command or "").split())[:80] or "a command"
+
+
 def _tool_env() -> dict:
     return {k: v for k, v in os.environ.items() if not _ENV_SECRET.search(k)}
 
@@ -1846,6 +1855,8 @@ class Toolbox(usersmod.Scoped):
     async def _spawn(self, argv: list[str]) -> str:
         proc = await asyncio.create_subprocess_exec(
             *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        from . import netwatch
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(argv[-1] if argv else ""))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:
@@ -1926,6 +1937,9 @@ class Toolbox(usersmod.Scoped):
                 cwd=workdir,
                 env=unjailed_env(),
             )
+        # what this command connects to is watched, and asked about (netwatch.py)
+        from . import netwatch
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(command))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:
@@ -3788,6 +3802,8 @@ class Toolbox(usersmod.Scoped):
             proc = await asyncio.create_subprocess_exec(
                 *argv, cwd=None if jailed else workdir, env=env,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            from . import netwatch
+            netwatch.start("code", getattr(proc, "pid", 0), "the tests in " + str(path or "the workspace")[:60])
             try:
                 out, _ = await asyncio.wait_for(proc.communicate(), timeout=600)
             except asyncio.TimeoutError:
@@ -5198,6 +5214,8 @@ class Toolbox(usersmod.Scoped):
     async def _git_exec(self, argv: list[str], workdir: str, env: dict, timeout: int) -> tuple[int, str]:
         proc = await asyncio.create_subprocess_exec(
             *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=env)
+        from . import netwatch
+        netwatch.start("git", getattr(proc, "pid", 0), "git " + " ".join(a for a in argv if not a.startswith("-"))[-60:])
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
         except asyncio.TimeoutError:

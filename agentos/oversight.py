@@ -818,7 +818,8 @@ _ALERT_LEVEL = {"login.new_place": "medium", "api.unauthed": "medium", "login.lo
                 "pool.claim": "high", "ws.foreign_turn": "high", "develop.refused": "high",
                 "protected.refused": "high", "account.reach": "high", "timetravel.forged": "high",
                 "token.forged": "medium", "taint.steering": "medium", "gate.forged_field": "medium",
-                "gate.refused_burst": "medium", "net.refused": "medium", "login.failed": "medium",
+                "gate.refused_burst": "medium", "net.refused": "medium",
+                "net.blocked": "high", "net.unapproved": "medium", "login.failed": "medium",
                 "integrity.accepted": "info", "integrity.undone": "info", "integrity.code": "info",
                 "integrity.dev": "info", "integrity.unsigned": "info", "account.role": "low",
                 "pool.leader": "low"}
@@ -952,7 +953,9 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                 src = (" From " + ", ".join(sorted(d["src"])[:3]) + ".") if d["src"] else ""
                 out.append(_finding(f"alert:{kind}", lv, _plain(d["words"], 120),
                                     f"{d['n']} alert{'s' if d['n'] != 1 else ''} in the last day, the latest "
-                                    f"{_ago(d['last'], now)}.{src}", subject=kind, door="settings:permissions:Security"))
+                                    f"{_ago(d['last'], now)}.{src}", subject=kind,
+                                    door="oversight:connections" if kind in ("net.blocked", "net.unapproved")
+                                    else "settings:permissions:Security"))
         except Exception:  # noqa: BLE001
             pass
     out.sort(key=lambda f: (_RANK.get(f["level"], 9), f["title"]))

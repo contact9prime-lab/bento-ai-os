@@ -27,6 +27,7 @@ from pathlib import Path
 SECURITY_MODULES = frozenset({
     "agentos/agent.py",
     "agentos/approvalcard.py",
+    "agentos/netwatch.py",
     "agentos/__init__.py",
     "agentos/__main__.py",
     "agentos/backup.py",

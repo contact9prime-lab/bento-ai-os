@@ -269,6 +269,9 @@ async def startup():
     integrity.on_hold(_integrity_held)
     if integrity.armed():       # serve() only: the suite shares a checkout it must not trip on
         asyncio.create_task(_integrity_loop())
+    from . import netwatch as _netwatch
+    if _netwatch.armed():       # serve() only, like the watcher: the suite's children are not Bento's work
+        asyncio.create_task(_netwatch_loop())
     _running_build()        # pinned now: the build that is answering, not the one on disk later
     _pin_page()             # and the page that matches it (see index())
     # every home on the machine brought up to this code — the machine's and each
@@ -10827,6 +10830,18 @@ def _oversight_live() -> dict:
             row("quarantine", "Quarantine", "note",
                 f"{len(held)} held until a person releases " + ("it." if len(held) == 1 else "them."),
                 "app:permissions:quarantine")
+    with contextlib.suppress(Exception):
+        from . import netwatch
+        v = netwatch.view(usersmod.current() or "", every=usersmod.is_admin(usersmod.current() or ""),
+                          cfg=state.machine_cfg())
+        if not v["watching"]:
+            row("netwatch", "Connection watcher", "unknown",
+                "Not running in this process. It starts with bento serve.", "oversight:connections")
+        else:
+            st = {"ask": "ok", "watch": "note", "off": "warn"}[v["mode"]]
+            more = (f" {v['waiting']} waiting for you." if v["waiting"] else
+                    f" {v['open']} open now." if v["open"] else "")
+            row("netwatch", "Connection watcher", st, v["words"] + more, "oversight:connections")
     ports = {"known": False, "ports": [], "why": "Couldn't be read."}
     with contextlib.suppress(Exception):
         from . import exposure
@@ -10840,9 +10855,14 @@ def _oversight_snapshot(scope: str = "mine") -> dict:
     from . import oversight
     uid = usersmod.current() or ""
     live = _oversight_live()
+    from . import netwatch
+    admin = (not usersmod.enabled()) or usersmod.is_admin(uid)
     if scope == "everyone" and usersmod.enabled():
-        return oversight.everyone(uid, live)
+        snap = oversight.everyone(uid, live)
+        snap["connections"] = netwatch.view(uid, every=admin, cfg=state.machine_cfg())
+        return snap
     snap = oversight.snapshot(state["cfg"], state["store"], live, uid)
+    snap["connections"] = netwatch.view(uid, every=admin, cfg=state.machine_cfg())
     snap["scope"] = "machine" if not usersmod.enabled() else "mine"
     if usersmod.enabled() and (usersmod.is_admin(uid) or usersmod.is_tenant_admin(uid)):
         snap["principals"].extend(oversight.accounts_rows(uid))
@@ -11016,6 +11036,148 @@ async def api_oversight_strict(body: dict):
     _ledger("sandbox.strict", "sandbox", "strict jail " + ("on" if on else "off"))
     state["store"].log("policy", "the jail is now " + ("strict" if on else "open"), {"rule": "strict"})
     return {"ok": True, "reach": exposure.reach(mcfg)}
+
+
+# ---- the connection watcher (netwatch.py) ----
+
+def _netwatch_port() -> int:
+    return int(os.environ.get("AGENTOS_PORT") or state.machine_cfg().get("port") or 8321)
+
+
+async def _netwatch_ask(c: dict) -> bool:
+    """A program Bento started connected somewhere new: the account it runs for is asked, on the same
+    card as a tool, on its screens and phones. The program is stopped until the answer."""
+    from . import netwatch
+    with usersmod.as_user(c.get("uid") or ""):
+        args = {"program": c["program"], "address": c.get("name") or c["ip"], "ip": c["ip"],
+                "port": c["port"], "protocol": c["proto"], "where": c["where"], "process": c["comm"],
+                "by": c["who"], "connection": c["id"]}
+        # the card's first line says who, where and that it waits; the reason would only repeat it
+        return await request_approval("net_connect", args, "",
+                                      offer=netwatch.offer_for(c), timeout=netwatch.ASK_S,
+                                      conversation_id=c.get("conversation_id") or "")
+
+
+_NW_MODE = {"mtime": -1.0, "mode": None}
+
+
+def _netwatch_mode():
+    """The machine's choice, read from its config FILE when that changes: `bento oversight connections
+    watch` writes the file from another process, and the in-memory copy would never see it."""
+    try:
+        mt = os.stat(cfgmod.CONFIG_PATH).st_mtime
+    except OSError:
+        return (state.machine_cfg().get("netwatch") or {}).get("mode")
+    if mt != _NW_MODE["mtime"]:
+        _NW_MODE["mtime"] = mt
+        with contextlib.suppress(Exception):
+            _NW_MODE["mode"] = (json.loads(Path(cfgmod.CONFIG_PATH).read_text()).get("netwatch") or {}).get("mode")
+    return _NW_MODE["mode"]
+
+
+def _netwatch_store(uid: str):
+    with usersmod.as_user(uid or ""):
+        return state["store"]
+
+
+async def _netwatch_tell(uid: str):
+    ev = {"type": "oversight", "what": "connections"}
+    if usersmod.enabled():
+        await state["broadcast_user"](ev, uid or "")
+    else:
+        await state["broadcast"](ev)
+
+
+async def _netwatch_loop() -> None:
+    """Every couple of seconds: what the programs this server started connect to (netwatch.py).
+    Started only by bento serve; a question runs as its own task so the looking goes on."""
+    from . import netwatch
+    netwatch.bind(ask=_netwatch_ask, store=_netwatch_store, tell=_netwatch_tell, port=_netwatch_port,
+                  mode=_netwatch_mode)
+    while True:
+        await asyncio.sleep(netwatch.POLL_S)
+        try:
+            items = await asyncio.to_thread(netwatch.tick)
+        except Exception:  # noqa: BLE001 - tick never raises; this is the belt
+            continue
+        for it in items:
+            asyncio.create_task(netwatch.decide(it))
+        for uid in {c["uid"] for it in items for c in it["connections"]}:
+            with contextlib.suppress(Exception):
+                await _netwatch_tell(uid)
+
+
+def _netwatch_admin() -> bool:
+    uid = usersmod.current() or ""
+    return (not usersmod.enabled()) or usersmod.is_admin(uid)
+
+
+@app.get("/api/oversight/connections")
+async def api_oversight_connections():
+    from . import netwatch
+    return netwatch.view(usersmod.current() or "", every=_netwatch_admin(), cfg=state.machine_cfg())
+
+
+@app.put("/api/oversight/connections/mode")
+async def api_oversight_connections_mode(body: dict):
+    """Ask, watch or off. The machine's, so an admin's (machineroutes); a ledger row each change."""
+    from . import netwatch
+    m = (body or {}).get("mode")
+    if m not in netwatch.MODES:
+        return JSONResponse({"error": "Choose ask, watch or off."}, status_code=400)
+    mcfg = state.machine_cfg()
+    mcfg.setdefault("netwatch", {})["mode"] = m
+    with usersmod.as_user(""):
+        cfgmod.save_config(mcfg)
+    _ledger("netwatch.mode", "netwatch", f"connection watcher: {m}")
+    return netwatch.view(usersmod.current() or "", every=_netwatch_admin(), cfg=mcfg)
+
+
+@app.post("/api/oversight/connections/rule")
+async def api_oversight_connections_rule(body: dict):
+    """Allow or refuse a connection from now on, for the program's agent or MCP program: this address,
+    its confirmed domain, or anywhere. An ordinary grant in the owner's account (Permissions lists it).
+    Refusing a connection that is open ends its program now."""
+    from . import netwatch
+    b = body or {}
+    c = netwatch.find(str(b.get("id") or ""), usersmod.current() or "", every=_netwatch_admin())
+    if not c or c.get("kind") not in netwatch.ASKS:
+        return JSONResponse({"error": "That connection isn't one Bento can make a rule for."}, status_code=404)
+    effect = "deny" if b.get("effect") == "deny" else "allow"
+    scope = b.get("scope") if b.get("scope") in ("address", "domain", "anywhere") else "address"
+    if scope == "domain" and not c.get("domain"):
+        return JSONResponse({"error": "This address has no confirmed name, so there is no domain to name."},
+                            status_code=400)
+    o = netwatch.offer_for(c, scope)
+    with usersmod.as_user(c.get("uid") or ""):
+        gid = state["store"].add_grant(o["principal_kind"], o["principal_id"], netwatch.ACTION, o["resource"],
+                                       effect=effect, source="user",
+                                       note=("refused: " if effect == "deny" else "") + o["note"])
+    if effect == "deny" and c.get("open") and c.get("top"):
+        import signal as _sig
+        netwatch._signal(netwatch._tree(c["top"]), _sig.SIGKILL)
+        c["state"] = "blocked"
+    elif effect == "allow" and c.get("state") in ("unapproved", "blocked"):
+        c["state"] = "allowed"
+    c["rule"] = o["resource"]
+    return {"ok": True, "grant": gid, "connection": {k: v for k, v in c.items() if k not in ("key", "token")}}
+
+
+@app.post("/api/oversight/connections/explain")
+async def api_oversight_connections_explain(body: dict):
+    """Ask AI what it means: the machine's brain, no tools, the measured facts fenced as data. It
+    explains; it decides nothing, and the page says so."""
+    from . import executors as execmod
+    from . import netwatch
+    from .policy import Principal
+    c = netwatch.find(str((body or {}).get("id") or ""), usersmod.current() or "", every=_netwatch_admin())
+    if not c:
+        return JSONResponse({"error": "That connection is no longer in the list."}, status_code=404)
+    text, who, why = await execmod.ask_fenced(state["cfg"], state["toolbox"], netwatch.explain_messages(c),
+                                              principal=Principal("system", "netwatch-explain"), timeout=90)
+    if why and not text:
+        return JSONResponse({"error": why}, status_code=503)
+    return {"text": text.strip()[:1500], "who": who, "id": c["id"]}
 
 
 @app.get("/api/oversight/reports")
@@ -23653,6 +23815,9 @@ def _terminal_spawn(uid: str, name: str = "", by: str = "you"):
     from .tools import unjailed_env
     s = ptyhub.spawn(uid, argv, cwd=cwd, name=name, by=by,
                      env=None if argv[0] in ("bwrap", "sandbox-exec") else unjailed_env())
+    # an agent's terminal is watched and asked about; the person's own is only shown (netwatch.py)
+    from . import netwatch
+    netwatch.start("person" if by == "you" else "terminal", s.pid, s.name, uid=uid)
     with usersmod.as_user(uid):
         state["store"].log("system", f"terminal session started: {s.name} (pid {s.pid}, by {by})")
     return s

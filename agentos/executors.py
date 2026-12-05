@@ -3665,6 +3665,13 @@ def _drop_scratch(path: str) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
+def _watch_cli(proc, run) -> None:
+    """Shown by the connection watcher, never asked: a CLI's own tools are fenced (netwatch.py)."""
+    from . import netwatch
+    netwatch.start("cli", getattr(proc, "pid", 0),
+                   (EXECUTORS_BY_ID.get(run.engine) or {}).get("title") or run.engine or "an agent CLI")
+
+
 async def _drive(cmd: list[str], cwd: str, emit, run: Run, extra_env: dict | None = None,
                  first: "str | list | None" = None, prompt: str | None = None) -> Run:
     """Start the CLI with `cmd` and stream its events through `emit` until it exits.
@@ -3697,6 +3704,7 @@ async def _drive(cmd: list[str], cwd: str, emit, run: Run, extra_env: dict | Non
         limit=STREAM_LINE_LIMIT,
     )
     run.proc = proc
+    _watch_cli(proc, run)
     for k in [k for k, r in _LIVE_RUNS.items() if r.proc is None or r.proc.returncode is not None]:
         del _LIVE_RUNS[k]
     _LIVE_RUNS[id(run)] = run

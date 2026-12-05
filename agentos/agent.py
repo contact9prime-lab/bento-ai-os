@@ -1523,16 +1523,26 @@ class Agent:
         files are two consents, and the matrix's cell is only the first."""
         if name == "delegate" and args.get("_cross") and args.get("files"):
             args = await self._files_out(args)
-        cj = self._company_jail() if name in tools_mod.JAILED_TOOLS else None
-        if cj is None:
-            return await self.toolbox.execute(name, args)
-        # a company agent's code runs in its company's folders (company.py), decided here from
-        # who this agent is and which run it is in, never from what the model sent
-        tok = tools_mod.company_jail.set(cj)
+        # who is acting, for the connection watcher (netwatch.py): a program this tool starts is
+        # this agent's, read from who the agent IS, never from the model's arguments
+        from . import netwatch
+        from . import users as usersmod
+        ntok = netwatch.ORIGIN.set({"principal_kind": self.principal.kind, "principal_id": self.principal.id,
+                                    "uid": usersmod.current() or "", "tool": name,
+                                    "conversation_id": str(getattr(self, "conversation_id", "") or "")})
         try:
-            return await self.toolbox.execute(name, args)
+            cj = self._company_jail() if name in tools_mod.JAILED_TOOLS else None
+            if cj is None:
+                return await self.toolbox.execute(name, args)
+            # a company agent's code runs in its company's folders (company.py), decided here from
+            # who this agent is and which run it is in, never from what the model sent
+            tok = tools_mod.company_jail.set(cj)
+            try:
+                return await self.toolbox.execute(name, args)
+            finally:
+                tools_mod.company_jail.reset(tok)
         finally:
-            tools_mod.company_jail.reset(tok)
+            netwatch.ORIGIN.reset(ntok)
 
     def _company_jail(self) -> dict | None:
         from . import company as companymod
