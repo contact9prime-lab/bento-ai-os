@@ -108,11 +108,12 @@ def test_two_people_in_two_chats_run_at_the_same_time_in_their_own_sessions(tmp_
     b.store.tg_upsert_chat(7, "Pankaj", "", "private")
     b.store.tg_set_allowed(7, 1)
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "claude-code")
-    runs = []
+    runs, ends = [], []
 
     async def slow_forward(engine, text, cfg, ws, emit=None, session_id="", **kw):
         runs.append((text, _t.monotonic(), session_id))
         await asyncio.sleep(0.5)
+        ends.append(_t.monotonic())
 
         class R:
             pass
@@ -122,13 +123,17 @@ def test_two_people_in_two_chats_run_at_the_same_time_in_their_own_sessions(tmp_
     monkeypatch.setattr(executors, "forward", slow_forward)
 
     async def both():
-        t0 = _t.monotonic()
         await asyncio.gather(
             b._handle({"chat": {"id": 5, "type": "private"}, "from": {"first_name": "PC"}, "text": "news"}),
             b._handle({"chat": {"id": 7, "type": "private"}, "from": {"first_name": "Pankaj"}, "text": "trade"}))
-        return _t.monotonic() - t0
-    took = asyncio.run(both())
-    assert took < 0.9, f"side by side, not one after the other ({took:.2f}s)"
+    asyncio.run(both())
+    # side by side means the second answer started before the first one ended. Timing the whole
+    # of both turns counted each turn's own saving and bookkeeping too, and a slow build machine
+    # went over a fixed total (0.91 s against 0.9) while the two still ran at once.
+    assert len(runs) == 2 and len(ends) == 2
+    second_start, first_end = max(t for _, t, _ in runs), min(ends)
+    assert second_start < first_end, (
+        f"one after the other: the second started {second_start - first_end:.2f}s after the first ended")
     convs = {c["chat_id"]: c["conversation_id"] for c in b.store.tg_list_chats()}
     assert convs[5] != convs[7], "a conversation each"
     assert b.store.exec_session(convs[5]) == "sess-news" and b.store.exec_session(convs[7]) == "sess-trade"

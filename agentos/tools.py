@@ -2201,11 +2201,38 @@ class Toolbox(usersmod.Scoped):
                 + " You are working for this company now: carry on with what was asked, and "
                   "hand real work to its departments with department_task.")
 
-    async def new_company(self, name: str, about: str = "", objective: str = "",
+    async def new_company(self, name: str, about: str = "", objective: str = "", industry: str = "",
                           _surface: str = "", _conv: str = "") -> str:
         """Start a new, empty company and open it. ALWAYS_ASK. The company that was open
-        is kept whole. Its departments are the person's to set up (Office → Company)."""
+        is kept whole. Its departments are the person's to set up (Office → Company).
+        With `industry`, it starts from that pack instead (industries.py): the departments,
+        people and missions arrive switched off, exactly as the gallery's Add does."""
         from . import company as companymod
+        if industry:
+            from . import accounts as accountsmod
+            from . import config as cfgmod
+            from . import industries as ind
+            from . import teamlink
+            try:
+                acc = {k: bool(v.get("ready")) for k, v in accountsmod.readiness(self.cfg).items()}
+            except Exception:                                        # noqa: BLE001
+                acc = {"mail": False, "calendar": False}
+            try:
+                made = ind.install(self.cfg, self.store, industry, teamlink.plain(name, 48, newlines=False),
+                                   teamlink.plain(about, companymod.ABOUT_MAX, newlines=False), acc,
+                                   surface=_surface or "gui", tools=[t["name"] for t in TOOL_SCHEMAS],
+                                   objective=teamlink.plain(objective, companymod.OBJECTIVE_MAX, newlines=False))
+            except ValueError as e:
+                return f"[error] {e}"
+            cfgmod.save_config(self.cfg)
+            row = made["company"]
+            companymod._conv_follows(self.store, _conv, row.get("space_id") or "")
+            await self._company_moved()
+            return (f"[started] {row['name']} is a new company from the {ind.PACKS[industry]['label']} pack, "
+                    f"and it is open: {row['people']} people in {row['departments']} departments and "
+                    f"{row['missions']} missions, all switched off. Tell the person what it does, that a "
+                    f"mission starts working when they switch it on in Missions, and one thing to try: "
+                    f"{made['asks'][0] if made['asks'] else ''}")
         try:
             row = companymod.start_here(self.cfg, self.store, name, about, objective,
                                         surface=_surface or "gui", conversation_id=_conv)
@@ -8679,6 +8706,8 @@ CAPABILITY_REQUEST_SCHEMAS = [{
 }]
 TOOL_SCHEMAS.extend(CAPABILITY_REQUEST_SCHEMAS)
 
+from . import industries as _industries  # noqa: E402  (the packs' ids, for new_company)
+
 COMPANY_SWITCH_SCHEMAS = [{
     "name": "open_company",
     "description": "Open another of the person's companies, when what they ask is that "
@@ -8697,7 +8726,11 @@ COMPANY_SWITCH_SCHEMAS = [{
     "parameters": {"type": "object", "properties": {
         "name": {"type": "string", "description": "a short name for the business"},
         "about": {"type": "string", "description": "one line: what the business is"},
-        "objective": {"type": "string", "description": "what the person wants from it, in their words"}},
+        "objective": {"type": "string", "description": "what the person wants from it, in their words"},
+        "industry": {"type": "string", "enum": list(_industries.ORDER),
+                     "description": "start from a ready industry pack (departments, people and missions, "
+                                    "all switched off) when the business is one of these; leave out for "
+                                    "an empty company"}},
         "required": ["name"]},
 }]
 TOOL_SCHEMAS.extend(COMPANY_SWITCH_SCHEMAS)

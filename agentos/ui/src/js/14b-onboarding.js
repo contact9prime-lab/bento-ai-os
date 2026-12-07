@@ -281,7 +281,9 @@ var OB_PANES={
   /* The company in one step: drafted from a sentence by the machine's brain, shown
      whole, made only on "Make it". The same draft, preview and apply the Office's
      Company panel uses, so there is one company setup, not two. */
-  company:()=>`<label class="job-q"><span>What does your company do?</span>
+  company:()=>`<div class="job-q ob-ind"><span>Start from an industry</span>
+      <div data-ind-host="ob"></div></div>
+    <label class="job-q"><span>Or say what your company does</span>
       <textarea id="ob-co-desc" rows="3" placeholder="A bookkeeping service for dental clinics in Pune"></textarea></label>
     <label class="job-q"><span>What is it trying to achieve? <em>optional</em></span>
       <input id="ob-co-goal" placeholder="Sign ten clinics this quarter" autocomplete="off"></label>
@@ -515,6 +517,10 @@ var OB_WIRE={
       go.append(open,again);out.append(card,go);
       return;
     }
+    if(typeof industryMount==='function')industryMount(document.querySelector('[data-ind-host="ob"]'),'ob',()=>{
+      if(INDUSTRY.at.ob)INDUSTRY.at.ob.done=null;
+      obMsg('your company is set up','ok');setTimeout(()=>obRefresh(true),600);
+    });
     // kept across the refresh that ticks the rail, like the fork's arrival card
     const draw=d=>{
       const pv=d.preview||{};

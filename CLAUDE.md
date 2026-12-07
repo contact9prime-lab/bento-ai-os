@@ -1029,6 +1029,45 @@ stage and blueprint mission and some of the cool features as skills … easy to 
 - **A file has no buttons**, so the Brief skill strips Bento's "Tap …" sentences, and a mission file
   arrives through `flows.save_draft`: switched off, holding nothing until a person enables it.
 
+**Who does a request is worked out, said first, enforced when firm, and learned** (`agentos/dispatch.py`,
+`Agent._route`, the top of `open_team_door`, `_handoff_seen` in the server's broadcast, `/api/company/handoff*`,
+`/api/company/routes`, `coHandPaint` in 11k-companies.js, `bento company route|handoffs|handoff|routes`;
+`docs/company.md#how-work-is-handed-over`, `tests/test_dispatch.py`, `packaging/dev/handoff-measure`). Reported as
+"sometimes it hands off and sometimes not … with permissions and ethics in place it still has to lead to hand over and
+evolve". Who did the work was prose the model weighed fresh every turn. Six rules:
+- **Plain code reads the request against the team** (`decide`: each department's and outside specialist's words,
+  abilities from its people's tools, learned routes). Talk (greeting, thanks, sums, about the team, short and matching
+  nobody) is the lead's; "yourself" keeps it with the lead; standing work is a mission; asking for a tool is find_tools.
+- **The line goes first** in both leads' context (`line`), before `route_note`, and the tools it names are pinned
+  (`offer`): toolscope had narrowed `create_flow` out and the lead answered in words.
+- **Firm takes tools, never gives any** (`firm`, the company's `handoff`, default firm): work somebody fits, or a
+  standing or tooling request, withholds the lead's own work tools for that turn (`OWN_WORK`, `OWN_WORK_CLI`).
+  Certainty only decides one name or a short list. Measured with a lead that prefers its own tools: gated on
+  certainty 2 of 9 went to the team, on fit 9 of 9. A hand-over still passes the gate and ethics as before.
+- **Only the person's own lead on a surface somebody is at** (`PERSON_SURFACES`, a conversation, no `tool_filter`;
+  in the door, `delegate` in it and no `only`). A schedule, an app, a specialist, a linked team or a Zero is never routed.
+- **The record is the broadcast** (`begin`/`observe`/`settle`): both brains' tool events pass `broadcast_user`, so
+  one hook files every turn. A hand-over that came back teaches its distinctive words (not `WORK_VERBS`, `GENERIC`)
+  to whoever did it, capped at `LEARN_MAX`; `@Department` from the person teaches too (`person_named`).
+- **Nothing learned is a permission**, and no agent tool sets the mode or forgets (`company` isn't in
+  CONFIG_SAFE_KEYS); each change is a `company.handoff` ledger row.
+
+**An industry pack is a company package written in Bento, never a second kind of company**
+(`agentos/industries.py`, `/api/companies/industries*`, `24z-industries.js`, `47c-industries.css`, `new_company(industry=)`,
+`bento company industries|industry`; `docs/company.md#start-from-an-industry`, `tests/test_industries.py`,
+`packaging/dev/industries/shots.py`). Asked for as "start building use cases across different industries packed into bento
+itself". Five rules:
+- **It goes through companypack**: `package()` → `companypack.preview`/`install`, origin `industry/<id>`, publisher
+  `bentoboxos`, MIT. Preview and Add are one computation; it lands switched off, beside the open company, names renamed.
+- **Every pack passes `company.normalize` with nothing dropped** (the test runs all of them): tools from `ALLOWED_TOOLS`,
+  missions naming a department of the pack, look fields `office.clean` takes, no person named twice across packs. Add a
+  pack by adding a row to `PACKS` and `ORDER`, never by a special case.
+- **The use cases are the missions** (`uses()` reads `normalize_work`), so the card can't promise what isn't made.
+- **One painter, three hosts** (Settings → Companies' New company card, the Office's Company panel, setup's company step),
+  state in `INDUSTRY.at[host]`, the box found again after every await: an Add broadcasts and every host repaints in
+  flight. Settings keeps the New company card while a pack's result is shown, or the repaint took it away.
+- **The lead reaches it only through `new_company`**, which is ALWAYS_ASK, so a yes is a person's on a card.
+
 **A whole company is a registry kind, with a licence for it and for each person in it**
 (`agentos/companypack.py`, kind `company` / `bento-company/1` in `registryhub.KINDS`, `with_licence(pkg, lid, people)`,
 the company branches of `/api/store/registry/report|get|install`, `regPeoplePaint`/`regCompanyGet` in 25b-registry.js,

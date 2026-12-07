@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.69 — 2026-12-07
+
+- **Start a company from an industry.** Eight ready companies: healthcare practice, SaaS company, e-commerce store, D2C brand, restaurant or café, real estate agency, agency or consultancy and small manufacturer. Each comes with the departments that trade has, people whose personas fit it, the missions it runs every day or week, an office that looks the part, and an icon of its own drawn in the same style as the rest of Bento. Pick one in Settings → Companies → New company, the Office's Company panel or setup's company step, give it your name, see exactly what it makes, and Add it. It opens beside the company you have, with everything switched off until you switch it on.
+- **Ask your agent.** "Set me up as a restaurant" starts one from the pack, after you say yes on a card.
+- **In a terminal:** `bento company industries` and `bento company industry ID [NAME] [--yes]`.
+- **Work goes to the team, every time.** Bento reads each request against your departments and specialists and tells your agent who does it before anything else, with the words that matched. Conversation stays with your agent; standing work becomes a mission; asking for a tool goes to finding one. In firm mode (the default) your agent's own shell, file-writing and web tools are off for a request the team does. A hand-over still passes your permissions and ethics as before.
+- **It learns who does what.** Every request that was work is filed with what your agent did. A hand-over that came back teaches its words to whoever did it, and so does addressing a department yourself. See it, set the mode and forget anything in Settings → Companies → Handing work over, or `bento company route`, `handoffs`, `handoff` and `routes`.
+
 ## 0.100.68 — 2026-12-07
 
 - **A new mark.** Bento's triangle is now a bento box that smiles: the two top compartments are happy, closed eyes and the long one below is a smile, white on Bento's indigo. It's in the menu bar, the start menu, the boot screen, About, the sign-in and unlock pages, the app icons you add to a phone's home screen, the desktop launcher, the Raspberry Pi's boot logo and the README. The sign-in page moved from teal to Bento's indigo with it.

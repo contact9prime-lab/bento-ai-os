@@ -713,6 +713,8 @@ class Agent:
         self.inbox: list[dict] = []
         self.on_steer_decision: Callable[[dict, str, str], Awaitable[None]] | None = None
         self._task_text = ""      # what this turn was asked to do — context for triage
+        self._dispatch: dict | None = None   # who does this request (dispatch.py), the lead's turns only
+        self._withheld: frozenset = frozenset()
         # live partial results: if this turn is force-cancelled (user stop, shutdown),
         # the caller can still persist whatever streamed so far
         self._text_buf: list[str] = []
@@ -962,6 +964,10 @@ class Agent:
             # ask_agent is a specialist's way to reach a colleague; your agent has
             # delegate and huddle, and offering it a third door would only confuse it
             schemas = [t for t in schemas if t["name"] != "ask_agent"]
+        if self._withheld:
+            # firm hand-over (dispatch.py): a department clearly owns this request, so the
+            # lead's own work tools are off for the turn and handing over is the way to do it
+            schemas = [t for t in schemas if t["name"] not in self._withheld]
         if self.tool_filter is not None:
             keep = set(self.tool_filter)
             # an explicit list is somebody's decision; scoping never second-guesses it
@@ -983,6 +989,29 @@ class Agent:
         self._tool_note = toolscope.catalogue(schemas, offered) if narrowed else ""
         return offered
 
+    def _route(self, text: str) -> None:
+        """Who does this request (dispatch.py), for the person's own lead on a surface somebody
+        is at. Said first in the prompt; in firm mode the lead's own work tools are withheld
+        when a department clearly owns it. A schedule, an app or a specialist is never routed:
+        nobody is there to see a hand-over through, or it is already somebody's work."""
+        self._dispatch, self._withheld = None, frozenset()
+        if not isinstance(text, str):      # a message with pictures: its words only
+            text = " ".join(str(p.get("text") or "") for p in (text or []) if isinstance(p, dict))
+        if (self.principal is not MAIN or self.tool_filter is not None or not self.conversation_id
+                or self.surface not in PERSON_SURFACES or not text):
+            return
+        try:
+            from . import dispatch
+            from . import users as _users
+            d = dispatch.decide(self.cfg, self.toolbox.store, text)
+            self._dispatch = d
+            if dispatch.firm(d):
+                self._withheld = dispatch.OWN_WORK
+            self._pinned_tools |= dispatch.offer(d)     # what it is told to use is always offered
+            dispatch.begin(_users.current() or "", self.conversation_id, text, d, self.space_id or "")
+        except Exception:                                            # noqa: BLE001
+            self._dispatch, self._withheld = None, frozenset()
+
     async def _system(self, query: str = "") -> str:
         store = self.toolbox.store
         from . import zeromind
@@ -1001,7 +1030,11 @@ class Agent:
                 # department does what is the first decision about any piece of work
                 from . import company as _company
                 # who does the work is one decision, said before the lists it chooses from
-                mem_text += _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
+                lead = ""
+                if self._dispatch:
+                    from . import dispatch as _dispatch
+                    lead = _dispatch.line(self._dispatch)
+                mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
             except Exception:
                 pass
             try:
@@ -1775,6 +1808,7 @@ class Agent:
                 await self.emit({"type": "error", "message": msg})
                 return {"content": msg, "steps": [{"type": "error", "message": msg}],
                         "tokens": tokens}
+        self._route(last_user)
         # _tools() decides whether the catalogue is being narrowed and leaves the
         # note here; build the tool set first so the system prompt can say so.
         self._tools()

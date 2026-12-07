@@ -41,6 +41,58 @@ It shows the same plan and asks before making anything (`--yes` skips the questi
 With no AI set up, the catalogue fills the plan in as it is, with your company's name
 and description in every persona. The panel says when that happened.
 
+## Start from an industry
+
+If your business is one of these, you don't have to describe it. Bento has a ready company for
+each, with the departments that trade has, people whose personas fit it, the missions it runs
+every day or week, and an office that looks the part:
+
+| Industry | Departments | What it does for you |
+|---|---|---|
+| Healthcare practice | Front desk, Patient care, Billing, Marketing | Tomorrow's diary, follow-ups due, unpaid bills and rejected claims, replies to reviews |
+| SaaS company | Product, Engineering, Customer success, Growth | Feedback to roadmap, code health, a support digest, a churn watch, launch notes |
+| E-commerce store | Catalogue, Customer care, Supply, Growth | Customer questions, a stock watch, a price check, the week's campaign |
+| D2C brand | Brand, Growth, Operations, Customer experience, Finance | Yesterday's sales and ads, stock and reorders, customer messages, reviews and returns, unit economics, creators to work with |
+| Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
+| Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
+| Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
+| Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
+
+Open **Settings → Companies → New company**, the Office's **▦ Company** panel, or setup's
+company step, and pick one. You see exactly what it will make under the name you give it:
+what each mission does and when, every person with their face and title, the office, and a
+few things to ask it. **Add** makes it as a new company and opens it. The company you had is
+kept as it is.
+
+![The industries to start from, in Settings → Companies](screenshots/industries-gallery-desk.png)
+
+![A D2C brand opened: what each mission does, then who is in it](screenshots/industries-pack-desk.png)
+
+Everything arrives switched off, the same as a company you draft yourself: desks and missions
+hold no permissions until you switch them on in Missions, and who may ask whom is left to you.
+A person whose name is already used here gets the company's name on theirs.
+
+![Added, on a phone: what was made and three things to try asking](screenshots/industries-added-phone.png)
+
+![The D2C brand's Office: Brand, Growth, Operations, Customer experience and Finance around the Brain](screenshots/industries-office-desk.png)
+
+**Ask your agent:** "set me up as a restaurant" works too. Your agent offers to start the
+company from the pack, and you say yes on a card before anything is made.
+
+**In a terminal:**
+
+```
+bento company industries                          # the list
+bento company industry healthcare                 # what it makes, then asks
+bento company industry healthcare "Maple Street Clinic" --yes
+```
+
+![bento company industries and industry healthcare in a terminal](screenshots/industries-terminal.png)
+
+Each pack is shared under the MIT licence, like Bento's own apps. You can change anything
+afterwards: rename people, edit personas, add departments, or draft more work from an
+objective.
+
 ## The objective, and the work it calls for
 
 An objective is your own words for what the company is for: "sign ten new clinic clients
@@ -235,6 +287,59 @@ the conversation it still answers itself.
 Handing work to a department goes through the permission gate as starting its desk
 (`agent.invoke` on the desk's flow), so a block written on the desk refuses it however it
 was asked.
+
+## How work is handed over
+
+When you ask your agent for something, Bento first works out who on your team does that kind of
+work. It reads the request against each department (its name, its job, its people's titles and
+personas, their skills, what they can actually do: run code, read the web, your mail, make
+pictures) and against what it learned from earlier hand-overs. Your agent is told the answer
+before anything else, with the words that matched:
+
+- **A greeting, thanks, a sum or a question about your team** is your agent's to answer.
+- **Work a department or a specialist does** goes to them. When one fits clearly it is named; when
+  two or three are close, your agent picks among them.
+- **Something that should repeat** ("every Monday", "from now on") becomes a mission for that
+  department, switched off until you enable it.
+- **Asking for a tool** ("find a tool that turns PDFs into text") goes to `find_tools`, and anything
+  it connects or installs is asked of you first.
+- **Work nobody here does** is your agent's, or it builds a specialist for it when it will come up
+  again.
+
+Say "do it yourself" in a request and it stays with your agent.
+
+**Firm, advise or off.** Firm is the default: when the work is the team's, your agent's own shell,
+file-writing and web tools are off for that one request, so handing it over is how it gets done.
+Advise tells your agent and leaves it the tools. Off goes back to your agent deciding alone. A
+hand-over still passes your permissions like any other step (who may ask whom, the desk's
+consent), and ethics read it as before. Firm only takes tools away from your agent for that
+request; nobody gets more.
+
+**It learns.** Every request that was work is filed: what Bento said, what your agent did, and
+whether the hand-over came back. When one came back, its distinctive words are taught to whoever
+did it, so the next request like it goes there with more certainty. Addressing a department
+yourself (`@Sales …`) teaches it too. Nothing learned is ever a permission, and you can forget any
+of it.
+
+![Settings → Companies → Handing work over: the mode, how hand-overs went, and a request checked](screenshots/handover-settings-desk.png)
+
+![What it learned, on a phone, each one forgettable](screenshots/handover-learned-phone.png)
+
+Measured with a stand-in lead that always uses its own tools when it has them
+(`packaging/dev/handoff-measure`), on the software-startup pack and twelve ordinary requests: in
+advise mode 0 of 9 work requests went to the team; in firm mode 9 of 9 did (seven to a department,
+one made into a mission, one to `find_tools`), and the three conversational ones stayed with the
+lead. Run the same script with a real brain to see your own numbers:
+`python packaging/dev/handoff-measure/run.py OUT --mode firm`.
+
+**In a terminal:**
+
+```
+bento company route "draft a launch post"   # who does it, and what your agent is told
+bento company handoffs                      # how hand-overs have gone
+bento company handoff firm|advise|off
+bento company routes [forget OWNER [WORD]]  # what was learned
+```
 
 ## What the cards and the task board count
 

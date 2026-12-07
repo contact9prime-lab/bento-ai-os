@@ -281,6 +281,18 @@ Every control writes a token the whole desktop already reads (`--r-md`, `--el-3`
 sunset theme" uses the same names (the `create_theme` tool). A terminal has no palette or
 glass, so the builder has no terminal face; asking in chat is the words-only way to build one.
 
+### The mark
+
+Bento's mark is a bento box that smiles: the two top compartments are happy, closed eyes and the long one below is
+a smile, white on Bento's indigo. It's in the menu bar, the start menu, the boot screen, About, the sign-in and
+unlock pages, the app icons you add to a phone's home screen and the Raspberry Pi's boot logo.
+
+![The old teal triangle beside the new mark, a bento box with closed happy eyes and a smile](screenshots/brand-mark-before-after.png)
+
+![The mark in About Bento Box AI, the menu bar and the dock, on the Town](screenshots/brand-mark-desktop.png)
+
+![The sign-in page with the mark over the passphrase box, on Bento's indigo](screenshots/brand-mark-signin.png)
+
 ### Design-language themes
 
 ![The five built-in design-language themes: Bento, Liquid Glass, Spatial, Claymorphism and Minimalism](screenshots/themes.png)

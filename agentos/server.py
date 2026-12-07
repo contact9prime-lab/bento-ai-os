@@ -49,6 +49,7 @@ from . import avatars as avatarsmod
 from . import playground as playgroundmod
 from . import phonelive
 from . import drama as dramamod
+from . import dispatch as dispatchmod
 from . import arena as arenamod
 from . import world as worldmod
 from . import vault as vaultmod
@@ -308,6 +309,21 @@ async def startup():
                 asyncio.get_running_loop().create_task(
                     broadcast_user({"type": "drama", "episode": done["id"], "who": done["who"]}, uid))
 
+    def _handoff_seen(event: dict, uid: str):
+        """Who did the work (dispatch.py): a lead turn's tool events are watched here, the one
+        place both brains' events pass, and the turn is filed and learned from when it ends."""
+        try:
+            if not dispatchmod.observe(uid, event):
+                return
+            with usersmod.as_user(uid):
+                row = dispatchmod.settle(state["cfg"], state["store"], uid, event.get("conversation_id") or "")
+            if row and row.get("did") in ("handed", "kept", "built") and row.get("kind") == "work":
+                with contextlib.suppress(RuntimeError):
+                    asyncio.get_running_loop().create_task(broadcast_user(
+                        {"type": "handoff", "conversation_id": event.get("conversation_id") or "", **row}, uid))
+        except Exception:                                            # noqa: BLE001
+            pass            # a record that could not be filed never gets in the way of a turn
+
     async def broadcast(event: dict):
         """Machine-wide: a fact true for the whole box (wallpaper, an MCP consent
         prompt). A turn is NOT machine-wide — use `broadcast_user` for it."""
@@ -319,6 +335,7 @@ async def startup():
         # that account has a world live (returns at once otherwise)
         worldmod.observe(event, usersmod.current())
         _drama_seen(event, usersmod.current())
+        _handoff_seen(event, usersmod.current())
         dead = []
         for ws in clients:
             try:
@@ -339,6 +356,7 @@ async def startup():
         phonelive.observe(event)      # a phone turn's live steps (phonelive.py)
         worldmod.observe(event, uid)
         _drama_seen(event, uid)
+        _handoff_seen(event, uid)
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -18366,6 +18384,100 @@ async def api_companies_create(body: dict):
     return {"ok": True, "company": row, "companies": companymod.companies(cfg)}
 
 
+@app.get("/api/company/handoffs")
+async def api_company_handoffs():
+    """How work has been handed over lately: the mode, the counts, each turn and what was
+    learned (dispatch.py). Read from this account's own records."""
+    cfg, store = state["cfg"], state["store"]
+    return {"ok": True, "mode": dispatchmod.handoff_mode(cfg), "modes": list(dispatchmod.MODES),
+            "summary": dispatchmod.summary(store), "recent": dispatchmod.recent(store, 30),
+            "routes": dispatchmod.routes(store, 40)}
+
+
+@app.post("/api/company/handoffs/check")
+async def api_company_handoff_check(body: dict):
+    """What the lead would be told about this request, and whether its own tools would be off.
+    Writes nothing."""
+    from . import teamlink
+    text = teamlink.plain((body or {}).get("text"), 2000)
+    d = dispatchmod.decide(state["cfg"], state["store"], text)
+    return {"ok": True, "decision": d, "says": dispatchmod.explain(d), "line": dispatchmod.line(d).strip(),
+            "firm": dispatchmod.firm(d)}
+
+
+@app.put("/api/company/handoff")
+async def api_company_handoff_mode(body: dict):
+    """How firmly the lead hands work over: firm (its own work tools off when a department
+    clearly owns a request), advise (it is told, and keeps them) or off. The person's choice;
+    no agent tool reaches it, and each change is a ledger row."""
+    from . import company as companymod
+    mode = str((body or {}).get("mode") or "").lower()
+    if mode not in dispatchmod.MODES:
+        return JSONResponse({"ok": False, "error": f"the mode is one of {', '.join(dispatchmod.MODES)}"},
+                            status_code=400)
+    cfg = state["cfg"]
+    cfg.setdefault("company", {})["handoff"] = mode
+    cfgmod.save_config(cfg)
+    companymod.record(state["store"], f"hand-over set to {mode}", action="company.handoff")
+    return {"ok": True, "mode": mode}
+
+
+@app.delete("/api/company/routes")
+async def api_company_routes_forget(owner: str = "", word: str = ""):
+    """Forget what was learned: one word for one department, everything for a department or a
+    word, or (neither given) all of it."""
+    from . import company as companymod
+    n = dispatchmod.forget(state["store"], owner, word)
+    companymod.record(state["store"], f"hand-over routes forgotten: {owner or 'every owner'} / {word or 'every word'} ({n})", action="company.handoff")
+    return {"ok": True, "forgot": n, "routes": dispatchmod.routes(state["store"], 40)}
+
+
+@app.get("/api/companies/industries")
+async def api_industries():
+    """The industry packs: a ready company for one kind of business (industries.py)."""
+    from . import industries
+    return {"ok": True, "packs": industries.catalogue(), "licence": industries.LICENCE}
+
+
+def _industry_words(b: dict) -> tuple[str, str]:
+    from . import company as companymod, teamlink
+    return (teamlink.plain((b or {}).get("name"), 48, newlines=False),
+            teamlink.plain((b or {}).get("about"), companymod.ABOUT_MAX, newlines=False))
+
+
+@app.post("/api/companies/industries/{pid}/preview")
+async def api_industry_preview(pid: str, body: dict):
+    """Exactly what adding this pack would make, under the name given. Writes nothing."""
+    from . import industries
+    name, about = _industry_words(body)
+    try:
+        pv = industries.preview(state["cfg"], state["store"], pid, name, about,
+                                _company_accounts(state["cfg"]), _company_tools())
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    return {"ok": True, "preview": pv}
+
+
+@app.post("/api/companies/industries/{pid}")
+async def api_industry_install(pid: str, body: dict):
+    """Add the pack as a new company and open it. The one that was open is kept whole; its
+    desks and missions arrive switched off and hold no permissions (companypack.install)."""
+    from . import company as companymod, industries
+    cfg, store = state["cfg"], state["store"]
+    name, about = _industry_words(body)
+    try:
+        made = industries.install(cfg, store, pid, name, about, _company_accounts(cfg),
+                                  surface=_client_surface((body or {}).get("surface"), COMPANY_SURFACES),
+                                  tools=_company_tools())
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    await _company_changed(spaces=True)
+    return {"ok": True, "company": made["company"], "made": made.get("made") or [],
+            "desks": made.get("desks") or [], "renamed": made["renamed"], "asks": made["asks"],
+            "lands": made["lands"], "companies": companymod.companies(cfg)}
+
+
 @app.put("/api/companies/active")
 async def api_companies_switch(body: dict):
     """Open another of your companies. This surface moves to its space; a phone on
@@ -24274,6 +24386,8 @@ async def _run_chat(cid: str, data: dict):
                 dept_hit = _companymod.parse_department(cfg, store, text)
             except Exception:
                 dept_hit = None
+            if dept_hit and not retry:
+                dispatchmod.person_named(store, dept_hit[1], dept_hit[0]["name"])
         # '@Acme …' names one of the person's COMPANIES: they are asked whether to open it,
         # and what follows the name is answered there, by its people. An agent's name and a
         # department of the open company were checked first.

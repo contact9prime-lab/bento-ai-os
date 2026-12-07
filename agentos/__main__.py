@@ -5332,6 +5332,112 @@ def _company_cli(args):
             co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})")
         print(f"✓ {fields.get('name') or hit['name']}: {', '.join(fields)} saved.")
         return
+    if a in ("route", "handoffs", "handoff", "routes"):
+        # who does the work (dispatch.py): a dry run, the record, the mode, what was learned
+        from . import dispatch as dp
+        if a == "route":
+            text = " ".join(rest).strip()
+            if not text:
+                print('✗ say the request: bento company route "draft a launch post"')
+                sys.exit(1)
+            d = dp.decide(cfg, store, text)
+            print(dp.explain(d))
+            ln = dp.line(d).strip()
+            if ln:
+                print("\n  The lead is told: " + ln)
+            if dp.firm(d):
+                print("  Its own shell, file-writing and web tools are off for this request (firm).")
+            return
+        if a == "handoff":
+            mode = (rest[0] if rest else "").lower()
+            if mode not in dp.MODES:
+                print(f"  Hand-over is {dp.handoff_mode(cfg)}. bento company handoff firm|advise|off")
+                print("  firm: the lead's own work tools are off when someone on the team does that kind of work.")
+                print("  advise: it is told who owns it and keeps its tools. off: it decides alone.")
+                return
+            if up:
+                d = _api_call(port, "/api/company/handoff", "PUT", {"mode": mode})
+                if d.get("error"):
+                    refused(d)
+            else:
+                cfg.setdefault("company", {})["handoff"] = mode
+                _cfgmod.save_config(cfg)
+                co.record(store, f"hand-over set to {mode} from the terminal", action="company.handoff")
+            print(f"✓ Hand-over is {mode}.")
+            return
+        if a == "routes" and rest[:1] == ["forget"]:
+            owner, word = (rest[1] if len(rest) > 1 else ""), (rest[2] if len(rest) > 2 else "")
+            if not owner and not confirm("Forget everything learned about who does what?"):
+                print("  Nothing was changed.")
+                return
+            n = dp.forget(store, owner, word)
+            co.record(store, f"hand-over routes forgotten from the terminal: {owner or 'all'} {word}".strip(),
+                      action="company.handoff")
+            print(f"✓ Forgot {n}.")
+            return
+        if a == "routes":
+            rows = dp.routes(store, 40)
+            if not rows:
+                print("  Nothing learned yet. A hand-over that comes back teaches its words to whoever did it.")
+                return
+            for r in rows:
+                print(f"  {r['said']:<18} → {r['owner']:<22} {r['weight']:.1f}  ({r['uses']}×)")
+            return
+        sm = dp.summary(store)
+        print(f"  Hand-over: {dp.handoff_mode(cfg)}. Last {sm['days']} days: {sm['work']} requests were work, "
+              f"{sm['handed']} went to the team ({sm['came_back']} came back), "
+              f"{sm['kept_when_clear']} kept by the lead when a department clearly owned them.")
+        for r in dp.recent(store, 20):
+            when = time.strftime("%d %b %H:%M", time.localtime(r["at"] or 0))
+            who = r["handed_to"] or "—"
+            print(f"  {when}  {r['did']:<9} {who:<16} decided {r['decided'] or '—':<14} {r['request'][:60]}")
+        return
+    if a in ("industries", "industry"):
+        # a ready company for one kind of business (industries.py), through the same
+        # preview and install as a company from the registry
+        from . import industries as ind
+        if a == "industries" or not rest:
+            print(ind.text_list())
+            return
+        pid = rest[0].lower()
+        name = " ".join(rest[1:]).strip() or getattr(args, "rename", "") or ""
+        body = {"name": name, "about": getattr(args, "about", "") or "", "surface": surface}
+        if up:
+            d = _api_call(port, f"/api/companies/industries/{pid}/preview", "POST", body)
+            if d.get("error"):
+                refused(d)
+            pv = d["preview"]
+        else:
+            try:
+                pv = ind.preview(cfg, store, pid, body["name"], body["about"],
+                                 {"mail": False, "calendar": False})
+            except ValueError as e:
+                print(f"✗ {e}")
+                sys.exit(1)
+        print(ind.text_preview(pv))
+        if not pv.get("fits"):
+            print("\n✗ It doesn't fit here: " + (pv["notes"][-1] if pv.get("notes") else "nothing to make"))
+            sys.exit(1)
+        if not getattr(args, "yes", False) and not confirm(f"Add {pv['company']['name']} as a new company and open it?"):
+            print("  Nothing was changed.")
+            return
+        if up:
+            d = _api_call(port, f"/api/companies/industries/{pid}", "POST", body)
+            if d.get("error"):
+                refused(d)
+            row, asks = d["company"], d.get("asks") or []
+        else:
+            try:
+                made = ind.install(cfg, store, pid, body["name"], body["about"], surface=surface)
+            except ValueError as e:
+                print(f"✗ {e}")
+                sys.exit(1)
+            _cfgmod.save_config(cfg)
+            row, asks = made["company"], made["asks"]
+        print(f"\n✓ {row['name']} is open: {row.get('people', 0)} people in {row.get('departments', 0)} "
+              f"departments, {row.get('missions', 0)} missions, all switched off until you switch them on.")
+        print("  Try: " + (asks[0] if asks else "bento company"))
+        return
     if a in ("companies", "new", "open", "drop"):
         # several companies, each its own office, objective, work and space
         if a == "new":
@@ -12757,11 +12863,13 @@ def main():
     p_fl.add_argument("--limit", type=int, default=20)
     p_co = verb("company", help="your company: departments of agents, set up from a sentence, and their work")
     p_co.add_argument("action", nargs="?", default="show",
-                      choices=["show", "list", "templates", "setup", "task", "name", "audit",
+                      choices=["show", "list", "templates", "industries", "industry", "route", "handoffs",
+                               "handoff", "routes", "setup", "task", "name", "audit",
                                "review", "chain", "check", "objective", "todo", "start",
                                "companies", "new", "open", "drop", "edit", "permissions", "allow", "block",
                                "ask", "hands", "kit", "code", "folders", "talk"], metavar="ACTION")
-    p_co.add_argument("args", nargs="*", help="setup: what the company does · task: DEPARTMENT \"the task\""
+    p_co.add_argument("args", nargs="*", help="industry: ID [its name] · route: \"a request\" · handoff: firm|advise|off"
+                                              " · routes: [forget OWNER [WORD]] · setup: what the company does · task: DEPARTMENT \"the task\""
                                               " · name: the company's name · audit: on|off"
                                               " · review: lead|heads|off"
                                               " · chain: [DEPARTMENT BOSS|lead] · check: RUN"
@@ -12775,12 +12883,12 @@ def main():
                                               " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit")
     p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one)")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
-    p_co.add_argument("--about", default="", help="new, edit: what the company does, in one line")
+    p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")
     p_co.add_argument("--departments", default="", help="setup: exactly these, e.g. admin,hr,finance,sales")
     p_co.add_argument("--no-talk", action="store_true", help="setup: do not let colleagues ask each other")
     p_co.add_argument("--words", action="store_true", help="setup: skip the brain, use the catalogue as it is")
-    p_co.add_argument("--yes", action="store_true", help="setup: do not ask before making it")
+    p_co.add_argument("--yes", action="store_true", help="setup, industry: do not ask before making it")
     p_co.add_argument("--user", default="", help="whose company, on a machine with users")
     p_net = verb("network", help="the machines on your network: look, install, check, secure, disconnect")
     p_net.add_argument("action", nargs="?", default="list",
