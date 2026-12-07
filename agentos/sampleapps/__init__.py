@@ -97,15 +97,26 @@ def _scanned_at(slug: str, block: dict) -> float:
     return round(block["scanned_at"])
 
 
+def media_dir(slug: str) -> Path:
+    """The app's icon and pictures, beside its package: what the registry shows on its page.
+    The icon is drawn from icons/<slug>.svg and the pictures are photographs of the app running,
+    taken by packaging/dev/sample-apps-pictures/run.py; the manifest names each by its hash."""
+    return OUT / slug / "media"
+
+
 def manifest(slug: str, html: str | None = None) -> dict:
-    from .. import appregistry
+    from .. import appregistry, apppublish
     a = BY_SLUG[slug]
     html = html_of(slug) if html is None else html
     sec = appregistry.scan_block(html)
     sec["scanned_at"] = _scanned_at(slug, sec)
-    return {"format": 1, "name": a["name"], "icon": "", "description": a["about"], "version": "1",
-            "permissions": [dict(p) for p in a["permissions"]], "prerequisites": {},
-            "security": sec, "author": dict(AUTHOR)}
+    man = {"format": 1, "name": a["name"], "icon": "", "description": a["about"], "version": "1",
+           "permissions": [dict(p) for p in a["permissions"]], "prerequisites": {},
+           "security": sec, "author": dict(AUTHOR)}
+    media = apppublish.manifest_media_in(media_dir(slug))
+    if media:
+        man["media"] = media
+    return man
 
 
 def package(slug: str) -> dict:

@@ -1,3 +1,5 @@
+<p><img src="../brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI: un sistema operativo dirigido por un equipo de agentes de IA
 
 <p align="right"><sub>

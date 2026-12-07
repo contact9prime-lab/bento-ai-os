@@ -20,6 +20,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import brand
 from . import config as cfgmod
 
 APP_ID = "agentos"
@@ -47,23 +48,7 @@ WIN_SERVER_VBS = WIN_STARTUP_DIR / f"{APP_ID}-server.vbs"
 WIN_APP_VBS = WIN_STARTUP_DIR / f"{APP_ID}-app.vbs"
 WIN_SHORTCUT = WIN_STARTMENU_DIR / "AgentOS.lnk"
 
-ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs>
-  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#22d3ee"/>
-  </linearGradient>
-  <linearGradient id="tri" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#0a2c26"/><stop offset="1" stop-color="#04211c"/>
-  </linearGradient>
-</defs>
-<rect width="128" height="128" rx="30" fill="url(#g)"/>
-<rect x="3" y="3" width="122" height="122" rx="28" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
-<path d="M64 24 L104 98 Q107 103 101 103 L27 103 Q21 103 24 98 Z" fill="url(#tri)"/>
-<path d="M64 55 L85 94 L43 94 Z" fill="rgba(255,255,255,.16)"/>
-<circle cx="64" cy="47" r="7.5" fill="#04211c"/>
-<circle cx="64" cy="47" r="3" fill="#5eead4"/>
-</svg>
-"""
+ICON_SVG = brand.icon(128)   # the launcher icon on Linux: Bento's mark (agentos/brand.py)
 
 BROWSERS = ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable",
             "brave-browser", "microsoft-edge", "vivaldi"]

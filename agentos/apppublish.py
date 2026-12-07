@@ -349,12 +349,18 @@ def listed(home: Path, aid: str) -> list[dict]:
         d = media_dir(home, aid)
     except ValueError:
         return []
+    return listed_in(d)
+
+
+def listed_in(d: Path) -> list[dict]:
+    """The pictures in one folder, icon first: an app's kept pictures, or the `media` folder
+    beside a package file (Bento's own apps keep theirs there, registry/apps/<name>/media)."""
     if not d.is_dir():
         return []
     out = []
     for p in sorted(d.iterdir(), key=lambda x: (not x.name.startswith("icon"), x.name)):
         kind = p.suffix[1:]
-        if kind not in ("png", "jpeg", "webp"):
+        if kind not in ("png", "jpeg", "webp") or not re.fullmatch(r"(icon|shot-\d{1,2})\.(png|jpeg|webp)", p.name):
             continue
         data = p.read_bytes()
         out.append({"name": p.name, "role": "icon" if p.name.startswith("icon") else "shot",
@@ -366,15 +372,23 @@ def manifest_media(home: Path, aid: str) -> list[dict]:
     return [{k: m[k] for k in ("role", "type", "bytes", "sha256")} for m in listed(home, aid)]
 
 
+def manifest_media_in(d: Path) -> list[dict]:
+    return [{k: m[k] for k in ("role", "type", "bytes", "sha256")} for m in listed_in(d)]
+
+
 def files_for(home: Path, aid: str, media: list[dict]) -> list[dict]:
     """The pictures the manifest names, read now and checked against its hashes."""
-    have = {m["sha256"]: m for m in listed(home, aid)}
+    return files_in(media_dir(home, aid), media)
+
+
+def files_in(d: Path, media: list[dict]) -> list[dict]:
+    have = {m["sha256"]: m for m in listed_in(d)}
     out = []
     for m in media or []:
         got = have.get(m.get("sha256"))
         if not got:
             raise ValueError("a picture changed after it was checked; check it again")
-        data = (media_dir(home, aid) / got["name"]).read_bytes()
+        data = (d / got["name"]).read_bytes()
         out.append({"role": got["role"], "type": got["type"], "sha256": got["sha256"],
                     "data": base64.b64encode(data).decode()})
     return out
@@ -484,7 +498,7 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
     Each page is the app as the server composes it (its runtime and a token minted for this), with
     ``<base>`` pointing at this server, opened in a throwaway headless Chromium as its frame is: its calls
     carry Origin null and the token, exactly like the app's own frame."""
-    from . import cdpbrowser
+    from . import appservices, cdpbrowser
     binary = binary or cdpbrowser.binary(None)
     SHOT_WHY[0] = ""
     if not binary:
@@ -505,6 +519,7 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
         args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={tmp / 'p'}",
                 "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
                 "--disable-sync", "--mute-audio", "--hide-scrollbars", "--force-color-profile=srgb",
+                appservices.LOCAL_OK,
                 "--window-size=1280,800", "about:blank"]
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.insert(2, "--no-sandbox")
@@ -568,6 +583,25 @@ async def _go(cdp, s, where) -> None:
         await cdp.send("Page.navigate", {"url": where}, session=s)
 
 
+#: The look an app is photographed in: Porcelain, Bento's default theme, which the site and the
+#: Store are drawn in too. A frame learns its colours from the desktop around it (appThemeMsg in
+#: 05-apps-registry.js); a page photographed on its own has no desktop, so every app came out in
+#: the kit's dark fallback. This is that message, with Porcelain's tokens, sent the same way.
+SHOT_THEME = {"mode": "light", "vars": {
+    "--acc": "#5135d9", "--acc2": "#7c3aed", "--on-acc": "#ffffff",
+    "--acc-grad": "linear-gradient(135deg,#4f46e5 0%,#6236e0 55%,#8b2fd6 100%)",
+    "--bg": "#f5f4f0", "--bg2": "#ffffff", "--s": "#f0eee9", "--s2": "#e6e3dc", "--tx": "#16151d",
+    "--mut": "#4f4c5a", "--ln": "rgba(22,21,29,.13)", "--ln2": "rgba(22,21,29,.22)", "--errc": "#b4232c",
+    "--okc": "#0a6b3f", "--warnc": "#8a5300", "--r": "color-mix(in srgb,#e6e3dc 84%,#16151d)"}}
+
+
+async def _theme(cdp, s):
+    """Hand the page Porcelain as the desktop would. A top-level page is its own parent, so the
+    runtime's check (the message must come from `parent`) holds as it does in a frame."""
+    with contextlib.suppress(Exception):
+        await _eval(cdp, s, "postMessage(" + json.dumps({"agentos": "theme", **SHOT_THEME}) + ",'*'),true")
+
+
 async def _tab(cdp, url, w: int, h: int, scale: int, mobile: bool = False, settle: float = 2.5):
     tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
     s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
@@ -576,9 +610,11 @@ async def _tab(cdp, url, w: int, h: int, scale: int, mobile: bool = False, settl
                    {"width": w, "height": h, "deviceScaleFactor": scale, "mobile": mobile}, session=s)
     await cdp.send("Emulation.setEmulatedMedia", {"features": [
         {"name": "prefers-reduced-motion", "value": "reduce"},
-        {"name": "prefers-color-scheme", "value": "dark"}]}, session=s)
+        {"name": "prefers-color-scheme", "value": "light"}]}, session=s)
     await _go(cdp, s, url)
-    await asyncio.sleep(settle)               # its first data and fonts; an app draws on its own
+    await asyncio.sleep(min(settle, .8))
+    await _theme(cdp, s)
+    await asyncio.sleep(max(0, settle - .8))  # its first data and fonts; an app draws on its own
     return tgt, s
 
 
@@ -650,19 +686,21 @@ async def _tour(cdp, url, name: str, chooser) -> dict:
 
 _FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
-body{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#fff;
-  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,ACC 75%,#000) 0%,transparent 60%),
-             radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,ACC 45%,#101018) 0%,transparent 70%),#0d0e14;
+body{font-family:Geist,Inter,"Segoe UI",system-ui,sans-serif;color:#16151d;
+  background:radial-gradient(110% 85% at 0% 0%,color-mix(in srgb,ACC 22%,transparent) 0%,transparent 62%),
+             radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,ACC 14%,transparent) 0%,transparent 70%),#f5f4f0;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-.cap{margin-top:64px;font-size:54px;font-weight:700;letter-spacing:-.02em;text-align:center;max-width:1400px;line-height:1.1}
-.sub{margin-top:14px;font-size:26px;opacity:.72}
-.win{margin-top:48px;border-radius:22px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);background:#0e1116}
-.bar{height:34px;background:rgba(255,255,255,.06);display:flex;align-items:center;gap:9px;padding-left:16px}
-.bar i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25);display:block}
+.cap{margin-top:64px;font-size:54px;font-weight:700;letter-spacing:-.03em;text-align:center;max-width:1400px;line-height:1.1}
+.sub{margin-top:14px;font-size:26px;color:#4f4c5a}
+.win{margin-top:48px;border-radius:22px;overflow:hidden;background:#fff;
+  box-shadow:0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2),0 0 0 1px rgba(22,21,29,.1)}
+.bar{height:34px;background:#f0eee9;display:flex;align-items:center;gap:9px;padding-left:16px;border-bottom:1px solid rgba(22,21,29,.08)}
+.bar i{width:12px;height:12px;border-radius:50%;background:rgba(22,21,29,.18);display:block}
 .win img{display:block}
-.phone{margin-top:40px;border-radius:52px;padding:14px;background:#05060a;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.1)}
+.phone{margin-top:40px;border-radius:52px;padding:14px;background:#16151d;box-shadow:0 30px 72px rgba(23,22,40,.3)}
 .phone img{display:block;border-radius:40px}
-.widget{margin-top:120px;border-radius:26px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1)}
+.widget{margin-top:120px;border-radius:26px;overflow:hidden;background:#fff;
+  box-shadow:0 4px 12px rgba(23,22,40,.08),0 30px 72px rgba(23,22,40,.2),0 0 0 1px rgba(22,21,29,.1)}
 </style></head><body><div class="cap">CAP</div><div class="sub">SUB</div>BODY</body></html>"""
 
 
@@ -702,9 +740,11 @@ async def _shoot(cdp, url, w: int, h: int, scale: int) -> bytes:
                    {"width": w, "height": h, "deviceScaleFactor": scale, "mobile": False}, session=s)
     await cdp.send("Emulation.setEmulatedMedia", {"features": [
         {"name": "prefers-reduced-motion", "value": "reduce"},
-        {"name": "prefers-color-scheme", "value": "dark"}]}, session=s)
+        {"name": "prefers-color-scheme", "value": "light"}]}, session=s)
     await _go(cdp, s, url)
-    await asyncio.sleep(2.5)                  # its first data and fonts; an app draws on its own
+    await asyncio.sleep(.8)
+    await _theme(cdp, s)
+    await asyncio.sleep(1.7)                  # its first data and fonts; an app draws on its own
     # cut to what the app drew: a short app photographed at 800px tall was mostly empty
     r = await cdp.send("Runtime.evaluate", {"returnByValue": True, "expression":
                        "Math.ceil(Math.max(...Array.from(document.body.querySelectorAll('*'))"

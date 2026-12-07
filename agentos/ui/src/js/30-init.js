@@ -1,14 +1,10 @@
 /* ================= logo ================= */
-// A refined AgentOS mark: a rounded upward triangle (agency/ascent) with an agent "eye" node.
-var LOGO_GLYPH=`<svg viewBox="0 0 24 24" width="64%" height="64%" style="display:block">
-  <path d="M12 4.3 L19.6 18.4 Q20.1 19.3 19.1 19.3 L4.9 19.3 Q3.9 19.3 4.4 18.4 Z" fill="#04211c"/>
-  <path d="M12 10.2 L15.9 17.6 L8.1 17.6 Z" fill="rgba(255,255,255,.22)"/>
-  <circle cx="12" cy="8.6" r="1.5" fill="#04211c"/>
-</svg>`;
+// Bento's mark: a bento box from above, the dot is the agent (agentos/brand.py GLYPH, kept equal by tests/test_brand.py).
+var LOGO_GLYPH=`<svg viewBox="10 10 44 44" width="70%" height="70%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="12" y="12" width="19" height="40" rx="6"/><rect x="34" y="12" width="18" height="18" rx="6"/><rect x="34" y="34" width="18" height="18" rx="6"/></g><circle cx="21.5" cy="32" r="4" style="fill:var(--acc,#5135d9)"/></svg>`;
 /* The mark is YOUR agent's face: the one you chose in setup, the one that answers in
    Chat and sits in the Office. A generic triangle in the corner of every screen was
    the one place the machine did not look like the agent you had just met ("it makes
-   it easier to connect"). The ▲ is kept for the boot screen, before faces have
+   it easier to connect"). The box is kept for the boot screen, before faces have
    loaded, and for anybody who switched faces off in Appearance. One door for the
    face, as everywhere (avatarImg); `data-av` means a new look repaints it in place. */
 function brandMarkHTML(){
