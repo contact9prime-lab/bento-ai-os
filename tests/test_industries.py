@@ -64,7 +64,7 @@ def test_what_a_card_promises_is_the_missions_it_makes(tmp_path):
     """The use cases on the card are read from the missions, so the promise and the work can't
     come apart: the preview's missions are the card's, in order, with the same schedule words."""
     cfg, store = {"agent_name": "Aria"}, Store(tmp_path / "a.db")
-    for pid in ("solar", "restaurant"):
+    for pid in ("d2c", "restaurant"):
         pv = ind.preview(cfg, store, pid, accounts=ALL, tools=_tools())
         assert [(u["title"], u["department"], u["when"]) for u in pv["uses"]] == \
             [(m["title"], m["department"], m["when"]) for m in pv["work"]["missions"]]
@@ -77,9 +77,9 @@ def test_adding_a_pack_makes_what_the_preview_showed_switched_off_and_beside_you
     mine, _ = company.normalize(company.template_plan(["sales"], "Ada's Studio", "Pottery"), _tools())
     company.apply(cfg, store, mine, ALL, talk=False)
     before = copy.deepcopy(cfg["company"])
-    pv = ind.preview(cfg, store, "clinic", "Maple Street Clinic", accounts=ALL, tools=_tools())
+    pv = ind.preview(cfg, store, "healthcare", "Maple Street Clinic", accounts=ALL, tools=_tools())
     grants = _grants(store)
-    made = ind.install(cfg, store, "clinic", "Maple Street Clinic", accounts=ALL, tools=_tools())
+    made = ind.install(cfg, store, "healthcare", "Maple Street Clinic", accounts=ALL, tools=_tools())
     assert made["company"]["name"] == pv["company"]["name"] == "Maple Street Clinic"
     assert made["company"]["active"] and cfg["company"]["name"] == "Maple Street Clinic"
     # the company you had is parked whole
@@ -94,7 +94,7 @@ def test_adding_a_pack_makes_what_the_preview_showed_switched_off_and_beside_you
     flows = [f for f in store.list_flows() if f["name"] != "sales-desk"]
     assert flows and not any(f["enabled"] for f in flows)
     assert _grants(store) == grants
-    assert cfg["company"]["origin"]["ref"] == "industry/clinic"
+    assert cfg["company"]["origin"]["ref"] == "industry/healthcare"
     assert cfg["company"]["origin"]["publisher"] == ind.PUBLISHER
     # the souls are introduced with the name the person gave
     soul = store.get_subagent("reception")["soul"]
@@ -103,23 +103,23 @@ def test_adding_a_pack_makes_what_the_preview_showed_switched_off_and_beside_you
 
 def test_a_name_already_used_here_gets_the_companys_and_the_asks_reach_a_department(tmp_path):
     cfg, store = {"agent_name": "Aria"}, Store(tmp_path / "a.db")
-    ind.install(cfg, store, "software", accounts=ALL, tools=_tools())
-    made = ind.install(cfg, store, "shop", "Lumen Shop", accounts=ALL, tools=_tools())
+    ind.install(cfg, store, "saas", accounts=ALL, tools=_tools())
+    made = ind.install(cfg, store, "ecommerce", "Lumen Shop", accounts=ALL, tools=_tools())
     assert made["renamed"] == []            # no two packs share a person's name
     # an ask from the card is addressed to a real department of the open company
-    for ask in ind.PACKS["shop"]["asks"]:
+    for ask in ind.PACKS["ecommerce"]["asks"]:
         hit = company.parse_department(cfg, store, ask)
         assert hit, ask
     # a person's name that two packs share would be renamed, never joined
-    ind.PACKS["shop"]["departments"][0]["people"].append(
+    ind.PACKS["ecommerce"]["departments"][0]["people"].append(
         ind._p("tech-lead", "Borrowed", "You help.", ["read_file"]))
     try:
-        pv = ind.preview(cfg, store, "shop", "Another Shop", accounts=ALL, tools=_tools())
+        pv = ind.preview(cfg, store, "ecommerce", "Another Shop", accounts=ALL, tools=_tools())
         hit = [r for r in pv["renamed"] if r["from"] == "tech-lead"]
         assert hit and hit[0]["to"].startswith("tech-lead-another")
         assert all(x["name"] != "tech-lead" for d in pv["departments"] for x in d["people"])
     finally:
-        ind.PACKS["shop"]["departments"][0]["people"].pop()
+        ind.PACKS["ecommerce"]["departments"][0]["people"].pop()
 
 
 def test_an_unknown_pack_is_refused_in_words(tmp_path):

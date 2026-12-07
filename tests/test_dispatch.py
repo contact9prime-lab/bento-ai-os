@@ -19,7 +19,7 @@ def _tools():
     return [t["name"] for t in TOOL_SCHEMAS]
 
 
-def _co(tmp_path, pack="software", name="a.db"):
+def _co(tmp_path, pack="saas", name="a.db"):
     cfg, store = {"agent_name": "Aria", "workspace": str(tmp_path)}, Store(tmp_path / name)
     ind.install(cfg, store, pack, accounts=ALL, tools=_tools())
     return cfg, store
@@ -48,9 +48,9 @@ def test_talk_is_the_leads_and_work_has_an_owner_with_reasons(tmp_path):
 
 
 def test_a_question_with_no_verb_is_still_a_departments_work(tmp_path):
-    cfg, store = _co(tmp_path, "solar")
-    d = dispatch.decide(cfg, store, "Which leads have waited longest for a quote?")
-    assert d["kind"] == "work" and d["owner"]["name"] == "Sales"
+    cfg, store = _co(tmp_path, "d2c")
+    d = dispatch.decide(cfg, store, "Which products will sell out first?")
+    assert d["kind"] == "work" and d["owner"]["name"] == "Operations"
     cfg2, store2 = _co(tmp_path, "restaurant", "b.db")
     d2 = dispatch.decide(cfg2, store2, "Cost the lamb dish from the latest supplier prices")
     assert d2["owner"]["name"] == "Kitchen" and d2["confident"]
@@ -74,16 +74,16 @@ def test_yourself_keeps_it_with_the_lead_and_unsure_still_goes_to_the_team(tmp_p
 
 
 def test_standing_work_is_a_mission_and_asking_for_a_tool_is_find_tools(tmp_path):
-    cfg, store = _co(tmp_path, "solar")
-    d = dispatch.decide(cfg, store, "Every Monday send me material prices")
-    assert d["shape"] == "standing" and d["owner"]["name"] == "Projects" and dispatch.firm(d)
+    cfg, store = _co(tmp_path, "d2c")
+    d = dispatch.decide(cfg, store, "Every Monday send me the products that will sell out")
+    assert d["shape"] == "standing" and d["owner"]["name"] == "Operations" and dispatch.firm(d)
     assert "create_flow" in dispatch.line(d)
     d = dispatch.decide(cfg, store, "Find a tool that can turn PDFs into text and get it ready to use")
     assert d["shape"] == "tooling" and dispatch.firm(d)      # the lead's step is find_tools, not its own web
     ln = dispatch.line(d)
     assert "find_tools" in ln and "says yes" in ln and "Don't build a replacement" in ln
-    # "the daily progress report" is a report, not a schedule
-    assert dispatch.decide(cfg, store, "Write the daily progress report for the Patel site")["shape"] == ""
+    # "the weekly stock report" is a report, not a schedule
+    assert dispatch.decide(cfg, store, "Write the weekly stock report for the warehouse")["shape"] == ""
 
 
 def test_off_says_nothing_and_advise_keeps_the_tools(tmp_path):

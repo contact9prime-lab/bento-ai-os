@@ -107,7 +107,7 @@ async def settings(p, base, out, name):
     await p.locator('[data-ind-host="set"] .ind-card').first.wait_for(timeout=20000)
     await p.wait_for_timeout(700)
     await shot(p, out / f"industries-gallery-{name}.png", '[data-ind-host="set"]')
-    await p.locator('[data-ind-host="set"] .ind-card[data-ind="solar"]').click()
+    await p.locator('[data-ind-host="set"] .ind-card[data-ind="d2c"]').click()
     await p.locator('[data-ind-host="set"] .ind-add').wait_for(timeout=20000)
     await p.wait_for_timeout(700)
     await shot(p, out / f"industries-pack-{name}.png", '[data-ind-host="set"] .ind-sheet')
@@ -138,11 +138,11 @@ async def setup(p, base, out, name):
 
 
 def terminal(home: Path, out: Path):
-    """`bento company industries` and `industry clinic`, run for real and drawn as a terminal."""
+    """`bento company industries` and `industry healthcare`, run for real and drawn as a terminal."""
     env = {**env_for(home / "cli"), "AGENTOS_PORT": "8779", "COLUMNS": "110"}
     (home / "cli").mkdir(parents=True, exist_ok=True)
     text = ""
-    for args in (["industries"], ["industry", "clinic", "Maple Street Clinic", "--yes"]):
+    for args in (["industries"], ["industry", "healthcare", "Maple Street Clinic", "--yes"]):
         r = subprocess.run([PY, "-m", "agentos", "company", *args], cwd=ROOT, env=env,
                            capture_output=True, text=True, timeout=120)
         text += "$ bento company " + " ".join(f'"{a}"' if " " in a else a for a in args) + "\n" + r.stdout + "\n"

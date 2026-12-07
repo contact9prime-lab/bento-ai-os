@@ -52,84 +52,15 @@ def _m(title, dept, what, every="weekly", at="09:00", day="friday"):
 #: The packs. `name` is the company's name until the person gives theirs; `asks` are things
 #: to say in a chat, each addressed to a department by name.
 PACKS: dict[str, dict] = {
-    "solar": {
-        "label": "Solar installer", "icon": "☀️",
-        "line": "Leads to site surveys to installs to service, for rooftop and small commercial solar.",
-        "name": "Bright Panels", "persona": "founder",
-        "about": "A solar installer that designs, supplies, installs and services rooftop systems",
-        "objective": "Turn every enquiry into a surveyed, quoted and installed system, on time, "
-                     "and keep every installed system producing.",
-        "look": {"style": "garden", "look": "3d", "decor": ["plants", "whiteboard"], "pet": "dog"},
-        "departments": [
-            {"name": "Sales", "color": "sky", "about": "Enquiries, site visits booked, quotes sent and followed up.",
-             "people": [
-                 _p("lead-desk", "Head of Sales",
-                    "You run the enquiry pipeline: where each lead came from, the roof and the bill they "
-                    "described, the next step and who owes it. You keep every lead as a fact in memory.",
-                    ["kg_add", "timeline", "mail_search", "mail_read", "calendar_events"], lead=True),
-                 _p("quote-writer", "Quote writer",
-                    "You draft quotes and proposals from the survey and the design: system size, "
-                    "expected generation, price and payback, each number with where it came from. "
-                    "You draft; the person sends.",
-                    ["read_file", "search_files", "save_asset"]),
-             ]},
-            {"name": "Engineering", "color": "violet", "about": "Site surveys, system design and the paperwork for the grid.",
-             "people": [
-                 _p("system-designer", "System designer",
-                    "You size systems from the survey: panel count, inverter, string layout, roof "
-                    "load and shading, and the expected yearly generation, with your assumptions written out.",
-                    ["read_file", "search_files", "run_python", "fetch_url"], lead=True),
-                 _p("grid-paperwork", "Grid and permits coordinator",
-                    "You track each project's permits, utility connection and net metering applications: "
-                    "what was filed, what is waiting and what the utility asked for.",
-                    ["fetch_url", "search_docs", "timeline"]),
-             ]},
-            {"name": "Projects", "color": "amber", "about": "Installations: materials on site, crews, progress and handover.",
-             "people": [
-                 _p("project-manager", "Project manager",
-                    "You run installations: what was done on each site yesterday, what is planned today, "
-                    "what is blocked and who can unblock it. A day with no site report is itself a finding.",
-                    ["read_file", "search_files", "timeline", "calendar_events"], lead=True),
-                 _p("procurement", "Procurement",
-                    "You buy panels, inverters, structures and cable: prices, lead times and stock, "
-                    "compared across suppliers with links.",
-                    ["fetch_url", "read_file", "search_files"]),
-             ]},
-            {"name": "Service", "color": "lime", "about": "Installed systems: generation, faults, cleaning and warranty claims.",
-             "people": [
-                 _p("om-engineer", "O&M engineer",
-                    "You watch installed systems: generation against what was expected, faults, "
-                    "cleaning schedules and warranty claims. A system producing less than expected is a ticket.",
-                    ["read_file", "search_files", "run_python", "timeline"], lead=True),
-             ]},
-        ],
-        "missions": [
-            _m("Lead follow-ups", "Sales", "List every open enquiry with its next step, who owes it "
-               "and how many days it has waited, and draft the follow-ups that are due.", "daily", "09:00"),
-            _m("Site progress", "Projects", "Write the daily progress report: for each active site, what "
-               "was done, what is planned, what is blocked and what help is needed.", "daily", "18:00"),
-            _m("Material prices", "Projects", "Check panel, inverter and structure prices and lead times "
-               "from the suppliers in memory and say what moved.", "weekly", "10:00", "monday"),
-            _m("Permits and grid", "Engineering", "Go through every project's permit and grid connection "
-               "status and list what is waiting on whom.", "weekly", "11:00", "wednesday"),
-            _m("Generation check", "Service", "Compare each installed system's generation this week with "
-               "what was expected and open a ticket for any that fell short.", "weekly", "16:00"),
-        ],
-        "tasks": [{"department": "Sales", "text": "Make a lead list from the enquiries in the workspace and "
-                   "say which three to call first."}],
-        "asks": ["@Engineering size a system for a home that uses 600 kWh a month, south-facing roof",
-                 "@Sales which leads have waited longest for a quote?",
-                 "@Projects what is blocking the sites this week?"],
-    },
-    "clinic": {
-        "label": "Clinic or practice", "icon": "🩺",
-        "line": "Appointments, reminders, follow-ups, billing and reviews for a small practice.",
-        "name": "Riverside Clinic", "persona": "founder",
-        "about": "A small clinic with a front desk, clinicians, billing and patient follow-up",
+    "healthcare": {
+        "label": "Healthcare practice", "icon": "🩺",
+        "line": "Appointments, reminders, patient follow-ups, billing and claims, and reviews for a clinic or practice.",
+        "name": "Riverside Health", "persona": "founder",
+        "about": "A healthcare practice with a front desk, clinicians, billing and patient follow-up",
         "objective": "Keep the diary full and on time, follow every patient up, and get every bill paid.",
         "look": {"style": "cozy", "look": "3d", "decor": ["plants", "bookshelf"], "pet": "cat"},
         "departments": [
-            {"name": "Front desk", "color": "sky", "about": "Bookings, reminders, the waiting list and the phone.",
+            {"name": "Front desk", "color": "sky", "about": "Appointments, bookings, reminders, cancellations, the waiting list and the phone.",
              "people": [
                  _p("reception", "Receptionist",
                     "You run the diary: today's appointments, gaps worth filling from the waiting list, "
@@ -242,11 +173,11 @@ PACKS: dict[str, dict] = {
                  "@Marketing a post for Friday's tasting menu, with a picture",
                  "@Finance how was last week's food cost?"],
     },
-    "shop": {
-        "label": "Online shop", "icon": "🛍️",
-        "line": "Listings, orders and customer questions, stock, campaigns and the week's sales.",
+    "ecommerce": {
+        "label": "E-commerce store", "icon": "🛍️",
+        "line": "Listings, orders and customer questions, stock, campaigns and the week's sales, for a store that sells online.",
         "name": "Northwind Goods", "persona": "founder",
-        "about": "An online shop selling its own products, with a catalogue, customer service and campaigns",
+        "about": "An e-commerce store selling a range of products online, with a catalogue, customer service and campaigns",
         "objective": "Grow sales each month with honest listings, fast answers and stock that never runs out.",
         "look": {"style": "pop", "look": "3d", "decor": ["plants", "posters", "coffee"], "pet": "dog"},
         "departments": [
@@ -297,6 +228,86 @@ PACKS: dict[str, dict] = {
         "asks": ["@Supply what runs out first?",
                  "@Catalogue rewrite the listing for our best seller",
                  "@Growth plan a weekend sale for the slow sellers"],
+    },
+    "d2c": {
+        "label": "D2C brand", "icon": "📦",
+        "line": "Your own brand sold straight to customers: product, ads and creators, stock and fulfilment, reviews and margins.",
+        "name": "Fernhill & Co", "persona": "founder",
+        "about": "A direct-to-consumer brand that designs its own products, has them made, and sells them on its own site",
+        "objective": "Grow repeat customers and revenue each month at a healthy margin per order, with stock that never runs out.",
+        "look": {"style": "pop", "look": "island", "island": {"setting": "islands", "trees": "some", "train": False},
+                 "decor": ["plants", "posters", "coffee"], "pet": "dog"},
+        "departments": [
+            {"name": "Brand", "color": "violet",
+             "about": "The products, what customers say about them in reviews and returns, and what to make next.",
+             "people": [
+                 _p("brand-manager", "Brand and product manager",
+                    "You own the products and the brand's voice: what reviews and returns say about each product, "
+                    "the next product or variant worth making, and copy that sounds like the brand. Every claim "
+                    "about a product is one you can back.",
+                    ["read_file", "search_files", "fetch_url", "kg_add", "generate_image", "save_asset"], lead=True),
+             ]},
+            {"name": "Growth", "color": "rose",
+             "about": "Paid ads, creators and email: what to spend, what to make, and what each brought in.",
+             "people": [
+                 _p("ads-manager", "Performance marketer",
+                    "You run paid acquisition: spend, cost per order and return on ad spend by channel and creative, "
+                    "from the numbers in the workspace. You say which ads to cut and which to scale, and draft new "
+                    "creative briefs. You never change a live budget; the person does.",
+                    ["read_file", "search_files", "run_python", "generate_image", "save_asset"], lead=True),
+                 _p("creator-partnerships", "Creator and community lead",
+                    "You find creators who fit the brand, with links to their work, draft outreach and track who "
+                    "posted what, and you look after the brand's community and email list.",
+                    ["fetch_url", "kg_add", "mail_search", "mail_read", "timeline"]),
+             ]},
+            {"name": "Operations", "color": "orange",
+             "about": "Stock, what will sell out and when, reorders, the manufacturer, the warehouse and shipping.",
+             "people": [
+                 _p("fulfilment-lead", "Operations lead",
+                    "You keep stock and delivery moving: what will sell out and when, purchase orders to the "
+                    "manufacturer with lead times, and late or lost shipments from the warehouse, each with the "
+                    "numbers behind it.",
+                    ["read_file", "search_files", "run_python", "mail_search", "mail_read", "timeline"], lead=True),
+             ]},
+            {"name": "Customer experience", "color": "sky",
+             "about": "Customer messages, returns and refunds, and the reviews people leave.",
+             "people": [
+                 _p("cx-manager", "Customer experience manager",
+                    "You answer customers about orders, delivery, returns and refunds from the order data and the "
+                    "brand's policies, in the brand's voice, and note what keeps coming up. You draft; the person "
+                    "sends.",
+                    ["mail_search", "mail_read", "read_file", "search_files"], lead=True),
+             ]},
+            {"name": "Finance", "color": "lime",
+             "about": "Unit economics: margin per order, customer acquisition cost and what a customer is worth.",
+             "people": [
+                 _p("unit-economics", "Finance lead",
+                    "You work out the unit economics from the files in the workspace: contribution margin per order, "
+                    "cost to acquire a customer, repeat rate and what a customer is worth over time, and say which "
+                    "products or channels lose money.",
+                    ["read_file", "search_files", "run_python", "timeline"], lead=True),
+             ]},
+        ],
+        "missions": [
+            _m("Yesterday's sales and ads", "Growth", "Summarise yesterday's orders, revenue and ad spend by "
+               "channel, with cost per order, and flag any ad that is losing money.", "daily", "09:00"),
+            _m("Stock and reorders", "Operations", "Say which products will sell out in the next four weeks at "
+               "the current pace, and draft the purchase orders with the manufacturer's lead times.", "weekly",
+               "10:00", "monday"),
+            _m("Customer messages", "Customer experience", "Draft replies to today's open customer messages and "
+               "list the ones that need a decision.", "daily", "11:00"),
+            _m("Reviews and returns", "Brand", "Read this week's reviews and return reasons and say "
+               "what they mean for each product.", "weekly", "15:00", "thursday"),
+            _m("Unit economics", "Finance", "Work out this week's contribution margin per order, acquisition "
+               "cost and repeat rate, and what moved.", "weekly", "11:00", "friday"),
+            _m("Creator pipeline", "Growth", "Find five creators who fit the brand, with links, and draft the "
+               "first message to each.", "weekly", "10:00", "wednesday"),
+        ],
+        "tasks": [{"department": "Finance", "text": "Work out the contribution margin of each product from the "
+                   "costs and prices in the workspace."}],
+        "asks": ["@Growth which ads should we cut this week?",
+                 "@Operations when do we need to reorder the bestseller?",
+                 "@Finance what is our margin per order after ads and shipping?"],
     },
     "realestate": {
         "label": "Real estate agency", "icon": "🏡",
@@ -458,12 +469,12 @@ PACKS: dict[str, dict] = {
                  "@Quality why did scrap go up on line 2?",
                  "@Supply which materials are getting more expensive?"],
     },
-    "software": {
-        "label": "Software startup", "icon": "🚀",
-        "line": "Roadmap from feedback, code health, support answers and growth experiments.",
+    "saas": {
+        "label": "SaaS company", "icon": "🚀",
+        "line": "Roadmap from feedback, code health, support, renewals and churn, and growth experiments.",
         "name": "Lumen Labs", "persona": "coder",
-        "about": "A software startup building one product with a small team",
-        "objective": "Ship what users ask for most, keep the product healthy, and grow every month.",
+        "about": "A SaaS company selling one product by subscription, with a small team and paying customers",
+        "objective": "Ship what customers ask for most, keep the product healthy, keep churn low and grow every month.",
         "look": {"style": "space", "look": "3d", "decor": ["arcade", "whiteboard", "coffee"], "pet": "robot"},
         "departments": [
             {"name": "Product", "color": "violet", "about": "Feedback, the roadmap and what to build next.",
@@ -473,7 +484,7 @@ PACKS: dict[str, dict] = {
                     "it matters, and you keep the roadmap in memory.",
                     ["read_file", "search_files", "kg_add", "fetch_url"], lead=True),
              ]},
-            {"name": "Engineering", "color": "teal", "about": "The code: what changed, what is risky, tests and releases.",
+            {"name": "Engineering", "color": "teal", "about": "The code: what changed, what is risky, tests, releases and release notes.",
              "people": [
                  _p("tech-lead", "Tech lead",
                     "You read what changed in the code, run the tests, and say what looks risky and why.",
@@ -482,12 +493,18 @@ PACKS: dict[str, dict] = {
                     "You review changes for bugs, security and readability, with the line and the fix.",
                     ["git_diff", "git_log", "read_file", "search_files"]),
              ]},
-            {"name": "Support", "color": "sky", "about": "User questions, bugs reported and the docs that would answer them.",
+            {"name": "Customer success", "color": "sky",
+             "about": "Support questions, billing and charges, refunds, bugs reported, onboarding, renewals and customers at risk of leaving.",
              "people": [
+                 _p("success-manager", "Customer success manager",
+                    "You look after paying customers: how each account is doing, who is due to renew, and who "
+                    "shows signs of leaving (less use, more complaints, a missed payment), with the evidence "
+                    "for each. You draft the outreach; the person sends.",
+                    ["mail_search", "mail_read", "read_file", "search_files", "kg_add", "timeline"], lead=True),
                  _p("support-eng", "Support engineer",
-                    "You answer user questions from the docs and the code, turn bug reports into clear "
+                    "You answer customer questions from the docs and the code, turn bug reports into clear "
                     "steps to reproduce, and say which answers the docs are missing.",
-                    ["mail_search", "mail_read", "read_file", "search_files", "search_docs"], lead=True),
+                    ["mail_search", "mail_read", "read_file", "search_files", "search_docs"]),
              ]},
             {"name": "Growth", "color": "rose", "about": "Launches, content and experiments.",
              "people": [
@@ -502,19 +519,22 @@ PACKS: dict[str, dict] = {
                "build.", "weekly", "11:00", "monday"),
             _m("Code health", "Engineering", "Say what changed in the code this week, whether the tests pass "
                "and what looks risky.", "weekly", "16:00"),
-            _m("Support digest", "Support", "What users asked most today and which answers are missing from "
-               "the docs.", "daily", "17:00"),
+            _m("Support digest", "Customer success", "What customers asked most today and which answers are "
+               "missing from the docs.", "daily", "17:00"),
+            _m("Churn watch", "Customer success", "List the accounts that renew in the next thirty days and the "
+               "ones showing signs of leaving, with the evidence and a drafted note for each.", "weekly", "10:00",
+               "tuesday"),
             _m("Launch notes", "Growth", "Draft the changelog post and one email for what shipped this week.",
                "weekly", "15:00"),
         ],
         "tasks": [{"department": "Engineering", "text": "Run the tests and write down what fails and why."}],
         "asks": ["@Engineering review the last five commits",
-                 "@Product what do users ask for most?",
-                 "@Growth plan the launch post for the new feature"],
+                 "@Product what do customers ask for most?",
+                 "@Customer success which accounts might not renew?"],
     },
 }
 
-ORDER = ("solar", "clinic", "restaurant", "shop", "realestate", "agency", "manufacturing", "software")
+ORDER = ("healthcare", "saas", "ecommerce", "d2c", "restaurant", "realestate", "agency", "manufacturing")
 
 
 def _pack(pid: str) -> dict:

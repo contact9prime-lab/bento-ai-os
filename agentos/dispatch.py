@@ -109,12 +109,17 @@ LEARN_MAX = 6.0
 WORDS_MAX = 12            # content words of a request that are learned from
 
 
-def _stem(w: str) -> str:
-    w = w.lower().strip("'’")
+def _stem1(w: str) -> str:
     for suf, keep in (("ies", "y"), ("ing", ""), ("ed", ""), ("es", ""), ("s", "")):
         if len(w) > len(suf) + 2 and w.endswith(suf) and not w.endswith("ss"):
             return w[: -len(suf)] + keep
     return w
+
+
+def _stem(w: str) -> str:
+    """A word's stem: "listings", "listing" and "list" meet, and "databases" stays "databas"."""
+    w = _stem1(w.lower().strip("'’"))
+    return _stem1(w) if w.endswith(("ing", "ed")) else w
 
 
 def shown(text: str, stems: list[str]) -> list[str]:
@@ -327,15 +332,21 @@ def decide(cfg: dict, store, text: str) -> dict:
     want = needs(t)
     learned = _learned(store, ws)
     holders = {a: sum(1 for c in cands if a in c["abilities"]) for a in want}
-    scored = []
+    # a word most of the team shares says little about whose work this is ("products" in a
+    # D2C brand is everybody's): each word counts for less the more of them have it
+    share = {w: sum(1 for c in cands if c["vocab"].get(w) or (learned.get(c["name"].lower()) or {}).get(w))
+             for w in ws}
+    scored, strongest = [], 0.0
     for c in cands:
-        hits, score = [], 0.0
+        hits, score, raw = [], 0.0, 0.0
         for w in ws:
             v = c["vocab"].get(w, 0.0)
             lw = (learned.get(c["name"].lower()) or {}).get(w, 0.0)
             if v or lw:
-                score += v + lw
+                score += (v + lw) / max(1, share[w]) ** 0.5
+                raw += v + lw
                 hits.append(w)
+        strongest = max(strongest, raw)
         for a in want:
             if a in c["abilities"]:
                 # the only one who can do what the work needs owns it more than a shared word does
@@ -344,7 +355,9 @@ def decide(cfg: dict, store, text: str) -> dict:
             scored.append({"type": c["type"], "name": c["name"], "head": c["head"], "score": round(score, 2),
                            "words": hits[:6], "abilities": c["abilities"]})
     scored.sort(key=lambda x: (-x["score"], x["type"] != "department", x["name"].lower()))
-    base["kind"] = kind = kind_of(t, scored[0]["score"] if scored else 0.0)
+    # work or talk is read on how strongly the words match somebody's job at all; who it is
+    # (the ranking above) is read on the words that set them apart
+    base["kind"] = kind = kind_of(t, strongest)
     if kind == "talk":
         return base
     base["shape"] = shape_of(t)
@@ -479,7 +492,8 @@ def explain(d: dict) -> str:
         return "Work nobody on the team clearly does" + (
             f"; nobody can {ABILITY_WORDS.get(d['gap']['ability'])}" if d.get("gap") and not d["gap"]["elsewhere"] else "") + "."
     sure = "clearly" if d["confident"] else "probably"
-    return (f"{sure.capitalize()} {o['name']}'s ({o['type']}, score {o['score']})"
+    whose = o['name'] + ("'" if o['name'].endswith("s") else "'s")
+    return (f"{sure.capitalize()} {whose} ({o['type']}, score {o['score']})"
             + (f" because of: {', '.join(d['why'][:6])}" if d.get("why") else "")
             + (f". Also close: {', '.join(d['others'])}" if d.get("others") else "") + ".")
 

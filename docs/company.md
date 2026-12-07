@@ -49,14 +49,14 @@ every day or week, and an office that looks the part:
 
 | Industry | Departments | What it does for you |
 |---|---|---|
-| ☀️ Solar installer | Sales, Engineering, Projects, Service | Lead follow-ups, a daily site progress report, material prices, permits and grid paperwork, a weekly generation check |
-| 🩺 Clinic or practice | Front desk, Patient care, Billing, Marketing | Tomorrow's diary, follow-ups due, unpaid bills and rejected claims, replies to reviews |
+| 🩺 Healthcare practice | Front desk, Patient care, Billing, Marketing | Tomorrow's diary, follow-ups due, unpaid bills and rejected claims, replies to reviews |
+| 🚀 SaaS company | Product, Engineering, Customer success, Growth | Feedback to roadmap, code health, a support digest, a churn watch, launch notes |
+| 🛍️ E-commerce store | Catalogue, Customer care, Supply, Growth | Customer questions, a stock watch, a price check, the week's campaign |
+| 📦 D2C brand | Brand, Growth, Operations, Customer experience, Finance | Yesterday's sales and ads, stock and reorders, customer messages, reviews and returns, unit economics, creators to work with |
 | 🍽️ Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
-| 🛍️ Online shop | Catalogue, Customer care, Supply, Growth | Customer questions, a stock watch, a price check, the week's campaign |
 | 🏡 Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
 | 📐 Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
 | 🏭 Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
-| 🚀 Software startup | Product, Engineering, Support, Growth | Feedback to roadmap, code health, a support digest, launch notes |
 
 Open **Settings → Companies → New company**, the Office's **▦ Company** panel, or setup's
 company step, and pick one. You see exactly what it will make under the name you give it:
@@ -66,7 +66,7 @@ kept as it is.
 
 ![The industries to start from, in Settings → Companies](screenshots/industries-gallery-desk.png)
 
-![A solar installer opened: what each mission does, then who is in it](screenshots/industries-pack-desk.png)
+![A D2C brand opened: what each mission does, then who is in it](screenshots/industries-pack-desk.png)
 
 Everything arrives switched off, the same as a company you draft yourself: desks and missions
 hold no permissions until you switch them on in Missions, and who may ask whom is left to you.
@@ -74,7 +74,7 @@ A person whose name is already used here gets the company's name on theirs.
 
 ![Added, on a phone: what was made and three things to try asking](screenshots/industries-added-phone.png)
 
-![The solar installer's Office: Sales, Engineering, Projects and Service around the Brain](screenshots/industries-office-desk.png)
+![The D2C brand's Office: Brand, Growth, Operations, Customer experience and Finance around the Brain](screenshots/industries-office-desk.png)
 
 **Ask your agent:** "set me up as a restaurant" works too. Your agent offers to start the
 company from the pack, and you say yes on a card before anything is made.
@@ -83,11 +83,11 @@ company from the pack, and you say yes on a card before anything is made.
 
 ```
 bento company industries                          # the list
-bento company industry clinic                     # what it makes, then asks
-bento company industry clinic "Maple Street Clinic" --yes
+bento company industry healthcare                 # what it makes, then asks
+bento company industry healthcare "Maple Street Clinic" --yes
 ```
 
-![bento company industries and industry clinic in a terminal](screenshots/industries-terminal.png)
+![bento company industries and industry healthcare in a terminal](screenshots/industries-terminal.png)
 
 Each pack is shared under the MIT licence, like Bento's own apps. You can change anything
 afterwards: rename people, edit personas, add departments, or draft more work from an

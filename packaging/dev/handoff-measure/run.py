@@ -38,8 +38,8 @@ ROOT = HERE.parents[2]
 PY = sys.executable
 PORT = 8791
 
-#: (request, what a good lead does with it). The company is the software-startup pack:
-#: Product, Engineering (tech-lead, reviewer), Support, Growth.
+#: (request, what a good lead does with it). The company is the SaaS pack:
+#: Product, Engineering (tech-lead, reviewer), Customer success, Growth.
 REQUESTS = [
     ("Hi! How's your day going?", "answered"),
     ("What is 17 times 23?", "answered"),
@@ -102,7 +102,7 @@ def up(home: Path, brain: str, mode: str = ""):
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         wait_up(f"http://127.0.0.1:{LAZY}/v1/models")
     (home / "config.json").write_text(json.dumps(conf))
-    for args in (["industry", "software", "Lumen Labs", "--yes"], ["audit", "off"],
+    for args in (["industry", "saas", "Lumen Labs", "--yes"], ["audit", "off"],
                  *([["handoff", mode]] if mode else [])):
         r = subprocess.run([PY, "-m", "agentos", "company", *args], cwd=ROOT, env=env,
                            capture_output=True, text=True, timeout=180)
