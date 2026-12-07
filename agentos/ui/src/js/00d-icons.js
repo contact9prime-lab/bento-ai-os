@@ -61,6 +61,15 @@ var UI_ICONS={
   arrowLeft:'M19 12H5M11 6l-6 6 6 6',
   mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4',
   triangle:'M12 4l8.5 15h-17z',
+  /* the industry packs (24z-industries.js): one per trade, in the same hand as the rest */
+  ind_healthcare:'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z',
+  ind_saas:'M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6-1A4.5 4.5 0 0 0 7 18.5zM10.5 11.5L8.5 13.5l2 2M13.5 11.5l2 2-2 2',
+  ind_ecommerce:'M3 4h2.5l2.3 10.6a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L20 8H6.3M8.3 19.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM15.8 19.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0z',
+  ind_d2c:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.3l8 4.5v3',
+  ind_restaurant:'M7 3v5.5a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2.2 1.2-3.2 3.7-3.2 7.2V14H17',
+  ind_realestate:'M4 11.5L12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20',
+  ind_agency:'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13.5h18M11 13.5v1.5h2v-1.5',
+  ind_manufacturing:'M3 20V11l5 3v-3l5 3v-3l5 3V4h3v16zM3 20h18M7 17h2M12 17h2',
 };
 function uiIcon(name,px,cls){
   const d=UI_ICONS[name];if(!d)return '';

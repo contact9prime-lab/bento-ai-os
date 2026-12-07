@@ -48,7 +48,7 @@ def test_every_pack_passes_the_company_reader_with_nothing_dropped(pid):
             assert company._HONEST in x["soul"]
     got, ld = companypack._look(p["look"])
     assert ld == [] and set(got) == set(p["look"])
-    assert p["icon"] and p["line"] and p["name"] and p["about"] and p["objective"] and len(p["asks"]) >= 2
+    assert p["tint"] in office.COLORS and p["line"] and p["name"] and p["about"] and p["objective"] and len(p["asks"]) >= 2
     assert set(ind.ORDER) == set(ind.PACKS)
 
 
@@ -207,3 +207,13 @@ def test_the_gallery_is_one_painter_in_three_places():
     tryit = js.split("function industryTry", 1)[1]
     assert "fetch(" not in tryit and "/api/chat" not in tryit
     assert "innerHTML" not in js.split("function industryTry", 1)[1]
+
+
+def test_every_pack_has_a_drawn_icon_and_no_emoji():
+    """The cards draw each trade from the shell's own stroke icon set, on a tile in the pack's
+    colour. An emoji renders in whatever font the platform has, which is what read as amateur."""
+    icons = (Path(__file__).resolve().parents[1] / "agentos/ui/src/js/00d-icons.js").read_text()
+    for c in ind.catalogue():
+        assert f"  ind_{c['id']}:'" in icons, c["id"]
+        assert c["tint"].startswith("#") and c["icon"] == c["id"]
+    assert all(ord(ch) < 0x2000 for ch in ind.text_list()), "the terminal list carries no emoji"

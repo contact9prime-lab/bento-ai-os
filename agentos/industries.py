@@ -53,7 +53,7 @@ def _m(title, dept, what, every="weekly", at="09:00", day="friday"):
 #: to say in a chat, each addressed to a department by name.
 PACKS: dict[str, dict] = {
     "healthcare": {
-        "label": "Healthcare practice", "icon": "🩺",
+        "label": "Healthcare practice", "tint": "teal",
         "line": "Appointments, reminders, patient follow-ups, billing and claims, and reviews for a clinic or practice.",
         "name": "Riverside Health", "persona": "founder",
         "about": "A healthcare practice with a front desk, clinicians, billing and patient follow-up",
@@ -111,7 +111,7 @@ PACKS: dict[str, dict] = {
                  "@Marketing draft replies to this week's reviews"],
     },
     "restaurant": {
-        "label": "Restaurant or café", "icon": "🍽️",
+        "label": "Restaurant or café", "tint": "amber",
         "line": "Stock and suppliers, bookings, reviews, the menu's posts and the day's takings.",
         "name": "Corner Kitchen", "persona": "founder",
         "about": "A neighbourhood restaurant with a kitchen, a dining room, delivery and a small team",
@@ -174,7 +174,7 @@ PACKS: dict[str, dict] = {
                  "@Finance how was last week's food cost?"],
     },
     "ecommerce": {
-        "label": "E-commerce store", "icon": "🛍️",
+        "label": "E-commerce store", "tint": "rose",
         "line": "Listings, orders and customer questions, stock, campaigns and the week's sales, for a store that sells online.",
         "name": "Northwind Goods", "persona": "founder",
         "about": "An e-commerce store selling a range of products online, with a catalogue, customer service and campaigns",
@@ -230,7 +230,7 @@ PACKS: dict[str, dict] = {
                  "@Growth plan a weekend sale for the slow sellers"],
     },
     "d2c": {
-        "label": "D2C brand", "icon": "📦",
+        "label": "D2C brand", "tint": "orange",
         "line": "Your own brand sold straight to customers: product, ads and creators, stock and fulfilment, reviews and margins.",
         "name": "Fernhill & Co", "persona": "founder",
         "about": "A direct-to-consumer brand that designs its own products, has them made, and sells them on its own site",
@@ -310,7 +310,7 @@ PACKS: dict[str, dict] = {
                  "@Finance what is our margin per order after ads and shipping?"],
     },
     "realestate": {
-        "label": "Real estate agency", "icon": "🏡",
+        "label": "Real estate agency", "tint": "sky",
         "line": "Listings, buyer and tenant leads, viewings, offers and the paperwork deadlines.",
         "name": "Harbour Homes", "persona": "consultant",
         "about": "A real estate agency that sells and lets homes for local owners",
@@ -359,7 +359,7 @@ PACKS: dict[str, dict] = {
                  "@Deals what could delay the completions this month?"],
     },
     "agency": {
-        "label": "Agency or consultancy", "icon": "📐",
+        "label": "Agency or consultancy", "tint": "lime",
         "line": "Client delivery, new business, proposals, timesheets and invoices.",
         "name": "Fieldstone Partners", "persona": "consultant",
         "about": "A small agency that runs client projects and wins new ones",
@@ -410,7 +410,7 @@ PACKS: dict[str, dict] = {
                  "@Finance what is our margin on each project so far?"],
     },
     "manufacturing": {
-        "label": "Small manufacturer", "icon": "🏭",
+        "label": "Small manufacturer", "tint": "slate",
         "line": "Production plans, quality, raw materials, machine upkeep and orders.",
         "name": "Ironleaf Works", "persona": "founder",
         "about": "A small manufacturer that makes parts to order on a few production lines",
@@ -470,7 +470,7 @@ PACKS: dict[str, dict] = {
                  "@Supply which materials are getting more expensive?"],
     },
     "saas": {
-        "label": "SaaS company", "icon": "🚀",
+        "label": "SaaS company", "tint": "violet",
         "line": "Roadmap from feedback, code health, support, renewals and churn, and growth experiments.",
         "name": "Lumen Labs", "persona": "coder",
         "about": "A SaaS company selling one product by subscription, with a small team and paying customers",
@@ -557,7 +557,8 @@ def catalogue() -> list[dict]:
     out = []
     for pid in ORDER:
         p = PACKS[pid]
-        out.append({"id": pid, "label": p["label"], "icon": p["icon"], "line": p["line"], "name": p["name"],
+        out.append({"id": pid, "label": p["label"], "icon": pid, "tint": officemod.COLORS[p["tint"]],
+                    "line": p["line"], "name": p["name"],
                     "about": p["about"], "objective": p["objective"], "persona": p["persona"],
                     "departments": [{"name": d["name"], "color": d["color"], "people": len(d["people"]),
                                      "hex": officemod.COLORS.get(d["color"], "#64748b")}
@@ -603,7 +604,8 @@ def preview(cfg: dict, store, pid: str, name: str = "", about: str = "",
     """Exactly what installing the pack would make, with its use cases and things to ask."""
     p = _pack(pid)
     pv = companypack.preview(cfg, store, package(pid, name, about, objective), accounts, tools)
-    return {**pv, "industry": {"id": pid, "label": p["label"], "icon": p["icon"], "line": p["line"]},
+    return {**pv, "industry": {"id": pid, "label": p["label"], "icon": pid,
+                                "tint": officemod.COLORS[p["tint"]], "line": p["line"]},
             "uses": uses(pid), "asks": list(p["asks"])}
 
 
@@ -623,7 +625,7 @@ def install(cfg: dict, store, pid: str, name: str = "", about: str = "", account
 def text_list() -> str:
     out = ["Industry packs (bento company industry ID to see one, --yes to add it):", ""]
     for c in catalogue():
-        out.append(f"  {c['id']:<14} {c['icon']} {c['label']}: {c['line']}")
+        out.append(f"  {c['id']:<14} {c['label']}: {c['line']}")
         out.append(f"  {'':<14} {c['people']} people in " + ", ".join(d["name"] for d in c["departments"]))
     return "\n".join(out)
 
@@ -631,7 +633,7 @@ def text_list() -> str:
 def text_preview(pv: dict) -> str:
     # the missions are said once, under what it does for you, with what each one does
     shown = [ln for ln in companypack.text(pv).split("\n") if not ln.startswith("  Mission: ")]
-    out = [f"{pv['industry']['icon']} {pv['industry']['label']}: {pv['industry']['line']}", "",
+    out = [f"{pv['industry']['label']}: {pv['industry']['line']}", "",
            *shown, "", "  What it does for you (each mission starts switched off):"]
     out += [f"    · {u['title']} ({u['department']}, {u['when']}): {u['what']}" for u in pv["uses"]]
     out += ["", "  Then ask it:"] + [f"    {a}" for a in pv["asks"]]

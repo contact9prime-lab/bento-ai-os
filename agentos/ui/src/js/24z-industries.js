@@ -54,7 +54,7 @@ function industryDraw(el, host){
 function industryGalleryDraw(el, host){
   el.innerHTML = `<div class="ind-grid">${(INDUSTRY.packs||[]).map(p=>`
     <button class="ind-card" data-ind="${esc(p.id)}" aria-label="${esc(p.label)}: ${esc(p.line)}">
-      <span class="ind-ic" aria-hidden="true">${esc(p.icon)}</span>
+      <span class="ind-ic" style="--tint:${esc(p.tint||'#64748b')}" aria-hidden="true">${uiIcon('ind_'+p.id,24)}</span>
       <b>${esc(p.label)}</b>
       <span class="ind-line">${esc(p.line)}</span>
       <span class="ind-deps">${(p.departments||[]).map(d=>`<span style="--dep:${esc(d.hex||'#64748b')}">${esc(d.name)}</span>`).join('')}</span>
@@ -90,7 +90,7 @@ function industrySheetDraw(el, host, S){
   const notes = fresh ? [...(pv.notes||[]), ...(pv.dropped||[]).map(x=>'Left out: '+x)] : [];
   el.innerHTML = `<div class="ind-sheet">
       <button class="ind-back">← All industries</button>
-      <div class="ind-h"><span class="ind-ic" aria-hidden="true">${esc(p.icon||'')}</span>
+      <div class="ind-h"><span class="ind-ic" style="--tint:${esc(p.tint||'#64748b')}" aria-hidden="true">${uiIcon('ind_'+(p.id||''),30)}</span>
         <div><b>${esc(p.label||'')}</b><span>${esc(p.line||'')}</span></div></div>
       <label class="ind-name"><span>Its name</span>
         <input maxlength="48" value="${esc(S.name)}" aria-label="The company's name" spellcheck="false" autocomplete="off"></label>

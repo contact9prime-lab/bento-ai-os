@@ -8,7 +8,10 @@
   font:inherit;min-width:0;transition:border-color .15s,transform .15s}
 .ind-card:hover,.ind-card:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));transform:translateY(-1px)}
 .ind-card b{font-size:var(--fs-md,14px);line-height:1.25}
-.ind-ic{font-size:24px;line-height:1}
+.ind-ic{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:11px;
+  color:color-mix(in srgb,var(--tint) 62%,var(--txt));background:color-mix(in srgb,var(--tint) 15%,var(--bg));
+  border:1px solid color-mix(in srgb,var(--tint) 30%,var(--line))}
+.ind-ic svg{display:block;stroke-width:2}
 .ind-line{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent);line-height:1.4}
 .ind-deps{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .ind-deps span{font-size:var(--fs-xs,11px);padding:1px 7px;border-radius:999px;
@@ -21,7 +24,7 @@
   border:1px solid transparent;background:none;color:var(--acc)}
 .ind-back:hover,.ind-back:focus-visible{border-color:var(--line);background:var(--bg2)}
 .ind-h{display:flex;gap:12px;align-items:center}
-.ind-h .ind-ic{font-size:32px}
+.ind-h .ind-ic{width:52px;height:52px;border-radius:14px}
 .ind-h div{display:grid;gap:2px;min-width:0}
 .ind-h b{font-size:var(--fs-lg,17px)}
 .ind-h span{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent)}

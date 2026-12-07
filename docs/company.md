@@ -49,14 +49,14 @@ every day or week, and an office that looks the part:
 
 | Industry | Departments | What it does for you |
 |---|---|---|
-| 🩺 Healthcare practice | Front desk, Patient care, Billing, Marketing | Tomorrow's diary, follow-ups due, unpaid bills and rejected claims, replies to reviews |
-| 🚀 SaaS company | Product, Engineering, Customer success, Growth | Feedback to roadmap, code health, a support digest, a churn watch, launch notes |
-| 🛍️ E-commerce store | Catalogue, Customer care, Supply, Growth | Customer questions, a stock watch, a price check, the week's campaign |
-| 📦 D2C brand | Brand, Growth, Operations, Customer experience, Finance | Yesterday's sales and ads, stock and reorders, customer messages, reviews and returns, unit economics, creators to work with |
-| 🍽️ Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
-| 🏡 Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
-| 📐 Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
-| 🏭 Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
+| Healthcare practice | Front desk, Patient care, Billing, Marketing | Tomorrow's diary, follow-ups due, unpaid bills and rejected claims, replies to reviews |
+| SaaS company | Product, Engineering, Customer success, Growth | Feedback to roadmap, code health, a support digest, a churn watch, launch notes |
+| E-commerce store | Catalogue, Customer care, Supply, Growth | Customer questions, a stock watch, a price check, the week's campaign |
+| D2C brand | Brand, Growth, Operations, Customer experience, Finance | Yesterday's sales and ads, stock and reorders, customer messages, reviews and returns, unit economics, creators to work with |
+| Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
+| Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
+| Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
+| Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
 
 Open **Settings → Companies → New company**, the Office's **▦ Company** panel, or setup's
 company step, and pick one. You see exactly what it will make under the name you give it:
