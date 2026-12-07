@@ -2914,8 +2914,11 @@ def _hub_cli(args):
                 print("nothing was sent")
                 return
             summary = args.summary or (_app_summary(pkg) if kind == "app" else "")
+            # an app file's pictures sit in a `media` folder beside it, named in its manifest
+            beside = Path(args.item).parent / "media" if kind == "app" and args.item else None
             out = hub.publish(kind, slug, version, text, ack=rep["ack"], name=name,
-                              summary=summary, notes=args.notes)
+                              summary=summary, notes=args.notes,
+                              media_from=beside if beside and beside.is_dir() else None)
             from . import registryhub as _rh
             if out.get("held"):
                 print(f"⏸ sent {kind}/{slug} {out['version']}, held for review")

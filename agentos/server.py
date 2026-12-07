@@ -9429,9 +9429,13 @@ async def api_hub_report(body: dict):
     now = time.time()
     for k in [k for k, v in _HUB_PENDING.items() if v["at"] < now - 1800]:
         _HUB_PENDING.pop(k, None)
+    from . import sampleapps as _sampleapps
     _HUB_PENDING[(usersmod.current() or "", rep["ack"])] = {
         "kind": kind, "text": text, "name": name, "at": now,
-        "app_id": (item if kind == "app" and not item.startswith("sample:") else "")}
+        "app_id": (item if kind == "app" and not item.startswith("sample:") else ""),
+        # one of Bento's own apps: its icon and pictures are beside its package (sampleapps.media_dir)
+        "media_from": (str(_sampleapps.media_dir(item.split(":", 1)[1]))
+                       if kind == "app" and item.startswith("sample:") else "")}
     offer = None
     if kind == "app" and not item.startswith("sample:"):
         # an app published from here before, or installed from the registry and changed since:
@@ -9489,7 +9493,8 @@ async def api_hub_publish(body: dict):
     out = await _hub(hub.publish, got["kind"], str(body.get("slug") or ""), str(body.get("version") or ""),
                      got["text"], ack=str(body.get("ack")), name=str(body.get("name") or got["name"]),
                      summary=str(body.get("summary") or ""), icon=str(body.get("icon") or ""),
-                     notes=str(body.get("notes") or ""), app_id=got.get("app_id") or "")
+                     notes=str(body.get("notes") or ""), app_id=got.get("app_id") or "",
+                     media_from=Path(got["media_from"]) if got.get("media_from") else None)
     if isinstance(out, dict) and out.get("ok"):
         _HUB_PENDING.pop((usersmod.current() or "", str(body.get("ack"))), None)
         _hub_audit("registry.publish", f"published {got['kind']}/{out.get('slug')} {out.get('version')} "

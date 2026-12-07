@@ -110,7 +110,7 @@ def page(ws_path: str = "/ws/vnc", title: str = "") -> str:
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
 <style>
-  :root{{--bg:#0b0d10;--bar:#151920;--line:#232a35;--txt:#e6ebf2;--dim:#8a94a6;--acc:#5eead4;
+  :root{{--bg:#0b0d10;--bar:#151920;--line:#232a35;--txt:#e6ebf2;--dim:#8a94a6;--acc:#9d8cff;
         --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}}
   *{{box-sizing:border-box;-webkit-tap-highlight-color:transparent}}
   html,body{{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
@@ -137,7 +137,7 @@ def page(ws_path: str = "/ws/vnc", title: str = "") -> str:
     padding:8px 11px;font-size:13px;font-weight:600;white-space:nowrap;flex:0 0 auto}}
   button:active{{background:#2a323f}}
   .mark{{width:22px;height:22px;border-radius:7px;flex:0 0 auto;
-    background:linear-gradient(135deg,#5eead4,#22d3ee);color:#04211c;font-weight:900;
+    background:#5135d9;--acc:#5135d9;color:#fff;font-weight:900;
     display:flex;align-items:center;justify-content:center;font-size:12px}}
   #st{{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}}
   #st b{{color:var(--acc);font-weight:600}}
@@ -148,7 +148,7 @@ def page(ws_path: str = "/ws/vnc", title: str = "") -> str:
   a{{color:var(--acc)}}
 </style></head><body>
 <div class="bar" id="top">
-  <span class="mark">&#9650;</span>
+  <span class="mark"><svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg></span>
   <span id="st">connecting to <b>{host}</b>…</span>
   <button id="fit">Fit</button>
   <button id="kbd">&#9000;</button>
@@ -169,7 +169,7 @@ def page(ws_path: str = "/ws/vnc", title: str = "") -> str:
   <button data-k="End">End</button>
   <button id="cad">Ctrl+Alt+Del</button>
 </div>
-<div id="msg"><div class="mark" style="width:56px;height:56px;border-radius:16px;font-size:26px">&#9650;</div>
+<div id="msg"><div class="mark" style="width:56px;height:56px;border-radius:16px;font-size:26px"><svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg></div>
   <div id="msgt">Starting the remote desktop…</div></div>
 <!-- A hidden input is the only way to summon a phone's on-screen keyboard;
      noVNC then reads the real key events from it. -->

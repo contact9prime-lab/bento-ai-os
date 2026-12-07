@@ -159,6 +159,13 @@ def text_of(out) -> str:
 
 APP_PAGE = "http://bento-app.invalid/"
 
+# Chrome's local network protection asks a person before a public page may reach a loopback
+# server, and a headless browser has nobody to ask, so it refused every call the app made to
+# this server: no saved data, no tools, and every registry picture of an empty app. Measured
+# on Chrome 158. The page's requests are already judged here (may_fetch: this server and the
+# public web, nothing else local), so that prompt is switched off for these throwaway browsers.
+LOCAL_OK = "--disable-features=LocalNetworkAccessChecks"
+
 
 def _origin(url: str) -> str:
     from urllib.parse import urlsplit
@@ -239,7 +246,7 @@ async def run(page_html: str, base: str, service: str, payload, binary: str) -> 
             if re.search(r"<head[^>]*>", page_html, re.I) else tag + page_html
         args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={tmp / 'p'}",
                 "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
-                "--disable-sync", "--mute-audio", "about:blank"]
+                "--disable-sync", "--mute-audio", LOCAL_OK, "about:blank"]
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.insert(2, "--no-sandbox")
         proc = await asyncio.create_subprocess_exec(

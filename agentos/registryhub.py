@@ -704,7 +704,8 @@ def _own_words() -> list[tuple[str, str]]:
 
 
 def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: str = "",
-            summary: str = "", icon: str = "", notes: str = "", app_id: str = "") -> dict:
+            summary: str = "", icon: str = "", notes: str = "", app_id: str = "",
+            media_from: Path | None = None) -> dict:
     """Send a package. Refuses before the network when the report blocks, when the
     person hasn't seen the report for these bytes, or when this machine can't sign."""
     if kind not in KINDS:
@@ -735,10 +736,12 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
     files: list[dict] = []
     if media:
         from . import apppublish
-        if not app_id:
+        if not app_id and not media_from:
             raise HubError("the pictures belong to an app on this machine; check it again from the Store")
         try:
-            files = apppublish.files_for(home(), app_id, media)
+            # a package file carries its pictures in a `media` folder beside it (registry/apps/<name>/media)
+            files = (apppublish.files_in(media_from, media) if media_from
+                     else apppublish.files_for(home(), app_id, media))
         except ValueError as e:
             raise HubError(str(e)) from None
     from . import licences

@@ -16,13 +16,13 @@
 /* Standalone on purpose: the desktop is 600KB and none of it should load for
    someone who has not signed in yet. */
 :root{--bg:#0b0d10;--bg2:#111419;--line:#232a35;--txt:#e6ebf2;--dim:#8a94a6;
-  --acc:#5eead4;--acc2:#22d3ee;--err:#f87171;
+  --acc:#9d8cff;--acc2:#c084fc;--brand:linear-gradient(135deg,#4f46e5,#6236e0 55%,#8b2fd6);--err:#f87171;
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:
-    radial-gradient(1100px 700px at 78% 18%,rgba(34,211,238,.13),transparent 60%),
-    radial-gradient(900px 650px at 15% 85%,rgba(94,234,212,.10),transparent 60%),
+    radial-gradient(1100px 700px at 78% 18%,rgba(98,54,224,.22),transparent 60%),
+    radial-gradient(900px 650px at 15% 85%,rgba(139,47,214,.14),transparent 60%),
     linear-gradient(160deg,#0a0f16,#0b0d10 55%,#0d1118);
   color:var(--txt);display:flex;align-items:center;justify-content:center;
   padding:calc(24px + var(--safe-t)) 20px calc(24px + var(--safe-b));
@@ -32,14 +32,14 @@ body{background:
   src:url('/assets/InterVariable.woff2') format('woff2')}
 form{width:min(380px,100%);display:flex;flex-direction:column;gap:14px;text-align:center}
 .mark{width:64px;height:64px;margin:0 auto 4px;border-radius:16px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 12px 34px rgba(0,0,0,.5)}
+  background:#5135d9;box-shadow:0 12px 34px rgba(0,0,0,.5);--acc:#5135d9}
 h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 p.sub{color:var(--dim);font-size:13px}
 input{width:100%;padding:14px 16px;font:inherit;font-size:16px;   /* 16px: iOS zooms anything smaller */
   color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;outline:none}
 input:focus{border-color:var(--acc)}
-button{width:100%;padding:14px;font:inherit;font-weight:700;color:#04211c;border:none;border-radius:12px;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));cursor:pointer}
+button{width:100%;padding:14px;font:inherit;font-weight:700;color:#fff;border:none;border-radius:12px;
+  background:var(--brand);cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
 .err{min-height:18px;font-size:13px;color:var(--err)}
 .tip{font-size:12px;color:var(--dim);opacity:.8;line-height:1.6}
@@ -51,7 +51,7 @@ button.link:hover{color:var(--txt)}
 /* `display:flex` outranks the hidden attribute: without these the form stayed beside the panel */
 #seal[hidden],form[hidden]{display:none}
 .code{font:600 clamp(15px,4.6vw,20px)/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;padding:16px;
-  border:1px dashed var(--acc);border-radius:12px;background:rgba(94,234,212,.06);user-select:all}
+  border:1px dashed var(--acc);border-radius:12px;background:rgba(157,140,255,.08);user-select:all}
 .code span{display:inline-block;white-space:nowrap}
 .row{display:flex;gap:10px}.row button{flex:1}
 button.ghost{background:rgba(255,255,255,.06);color:var(--txt);border:1px solid var(--line);font-weight:600}
@@ -62,10 +62,7 @@ label.tick input{width:20px;height:20px;margin-top:2px;flex:none}
 </head>
 <body>
 <form id="f" autocomplete="on">
-  <div class="mark"><svg viewBox="0 0 24 24" width="64%" height="64%">
-    <path d="M12 4.3 L19.6 18.4 Q20.1 19.3 19.1 19.3 L4.9 19.3 Q3.9 19.3 4.4 18.4 Z" fill="#04211c"/>
-    <path d="M12 10.2 L15.9 17.6 L8.1 17.6 Z" fill="rgba(255,255,255,.22)"/>
-    <circle cx="12" cy="8.6" r="1.5" fill="#04211c"/></svg></div>
+  <div class="mark"><svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg></div>
   <h1>Bento Box AI</h1>
   <p class="sub" id="sub">Sign in to open this desktop.</p>
   <input id="who" type="text" name="username" placeholder="Username" hidden

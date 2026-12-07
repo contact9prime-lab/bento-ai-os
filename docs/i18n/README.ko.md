@@ -1,3 +1,5 @@
+<p><img src="../brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI: AI 에이전트 팀이 운영하는 운영체제
 
 <p align="right"><sub>

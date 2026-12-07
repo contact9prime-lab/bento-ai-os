@@ -1,3 +1,5 @@
+<p><img src="docs/brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI: a team of AI agents on your own hardware, and they ask before they act
 
 <p align="right"><sub>

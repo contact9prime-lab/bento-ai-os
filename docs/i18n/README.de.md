@@ -1,3 +1,5 @@
+<p><img src="../brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI: ein Betriebssystem, das ein Team aus KI-Agenten betreibt
 
 <p align="right"><sub>
