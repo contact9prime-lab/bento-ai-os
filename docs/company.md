@@ -72,7 +72,7 @@ Everything arrives switched off, the same as a company you draft yourself: desks
 hold no permissions until you switch them on in Missions, and who may ask whom is left to you.
 A person whose name is already used here gets the company's name on theirs.
 
-<img src="screenshots/industries-added-phone.png" width="300" alt="Added, on a phone: what was made and three things to try asking">
+![Added, on a phone: what was made and three things to try asking](screenshots/industries-added-phone.png)
 
 ![The solar installer's Office: Sales, Engineering, Projects and Service around the Brain](screenshots/industries-office-desk.png)
 
