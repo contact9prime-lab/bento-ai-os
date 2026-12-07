@@ -2427,6 +2427,21 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         route = _company.route_note(cfg, store, "mcp__bento__") if "delegate" in door else ""
     except Exception:
         grouped, dept_note, route = set(), "", ""
+    # Who does THIS request, worked out from the team (dispatch.py), said before the rules;
+    # in firm mode the lead's own work tools are off for the turn when a department clearly
+    # owns it. Only the person's own lead: a linked team's or a Zero's task (`only`) keeps
+    # its narrow door as it is.
+    if "delegate" in door and not only and text:
+        try:
+            from . import dispatch as _dispatch
+            from . import users as _users
+            dec = _dispatch.decide(cfg, store, text)
+            route = _dispatch.line(dec, "mcp__bento__") + route
+            if _dispatch.firm(dec):
+                env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI
+            _dispatch.begin(_users.current() or "", conversation_id, text, dec, space_id)
+        except Exception:                                            # noqa: BLE001
+            pass
     # who does the work comes first: measured on the reporting machine, the department
     # rule as the last of ~8,000 characters was never followed
     # The Stage goes near the top, beside who does the work: measured on the owner's

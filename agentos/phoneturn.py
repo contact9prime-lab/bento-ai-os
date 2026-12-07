@@ -38,6 +38,9 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
     dept = None
     if control and not (huddle or mention):
         dept = _company.parse_department(cfg, store, text)
+        if dept:
+            from . import dispatch as _dispatch
+            _dispatch.person_named(store, dept[1], dept[0]["name"])
     if control and text.startswith("@") and not (huddle or mention or dept):
         # '@Acme …' from a phone: asked on the phone, and the rest is answered there
         co_turn = await fabricmod.company_turn(control, cfg, store, text, surface, approver, cid)

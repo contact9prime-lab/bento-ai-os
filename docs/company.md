@@ -288,6 +288,59 @@ Handing work to a department goes through the permission gate as starting its de
 (`agent.invoke` on the desk's flow), so a block written on the desk refuses it however it
 was asked.
 
+## How work is handed over
+
+When you ask your agent for something, Bento first works out who on your team does that kind of
+work. It reads the request against each department (its name, its job, its people's titles and
+personas, their skills, what they can actually do: run code, read the web, your mail, make
+pictures) and against what it learned from earlier hand-overs. Your agent is told the answer
+before anything else, with the words that matched:
+
+- **A greeting, thanks, a sum or a question about your team** is your agent's to answer.
+- **Work a department or a specialist does** goes to them. When one fits clearly it is named; when
+  two or three are close, your agent picks among them.
+- **Something that should repeat** ("every Monday", "from now on") becomes a mission for that
+  department, switched off until you enable it.
+- **Asking for a tool** ("find a tool that turns PDFs into text") goes to `find_tools`, and anything
+  it connects or installs is asked of you first.
+- **Work nobody here does** is your agent's, or it builds a specialist for it when it will come up
+  again.
+
+Say "do it yourself" in a request and it stays with your agent.
+
+**Firm, advise or off.** Firm is the default: when the work is the team's, your agent's own shell,
+file-writing and web tools are off for that one request, so handing it over is how it gets done.
+Advise tells your agent and leaves it the tools. Off goes back to your agent deciding alone. A
+hand-over still passes your permissions like any other step (who may ask whom, the desk's
+consent), and ethics read it as before. Firm only takes tools away from your agent for that
+request; nobody gets more.
+
+**It learns.** Every request that was work is filed: what Bento said, what your agent did, and
+whether the hand-over came back. When one came back, its distinctive words are taught to whoever
+did it, so the next request like it goes there with more certainty. Addressing a department
+yourself (`@Sales …`) teaches it too. Nothing learned is ever a permission, and you can forget any
+of it.
+
+![Settings → Companies → Handing work over: the mode, how hand-overs went, and a request checked](screenshots/handover-settings-desk.png)
+
+![What it learned, on a phone, each one forgettable](screenshots/handover-learned-phone.png)
+
+Measured with a stand-in lead that always uses its own tools when it has them
+(`packaging/dev/handoff-measure`), on the software-startup pack and twelve ordinary requests: in
+advise mode 0 of 9 work requests went to the team; in firm mode 9 of 9 did (seven to a department,
+one made into a mission, one to `find_tools`), and the three conversational ones stayed with the
+lead. Run the same script with a real brain to see your own numbers:
+`python packaging/dev/handoff-measure/run.py OUT --mode firm`.
+
+**In a terminal:**
+
+```
+bento company route "draft a launch post"   # who does it, and what your agent is told
+bento company handoffs                      # how hand-overs have gone
+bento company handoff firm|advise|off
+bento company routes [forget OWNER [WORD]]  # what was learned
+```
+
 ## What the cards and the task board count
 
 ![The company panel: each department's line and the task board](screenshots/company-tasks.png)

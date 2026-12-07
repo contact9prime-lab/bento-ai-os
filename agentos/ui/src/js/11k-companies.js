@@ -89,6 +89,9 @@ function coSetDraw(){
       ${def?pRow('Limits','<div id="s-team-limits" class="team-limits mut">loading…</div>',
         {stack:true,desc:'How far agents can go when they ask each other.',more:'Limits count per task and apply from the next question.',
          f:'team limits hops budget clarify ask back huddle rounds agents swarm'}):''}</div>`;
+  const hand=`<div class="pgroup" data-f="handing work over hand off handover delegate route routing lead department firm advise learned"><h3>Handing work over</h3>
+      <div class="ghint">When you ask for something, Bento works out which department or agent does it and tells your agent first. Hand-overs that come back well teach it who does what.</div>
+      <div id="co-hand"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
       <div class="ghint">Who works in each department. You design them in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
@@ -117,8 +120,9 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+talk+hand+depts+folders+brief+add;
   coSetWire(box);
+  coHandPaint();
   if(typeof industryMount==='function')industryMount(box.querySelector('[data-ind-host="set"]'),'set',()=>coSetPaint());
   coTalkPaint();
   if(def&&typeof paintTeamLimits==='function')paintTeamLimits();
@@ -273,4 +277,56 @@ async function coSetDesign(ctl){
   if(!d.active){try{await coSetCall('/api/companies/active','PUT',{id:d.id},ctl);if(typeof officeLoad==='function')await officeLoad()}
     catch(e){toast('could not open it: '+(e.message||e),{kind:'err'});return}}
   openApp('office');setTimeout(()=>{if(typeof officeCompany==='function')officeCompany(true)},500);
+}
+
+/* Handing work over (dispatch.py): how firmly, how it has gone, a dry run, and what was learned.
+   Every line is a row the server counted; nothing here is worked out by the page. */
+const CO_HAND_MODES=[['firm','Firm'],['advise','Advise'],['off','Off']];
+const CO_HAND_SAY={firm:'When someone on your team does that kind of work, your agent hands it over. Its own shell, files and web are off for it.',
+  advise:'Your agent is told who owns each request and decides. It keeps all its tools.',
+  off:'Your agent decides on its own, as it did before.'};
+const CO_HAND_DID={handed:'handed to',built:'built',kept:'kept it',answered:'answered',looked:'looked'};
+async function coHandPaint(){
+  const box=document.getElementById('co-hand');if(!box)return;
+  let h;
+  try{h=await apiJSON('/api/company/handoffs')}
+  catch(e){box.innerHTML=`<p class="co-bad">${esc(e.message||String(e))}</p>`;return}
+  const sm=h.summary||{};
+  const rows=(h.recent||[]).filter(r=>r.kind==='work').slice(0,8);
+  const learned=(h.routes||[]).slice(0,16);
+  box.innerHTML=`${pRow('How firmly',`<select id="co-hand-mode" aria-label="How firmly work is handed over">${CO_HAND_MODES.map(([v,l])=>
+      `<option value="${v}"${h.mode===v?' selected':''}>${l}</option>`).join('')}</select>`,
+      {desc:CO_HAND_SAY[h.mode]||'',more:'A hand-over still passes your permissions like any other step, and ethics read it as before. Firm only takes tools away from your agent for that one request; nobody gets more. Say “do it yourself” in a request to keep it with your agent.',
+       f:'hand over firm advise off how firmly'})}
+    <div class="co-hand-sum">${sm.work?`In the last ${esc(String(sm.days))} days, ${esc(String(sm.handed))} of ${esc(String(sm.work))} requests that were work went to the team, and ${esc(String(sm.came_back))} came back.${sm.kept_when_clear?` Your agent kept ${esc(String(sm.kept_when_clear))} that a department clearly owned.`:''}`
+      :'Nothing handed over yet. Each request that is work is counted here.'}</div>
+    <div class="co-hand-try"><input id="co-hand-q" maxlength="400" placeholder="Try a request, e.g. draft a launch post" aria-label="A request to check"
+      value="${esc(COSET.handQ||'')}"><button class="endbtn" id="co-hand-go">Who does it?</button></div>
+    ${COSET.handA?`<div class="co-hand-ans"><b>${esc(COSET.handA.says)}</b>${COSET.handA.firm?'<span class="mut">Your agent’s own work tools would be off for it.</span>':''}</div>`:''}
+    ${rows.length?`<div class="co-hand-sec">Lately</div><ul class="co-hand-list">${rows.map(r=>`<li><span class="co-hand-did co-hand-${esc(r.did)}">${esc(CO_HAND_DID[r.did]||r.did)}${r.handed_to?' '+esc(r.handed_to):''}</span>
+      <span class="co-hand-req">${esc(r.request||'')}</span>${r.decided&&r.decided!==r.handed_to?`<span class="mut">Bento said ${esc(r.decided)}</span>`:''}</li>`).join('')}</ul>`:''}
+    ${learned.length?`<div class="co-hand-sec">Learned <button class="pact co-hand-forget" data-all="1">Forget all</button></div>
+      <div class="co-hand-routes">${learned.map(r=>`<span class="co-hand-route" title="${esc(String(r.uses))} times">${esc(r.said||r.word)} → ${esc(r.owner)}
+        <button aria-label="Forget ${esc(r.said||r.word)} for ${esc(r.owner)}" data-owner="${esc(r.owner)}" data-word="${esc(r.word)}">×</button></span>`).join('')}</div>`:''}`;
+  const sel=box.querySelector('#co-hand-mode');
+  if(sel)sel.onchange=async()=>{
+    try{await coSetCall('/api/company/handoff','PUT',{mode:sel.value},sel);toast('✓ Hand-over is '+sel.value.toLowerCase())}
+    catch(e){toast('could not save: '+(e.message||e),{kind:'err'})}
+    coHandPaint();
+  };
+  const q=box.querySelector('#co-hand-q'),go=box.querySelector('#co-hand-go');
+  const check=async()=>{
+    COSET.handQ=q.value.trim();if(!COSET.handQ)return;
+    try{COSET.handA=await coSetCall('/api/company/handoffs/check','POST',{text:COSET.handQ},go)}
+    catch(e){toast(e.message||String(e),{kind:'err'});return}
+    coHandPaint();
+  };
+  if(go)go.onclick=check;
+  if(q)q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};
+  box.querySelectorAll('.co-hand-routes button, .co-hand-forget').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.all&&!await osConfirm('Forget everything learned?','Bento goes back to reading requests against each department’s job alone.'))return;
+    const qs=b.dataset.all?'':`?owner=${encodeURIComponent(b.dataset.owner)}&word=${encodeURIComponent(b.dataset.word)}`;
+    try{await coSetCall('/api/company/routes'+qs,'DELETE',null,b)}catch(e){toast(e.message||String(e),{kind:'err'})}
+    coHandPaint();
+  });
 }

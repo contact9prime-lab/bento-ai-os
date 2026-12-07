@@ -70,3 +70,31 @@ button.spco-p:hover,button.spco-p:focus-visible{background:color-mix(in srgb,var
 }
 /* the Brain picker on an agent's card (11e-hands.js agBrainPick): wide enough to read the model */
 .ag-rows select[aria-label^="Brain for"]{min-width:240px;max-width:100%}
+
+/* Handing work over (11k-companies.js coHandPaint) */
+/* one column no wider than the card: a grid sizes its column to its longest line otherwise, and a
+   long request pushed the whole card sideways (seen in the first screenshot) */
+#co-hand{padding:0 16px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#co-hand > *{min-width:0}
+#co-hand .prow{padding-left:0;padding-right:0}
+.co-hand-sum{font-size:var(--fs-sm,12px);line-height:1.45}
+.co-hand-try{display:flex;gap:8px;flex-wrap:wrap}
+.co-hand-try input{flex:1 1 220px;min-width:0}
+.co-hand-ans{display:grid;gap:2px;font-size:var(--fs-sm,12px);padding:8px 10px;border-radius:10px;
+  border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--bg2))}
+.co-hand-sec{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs,11px);font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--txt2,var(--mut));margin-top:4px}
+.co-hand-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.co-hand-list li{min-width:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:var(--fs-sm,12px);
+  padding:6px 8px;border-radius:8px;background:var(--bg2);border:1px solid var(--line)}
+.co-hand-did{font-weight:600;white-space:nowrap}
+.co-hand-handed,.co-hand-built{color:var(--ok,#16a34a)}
+.co-hand-kept{color:var(--warn,#b45309)}
+.co-hand-req{min-width:0;flex:1 1 200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.co-hand-routes{display:flex;flex-wrap:wrap;gap:6px}
+.co-hand-route{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs,11px);padding:2px 4px 2px 8px;
+  border-radius:999px;border:1px solid var(--line);background:var(--bg2)}
+#co-hand .co-hand-route button{border:0;background:none;color:var(--txt2,var(--mut));cursor:pointer;font:inherit;
+  padding:0;margin:0;min-height:0;width:24px;height:24px;line-height:1;display:inline-grid;place-items:center;box-shadow:none}
+body.dev-touch #co-hand .co-hand-route{padding-top:0;padding-bottom:0}
+body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(--tap,40px)}
