@@ -10,7 +10,7 @@
 /* The page a phone chat's link opens (unlock.py). Standalone, like login.html: a phone that has
    just signed in to open one thing should not load the whole desktop for it. Every word on it
    is drawn with text nodes. */
-:root{--bg:#0b0d10;--bg2:#111419;--line:#232a35;--txt:#e6ebf2;--dim:#8a94a6;--acc:#5eead4;--acc2:#22d3ee;
+:root{--bg:#0b0d10;--bg2:#111419;--line:#232a35;--txt:#e6ebf2;--dim:#8a94a6;--acc:#9d8cff;--acc2:#c084fc;--brand:linear-gradient(135deg,#4f46e5,#6236e0 55%,#8b2fd6);
   --err:#f87171;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
@@ -26,7 +26,7 @@ p{color:var(--dim);font-size:14px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
 button{min-height:44px;padding:10px 14px;font:inherit;font-size:14px;font-weight:650;border-radius:12px;cursor:pointer;
   border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt)}
-button.go{border:none;color:#04211c;background:linear-gradient(135deg,var(--acc),var(--acc2));width:100%}
+button.go{border:none;color:#fff;background:var(--brand);width:100%}
 button:disabled{opacity:.55;cursor:default}
 input{width:100%;padding:13px 14px;font:inherit;font-size:16px;color:var(--txt);background:rgba(255,255,255,.05);
   border:1px solid var(--line);border-radius:12px;outline:none}

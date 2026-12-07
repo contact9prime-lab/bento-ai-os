@@ -40,7 +40,7 @@ const ICONS={
   snapshots:['#67E8F9','#0E7490','<path d="M5.4 5.6v3.8h3.8"/><path d="M5.7 9.2A7.8 7.8 0 1 1 4.2 12"/><path d="M12 8.6V12l2.6 1.6"/>'],
   tokens:['#86EFAC','#16A34A','<path d="M5.2 19.4v-5.6M9.8 19.4V9.4M14.4 19.4v-7.6M19 19.4V5.2"/>'],
   settings:['#9CA3AF','#4B5563','<circle cx="12" cy="12" r="3.1"/><path d="M12 3.8v2.4M12 17.8v2.4M20.2 12h-2.4M6.2 12H3.8M17.8 6.2l-1.7 1.7M7.9 16.1l-1.7 1.7M17.8 17.8l-1.7-1.7M7.9 7.9 6.2 6.2"/>'],
-  about:['#5EEAD4','#0D9488','<path d="M12 4.8 19.4 18.2H4.6Z"/><circle cx="12" cy="9.6" r="1" fill="#fff" stroke="none"/>'],
+  about:['#6366F1','#7E22CE','<rect x="4" y="4" width="7" height="7" rx="2.4"/><rect x="13" y="4" width="7" height="7" rx="2.4"/><path d="M5.8 8.4q1.7-2 3.4 0M14.8 8.4q1.7-2 3.4 0"/><path d="M6 13.2h12a.8.8 0 0 1 .8.8c0 3-3 5.4-6.8 5.4S5.2 17 5.2 14a.8.8 0 0 1 .8-.8Z"/>'],
   docs:['#D9A66C','#A16207','<path d="M12 6.6C10.6 5.5 8.7 4.9 6.6 4.9c-.9 0-1.8.1-2.6.4v13c.8-.3 1.7-.4 2.6-.4 2.1 0 4 .6 5.4 1.7 1.4-1.1 3.3-1.7 5.4-1.7.9 0 1.8.1 2.6.4v-13c-.8-.3-1.7-.4-2.6-.4-2.1 0-4 .6-5.4 1.7Z"/><path d="M12 6.6v13"/>'],
   /* The eight below are System apps that had no tile at all. `appIcon()` falls back
      to `iconTile()`, so they were drawn either as a bare text glyph on a generated

@@ -114,7 +114,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
     radial-gradient(700px 500px at 45% 45%,rgba(56,80,120,.14),transparent 65%),
     linear-gradient(160deg,#0a0f16,#0b0d10 55%,#0d1118);
 }
-#desktop::after{content:'▲';position:absolute;right:4%;bottom:6%;font-size:220px;color:rgba(94,234,212,.035);pointer-events:none;line-height:1}
+/* Bento's mark, faint, in the corner of the empty desktop (agentos/brand.py) */
+#desktop::after{content:'';position:absolute;right:4%;bottom:6%;width:200px;height:200px;background:var(--txt);opacity:.035;pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 8 48 48'%3E%3Cmask id='m'%3E%3Cg fill='%23fff'%3E%3Crect x='10' y='10' width='20' height='20' rx='7'/%3E%3Crect x='34' y='10' width='20' height='20' rx='7'/%3E%3Cpath d='M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z'/%3E%3C/g%3E%3Cpath d='M15 23.5q5-7 10 0M39 23.5q5-7 10 0M24 41q8 6 16 0' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'/%3E%3C/mask%3E%3Crect x='8' y='8' width='48' height='48' fill='%23000' mask='url%28%23m%29'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 8 48 48'%3E%3Cmask id='m'%3E%3Cg fill='%23fff'%3E%3Crect x='10' y='10' width='20' height='20' rx='7'/%3E%3Crect x='34' y='10' width='20' height='20' rx='7'/%3E%3Cpath d='M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z'/%3E%3C/g%3E%3Cpath d='M15 23.5q5-7 10 0M39 23.5q5-7 10 0M24 41q8 6 16 0' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'/%3E%3C/mask%3E%3Crect x='8' y='8' width='48' height='48' fill='%23000' mask='url%28%23m%29'/%3E%3C/svg%3E") center/contain no-repeat}
 /* fixed, not absolute: the wallpaper fills the whole viewport so the translucent
    menu bar has something to blur, instead of floating over bare --bg */
 #wall{position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;pointer-events:none}
@@ -300,7 +301,7 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 #mb-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-sm);padding:2px 8px;border-radius:var(--r-sm);cursor:pointer;user-select:none}
 #mb-brand:hover{background:var(--bg3)}
 #mb-brand:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-#mb-brand .mark{width:17px;height:17px;border-radius:var(--r-sm);background:var(--acc-grad);display:flex;align-items:center;justify-content:center}
+#mb-brand .mark{width:17px;height:17px;border-radius:var(--r-sm);background:var(--acc);display:flex;align-items:center;justify-content:center}
 #mb-spacer{flex:1}
 #pager{display:flex;gap:4px;align-items:center}
 .pgb{width:22px;height:20px;border-radius:var(--r-sm);font-size:var(--fs-2xs);font-weight:700;color:var(--dim);border:1px solid transparent;display:flex;align-items:center;justify-content:center}
@@ -414,7 +415,7 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
   border:1px solid var(--hairline);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 .5px 0 rgba(255,255,255,.12);z-index:9000}
 #startbtn{display:flex;flex-direction:column;align-items:center;padding:0;position:relative;border-radius:var(--r-lg);
   transition:transform var(--d-base) var(--ease-out)}
-#startbtn .mark{width:46px;height:46px;border-radius:24.5%;background:var(--acc-grad);
+#startbtn .mark{width:46px;height:46px;border-radius:24.5%;background:var(--acc);
   display:flex;align-items:center;justify-content:center;border:.5px solid rgba(255,255,255,.16);
   box-shadow:0 5px 14px rgba(0,0,0,.42),inset 0 .5px 0 rgba(255,255,255,.32)}
 #startbtn:hover{transform:translateY(-7px) scale(1.12)}
@@ -511,7 +512,7 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 @keyframes smpop{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
 #smhead{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
-#smhead .mark{width:30px;height:30px;border-radius:var(--r-md);background:var(--acc-grad);display:flex;align-items:center;justify-content:center}
+#smhead .mark{width:30px;height:30px;border-radius:var(--r-md);background:var(--acc);display:flex;align-items:center;justify-content:center}
 #smhead b{font-size:var(--fs-base)}
 #smhead small{display:block;color:var(--dim2);font-size:var(--fs-xs);font-weight:400}
 #smapps{padding:6px 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:2px;flex:1;min-height:0;max-height:52vh;overflow-y:auto;align-content:start;grid-auto-rows:minmax(92px,auto)}
@@ -545,7 +546,7 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 /* ================= boot splash ================= */
 #boot{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity var(--d-slower) var(--ease-out)}
 #boot.off{opacity:0;pointer-events:none}
-#boot .mark{width:74px;height:74px;border-radius:var(--r-xl);background:var(--acc-grad);display:flex;align-items:center;justify-content:center;color:var(--on-acc);font-size:var(--fs-3xl);font-weight:900;box-shadow:0 0 60px rgba(94,234,212,.3)}
+#boot .mark{width:74px;height:74px;border-radius:var(--r-xl);background:var(--acc);display:flex;align-items:center;justify-content:center;color:var(--on-acc);font-size:var(--fs-3xl);font-weight:900;box-shadow:0 0 60px rgba(94,234,212,.3)}
 #boot h1{font-size:var(--fs-2xl);letter-spacing:.5px}
 #boot .bbar{width:180px;height:3px;border-radius:3px;background:var(--bg4);overflow:hidden}
 #boot .bbar i{display:block;height:100%;width:35%;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:boot 1s ease-in-out infinite}
@@ -9624,7 +9625,7 @@ body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--s
 <button id="shell-exit" onclick="applyTheme('agentos')">⊞ Standard desktop</button>
 
 <div id="startmenu">
-  <div id="smhead"><div class="mark">▲</div><div><b>Bento Box AI</b><small>your machine, with a brain</small></div></div>
+  <div id="smhead"><div class="mark"><svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg></div><div><b>Bento Box AI</b><small>your machine, with a brain</small></div></div>
   <div id="smsearch"><input id="smq" placeholder="Search apps & system apps…" autocomplete="off"></div>
   <div id="smapps"></div>
   <div id="smfoot"><div id="smdot" style="width:8px;height:8px;border-radius:50%;background:var(--err)"></div><span id="smstat">connecting…</span></div>
@@ -9654,7 +9655,7 @@ body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--s
   <div id="tbnative" title="Windows open on your host desktop — click to switch"></div>
 </div>
 
-<div id="boot"><div class="mark">▲</div><h1>Bento Box AI</h1><div class="bbar"><i></i></div></div>
+<div id="boot"><div class="mark"><svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg></div><h1>Bento Box AI</h1><div class="bbar"><i></i></div></div>
 
 <script>
 'use strict';
@@ -11430,7 +11431,7 @@ const ICONS={
   snapshots:['#67E8F9','#0E7490','<path d="M5.4 5.6v3.8h3.8"/><path d="M5.7 9.2A7.8 7.8 0 1 1 4.2 12"/><path d="M12 8.6V12l2.6 1.6"/>'],
   tokens:['#86EFAC','#16A34A','<path d="M5.2 19.4v-5.6M9.8 19.4V9.4M14.4 19.4v-7.6M19 19.4V5.2"/>'],
   settings:['#9CA3AF','#4B5563','<circle cx="12" cy="12" r="3.1"/><path d="M12 3.8v2.4M12 17.8v2.4M20.2 12h-2.4M6.2 12H3.8M17.8 6.2l-1.7 1.7M7.9 16.1l-1.7 1.7M17.8 17.8l-1.7-1.7M7.9 7.9 6.2 6.2"/>'],
-  about:['#5EEAD4','#0D9488','<path d="M12 4.8 19.4 18.2H4.6Z"/><circle cx="12" cy="9.6" r="1" fill="#fff" stroke="none"/>'],
+  about:['#6366F1','#7E22CE','<rect x="4" y="4" width="7" height="7" rx="2.4"/><rect x="13" y="4" width="7" height="7" rx="2.4"/><path d="M5.8 8.4q1.7-2 3.4 0M14.8 8.4q1.7-2 3.4 0"/><path d="M6 13.2h12a.8.8 0 0 1 .8.8c0 3-3 5.4-6.8 5.4S5.2 17 5.2 14a.8.8 0 0 1 .8-.8Z"/>'],
   docs:['#D9A66C','#A16207','<path d="M12 6.6C10.6 5.5 8.7 4.9 6.6 4.9c-.9 0-1.8.1-2.6.4v13c.8-.3 1.7-.4 2.6-.4 2.1 0 4 .6 5.4 1.7 1.4-1.1 3.3-1.7 5.4-1.7.9 0 1.8.1 2.6.4v-13c-.8-.3-1.7-.4-2.6-.4-2.1 0-4 .6-5.4 1.7Z"/><path d="M12 6.6v13"/>'],
   /* The eight below are System apps that had no tile at all. `appIcon()` falls back
      to `iconTile()`, so they were drawn either as a bare text glyph on a generated
@@ -55778,7 +55779,7 @@ async function terminalSessionsMenu(w){
 function renderAbout(body){
   body.innerHTML=`<div class="pad" style="max-width:640px;margin:0 auto">
     <div style="text-align:center;padding-top:26px">
-      <div style="width:64px;height:64px;border-radius:18px;margin:0 auto 14px;background:var(--acc-grad);display:flex;align-items:center;justify-content:center;color:var(--on-acc);font-size:30px;font-weight:900">▲</div>
+      <div style="width:64px;height:64px;border-radius:18px;margin:0 auto 14px;background:var(--acc-grad);display:flex;align-items:center;justify-content:center;color:var(--on-acc);font-size:30px;font-weight:900">${LOGO_GLYPH}</div>
       <div style="font-size:20px;font-weight:800">Bento Box AI</div>
       <div id="ab-ver" class="ab-ver">…</div>
       <p class="mut" style="margin:6px 0 16px">Your machine, with a brain.<br>Local or cloud AI — real actions, your approval.</p>
@@ -56903,16 +56904,12 @@ function scappPaint(body){
   </section>`).join('');
 }
 /* ================= logo ================= */
-// A refined AgentOS mark: a rounded upward triangle (agency/ascent) with an agent "eye" node.
-var LOGO_GLYPH=`<svg viewBox="0 0 24 24" width="64%" height="64%" style="display:block">
-  <path d="M12 4.3 L19.6 18.4 Q20.1 19.3 19.1 19.3 L4.9 19.3 Q3.9 19.3 4.4 18.4 Z" fill="#04211c"/>
-  <path d="M12 10.2 L15.9 17.6 L8.1 17.6 Z" fill="rgba(255,255,255,.22)"/>
-  <circle cx="12" cy="8.6" r="1.5" fill="#04211c"/>
-</svg>`;
+// Bento's mark: a bento box from above, the dot is the agent (agentos/brand.py GLYPH, kept equal by tests/test_brand.py).
+var LOGO_GLYPH=`<svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true"><g fill="#fff"><rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/><path d="M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z"/></g><path d="M15 23.5q5-7 10 0M39 23.5q5-7 10 0" fill="none" stroke="#16151d" stroke-width="3.4" stroke-linecap="round"/><path d="M24 41q8 6 16 0" fill="none" style="stroke:var(--acc,#5135d9)" stroke-width="3" stroke-linecap="round"/></svg>`;
 /* The mark is YOUR agent's face: the one you chose in setup, the one that answers in
    Chat and sits in the Office. A generic triangle in the corner of every screen was
    the one place the machine did not look like the agent you had just met ("it makes
-   it easier to connect"). The ▲ is kept for the boot screen, before faces have
+   it easier to connect"). The box is kept for the boot screen, before faces have
    loaded, and for anybody who switched faces off in Appearance. One door for the
    face, as everywhere (avatarImg); `data-av` means a new look repaints it in place. */
 function brandMarkHTML(){

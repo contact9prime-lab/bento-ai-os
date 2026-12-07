@@ -1,3 +1,5 @@
+<p><img src="../brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI：由一支 AI 代理團隊運作的作業系統
 
 <p align="right"><sub>

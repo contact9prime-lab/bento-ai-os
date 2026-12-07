@@ -1,3 +1,5 @@
+<p><img src="../brand/bento-mark.svg" width="72" height="72" alt="Bento Box AI"></p>
+
 # Bento Box AI: एक ऑपरेटिंग सिस्टम जिसे AI एजेंटों की एक टीम चलाती है
 
 <p align="right"><sub>

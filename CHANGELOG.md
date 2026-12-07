@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.68 — 2026-12-07
+
+- **A new mark.** Bento's triangle is now a bento box that smiles: the two top compartments are happy, closed eyes and the long one below is a smile, white on Bento's indigo. It's in the menu bar, the start menu, the boot screen, About, the sign-in and unlock pages, the app icons you add to a phone's home screen, the desktop launcher, the Raspberry Pi's boot logo and the README. The sign-in page moved from teal to Bento's indigo with it.
+- **Registry pictures come out right.** Apps photographed for the registry were drawn dark and empty: the headless browser that takes the pictures was stopped by Chrome from reaching Bento at all, so an app's example was never saved and its widget showed nothing. Now the app reaches Bento, its example data shows in every picture and the widget, and it's photographed in Porcelain on a light backdrop, as the site and the Store show it. The same fix lets an agent use an app's services again on recent Chrome.
+- **Bento's own apps carry an icon and pictures.** The five apps Bento publishes to the registry now have an icon each and photographs of them running, kept beside their packages and named inside the signed manifest. `bento registry push app FILE` and the Store's Publish send them with the app.
+
 ## 0.100.67 — 2026-12-05
 
 - **Oversight watches where the programs Bento started connect.** Code an agent ran, an MCP program and an agent's terminal are paused when they connect somewhere new, and the card asks you on your screens and phones: Allow once, an hour, always, or Deny, which ends the program. A new Connections tab lists every place they went and lets you allow or refuse an address, its domain or anywhere from now on. An admin can switch it to watch only or off. Agent apps and the shared browser are shown, not paused, and programs you start outside Bento aren't watched.
