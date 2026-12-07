@@ -1,8 +1,9 @@
-"""Bento's mark: a bento box seen from above.
+"""Bento's mark: a bento box that smiles.
 
-One tall compartment and two small ones, white on the Porcelain indigo, with a dot in
-the tall one for the agent that lives in the box. It replaced the triangle, which said
-nothing about the name and was teal on a product whose look had moved to indigo.
+Three compartments seen from above: the two at the top are closed, happy eyes and the
+long one below is a smile, white on the Porcelain indigo. It reads as the box and as the
+agent who lives in it. It replaced the triangle, which said nothing about the name, and a
+first box on a gradient that read as Instagram ("give it a twist").
 
 Every place the mark is drawn reads it from here or is checked against it by
 tests/test_brand.py: the page's glyph (inside a `.mark` that already has the accent
@@ -18,40 +19,42 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-#: The gradient behind the mark, Porcelain's --acc-grad.
-STOPS = (("0", "#4f46e5"), (".55", "#6236e0"), ("1", "#8b2fd6"))
-#: The dot's colour where nothing behind it can lend one.
-INK = "#5135d9"
+#: The mark's colour, Porcelain's accent. Solid: a gradient square read as Instagram.
+ACC = "#5135d9"
+#: The ink of the eyes.
+INK = "#16151d"
 
-# The shapes, on a 64-unit square. The compartments sit 12 in from each edge.
-_BOXES = ('<rect x="12" y="12" width="19" height="40" rx="6"/>'
-          '<rect x="34" y="12" width="18" height="18" rx="6"/>'
-          '<rect x="34" y="34" width="18" height="18" rx="6"/>')
-_DOT = (21.5, 32, 4)
-
-
-def _grad(gid: str = "bg") -> str:
-    stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in STOPS)
-    return f'<linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient>'
+# The shapes, on a 64-unit square: two compartments are the eyes, closed and happy,
+# and the third is a smile. Drawn on the accent; the eyes in ink.
+_EYES = '<rect x="10" y="10" width="20" height="20" rx="7"/><rect x="34" y="10" width="20" height="20" rx="7"/>'
+_SMILE = 'M16 35h32a2 2 0 0 1 2 2c0 8-8 14-18 14S14 45 14 37a2 2 0 0 1 2-2Z'
+_LIDS = 'M15 23.5q5-7 10 0M39 23.5q5-7 10 0'
+_GRIN = 'M24 41q8 6 16 0'
 
 
-#: The glyph alone, for a `.mark` that paints the gradient itself. The dot takes the
+def _face(grin: str) -> str:
+    return (f'<g fill="#fff">{_EYES}<path d="{_SMILE}"/></g>'
+            f'<path d="{_LIDS}" fill="none" stroke="{INK}" stroke-width="3.4" stroke-linecap="round"/>'
+            f'<path d="{_GRIN}" fill="none" stroke="{grin}" stroke-width="3" stroke-linecap="round"/>')
+
+
+#: The face alone, for a `.mark` that paints the accent behind it. The grin takes the
 #: theme's accent, so it matches whatever the mark sits on.
-GLYPH = ('<svg viewBox="10 10 44 44" width="70%" height="70%" style="display:block" aria-hidden="true">'
-         f'<g fill="#fff">{_BOXES}</g>'
-         f'<circle cx="{_DOT[0]}" cy="{_DOT[1]}" r="{_DOT[2]}" style="fill:var(--acc,{INK})"/></svg>')
+GLYPH = ('<svg viewBox="8 8 48 48" width="76%" height="76%" style="display:block" aria-hidden="true">'
+         + _face("var(--acc,%s)" % ACC).replace(f'stroke="var(--acc,{ACC})"', f'style="stroke:var(--acc,{ACC})"')
+         + '</svg>')
 
 
 def icon(size: int = 64, *, rounded: bool = True, maskable: bool = False) -> str:
-    """The whole mark as an SVG file. `maskable` draws it full bleed with the box inside the
+    """The whole mark as an SVG file. `maskable` draws it full bleed with the face inside the
     safe circle, for a launcher that cuts its own shape; `rounded=False` is for one that
     rounds corners itself (Apple's touch icon)."""
-    inner = f'<g fill="#fff">{_BOXES}</g><circle cx="{_DOT[0]}" cy="{_DOT[1]}" r="{_DOT[2]}" fill="{INK}"/>'
+    inner = _face(ACC)
     if maskable:
         inner = f'<g transform="translate(32 32) scale(.78) translate(-32 -32)">{inner}</g>'
-    rx = 16 if rounded and not maskable else 0
+    rx = 18 if rounded and not maskable else 0
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="{size}" height="{size}">'
-            f'<defs>{_grad()}</defs><rect width="64" height="64" rx="{rx}" fill="url(#bg)"/>{inner}</svg>\n')
+            f'<rect width="64" height="64" rx="{rx}" fill="{ACC}"/>{inner}</svg>\n')
 
 
 # The files written from this module, under agentos/: (path, size, rounded, maskable)

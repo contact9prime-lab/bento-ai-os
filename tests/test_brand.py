@@ -93,3 +93,14 @@ def test_a_package_file_sends_the_pictures_beside_it(tmp_path, monkeypatch):
                 media_from=sampleapps.media_dir(slug))
     assert [m["role"] for m in sent["media"]] == [m["role"] for m in rep["media"]]
     assert all(m["data"] for m in sent["media"])
+
+
+def test_the_mark_is_solid_and_smiles():
+    # a gradient square read as Instagram, so the mark is one colour, and the face is closed happy eyes
+    assert "Gradient" not in brand.icon(64) and brand.ACC in brand.icon(64)
+    assert brand._LIDS in brand.GLYPH and brand._GRIN in brand.GLYPH
+    css = (UI / "src" / "css")
+    for f, sel in (("04-menubar.css", "#mb-brand .mark{"), ("05-dock.css", "#startbtn .mark{"),
+                   ("07-startmenu-ctx.css", "#smhead .mark{"), ("08-boot.css", "#boot .mark{")):
+        rule = (css / f).read_text().split(sel, 1)[1].split("}", 1)[0]
+        assert "background:var(--acc)" in rule, f

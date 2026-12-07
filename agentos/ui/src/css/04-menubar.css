@@ -5,7 +5,7 @@
 #mb-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-sm);padding:2px 8px;border-radius:var(--r-sm);cursor:pointer;user-select:none}
 #mb-brand:hover{background:var(--bg3)}
 #mb-brand:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-#mb-brand .mark{width:17px;height:17px;border-radius:var(--r-sm);background:var(--acc-grad);display:flex;align-items:center;justify-content:center}
+#mb-brand .mark{width:17px;height:17px;border-radius:var(--r-sm);background:var(--acc);display:flex;align-items:center;justify-content:center}
 #mb-spacer{flex:1}
 #pager{display:flex;gap:4px;align-items:center}
 .pgb{width:22px;height:20px;border-radius:var(--r-sm);font-size:var(--fs-2xs);font-weight:700;color:var(--dim);border:1px solid transparent;display:flex;align-items:center;justify-content:center}

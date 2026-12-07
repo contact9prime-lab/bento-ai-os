@@ -3255,12 +3255,12 @@ The bundle is one concatenated `<script>`, in filename order. Two rules follow:
 
 ## The mark is one drawing (`agentos/brand.py`)
 
-A bento box from above, one tall compartment and two small ones, white on Porcelain's indigo, a dot for
-the agent. `brand.GLYPH` goes inside any `.mark` (the dot takes `--acc`), `brand.icon()` is the whole
-icon, and `python -m agentos.brand` redraws every PNG in `brand.FILES` with headless Chromium. The site
-draws the same shapes (bento-box-os-com `build.py` LOGO, `mark_at`). `tests/test_brand.py` fails if a
-place stops drawing `GLYPH` or the triangle comes back. The ▲ that stays (Brief, toasts, the flow
-master) is a symbol, not the logo.
+A bento box that smiles: two compartments are closed, happy eyes and the third is a smile, white on Porcelain's
+solid indigo (a gradient square read as Instagram; the first face, with open eyes, read as scary). `brand.GLYPH`
+goes inside any `.mark`, whose background is `--acc` (the grin takes it too), `brand.icon()` is the whole icon,
+and `python -m agentos.brand` redraws every PNG in `brand.FILES` with headless Chromium. The site draws the same
+shapes (bento-box-os-com `build.py` LOGO, `mark_at`). `tests/test_brand.py` fails if a place stops drawing
+`GLYPH` or the triangle comes back. The ▲ that stays (Brief, toasts, the flow master) is a symbol, not the logo.
 
 **A registry picture is the app running, photographed with nobody around it** (`apppublish.screenshots`,
 `SHOT_THEME`, `appservices.LOCAL_OK`). Two things it needs that a frame on the desktop gets for free:

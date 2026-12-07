@@ -3,7 +3,7 @@
 
 ## 0.100.68 — 2026-12-07
 
-- **A new mark.** Bento's triangle is now a bento box seen from above: one tall compartment and two small ones, with a dot for your agent. It's in the menu bar, the start menu, the boot screen, About, the sign-in and unlock pages, the app icons you add to a phone's home screen, the desktop launcher, the Raspberry Pi's boot logo and the README. The sign-in page moved from teal to Bento's indigo with it.
+- **A new mark.** Bento's triangle is now a bento box that smiles: the two top compartments are happy, closed eyes and the long one below is a smile, white on Bento's indigo. It's in the menu bar, the start menu, the boot screen, About, the sign-in and unlock pages, the app icons you add to a phone's home screen, the desktop launcher, the Raspberry Pi's boot logo and the README. The sign-in page moved from teal to Bento's indigo with it.
 - **Registry pictures come out right.** Apps photographed for the registry were drawn dark and empty: the headless browser that takes the pictures was stopped by Chrome from reaching Bento at all, so an app's example was never saved and its widget showed nothing. Now the app reaches Bento, its example data shows in every picture and the widget, and it's photographed in Porcelain on a light backdrop, as the site and the Store show it. The same fix lets an agent use an app's services again on recent Chrome.
 - **Bento's own apps carry an icon and pictures.** The five apps Bento publishes to the registry now have an icon each and photographs of them running, kept beside their packages and named inside the signed manifest. `bento registry push app FILE` and the Store's Publish send them with the app.
 
