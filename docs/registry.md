@@ -314,6 +314,10 @@ a drafted day) and the ✦ assistant. In the Store their listings carry a **✓ 
 
 ![Kanban Board: a task typed in plain words, a card broken into steps, and what to do next](screenshots/sample-kanban-board.png)
 
+On the registry each of them carries its own icon and pictures of it running, beside listings from other publishers:
+
+![Registry cards on bentoboxos.com: Daily Planner by bentoboxos with its calendar icon, beside a skill, an agent and a dataset from other publishers](screenshots/registry-cards-icons.png)
+
 Their source is in `agentos/sampleapps`, and their packages are in `registry/apps`, so you can
 also install one from the file through **Store → Import**. From a terminal:
 
