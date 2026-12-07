@@ -106,14 +106,20 @@ function coSetDraw(){
       ${(def?L:L.filter(c=>c.id===COSET.sel)).map(c=>pRow(c.name,sw(`data-co-brief="${esc(c.name)}"`,briefOn(c.name),c.name+' in your Brief',!COSET.briefOn),
         {desc:briefOn(c.name)?'Its items are in the Brief you are sent.':'Left out of the Brief you are sent. Its items stay in the Brief app.',f:'brief '+c.name})).join('')}
       <div class="co-set-go"><button class="endbtn" id="co-brief-open">Set its times in the Brief app</button></div></div>`;
-  const add=(COSET.adding||!L.length)?`<div class="pgroup" data-f="new company create start another business"><h3>A new company</h3>
+  // what a pack just made stays in view after the repaint its install causes
+  const indDone=typeof INDUSTRY!=='undefined'&&INDUSTRY.at.set&&INDUSTRY.at.set.done;
+  const add=(COSET.adding||!L.length||indDone)?`<div class="pgroup" data-f="new company create start another business industry pack template solar clinic restaurant shop real estate agency manufacturer software"><h3>A new company</h3>
       <div class="ghint">It gets its own office, people, memory and folders, and opens straight away. The one you have now is kept as it is.</div>
+      <div class="co-ind-h">Start from an industry</div>
+      <div class="co-ind" data-ind-host="set"></div>
+      <div class="co-ind-h">Or start an empty one</div>
       ${pRow('Name',`<input id="co-n-name" maxlength="48" placeholder="e.g. Homes" aria-label="New company's name">`,{f:'new company name'})}
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
   box.innerHTML=coSetTop()+about+talk+depts+folders+brief+add;
   coSetWire(box);
+  if(typeof industryMount==='function')industryMount(box.querySelector('[data-ind-host="set"]'),'set',()=>coSetPaint());
   coTalkPaint();
   if(def&&typeof paintTeamLimits==='function')paintTeamLimits();
 }

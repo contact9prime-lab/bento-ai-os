@@ -158,6 +158,16 @@ async function companySwitch(id,sel){
     await officeLoad();await companyLoad();
   }catch(e){toast('could not open it: '+(e.message||e));if(sel){sel.disabled=false;companyPaint()}}
 }
+/* A ready company for one kind of business (24z-industries.js). Added, it opens as the
+   company here, so the panel goes to its board. */
+function companyIndustryMount(el){
+  if(typeof industryMount!=='function')return;
+  industryMount(el.querySelector('[data-ind-host="office"]'),'office',async()=>{
+    companyReset();COMPANY.newco=false;
+    if(INDUSTRY.at.office)INDUSTRY.at.office.done=null;
+    await officeLoad();await companyLoad();
+  });
+}
 /* A new company: a name, a line, and what it is for. It opens empty, in its own office
    and space, and the setup sheet follows with the line and the objective filled in. */
 function companyNewPaint(el){
@@ -169,7 +179,10 @@ function companyNewPaint(el){
     <div class="of-sec">Objective <span class="mut">optional</span></div>
     <textarea class="co-ncg" rows="2" maxlength="400" placeholder="What should it achieve? For example: cut defects in half by June" aria-label="Objective">${esc(N.goal)}</textarea>
     <div class="of-row co-go"><button class="endbtn primary co-ncgo">Start it</button><button class="endbtn co-back">Back</button></div>
-    <div class="of-said mut" aria-live="polite"></div>`;
+    <div class="of-said mut" aria-live="polite"></div>
+    <div class="of-sec">Or start from an industry</div>
+    <div class="co-ind" data-ind-host="office"></div>`;
+  companyIndustryMount(el);
   const q=s=>el.querySelector(s);
   q('.of-x').onclick=()=>{COMPANY.newco=false;officeCompany(false)};
   q('.co-ncn').oninput=e=>N.name=e.target.value;q('.co-nca').oninput=e=>N.about=e.target.value;
@@ -205,7 +218,10 @@ function companySetupPaint(el){
     <div class="of-row co-go"><button class="endbtn primary co-draft">Draft my company</button>
       ${COMPANY.adding?'<button class="endbtn co-back">Back</button>':''}</div>
     <div class="of-said mut" aria-live="polite"></div>
-    ${d.brain?'':'<p class="mut co-small">No AI brain is set up, so the draft comes from the catalogue as it is. You can edit every person before saving.</p>'}`;
+    ${d.brain?'':'<p class="mut co-small">No AI brain is set up, so the draft comes from the catalogue as it is. You can edit every person before saving.</p>'}
+    ${COMPANY.adding?'':`<div class="of-sec">Or start from an industry</div>
+    <div class="co-ind" data-ind-host="office"></div>`}`;
+  companyIndustryMount(el);
   const q=s=>el.querySelector(s);
   q('.of-x').onclick=()=>officeCompany(false);
   q('.co-desc').oninput=e=>COMPANY.desc=e.target.value;

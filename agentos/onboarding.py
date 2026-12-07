@@ -119,9 +119,9 @@ STEPS: list[Step] = [
     # Only offered to somebody who said company; it replaces "build a specialist" and
     # "give it a mission" for them, because a company's desks ARE its missions.
     Step("company", "Set up your company", icon="▦", needs=("model",),
-         blurb="Say what the company does and what it's for. The departments, the people "
-               "in them and their desks are drafted for you to look over before anything "
-               "is made.",
+         blurb="Start from an industry, or say what the company does and what it's for. "
+               "You see the departments, the people in them and their desks before "
+               "anything is made.",
          produces="departments with people in them, each with a desk you switch on",
          panel="office"),
     Step("agent", "Build a specialist", icon="◈", needs=("model",),

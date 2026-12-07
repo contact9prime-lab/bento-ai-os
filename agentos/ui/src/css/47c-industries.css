@@ -1,0 +1,69 @@
+/* Industry packs (24z-industries.js): the gallery, the open pack and what was added.
+   Shown in Settings → Companies, the Office's Company panel and setup's company step, so it
+   sizes from its own box, never the window: a container query on .ind. */
+.ind{container-type:inline-size;display:block;min-width:0}
+.ind-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ind-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;cursor:pointer;
+  padding:12px 14px;border-radius:var(--r-md,12px);border:1px solid var(--line);background:var(--bg2);color:var(--txt);
+  font:inherit;min-width:0;transition:border-color .15s,transform .15s}
+.ind-card:hover,.ind-card:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));transform:translateY(-1px)}
+.ind-card b{font-size:var(--fs-md,14px);line-height:1.25}
+.ind-ic{font-size:24px;line-height:1}
+.ind-line{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent);line-height:1.4}
+.ind-deps{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.ind-deps span{font-size:var(--fs-xs,11px);padding:1px 7px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--dep) 40%,var(--line));
+  background:color-mix(in srgb,var(--dep) 12%,transparent);color:var(--txt)}
+.ind-count{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut))}
+
+.ind-sheet,.ind-done{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ind-back{align-self:flex-start;font:inherit;font-size:var(--fs-sm,12px);cursor:pointer;padding:4px 10px;border-radius:8px;
+  border:1px solid transparent;background:none;color:var(--acc)}
+.ind-back:hover,.ind-back:focus-visible{border-color:var(--line);background:var(--bg2)}
+.ind-h{display:flex;gap:12px;align-items:center}
+.ind-h .ind-ic{font-size:32px}
+.ind-h div{display:grid;gap:2px;min-width:0}
+.ind-h b{font-size:var(--fs-lg,17px)}
+.ind-h span{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent)}
+.ind-name{display:grid;gap:4px;max-width:360px}
+.ind-name span{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut))}
+.ind-name input{width:100%;box-sizing:border-box}
+.ind-sec{font-size:var(--fs-xs,11px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--txt2,var(--mut));margin-top:4px}
+.ind-uses{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ind-uses li{display:grid;gap:1px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);
+  font-size:var(--fs-sm,12px);line-height:1.4}
+.ind-uses li b{font-size:var(--fs-md,14px)}
+.ind-deps-full{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ind-dep{border:1px solid var(--line);border-top:3px solid var(--dep,#64748b);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.ind-dep ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.ind-dep li{display:flex;gap:8px;align-items:center;min-width:0}
+.ind-dep li > span{display:grid;min-width:0;font-size:var(--fs-sm,12px);line-height:1.3}
+.ind-dep li > span > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ind-face{width:28px;height:28px;border-radius:8px;image-rendering:pixelated;flex:0 0 auto;background:var(--bg3)}
+.ind-asks{margin:0;padding-left:18px;display:grid;gap:3px;font-size:var(--fs-sm,12px)}
+.ind-notes{margin:0;padding-left:18px;font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut))}
+.ind-lands{margin:0;font-size:var(--fs-sm,12px)}
+.ind-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ind-done{padding:12px 14px;border-radius:var(--r-md,12px);border:1px solid color-mix(in srgb,var(--ok,#16a34a) 40%,var(--line));
+  background:color-mix(in srgb,var(--ok,#16a34a) 7%,var(--bg2))}
+.ind-done > b{font-size:var(--fs-md,14px)}
+.ind-done > span{font-size:var(--fs-sm,12px);line-height:1.45}
+.ind-try{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.ind-ask{font:inherit;font-size:var(--fs-sm,12px);text-align:left;white-space:normal;max-width:100%;cursor:pointer;
+  padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+.ind-ask::before{content:"↗ ";color:var(--acc)}
+.ind-ask:hover,.ind-ask:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+
+/* a fingertip, not a cursor (CLAUDE.md: a fingertip is 9mm) */
+body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,body.dev-touch .ind-ask{min-height:var(--tap,40px)}
+@container (max-width:420px){
+  .ind-grid,.ind-deps-full{grid-template-columns:1fr}
+  .ind-go button{flex:1 1 100%}
+}
+
+/* where it sits in Settings → Companies and the Office's Company panel */
+.pgroup .co-ind{padding:0 16px 6px}
+.co-ind-h{padding:10px 16px 6px;font-size:var(--fs-sm,12px);font-weight:600;color:var(--txt)}
+.co-ind{margin-top:4px}
+.ob-ind > span{display:block;margin-bottom:6px}

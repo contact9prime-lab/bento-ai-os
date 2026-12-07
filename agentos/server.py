@@ -18361,6 +18361,52 @@ async def api_companies_create(body: dict):
     return {"ok": True, "company": row, "companies": companymod.companies(cfg)}
 
 
+@app.get("/api/companies/industries")
+async def api_industries():
+    """The industry packs: a ready company for one kind of business (industries.py)."""
+    from . import industries
+    return {"ok": True, "packs": industries.catalogue(), "licence": industries.LICENCE}
+
+
+def _industry_words(b: dict) -> tuple[str, str]:
+    from . import company as companymod, teamlink
+    return (teamlink.plain((b or {}).get("name"), 48, newlines=False),
+            teamlink.plain((b or {}).get("about"), companymod.ABOUT_MAX, newlines=False))
+
+
+@app.post("/api/companies/industries/{pid}/preview")
+async def api_industry_preview(pid: str, body: dict):
+    """Exactly what adding this pack would make, under the name given. Writes nothing."""
+    from . import industries
+    name, about = _industry_words(body)
+    try:
+        pv = industries.preview(state["cfg"], state["store"], pid, name, about,
+                                _company_accounts(state["cfg"]), _company_tools())
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    return {"ok": True, "preview": pv}
+
+
+@app.post("/api/companies/industries/{pid}")
+async def api_industry_install(pid: str, body: dict):
+    """Add the pack as a new company and open it. The one that was open is kept whole; its
+    desks and missions arrive switched off and hold no permissions (companypack.install)."""
+    from . import company as companymod, industries
+    cfg, store = state["cfg"], state["store"]
+    name, about = _industry_words(body)
+    try:
+        made = industries.install(cfg, store, pid, name, about, _company_accounts(cfg),
+                                  surface=_client_surface((body or {}).get("surface"), COMPANY_SURFACES),
+                                  tools=_company_tools())
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    await _company_changed(spaces=True)
+    return {"ok": True, "company": made["company"], "made": made.get("made") or [],
+            "desks": made.get("desks") or [], "renamed": made["renamed"], "asks": made["asks"],
+            "lands": made["lands"], "companies": companymod.companies(cfg)}
+
+
 @app.put("/api/companies/active")
 async def api_companies_switch(body: dict):
     """Open another of your companies. This surface moves to its space; a phone on

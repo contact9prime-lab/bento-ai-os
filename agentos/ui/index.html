@@ -9505,6 +9505,75 @@ body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--s
 @media (max-width:600px){.lf-d{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}}
 .sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}
 .lf-dlg .dlg-b button{flex:0 0 auto;max-width:none;white-space:nowrap;min-height:var(--tap,36px)}
+/* Industry packs (24z-industries.js): the gallery, the open pack and what was added.
+   Shown in Settings → Companies, the Office's Company panel and setup's company step, so it
+   sizes from its own box, never the window: a container query on .ind. */
+.ind{container-type:inline-size;display:block;min-width:0}
+.ind-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ind-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;cursor:pointer;
+  padding:12px 14px;border-radius:var(--r-md,12px);border:1px solid var(--line);background:var(--bg2);color:var(--txt);
+  font:inherit;min-width:0;transition:border-color .15s,transform .15s}
+.ind-card:hover,.ind-card:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));transform:translateY(-1px)}
+.ind-card b{font-size:var(--fs-md,14px);line-height:1.25}
+.ind-ic{font-size:24px;line-height:1}
+.ind-line{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent);line-height:1.4}
+.ind-deps{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.ind-deps span{font-size:var(--fs-xs,11px);padding:1px 7px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--dep) 40%,var(--line));
+  background:color-mix(in srgb,var(--dep) 12%,transparent);color:var(--txt)}
+.ind-count{font-size:var(--fs-xs,11px);color:var(--txt2,var(--mut))}
+
+.ind-sheet,.ind-done{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ind-back{align-self:flex-start;font:inherit;font-size:var(--fs-sm,12px);cursor:pointer;padding:4px 10px;border-radius:8px;
+  border:1px solid transparent;background:none;color:var(--acc)}
+.ind-back:hover,.ind-back:focus-visible{border-color:var(--line);background:var(--bg2)}
+.ind-h{display:flex;gap:12px;align-items:center}
+.ind-h .ind-ic{font-size:32px}
+.ind-h div{display:grid;gap:2px;min-width:0}
+.ind-h b{font-size:var(--fs-lg,17px)}
+.ind-h span{font-size:var(--fs-sm,12px);color:color-mix(in srgb,var(--txt) 75%,transparent)}
+.ind-name{display:grid;gap:4px;max-width:360px}
+.ind-name span{font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut))}
+.ind-name input{width:100%;box-sizing:border-box}
+.ind-sec{font-size:var(--fs-xs,11px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--txt2,var(--mut));margin-top:4px}
+.ind-uses{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ind-uses li{display:grid;gap:1px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);
+  font-size:var(--fs-sm,12px);line-height:1.4}
+.ind-uses li b{font-size:var(--fs-md,14px)}
+.ind-deps-full{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ind-dep{border:1px solid var(--line);border-top:3px solid var(--dep,#64748b);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.ind-dep ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.ind-dep li{display:flex;gap:8px;align-items:center;min-width:0}
+.ind-dep li > span{display:grid;min-width:0;font-size:var(--fs-sm,12px);line-height:1.3}
+.ind-dep li > span > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ind-face{width:28px;height:28px;border-radius:8px;image-rendering:pixelated;flex:0 0 auto;background:var(--bg3)}
+.ind-asks{margin:0;padding-left:18px;display:grid;gap:3px;font-size:var(--fs-sm,12px)}
+.ind-notes{margin:0;padding-left:18px;font-size:var(--fs-sm,12px);color:var(--txt2,var(--mut))}
+.ind-lands{margin:0;font-size:var(--fs-sm,12px)}
+.ind-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ind-done{padding:12px 14px;border-radius:var(--r-md,12px);border:1px solid color-mix(in srgb,var(--ok,#16a34a) 40%,var(--line));
+  background:color-mix(in srgb,var(--ok,#16a34a) 7%,var(--bg2))}
+.ind-done > b{font-size:var(--fs-md,14px)}
+.ind-done > span{font-size:var(--fs-sm,12px);line-height:1.45}
+.ind-try{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.ind-ask{font:inherit;font-size:var(--fs-sm,12px);text-align:left;white-space:normal;max-width:100%;cursor:pointer;
+  padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+.ind-ask::before{content:"↗ ";color:var(--acc)}
+.ind-ask:hover,.ind-ask:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+
+/* a fingertip, not a cursor (CLAUDE.md: a fingertip is 9mm) */
+body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,body.dev-touch .ind-ask{min-height:var(--tap,40px)}
+@container (max-width:420px){
+  .ind-grid,.ind-deps-full{grid-template-columns:1fr}
+  .ind-go button{flex:1 1 100%}
+}
+
+/* where it sits in Settings → Companies and the Office's Company panel */
+.pgroup .co-ind{padding:0 16px 6px}
+.co-ind-h{padding:10px 16px 6px;font-size:var(--fs-sm,12px);font-weight:600;color:var(--txt)}
+.co-ind{margin-top:4px}
+.ob-ind > span{display:block;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -27864,14 +27933,20 @@ function coSetDraw(){
       ${(def?L:L.filter(c=>c.id===COSET.sel)).map(c=>pRow(c.name,sw(`data-co-brief="${esc(c.name)}"`,briefOn(c.name),c.name+' in your Brief',!COSET.briefOn),
         {desc:briefOn(c.name)?'Its items are in the Brief you are sent.':'Left out of the Brief you are sent. Its items stay in the Brief app.',f:'brief '+c.name})).join('')}
       <div class="co-set-go"><button class="endbtn" id="co-brief-open">Set its times in the Brief app</button></div></div>`;
-  const add=(COSET.adding||!L.length)?`<div class="pgroup" data-f="new company create start another business"><h3>A new company</h3>
+  // what a pack just made stays in view after the repaint its install causes
+  const indDone=typeof INDUSTRY!=='undefined'&&INDUSTRY.at.set&&INDUSTRY.at.set.done;
+  const add=(COSET.adding||!L.length||indDone)?`<div class="pgroup" data-f="new company create start another business industry pack template solar clinic restaurant shop real estate agency manufacturer software"><h3>A new company</h3>
       <div class="ghint">It gets its own office, people, memory and folders, and opens straight away. The one you have now is kept as it is.</div>
+      <div class="co-ind-h">Start from an industry</div>
+      <div class="co-ind" data-ind-host="set"></div>
+      <div class="co-ind-h">Or start an empty one</div>
       ${pRow('Name',`<input id="co-n-name" maxlength="48" placeholder="e.g. Homes" aria-label="New company's name">`,{f:'new company name'})}
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
   box.innerHTML=coSetTop()+about+talk+depts+folders+brief+add;
   coSetWire(box);
+  if(typeof industryMount==='function')industryMount(box.querySelector('[data-ind-host="set"]'),'set',()=>coSetPaint());
   coTalkPaint();
   if(def&&typeof paintTeamLimits==='function')paintTeamLimits();
 }
@@ -32001,7 +32076,9 @@ var OB_PANES={
   /* The company in one step: drafted from a sentence by the machine's brain, shown
      whole, made only on "Make it". The same draft, preview and apply the Office's
      Company panel uses, so there is one company setup, not two. */
-  company:()=>`<label class="job-q"><span>What does your company do?</span>
+  company:()=>`<div class="job-q ob-ind"><span>Start from an industry</span>
+      <div data-ind-host="ob"></div></div>
+    <label class="job-q"><span>Or say what your company does</span>
       <textarea id="ob-co-desc" rows="3" placeholder="A bookkeeping service for dental clinics in Pune"></textarea></label>
     <label class="job-q"><span>What is it trying to achieve? <em>optional</em></span>
       <input id="ob-co-goal" placeholder="Sign ten clinics this quarter" autocomplete="off"></label>
@@ -32235,6 +32312,10 @@ var OB_WIRE={
       go.append(open,again);out.append(card,go);
       return;
     }
+    if(typeof industryMount==='function')industryMount(document.querySelector('[data-ind-host="ob"]'),'ob',()=>{
+      if(INDUSTRY.at.ob)INDUSTRY.at.ob.done=null;
+      obMsg('your company is set up','ok');setTimeout(()=>obRefresh(true),600);
+    });
     // kept across the refresh that ticks the rail, like the fork's arrival card
     const draw=d=>{
       const pv=d.preview||{};
@@ -40594,6 +40675,16 @@ async function companySwitch(id,sel){
     await officeLoad();await companyLoad();
   }catch(e){toast('could not open it: '+(e.message||e));if(sel){sel.disabled=false;companyPaint()}}
 }
+/* A ready company for one kind of business (24z-industries.js). Added, it opens as the
+   company here, so the panel goes to its board. */
+function companyIndustryMount(el){
+  if(typeof industryMount!=='function')return;
+  industryMount(el.querySelector('[data-ind-host="office"]'),'office',async()=>{
+    companyReset();COMPANY.newco=false;
+    if(INDUSTRY.at.office)INDUSTRY.at.office.done=null;
+    await officeLoad();await companyLoad();
+  });
+}
 /* A new company: a name, a line, and what it is for. It opens empty, in its own office
    and space, and the setup sheet follows with the line and the objective filled in. */
 function companyNewPaint(el){
@@ -40605,7 +40696,10 @@ function companyNewPaint(el){
     <div class="of-sec">Objective <span class="mut">optional</span></div>
     <textarea class="co-ncg" rows="2" maxlength="400" placeholder="What should it achieve? For example: cut defects in half by June" aria-label="Objective">${esc(N.goal)}</textarea>
     <div class="of-row co-go"><button class="endbtn primary co-ncgo">Start it</button><button class="endbtn co-back">Back</button></div>
-    <div class="of-said mut" aria-live="polite"></div>`;
+    <div class="of-said mut" aria-live="polite"></div>
+    <div class="of-sec">Or start from an industry</div>
+    <div class="co-ind" data-ind-host="office"></div>`;
+  companyIndustryMount(el);
   const q=s=>el.querySelector(s);
   q('.of-x').onclick=()=>{COMPANY.newco=false;officeCompany(false)};
   q('.co-ncn').oninput=e=>N.name=e.target.value;q('.co-nca').oninput=e=>N.about=e.target.value;
@@ -40641,7 +40735,10 @@ function companySetupPaint(el){
     <div class="of-row co-go"><button class="endbtn primary co-draft">Draft my company</button>
       ${COMPANY.adding?'<button class="endbtn co-back">Back</button>':''}</div>
     <div class="of-said mut" aria-live="polite"></div>
-    ${d.brain?'':'<p class="mut co-small">No AI brain is set up, so the draft comes from the catalogue as it is. You can edit every person before saving.</p>'}`;
+    ${d.brain?'':'<p class="mut co-small">No AI brain is set up, so the draft comes from the catalogue as it is. You can edit every person before saving.</p>'}
+    ${COMPANY.adding?'':`<div class="of-sec">Or start from an industry</div>
+    <div class="co-ind" data-ind-host="office"></div>`}`;
+  companyIndustryMount(el);
   const q=s=>el.querySelector(s);
   q('.of-x').onclick=()=>officeCompany(false);
   q('.co-desc').oninput=e=>COMPANY.desc=e.target.value;
@@ -50746,6 +50843,168 @@ async function cfApi(path, method, body){
     if(!r.ok){ toast(d.error || 'that didn’t work'); return null }
     return d;
   }catch(e){ toast('could not reach Bento'); return null }
+}
+/* Industry packs: a ready company for one kind of business (agentos/industries.py).
+
+   One painter for three places: Settings → Companies, the Office's Company panel and the
+   setup's company step. Each host gives a box and a key; the state lives in INDUSTRY.at[key],
+   never only in the DOM, because adding a company broadcasts office/agents/company and every
+   host repaints while the request is in flight (the Store's REG.coDone lesson). So the box is
+   looked up again by its key after every await.
+
+   What the card promises is the pack's missions (`uses`), and the sheet is the server's
+   preview of exactly what Add makes, under the name typed. Everything lands switched off. */
+var INDUSTRY = (typeof INDUSTRY !== 'undefined' && INDUSTRY) || {packs: null, err: '', loading: null, at: {}};
+
+function industrySt(host){
+  return INDUSTRY.at[host] || (INDUSTRY.at[host] = {pick: '', name: '', pv: null, pvFor: '', busy: false, done: null, err: ''});
+}
+function industryBox(host){ return document.querySelector(`[data-ind-host="${host}"]`) }
+
+async function industryLoad(){
+  if(INDUSTRY.packs) return INDUSTRY.packs;
+  if(!INDUSTRY.loading) INDUSTRY.loading = apiJSON('/api/companies/industries')
+    .then(j=>{ INDUSTRY.packs = j.packs || []; INDUSTRY.err = '' })
+    .catch(e=>{ INDUSTRY.err = e.message || String(e) })
+    .finally(()=>{ INDUSTRY.loading = null });
+  await INDUSTRY.loading;
+  return INDUSTRY.packs;
+}
+
+/* Put the gallery (or the open pack, or what was just added) into `el`. `after(made)` is
+   the host's own follow-up once a company was added. */
+function industryMount(el, host, after){
+  if(!el) return;
+  el.dataset.indHost = host;
+  el.classList.add('ind');
+  if(after) industrySt(host).after = after;
+  if(!INDUSTRY.packs && !INDUSTRY.err){
+    el.innerHTML = '<p class="mut">Loading the industries…</p>';
+    industryLoad().then(()=>industryMount(industryBox(host), host));
+    return;
+  }
+  industryDraw(el, host);
+}
+
+function industryDraw(el, host){
+  const S = industrySt(host);
+  if(INDUSTRY.err){
+    el.innerHTML = `<p class="co-bad">Couldn't load the industries: ${esc(INDUSTRY.err)}</p>`;
+    return;
+  }
+  if(S.done){ industryDoneDraw(el, host, S); return }
+  if(!S.pick){ industryGalleryDraw(el, host); return }
+  industrySheetDraw(el, host, S);
+}
+
+function industryGalleryDraw(el, host){
+  el.innerHTML = `<div class="ind-grid">${(INDUSTRY.packs||[]).map(p=>`
+    <button class="ind-card" data-ind="${esc(p.id)}" aria-label="${esc(p.label)}: ${esc(p.line)}">
+      <span class="ind-ic" aria-hidden="true">${esc(p.icon)}</span>
+      <b>${esc(p.label)}</b>
+      <span class="ind-line">${esc(p.line)}</span>
+      <span class="ind-deps">${(p.departments||[]).map(d=>`<span style="--dep:${esc(d.hex||'#64748b')}">${esc(d.name)}</span>`).join('')}</span>
+      <span class="ind-count">${esc(String(p.people))} people · ${esc(String(p.missions))} missions</span>
+    </button>`).join('')}</div>`;
+  el.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{
+    const S = industrySt(host), p = (INDUSTRY.packs||[]).find(x=>x.id===b.dataset.ind);
+    S.pick = b.dataset.ind; S.name = p ? p.name : ''; S.pv = null; S.pvFor = ''; S.err = '';
+    industryDraw(el, host);
+    const top = el.querySelector('.ind-sheet'); if(top && top.scrollIntoView) top.scrollIntoView({block: 'nearest'});
+  });
+}
+
+async function industryPreview(host){
+  const S = industrySt(host), key = S.pick + '|' + S.name;
+  if(S.pvFor === key || S.busy) return;
+  S.pvFor = key; S.err = '';
+  try{
+    const j = await apiJSON(`/api/companies/industries/${encodeURIComponent(S.pick)}/preview`,
+      {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: S.name})});
+    if(S.pvFor === key) S.pv = j.preview;
+  }catch(e){ S.err = e.message || String(e); S.pvFor = '' }
+  const el = industryBox(host); if(el && !S.done) industryDraw(el, host);
+}
+
+function industrySheetDraw(el, host, S){
+  const p = (INDUSTRY.packs||[]).find(x=>x.id===S.pick) || {};
+  const pv = S.pv, fresh = pv && S.pvFor === S.pick + '|' + S.name;
+  const deps = fresh ? (pv.departments||[]).map(d=>`<div class="ind-dep" style="--dep:${esc(d.hex||'#64748b')}">
+      <b>${esc(d.name)}</b>
+      <ul>${(d.people||[]).map(x=>`<li>${typeof avatarRecipeImg==='function'?avatarRecipeImg(x.face||x.look,'ind-face',x.name):''}
+        <span><b>${x.lead?'★ ':''}${esc(x.title)}</b><span class="mut">${esc(x.name)}</span></span></li>`).join('')}</ul></div>`).join('') : '';
+  const notes = fresh ? [...(pv.notes||[]), ...(pv.dropped||[]).map(x=>'Left out: '+x)] : [];
+  el.innerHTML = `<div class="ind-sheet">
+      <button class="ind-back">← All industries</button>
+      <div class="ind-h"><span class="ind-ic" aria-hidden="true">${esc(p.icon||'')}</span>
+        <div><b>${esc(p.label||'')}</b><span>${esc(p.line||'')}</span></div></div>
+      <label class="ind-name"><span>Its name</span>
+        <input maxlength="48" value="${esc(S.name)}" aria-label="The company's name" spellcheck="false" autocomplete="off"></label>
+      <div class="ind-sec">What it does for you</div>
+      <ul class="ind-uses">${(p.uses||[]).map(u=>`<li><b>${esc(u.title)}</b>
+        <span class="mut">${esc(u.department)}, ${esc(u.when)}</span><span>${esc(u.what)}</span></li>`).join('')}</ul>
+      <div class="ind-sec">Who's in it</div>
+      ${fresh ? `<div class="ind-deps-full">${deps}</div>` : `<p class="mut">${S.err ? esc(S.err) : 'Getting it ready…'}</p>`}
+      ${fresh && pv.look && typeof regCompanyLookHTML==='function' ? `<div class="ind-sec">Its office</div>${regCompanyLookHTML(pv.look)}` : ''}
+      <div class="ind-sec">Then ask it</div>
+      <ul class="ind-asks">${(p.asks||[]).map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+      ${notes.length ? `<ul class="ind-notes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      ${fresh ? `<p class="ind-lands mut">${esc(pv.lands||'')}</p>` : ''}
+      <div class="ind-go">${fresh && pv.fits ? `<button class="endbtn primary ind-add">Add ${esc(pv.company.name)}</button>` : ''}
+        <span class="mut ind-said" aria-live="polite"></span></div>
+    </div>`;
+  const q = s=>el.querySelector(s);
+  q('.ind-back').onclick = ()=>{ S.pick = ''; S.pv = null; S.pvFor = ''; industryDraw(el, host) };
+  const nm = q('.ind-name input');
+  nm.onchange = ()=>{ S.name = nm.value.trim() || p.name || ''; S.pv = null; industryDraw(el, host); industryPreview(host) };
+  const add = q('.ind-add');
+  if(add) add.onclick = ()=>industryAdd(host);
+  if(!fresh && !S.err) industryPreview(host);
+}
+
+async function industryAdd(host){
+  const S = industrySt(host);
+  if(S.busy) return;
+  S.busy = true;
+  const el0 = industryBox(host), b = el0 && el0.querySelector('.ind-add'), said = el0 && el0.querySelector('.ind-said');
+  if(b){ b.disabled = true; b.textContent = 'Adding…' }
+  if(said) said.textContent = '';
+  try{
+    const j = await apiJSON(`/api/companies/industries/${encodeURIComponent(S.pick)}`,
+      {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: S.name})});
+    S.done = {company: j.company, asks: j.asks||[], at: Date.now()};
+    S.pick = ''; S.pv = null; S.pvFor = '';
+    toast(`✓ ${j.company.name} is open`);
+    if(typeof officeLoad === 'function') try{ officeLoad() }catch(e){}
+    if(S.after) try{ S.after(j) }catch(e){}
+  }catch(e){
+    toast('could not add it: ' + (e.message || e), {kind: 'err'});
+  }finally{ S.busy = false }
+  // the host may have repainted while this was out: find its box again
+  const el = industryBox(host); if(el) industryDraw(el, host);
+}
+
+function industryDoneDraw(el, host, S){
+  const c = S.done.company || {};
+  el.innerHTML = `<div class="ind-done">
+      <b>✓ ${esc(c.name||'')} is open</b>
+      <span>${esc(String(c.people||0))} people in ${esc(String(c.departments||0))} departments, and ${esc(String(c.missions||0))} missions. Everything is switched off until you switch it on.</span>
+      ${(S.done.asks||[]).length ? `<span class="ind-sec">Try asking</span>
+        <div class="ind-try">${S.done.asks.map((a,i)=>`<button class="ind-ask" data-ind-ask="${i}" title="Put it in Chat to send">${esc(a)}</button>`).join('')}</div>` : ''}
+      <div class="ind-go"><button class="endbtn primary ind-office">Open its Office</button>
+        <button class="endbtn ind-missions">See its missions</button>
+        <button class="ind-back ind-another">Add another</button></div></div>`;
+  const q = s=>el.querySelector(s);
+  q('.ind-office').onclick = ()=>openApp('office');
+  q('.ind-missions').onclick = ()=>openApp('jobs');
+  q('.ind-another').onclick = ()=>{ S.done = null; industryDraw(el, host) };
+  el.querySelectorAll('[data-ind-ask]').forEach(b=>b.onclick=()=>industryTry(S.done.asks[+b.dataset.indAsk]));
+}
+
+/* Put a question in Chat for the person to send: never sent for them. */
+function industryTry(text){
+  openApp('chat');
+  setTimeout(()=>{ const i = document.getElementById('input'); if(i){ i.value = text; i.focus(); i.dispatchEvent(new Event('input')) } }, 250);
 }
 /* ================= file manager app ================= */
 async function renderFiles(body,w){

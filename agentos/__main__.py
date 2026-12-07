@@ -5329,6 +5329,52 @@ def _company_cli(args):
             co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})")
         print(f"✓ {fields.get('name') or hit['name']}: {', '.join(fields)} saved.")
         return
+    if a in ("industries", "industry"):
+        # a ready company for one kind of business (industries.py), through the same
+        # preview and install as a company from the registry
+        from . import industries as ind
+        if a == "industries" or not rest:
+            print(ind.text_list())
+            return
+        pid = rest[0].lower()
+        name = " ".join(rest[1:]).strip() or getattr(args, "rename", "") or ""
+        body = {"name": name, "about": getattr(args, "about", "") or "", "surface": surface}
+        if up:
+            d = _api_call(port, f"/api/companies/industries/{pid}/preview", "POST", body)
+            if d.get("error"):
+                refused(d)
+            pv = d["preview"]
+        else:
+            try:
+                pv = ind.preview(cfg, store, pid, body["name"], body["about"],
+                                 {"mail": False, "calendar": False})
+            except ValueError as e:
+                print(f"✗ {e}")
+                sys.exit(1)
+        print(ind.text_preview(pv))
+        if not pv.get("fits"):
+            print("\n✗ It doesn't fit here: " + (pv["notes"][-1] if pv.get("notes") else "nothing to make"))
+            sys.exit(1)
+        if not getattr(args, "yes", False) and not confirm(f"Add {pv['company']['name']} as a new company and open it?"):
+            print("  Nothing was changed.")
+            return
+        if up:
+            d = _api_call(port, f"/api/companies/industries/{pid}", "POST", body)
+            if d.get("error"):
+                refused(d)
+            row, asks = d["company"], d.get("asks") or []
+        else:
+            try:
+                made = ind.install(cfg, store, pid, body["name"], body["about"], surface=surface)
+            except ValueError as e:
+                print(f"✗ {e}")
+                sys.exit(1)
+            _cfgmod.save_config(cfg)
+            row, asks = made["company"], made["asks"]
+        print(f"\n✓ {row['name']} is open: {row.get('people', 0)} people in {row.get('departments', 0)} "
+              f"departments, {row.get('missions', 0)} missions, all switched off until you switch them on.")
+        print("  Try: " + (asks[0] if asks else "bento company"))
+        return
     if a in ("companies", "new", "open", "drop"):
         # several companies, each its own office, objective, work and space
         if a == "new":
@@ -12754,11 +12800,11 @@ def main():
     p_fl.add_argument("--limit", type=int, default=20)
     p_co = verb("company", help="your company: departments of agents, set up from a sentence, and their work")
     p_co.add_argument("action", nargs="?", default="show",
-                      choices=["show", "list", "templates", "setup", "task", "name", "audit",
+                      choices=["show", "list", "templates", "industries", "industry", "setup", "task", "name", "audit",
                                "review", "chain", "check", "objective", "todo", "start",
                                "companies", "new", "open", "drop", "edit", "permissions", "allow", "block",
                                "ask", "hands", "kit", "code", "folders", "talk"], metavar="ACTION")
-    p_co.add_argument("args", nargs="*", help="setup: what the company does · task: DEPARTMENT \"the task\""
+    p_co.add_argument("args", nargs="*", help="industry: ID [its name] · setup: what the company does · task: DEPARTMENT \"the task\""
                                               " · name: the company's name · audit: on|off"
                                               " · review: lead|heads|off"
                                               " · chain: [DEPARTMENT BOSS|lead] · check: RUN"
@@ -12772,12 +12818,12 @@ def main():
                                               " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit")
     p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one)")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
-    p_co.add_argument("--about", default="", help="new, edit: what the company does, in one line")
+    p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")
     p_co.add_argument("--departments", default="", help="setup: exactly these, e.g. admin,hr,finance,sales")
     p_co.add_argument("--no-talk", action="store_true", help="setup: do not let colleagues ask each other")
     p_co.add_argument("--words", action="store_true", help="setup: skip the brain, use the catalogue as it is")
-    p_co.add_argument("--yes", action="store_true", help="setup: do not ask before making it")
+    p_co.add_argument("--yes", action="store_true", help="setup, industry: do not ask before making it")
     p_co.add_argument("--user", default="", help="whose company, on a machine with users")
     p_net = verb("network", help="the machines on your network: look, install, check, secure, disconnect")
     p_net.add_argument("action", nargs="?", default="list",

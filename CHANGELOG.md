@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.68 — 2026-12-07
+
+- **Start a company from an industry.** Eight ready companies: solar installer, clinic or practice, restaurant or café, online shop, real estate agency, agency or consultancy, small manufacturer and software startup. Each comes with the departments that trade has, people whose personas fit it, the missions it runs every day or week and an office that looks the part. Pick one in Settings → Companies → New company, the Office's Company panel or setup's company step, give it your name, see exactly what it makes, and Add it. It opens beside the company you have, with everything switched off until you switch it on.
+- **Ask your agent.** "Set me up as a restaurant" starts one from the pack, after you say yes on a card.
+- **In a terminal:** `bento company industries` and `bento company industry ID [NAME] [--yes]`.
+
 ## 0.100.67 — 2026-12-05
 
 - **Oversight watches where the programs Bento started connect.** Code an agent ran, an MCP program and an agent's terminal are paused when they connect somewhere new, and the card asks you on your screens and phones: Allow once, an hour, always, or Deny, which ends the program. A new Connections tab lists every place they went and lets you allow or refuse an address, its domain or anywhere from now on. An admin can switch it to watch only or off. Agent apps and the shared browser are shown, not paused, and programs you start outside Bento aren't watched.
