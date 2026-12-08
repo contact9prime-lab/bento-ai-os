@@ -44,6 +44,7 @@ function kioskApply(){
 function kioskStart(){
   KIOSK.on=true;
   document.body.classList.add('kiosk');
+  if(typeof applyDevice==='function'&&applyDevice()&&typeof phoneApply==='function')phoneApply();   // a kiosk is never the phone layout
   let hud=document.getElementById('kiosk-hud');
   if(!hud){hud=document.createElement('div');hud.id='kiosk-hud';document.body.appendChild(hud)}
   hud.innerHTML=`<div class="kh-who">${typeof avatarImg==='function'?avatarImg('@agent','kh-face'):''}
@@ -122,6 +123,7 @@ function kioskStop(){
   clearTimeout(KIOSK.netT);KIOSK.wifiOpen=false;
   kioskMicOff();
   document.body.classList.remove('kiosk','kiosk-side');removeEventListener('resize',kioskSide);
+  if(typeof applyDevice==='function'&&applyDevice()&&typeof phoneApply==='function')phoneApply();
   if(typeof kfaceStop==='function')kfaceStop();
   const strip=document.getElementById('kf-strip');if(strip)strip.remove();
   document.body.style.removeProperty('--kiosk-hud');KIOSK.hudH=0;

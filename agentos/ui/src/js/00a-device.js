@@ -16,8 +16,26 @@ function isTablet(){return DEVICE==='tablet'}
 function isHandheld(){return DEVICE!=='desktop'}
 function isTouch(){return DEVICE_TOUCH}
 
+/* A phone gets a layout of its own (06c-phone.js): a tab bar, a Home and an app space, in
+   place of the menu bar and the dock. Decided here, in the first file, so the very first
+   paint is already the phone's: decided later, the 3D town started and was thrown away.
+   Not on a kiosk (that screen is the scene), and a person can keep the desktop layout
+   on their phone (`phone.shell` = 0, per browser, in More). */
+var PHONE_ON=false;
+function phoneWanted(){
+  if(DEVICE!=='mobile')return false;
+  if(document.body.classList.contains('kiosk')||location.hash==='#kiosk')return false;
+  // SUI: never. The menu bar and dock are bands reserved with the compositor, and native
+  // windows sit above the page, so a layout that hides both has nothing to stand on.
+  // TUI: not applicable, a terminal has no layout to change.
+  if(typeof suiActive==='function'&&suiActive())return false;
+  try{if(localStorage.getItem('phone.shell')==='0')return false}catch(e){}
+  return true;
+}
+function phoneOn(){return PHONE_ON}
+
 function applyDevice(){
-  const b=document.body, prev=DEVICE;
+  const b=document.body, prev=DEVICE, phoneWas=PHONE_ON;
   DEVICE=deviceClassFor(innerWidth);
   DEVICE_TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
   b.classList.toggle('dev-mobile',DEVICE==='mobile');
@@ -26,11 +44,13 @@ function applyDevice(){
   b.classList.toggle('dev-handheld',DEVICE!=='desktop');
   b.classList.toggle('dev-touch',DEVICE_TOUCH);
   b.classList.toggle('dev-portrait',innerHeight>=innerWidth);
+  PHONE_ON=phoneWanted();
+  b.classList.toggle('phone',PHONE_ON);
   document.documentElement.dataset.device=DEVICE;
   // a different device class means different chrome, so the session's
   // reserved bands have to move with it
   if(typeof suiSyncStruts==='function')suiSyncStruts();
-  return DEVICE!==prev;
+  return DEVICE!==prev||PHONE_ON!==phoneWas;
 }
 applyDevice();
 
@@ -66,6 +86,7 @@ addEventListener('resize',()=>{
     if(typeof buildDock==='function')buildDock();
     if(typeof buildDeck==='function')buildDeck();
     if(typeof buildDesktop==='function')buildDesktop();
+    if(typeof phoneApply==='function')phoneApply();
   },140);
 });
 addEventListener('orientationchange',()=>setTimeout(()=>{applyDevice();fitWindowsToDevice()},220));

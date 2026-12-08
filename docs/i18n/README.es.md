@@ -379,8 +379,8 @@ tiene se sustituye por el hilo en forma de texto en lugar de fallar. [Archivos �
 
 ### En tu teléfono, Telegram y WhatsApp
 
-Activa el acceso remoto y el mismo escritorio funciona en un teléfono: las ventanas se convierten en
-hojas, el dock se queda abajo y cada control tiene al menos el ancho de la yema de un dedo. *Añadir a
+Activa el acceso remoto y Bento se abre en un teléfono como una app de teléfono: cinco pestañas abajo,
+una app en pantalla cada vez y cada control tiene al menos el ancho de la yema de un dedo. *Añadir a
 pantalla de inicio* lo convierte en una app a pantalla completa.
 
 <p>

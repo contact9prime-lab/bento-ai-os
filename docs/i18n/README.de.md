@@ -383,8 +383,8 @@ die das CLI nicht mehr hat, wird durch den Thread als Text ersetzt, statt fehlzu
 
 ### Auf Ihrem Handy, in Telegram und WhatsApp
 
-Schalten Sie den Fernzugriff ein, und derselbe Desktop funktioniert auf einem Handy: Fenster werden zu
-Sheets, das Dock sitzt unten, und jedes Bedienelement ist mindestens eine Fingerkuppe breit. *Zum
+Schalten Sie den Fernzugriff ein, und Bento öffnet sich auf einem Handy als Handy-App: fünf Tabs unten,
+eine App zur Zeit auf dem Bildschirm, und jedes Bedienelement ist mindestens eine Fingerkuppe breit. *Zum
 Home-Bildschirm hinzufügen* macht daraus eine Vollbild-App.
 
 <p>

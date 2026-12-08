@@ -101,6 +101,45 @@ them was true.
   the CSS; synthetic clicks land dead centre every time and prove nothing about a
   finger. `tests/test_ui_touch.py` pins the rules that came out of it.
 
+**On a phone Bento is a phone app: tabs, one thing on screen, and an app space** (`06c-phone.js`,
+`06d-phoneinstall.js`, `48-phone.css`, `phoneWanted` in `00a-device.js`, `#ptabs`/`#phone`/`#ph-sheet` in
+shell.html, `/manifest.webmanifest`, `/sw.js`, `/offline.html`; `docs/desktop.md#the-phone-layout`,
+`tests/test_phone_shell.py`, live run and measurement `packaging/dev/phone-layout/shots.py`). Asked for as "the mobile
+experience of Bento in case of remote … apps should be having apps space, a safe space for agents and apps …
+some stub installation which works for iOS and android". Eight rules:
+- **A layout over the same page, never a second page** (`body.phone`): a phone that hasn't chosen the desktop
+  layout (`phone.shell`), never a kiosk. Every rule in 48-phone.css starts `body.phone` or names one of the
+  layout's own elements (the test checks), so a tablet and a desktop are untouched. More → Desktop layout turns
+  it off; the power menu's Phone layout turns it back on.
+- **It lists nothing of its own**: tabs open the real Chat and Brief, Apps is the deck's groups
+  (`phoneGroups`), what waits is `APPROVALS` and `BRIEF.page.counts`, an app's sheet is
+  `/api/apps/{id}/manifest` said with `pmSay`. A second list would drift.
+- **Earlier files call into 06c before it has run** (01b's `homeRender`, 09's `setStatus`): every entry point
+  starts with `phoneReady()`, and the state is `var`. An early `phoneNews()` once read `PHONE.newsT` of
+  undefined at the top level and stopped the whole bundle.
+- **Back is ONE guard entry in history** (`phoneGuard`): pushed when there is something to undo, taken off
+  when there is not. An entry per step was tried: a `pushState` right after `history.go` commits in the other
+  order, the count drifted and the next back left the page. Back minimises and never closes; Home's Open now
+  strip closes.
+- **The look out-ranks a bare class.** `body.immersive .pact` (0,2,1) held the install card's and the sheet's
+  buttons at 36px, and `body.immersive:not(.has-win) #omnibar{top:20%}` put the ask bar in the middle of Home.
+  Phone rules that restyle a shared element carry `body.phone` (and the id twice for the bar). Measured with
+  touch emulation at 390 and 360 wide: every control is 44px and a tap at its centre hits it.
+- **The worker keeps one thing: the "can't reach your Bento" screen.** Never the page (it is behind the
+  sign-in and changes with every update), never an API answer. It only answers a navigation that failed.
+  `/sw.js` and `/offline.html` are in `REMOTE_OPEN_PATHS` because the browser fetches them with no session;
+  the page never is. Registered only in a secure context, never in SUI or a kiosk.
+- **Install is said as it is**: `beforeinstallprompt` gives the one-tap button, iOS gets the two taps in
+  words, and plain HTTP says it is a shortcut and what gives the full install. No dead Install button.
+- **Not built, and the docs say so**: push notifications (they need HTTPS and a subscription per phone).
+  Approvals away from the page still go to Telegram and WhatsApp.
+
+**A chat turn that dies before it starts ends on screen** (`server.run_chat`'s except, `usage.skipped`;
+`tests/test_chat_liveness.py`). Found taking the phone pictures: a throwaway config said `pricing_skip: true`,
+`model in True` raised in the price check above `_run_chat`'s own `try`, and Chat read "working" for good with
+nothing in any log. `run_chat` now ends a turn whose slot is still held, and a harness config must give that
+key as a list.
+
 ---
 
 ## The session UI (SUI) — the part most likely to be got wrong

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f4f0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bento Box AI">
+<meta name="apple-mobile-web-app-title" content="Bento">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -9606,6 +9606,218 @@ body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,
 .co-ind-h{padding:10px 16px 6px;font-size:var(--fs-sm,12px);font-weight:600;color:var(--txt)}
 .co-ind{margin-top:4px}
 .ob-ind > span{display:block;margin-bottom:6px}
+/* ================= the phone layout (06c-phone.js) =================
+   `body.phone` is a phone that hasn't asked for the desktop layout (00a-device.js). The
+   menu bar, the dock, the deck and the scene's own home stand down; a tab bar, a Home, an
+   app space and More stand in. Every rule is under that class, so a tablet, a desktop and a
+   phone on the desktop layout are untouched. Colours are the theme's tokens only.
+
+   Sizes are a finger's: every target here is 44px or more in both directions, real size. */
+
+body.phone{--mbh:0px;--ptab:58px;--chrome-b:calc(var(--ptab) + var(--safe-b))}
+body.phone.has-win{--chrome-b:calc(var(--ptab) + var(--safe-b))}
+body.phone.ph-kb{--chrome-b:0px}
+
+body.phone #menubar,body.phone #mbrail,body.phone #taskbar,body.phone #deck,body.phone #home,
+body.phone #icons,body.phone #widgets,body.phone #barwidgets{display:none!important}
+body.phone #desktop{inset:0}
+
+/* ---- the panes ---- */
+#phone{position:absolute;inset:0;z-index:6;overflow:hidden;color:var(--txt);
+  background:radial-gradient(130% 46% at 50% -8%,color-mix(in srgb,var(--acc) 15%,var(--bg)),var(--bg) 70%),var(--bg)}
+#phone[hidden],#ptabs[hidden],#ph-sheet[hidden]{display:none!important}
+.ph-pane{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:calc(var(--safe-t) + 18px) calc(16px + var(--safe-r)) calc(var(--chrome-b) + 24px) calc(16px + var(--safe-l));
+  display:flex;flex-direction:column;gap:12px}
+.ph-pane[hidden]{display:none}
+/* a column that scrolls must not squeeze its rows to fit: the Open now strip came out 12px tall */
+.ph-pane>*{flex:none}
+/* Home keeps room for the ask bar, which sits just above the tabs */
+#ph-home{padding-bottom:calc(var(--chrome-b) + 84px)}
+
+.ph-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ph-hi{display:grid;gap:2px;min-width:0}
+.ph-hi h1{margin:0;font-size:28px;line-height:1.15;font-weight:750;letter-spacing:-.02em}
+.ph-hi span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut))}
+.ph-bell,.ph-new{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--bg2);color:var(--txt);cursor:pointer;padding:0}
+.ph-bell i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--err,#e5484d);color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center}
+
+.ph-agent{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 14px;text-align:left;cursor:pointer;
+  border-radius:20px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+.ph-agent.busy{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.ph-face{width:44px;height:44px;border-radius:14px;flex:none;image-rendering:pixelated;background:var(--bg3)}
+.ph-agent-t{display:grid;gap:1px;min-width:0;flex:1}
+.ph-agent-t b{font-size:16px}
+.ph-agent-t span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--warn,#f5a524)}
+.ph-dot.ok{background:var(--ok,#30a46c)}
+
+.ph-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px -2px;min-height:24px;
+  font-size:var(--fs-xs,12px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2,var(--mut))}
+.ph-all{min-height:44px;margin:-10px -6px;padding:0 6px;border:0;background:none;color:var(--acc);cursor:pointer;
+  font:600 var(--fs-sm,13px)/1 inherit;text-transform:none;letter-spacing:0}
+.ph-safe{display:inline-flex;align-items:center;gap:4px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--txt2,var(--mut))}
+.ph-safe svg{color:var(--ok,#30a46c)}
+
+.ph-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.ph-card{display:grid;gap:2px;min-height:76px;padding:12px 14px;text-align:left;cursor:pointer;border-radius:18px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+.ph-card b{font-size:26px;line-height:1.1;color:var(--acc)}
+.ph-card span{font-size:var(--fs-sm,13px);line-height:1.3}
+.ph-card.warn{border-color:color-mix(in srgb,var(--warn,#f5a524) 55%,var(--line));
+  background:color-mix(in srgb,var(--warn,#f5a524) 9%,var(--bg2))}
+.ph-card.warn b{color:color-mix(in srgb,var(--warn,#f5a524) 62%,var(--txt))}
+.ph-calm{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:16px;border:1px dashed var(--line);
+  color:var(--txt2,var(--mut));font-size:var(--fs-sm,13px)}
+.ph-calm svg{color:var(--ok,#30a46c);flex:none}
+
+/* open now: what is running, one tap to return, one to close */
+.ph-open{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px}
+.ph-open::-webkit-scrollbar{display:none}
+.ph-openi{flex:none;display:flex;align-items:center;scroll-snap-align:start;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.ph-openb{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 4px 5px 8px;border:0;background:none;color:var(--txt);
+  font:600 var(--fs-sm,13px)/1.2 inherit;cursor:pointer;max-width:170px}
+.ph-openb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-openx{flex:none;width:44px;height:48px;display:grid;place-items:center;border:0;background:none;color:var(--txt2,var(--mut));cursor:pointer;padding:0}
+
+/* the app grid: four across on a phone, like a phone */
+.ph-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}
+.ph-app{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:84px;padding:4px 0;border:0;background:none;
+  color:var(--txt);font:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.ph-app .aicon{border-radius:26%;box-shadow:0 1px 2px color-mix(in srgb,var(--txt) 14%,transparent),0 6px 14px color-mix(in srgb,var(--txt) 9%,transparent)}
+.ph-app>span:last-child{max-width:100%;font-size:12px;line-height:1.25;text-align:center;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ph-app:active .aicon{transform:scale(.93)}
+@media (min-width:520px){.ph-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.ph-chips{display:grid;gap:8px}
+.ph-chip{min-height:48px;padding:10px 14px;text-align:left;border-radius:14px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--txt);font:inherit;font-size:var(--fs-base,14px);line-height:1.35;cursor:pointer}
+
+.ph-search{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--txt2,var(--mut))}
+.ph-search input,body.immersive .ph-search input{flex:1;min-width:0;height:46px;border:0;outline:0;background:none;box-shadow:none;
+  color:var(--txt);font:inherit;font-size:16px;padding:0}   /* 16px: iOS zooms a smaller field on focus */
+.ph-search:focus-within{border-color:var(--acc)}
+.ph-tip,.ph-none{margin:6px 2px 0;font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));text-align:center}
+
+/* More */
+.ph-id{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.ph-id span{display:grid;gap:1px;min-width:0}
+.ph-id b{font-size:17px}
+.ph-id em,.ph-row em{font-style:normal;font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-rows{display:grid;border-radius:18px;border:1px solid var(--line);background:var(--bg2);overflow:hidden}
+.ph-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;
+  color:var(--txt);font:inherit;text-align:left;cursor:pointer;width:100%}
+.ph-row:first-child{border-top:0}
+.ph-row>span:nth-child(2){display:grid;gap:1px;flex:1;min-width:0}
+.ph-row b{font-size:15px;font-weight:600}
+.ph-row>svg{flex:none;color:var(--txt2,var(--mut))}
+.ph-ric{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg3);color:var(--txt)}
+.ph-sw{cursor:pointer}
+
+/* the install card */
+.ph-inst{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--bg2))}
+.ph-inst-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.ph-inst-t,.ph-inst.done span{display:grid;gap:2px;min-width:0}
+.ph-inst b{font-size:15px}
+.ph-inst em{font-style:normal;font-size:var(--fs-sm,13px);line-height:1.4;color:color-mix(in srgb,var(--txt) 78%,transparent)}
+.ph-inst em b{font-size:inherit}
+.ph-inst-b{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.ph-inst-b:empty{display:none}
+/* the look's button kit sets 36px on `.pact`/`.endbtn` at (0,2,1); the body class outranks it */
+body.phone .ph-inst-b button{flex:1;min-height:44px}
+.ph-inst-note{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-xs,12px);line-height:1.4;color:var(--txt2,var(--mut))}
+.ph-inst.done{display:flex;gap:10px;border-color:var(--line);background:var(--bg2)}
+.ph-inst.done svg{color:var(--ok,#30a46c);flex:none}
+
+/* ---- the tab bar ---- */
+#ptabs{position:fixed;left:0;right:0;bottom:0;z-index:9300;display:grid;grid-template-columns:repeat(var(--n,5),1fr);
+  height:calc(var(--ptab) + var(--safe-b));padding:0 calc(6px + var(--safe-r)) var(--safe-b) calc(6px + var(--safe-l));
+  background:var(--bg2);border-top:1px solid var(--line)}
+#ptabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:var(--ptab);
+  border:0;background:none;color:var(--txt2,var(--mut));font:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#ptabs .pt-ic{position:relative;display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background .15s}
+#ptabs .pt-l{font-size:11px;line-height:1;font-weight:600}
+#ptabs button.on{color:var(--acc)}
+#ptabs button.on .pt-ic{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#ptabs button:active .pt-ic{transform:scale(.94)}
+.pt-badge{position:absolute;top:-3px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--err,#e5484d);
+  color:#fff;font:700 10.5px/17px system-ui;font-style:normal;text-align:center}
+.pt-badge.live{min-width:9px;width:9px;height:9px;padding:0;top:1px;right:11px;background:var(--acc)}
+.pt-badge[hidden]{display:none}
+body.phone.ph-kb #ptabs{display:none}
+
+/* ---- the ask bar: Home's, just above the tabs ---- */
+/* `body.immersive:not(.has-win)` puts the bar a fifth of the way down the scene (0,3,1); on a
+   phone that was the middle of Home, over the install card. The id twice outranks it. */
+body.phone #omnibar#omnibar{top:auto;bottom:calc(var(--ptab) + var(--safe-b) + 12px);left:12px;right:12px;width:auto;
+  height:52px;transform:none;padding:0 8px 0 12px;gap:6px}
+body.phone #omnibar#omnibar.pop{height:54px;width:auto}
+body.phone #omnibar{background:var(--bg2);border:1px solid var(--line);
+  box-shadow:0 6px 20px color-mix(in srgb,var(--txt) 12%,transparent)}
+body.phone #omnicards{bottom:calc(var(--ptab) + var(--safe-b) + 74px);left:12px;right:12px}
+body.phone:not(.ph-t-home) #omnibar,body.phone:not(.ph-t-home) #omnicards{display:none}
+body.phone #omnibar #omni-in{min-height:44px;font-size:16px}
+body.phone #omnibar #omni-mic,body.phone #omnibar #omni-chat,body.phone #omnibar #omni-shot{width:44px;height:44px;min-width:44px}
+body.phone #omni-fold{display:none}
+body.phone #toasts{bottom:calc(var(--chrome-b) + 10px)}
+body.phone.ph-t-home:not(.has-win) #toasts{bottom:calc(var(--chrome-b) + 76px)}
+
+/* ---- an open app: the whole screen, with a way back ---- */
+body.phone .win{padding-top:var(--safe-t)}
+body.phone .win .ttl{height:50px;padding:0 6px 0 2px}
+/* the look's traffic light (a red radial, a rim, a shadow) is more specific than one class */
+body.phone .win .ttl .tbtns .cls,body.phone.immersive .win .ttl .tbtns .cls{width:44px;height:44px;border:0;background:none;
+  box-shadow:none;font-size:0;color:var(--txt);display:grid;place-items:center;border-radius:50%}
+body.phone .win .ttl .tbtns .cls::before{content:'';width:11px;height:11px;margin-left:5px;border-left:2.4px solid currentColor;
+  border-bottom:2.4px solid currentColor;transform:rotate(45deg);border-radius:1px}
+body.phone .win .ttl .tbtns .cls:active{background:var(--bg3)}
+body.phone .win .tmid{justify-content:flex-start;padding-left:2px}
+body.phone .win .tname{font-size:17px;font-weight:650}
+.ph-shield{display:none}
+body.phone .ph-shield{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;
+  color:var(--ok,#30a46c);cursor:pointer;padding:0}
+/* the approval card rides above the tabs, where a thumb is */
+body.phone .approval.ap-float{top:auto;bottom:calc(var(--chrome-b) + 10px);left:10px;right:10px;max-height:min(70vh,560px)}
+/* on Home the ask bar is there first: the card sits above it, never over it */
+body.phone.ph-t-home:not(.has-win) .approval.ap-float{bottom:calc(var(--chrome-b) + 76px);max-height:min(60vh,520px)}
+body.phone #startmenu{top:var(--safe-t)}
+
+/* iOS zooms the whole page when a field under 16px takes focus, and never zooms back. On a
+   phone every field is 16px. Not the terminal's hidden field, and not App Studio's editor,
+   whose textarea has to match the highlighted text under it to the pixel. */
+body.phone input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.xterm-helper-textarea),
+body.phone textarea:not(.xterm-helper-textarea):not(.ide-ta),body.phone select{font-size:16px!important}
+
+/* ---- one app's sheet ---- */
+#ph-sheet{position:fixed;inset:0;z-index:10400;display:flex;align-items:flex-end}
+.phs-scrim{position:absolute;inset:0;background:color-mix(in srgb,#000 42%,transparent)}
+.phs-card{position:relative;width:100%;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;
+  padding:10px calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l));
+  border-radius:24px 24px 0 0;background:var(--bg);color:var(--txt);border-top:1px solid var(--line);animation:phs-up .2s ease-out}
+@keyframes phs-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.phs-card{animation:none}}
+.phs-grip{justify-self:center;width:38px;height:4px;border-radius:2px;background:var(--line)}
+.phs-h{display:flex;align-items:center;gap:14px}
+.phs-h div{display:grid;gap:2px;min-width:0}
+.phs-h b{font-size:19px}
+.phs-h span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));line-height:1.35}
+.phs-reach{display:grid;gap:8px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.phs-line{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:var(--fs-base,14px);line-height:1.45}
+.phs-line svg{flex:none;margin-top:2px;color:var(--ok,#30a46c)}
+.phs-line.mut{color:var(--txt2,var(--mut))}
+.phs-line.warn{color:color-mix(in srgb,var(--warn,#f5a524) 60%,var(--txt))}
+.phs-sec{font-size:var(--fs-xs,12px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2,var(--mut))}
+.phs-list{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:var(--fs-base,14px)}
+.phs-list li{position:relative;padding-left:16px;line-height:1.4}
+.phs-list li::before{content:'';position:absolute;left:3px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--ok,#30a46c)}
+.phs-list.no li::before{background:var(--err,#e5484d)}
+.phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+body.phone .phs-btns button{min-height:48px}
 </style>
 </head>
 <body>
@@ -9655,6 +9867,8 @@ body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,
   <!-- Only shown on a machine that has accounts. "Sign out" on a single-user
        install would be a button that locks you out of your own laptop with
        nothing to sign back in as. -->
+  <!-- A phone on the desktop layout: the way back to the phone's own (06c-phone.js). -->
+  <button id="pm-phone" hidden onclick="powerMenuOpen(false);phoneLayout(true)">Phone layout</button>
   <button id="pm-user" hidden onclick="openApp('users')"></button>
   <button id="pm-signout" hidden onclick="usersSignOut()">Sign out…</button>
   <hr id="pm-userhr" hidden>
@@ -9706,6 +9920,12 @@ body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,
        #desktop is position:fixed, which creates a stacking context, so a deck
        outside it would paint over every window regardless of z-index. -->
   <div id="deck"></div>
+  <!-- the phone's own panes: Home, the app space and More -->
+  <div id="phone" hidden>
+    <section id="ph-home" class="ph-pane" aria-label="Home"></section>
+    <section id="ph-apps" class="ph-pane" aria-label="Apps" hidden></section>
+    <section id="ph-more" class="ph-pane" aria-label="More" hidden></section>
+  </div>
   <!-- the prompt bar lives in the desktop layer: a window covers it, and
        Ctrl+Space (or a double-tap of Ctrl) summons it back to the front. -->
   <div id="barwidgets"></div>
@@ -9745,6 +9965,12 @@ body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,
   </div>
 </div></div>
 
+
+<!-- The phone layout (06c-phone.js, 48-phone.css): the tab bar that stands where the dock and
+     the menu bar were, and a sheet for one app's details. Its panes are inside #desktop so an
+     open app covers them. Nothing here shows off a phone. -->
+<nav id="ptabs" hidden aria-label="Bento"></nav>
+<div id="ph-sheet" hidden role="dialog" aria-modal="true"></div>
 
 <div id="taskbar">
   <button id="startbtn" data-tip="Launcher"><span class="mark"></span></button>
@@ -10119,8 +10345,26 @@ function isTablet(){return DEVICE==='tablet'}
 function isHandheld(){return DEVICE!=='desktop'}
 function isTouch(){return DEVICE_TOUCH}
 
+/* A phone gets a layout of its own (06c-phone.js): a tab bar, a Home and an app space, in
+   place of the menu bar and the dock. Decided here, in the first file, so the very first
+   paint is already the phone's: decided later, the 3D town started and was thrown away.
+   Not on a kiosk (that screen is the scene), and a person can keep the desktop layout
+   on their phone (`phone.shell` = 0, per browser, in More). */
+var PHONE_ON=false;
+function phoneWanted(){
+  if(DEVICE!=='mobile')return false;
+  if(document.body.classList.contains('kiosk')||location.hash==='#kiosk')return false;
+  // SUI: never. The menu bar and dock are bands reserved with the compositor, and native
+  // windows sit above the page, so a layout that hides both has nothing to stand on.
+  // TUI: not applicable, a terminal has no layout to change.
+  if(typeof suiActive==='function'&&suiActive())return false;
+  try{if(localStorage.getItem('phone.shell')==='0')return false}catch(e){}
+  return true;
+}
+function phoneOn(){return PHONE_ON}
+
 function applyDevice(){
-  const b=document.body, prev=DEVICE;
+  const b=document.body, prev=DEVICE, phoneWas=PHONE_ON;
   DEVICE=deviceClassFor(innerWidth);
   DEVICE_TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
   b.classList.toggle('dev-mobile',DEVICE==='mobile');
@@ -10129,11 +10373,13 @@ function applyDevice(){
   b.classList.toggle('dev-handheld',DEVICE!=='desktop');
   b.classList.toggle('dev-touch',DEVICE_TOUCH);
   b.classList.toggle('dev-portrait',innerHeight>=innerWidth);
+  PHONE_ON=phoneWanted();
+  b.classList.toggle('phone',PHONE_ON);
   document.documentElement.dataset.device=DEVICE;
   // a different device class means different chrome, so the session's
   // reserved bands have to move with it
   if(typeof suiSyncStruts==='function')suiSyncStruts();
-  return DEVICE!==prev;
+  return DEVICE!==prev||PHONE_ON!==phoneWas;
 }
 applyDevice();
 
@@ -10169,6 +10415,7 @@ addEventListener('resize',()=>{
     if(typeof buildDock==='function')buildDock();
     if(typeof buildDeck==='function')buildDeck();
     if(typeof buildDesktop==='function')buildDesktop();
+    if(typeof phoneApply==='function')phoneApply();
   },140);
 });
 addEventListener('orientationchange',()=>setTimeout(()=>{applyDevice();fitWindowsToDevice()},220));
@@ -10335,6 +10582,11 @@ var UI_ICONS={
   arrowLeft:'M19 12H5M11 6l-6 6 6 6',
   mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4',
   triangle:'M12 4l8.5 15h-17z',
+  /* the phone's tab bar (06c-phone.js) */
+  home:'M4 11.2L12 4l8 7.2M6 10v9.5h4.2V15h3.6v4.5H18V10',
+  inbox:'M4.5 5h15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 13.5H8l1.2 2.5h5.6l1.2-2.5h4.5',
+  shield:'M12 3l7.5 2.8v5.4c0 4.4-3 8.1-7.5 9.8-4.5-1.7-7.5-5.4-7.5-9.8V5.8zM9 12l2.2 2.2L15.2 10',
+  download:'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
   /* the industry packs (24z-industries.js): one per trade, in the same hand as the rest */
   ind_healthcare:'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z',
   ind_saas:'M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6-1A4.5 4.5 0 0 0 7 18.5zM10.5 11.5L8.5 13.5l2 2M13.5 11.5l2 2-2 2',
@@ -11790,6 +12042,8 @@ function immersiveSceneNow(){
   const n=deskNow();
   let s=immersiveSceneOf(n);
   if(!IMMERSIVE.chosen&&zeroScreen()&&!immersiveSceneKey(n))s='aurora';
+  // the phone layout covers the scene with its own Home, so nothing is drawn under it
+  if(typeof phoneOn==='function'&&phoneOn())return 'aurora';
   return liteScreen()&&!LITE_SCENES[s]?'aurora':s;
 }
 /* Another desktop came to the front: its scene, if it is a different one. */
@@ -11987,6 +12241,7 @@ async function homeLinks(h){
   box.hidden=!HOME_LINKS.teams.length;
 }
 function homeRender(){
+  if(typeof phoneNews==='function')phoneNews();   // the phone's Home says the same things
   const h=document.getElementById('home');if(!h)return;
   if(!IMMERSIVE.on){h.hidden=true;clearInterval(IMMERSIVE.homeT);IMMERSIVE.homeT=0;return}
   const now=new Date(),hr=now.getHours();
@@ -18340,6 +18595,7 @@ function applyWindowActivity(){
   document.body.classList.toggle('has-win',
     [...WM.wins.values()].some(w=>!w.min&&(typeof deskVisible!=='function'||deskVisible(w))));
   if(typeof immersiveWinChange==='function')immersiveWinChange();
+  if(typeof phoneSync==='function')phoneSync();   // the phone's tab bar and back follow the window in front
   WM.wins.forEach(w=>{
     const on=winAwake(w), was=w._awake!==false;      // first pass counts as "was awake"
     w._awake=on;
@@ -19731,6 +19987,8 @@ function buildDeck(fresh){
   const box=$('#deck');if(!box)return;
   if(!DECK)deckLoad();
   deckReconcile();
+  // the phone's app space reads the same groups: an app made or removed shows there at once
+  if(typeof phoneReady==='function'&&phoneReady()){phoneAppsPaint();phoneHomePaint()}
   const open=deckVisibleNow();
   document.body.classList.toggle('deck-open',open);
   DECK._shown=open;
@@ -20519,6 +20777,603 @@ function dockFitSoon(){if(!DOCKFIT.raf)DOCKFIT.raf=requestAnimationFrame(dockFit
   try{new MutationObserver(dockFitSoon).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
   dockFitSoon();
 })();
+/* ================= the phone layout =================
+   On a phone Bento used to be the desktop made narrow: a menu bar, a dock of eight
+   40px icons, the 3D town behind a floating prompt bar, and windows as sheets with a
+   red ✕. Asked for as "this experience of using bento on the mobile is amazing …
+   apps should be having apps space, it becomes a safe space for agents and apps".
+
+   So a phone gets what a phone has. A tab bar (Home, Apps, Chat, Brief, More) stands
+   where the dock and the menu bar were. Home says what waits for you and what is
+   running. Apps is the app space: every app as an icon, and a sheet per app that says
+   what it may reach. An open app fills the screen with a back arrow, and the phone's
+   own back (Android's button, the edge swipe of an installed web app) steps out of it.
+
+   It is a filter over the same page, never a second one (the Zero face's rule): every
+   app, window and event is the desktop's. `body.phone` is decided in 00a-device.js so
+   the first paint is already this, and 48-phone.css is every rule.
+
+   Rules that will bite:
+   - Back MINIMISES, it doesn't close. An app left with back keeps its place; "Open now"
+     is where one is closed. Closing on back lost a half-typed message.
+   - Back is ONE history entry, kept while there is anything to step back from
+     (phoneGuard). Never push per step and rewind with history.go: see "back" below.
+   - Nothing here decides a permission. The app sheet reads the app's own grants
+     (`/api/apps/{id}/manifest`) and says them with the Permissions app's sentence. */
+var PHONE={tab:'home',guard:false,pending:false,q:'',sheet:'',top:'',newsT:0,tick:0,press:0};
+var PHONE_TABS=[['home','Home','home'],['apps','Apps','grid'],['chat','Chat','channels'],
+                ['brief','Brief','inbox'],['more','More','more']];
+
+function phoneEl(id){return document.getElementById(id)}
+/* This file loads after the ones that call into it (the home line, the socket), and a `var`
+   is undefined until its line has run: one early call threw at the top level and stopped
+   the whole bundle. Every door in asks this first. */
+function phoneReady(){return typeof PHONE==='object'&&!!PHONE&&typeof PHONE_TABS==='object'&&!!PHONE_TABS&&phoneOn()}
+function phoneVisibleWins(){
+  const out=[];
+  if(typeof WM==='undefined')return out;
+  WM.wins.forEach(w=>{if(!w.min&&(typeof deskVisible!=='function'||deskVisible(w)))out.push(w)});
+  return out.sort((a,b)=>(+b.el.style.zIndex||0)-(+a.el.style.zIndex||0));
+}
+function phoneTop(){return phoneVisibleWins()[0]||null}
+function phoneOpenWins(){
+  const out=[];
+  if(typeof WM!=='undefined')WM.wins.forEach(w=>out.push(w));
+  return out;
+}
+
+/* ---- on and off ---- */
+function phoneApply(){
+  if(typeof PHONE!=='object'||!PHONE)return;
+  const on=phoneOn(), root=phoneEl('phone'), tabs=phoneEl('ptabs');
+  if(!root||!tabs)return;
+  root.hidden=!on;tabs.hidden=!on;
+  // on the desktop layout, the power menu carries the way back
+  const pm=phoneEl('pm-phone');if(pm)pm.hidden=on||!(typeof isMobile==='function'&&isMobile())||document.body.classList.contains('kiosk');
+  if(!on){
+    phoneSheetClose();
+    clearInterval(PHONE.tick);PHONE.tick=0;
+    document.body.classList.remove('ph-t-home','ph-t-apps','ph-t-more','ph-kb');
+    return;
+  }
+  // a reload keeps the browser's history: if we are standing on our own entry, say so
+  try{PHONE.guard=!!(history.state&&history.state.ph)}catch(e){PHONE.guard=false}
+  phoneTabsBuild();
+  phoneShow(PHONE.tab,true);
+  phoneSync();
+  if(!PHONE.tick)PHONE.tick=setInterval(()=>{if(!document.hidden&&phoneOn())phoneNews(true)},30000);
+  phoneNews(true);
+}
+function phoneLayout(on){
+  try{localStorage.setItem('phone.shell',on?'1':'0')}catch(e){}
+  if(typeof applyDevice==='function')applyDevice();
+  phoneApply();
+  ['buildDock','buildDeck','buildDesktop','applyImmersive'].forEach(f=>{try{if(typeof window[f]==='function')window[f]()}catch(e){}});
+  if(typeof fitWindowsToDevice==='function')fitWindowsToDevice();
+}
+
+/* ---- the tab bar ---- */
+function phoneTabsBuild(){
+  const tabs=phoneEl('ptabs');if(!tabs)return;
+  const ok=id=>typeof zeroAllows!=='function'||zeroAllows(id);
+  const list=PHONE_TABS.filter(t=>t[0]==='home'||t[0]==='apps'||t[0]==='more'||ok(t[0]));
+  tabs.style.setProperty('--n',list.length);
+  tabs.innerHTML=list.map(t=>`<button type="button" data-t="${t[0]}" aria-label="${t[1]}">`
+    +`<span class="pt-ic">${uiIcon(t[2],24)}<i class="pt-badge" hidden></i></span><span class="pt-l">${t[1]}</span></button>`).join('');
+  tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>phoneTab(b.dataset.t));
+}
+function phoneTab(t){
+  if(t==='chat'||t==='brief'){
+    phoneSheetClose();
+    openApp(t);
+    return;
+  }
+  // a pane: everything open steps back, and stays open (Open now brings it back)
+  phoneSheetClose();
+  phoneVisibleWins().forEach(w=>minimizeWin(w,true));
+  phoneShow(t);
+  phoneGuard();
+}
+function phoneShow(t,quiet){
+  if(['home','apps','more'].indexOf(t)<0)t='home';
+  PHONE.tab=t;
+  ['home','apps','more'].forEach(x=>{const el=phoneEl('ph-'+x);if(el)el.hidden=x!==t;
+    document.body.classList.toggle('ph-t-'+x,x===t)});
+  if(t==='home')phoneHomePaint();
+  else if(t==='apps')phoneAppsPaint();
+  else phoneMorePaint();
+  if(!quiet){const el=phoneEl('ph-'+t);if(el)el.scrollTop=0}
+  phoneTabsMark();
+}
+function phoneTabsMark(){
+  const tabs=phoneEl('ptabs');if(!tabs)return;
+  const top=phoneTop();
+  const cur=top?(top.app.id==='chat'?'chat':top.app.id==='brief'?'brief':'apps'):PHONE.tab;
+  tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.t===cur;
+    b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+}
+
+/* ---- back ----
+   ONE history entry (the guard) is kept while there is something to step back from, so the
+   phone's own back (Android's button, an installed app's edge swipe) lands here first.
+   Pressed, it undoes whatever is on top, and the guard is armed again if anything is left.
+   With nothing left it is dropped, so the next back leaves Bento as a phone expects.
+
+   The first cut pushed an entry per step and rewound with history.go(-n). A push right
+   after a go is committed in the other order, the count drifted, and the next rewind
+   went past our own entries and unloaded the page. So: never more than one entry, and
+   while a back of ours is in flight (`pending`) nothing is pushed until it has landed. */
+function phoneUndoable(){
+  if(PHONE.sheet||phoneTop()||PHONE.tab!=='home')return true;
+  return ['#notifpanel','#powermenu','#startmenu','#ccpop'].some(s=>{const el=document.querySelector(s);return el&&el.classList.contains('show')});
+}
+function phoneGuard(){
+  if(!phoneReady()||PHONE.pending)return;
+  const need=phoneUndoable();
+  if(need&&!PHONE.guard){
+    try{history.pushState({ph:1},'')}catch(e){return}
+    PHONE.guard=true;
+  }else if(!need&&PHONE.guard){
+    PHONE.guard=false;PHONE.pending=true;
+    try{history.back()}catch(e){PHONE.pending=false}
+  }
+}
+function phoneBack(){phoneBackStep();phoneGuard()}
+/* One step back: whatever is on top. Returns whether anything was undone. */
+function phoneBackStep(){
+  if(PHONE.sheet){phoneSheetClose();return true}
+  for(const s of ['#notifpanel','#powermenu','#startmenu','#ccpop','#ctxmenu']){
+    const el=document.querySelector(s);
+    if(el&&el.classList.contains('show')){if(typeof popClose==='function')popClose(el);else el.classList.remove('show');return true}
+  }
+  const top=phoneTop();
+  if(top){
+    const body=top.el;
+    const back=body.querySelector('.two-pane.detail .tp-back');
+    if(back){back.click();return true}
+    const drawer=body.querySelector('.chatwrap.drawer');
+    if(drawer){drawer.classList.remove('drawer');return true}
+    minimizeWin(top);
+    return true;
+  }
+  if(PHONE.tab!=='home'){phoneShow('home');return true}
+  return false;
+}
+addEventListener('popstate',()=>{
+  if(!phoneReady())return;
+  if(PHONE.pending){PHONE.pending=false;phoneGuard();return}   // our own back has landed
+  PHONE.guard=false;
+  phoneBackStep();
+  phoneGuard();
+});
+/* The title bar's ✕ is the back arrow here (48-phone.css draws it). Caught before the
+   window's own handler, which closes. */
+document.addEventListener('click',e=>{
+  if(!phoneOn())return;
+  const b=e.target.closest&&e.target.closest('.win .tbtns .cls');
+  if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  phoneBack();
+},true);
+
+/* ---- what the window manager tells us ---- */
+function phoneSync(){
+  if(!phoneReady())return;
+  const top=phoneTop();
+  PHONE.top=top?top.key:'';
+  phoneGuard();                                  // an app in front is something to step back from
+  if(top)phoneWinDress(top);
+  phoneTabsMark();
+  if(!top){
+    if(PHONE.tab==='home')phoneHomePaint();
+    else if(PHONE.tab==='apps')phoneAppsPaint();
+  }
+}
+/* An app you made says what it may reach, from its own title bar. */
+function phoneWinDress(w){
+  if(w._phDressed||!String(w.app.id).startsWith('ua_'))return;
+  const right=w.el.querySelector('.ttl .tright');if(!right)return;
+  w._phDressed=true;
+  const b=document.createElement('button');
+  b.className='ph-shield';b.type='button';b.title='What this app may reach';
+  b.setAttribute('aria-label','What this app may reach');
+  b.innerHTML=uiIcon('shield',20);
+  b.onclick=e=>{e.stopPropagation();phoneAppSheet(w.app.id)};
+  right.appendChild(b);
+}
+
+/* ---- Home ---- */
+function phoneGreeting(){
+  const hr=new Date().getHours();
+  const part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
+  const me=(typeof USERS!=='undefined'&&USERS.me&&USERS.me.multiuser)?String(USERS.me.display||USERS.me.name||'').trim().split(/\s+/)[0]:'';
+  return part+(me?', '+me:'');
+}
+function phoneWaiting(){
+  const ap=(typeof APPROVALS!=='undefined')?Object.keys(APPROVALS).length:0;
+  const c=(typeof BRIEF!=='undefined'&&BRIEF&&BRIEF.page&&BRIEF.page.counts)||{};
+  return {approvals:ap,needs:+c.needs_you||0,decide:+c.decide||0};
+}
+function phoneWorkWords(){
+  const n=(typeof RUNNING!=='undefined')?RUNNING.size:0;
+  const build=(typeof BUILD_LIVE!=='undefined')&&BUILD_LIVE;
+  return [n?`${n} ${n===1?'chat':'chats'}`:'',build?'an app in App Studio':''].filter(Boolean).join(' and ');
+}
+function phoneOpenStrip(){
+  const wins=phoneOpenWins();
+  if(!wins.length)return '';
+  return `<div class="ph-sec">Open now</div><div class="ph-open">`
+    +wins.map(w=>`<span class="ph-openi" data-k="${esc(w.key)}"><button type="button" class="ph-openb" data-k="${esc(w.key)}">`
+      +`${appIcon(w.app.id,36)}<span>${esc(w.app.title)}</span></button>`
+      +`<button type="button" class="ph-openx" data-x="${esc(w.key)}" aria-label="Close ${esc(w.app.title)}">${uiIcon('x',16)}</button></span>`).join('')
+    +`</div>`;
+}
+function phoneOpenWire(box){
+  box.querySelectorAll('.ph-openb').forEach(b=>b.onclick=()=>{const w=WM.wins.get(b.dataset.k);if(!w)return;
+    if(w.min)restoreWin(w);focusWin(w)});
+  box.querySelectorAll('.ph-openx').forEach(b=>b.onclick=()=>{const w=WM.wins.get(b.dataset.x);if(w)closeWin(w);phoneSync();
+    if(PHONE.tab==='home')phoneHomePaint();else if(PHONE.tab==='apps')phoneAppsPaint()});
+}
+function phoneRecentApps(n){
+  const ids=(typeof launcherIds==='function')?launcherIds():[];
+  let used=[];try{used=JSON.parse(localStorage.getItem('phone.recent')||'[]')}catch(e){}
+  const mine=ids.filter(id=>id.startsWith('ua_'));
+  const seen=new Set(), out=[];
+  [...used,...mine,'chat','office','mission','files','store','studio','settings','browser'].forEach(id=>{
+    if(out.length>=n||seen.has(id)||!APPS[id]||ids.indexOf(id)<0)return;seen.add(id);out.push(id)});
+  return out;
+}
+function phoneUsed(id){
+  if(!id||id==='chat'||id==='brief')return;
+  let used=[];try{used=JSON.parse(localStorage.getItem('phone.recent')||'[]')}catch(e){}
+  used=[id,...used.filter(x=>x!==id)].slice(0,12);
+  try{localStorage.setItem('phone.recent',JSON.stringify(used))}catch(e){}
+}
+function phoneTile(id,px){
+  const a=APPS[id];if(!a)return '';
+  return `<button type="button" class="ph-app" data-app="${esc(id)}">${appIcon(id,px||56)}<span>${esc(a.title)}</span></button>`;
+}
+function phoneTilesWire(box){
+  box.querySelectorAll('.ph-app[data-app]').forEach(b=>{
+    const id=b.dataset.app;
+    let held=false;
+    const start=()=>{held=false;clearTimeout(PHONE.press);PHONE.press=setTimeout(()=>{held=true;phoneAppSheet(id)},480)};
+    const stop=()=>clearTimeout(PHONE.press);
+    b.addEventListener('touchstart',start,{passive:true});
+    b.addEventListener('touchend',stop);b.addEventListener('touchmove',stop,{passive:true});b.addEventListener('touchcancel',stop);
+    b.oncontextmenu=e=>{e.preventDefault();stop();phoneAppSheet(id)};
+    b.onclick=e=>{if(held){e.preventDefault();held=false;return}phoneUsed(id);openApp(id)};
+  });
+}
+function phoneHomePaint(){
+  if(!phoneReady())return;
+  const box=phoneEl('ph-home');if(!box||box.hidden)return;
+  const who=(typeof agentName==='function')?agentName():'Bento';
+  const brain=(typeof immersiveBrainText==='function')?immersiveBrainText():'';
+  const work=phoneWorkWords(), wt=phoneWaiting();
+  let date='';try{date=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}catch(e){}
+  const dot=document.getElementById('statdot');
+  const online=!dot||dot.classList.contains('on');
+  const unread=(typeof NOTIF!=='undefined'&&NOTIF.unread)||0;
+  const cards=[];
+  if(wt.approvals)cards.push(`<button type="button" class="ph-card warn" data-go="approval"><b>${wt.approvals}</b>`
+    +`<span>${wt.approvals===1?'step is':'steps are'} waiting for your yes</span></button>`);
+  if(wt.needs)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.needs}</b><span>${wt.needs===1?'thing needs':'things need'} you</span></button>`);
+  if(wt.decide)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.decide}</b><span>${wt.decide===1?'decision':'decisions'} to make</span></button>`);
+  const chips=(typeof homeChips==='function')?homeChips():[];
+  const day=Math.floor(Date.now()/864e5);
+  const three=chips.length?[0,1,2].map(i=>chips[(day*3+i)%chips.length]):[];
+  const recent=phoneRecentApps(8);
+  const html=`<header class="ph-top">
+      <div class="ph-hi"><h1>${esc(phoneGreeting())}</h1><span>${esc(date)}</span></div>
+      <button type="button" class="ph-bell" aria-label="Notifications">${typeof svgBell==='function'?svgBell(20):''}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>
+    </header>
+    <button type="button" class="ph-agent${work?' busy':''}" data-go="${work?'office':'chat'}">
+      ${typeof avatarImg==='function'?avatarImg('@agent','ph-face'):''}
+      <span class="ph-agent-t"><b>${esc(who)}</b><span>${esc(work?('Working on '+work):online?(brain?'Ready · '+brain:'Ready'):'Trying to reach your Bento…')}</span></span>
+      <i class="ph-dot${online?' ok':''}" aria-hidden="true"></i>
+    </button>
+    ${phoneInstallCard()}
+    ${cards.length?`<div class="ph-sec">Waiting for you</div><div class="ph-cards">${cards.join('')}</div>`
+      :`<div class="ph-calm">${uiIcon('check',16)}<span>Nothing is waiting for you.</span></div>`}
+    ${phoneOpenStrip()}
+    <div class="ph-sec">${recent.some(id=>id.startsWith('ua_'))?'Your apps':'Apps'}<button type="button" class="ph-all" data-go="apps">All apps</button></div>
+    <div class="ph-grid">${recent.map(id=>phoneTile(id,52)).join('')}</div>
+    ${three.length?`<div class="ph-sec">Try asking</div><div class="ph-chips">${three.map((c,i)=>`<button type="button" class="ph-chip" data-c="${i}">${esc(c)}</button>`).join('')}</div>`:''}`;
+  if(box.dataset.h===html)return;
+  box.dataset.h=html;box.innerHTML=html;
+  phoneTilesWire(box);phoneOpenWire(box);phoneInstallWire(box);
+  box.querySelector('.ph-bell').onclick=async()=>{if(typeof openNotifPanel==='function'){await openNotifPanel();phoneGuard()}};
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+    const g=b.dataset.go;
+    if(g==='apps')phoneTab('apps');
+    else if(g==='approval'){const id=Object.keys(APPROVALS)[0];if(id&&typeof approvalReveal==='function')approvalReveal(id)}
+    else openApp(g);
+  });
+  box.querySelectorAll('.ph-chip').forEach(b=>b.onclick=()=>{
+    const inp=document.getElementById('omni-in');if(!inp)return;
+    inp.value=three[+b.dataset.c]||'';inp.dispatchEvent(new Event('input'));inp.focus();
+  });
+}
+
+/* ---- the app space ---- */
+function phoneGroups(){
+  const ids=(typeof launcherIds==='function')?launcherIds():[];
+  const have=new Set(ids), used=new Set(), out=[];
+  const mine=ids.filter(id=>id.startsWith('ua_'));
+  if(mine.length){out.push({name:'Your apps',apps:mine,mine:true});mine.forEach(id=>used.add(id))}
+  const groups=(typeof DECK!=='undefined'&&DECK&&DECK.groups)||[];
+  groups.forEach(g=>{
+    const apps=(g.apps||[]).filter(id=>have.has(id)&&!used.has(id)&&APPS[id]);
+    if(!apps.length)return;apps.forEach(id=>used.add(id));
+    out.push({name:g.name||'Apps',apps});
+  });
+  const rest=ids.filter(id=>!used.has(id)&&APPS[id]);
+  if(rest.length)out.push({name:out.length?'More':'Apps',apps:rest});
+  return out;
+}
+function phoneAppWords(id){
+  const a=APPS[id]||{};
+  return [a.title,a.desc,(typeof APP_WORDS!=='undefined'&&APP_WORDS[id])||''].join(' ').toLowerCase();
+}
+function phoneAppsPaint(){
+  if(!phoneReady())return;
+  const box=phoneEl('ph-apps');if(!box||box.hidden)return;
+  const q=PHONE.q.trim().toLowerCase();
+  const groups=phoneGroups().map(g=>({name:g.name,mine:g.mine,
+    apps:q?g.apps.filter(id=>q.split(/\s+/).every(w=>phoneAppWords(id).indexOf(w)>=0)):g.apps})).filter(g=>g.apps.length);
+  const body=groups.map(g=>`<div class="ph-sec">${esc(g.name)}${g.mine?`<span class="ph-safe">${uiIcon('shield',14)}Each runs in its own sandbox</span>`:''}</div>`
+      +`<div class="ph-grid">${g.apps.map(id=>phoneTile(id,56)).join('')}</div>`).join('')
+    ||`<p class="ph-none">No app matches “${esc(PHONE.q)}”.</p>`;
+  const sig=q+'|'+body+'|'+phoneOpenStrip();
+  if(!box.querySelector('.ph-q')){
+    box.innerHTML=`<header class="ph-top"><div class="ph-hi"><h1>Apps</h1></div>
+        <button type="button" class="ph-new" aria-label="Make an app">${uiIcon('plus',20)}</button></header>
+      <label class="ph-search">${uiIcon('search',18)}<input class="ph-q" type="search" placeholder="Search your apps" aria-label="Search your apps"
+        autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <div class="ph-openbox"></div><div class="ph-list"></div>
+      <p class="ph-tip">Press and hold an app to see what it may reach.</p>`;
+    const inp=box.querySelector('.ph-q');
+    inp.value=PHONE.q;
+    inp.oninput=()=>{PHONE.q=inp.value;phoneAppsPaint()};
+    box.querySelector('.ph-new').onclick=()=>openApp('studio');
+    box.dataset.h='';
+  }
+  if(box.dataset.h===sig)return;
+  box.dataset.h=sig;
+  const ob=box.querySelector('.ph-openbox');ob.innerHTML=q?'':phoneOpenStrip();phoneOpenWire(ob);
+  const list=box.querySelector('.ph-list');list.innerHTML=body;phoneTilesWire(list);
+}
+
+/* ---- one app's sheet: what it is, and what it may reach ---- */
+function phoneSheetClose(){
+  const sh=phoneEl('ph-sheet');
+  if(!sh||!PHONE.sheet)return;
+  PHONE.sheet='';sh.hidden=true;sh.innerHTML='';
+  document.body.classList.remove('ph-sheet-on');
+}
+async function phoneAppSheet(id){
+  const a=APPS[id], sh=phoneEl('ph-sheet');if(!a||!sh)return;
+  const mine=String(id).startsWith('ua_'), aid=mine?String(id).slice(3):'';
+  PHONE.sheet=id;
+  phoneGuard();
+  const open=typeof WM!=='undefined'&&(WM.wins.get(id)||(typeof winsOf==='function'&&winsOf(id)[0]));
+  const draw=(reach)=>{
+    if(PHONE.sheet!==id)return;
+    sh.innerHTML=`<div class="phs-scrim"></div><div class="phs-card" role="document">
+        <i class="phs-grip" aria-hidden="true"></i>
+        <div class="phs-h">${appIcon(id,56)}<div><b>${esc(a.title)}</b><span>${esc(mine?((a.desc&&a.desc!=='user app')?a.desc:'One of your apps'):(a.desc||'Part of Bento'))}</span></div></div>
+        <div class="phs-reach">${reach}</div>
+        <div class="phs-btns">
+          <button type="button" class="pact" data-a="open">Open</button>
+          ${mine?'<button type="button" class="endbtn" data-a="perm">Permissions</button><button type="button" class="endbtn" data-a="studio">Edit in App Studio</button>':''}
+          ${open?'<button type="button" class="endbtn" data-a="close">Close it</button>':''}
+        </div></div>`;
+    sh.hidden=false;document.body.classList.add('ph-sheet-on');
+    sh.querySelector('.phs-scrim').onclick=()=>{phoneSheetClose();phoneGuard()};
+    sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+      const act=b.dataset.a;
+      phoneSheetClose();
+      if(act==='open'){phoneUsed(id);openApp(id)}
+      else if(act==='perm')openApp('permissions');
+      else if(act==='studio'){if(typeof STUDIO!=='undefined')STUDIO.sel=aid;openApp('studio')}
+      else if(act==='close'){const w=WM.wins.get(id)||(typeof winsOf==='function'&&winsOf(id)[0]);if(w)closeWin(w);phoneSync()}
+      phoneGuard();
+    });
+  };
+  if(!mine){
+    draw(`<p class="phs-line">${uiIcon('shield',16)}<span>This is one of Bento's own apps. What your agents do from it still goes through your permissions.</span></p>`);
+    return;
+  }
+  draw('<p class="phs-line mut">Reading what it may reach…</p>');
+  let d=null;
+  try{d=await apiJSON('/api/apps/'+encodeURIComponent(aid)+'/manifest')}catch(e){d=null}
+  const grants=((d&&d.grants)||[]).filter(g=>!g.revoked);
+  const allow=grants.filter(g=>g.effect!=='deny'), deny=grants.filter(g=>g.effect==='deny');
+  const say=g=>((typeof pmSay==='function')?pmSay(g):((g.effect==='deny'?'may not ':'may ')+g.action+' '+g.resource))
+    .replace(/ in …$/,' anywhere').replace(/\buse llm_generate\*?/,'use the AI').replace(/^may not /,'can\'t ').replace(/^may /,'can ');
+  const status=(d&&d.status)||'none';
+  draw(`<p class="phs-line">${uiIcon('shield',16)}<span>It runs in a sandbox of its own. It can't see your other apps, your files or your agents unless you allowed it.</span></p>`
+    +(d===null?'<p class="phs-line mut">Couldn\'t read its permissions just now.</p>'
+      :allow.length?`<div class="phs-sec">It ${allow.length===1?'has one permission':'has '+allow.length+' permissions'}</div><ul class="phs-list">${allow.slice(0,12).map(g=>`<li>${esc(say(g))}</li>`).join('')}</ul>`
+        +(allow.length>12?`<p class="phs-line mut">and ${allow.length-12} more, in Permissions.</p>`:'')
+      :'<p class="phs-line">You haven\'t allowed it anything yet. It asks you the first time it needs something.</p>')
+    +(deny.length?`<div class="phs-sec">Blocked</div><ul class="phs-list no">${deny.slice(0,6).map(g=>`<li>${esc(say(g))}</li>`).join('')}</ul>`:'')
+    +(status==='proposed'?'<p class="phs-line warn">It asks for permissions you haven\'t reviewed. Open Permissions to decide.</p>':''));
+}
+
+/* ---- More ---- */
+function phoneMorePaint(){
+  const box=phoneEl('ph-more');if(!box||box.hidden)return;
+  const me=(typeof USERS!=='undefined'&&USERS.me)||{};
+  const who=(typeof agentName==='function')?agentName():'Bento';
+  const brain=(typeof immersiveBrainText==='function')?immersiveBrainText():'';
+  const host=(typeof PLATFORM!=='undefined'&&PLATFORM&&PLATFORM.hostname)||location.hostname;
+  const ok=id=>APPS[id]&&(typeof zeroAllows!=='function'||zeroAllows(id));
+  const row=(a,ic,label,sub)=>`<button type="button" class="ph-row" data-a="${a}">${ic}<span><b>${esc(label)}</b>${sub?`<em>${esc(sub)}</em>`:''}</span>${uiIcon('chevronRight',16)}</button>`;
+  const apps=[['settings','Settings','Brains, agents, channels, look'],['permissions','Permissions','What agents and apps may do'],
+    ['office','Office','Your team at work'],['mission','Missions','Work that runs on its own'],['files','Files',''],['store','Store','Apps, skills and tools']]
+    .filter(r=>ok(r[0]));
+  const html=`<header class="ph-top"><div class="ph-hi"><h1>More</h1></div></header>
+    <div class="ph-id">${typeof avatarImg==='function'?avatarImg('@agent','ph-face'):''}
+      <span><b>${esc(who)}</b><em>${esc([me.multiuser?(me.display||me.name||''):'',host,brain].filter(Boolean).join(' · '))}</em></span></div>
+    ${phoneInstallCard(true)}
+    <div class="ph-rows">${apps.map(r=>row('app:'+r[0],appIcon(r[0],34),r[1],r[2])).join('')}</div>
+    <div class="ph-rows">
+      ${row('notif',`<span class="ph-ric">${typeof svgBell==='function'?svgBell(18):''}</span>`,'Notifications','')}
+      ${row('voice',`<span class="ph-ric">${uiIcon('mic',18)}</span>`,'Talk to '+who,'Voice mode')}
+      ${(typeof USERS!=='undefined'&&USERS.lock)?row('lock',`<span class="ph-ric">${uiIcon('shield',18)}</span>`,'Lock','Your password brings it back'):''}
+      ${me.multiuser?row('out',`<span class="ph-ric">${uiIcon('arrowLeft',18)}</span>`,'Sign out',me.display||me.name||''):''}
+    </div>
+    <div class="ph-rows">
+      <div class="ph-row ph-sw"><span class="ph-ric">${uiIcon('grid',18)}</span><span><b>Desktop layout</b><em>The full desktop, made narrow</em></span>
+        <label class="psw"><input type="checkbox" id="ph-desk" aria-label="Use the desktop layout on this phone"><i></i></label></div>
+    </div>`;
+  if(box.dataset.h===html)return;
+  box.dataset.h=html;box.innerHTML=html;
+  phoneInstallWire(box);
+  box.querySelectorAll('.ph-row[data-a]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a;
+    if(a.startsWith('app:'))openApp(a.slice(4));
+    else if(a==='notif'){if(typeof openNotifPanel==='function')openNotifPanel().then(phoneGuard)}
+    else if(a==='voice'){if(typeof jarvisMode==='function')jarvisMode(true)}
+    else if(a==='lock'){if(typeof lockDesktop==='function')lockDesktop()}
+    else if(a==='out'){if(typeof usersSignOut==='function')usersSignOut()}
+  });
+  // the whole row is the target: the switch itself is 40x23
+  const sw=box.querySelector('#ph-desk'), swRow=box.querySelector('.ph-sw');
+  const go=()=>{phoneLayout(false);
+    toast('This phone now shows the desktop layout. The power menu has Phone layout to come back.',{label:'Undo',go:()=>phoneLayout(true)})};
+  if(sw)sw.onchange=()=>{if(sw.checked)go()};
+  if(swRow)swRow.onclick=e=>{if(e.target.closest('.psw'))return;sw.checked=true;go()};
+}
+
+/* ---- news: badges and Home follow what happens ---- */
+function phoneNews(load){
+  if(!phoneReady())return;
+  clearTimeout(PHONE.newsT);
+  PHONE.newsT=setTimeout(async()=>{
+    if(load&&typeof briefLoad==='function'){try{await briefLoad()}catch(e){}}
+    // a step waiting for a yes is Home's (its card opens it); what a mission filed is the Brief's
+    const wt=phoneWaiting(), n=wt.needs+wt.decide;
+    const b=document.querySelector('#ptabs button[data-t="brief"] .pt-badge');
+    if(b){b.hidden=!n;b.textContent=n>9?'9+':String(n)}
+    const h=document.querySelector('#ptabs button[data-t="home"] .pt-badge');
+    if(h){h.hidden=!wt.approvals;h.textContent=wt.approvals>9?'9+':String(wt.approvals)}
+    const c=document.querySelector('#ptabs button[data-t="chat"] .pt-badge');
+    const run=(typeof RUNNING!=='undefined')?RUNNING.size:0;
+    if(c){c.hidden=!run;c.textContent='';c.classList.toggle('live',!!run)}
+    if(PHONE.tab==='home'&&!phoneTop())phoneHomePaint();
+  },120);
+}
+
+/* ---- the keyboard: the tab bar gets out of its way ---- */
+/* "The keyboard is up" is a field in focus and a viewport shorter than it was with none.
+   Comparing with innerHeight is not enough: this page asks the browser to resize the layout
+   for the keyboard (interactive-widget), so on Android both shrink together. */
+function phoneKeyboard(){
+  const vv=window.visualViewport;if(!vv)return;
+  const typing=()=>{const a=document.activeElement;
+    return !!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||''))};
+  const set=()=>{
+    if(typeof PHONE!=='object'||!PHONE||!phoneOn())return;
+    if(!typing()){PHONE.h0=vv.height;document.body.classList.remove('ph-kb');return}
+    document.body.classList.toggle('ph-kb',vv.height<(PHONE.h0||vv.height)-140);
+  };
+  vv.addEventListener('resize',set);
+  document.addEventListener('focusout',()=>setTimeout(set,60));
+}
+phoneKeyboard();
+/* ================= Bento on a phone's home screen =================
+   The "stub": Bento installs from the browser as a web app, on iOS and Android, with no
+   store and no second program to keep up to date. Installed, it opens full screen from
+   its own icon, and when the machine can't be reached it shows a screen that says so
+   and keeps trying (ui/sw.js, ui/offline.html).
+
+   What a phone allows depends on the address, and the card says which case this is:
+   - a secure address (HTTPS, or the machine itself): the full install, and the worker;
+   - plain HTTP on a home network: Add to Home Screen still works on both, as a
+     shortcut that opens full screen on iOS. No worker, so no offline screen. Said in
+     one sentence, never hidden: an Install button that does nothing is a dead control.
+   Nothing here installs by itself. Android's prompt is the browser's own, shown only
+   when the person presses Install. */
+var PHINST={evt:null,installed:false,how:false};
+
+function phoneStandalone(){
+  try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}
+}
+function phoneIOS(){
+  const ua=navigator.userAgent||'';
+  return /iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function phoneInstallDismissed(){try{return localStorage.getItem('phone.install')==='no'}catch(e){return false}}
+function phoneInstallRepaint(){
+  ['ph-home','ph-more'].forEach(id=>{const el=document.getElementById(id);if(el)el.dataset.h=''});
+  if(typeof phoneReady==='function'&&phoneReady()){
+    if(PHONE.tab==='home')phoneHomePaint();else if(PHONE.tab==='more')phoneMorePaint();
+  }
+}
+/* The card. On Home it can be put away; in More (`always`) it stays, and says so once
+   Bento is installed. */
+function phoneInstallCard(always){
+  if(phoneStandalone()||PHINST.installed)
+    return always?`<div class="ph-inst done">${uiIcon('check',18)}<span><b>Installed on this phone</b><em>Bento opens from its own icon.</em></span></div>`:'';
+  if(!always&&phoneInstallDismissed())return '';
+  const secure=!!window.isSecureContext;
+  let body,btn;
+  if(PHINST.evt){
+    body='It opens full screen from its own icon, like any app.';
+    btn='<button type="button" class="pact" data-i="install">Install</button>';
+  }else if(phoneIOS()){
+    body=PHINST.how?'Tap the Share button in Safari, then <b>Add to Home Screen</b>.':'It opens full screen from its own icon, like any app.';
+    btn=PHINST.how?'':'<button type="button" class="pact" data-i="how">Show me how</button>';
+  }else{
+    body=PHINST.how?'Open the browser\'s menu (⋮), then <b>Add to Home screen</b> or <b>Install app</b>.':'It opens full screen from its own icon, like any app.';
+    btn=PHINST.how?'':'<button type="button" class="pact" data-i="how">Show me how</button>';
+  }
+  const note=secure?'':`<p class="ph-inst-note">This address isn't secure (plain HTTP), so the phone adds Bento as a shortcut. A secure address, such as Tailscale's, gives the full install.</p>`;
+  return `<div class="ph-inst">
+      <span class="ph-inst-ic">${uiIcon('download',22)}</span>
+      <span class="ph-inst-t"><b>Put Bento on your home screen</b><em>${body}</em></span>
+      <span class="ph-inst-b">${btn}${always?'':'<button type="button" class="endbtn" data-i="no">Not now</button>'}</span>
+      ${note}
+    </div>`;
+}
+function phoneInstallWire(box){
+  box.querySelectorAll('.ph-inst [data-i]').forEach(b=>b.onclick=async()=>{
+    const a=b.dataset.i;
+    if(a==='no'){try{localStorage.setItem('phone.install','no')}catch(e){}}
+    else if(a==='how')PHINST.how=true;
+    else if(a==='install'&&PHINST.evt){
+      const ev=PHINST.evt;PHINST.evt=null;
+      try{ev.prompt();const r=await ev.userChoice;if(r&&r.outcome==='accepted')PHINST.installed=true}catch(e){}
+    }
+    phoneInstallRepaint();
+  });
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();PHINST.evt=e;phoneInstallRepaint()});
+addEventListener('appinstalled',()=>{PHINST.installed=true;PHINST.evt=null;phoneInstallRepaint()});
+
+/* The worker: only where the browser allows one, and never on the machine's own screens
+   (SUI, the kiosk), which have no "can't reach" to show. */
+function phoneWorker(){
+  if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
+  if(typeof suiActive==='function'&&suiActive())return;
+  if(document.body.classList.contains('kiosk'))return;
+  try{navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{})}catch(e){}
+}
+addEventListener('load',()=>setTimeout(phoneWorker,1500));
+
+/* A shortcut on the installed icon (Chat, Brief, Apps) opens there. A closed list: the
+   address bar is something anybody can type into. */
+function phoneOpenParam(){
+  let want='';
+  try{want=new URLSearchParams(location.search).get('open')||''}catch(e){return}
+  if(!want)return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  if(['chat','brief'].indexOf(want)>=0){if(typeof openApp==='function')openApp(want)}
+  else if(want==='apps'&&typeof phoneOn==='function'&&phoneOn())phoneTab('apps');
+}
 /* ================= desktop widgets =================
    Every app has two surfaces: the desktop window (the whole application) and a
    widget (the one glanceable fact). The widget's size is a property of the APP —
@@ -21334,6 +22189,7 @@ function connect(){
 }
 function setStatus(on){
   $('#statdot').classList.toggle('on',on);
+  if(typeof phoneNews==='function')phoneNews();
   $('#smdot').style.background=on?'var(--ok)':'var(--err)';
   $('#smstat').textContent=on?'online · '+location.host:'reconnecting…';
 }
@@ -21960,6 +22816,7 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
       else if(_cur&&feed){
@@ -22145,6 +23002,7 @@ function handle(ev){
       break;}
     case 'approval_resolved':{
       delete APPROVALS[ev.id];
+      if(typeof phoneNews==='function')phoneNews();
       // its "approval needed" toast goes too: a Review that opens nothing is a dead button
       document.querySelectorAll('#toasts .toast').forEach(t=>{if(t.dataset.approval===String(ev.id))t.remove()});
       // answered somewhere else (or nobody answered): this screen's copy says so and
@@ -41535,6 +42393,7 @@ function kioskApply(){
 function kioskStart(){
   KIOSK.on=true;
   document.body.classList.add('kiosk');
+  if(typeof applyDevice==='function'&&applyDevice()&&typeof phoneApply==='function')phoneApply();   // a kiosk is never the phone layout
   let hud=document.getElementById('kiosk-hud');
   if(!hud){hud=document.createElement('div');hud.id='kiosk-hud';document.body.appendChild(hud)}
   hud.innerHTML=`<div class="kh-who">${typeof avatarImg==='function'?avatarImg('@agent','kh-face'):''}
@@ -41613,6 +42472,7 @@ function kioskStop(){
   clearTimeout(KIOSK.netT);KIOSK.wifiOpen=false;
   kioskMicOff();
   document.body.classList.remove('kiosk','kiosk-side');removeEventListener('resize',kioskSide);
+  if(typeof applyDevice==='function'&&applyDevice()&&typeof phoneApply==='function')phoneApply();
   if(typeof kfaceStop==='function')kfaceStop();
   const strip=document.getElementById('kf-strip');if(strip)strip.remove();
   document.body.style.removeProperty('--kiosk-hud');KIOSK.hudH=0;
@@ -57287,6 +58147,8 @@ buildDesktop();
 buildPager();
 buildDock();
 deckLoad();buildDeck();
+if(typeof phoneApply==='function')phoneApply();   // a phone's own Home, app space and tab bar (06c-phone.js)
+if(typeof phoneOpenParam==='function')setTimeout(phoneOpenParam,600);   // a home-screen shortcut: Chat, Brief or Apps
 paintSpaceChip();
 /* the tray opens Control Center as a popover (macOS-style), not an app window */
 $('#tray-ctl').onclick=e=>{e.stopPropagation();toggleControlCenter()};

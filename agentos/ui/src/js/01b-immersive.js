@@ -78,6 +78,8 @@ function immersiveSceneNow(){
   const n=deskNow();
   let s=immersiveSceneOf(n);
   if(!IMMERSIVE.chosen&&zeroScreen()&&!immersiveSceneKey(n))s='aurora';
+  // the phone layout covers the scene with its own Home, so nothing is drawn under it
+  if(typeof phoneOn==='function'&&phoneOn())return 'aurora';
   return liteScreen()&&!LITE_SCENES[s]?'aurora':s;
 }
 /* Another desktop came to the front: its scene, if it is a different one. */
@@ -275,6 +277,7 @@ async function homeLinks(h){
   box.hidden=!HOME_LINKS.teams.length;
 }
 function homeRender(){
+  if(typeof phoneNews==='function')phoneNews();   // the phone's Home says the same things
   const h=document.getElementById('home');if(!h)return;
   if(!IMMERSIVE.on){h.hidden=true;clearInterval(IMMERSIVE.homeT);IMMERSIVE.homeT=0;return}
   const now=new Date(),hr=now.getHours();

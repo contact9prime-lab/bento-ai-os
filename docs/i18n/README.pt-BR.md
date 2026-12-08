@@ -375,8 +375,8 @@ não tem mais é substituída pela conversa em texto, em vez de dar erro. [Arqui
 
 ### No celular, no Telegram e no WhatsApp
 
-Ligue o acesso remoto e o mesmo desktop funciona num celular: as janelas viram painéis deslizantes,
-o dock fica embaixo e todo controle tem pelo menos a largura de uma ponta de dedo. *Adicionar à tela
+Ligue o acesso remoto e o Bento abre num celular como um app de celular: cinco abas embaixo,
+um app na tela por vez e todo controle tem pelo menos a largura de uma ponta de dedo. *Adicionar à tela
 de início* transforma tudo num app em tela cheia.
 
 <p>

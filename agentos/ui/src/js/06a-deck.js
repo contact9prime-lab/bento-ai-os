@@ -133,6 +133,8 @@ function buildDeck(fresh){
   const box=$('#deck');if(!box)return;
   if(!DECK)deckLoad();
   deckReconcile();
+  // the phone's app space reads the same groups: an app made or removed shows there at once
+  if(typeof phoneReady==='function'&&phoneReady()){phoneAppsPaint();phoneHomePaint()}
   const open=deckVisibleNow();
   document.body.classList.toggle('deck-open',open);
   DECK._shown=open;

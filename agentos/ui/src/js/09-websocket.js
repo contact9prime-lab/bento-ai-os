@@ -41,6 +41,7 @@ function connect(){
 }
 function setStatus(on){
   $('#statdot').classList.toggle('on',on);
+  if(typeof phoneNews==='function')phoneNews();
   $('#smdot').style.background=on?'var(--ok)':'var(--err)';
   $('#smstat').textContent=on?'online · '+location.host:'reconnecting…';
 }
@@ -667,6 +668,7 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
       else if(_cur&&feed){
@@ -852,6 +854,7 @@ function handle(ev){
       break;}
     case 'approval_resolved':{
       delete APPROVALS[ev.id];
+      if(typeof phoneNews==='function')phoneNews();
       // its "approval needed" toast goes too: a Review that opens nothing is a dead button
       document.querySelectorAll('#toasts .toast').forEach(t=>{if(t.dataset.approval===String(ev.id))t.remove()});
       // answered somewhere else (or nobody answered): this screen's copy says so and

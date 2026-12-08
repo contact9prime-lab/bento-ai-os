@@ -387,8 +387,8 @@ la CLI n'a plus est remplacée par le fil sous forme de texte au lieu d'échouer
 
 ### Sur votre téléphone, Telegram et WhatsApp
 
-Activez l'accès à distance et le même bureau fonctionne sur un téléphone : les fenêtres deviennent
-des panneaux, le dock passe en bas, et chaque contrôle fait au moins la largeur d'un doigt.
+Activez l'accès à distance et Bento s'ouvre sur un téléphone comme une app de téléphone : cinq onglets en bas,
+une app à l'écran à la fois, et chaque contrôle fait au moins la largeur d'un doigt.
 *Ajouter à l'écran d'accueil* en fait une app plein écran.
 
 <p>

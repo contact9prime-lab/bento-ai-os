@@ -62,12 +62,27 @@ extra step:
 1. Open the address the settings panel shows, e.g. `http://192.168.1.24:8321`.
 2. Sign in — with the passphrase, or with your username and password if this machine
    has accounts. The device stays signed in for 30 days.
-3. **iOS:** *Share → Add to Home Screen*. **Android:** *⋮ → Install app*.
+3. Put it on your home screen. Home and More both carry a card for it. On Android it's one
+   **Install** button. On an iPhone the card shows the two taps: *Share → Add to Home Screen*.
 
-That last step is what makes it feel like a client rather than a tab: the app launches full-screen
-with no browser chrome, its own icon, and its own place in the app switcher. The desktop already
-knows it is on a phone — windows open as full-bleed sheets, the dock spans the bottom edge, and
-the launcher and popovers become sheets. See [Phone, tablet, desktop](desktop.md#phone-tablet-desktop).
+Installed, Bento opens full screen from its own icon, with its own place in the app switcher.
+On Android, press and hold the icon for shortcuts to Chat, the Brief and Apps. On a phone Bento has a layout
+of its own, with tabs at the bottom and one app on screen at a time. See
+[The phone layout](desktop.md#the-phone-layout).
+
+**A secure address gives the full install.** A phone's browser only installs a site as an app
+over HTTPS. Tailscale's address, a Cloudflare tunnel or your own certificate all count. On a
+plain `http://192.168…` address the phone adds Bento as a shortcut, which still opens full
+screen on an iPhone, and the card says which one you're getting.
+
+**When your Bento can't be reached**, an installed Bento says so on a screen of its own, with
+what to check, and opens by itself when the machine answers again. That screen is the only thing
+kept on the phone. No page, chat or file of yours is stored there.
+
+<img src="screenshots/phone-layout-offline.png" alt="An installed Bento on a phone when the machine can't be reached: what to check, a Try again button, and a line that it keeps trying" width="300">
+
+Notifications from Bento to a phone are not built yet. Until they are, approvals reach you
+through Telegram or WhatsApp when you're away from the page.
 
 ### A page that needs your password
 

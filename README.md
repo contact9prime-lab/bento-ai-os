@@ -364,13 +364,13 @@ by the thread as text instead of failing. [Files →](docs/files.md)
 
 ### On your phone, Telegram and WhatsApp
 
-Turn on remote access and the same desktop works on a phone: windows become sheets, the dock sits
-at the bottom, and every control is at least a fingertip wide. *Add to Home Screen* makes it a
+Turn on remote access and Bento opens on a phone as a phone app: five tabs at the bottom,
+one app on screen at a time, and every control at least a fingertip wide. *Add to Home Screen* makes it a
 full-screen app.
 
 <p>
-<img src="docs/screenshots/readme-phone-home.png" alt="The home screen on a phone: the greeting, the prompt bar, the Brief in one line and the crew" width="260">
-<img src="docs/screenshots/readme-phone-brief.png" alt="The Brief on a phone, one item at a time with Done, Later and Send draft" width="260">
+<img src="docs/screenshots/readme-phone-home.png" alt="Home on a phone: the agent, what is waiting, your apps, the ask bar and five tabs" width="260">
+<img src="docs/screenshots/readme-phone-brief.png" alt="The Brief on a phone: what needs you, with Done, Later and Send draft, above the five tabs" width="260">
 </p>
 
 **Telegram and WhatsApp are channels into the same agent**, with the same conversation, memory,

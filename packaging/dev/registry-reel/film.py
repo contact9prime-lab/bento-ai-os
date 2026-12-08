@@ -152,7 +152,7 @@ def up():
     (HOME / "config.json").write_text(json.dumps({
         "agent_name": "Bento", "setup_complete": True, "permissions_migrated": True,
         "default_model": "custom/fake-1", "workspace": str(HOME / "work"),
-        "pricing": {"custom/fake-1": {"in": 0, "out": 0}}, "pricing_skip": True,
+        "pricing": {"custom/fake-1": {"in": 0, "out": 0}}, "pricing_skip": ["custom/fake-1"],
         "providers": {"custom": {"enabled": True, "base_url": f"http://127.0.0.1:{BRAIN}/v1",
                                  "api_key": "", "models": ["fake-1"]}}}))
     env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper() and not k.startswith("AGENTOS_")}
