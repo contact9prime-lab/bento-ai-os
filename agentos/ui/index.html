@@ -865,6 +865,9 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #combox{max-width:780px;margin:0 auto;position:relative;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-lg);transition:border-color var(--d-base) var(--ease-out),box-shadow var(--d-base) var(--ease-out)}
 #combox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.08)}
 #input{width:100%;background:none;border:none;resize:none;padding:12px 88px 12px 14px;max-height:160px;line-height:1.5}
+/* The box around it carries the focus ring (:focus-within). The field's own outline and the
+   look's field shadow drew a second box inside the first. */
+#input:focus,#input:focus-visible{outline:none;box-shadow:none}
 #mic{position:absolute;right:46px;bottom:8px;width:32px;height:32px;border-radius:var(--r-md);color:var(--dim);font-size:var(--fs-base);display:flex;align-items:center;justify-content:center}
 #mic:hover{background:var(--bg4);color:var(--txt)}
 #mic.rec{background:var(--err);color:#fff;animation:pulse 1.2s infinite}
@@ -9792,6 +9795,33 @@ body.phone #startmenu{top:var(--safe-t)}
    whose textarea has to match the highlighted text under it to the pixel. */
 body.phone input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.xterm-helper-textarea),
 body.phone textarea:not(.xterm-helper-textarea):not(.ide-ta),body.phone select{font-size:16px!important}
+
+/* ---- Chat's header: who answers and on what, in one row ---- */
+/* The look gives each picker a 130px floor, which with the two buttons is 4px more than a 390px
+   phone, so the second picker and ⋯ fell to a row of their own. The rest still opens under ⋯. */
+body.phone #topbar,body.phone.immersive #topbar{padding:8px 10px;gap:6px}
+body.phone #topbar:not(.more){flex-wrap:nowrap}
+body.phone #topbar>select.modelchip,body.phone.immersive #topbar>select.modelchip{flex:1 1 0;min-width:0;max-width:none;min-height:44px}
+body.phone #topbar>#cs-toggle,body.phone #topbar>#tb-more{flex:0 0 44px;width:44px;min-height:44px}
+/* opened, the pickers keep their row and the rest wraps under them at a fingertip's height */
+body.phone #topbar.more>select.modelchip,body.phone.immersive #topbar.more>select.modelchip{flex:1 1 34%}
+body.phone #topbar.more>#autosel,body.phone.immersive #topbar.more>#autosel{flex:1 1 40%;min-height:44px}
+body.phone #topbar.more>.endbtn{min-height:44px}
+body.phone #topbar.more>#tb-more{order:-1;margin-left:0}
+body.phone #topbar.more>#cs-toggle{order:-2}
+body.phone #topbar.more>select.modelchip{order:-1}
+
+/* ---- Chat's composer: one row ---- */
+/* It was two rows on a phone: the text box with 88px kept clear for buttons that were not on
+   its row, then the image button under it, with the mic and send hung over the box's bottom
+   edge (measured: 4px into it), 130px tall for one line. Image, text, mic, send, in that order. */
+body.phone #composer,body.phone.immersive #composer{padding:8px 10px 10px}
+body.phone #combox,body.phone.immersive #combox{display:flex;align-items:flex-end;gap:2px;padding:4px;max-width:100%;border-radius:26px}
+body.phone #input{order:2;flex:1;min-width:0;width:auto;min-height:44px;padding:10px 4px;line-height:1.5;box-shadow:none}
+body.phone #attach-btn{order:1}
+body.phone #mic{order:3}
+body.phone #send{order:4}
+body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:none;width:44px;height:44px;border-radius:50%}
 
 /* ---- one app's sheet ---- */
 #ph-sheet{position:fixed;inset:0;z-index:10400;display:flex;align-items:flex-end}

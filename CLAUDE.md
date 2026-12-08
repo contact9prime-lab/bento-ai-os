@@ -106,7 +106,7 @@ them was true.
 shell.html, `/manifest.webmanifest`, `/sw.js`, `/offline.html`; `docs/desktop.md#the-phone-layout`,
 `tests/test_phone_shell.py`, live run and measurement `packaging/dev/phone-layout/shots.py`). Asked for as "the mobile
 experience of Bento in case of remote … apps should be having apps space, a safe space for agents and apps …
-some stub installation which works for iOS and android". Eight rules:
+some stub installation which works for iOS and android". Nine rules:
 - **A layout over the same page, never a second page** (`body.phone`): a phone that hasn't chosen the desktop
   layout (`phone.shell`), never a kiosk. Every rule in 48-phone.css starts `body.phone` or names one of the
   layout's own elements (the test checks), so a tablet and a desktop are untouched. More → Desktop layout turns
@@ -125,6 +125,12 @@ some stub installation which works for iOS and android". Eight rules:
   buttons at 36px, and `body.immersive:not(.has-win) #omnibar{top:20%}` put the ask bar in the middle of Home.
   Phone rules that restyle a shared element carry `body.phone` (and the id twice for the bar). Measured with
   touch emulation at 390 and 360 wide: every control is 44px and a tap at its centre hits it.
+- **Chat's composer is one row** (`body.phone #combox`: image, text, mic, send, all in the flow). Reported from
+  the first picture as "the bottom part of the chat is very silly". Measured: the image button on a second row,
+  the mic and send absolute and 4px over the text box, 88px of the box kept clear for buttons not on its row, and
+  the field's own outline and the look's field shadow drawing a second ring inside `#combox:focus-within`'s
+  (that last one on the desktop too, fixed for every layout in 09-chat-team-docs.css). The header's two pickers
+  share one row too: the look's 130px floor on each was 4px more than a 390px phone holds beside two buttons.
 - **The worker keeps one thing: the "can't reach your Bento" screen.** Never the page (it is behind the
   sign-in and changes with every update), never an API answer. It only answers a navigation that failed.
   `/sw.js` and `/offline.html` are in `REMOTE_OPEN_PATHS` because the browser fetches them with no session;

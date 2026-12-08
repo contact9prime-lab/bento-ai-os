@@ -338,6 +338,38 @@ def test_the_approval_card_sits_above_the_tabs_and_above_homes_ask_bar():
     assert re.search(r"body\.phone\.ph-t-home:not\(\.has-win\) \.approval\.ap-float\{[^}]*bottom:", CSS)
 
 
+def test_chats_composer_is_one_row_on_a_phone():
+    """Reported with the phone's Chat picture: "the bottom part of the chat is very silly". Measured:
+    the image button on a second row, the mic and send hung 4px over the text box's bottom edge,
+    88px of the box kept clear for buttons that were not on its row, 130px tall for one line."""
+    box = re.search(r"body\.phone #combox,[^{]*\{([^}]*)\}", CSS).group(1)
+    assert "display:flex" in box and "align-items:flex-end" in box
+    order = {i: int(re.search(r"body\.phone #%s\{order:(\d)" % i, CSS).group(1))
+             for i in ("attach-btn", "input", "mic", "send")}
+    assert order["attach-btn"] < order["input"] < order["mic"] < order["send"]
+    btns = re.search(r"body\.phone #attach-btn,body\.phone #mic,body\.phone #send\{([^}]*)\}", CSS).group(1)
+    assert "position:static" in btns          # in the row, never hung over the text
+    assert _px(btns, "width") >= 44 and _px(btns, "height") >= 44
+    field = re.search(r"body\.phone #input\{([^}]*)\}", CSS).group(1)
+    assert "flex:1" in field and "88px" not in field
+
+
+def test_chats_header_is_one_row_on_a_phone():
+    # the look's 130px floor per picker is 4px more than a 390px phone holds beside two buttons
+    assert re.search(r"body\.phone #topbar:not\(\.more\)\{flex-wrap:nowrap\}", CSS)
+    pick = re.search(r"body\.phone #topbar>select\.modelchip,[^{]*\{([^}]*)\}", CSS).group(1)
+    assert "min-width:0" in pick and "flex:1 1 0" in pick and _px(pick, "min-height") >= 44
+    # opened, the pickers keep their row and what was hidden wraps under them
+    assert re.search(r"body\.phone #topbar\.more>select\.modelchip,[^{]*\{flex:1 1 34%\}", CSS)
+
+
+def test_the_composer_has_one_focus_ring_not_a_box_in_a_box():
+    chat = (UI / "src/css/09-chat-team-docs.css").read_text()
+    m = re.search(r"#input:focus,#input:focus-visible\{([^}]*)\}", chat)
+    assert m and "outline:none" in m.group(1) and "box-shadow:none" in m.group(1)
+    assert "#combox:focus-within" in chat     # the box around it carries the ring
+
+
 # ---------------------------------------------------------------- installing it
 
 @pytest.fixture()

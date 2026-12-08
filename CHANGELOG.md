@@ -4,6 +4,7 @@
 ## 0.100.70 — 2026-12-08
 
 - **Bento on a phone is a phone app.** Five tabs at the bottom: Home, Apps, Chat, Brief and More. Home shows your agent, what is waiting for your yes, what is open and the apps you use. One app fills the screen at a time, with a back arrow, and the phone's own back button works. More → Desktop layout brings the old layout back.
+- **Chat's message box is one tidy row on a phone**: picture, your words, microphone, send. It was two rows with the buttons hanging over the text, and it drew a second outline inside the first when you tapped it. The two pickers at the top share one row.
 - **An app space.** Apps is every app as an icon, your own first. Press and hold one of yours to see the sandbox it runs in: what it may reach, what is blocked, and a door to change it.
 - **Put Bento on your home screen.** A card on Home and More installs it on Android in one tap and shows the two taps on an iPhone. It opens full screen from its own icon, in Bento's colours, with shortcuts to Chat, the Brief and Apps. On a plain HTTP address the card says you're getting a shortcut, and that a secure address gives the full install.
 - **When your Bento can't be reached**, an installed Bento says so on its own screen and opens again by itself when the machine answers. Nothing of yours is kept on the phone.

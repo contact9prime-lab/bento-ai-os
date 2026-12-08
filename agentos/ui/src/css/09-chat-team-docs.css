@@ -311,6 +311,9 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #combox{max-width:780px;margin:0 auto;position:relative;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-lg);transition:border-color var(--d-base) var(--ease-out),box-shadow var(--d-base) var(--ease-out)}
 #combox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.08)}
 #input{width:100%;background:none;border:none;resize:none;padding:12px 88px 12px 14px;max-height:160px;line-height:1.5}
+/* The box around it carries the focus ring (:focus-within). The field's own outline and the
+   look's field shadow drew a second box inside the first. */
+#input:focus,#input:focus-visible{outline:none;box-shadow:none}
 #mic{position:absolute;right:46px;bottom:8px;width:32px;height:32px;border-radius:var(--r-md);color:var(--dim);font-size:var(--fs-base);display:flex;align-items:center;justify-content:center}
 #mic:hover{background:var(--bg4);color:var(--txt)}
 #mic.rec{background:var(--err);color:#fff;animation:pulse 1.2s infinite}

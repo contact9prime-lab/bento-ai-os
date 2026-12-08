@@ -45,7 +45,7 @@ def seed(base):
 
 JS = """()=>{
   const out=[];
-  const roots=['#phone .ph-pane:not([hidden])','#ptabs','#ph-sheet:not([hidden])','#omnibar'];
+  const roots=['#phone .ph-pane:not([hidden])','#ptabs','#ph-sheet:not([hidden])','#omnibar','#composer'];
   for(const r of roots){const root=document.querySelector(r);if(!root)continue;
     for(const el of root.querySelectorAll('button,a,input,label.psw,[role=button]')){
       if(!el.checkVisibility||!el.checkVisibility())continue;
@@ -84,6 +84,19 @@ async def measure(p, ids, label):
     await p.wait_for_timeout(800)
     bad += [(label, "sheet", b) for b in (await p.evaluate(JS))["bad"]]
     await p.evaluate("phoneSheetClose()")
+    # Chat's composer: image, text, mic and send in one row
+    await p.tap('#ptabs button[data-t="chat"]')
+    await p.wait_for_timeout(1200)
+    got = await p.evaluate(JS)
+    bad += [(label, "chat", b) for b in got["bad"] if b["r"] == "#composer"]
+    row = await p.evaluate("['attach-btn','input','mic','send'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().bottom))")
+    if len(set(row)) != 1:
+        bad.append((label, "chat", f"the composer is not one row: bottoms {row}"))
+    top = await p.evaluate("['cs-toggle','execchip','modelchip','tb-more'].map(i=>{const b=document.getElementById(i).getBoundingClientRect();return [Math.round(b.top),Math.round(b.width),Math.round(b.height)]})")
+    if len({t[0] for t in top}) != 1 or min(t[1] for t in top) < 44 or min(t[2] for t in top) < 44:
+        bad.append((label, "chat", f"the header is not one row of fingertip controls: {top}"))
+    await p.go_back()
+    await p.wait_for_timeout(500)
     await p.tap('#ptabs button[data-t="home"]')
     await p.wait_for_timeout(300)
     return bad
