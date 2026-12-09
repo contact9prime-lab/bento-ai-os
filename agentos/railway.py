@@ -54,7 +54,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import clouddeploy
+from . import clouddeploy, constcmp
 
 REAL = "https://backboard.railway.com"
 SCOPES = "openid email profile offline_access workspace:member"
@@ -268,7 +268,7 @@ def finish(state: str, code: str, error: str = "", home=None) -> dict:
     pend = pending(home)
     with contextlib.suppress(OSError):
         (_home(home) / DIR / PENDING).unlink()
-    if not pend or not secrets.compare_digest(str(pend.get("state") or ""), str(state or "")):
+    if not pend or not constcmp.same(str(pend.get("state") or ""), str(state or "")):
         raise RailwayError("Nothing was waiting for this sign-in. It may have timed out; start again.")
     if error:
         raise RailwayError(f"Railway did not sign you in: {''.join(c for c in error if c.isprintable())[:120]}.")

@@ -29,7 +29,7 @@ From a Bento you already run. There is no form to fill in, no storage bucket and
 On a phone the same card is one column:
 
 ![The same card on a phone, ready to set up](screenshots/cloud-railway-ready-phone.png)
-![On a phone, once it's up](screenshots/cloud-railway-up-phone.png)
+![On a phone, once it's up: its address, paired as the standby, and the three buttons](screenshots/cloud-railway-up-phone.png)
 
 In a terminal, with Bento running or not:
 
