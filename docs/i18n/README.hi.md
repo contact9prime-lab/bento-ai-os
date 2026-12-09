@@ -366,8 +366,8 @@ Claude Code, Gemini CLI या Codex को भेजा गया turn अप�
 
 ### आपके फ़ोन, Telegram और WhatsApp पर
 
-Remote access चालू करें, तो वही डेस्कटॉप फ़ोन पर काम करता है: विंडो sheets बन जाती हैं, dock नीचे आ
-जाता है, और हर control कम से कम एक उँगली जितना चौड़ा होता है। *Add to Home Screen* इसे full-screen
+Remote access चालू करें, तो Bento फ़ोन पर एक फ़ोन ऐप की तरह खुलता है: नीचे पाँच टैब, स्क्रीन पर एक बार में
+एक ऐप, और हर control कम से कम एक उँगली जितना चौड़ा होता है। *Add to Home Screen* इसे full-screen
 ऐप बना देता है।
 
 <p>

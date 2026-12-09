@@ -61,6 +61,11 @@ var UI_ICONS={
   arrowLeft:'M19 12H5M11 6l-6 6 6 6',
   mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4',
   triangle:'M12 4l8.5 15h-17z',
+  /* the phone's tab bar (06c-phone.js) */
+  home:'M4 11.2L12 4l8 7.2M6 10v9.5h4.2V15h3.6v4.5H18V10',
+  inbox:'M4.5 5h15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 13.5H8l1.2 2.5h5.6l1.2-2.5h4.5',
+  shield:'M12 3l7.5 2.8v5.4c0 4.4-3 8.1-7.5 9.8-4.5-1.7-7.5-5.4-7.5-9.8V5.8zM9 12l2.2 2.2L15.2 10',
+  download:'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
   /* the industry packs (24z-industries.js): one per trade, in the same hand as the rest */
   ind_healthcare:'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z',
   ind_saas:'M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6-1A4.5 4.5 0 0 0 7 18.5zM10.5 11.5L8.5 13.5l2 2M13.5 11.5l2 2-2 2',

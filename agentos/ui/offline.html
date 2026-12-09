@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4f0">
+<meta name="robots" content="noindex, nofollow">
+<title>Bento Box AI</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f5f4f0;--card:#fff;--txt:#16151d;--mut:#5b5966;--line:rgba(22,21,29,.13);--acc:#5135d9}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f0e17;--card:#191826;--txt:#f1f0f7;--mut:#a9a6b8;--line:rgba(255,255,255,.14);--acc:#8f7bff}}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:var(--bg);color:var(--txt);
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+  main{width:min(420px,100%);text-align:center}
+  img{width:76px;height:76px;border-radius:20px;display:block;margin:0 auto 18px}
+  h1{font-size:22px;line-height:1.25;margin:0 0 8px}
+  p{margin:0 0 6px;color:var(--mut)}
+  ul{list-style:none;margin:18px 0 0;padding:14px 16px;text-align:left;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;display:grid;gap:10px;color:var(--txt);font-size:15px}
+  li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}
+  li b{color:var(--acc)}
+  button{margin-top:18px;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--acc);
+    color:#fff;font:600 16px/1 inherit;cursor:pointer}
+  button:active{transform:scale(.98)}
+  #st{margin-top:12px;font-size:14px;min-height:21px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/assets/icon-192.png" alt="">
+  <h1>Can't reach your Bento</h1>
+  <p>Your Bento runs on your own machine, and this phone can't get to it right now.</p>
+  <ul>
+    <li><b>1</b><span>Check the machine is on and Bento is running.</span></li>
+    <li><b>2</b><span>Check this phone is on the same network, or that your VPN is connected.</span></li>
+  </ul>
+  <button id="go" type="button">Try again</button>
+  <p id="st" role="status" aria-live="polite">Trying again by itself every few seconds.</p>
+</main>
+<script>
+  // Nothing here knows who you are. It asks the sign-in page whether the machine answers,
+  // and goes back to where you were when it does.
+  var st=document.getElementById('st'),busy=false;
+  function back(){location.replace(location.pathname==='/offline.html'?'/':location.href)}
+  function tryNow(said){
+    if(busy)return;busy=true;
+    if(said)st.textContent='Trying…';
+    fetch('/login',{method:'HEAD',cache:'no-store'}).then(function(r){
+      busy=false;
+      if(r&&(r.ok||r.status<500)){st.textContent='Found it.';back()}
+      else if(said)st.textContent='Still no answer. Trying again by itself every few seconds.';
+    }).catch(function(){busy=false;if(said)st.textContent='Still no answer. Trying again by itself every few seconds.'});
+  }
+  document.getElementById('go').onclick=function(){tryNow(true)};
+  setInterval(function(){if(!document.hidden)tryNow(false)},5000);
+  addEventListener('online',function(){tryNow(false)});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)tryNow(false)});
+</script>
+</body>
+</html>

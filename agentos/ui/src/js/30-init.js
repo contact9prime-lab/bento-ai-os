@@ -27,6 +27,8 @@ buildDesktop();
 buildPager();
 buildDock();
 deckLoad();buildDeck();
+if(typeof phoneApply==='function')phoneApply();   // a phone's own Home, app space and tab bar (06c-phone.js)
+if(typeof phoneOpenParam==='function')setTimeout(phoneOpenParam,600);   // a home-screen shortcut: Chat, Brief or Apps
 paintSpaceChip();
 /* the tray opens Control Center as a popover (macOS-style), not an app window */
 $('#tray-ctl').onclick=e=>{e.stopPropagation();toggleControlCenter()};

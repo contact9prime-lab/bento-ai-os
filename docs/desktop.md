@@ -623,9 +623,57 @@ automation replayed unattended at 7am should fail at the door or not at all.
 
 ## Phone, tablet, desktop
 
-The desktop serves the same URL to every screen and adapts to the one it lands on. Nothing is
-removed on a small screen — the menu bar, dock, prompt bar, app deck and windows are all still
-there; they just take a different amount of room.
+The desktop serves the same URL to every screen and adapts to the one it lands on. A tablet and a
+desktop get the desktop. A phone gets a layout of its own, described next. You can switch a phone
+back to the desktop layout, and the table further down is what you get then.
+
+### The phone layout
+
+On a phone Bento opens like a phone app. Five tabs sit at the bottom, and one thing fills the
+screen at a time.
+
+<img src="screenshots/phone-layout-home.png" alt="Bento's Home on a 390px phone: the agent and what it runs on, nothing waiting, the apps you use, and the ask bar above five tabs" width="300"> <img src="screenshots/phone-layout-apps.png" alt="The Apps tab on a phone: your own apps first with a note that each runs in its own sandbox, then Bento's apps by group" width="300">
+
+| Tab | What it is |
+|---|---|
+| **Home** | Your agent and whether it's working, what is waiting for you, what is open, the apps you use most, and the ask bar. |
+| **Apps** | Every app as an icon. Your own apps come first. Search at the top, ＋ to build a new one. |
+| **Chat** | Your conversation with your agent, full screen. |
+| **Brief** | What your missions filed for you to do or decide. |
+| **More** | Settings, Permissions, the Office, Missions, Files, the Store, notifications, voice, lock and sign out. |
+
+**An app takes the whole screen**, with a back arrow where a window's close button would be. The
+phone's own back button or swipe does the same. Back puts the app away and keeps it running, so
+your place is still there when you come back. Home lists what is open, and the ✕ there closes one.
+
+**Each of your apps runs in a sandbox of its own.** Press and hold an app (or tap the shield in its
+title bar) to see what it may reach: the permissions it has, what is blocked, and a door to
+Permissions to change them. An app can't see your other apps, your files or your agents unless you
+allowed it.
+
+<img src="screenshots/phone-layout-app-sheet.png" alt="An app's sheet on a phone: it runs in a sandbox of its own, the three things it can do, the one that is blocked, and buttons to open it or change its permissions" width="300"> <img src="screenshots/phone-layout-app-open.png" alt="An app open full screen on a phone with a back arrow, its name and a shield in the title bar" width="300">
+
+**A step that needs your yes** shows as a card above the tabs wherever you are, and Home counts it
+under Waiting for you. A badge on Home is a step waiting for a yes. A badge on Brief is something a
+mission filed.
+
+<img src="screenshots/phone-layout-approval.png" alt="An approval card on a phone above the ask bar and the tabs, with what the agent said it is for, the command, and Allow and Deny" width="300"> <img src="screenshots/phone-layout-chat.png" alt="Chat full screen on a phone with a back arrow, the question, the agent's answer and the composer above the tabs" width="300">
+
+The tabs step aside while the keyboard is up, so a composer keeps the room. Every field is 16px,
+because iOS zooms the whole page on anything smaller and doesn't zoom back.
+
+**The desktop layout is one switch away**: More → Desktop layout on this phone. To come back, open
+the power menu and choose Phone layout. The choice is kept per browser. A kiosk on a small screen
+never gets the phone layout: the scene is that screen.
+
+Putting Bento on your home screen is in [Remote access](remote-access.md#using-it-from-your-phone).
+
+<img src="screenshots/phone-layout-more.png" alt="The More tab on a phone: the agent, a card to put Bento on the home screen, and rows for Settings, Permissions, Office, Missions, Files, Store, notifications and voice" width="300">
+
+### The desktop layout, on each size
+
+The menu bar, dock, prompt bar, app deck and windows are all there on every size. They take a
+different amount of room.
 
 | | Phone (< 720px) | Tablet (720–1179px) | Desktop (≥ 1180px) |
 |---|---|---|---|

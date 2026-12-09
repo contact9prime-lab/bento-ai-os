@@ -2805,22 +2805,48 @@ ASSET_TYPES = {".css": "text/css", ".js": "application/javascript",
 
 @app.get("/manifest.webmanifest")
 async def ui_manifest():
-    """Add to Home Screen on iOS/Android. `display: standalone` is what strips
-    the browser chrome, which is the whole reason a phone can feel like a client
-    for this rather than a tab pointed at it."""
+    """Install on a phone's home screen, iOS and Android. `display: standalone` is what strips
+    the browser chrome, which is the whole reason a phone can feel like a client for this
+    rather than a tab pointed at it. The name, the colours and the shortcuts are what the
+    phone shows: it said "AgentOS" on a dark tile long after both had changed."""
     return JSONResponse({
-        "name": "AgentOS", "short_name": "AgentOS",
+        "id": "/", "name": "Bento Box AI", "short_name": "Bento",
         "description": "Your machine, with a brain.",
         "start_url": "/", "scope": "/",
-        "display": "standalone", "orientation": "any",
-        "background_color": "#0b0d10", "theme_color": "#0b0d10",
+        "display": "standalone", "display_override": ["standalone", "minimal-ui"],
+        "orientation": "any",
+        "background_color": "#f5f4f0", "theme_color": "#f5f4f0",
+        "categories": ["productivity", "utilities"],
         "icons": [
             {"src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
             {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
             {"src": "/assets/icon-maskable-512.png", "sizes": "512x512",
              "type": "image/png", "purpose": "maskable"},
         ],
+        # a long press on the icon: straight to the three things a phone is for
+        "shortcuts": [
+            {"name": "Chat", "url": "/?open=chat",
+             "icons": [{"src": "/assets/icon-192.png", "sizes": "192x192"}]},
+            {"name": "Brief", "url": "/?open=brief",
+             "icons": [{"src": "/assets/icon-192.png", "sizes": "192x192"}]},
+            {"name": "Apps", "url": "/?open=apps",
+             "icons": [{"src": "/assets/icon-192.png", "sizes": "192x192"}]},
+        ],
     }, media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+async def ui_service_worker():
+    """The installed app's service worker: one job, the screen you get when this machine
+    can't be reached. It caches nothing of yours (no page, no API answer); see ui/sw.js."""
+    return FileResponse(UI_DIR / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/offline.html")
+async def ui_offline():
+    return FileResponse(UI_DIR / "offline.html", media_type="text/html",
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/apple-touch-icon.png")
@@ -12152,6 +12178,10 @@ REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
                      # owner's choice). It needs a valid cookie AND this session's pad here.
                      "/api/seal/lend", "/api/seal/wants",
                      "/api/users/who", "/assets/", "/manifest.webmanifest",
+                     # The installed app's worker and its "can't reach your Bento" page:
+                     # static files with nothing of anybody's in them, fetched by the
+                     # browser itself when a session may already have ended.
+                     "/sw.js", "/offline.html",
                      "/favicon.ico", "/apple-touch-icon.png",
                      # Flow webhooks. A service posting from the internet has no session
                      # and cannot get one, so this is the one path deliberately reachable
@@ -24231,7 +24261,26 @@ async def run_chat(cid: str, data: dict):
     # store/cfg/PDP all resolve through `users.current()`, so a turn that read them
     # first and entered the context second would act as the machine, not the user.
     with usersmod.as_user(data.get("uid", "")):
-        return await _run_chat(cid, data)
+        try:
+            return await _run_chat(cid, data)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            # _run_chat releases its slot and ends the turn on every path of its own. Still
+            # holding the slot here means it died before any of that (found with a config value
+            # of the wrong type in the price check): the page sat on "working" for good.
+            if state["turns"].get(cid) is None:
+                raise
+            state["turns"].pop(cid, None)
+            owner = str(data.get("uid", "") or "")
+            with contextlib.suppress(Exception):
+                state["store"].log("error", f"chat turn could not start: {type(e).__name__}: {e}"[:400],
+                                   conversation_id=cid)
+            for ev in ({"type": "error", "message": f"That turn could not start ({type(e).__name__}: {str(e)[:160]}). "
+                                                    "Nothing was sent to a model. The Logs app has the detail."},
+                       {"type": "turn_end"}):
+                with contextlib.suppress(Exception):
+                    await state["broadcast_user"]({**ev, "conversation_id": cid}, owner)
 
 
 def _agent_cli_refused(requested: str) -> str:
@@ -25066,7 +25115,7 @@ async def api_pricing():
     """Every model this machine knows a price for, and where the price came from."""
     cfg = state["cfg"]
     user = cfg.get("pricing") or {}
-    return {"user": user, "skipped": cfg.get("pricing_skip") or [],
+    return {"user": user, "skipped": usagemod.skipped(cfg),
             "defaults": [{"pattern": p, "in": r[0], "out": r[1]}
                          for p, r in usagemod.DEFAULT_PRICING],
             "default_model": cfg.get("default_model", ""),

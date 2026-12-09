@@ -44,6 +44,8 @@
   <!-- Only shown on a machine that has accounts. "Sign out" on a single-user
        install would be a button that locks you out of your own laptop with
        nothing to sign back in as. -->
+  <!-- A phone on the desktop layout: the way back to the phone's own (06c-phone.js). -->
+  <button id="pm-phone" hidden onclick="powerMenuOpen(false);phoneLayout(true)">Phone layout</button>
   <button id="pm-user" hidden onclick="openApp('users')"></button>
   <button id="pm-signout" hidden onclick="usersSignOut()">Sign out…</button>
   <hr id="pm-userhr" hidden>
@@ -95,6 +97,12 @@
        #desktop is position:fixed, which creates a stacking context, so a deck
        outside it would paint over every window regardless of z-index. -->
   <div id="deck"></div>
+  <!-- the phone's own panes: Home, the app space and More -->
+  <div id="phone" hidden>
+    <section id="ph-home" class="ph-pane" aria-label="Home"></section>
+    <section id="ph-apps" class="ph-pane" aria-label="Apps" hidden></section>
+    <section id="ph-more" class="ph-pane" aria-label="More" hidden></section>
+  </div>
   <!-- the prompt bar lives in the desktop layer: a window covers it, and
        Ctrl+Space (or a double-tap of Ctrl) summons it back to the front. -->
   <div id="barwidgets"></div>
@@ -134,6 +142,12 @@
   </div>
 </div></div>
 
+
+<!-- The phone layout (06c-phone.js, 48-phone.css): the tab bar that stands where the dock and
+     the menu bar were, and a sheet for one app's details. Its panes are inside #desktop so an
+     open app covers them. Nothing here shows off a phone. -->
+<nav id="ptabs" hidden aria-label="Bento"></nav>
+<div id="ph-sheet" hidden role="dialog" aria-modal="true"></div>
 
 <div id="taskbar">
   <button id="startbtn" data-tip="Launcher"><span class="mark"></span></button>

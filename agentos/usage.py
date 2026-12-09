@@ -162,9 +162,17 @@ def price_state(cfg: dict, model: str) -> str:
         # the community's leader runs it and records it as its own usage (pool.py);
         # this machine pays nothing for it, so asking it a price would only stall
         return "pool"
-    if model in (cfg.get("pricing_skip") or []):
+    if model in skipped(cfg):
         return "skipped"
     return "priced" if price_of(cfg, model) is not None else "unknown"
+
+
+def skipped(cfg: dict) -> list:
+    """The models somebody chose to run without a price. A list in config; anything else
+    (a hand-edited `true`) reads as none, because this is asked at the top of every turn and
+    a TypeError there ended the turn before it could say anything."""
+    got = cfg.get("pricing_skip")
+    return [str(m) for m in got] if isinstance(got, (list, tuple)) else []
 
 
 def needs_price(cfg: dict, model: str) -> bool:
@@ -224,14 +232,14 @@ def set_price(cfg: dict, model: str, price_in: float, price_out: float) -> None:
     about THIS model, and widening that to a pattern on their behalf would price
     models they were never asked about."""
     cfg.setdefault("pricing", {})[model] = {"in": float(price_in), "out": float(price_out)}
-    skip = cfg.get("pricing_skip") or []
+    skip = skipped(cfg)
     if model in skip:
         cfg["pricing_skip"] = [m for m in skip if m != model]
 
 
 def skip_price(cfg: dict, model: str) -> None:
     """'Run it without pricing.' Remembered, so the question is asked once."""
-    skip = list(cfg.get("pricing_skip") or [])
+    skip = skipped(cfg)
     if model not in skip:
         skip.append(model)
     cfg["pricing_skip"] = skip

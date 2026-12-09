@@ -1,0 +1,239 @@
+/* ================= the phone layout (06c-phone.js) =================
+   `body.phone` is a phone that hasn't asked for the desktop layout (00a-device.js). The
+   menu bar, the dock, the deck and the scene's own home stand down; a tab bar, a Home, an
+   app space and More stand in. Every rule is under that class, so a tablet, a desktop and a
+   phone on the desktop layout are untouched. Colours are the theme's tokens only.
+
+   Sizes are a finger's: every target here is 44px or more in both directions, real size. */
+
+body.phone{--mbh:0px;--ptab:58px;--chrome-b:calc(var(--ptab) + var(--safe-b))}
+body.phone.has-win{--chrome-b:calc(var(--ptab) + var(--safe-b))}
+body.phone.ph-kb{--chrome-b:0px}
+
+body.phone #menubar,body.phone #mbrail,body.phone #taskbar,body.phone #deck,body.phone #home,
+body.phone #icons,body.phone #widgets,body.phone #barwidgets{display:none!important}
+body.phone #desktop{inset:0}
+
+/* ---- the panes ---- */
+#phone{position:absolute;inset:0;z-index:6;overflow:hidden;color:var(--txt);
+  background:radial-gradient(130% 46% at 50% -8%,color-mix(in srgb,var(--acc) 15%,var(--bg)),var(--bg) 70%),var(--bg)}
+#phone[hidden],#ptabs[hidden],#ph-sheet[hidden]{display:none!important}
+.ph-pane{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:calc(var(--safe-t) + 18px) calc(16px + var(--safe-r)) calc(var(--chrome-b) + 24px) calc(16px + var(--safe-l));
+  display:flex;flex-direction:column;gap:12px}
+.ph-pane[hidden]{display:none}
+/* a column that scrolls must not squeeze its rows to fit: the Open now strip came out 12px tall */
+.ph-pane>*{flex:none}
+/* Home keeps room for the ask bar, which sits just above the tabs */
+#ph-home{padding-bottom:calc(var(--chrome-b) + 84px)}
+
+.ph-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ph-hi{display:grid;gap:2px;min-width:0}
+.ph-hi h1{margin:0;font-size:28px;line-height:1.15;font-weight:750;letter-spacing:-.02em}
+.ph-hi span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut))}
+.ph-bell,.ph-new{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--bg2);color:var(--txt);cursor:pointer;padding:0}
+.ph-bell i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--err,#e5484d);color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center}
+
+.ph-agent{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 14px;text-align:left;cursor:pointer;
+  border-radius:20px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+.ph-agent.busy{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.ph-face{width:44px;height:44px;border-radius:14px;flex:none;image-rendering:pixelated;background:var(--bg3)}
+.ph-agent-t{display:grid;gap:1px;min-width:0;flex:1}
+.ph-agent-t b{font-size:16px}
+.ph-agent-t span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--warn,#f5a524)}
+.ph-dot.ok{background:var(--ok,#30a46c)}
+
+.ph-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px -2px;min-height:24px;
+  font-size:var(--fs-xs,12px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2,var(--mut))}
+.ph-all{min-height:44px;margin:-10px -6px;padding:0 6px;border:0;background:none;color:var(--acc);cursor:pointer;
+  font:600 var(--fs-sm,13px)/1 inherit;text-transform:none;letter-spacing:0}
+.ph-safe{display:inline-flex;align-items:center;gap:4px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--txt2,var(--mut))}
+.ph-safe svg{color:var(--ok,#30a46c)}
+
+.ph-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.ph-card{display:grid;gap:2px;min-height:76px;padding:12px 14px;text-align:left;cursor:pointer;border-radius:18px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+.ph-card b{font-size:26px;line-height:1.1;color:var(--acc)}
+.ph-card span{font-size:var(--fs-sm,13px);line-height:1.3}
+.ph-card.warn{border-color:color-mix(in srgb,var(--warn,#f5a524) 55%,var(--line));
+  background:color-mix(in srgb,var(--warn,#f5a524) 9%,var(--bg2))}
+.ph-card.warn b{color:color-mix(in srgb,var(--warn,#f5a524) 62%,var(--txt))}
+.ph-calm{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:16px;border:1px dashed var(--line);
+  color:var(--txt2,var(--mut));font-size:var(--fs-sm,13px)}
+.ph-calm svg{color:var(--ok,#30a46c);flex:none}
+
+/* open now: what is running, one tap to return, one to close */
+.ph-open{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px}
+.ph-open::-webkit-scrollbar{display:none}
+.ph-openi{flex:none;display:flex;align-items:center;scroll-snap-align:start;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.ph-openb{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 4px 5px 8px;border:0;background:none;color:var(--txt);
+  font:600 var(--fs-sm,13px)/1.2 inherit;cursor:pointer;max-width:170px}
+.ph-openb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-openx{flex:none;width:44px;height:48px;display:grid;place-items:center;border:0;background:none;color:var(--txt2,var(--mut));cursor:pointer;padding:0}
+
+/* the app grid: four across on a phone, like a phone */
+.ph-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}
+.ph-app{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:84px;padding:4px 0;border:0;background:none;
+  color:var(--txt);font:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.ph-app .aicon{border-radius:26%;box-shadow:0 1px 2px color-mix(in srgb,var(--txt) 14%,transparent),0 6px 14px color-mix(in srgb,var(--txt) 9%,transparent)}
+.ph-app>span:last-child{max-width:100%;font-size:12px;line-height:1.25;text-align:center;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ph-app:active .aicon{transform:scale(.93)}
+@media (min-width:520px){.ph-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.ph-chips{display:grid;gap:8px}
+.ph-chip{min-height:48px;padding:10px 14px;text-align:left;border-radius:14px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--txt);font:inherit;font-size:var(--fs-base,14px);line-height:1.35;cursor:pointer}
+
+.ph-search{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--txt2,var(--mut))}
+.ph-search input,body.immersive .ph-search input{flex:1;min-width:0;height:46px;border:0;outline:0;background:none;box-shadow:none;
+  color:var(--txt);font:inherit;font-size:16px;padding:0}   /* 16px: iOS zooms a smaller field on focus */
+.ph-search:focus-within{border-color:var(--acc)}
+.ph-tip,.ph-none{margin:6px 2px 0;font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));text-align:center}
+
+/* More */
+.ph-id{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.ph-id span{display:grid;gap:1px;min-width:0}
+.ph-id b{font-size:17px}
+.ph-id em,.ph-row em{font-style:normal;font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-rows{display:grid;border-radius:18px;border:1px solid var(--line);background:var(--bg2);overflow:hidden}
+.ph-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;
+  color:var(--txt);font:inherit;text-align:left;cursor:pointer;width:100%}
+.ph-row:first-child{border-top:0}
+.ph-row>span:nth-child(2){display:grid;gap:1px;flex:1;min-width:0}
+.ph-row b{font-size:15px;font-weight:600}
+.ph-row>svg{flex:none;color:var(--txt2,var(--mut))}
+.ph-ric{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg3);color:var(--txt)}
+.ph-sw{cursor:pointer}
+
+/* the install card */
+.ph-inst{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--bg2))}
+.ph-inst-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.ph-inst-t,.ph-inst.done span{display:grid;gap:2px;min-width:0}
+.ph-inst b{font-size:15px}
+.ph-inst em{font-style:normal;font-size:var(--fs-sm,13px);line-height:1.4;color:color-mix(in srgb,var(--txt) 78%,transparent)}
+.ph-inst em b{font-size:inherit}
+.ph-inst-b{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.ph-inst-b:empty{display:none}
+/* the look's button kit sets 36px on `.pact`/`.endbtn` at (0,2,1); the body class outranks it */
+body.phone .ph-inst-b button{flex:1;min-height:44px}
+.ph-inst-note{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-xs,12px);line-height:1.4;color:var(--txt2,var(--mut))}
+.ph-inst.done{display:flex;gap:10px;border-color:var(--line);background:var(--bg2)}
+.ph-inst.done svg{color:var(--ok,#30a46c);flex:none}
+
+/* ---- the tab bar ---- */
+#ptabs{position:fixed;left:0;right:0;bottom:0;z-index:9300;display:grid;grid-template-columns:repeat(var(--n,5),1fr);
+  height:calc(var(--ptab) + var(--safe-b));padding:0 calc(6px + var(--safe-r)) var(--safe-b) calc(6px + var(--safe-l));
+  background:var(--bg2);border-top:1px solid var(--line)}
+#ptabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:var(--ptab);
+  border:0;background:none;color:var(--txt2,var(--mut));font:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#ptabs .pt-ic{position:relative;display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background .15s}
+#ptabs .pt-l{font-size:11px;line-height:1;font-weight:600}
+#ptabs button.on{color:var(--acc)}
+#ptabs button.on .pt-ic{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#ptabs button:active .pt-ic{transform:scale(.94)}
+.pt-badge{position:absolute;top:-3px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--err,#e5484d);
+  color:#fff;font:700 10.5px/17px system-ui;font-style:normal;text-align:center}
+.pt-badge.live{min-width:9px;width:9px;height:9px;padding:0;top:1px;right:11px;background:var(--acc)}
+.pt-badge[hidden]{display:none}
+body.phone.ph-kb #ptabs{display:none}
+
+/* ---- the ask bar: Home's, just above the tabs ---- */
+/* `body.immersive:not(.has-win)` puts the bar a fifth of the way down the scene (0,3,1); on a
+   phone that was the middle of Home, over the install card. The id twice outranks it. */
+body.phone #omnibar#omnibar{top:auto;bottom:calc(var(--ptab) + var(--safe-b) + 12px);left:12px;right:12px;width:auto;
+  height:52px;transform:none;padding:0 8px 0 12px;gap:6px}
+body.phone #omnibar#omnibar.pop{height:54px;width:auto}
+body.phone #omnibar{background:var(--bg2);border:1px solid var(--line);
+  box-shadow:0 6px 20px color-mix(in srgb,var(--txt) 12%,transparent)}
+body.phone #omnicards{bottom:calc(var(--ptab) + var(--safe-b) + 74px);left:12px;right:12px}
+body.phone:not(.ph-t-home) #omnibar,body.phone:not(.ph-t-home) #omnicards{display:none}
+body.phone #omnibar #omni-in{min-height:44px;font-size:16px}
+body.phone #omnibar #omni-mic,body.phone #omnibar #omni-chat,body.phone #omnibar #omni-shot{width:44px;height:44px;min-width:44px}
+body.phone #omni-fold{display:none}
+body.phone #toasts{bottom:calc(var(--chrome-b) + 10px)}
+body.phone.ph-t-home:not(.has-win) #toasts{bottom:calc(var(--chrome-b) + 76px)}
+
+/* ---- an open app: the whole screen, with a way back ---- */
+body.phone .win{padding-top:var(--safe-t)}
+body.phone .win .ttl{height:50px;padding:0 6px 0 2px}
+/* the look's traffic light (a red radial, a rim, a shadow) is more specific than one class */
+body.phone .win .ttl .tbtns .cls,body.phone.immersive .win .ttl .tbtns .cls{width:44px;height:44px;border:0;background:none;
+  box-shadow:none;font-size:0;color:var(--txt);display:grid;place-items:center;border-radius:50%}
+body.phone .win .ttl .tbtns .cls::before{content:'';width:11px;height:11px;margin-left:5px;border-left:2.4px solid currentColor;
+  border-bottom:2.4px solid currentColor;transform:rotate(45deg);border-radius:1px}
+body.phone .win .ttl .tbtns .cls:active{background:var(--bg3)}
+body.phone .win .tmid{justify-content:flex-start;padding-left:2px}
+body.phone .win .tname{font-size:17px;font-weight:650}
+.ph-shield{display:none}
+body.phone .ph-shield{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;
+  color:var(--ok,#30a46c);cursor:pointer;padding:0}
+/* the approval card rides above the tabs, where a thumb is */
+body.phone .approval.ap-float{top:auto;bottom:calc(var(--chrome-b) + 10px);left:10px;right:10px;max-height:min(70vh,560px)}
+/* on Home the ask bar is there first: the card sits above it, never over it */
+body.phone.ph-t-home:not(.has-win) .approval.ap-float{bottom:calc(var(--chrome-b) + 76px);max-height:min(60vh,520px)}
+body.phone #startmenu{top:var(--safe-t)}
+
+/* iOS zooms the whole page when a field under 16px takes focus, and never zooms back. On a
+   phone every field is 16px. Not the terminal's hidden field, and not App Studio's editor,
+   whose textarea has to match the highlighted text under it to the pixel. */
+body.phone input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.xterm-helper-textarea),
+body.phone textarea:not(.xterm-helper-textarea):not(.ide-ta),body.phone select{font-size:16px!important}
+
+/* ---- Chat's header: who answers and on what, in one row ---- */
+/* The look gives each picker a 130px floor, which with the two buttons is 4px more than a 390px
+   phone, so the second picker and ⋯ fell to a row of their own. The rest still opens under ⋯. */
+body.phone #topbar,body.phone.immersive #topbar{padding:8px 10px;gap:6px}
+body.phone #topbar:not(.more){flex-wrap:nowrap}
+body.phone #topbar>select.modelchip,body.phone.immersive #topbar>select.modelchip{flex:1 1 0;min-width:0;max-width:none;min-height:44px}
+body.phone #topbar>#cs-toggle,body.phone #topbar>#tb-more{flex:0 0 44px;width:44px;min-height:44px}
+/* opened, the pickers keep their row and the rest wraps under them at a fingertip's height */
+body.phone #topbar.more>select.modelchip,body.phone.immersive #topbar.more>select.modelchip{flex:1 1 34%}
+body.phone #topbar.more>#autosel,body.phone.immersive #topbar.more>#autosel{flex:1 1 40%;min-height:44px}
+body.phone #topbar.more>.endbtn{min-height:44px}
+body.phone #topbar.more>#tb-more{order:-1;margin-left:0}
+body.phone #topbar.more>#cs-toggle{order:-2}
+body.phone #topbar.more>select.modelchip{order:-1}
+
+/* ---- Chat's composer: one row ---- */
+/* It was two rows on a phone: the text box with 88px kept clear for buttons that were not on
+   its row, then the image button under it, with the mic and send hung over the box's bottom
+   edge (measured: 4px into it), 130px tall for one line. Image, text, mic, send, in that order. */
+body.phone #composer,body.phone.immersive #composer{padding:8px 10px 10px}
+body.phone #combox,body.phone.immersive #combox{display:flex;align-items:flex-end;gap:2px;padding:4px;max-width:100%;border-radius:26px}
+body.phone #input{order:2;flex:1;min-width:0;width:auto;min-height:44px;padding:10px 4px;line-height:1.5;box-shadow:none}
+body.phone #attach-btn{order:1}
+body.phone #mic{order:3}
+body.phone #send{order:4}
+body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:none;width:44px;height:44px;border-radius:50%}
+
+/* ---- one app's sheet ---- */
+#ph-sheet{position:fixed;inset:0;z-index:10400;display:flex;align-items:flex-end}
+.phs-scrim{position:absolute;inset:0;background:color-mix(in srgb,#000 42%,transparent)}
+.phs-card{position:relative;width:100%;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;
+  padding:10px calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l));
+  border-radius:24px 24px 0 0;background:var(--bg);color:var(--txt);border-top:1px solid var(--line);animation:phs-up .2s ease-out}
+@keyframes phs-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.phs-card{animation:none}}
+.phs-grip{justify-self:center;width:38px;height:4px;border-radius:2px;background:var(--line)}
+.phs-h{display:flex;align-items:center;gap:14px}
+.phs-h div{display:grid;gap:2px;min-width:0}
+.phs-h b{font-size:19px}
+.phs-h span{font-size:var(--fs-sm,13px);color:var(--txt2,var(--mut));line-height:1.35}
+.phs-reach{display:grid;gap:8px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.phs-line{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:var(--fs-base,14px);line-height:1.45}
+.phs-line svg{flex:none;margin-top:2px;color:var(--ok,#30a46c)}
+.phs-line.mut{color:var(--txt2,var(--mut))}
+.phs-line.warn{color:color-mix(in srgb,var(--warn,#f5a524) 60%,var(--txt))}
+.phs-sec{font-size:var(--fs-xs,12px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2,var(--mut))}
+.phs-list{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:var(--fs-base,14px)}
+.phs-list li{position:relative;padding-left:16px;line-height:1.4}
+.phs-list li::before{content:'';position:absolute;left:3px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--ok,#30a46c)}
+.phs-list.no li::before{background:var(--err,#e5484d)}
+.phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+body.phone .phs-btns button{min-height:48px}
