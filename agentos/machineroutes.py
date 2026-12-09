@@ -58,6 +58,9 @@ MACHINE_ONLY: tuple[tuple[frozenset, str], ...] = (
     (WRITE, "/api/nightlight"),
     (WRITE, "/api/locale/apply"),
     # the Cloudflare connection (cfrelay.py): it makes this machine reachable through the internet
+    # signing this machine in to a cloud host and making a second machine there (railway.py)
+    (ANY, "/api/cloud/railway"),
+    (ANY, "/api/cloud/railway/*"),
     (WRITE, "/api/cloudflare"),
     (WRITE, "/api/cloudflare/*"),
     # radios, sound, power

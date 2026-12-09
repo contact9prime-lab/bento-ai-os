@@ -4993,6 +4993,113 @@ def _cloudflare_cli(args):
         print(f"✓ linked teams through Cloudflare: {'on' if d.get('links') else 'off'}")
 
 
+def _cloud_host_cli(args):
+    """`bento cloud railway …`: sign in to Railway and put a Bento there (agentos/railway.py), from a
+    terminal, with the server up or down. The same functions the Settings card calls."""
+    from . import config as cfgmod
+    from . import railway as rw
+    if args.where != "railway":
+        raise SystemExit("bento cloud railway [status | login | deploy | remove | logout]\n"
+                         "Other ways to get a cloud machine: bento cloud")
+    cfg = cfgmod.load_config()
+    port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
+    act = args.action
+
+    def ledger(action, resource, reason):
+        from .memory import Store
+        with contextlib.suppress(Exception):
+            Store(cfgmod.DB_PATH).audit_add(uid="", principal_kind="user", principal_id="",
+                                            surface="cli", action=action, resource=resource,
+                                            effect="allow", rule="person", reason=reason[:400],
+                                            outcome="ok")
+
+    def login():
+        st = rw.start(port)
+        print("Open this address in a browser and sign in to Railway. Tick your workspace when it asks:\n")
+        print("  " + st["url"] + "\n")
+        print("Your browser is then sent to an address that starts http://127.0.0.1.")
+        print("If the page says Signed in, press Enter. If it will not load (the browser is on")
+        print("another computer, or Bento is not running here), paste that whole address here.")
+        try:
+            got = input("> ").strip()
+        except EOFError:
+            got = ""
+        if got:
+            who = rw.finish_pasted(got)
+        else:
+            who = rw.signed_in()
+            if not who or who.get("problem") or rw.pending():
+                raise SystemExit("✗ Not signed in yet. Run it again and paste the address.")
+        ledger("cloud.signin", "cloud:railway", f"signed in to Railway as {who.get('email') or 'an account'}")
+        print(f"✓ Signed in to Railway as {who.get('email') or who.get('name') or 'your account'}.")
+
+    try:
+        if act == "status":
+            if args.json:
+                print(json.dumps(rw.status_of(), indent=2))
+            else:
+                print(rw.text())
+        elif act == "login":
+            login()
+        elif act == "deploy":
+            if not rw.signed_in() or rw.signed_in().get("problem"):
+                login()
+            standby = not args.no_standby
+            p = rw.plan(cfg, standby=standby)
+            if p["problems"]:
+                raise SystemExit("✗ " + p["problems"][0])
+            print("\nThis will, in your Railway account:")
+            for step in p["steps"]:
+                print("  - " + step)
+            print(f"  It is {p['source_words']}.")
+            print("  " + p["costs"])
+            print("  " + p["limits"] + "\n")
+            pw = args.passphrase
+            if not pw:
+                from . import clouddeploy
+                suggestion = clouddeploy.suggest_passphrase()
+                try:
+                    pw = input(f"A password for the new machine [{suggestion}]: ").strip() or suggestion
+                except EOFError:
+                    pw = suggestion
+            if (why := rw.passphrase_problem(pw)):
+                raise SystemExit("✗ " + why)
+            if not args.passphrase:
+                print(f"  Its password is: {pw}   (write it down: Bento does not keep it)")
+            ledger("cloud.deploy", "cloud:railway", "started a Bento on Railway"
+                   + (", to pair as this machine's standby" if standby else ""))
+            got = rw.deploy(cfg, pw, standby=standby, on_step=lambda _s, words: print("  … " + words))
+            dep = got["deploy"]
+            ledger("cloud.deployed", "cloud:" + (dep.get("url") or "railway"), dep.get("words") or "deployed")
+            print("✓ " + (dep.get("words") or "Deployed."))
+            if dep.get("pair_note"):
+                print("  ! " + dep["pair_note"])
+            if dep.get("paired"):
+                print("  Restart Bento here if it is running, so it starts sending copies: bento restart")
+        elif act == "remove":
+            dep = rw.load().get("deploy") or {}
+            if not dep.get("project_id"):
+                raise SystemExit("Nothing from this machine is on Railway.")
+            print(f"This deletes the Bento at {dep.get('url') or 'Railway'}, its disk and everything on it.")
+            try:
+                typed = input('Type "remove" to go on: ').strip().lower()
+            except EOFError:
+                typed = ""
+            if typed != "remove":
+                raise SystemExit("Nothing was removed.")
+            rw.remove()
+            ledger("cloud.remove", "cloud:" + (dep.get("url") or "railway"), "removed the Bento on Railway")
+            print("✓ Removed from Railway. If it was this machine's standby, unpair it: bento standby off")
+        elif act == "logout":
+            rw.sign_out()
+            ledger("cloud.signout", "cloud:railway", "signed out of Railway")
+            print("✓ Signed out of Railway. Anything deployed there is still there.")
+        else:
+            raise SystemExit("bento cloud railway [status | login | deploy | remove | logout]")
+    except rw.RailwayError as e:
+        raise SystemExit("✗ " + str(e))
+
+
 def _standby_cli(args):
     """`bento standby`: the cloud standby from a terminal. Everything but `copy`, `move`
     and `back` works with the server down; those talk to the other machine directly."""
@@ -5044,6 +5151,11 @@ def _standby_cli(args):
                     say(f"  · {n}")
             if s.get("version_note"):
                 say(f"  ! {s['version_note']}")
+        elif act == "wait" and getattr(args, "given", False):
+            # a machine that was handed its code when it was made (railway.py): the container's
+            # entrypoint runs this, and it prints nothing that could be the code
+            if sb.offer_given(os.environ.get("BENTO_STANDBY_CODE") or ""):
+                say("waiting to be paired with the machine that made this one")
         elif act == "wait":
             o = sb.offer()
             say(f"\n  Pairing code for {o['host']}:   {o['code']}\n")
@@ -12247,8 +12359,15 @@ def main():
     p_keep = verb("keep", help="a free cloud machine's memory, kept sealed in your own storage bucket")
     p_keep.add_argument("action", nargs="?", default="status", choices=["status", "save", "restore"],
                         help="status | save (now) | restore (into an empty home; the container does this)")
-    p_cloud = verb("cloud", help="put Bento in the cloud: one-click Render, Fly.io or your own server")
+    p_cloud = verb("cloud", help="put Bento in the cloud: sign in to Railway, or Render, Fly.io, your own server")
+    p_cloud.add_argument("where", nargs="?", default="", metavar="HOST",
+                         help="railway: sign in and deploy from here. Nothing: the list of ways")
+    p_cloud.add_argument("action", nargs="?", default="status", metavar="ACTION",
+                         help="railway: status | login | deploy | remove | logout")
     p_cloud.add_argument("--json", action="store_true", help="the options as JSON")
+    p_cloud.add_argument("--passphrase", default="", help="railway deploy: the new machine's password")
+    p_cloud.add_argument("--no-standby", action="store_true",
+                         help="railway deploy: do not pair it with this machine as its standby")
     p_sb = verb("standby", help="a cloud machine that takes over only while this one is away")
     p_sb.add_argument("action", nargs="?", default="status",
                       choices=["status", "wait", "pair", "copy", "takeover", "move", "back",
@@ -12257,6 +12376,8 @@ def main():
                       help="status | wait (on the cloud: show a pairing code) | pair URL CODE | "
                            "copy | takeover | move | back | adopt | keep | off | set")
     p_sb.add_argument("rest", nargs="*", help="for pair: the cloud's address and its code")
+    p_sb.add_argument("--given", action="store_true",
+                      help="wait: for the code in BENTO_STANDBY_CODE, which the machine that made this one set")
     p_sb.add_argument("--plain-http", action="store_true",
                       help="pair: accept plain http on a private network, which anyone on it can read")
     p_sb.add_argument("--grace", type=int, default=0, help="set: minutes of silence before taking over")
@@ -13316,7 +13437,9 @@ def main():
         # options, read from clouddeploy.py with the server down.
         from . import clouddeploy
         from . import config as cfgmod
-        if args.json:
+        if getattr(args, "where", ""):
+            _cloud_host_cli(args)
+        elif args.json:
             print(json.dumps({"options": clouddeploy.options(cfgmod.load_config()),
                               "not_offered": clouddeploy.NOT_OFFERED,
                               "after": clouddeploy.after()}, indent=2))

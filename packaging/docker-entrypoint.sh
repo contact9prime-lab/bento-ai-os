@@ -71,6 +71,12 @@ fi
 # reachable only from inside the container (`docker exec … bento tui`). Useful for
 # a scheduled job that never needs a browser, and it needs no passphrase because
 # nothing outside can reach it.
+# A machine made from another Bento (agentos/railway.py) is handed a pairing code as a setting.
+# It waits for that code, so the machine that made it can pair with it as soon as it answers.
+if [ -n "${BENTO_STANDBY_CODE:-}" ]; then
+  uv run bento standby wait --given || true
+fi
+
 HOST=0.0.0.0
 [ -n "${AGENTOS_LOOPBACK:-}" ] && HOST=127.0.0.1
 

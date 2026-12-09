@@ -101,6 +101,8 @@ PRIVATE = (".restoring-", ".before-restore-", ".restore-ready", ".backup-out-",
            ".offsite",
            # where this machine keeps its home on GitHub (keep.py): this machine's own
            ".keep",
+           # this machine's sign-in to a cloud host and what it deployed there (railway.py)
+           ".cloud",
            # what the watcher knows about this machine's code (integrity.py). Which tree is
            # sealed, and what is locked, are facts about this computer.
            "integrity.")

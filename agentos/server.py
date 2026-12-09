@@ -13760,6 +13760,159 @@ async def api_standby_peer_unpair(request: Request):
 
 # ---- the person's side --------------------------------------------------------------
 
+# ---- Bento on Railway, by signing in (railway.py) -----------------------------------------
+# GUI and SUI: the card in Settings → System (11i-clouddeploy.js). TUI: `bento cloud railway`,
+# the same functions with the server down. The whole family is the machine's (machineroutes):
+# it signs this computer in to a cloud host and makes a second machine that can take over.
+# No agent tool reaches any of it.
+
+def _railway_port() -> int:
+    return int(os.environ.get("AGENTOS_BOUND_PORT") or os.environ.get("AGENTOS_PORT")
+               or state.machine_cfg().get("port") or 8321)
+
+
+@app.get("/api/cloud/railway")
+async def api_cloud_railway(request: Request):
+    from . import clouddeploy
+    from . import railway as rw
+    if rw.stale():
+        rw.mark_stopped()
+    s = await asyncio.to_thread(rw.status_of)
+    free = not standbymod.load().get("role")         # a machine has one standby
+    s["plan"] = rw.plan(state.machine_cfg(), standby=free)
+    s["can_pair"] = free
+    s["passphrase"] = clouddeploy.suggest_passphrase()
+    s["here"] = _at_machine(request)          # whose browser Railway will send back to this machine
+    return s
+
+
+@app.post("/api/cloud/railway/start")
+async def api_cloud_railway_start():
+    """The address to sign in at. Nothing is made yet: Railway's own page asks the person."""
+    from . import railway as rw
+    try:
+        st = await asyncio.to_thread(rw.start, _railway_port())
+    except rw.RailwayError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"url": st["url"], "redirect": st["redirect"]}
+
+
+async def _railway_signed_in(who: dict) -> None:
+    _ledger("cloud.signin", "cloud:railway", f"signed in to Railway as {who.get('email') or 'an account'}")
+    with contextlib.suppress(Exception):
+        await state["broadcast"]({"type": "cloud", "host": "railway", "what": "signin"})
+
+
+@app.get("/api/cloud/railway/callback")
+async def api_cloud_railway_callback(request: Request):
+    """Where Railway sends the browser back. Its defence is the single-use `state` this machine
+    wrote down when the sign-in started, as for the accounts sign-in."""
+    from . import railway as rw
+    qp = dict(request.query_params)
+    try:
+        who = await asyncio.to_thread(rw.finish, qp.get("state", ""), qp.get("code", ""), qp.get("error", ""))
+        await _railway_signed_in(who)
+        ok, msg = True, "Signed in to Railway"
+        detail = (f"Bento can now set up a machine in the Railway workspace you ticked, as "
+                  f"{who.get('email') or 'your account'}. Go back to Bento to carry on. You can close this tab.")
+    except rw.RailwayError as e:
+        ok, msg, detail = False, "The sign-in did not finish", str(e)
+    body = f"""<!doctype html><meta charset=utf-8><title>{html_mod.escape(msg)} — Bento Box AI</title>
+<body style="background:#f6f4ef;color:#1d1b2e;font:15px/1.6 system-ui,sans-serif;
+display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+<div style="max-width:30rem;padding:2rem;text-align:center">
+<div style="font-size:1.4rem;margin-bottom:.6rem;color:#4f46e5">{html_mod.escape(msg)}</div>
+<div style="color:#5b5870">{html_mod.escape(detail)}</div></div>"""
+    return HTMLResponse(body, status_code=200 if ok else 400)
+
+
+@app.post("/api/cloud/railway/finish")
+async def api_cloud_railway_finish(body: dict):
+    """For a browser on another device: the address it ended on, pasted."""
+    from . import railway as rw
+    try:
+        who = await asyncio.to_thread(rw.finish_pasted, str((body or {}).get("pasted") or ""))
+    except rw.RailwayError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    await _railway_signed_in(who)
+    return {"ok": True, "who": who}
+
+
+@app.post("/api/cloud/railway/deploy")
+async def api_cloud_railway_deploy(body: dict):
+    """Make the machine. Answers at once; the steps arrive as `cloud` events and are written
+    down as they happen, so a page opened later reads where it is."""
+    from . import railway as rw
+    b = body or {}
+    pw, standby = str(b.get("passphrase") or ""), b.get("standby") is not False
+    if (why := rw.passphrase_problem(pw)):
+        return JSONResponse({"error": f"Choose a longer password: {why}."}, status_code=400)
+    cfg = state.machine_cfg()
+    p = rw.plan(cfg, standby=standby)
+    if p["problems"]:
+        return JSONResponse({"error": p["problems"][0]}, status_code=409)
+    if not rw.signed_in() or rw.signed_in().get("problem"):
+        return JSONResponse({"error": "Sign in to Railway first."}, status_code=400)
+    task = state.get("railway_task")
+    if task and not task.done():
+        return JSONResponse({"error": "A deploy is already running."}, status_code=409)
+    loop = asyncio.get_running_loop()
+    uid = usersmod.current() or ""
+
+    def step(stage, words):
+        loop.call_soon_threadsafe(lambda: loop.create_task(state["broadcast"](
+            {"type": "cloud", "host": "railway", "what": "step", "stage": stage, "words": words})))
+
+    async def run():
+        with usersmod.as_user(uid):
+            _ledger("cloud.deploy", "cloud:railway", "started a Bento on Railway"
+                    + (", to pair as this machine's standby" if standby else ""))
+            try:
+                got = await asyncio.to_thread(rw.deploy, cfg, pw, workspace=str(b.get("workspace") or ""),
+                                              standby=standby, on_step=step)
+            except rw.RailwayError as e:
+                _ledger("cloud.failed", "cloud:railway", str(e))
+                state["store"].log("system", f"the Railway deploy stopped: {e}")
+                return
+            dep = got["deploy"]
+            _ledger("cloud.deployed", "cloud:" + (dep.get("url") or "railway"), dep.get("words") or "deployed")
+            state["store"].log("system", dep.get("words") or "deployed to Railway")
+            if dep.get("paired"):
+                _standby_start()               # this machine now sends its heartbeat and copies
+
+    rw.mark_starting(standby)
+    state["railway_task"] = loop.create_task(run())
+    return {"ok": True, "plan": p}
+
+
+@app.post("/api/cloud/railway/remove")
+async def api_cloud_railway_remove(body: dict):
+    from . import railway as rw
+    if str((body or {}).get("confirm") or "").strip().lower() != "remove":
+        return JSONResponse({"error": 'Type "remove" to delete the machine on Railway and its disk.'},
+                            status_code=409)
+    was = (rw.load().get("deploy") or {}).get("url") or "railway"
+    try:
+        got = await asyncio.to_thread(rw.remove)
+    except rw.RailwayError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    _ledger("cloud.remove", "cloud:" + was, "removed the Bento on Railway")
+    with contextlib.suppress(Exception):
+        await state["broadcast"]({"type": "cloud", "host": "railway", "what": "removed"})
+    got["standby"] = standbymod.load().get("role") == "primary"   # still paired to what is gone
+    return got
+
+
+@app.post("/api/cloud/railway/signout")
+async def api_cloud_railway_signout():
+    from . import railway as rw
+    await asyncio.to_thread(rw.sign_out)
+    _ledger("cloud.signout", "cloud:railway", "signed out of Railway")
+    with contextlib.suppress(Exception):
+        await state["broadcast"]({"type": "cloud", "host": "railway", "what": "signout"})
+    return {"ok": True}
+
+
 @app.get("/api/cloud/deploy")
 async def api_cloud_deploy():
     """The ways to put Bento in the cloud (clouddeploy.py), for Settings → System.

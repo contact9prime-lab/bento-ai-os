@@ -1540,6 +1540,37 @@ image as Render does (`PORT=10000`, a proxy's `X-Forwarded-Proto`), ~100 MB idle
 by `packaging/dev/free-cloud/run.py` (0.1 CPU, 512 MB, no volume, stand-in S3 storage and model). A
 stand-in model needs a price set before its first turn, or the turn waits on the price card.
 
+**Railway is set up BY this machine, by signing in** (`agentos/railway.py`, `standby.given_code`/`offer_given`,
+`/api/cloud/railway*`, the card's first box in `11i-clouddeploy.js`, `bento cloud railway`, `BENTO_STANDBY_CODE` in
+the entrypoint; `docs/cloud.md`, `tests/test_railway_deploy.py`, stand-in `packaging/dev/railway/fake_railway.py`, live
+run `packaging/dev/railway/run.py`). Asked for as "deploy it on a cloud … like simply sso … works well and seamless …
+for free … so it can offload to that or fully use that", and Render's form of five boxes was "nothing great". Hosts were
+searched first (December 2026): Hugging Face's Docker Spaces now need a paid plan, Koyeb and Northflank a card, Oracle
+reclaims idle machines. Railway has a real sign-in for other programs and a Free plan with a disk. Seven rules:
+- **Measured against Railway with no account**: `/oauth/register` answers 201 for a public client, `/oauth/auth`
+  accepts it with an http://127.0.0.1 redirect, the schema has every mutation used. The device-code grant is refused
+  for a registered client, and the API's CORS allows only railway.com. So this runs on the person's own Bento, never
+  on bentoboxos.com: a page of ours can't call it, and a server of ours would hold tokens to people's accounts.
+- **Each machine registers its own client** for its own loopback address (the redirect is matched exactly; another
+  port is another client). No client id or secret is ever in source: the `BUILTIN_CLIENTS` argument.
+- **The redirect is always loopback.** A browser on another device lands on an address that won't load, and the
+  person pastes it (`finish_pasted`: the card's fold, the terminal's prompt). What is waiting is a 0600 file in
+  `.cloud` so the server or the terminal can finish it, whichever the browser comes back to.
+- **A refresh token is used once**: Railway rotates them and revokes the whole sign-in when an old one is shown, so
+  `token()` refreshes under a lock and saves before it hands one out.
+- **The plan is the deploy** (`plan()` → `deploy()`), variable names shown and never values. The password goes to
+  Railway and is kept nowhere here. A deploy that stops keeps what it made and says where; Remove is typed.
+- **The pairing code is handed over, never shown**: `given_code()` (32 symbols) travels as the new machine's setting,
+  the entrypoint runs `bento standby wait --given` (prints nothing of it), and the setting is deleted after pairing.
+  `offer_given` refuses a short code and a machine that is already paired.
+- **The route marks the deploy as started before it answers** (`mark_starting`). Found by its own test: the page asked
+  straight after pressing Deploy and read the form it had just left. A running deploy writes a beat, so one cut short
+  by a restart stops reading as running after `STALE_S`.
+`.cloud` is in `backup.PRIVATE` and `protected.SECRET_DIRS`; the family is in `machineroutes`; no agent tool; ledger rows
+`cloud.signin|deploy|deployed|failed|remove|signout`. Railway's Free plan sleeps a service after 5 to 10 minutes with
+nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake. Not yet run on a real account: the token
+exchange, whether `workspace:member` may create a project, a build from a public repo with no GitHub link, and the bill.
+
 ## Sign in with Google / Microsoft: the door that asks for nothing to type
 
 `agentos/signin.py` runs OAuth 2.0 + PKCE itself (no SDK: the flow is ten lines and the

@@ -71,6 +71,8 @@ GRACE_S = 300                      # silence before the standby takes over
 MIN_GRACE = 90                     # a laptop's Wi-Fi reconnecting is not a failure
 MAX_GRACE = 24 * 3600
 CODE_TTL = 600
+GIVEN_LEN = 32                     # a code a machine was handed, never one a person types
+GIVEN_TTL = 3600                   # the first build of a cloud machine takes minutes
 CODE_TRIES = 5
 KEEP_ASIDE = 2
 WORKSPACE_CAP = 1 << 30            # a workspace over 1 GB is left out of the copies, and said
@@ -214,6 +216,25 @@ def offer(home=None) -> dict:
     _write(_dir(home) / OFFER, {"hash": _hash(_norm_code(code)), "until": time.time() + CODE_TTL,
                                 "tries": 0})
     return {"code": code, "until": time.time() + CODE_TTL, "host": _host()}
+
+
+def given_code() -> str:
+    """A pairing code made by the MAIN machine for a cloud machine it is about to make
+    (railway.py). Long, because no person reads it out: it travels as a setting of the new
+    machine and comes off it again once the two are paired."""
+    return "".join(secrets.choice(_ALPHABET) for _ in range(GIVEN_LEN))
+
+
+def offer_given(code: str, home=None) -> bool:
+    """On a machine that was handed its pairing code when it was made: wait for that code,
+    as `offer` does for one it shows. Only a long code, only on a machine that is not paired,
+    and for an hour from each start. True when it is now waiting."""
+    code = _norm_code(code)
+    if len(code) < GIVEN_LEN or load(home).get("role"):
+        return False
+    _write(_dir(home) / OFFER, {"hash": _hash(code), "until": time.time() + GIVEN_TTL, "tries": 0,
+                                "given": True})
+    return True
 
 
 def accept(body: dict, home=None) -> dict:

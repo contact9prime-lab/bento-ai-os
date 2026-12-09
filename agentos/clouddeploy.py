@@ -63,6 +63,18 @@ def options(cfg: dict | None = None) -> list[dict]:
     r = repo(cfg)
     gh = f"https://github.com/{r}"
     return [
+        # Railway is set up BY this machine (railway.py): sign in on Railway's page and Bento
+        # makes the machine, its disk and its address. Listed first; the card and
+        # `bento cloud railway` do the work, so there are no steps to type.
+        {"id": "railway", "title": "Railway", "kind": "signin", "recommended": False,
+         "url": "",
+         "how": "Free. Sign in to Railway and Bento sets it up there: no form, no storage bucket, no card.",
+         "steps": ["In a terminal: bento cloud railway deploy",
+                   "Or Settings → System → Put Bento in the cloud → Continue with Railway."],
+         "costs": "Free: $5 of usage a month with no card, and a 0.5 GB disk that keeps its memory. "
+                  "A new Railway account starts on a 30-day trial; after it, choose the Free plan "
+                  "on Railway's Plans page.",
+         "keeps": True, "https": True, "free": True},
         {"id": "render", "title": "Render", "kind": "button", "recommended": True,
          "url": f"https://render.com/deploy?repo={gh}",
          "how": "Free. Make a free storage bucket, sign in to Render, choose a password, press Deploy.",
@@ -113,9 +125,11 @@ def options(cfg: dict | None = None) -> list[dict]:
 #: Hosts people ask about that are deliberately not offered, and why. Said out loud so
 #: the absence reads as a decision, not an oversight.
 NOT_OFFERED = {
-    "Railway": "no free plan, only a trial, and its deploy button cannot add a disk.",
     "Koyeb": "its free machine sleeps after an hour without visitors, and now asks for a card.",
-    "Hugging Face Spaces": "free machines sleep after two days and their Docker apps may need a paid plan.",
+    "Hugging Face Spaces": "free machines sleep after two days, and a Docker app there now needs a paid plan.",
+    "Northflank": "its free plan asks for a payment method.",
+    "Cloudflare Containers": "not on the free plan, and the disk is wiped when it sleeps.",
+    "Oracle Always Free": "asks for a card, and takes back machines that look idle.",
     "DigitalOcean App Platform": "no free plan for a server, and no disk.",
     "Google Cloud Run": "no disk, so every restart forgets everything.",
 }
@@ -133,7 +147,7 @@ def text(cfg: dict | None = None) -> str:
     """The whole list for a terminal (`bento cloud`)."""
     out = ["Put Bento in the cloud", ""]
     for i, o in enumerate(options(cfg), 1):
-        tag = " (easiest)" if o["recommended"] else ""
+        tag = " (easiest)" if o["id"] == "railway" else ""
         out.append(f"{i}. {o['title']}{tag}: {o['how']}")
         if o["kind"] == "button":
             out.append(f"   Open: {o['url']}")

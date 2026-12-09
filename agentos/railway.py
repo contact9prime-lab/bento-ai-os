@@ -1,0 +1,728 @@
+"""Put Bento on Railway by signing in: no form, no bucket, no card.
+
+Asked for as "deploy it on a cloud and make it easy like simply sso … something that works
+well and seamless … deployed for free for free use, so it can offload to that or fully use
+that as a separate setup". The Render road (clouddeploy.py) made the person create a storage
+bucket and type five values into Render's form. Railway is the host that removes all of it,
+and each claim below was read from Railway's own docs or measured against its API:
+
+  * It has a real sign-in for other programs ("Login with Railway", OAuth 2.0 + PKCE), and a
+    program may register its own client (`/oauth/register`). So nobody registers an app
+    first, and no client secret is shared between installs: each Bento registers one public
+    client for its own loopback address. Measured: the registration answers 201 with no
+    account, and `/oauth/auth` accepts that client with an http://127.0.0.1 redirect.
+  * Its Free plan needs no card: $5 of usage a month, one project, a 0.5 GB disk that
+    survives restarts. So the home lives on the machine's own disk and keep.py's bucket is
+    not needed.
+  * Its API has every call a deploy needs (projectCreate, serviceCreate, volumeCreate,
+    variableCollectionUpsert, serviceDomainCreate, serviceConnect, deployments).
+
+What it does NOT have: the device-code grant for a registered client (measured: "not allowed
+for this client"), and its API answers only railway.com in a browser (CORS), so a web page
+on another site cannot make these calls. That is why this runs on the person's own Bento and
+not on bentoboxos.com: the tokens to somebody's Railway account stay on their machine, in
+its vault, and never pass through a server of ours.
+
+Five rules:
+
+  * **The plan is the deploy.** `plan()` says what will be made; `deploy()` re-derives it.
+    Variable NAMES are shown, never their values.
+  * **The password is the person's and is not kept here.** It goes to Railway as the new
+    machine's variable and nowhere else.
+  * **A deploy that stops keeps what it made, and says so.** Nothing is deleted on a failure:
+    the project is in the person's account, and Remove is their act.
+  * **The new machine pairs itself.** This machine mints a one-time standby code, hands it to
+    the new machine as a variable, pairs when it answers, and takes the variable away again.
+  * **A refresh token is used once.** Railway rotates them and revokes the whole sign-in when
+    an old one is presented, so a refresh happens under a lock and is saved before it is used.
+
+Kept free of asyncio and of the server, like standby.py: `bento cloud railway` runs the same
+functions with the server down. `AGENTOS_RAILWAY_BASE` points every endpoint at one host with
+the real paths, so a whole deploy can be walked through against a stand-in
+(`packaging/dev/railway/fake_railway.py`), the `AGENTOS_SIGNIN_BASE` idea.
+"""
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import json
+import os
+import secrets
+import threading
+import time
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+from . import clouddeploy
+
+REAL = "https://backboard.railway.com"
+SCOPES = "openid email profile offline_access workspace:member"
+CLIENT_NAME = "Bento Box AI"
+DIR = ".cloud"                     # a PRIVATE prefix of backup.py: this machine's own tie, never carried
+STATE = "railway.json"
+PENDING = "railway-pending.json"
+VAULT = "cloud.railway"            # the sign-in's tokens, in the machine's vault
+CALLBACK = "/api/cloud/railway/callback"
+AUTH_TIMEOUT = 900.0               # a person may have to make a Railway account first
+SERVICE = "bento"
+MOUNT = "/data"                    # AGENTOS_HOME in the image
+DISK_GB = 0.5                      # what the Free plan gives
+BUILD_WAIT = 20 * 60.0             # the first build of the image
+ANSWER_WAIT = 4 * 60.0             # from "deployed" to answering /login
+POLL_S = 6.0
+STANDBY_ENV = "BENTO_STANDBY_CODE"
+#: A deployment that will not get better by waiting.
+DEAD = ("FAILED", "CRASHED", "REMOVED", "SKIPPED", "NEEDS_APPROVAL")
+WORDS = {"QUEUED": "waiting for a builder", "INITIALIZING": "starting the build", "WAITING": "waiting",
+         "BUILDING": "building Bento", "DEPLOYING": "starting it", "SUCCESS": "running",
+         "SLEEPING": "asleep until somebody visits", "FAILED": "the build failed",
+         "CRASHED": "it started and then stopped", "REMOVED": "removed",
+         "NEEDS_APPROVAL": "Railway wants this deploy approved on its site", "SKIPPED": "skipped"}
+FREE_WORDS = "Free on Railway: $5 of usage a month and no card. Bento should use about $1.50 of it."
+LIMIT_WORDS = ("The machine has half a gigabyte of memory and of disk, which suits a standby, your phone, "
+               "Telegram and schedules. No agent app such as Claude Code is signed in there. A new Railway "
+               "account starts on a 30-day trial; after it, choose the Free plan on Railway's Plans page.")
+
+_LOCK = threading.Lock()
+
+
+class RailwayError(Exception):
+    """Something to say to the person, in a sentence."""
+
+
+# ---- where things are ---------------------------------------------------------------
+
+def base() -> str:
+    return (os.environ.get("AGENTOS_RAILWAY_BASE") or "").rstrip("/") or REAL
+
+
+def standin() -> bool:
+    return base() != REAL
+
+
+def _home(home=None) -> Path:
+    if home:
+        return Path(home)
+    from . import config as cfgmod
+    return Path(cfgmod.AGENTOS_HOME)
+
+
+def _dir(home=None) -> Path:
+    d = _home(home) / DIR
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return d
+
+
+def _read(p: Path) -> dict:
+    try:
+        d = json.loads(p.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write(p: Path, data: dict) -> None:
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=1))
+    with contextlib.suppress(OSError):
+        tmp.chmod(0o600)
+    tmp.replace(p)
+
+
+def load(home=None) -> dict:
+    return _read(_home(home) / DIR / STATE)
+
+
+def _update(home=None, **kw) -> dict:
+    st = load(home)
+    for k, v in kw.items():
+        if v is None:
+            st.pop(k, None)
+        else:
+            st[k] = v
+    _write(_dir(home) / STATE, st)
+    return st
+
+
+# ---- the vault: the machine's, because the cloud machine is the machine's ------------
+
+def _secrets() -> dict:
+    from . import users, vault
+    with users.as_user(""):
+        raw = vault.get(VAULT, actor="railway")
+    try:
+        d = json.loads(raw) if raw else {}
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _keep_secrets(d: dict) -> None:
+    from . import users, vault
+    with users.as_user(""):
+        vault.put(VAULT, json.dumps(d))
+
+
+def _forget_secrets() -> None:
+    from . import users, vault
+    with users.as_user(""), contextlib.suppress(Exception):
+        vault.forget(VAULT)
+
+
+# ---- HTTP ---------------------------------------------------------------------------
+
+def _client(timeout: float = 30.0):
+    import httpx
+    return httpx.Client(timeout=timeout, headers={"User-Agent": "bento-box-ai"})
+
+
+def _why(r) -> str:
+    """What Railway said, held to one plain line."""
+    try:
+        d = r.json()
+    except ValueError:
+        d = {}
+    msg = ""
+    if isinstance(d, dict):
+        msg = d.get("error_description") or d.get("error") or d.get("message") or ""
+        if not msg and d.get("errors"):
+            msg = "; ".join(str((e or {}).get("message") or "") for e in d["errors"][:2])
+    msg = "".join(c for c in str(msg) if c.isprintable())[:240]
+    return msg or f"it answered {r.status_code}"
+
+
+# ---- the client: registered by this machine, for this machine's own address ------------
+
+def redirect_uri(port: int) -> str:
+    """Always loopback. The browser that signs in has to be able to come back to it, which
+    is this machine's own browser; from anywhere else the address is pasted (finish_pasted)."""
+    return f"http://127.0.0.1:{int(port)}{CALLBACK}"
+
+
+def client_id(port: int, home=None) -> str:
+    """This machine's Railway client, registered once per address. Public: no secret exists."""
+    import httpx
+    uri = redirect_uri(port)
+    st = load(home)
+    cl = st.get("client") or {}
+    if cl.get("id") and cl.get("redirect") == uri and cl.get("base") == base():
+        return cl["id"]
+    body = {"client_name": CLIENT_NAME, "application_type": "native",
+            "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
+            "token_endpoint_auth_method": "none", "redirect_uris": [uri], "scope": SCOPES}
+    try:
+        with _client() as c:
+            r = c.post(base() + "/oauth/register", json=body)
+    except httpx.HTTPError as e:
+        raise RailwayError(f"Could not reach Railway ({type(e).__name__}). Check this machine's internet.")
+    if r.status_code not in (200, 201):
+        raise RailwayError(f"Railway would not register this machine: {_why(r)}.")
+    d = r.json()
+    if not d.get("client_id"):
+        raise RailwayError("Railway registered nothing for this machine.")
+    sec = _secrets()
+    sec["registration"] = {"token": d.get("registration_access_token") or "",
+                           "uri": d.get("registration_client_uri") or ""}
+    with contextlib.suppress(Exception):
+        _keep_secrets(sec)
+    _update(home, client={"id": d["client_id"], "redirect": uri, "base": base(), "at": time.time()})
+    return d["client_id"]
+
+
+# ---- signing in ----------------------------------------------------------------------
+
+def _pkce() -> tuple[str, str]:
+    verifier = base64.urlsafe_b64encode(secrets.token_bytes(48)).rstrip(b"=").decode()
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def start(port: int, home=None) -> dict:
+    """The address to sign in at. What is waiting is written down (0600, in a 0700 folder) so
+    the server or the terminal can finish it, whichever the browser comes back to."""
+    cid = client_id(port, home)
+    verifier, challenge = _pkce()
+    state = secrets.token_urlsafe(24)
+    q = {"response_type": "code", "client_id": cid, "redirect_uri": redirect_uri(port),
+         "scope": SCOPES, "state": state, "code_challenge": challenge,
+         "code_challenge_method": "S256", "prompt": "consent"}
+    url = base() + "/oauth/auth?" + urlencode(q)
+    _write(_dir(home) / PENDING, {"state": state, "verifier": verifier, "port": int(port),
+                                  "started": time.time(), "client": cid})
+    return {"url": url, "state": state, "redirect": redirect_uri(port)}
+
+
+def pending(home=None) -> dict:
+    p = _read(_home(home) / DIR / PENDING)
+    if p and time.time() - float(p.get("started") or 0) > AUTH_TIMEOUT:
+        with contextlib.suppress(OSError):
+            (_home(home) / DIR / PENDING).unlink()
+        return {}
+    return p
+
+
+def finish(state: str, code: str, error: str = "", home=None) -> dict:
+    """The browser came back: exchange the code, keep the tokens, learn who it is."""
+    import httpx
+    pend = pending(home)
+    with contextlib.suppress(OSError):
+        (_home(home) / DIR / PENDING).unlink()
+    if not pend or not secrets.compare_digest(str(pend.get("state") or ""), str(state or "")):
+        raise RailwayError("Nothing was waiting for this sign-in. It may have timed out; start again.")
+    if error:
+        raise RailwayError(f"Railway did not sign you in: {''.join(c for c in error if c.isprintable())[:120]}.")
+    if not code:
+        raise RailwayError("Railway sent no code back. Start again.")
+    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(pend["port"]),
+            "client_id": pend["client"], "code_verifier": pend["verifier"]}
+    try:
+        with _client() as c:
+            r = c.post(base() + "/oauth/token", data=data, headers={"Accept": "application/json"})
+            if r.status_code != 200:
+                raise RailwayError(f"Railway would not finish the sign-in: {_why(r)}.")
+            tok = r.json()
+            access = tok.get("access_token") or ""
+            if not access:
+                raise RailwayError("Railway answered without a token.")
+            who = {}
+            with contextlib.suppress(Exception):
+                m = c.get(base() + "/oauth/me", headers={"Authorization": f"Bearer {access}"})
+                who = m.json() if m.status_code == 200 else {}
+    except httpx.HTTPError as e:
+        raise RailwayError(f"Could not reach Railway ({type(e).__name__}).")
+    sec = _secrets()
+    sec["tokens"] = {"access": access, "refresh": tok.get("refresh_token") or "",
+                     "expires_at": time.time() + float(tok.get("expires_in") or 3600),
+                     "scope": tok.get("scope") or ""}
+    _keep_secrets(sec)
+    clean = lambda s, n: "".join(ch for ch in str(s or "") if ch.isprintable())[:n]   # noqa: E731
+    me = {"email": clean(who.get("email"), 120), "name": clean(who.get("name"), 80), "at": time.time()}
+    _update(home, who=me)
+    return me
+
+
+def finish_pasted(pasted: str, home=None) -> dict:
+    """For a browser on another computer: the address it ended on is pasted here. It did
+    not load there, and it carries the code this machine is waiting for."""
+    q = parse_qs(urlsplit((pasted or "").strip()).query)
+    one = lambda k: (q.get(k) or [""])[0]                                              # noqa: E731
+    if not (one("code") or one("error")):
+        raise RailwayError("That is not the address Railway sent you to. Copy the whole address "
+                           "from the browser's bar, the one that starts http://127.0.0.1.")
+    return finish(one("state"), one("code"), one("error"), home)
+
+
+def signed_in(home=None) -> dict:
+    """Who is signed in, as recorded. The token itself is in the vault."""
+    who = dict(load(home).get("who") or {})
+    if who and not (_secrets().get("tokens") or {}).get("access"):
+        who["problem"] = "The sign-in is gone from the vault. Sign in to Railway again."
+    return who
+
+
+def token(home=None) -> str:
+    """A token that works now. Refreshed under a lock and saved before it is handed out."""
+    import httpx
+    with _LOCK:
+        sec = _secrets()
+        t = sec.get("tokens") or {}
+        if not t.get("access"):
+            raise RailwayError("Not signed in to Railway.")
+        if time.time() < float(t.get("expires_at") or 0) - 90:
+            return t["access"]
+        if not t.get("refresh"):
+            raise RailwayError("The Railway sign-in has run out. Sign in again.")
+        cid = (load(home).get("client") or {}).get("id") or ""
+        try:
+            with _client() as c:
+                r = c.post(base() + "/oauth/token", headers={"Accept": "application/json"},
+                           data={"grant_type": "refresh_token", "refresh_token": t["refresh"],
+                                 "client_id": cid})
+        except httpx.HTTPError as e:
+            raise RailwayError(f"Could not reach Railway ({type(e).__name__}).")
+        if r.status_code != 200:
+            raise RailwayError(f"Railway would not renew the sign-in ({_why(r)}). Sign in again.")
+        tok = r.json()
+        t = {"access": tok.get("access_token") or "", "refresh": tok.get("refresh_token") or t["refresh"],
+             "expires_at": time.time() + float(tok.get("expires_in") or 3600),
+             "scope": tok.get("scope") or t.get("scope") or ""}
+        sec["tokens"] = t
+        _keep_secrets(sec)
+        return t["access"]
+
+
+def sign_out(home=None) -> None:
+    """Forget the tokens and take this machine's client off Railway. What was deployed stays."""
+    sec = _secrets()
+    reg = sec.get("registration") or {}
+    if reg.get("uri") and reg.get("token") and str(reg["uri"]).startswith(base()):
+        with contextlib.suppress(Exception), _client(15) as c:
+            c.delete(reg["uri"], headers={"Authorization": f"Bearer {reg['token']}"})
+    _forget_secrets()
+    with contextlib.suppress(OSError):
+        (_home(home) / DIR / PENDING).unlink()
+    _update(home, who=None, client=None)
+
+
+# ---- the API -------------------------------------------------------------------------
+
+def gql(query: str, variables: dict | None = None, home=None, timeout: float = 40.0) -> dict:
+    import httpx
+    try:
+        with _client(timeout) as c:
+            r = c.post(base() + "/graphql/v2", json={"query": query, "variables": variables or {}},
+                       headers={"Authorization": f"Bearer {token(home)}"})
+    except httpx.HTTPError as e:
+        raise RailwayError(f"Could not reach Railway ({type(e).__name__}).")
+    try:
+        d = r.json()
+    except ValueError:
+        d = {}
+    if r.status_code != 200 or d.get("errors") or "data" not in d:
+        raise RailwayError(f"Railway said: {_why(r)}.")
+    return d["data"] or {}
+
+
+def workspaces(home=None) -> list[dict]:
+    """The workspaces the person chose to share on Railway's own screen."""
+    d = gql("query { me { workspaces { id name } } }", home=home)
+    out = []
+    for w in ((d.get("me") or {}).get("workspaces") or []):
+        if w.get("id"):
+            out.append({"id": str(w["id"]), "name": "".join(c for c in str(w.get("name") or "") if c.isprintable())[:80]})
+    return out
+
+
+# ---- what will be made ---------------------------------------------------------------
+
+def source(cfg: dict | None = None) -> dict:
+    """Where the new machine's code comes from: a ready image when one is named, else the
+    repository this machine updates from (so a fork deploys itself) and its branch."""
+    image = (os.environ.get("BENTO_CLOUD_IMAGE") or ((cfg or {}).get("cloud") or {}).get("image") or "").strip()
+    if image:
+        return {"image": image}
+    branch = "master"
+    with contextlib.suppress(Exception):
+        from . import updates
+        branch = updates.conf(cfg or {}).get("branch") or updates.DEFAULT_BRANCH
+    return {"repo": clouddeploy.repo(cfg), "branch": branch}
+
+
+def passphrase_problem(passphrase: str) -> str:
+    from . import remote
+    return remote.passphrase_problem(passphrase or "")
+
+
+def plan(cfg: dict | None = None, *, workspace: str = "", standby: bool = True, home=None) -> dict:
+    """What pressing Deploy makes, in words. `deploy()` reads this same answer."""
+    st = load(home)
+    src = source(cfg)
+    made = st.get("deploy") or {}
+    names = [clouddeploy.PASSPHRASE_ENV] + ([STANDBY_ENV] if standby else [])
+    problems = []
+    if made.get("project_id") and made.get("stage") != "removed":
+        problems.append("A Bento from this machine is already on Railway. Remove it first to make another.")
+    sb = {}
+    if standby:
+        with contextlib.suppress(Exception):
+            from . import standby as sbmod
+            sb = sbmod.load(home)
+        if sb.get("role"):
+            problems.append("This machine is already paired with a standby. Unpair it first, or untick "
+                            "the standby and pair later.")
+    return {"host": "Railway", "workspace": workspace,
+            "project": "Bento", "service": SERVICE, "source": src,
+            "source_words": (f"the ready image {src['image']}" if src.get("image")
+                             else f"built from {src['repo']} ({src['branch']}), about five minutes the first time"),
+            "disk": {"mount": MOUNT, "gb": DISK_GB},
+            "address": "an https address ending .up.railway.app",
+            "variables": names, "standby": bool(standby), "health": clouddeploy.HEALTH_PATH,
+            "costs": FREE_WORDS, "limits": LIMIT_WORDS, "problems": problems,
+            "steps": ["Make a project called Bento in your Railway workspace.",
+                      "Add the Bento service and a 0.5 GB disk for its memory.",
+                      "Set its password, and give it an address.",
+                      f"Build and start it ({'a minute' if src.get('image') else 'about five minutes'})."]
+                     + (["Pair it with this machine as its standby."] if standby else [])}
+
+
+# ---- deploying -----------------------------------------------------------------------
+
+def _stage(home, on_step, stage: str, words: str, **more) -> None:
+    st = load(home)
+    dep = dict(st.get("deploy") or {})
+    dep.update(stage=stage, words=words, at=time.time(), **more)
+    _update(home, deploy=dep)
+    if on_step:
+        with contextlib.suppress(Exception):
+            on_step(stage, words)
+
+
+def _beat(home) -> None:
+    """Still working: a deploy with no beat for a while has nobody running it (`stale`)."""
+    st = load(home)
+    dep = dict(st.get("deploy") or {})
+    dep["at"] = time.time()
+    _update(home, deploy=dep)
+
+
+def _env_of(project: dict) -> str:
+    env = project.get("baseEnvironmentId") or ""
+    if not env:
+        for e in (((project.get("environments") or {}).get("edges")) or []):
+            env = ((e or {}).get("node") or {}).get("id") or ""
+            if env:
+                break
+    return env
+
+
+def latest(home=None) -> dict:
+    """The newest deployment of the service: its id and Railway's word for its state."""
+    dep = load(home).get("deploy") or {}
+    if not (dep.get("project_id") and dep.get("service_id") and dep.get("environment_id")):
+        return {}
+    d = gql("query d($input: DeploymentListInput!) { deployments(input: $input, first: 1) "
+            "{ edges { node { id status createdAt } } } }",
+            {"input": {"projectId": dep["project_id"], "serviceId": dep["service_id"],
+                       "environmentId": dep["environment_id"]}}, home=home)
+    edges = ((d.get("deployments") or {}).get("edges")) or []
+    node = (edges[0] or {}).get("node") if edges else {}
+    return {"id": (node or {}).get("id") or "", "status": str((node or {}).get("status") or "")}
+
+
+def _answers(url: str) -> bool:
+    import httpx
+    try:
+        with httpx.Client(timeout=15.0, follow_redirects=False) as c:
+            return c.get(url.rstrip("/") + clouddeploy.HEALTH_PATH).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def mark_starting(standby: bool = True, home=None) -> None:
+    """Written before the work begins, by whoever starts it: a page that asks straight after
+    pressing Deploy must read "working", never the form it just left."""
+    _update(home, deploy={"stage": "starting", "words": "Starting", "at": time.time(),
+                          "started": time.time(), "standby": bool(standby)})
+
+
+def deploy(cfg: dict | None, passphrase: str, *, workspace: str = "", standby: bool = True,
+           home=None, on_step=None, sleep=time.sleep) -> dict:
+    """Make the machine. Every step is written down as it happens, so a deploy that stops
+    says where, and what it left in the person's Railway account."""
+    if (why := passphrase_problem(passphrase)):
+        raise RailwayError(why)
+    p = plan(cfg, workspace=workspace, standby=standby, home=home)
+    if p["problems"]:
+        raise RailwayError(p["problems"][0])
+    if not workspace:
+        ws = workspaces(home)
+        if not ws:
+            raise RailwayError("Railway shared no workspace with Bento. Sign in again and tick your workspace.")
+        workspace = ws[0]["id"]
+    _update(home, deploy={"stage": "starting", "words": "Starting", "at": time.time(),
+                          "started": time.time(), "workspace": workspace, "standby": bool(standby),
+                          "source": p["source"]})
+    try:
+        return _deploy(cfg, passphrase, workspace, standby, p, home, on_step, sleep)
+    except RailwayError as e:
+        _stage(home, on_step, "failed", str(e), error=str(e))
+        raise
+    except Exception as e:                                # a bug here must still end on a sentence
+        msg = f"The deploy stopped ({type(e).__name__}: {str(e)[:160]})."
+        _stage(home, on_step, "failed", msg, error=msg)
+        raise RailwayError(msg)
+
+
+def _deploy(cfg, passphrase, workspace, standby, p, home, on_step, sleep) -> dict:
+    src = p["source"]
+    _stage(home, on_step, "project", "Making the project")
+    d = gql("mutation c($input: ProjectCreateInput!) { projectCreate(input: $input) "
+            "{ id name baseEnvironmentId environments { edges { node { id name } } } } }",
+            {"input": {"name": p["project"], "workspaceId": workspace,
+                       "description": "Bento Box AI, set up from your own Bento."}}, home=home)
+    project = d.get("projectCreate") or {}
+    pid, env = project.get("id") or "", _env_of(project)
+    if not (pid and env):
+        raise RailwayError("Railway made no project.")
+    _stage(home, on_step, "service", "Adding Bento and its disk", project_id=pid, environment_id=env)
+
+    code = ""
+    variables = {clouddeploy.PASSPHRASE_ENV: passphrase}
+    if standby:
+        from . import standby as sbmod
+        code = sbmod.given_code()
+        variables[STANDBY_ENV] = code
+    d = gql("mutation s($input: ServiceCreateInput!) { serviceCreate(input: $input) { id name } }",
+            {"input": {"projectId": pid, "environmentId": env, "name": p["service"],
+                       "variables": variables}}, home=home)
+    sid = (d.get("serviceCreate") or {}).get("id") or ""
+    if not sid:
+        raise RailwayError("Railway made no service.")
+    _stage(home, on_step, "disk", "Adding its disk", service_id=sid)
+    gql("mutation v($input: VolumeCreateInput!) { volumeCreate(input: $input) { id name } }",
+        {"input": {"projectId": pid, "environmentId": env, "serviceId": sid, "mountPath": MOUNT}},
+        home=home)
+    gql("mutation u($serviceId: String!, $environmentId: String!, $input: ServiceInstanceUpdateInput!) "
+        "{ serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: $input) }",
+        {"serviceId": sid, "environmentId": env,
+         "input": {"healthcheckPath": clouddeploy.HEALTH_PATH, "healthcheckTimeout": 300}}, home=home)
+
+    _stage(home, on_step, "address", "Giving it an address")
+    d = gql("mutation a($input: ServiceDomainCreateInput!) { serviceDomainCreate(input: $input) "
+            "{ id domain } }", {"input": {"serviceId": sid, "environmentId": env}}, home=home)
+    domain = "".join(c for c in str((d.get("serviceDomainCreate") or {}).get("domain") or "")
+                     if c.isalnum() or c in ".-").lower()
+    if not domain:
+        raise RailwayError("Railway gave it no address.")
+    url = ("http://" if standin() and domain.startswith("127.") else "https://") + domain
+    if standin() and os.environ.get("AGENTOS_RAILWAY_URL"):
+        url = os.environ["AGENTOS_RAILWAY_URL"].rstrip("/")     # the stand-in's machine, on loopback
+    _stage(home, on_step, "build", "Building Bento" if src.get("repo") else "Starting Bento",
+           domain=domain, url=url)
+    connect = {"image": src["image"]} if src.get("image") else {"repo": src["repo"], "branch": src["branch"]}
+    gql("mutation c($id: String!, $input: ServiceConnectInput!) { serviceConnect(id: $id, input: $input) { id } }",
+        {"id": sid, "input": connect}, home=home)
+
+    # connecting starts a deploy; where it did not, ask for one
+    began, asked = time.time(), False
+    last = ""
+    while True:
+        cur = latest(home)
+        status = cur.get("status") or ""
+        if not status and not asked and time.time() - began > 3 * POLL_S:
+            gql("mutation d($serviceId: String!, $environmentId: String!) "
+                "{ serviceInstanceDeployV2(serviceId: $serviceId, environmentId: $environmentId) }",
+                {"serviceId": sid, "environmentId": env}, home=home)
+            asked = True
+        if status and status != last:
+            last = status
+            said = WORDS.get(status, status.lower())
+            _stage(home, on_step, "build", said[:1].upper() + said[1:],
+                   deployment=status, deployment_id=cur.get("id") or "")
+        if status in ("SUCCESS", "SLEEPING"):
+            break
+        if status in DEAD:
+            raise RailwayError(f"Railway could not start it: {WORDS.get(status, status.lower())}. "
+                               "The project is still in your Railway account; open it there to read "
+                               "the build's log, or Remove it here.")
+        if time.time() - began > BUILD_WAIT:
+            raise RailwayError("It is still building after twenty minutes. It may yet finish: "
+                               "check again in a while, or open the project on Railway.")
+        _beat(home)
+        sleep(POLL_S)
+
+    _stage(home, on_step, "waking", "Waiting for it to answer")
+    began = time.time()
+    while not _answers(url):
+        if time.time() - began > ANSWER_WAIT:
+            raise RailwayError(f"It is deployed and not answering at {url} yet. Try the address in a minute.")
+        _beat(home)
+        sleep(POLL_S)
+
+    paired, pair_note = False, ""
+    if standby:
+        _stage(home, on_step, "pairing", "Pairing it with this machine")
+        from . import standby as sbmod
+        try:
+            sbmod.pair(url, code, home=home, plain_ok=standin())
+            paired = True
+        except sbmod.StandbyError as e:
+            pair_note = f"It is up, and the pairing did not finish: {e}"
+        # the code has done its work, or will not: either way it comes off the machine.
+        # skipDeploys, or taking a variable away would restart what was just started.
+        with contextlib.suppress(RailwayError):
+            gql("mutation x($input: VariableDeleteInput!) { variableDelete(input: $input) }",
+                {"input": {"projectId": pid, "environmentId": env, "serviceId": sid,
+                           "name": STANDBY_ENV}}, home=home)
+    words = f"Your Bento is up at {url}" + (", paired as this machine's standby." if paired else ".")
+    _stage(home, on_step, "up", words, paired=paired, pair_note=pair_note, error=None,
+           finished=time.time())
+    return status_of(home, live=False)
+
+
+# ---- afterwards ----------------------------------------------------------------------
+
+def status_of(home=None, live: bool = True) -> dict:
+    """One answer for the card and the terminal: who is signed in, what is waiting, what was
+    made and how it is. `live` asks Railway how the machine is now, when signed in."""
+    st = load(home)
+    dep = dict(st.get("deploy") or {})
+    who = signed_in(home)
+    out = {"host": "Railway", "signed_in": bool(who and not who.get("problem")), "who": who,
+           "waiting": bool(pending(home)), "deploy": dep, "standin": standin(),
+           "busy": dep.get("stage") not in (None, "", "up", "failed", "removed"),
+           "costs": FREE_WORDS, "limits": LIMIT_WORDS,
+           "dashboard": (f"https://railway.com/project/{dep['project_id']}" if dep.get("project_id") else "")}
+    if live and out["signed_in"] and dep.get("service_id") and dep.get("stage") in ("up", "failed"):
+        try:
+            cur = latest(home)
+            out["now"] = {"status": cur.get("status") or "", "words": WORDS.get(cur.get("status") or "", "")}
+        except RailwayError as e:
+            out["now"] = {"status": "", "words": "", "error": str(e)}
+    return out
+
+
+STALE_S = 120.0                    # a running deploy writes a beat every few seconds
+
+
+def stale(home=None, after: float = STALE_S) -> bool:
+    """A deploy that reads as running with nobody running it (the server stopped mid-deploy)."""
+    dep = load(home).get("deploy") or {}
+    return bool(dep.get("stage") not in (None, "", "up", "failed", "removed")
+                and time.time() - float(dep.get("at") or 0) > after)
+
+
+def mark_stopped(home=None) -> None:
+    dep = dict(load(home).get("deploy") or {})
+    if dep and dep.get("stage") not in ("up", "failed", "removed"):
+        msg = ("The deploy was interrupted when Bento stopped. What it made is in your Railway "
+               "account; Remove it here and start again.")
+        dep.update(stage="failed", words=msg, error=msg, at=time.time())
+        _update(home, deploy=dep)
+
+
+def remove(home=None) -> dict:
+    """Delete the project on Railway: the machine, its disk and everything on it."""
+    dep = dict(load(home).get("deploy") or {})
+    pid = dep.get("project_id") or ""
+    if not pid:
+        raise RailwayError("Nothing from this machine is on Railway.")
+    gql("mutation r($id: String!) { projectDelete(id: $id) }", {"id": pid}, home=home)
+    gone = {"stage": "removed", "words": "Removed from Railway.", "at": time.time(),
+            "was": dep.get("url") or ""}
+    _update(home, deploy=gone)
+    return gone
+
+
+def text(home=None) -> str:
+    """`bento cloud railway`: the same answer in a terminal."""
+    s = status_of(home, live=True)
+    out = ["Bento on Railway", ""]
+    who = s["who"]
+    if who.get("problem"):
+        out.append(f"  ! {who['problem']}")
+    elif s["signed_in"]:
+        out.append(f"  Signed in as {who.get('email') or who.get('name') or 'your Railway account'}.")
+    else:
+        out.append("  Not signed in.   bento cloud railway login")
+    dep = s["deploy"]
+    if dep.get("stage") == "up":
+        out.append(f"  Up at {dep.get('url')}" + ("  (paired as this machine's standby)" if dep.get("paired") else ""))
+        if dep.get("pair_note"):
+            out.append(f"  ! {dep['pair_note']}")
+        now = s.get("now") or {}
+        if now.get("words"):
+            out.append(f"  Railway says it is {now['words']}.")
+    elif dep.get("stage") == "failed":
+        out.append(f"  ✗ {dep.get('error') or dep.get('words')}")
+    elif dep.get("stage") == "removed":
+        out.append("  Removed.")
+    elif dep.get("stage"):
+        out.append(f"  Working: {dep.get('words')}")
+    else:
+        out.append("  Nothing deployed.   bento cloud railway deploy")
+    out += ["", f"  {FREE_WORDS}", f"  {LIMIT_WORDS}"]
+    if s["standin"]:
+        out.append(f"  (Talking to a stand-in at {base()}, not to Railway.)")
+    return "\n".join(out)

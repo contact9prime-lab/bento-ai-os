@@ -907,6 +907,9 @@ function handle(ev){
     case 'registry_updates':   // a newer version of an app from the registry, or one of ours to publish
       if(typeof regUpdLoad==='function'){REGUPD.loaded=false;regUpdLoad().then(regUpdNews)}
       break;
+    case 'cloud':   // signing in to a cloud host, and each step of a deploy there (11i-clouddeploy.js)
+      if(typeof cloudRailwayEvent==='function')cloudRailwayEvent(ev);
+      break;
     case 'team_links':   // a link made, ended, or an answer to a request of ours
       if(ev.outcome&&ev.name)toast(ev.outcome==='approved'?'✓ '+ev.name+' approved — linked'
         :ev.outcome==='denied'?ev.name+' said no to linking':ev.outcome==='expired'?'Nobody at '+ev.name+' answered in ten minutes'

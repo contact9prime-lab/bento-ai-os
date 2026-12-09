@@ -83,6 +83,11 @@ def test_the_entrypoint_listens_on_the_port_the_host_hands_it():
 
 def test_the_options_put_the_one_click_road_first_and_all_keep_your_data():
     opts = clouddeploy.options({})
+    # Railway is first: this machine signs in and sets it up itself (agentos/railway.py)
+    assert opts[0]["id"] == "railway" and opts[0]["kind"] == "signin" and opts[0]["free"]
+    assert "bento cloud railway deploy" in " ".join(opts[0]["steps"])
+    # Render is the one a button opens, for a machine that is not set up from here
+    opts = opts[1:]
     assert opts[0]["id"] == "render" and opts[0]["recommended"] and opts[0]["free"]
     assert opts[0]["storage"][0]["id"] == "b2", "a free bucket for its memory comes first"
     assert opts[0]["url"] == "https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os"
@@ -91,7 +96,7 @@ def test_the_options_put_the_one_click_road_first_and_all_keep_your_data():
     assert all(o["how"] and o["steps"] and o["costs"] for o in opts)
     # a fork deploys itself
     fork = clouddeploy.options({"updates": {"repo": "ada/bento-fork"}})
-    assert "github.com/ada/bento-fork" in fork[0]["url"]
+    assert "github.com/ada/bento-fork" in fork[1]["url"]
 
 
 def test_a_suggested_password_is_good_enough_and_fresh_each_time():
@@ -104,6 +109,7 @@ def test_bento_cloud_prints_the_same_list(tmp_path):
     out = subprocess.run([sys.executable, "-m", "agentos", "cloud"], cwd=ROOT, env=env,
                          capture_output=True, text=True, timeout=60).stdout
     assert "render.com/deploy?repo=" in out and "fly deploy" in out
+    assert out.index("Railway (easiest)") < out.index("Render") and "bento cloud railway deploy" in out
     js = json.loads(subprocess.run([sys.executable, "-m", "agentos", "cloud", "--json"], cwd=ROOT,
                                    env=env, capture_output=True, text=True, timeout=60).stdout)
     assert [o["id"] for o in js["options"]] == [o["id"] for o in clouddeploy.options({})]
@@ -114,7 +120,7 @@ def test_the_settings_card_reads_the_route():
     from agentos import server
     with TestClient(server.app) as cl:
         d = cl.get("/api/cloud/deploy").json()
-    assert d["options"][0]["id"] == "render" and d["env"] == "AGENTOS_PASSPHRASE"
+    assert [o["id"] for o in d["options"]][:2] == ["railway", "render"] and d["env"] == "AGENTOS_PASSPHRASE"
     assert not remotemod.passphrase_problem(d["passphrase"])
 
 

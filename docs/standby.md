@@ -11,10 +11,13 @@ here** takes it back.
 ## Setting it up
 
 You need Bento running on a cloud machine that your machine can reach. The quickest way
-is one click: [Put Bento in the cloud](cloud.md) (Settings → System, or `bento cloud`)
-gives you one on Render with HTTPS and a disk in about five minutes. The
+is [Put Bento in the cloud](cloud.md) (Settings → System, or `bento cloud railway deploy`):
+sign in to Railway and Bento makes the machine and pairs it as your standby by itself, so
+you can skip the two steps below. Render's button gives you one too, and the
 [Docker image](../Dockerfile) runs anywhere else, with a passphrase so it can listen on
 a port. Put it behind HTTPS, or reach it over Tailscale.
+
+To pair a cloud machine you set up some other way:
 
 1. **On the cloud machine**, open Settings → System → Cloud standby and press
    **Show a code**. Or in a terminal there: `bento standby wait`.
