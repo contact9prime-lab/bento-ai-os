@@ -8,6 +8,7 @@
 - **An update that can't fetch over SSH fetches over HTTPS.** A copy whose SSH key is missing or refused used to stop at the download every time. When its remote is the same GitHub repository, the update now reads it over HTTPS, which needs no key for a public repository. Nothing in the folder is changed.
 - **A failed download says git's own reason**, where it said "no network, or the branch is gone".
 - **`bento update` no longer vouches for a copy it couldn't check.** When the folder the server runs from couldn't be fetched, it was reported as "current too". It now says it couldn't be checked, why, and which version it is on.
+- **`bento update --apply` reaches the server's folder when the terminal's copy is already current.** It stopped at "up to date" and then said to run `bento update --apply`, which was the command just run. It now goes on to update the folder the server runs from and restarts once.
 - **A restart that left the old server on the port is a failure.** A server started by hand keeps the port when the service restarts, and the old code kept answering under a line that said restarted. It now names that process and how to stop it.
 
 ## 0.100.71 — 2026-12-09

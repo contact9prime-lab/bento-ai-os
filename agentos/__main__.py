@@ -11366,6 +11366,13 @@ def _update_cli(args) -> int:
         else:
             print(f"\n✓ up to date with {tracked} "
                   f"(published version {state.get('latest') or 'unknown'})")
+        if getattr(args, "apply", False):
+            # nothing to take here, but the server may run from another copy, or never have
+            # loaded this one: `--apply` goes on to that, it does not stop at the check
+            from . import desktop
+            st = desktop.running_state()
+            if st.get("other") or st.get("stale"):
+                return _load_update(args, cfg, moved=False)
         _served_behind(tracked)
         return 0 if not state.get("error") else 1
 
@@ -11498,6 +11505,16 @@ def _update_cli(args) -> int:
             print(f"    {c['hash']}  {c['title'][:88]}")
         parked()
 
+    return _load_update(args, cfg, moved=not result.get("unchanged"))
+
+
+def _load_update(args, cfg, moved: bool) -> int:
+    """Bring the copy the server runs up to date, then load what changed with one restart.
+
+    Its own function because `--apply` reaches it two ways: after this copy took an update,
+    and when this copy had nothing to take. The second used to stop at the check and print
+    "update that copy too: bento update --apply", which was the command just run."""
+    from . import updates as upd
     # An update that has not been loaded is a half-state: the files on disk and the
     # process answering turns disagree, and nothing on screen says which one you are
     # talking to. `apply()` deliberately leaves this to its caller — in the HTTP path
@@ -11508,7 +11525,6 @@ def _update_cli(args) -> int:
     from . import desktop
     other = desktop.served_root()
     other_failed = ""
-    moved = not result.get("unchanged")
     if other:
         print(f"\n  Bento runs from {other}, not from this copy; updating that one too")
         head = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(other),

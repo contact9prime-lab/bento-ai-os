@@ -5664,6 +5664,13 @@ updates itself with its own, maybe older, code, so `_update_cli` tries the fetch
 road that worked. A test must clear `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_COUNT`: a build
 machine's own proxy uses the same trick and hides the SSH address.
 
+**`--apply` with nothing to take here still goes on to the server's copy** (`_load_update`, the early branch of
+`_update_cli`; `tests/test_update_cli.py`). The owner ran `bento update --apply` and read "up to date … update
+that copy too: bento update --apply": the check returned before the apply path whenever this copy was current, so
+the fall-through written for that case was never reached. The tail (the other copy, the stale restart, the one
+restart) is `_load_update`, called from both places. A test of it patches `subprocess.run` for the updater call
+only: the module is shared, and the real command would update the real install.
+
 **A file already where the update puts one is judged, never left to git** (`updates.in_the_way`;
 `tests/test_update_untracked.py`). Reported as Settings showing git's "untracked working tree files would
 be overwritten … Aborting" twice while the terminal said up to date: the service ran a development tree
