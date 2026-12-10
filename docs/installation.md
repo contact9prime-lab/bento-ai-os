@@ -449,6 +449,10 @@ After `--apply` it says what moved, read from disk after the pull:
   version 0.4.0 → 0.5.0 (build 9b1c0de)
 ```
 
+If the copy's remote is an SSH address and its key is missing or refused, the update reads the same
+repository over HTTPS and says so. Nothing in the folder's git settings is changed. A download that
+fails both ways says git's own reason.
+
 If a push of yours never seems to arrive, the first line of `bento update` is the
 usual answer: it prints the branch this checkout is **on** and the branch updates
 **track**. Commits pushed to any other branch will never show up here, and your own

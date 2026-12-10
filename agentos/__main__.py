@@ -11242,15 +11242,25 @@ def _served_behind(tracked: str) -> None:
     if not other:
         return
     ref = tracked
-    subprocess.run(["git", "fetch", "-q", *ref.split("/", 1)], cwd=str(other), capture_output=True, timeout=120)
-    n = subprocess.run(["git", "rev-list", "--count", f"HEAD..{ref}"], cwd=str(other),
-                       capture_output=True, text=True).stdout.strip()
-    ver = (other / "agentos" / "VERSION").read_text().strip() if (other / "agentos" / "VERSION").exists() else "?"
+    from . import config as cfgmod, updates as upd, versioning as vmod
+    git = lambda *a: subprocess.run(["git", *a], cwd=str(other), capture_output=True, text=True).stdout.strip()
+    label = vmod.label(other)
+    # this copy's own code does the fetch, so a served copy on older code gets the HTTPS road too
+    got, why = upd.fetch(cfgmod.load_config(), other, *ref.split("/", 1))
+    if not got:
+        # never "current too" for a copy that could not look: reported as a server four
+        # versions back while this line vouched for it
+        print(f"! Bento runs from {other}, which is on {label}. It could not be checked for updates:\n"
+              f"  {why}")
+        if label != vmod.label():
+            print(f"  this copy is on {vmod.label()}, so that one is not the same.  update it:  bento update --apply")
+        return
+    n = git("rev-list", "--count", f"HEAD..{ref}")
     if n and n != "0":
-        print(f"! but Bento runs from {other}, which is on {ver}, {n} commit(s) behind {tracked}.\n"
+        print(f"! but Bento runs from {other}, which is on {label}, {n} commit(s) behind {tracked}.\n"
               f"  update that copy too:  bento update --apply")
     else:
-        print(f"  Bento runs from {other}, which is current too ({ver}).")
+        print(f"  Bento runs from {other}, which is current too ({label}).")
 
 
 def _update_cli(args) -> int:
@@ -11508,7 +11518,13 @@ def _update_cli(args) -> int:
         cmd = [str(py if py.exists() else sys.executable), "-m", "agentos", "update", "--apply",
                "--no-restart"] + (["--no-tests"] if args.no_tests else []) + (
                    ["--allow-unsigned"] if getattr(args, "allow_unsigned", False) else [])
-        rc = subprocess.run(cmd, cwd=str(other)).returncode
+        # That copy updates itself with ITS OWN code, which may be too old to fetch any way
+        # but its remote's. Tried from here first: when only HTTPS gets through, the same
+        # road is handed to it in the environment, and nothing in its checkout is rewritten.
+        _, how, road = upd.fetch_env(cfg, other, upd.remote_name(cfg), upd.conf(cfg).get("branch") or upd.DEFAULT_BRANCH)
+        if road:
+            print(f"  {how}")
+        rc = subprocess.run(cmd, cwd=str(other), env={**os.environ, **road} if road else None).returncode
         if rc:
             # Said last as well as here: the line above scrolls away under the restart, and
             # this copy's "updated" read as the desktop's (reported as "the backend worked,

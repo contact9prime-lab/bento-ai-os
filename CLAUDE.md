@@ -5652,6 +5652,18 @@ git, never asked of the server, so a server of any age answers and no build is s
 pid holding the port did not change (a server started by hand keeps the port from the unit). TUI only: the page
 already says an update is waiting (`updateWaitingCheck`). Linux only, like `served_root`.
 
+**A fetch refused over SSH is made over HTTPS, for the same repository only** (`updates.fetch`/`fetch_env`/
+`https_env`/`git_reason`/`_same_repo_over_ssh`, `_served_behind`, the served copy's `env` in `_update_cli`;
+`tests/test_update_fetch.py`). Found on the owner's machine: the folder the server ran from had an SSH remote and
+an `IdentityFile` that didn't exist, so it sat on 0.100.67 while the terminal's copy reached 0.100.71; the error
+said "no network, or the branch is gone" and `bento update` called that copy "current too" (its fetch failed,
+so `HEAD..origin/master` counted 0). Every fetch goes through `fetch`. The retry is `url.<https>.insteadOf` handed
+to git in the environment (`GIT_CONFIG_COUNT`, appended after what is already there), so the checkout's config and
+`origin` are untouched, and only when `git remote get-url` is an SSH address of `repo_of(cfg)`. A served copy
+updates itself with its own, maybe older, code, so `_update_cli` tries the fetch first and hands that copy the
+road that worked. A test must clear `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_COUNT`: a build
+machine's own proxy uses the same trick and hides the SSH address.
+
 **A file already where the update puts one is judged, never left to git** (`updates.in_the_way`;
 `tests/test_update_untracked.py`). Reported as Settings showing git's "untracked working tree files would
 be overwritten … Aborting" twice while the terminal said up to date: the service ran a development tree

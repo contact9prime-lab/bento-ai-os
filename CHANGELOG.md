@@ -5,6 +5,9 @@
 
 - **`bento version` says what the server is on.** It printed the terminal's copy and said nothing about the server, which is what a browser or a phone gets. It now adds a line: the server runs this version, or it started before the code arrived and still runs the code from before, or it runs from another folder and which version that is.
 - **An update with nothing new to fetch still loads code the server never loaded.** `bento update --apply` used to stop at "nothing changed" when the files were current and the server had not restarted into them. It restarts now. `bento update` says so too.
+- **An update that can't fetch over SSH fetches over HTTPS.** A copy whose SSH key is missing or refused used to stop at the download every time. When its remote is the same GitHub repository, the update now reads it over HTTPS, which needs no key for a public repository. Nothing in the folder is changed.
+- **A failed download says git's own reason**, where it said "no network, or the branch is gone".
+- **`bento update` no longer vouches for a copy it couldn't check.** When the folder the server runs from couldn't be fetched, it was reported as "current too". It now says it couldn't be checked, why, and which version it is on.
 - **A restart that left the old server on the port is a failure.** A server started by hand keeps the port when the service restarts, and the old code kept answering under a line that said restarted. It now names that process and how to stop it.
 
 ## 0.100.71 — 2026-12-09

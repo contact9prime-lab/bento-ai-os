@@ -142,7 +142,7 @@ def test_the_dependency_sync_does_not_rewrite_the_lockfile():
     deps = src[src.index("def install_deps("):]
     assert '[uv, "sync", "--frozen", *skip]' in deps, "--frozen first (skip names a 32-bit Pi's missing wheel)"
     assert body.index("install_deps(root)") < body.index("restore_derived(root)          #")
-    assert body.index("restore_derived(root)") < body.index('"git", "fetch"'), \
+    assert body.index("restore_derived(root)") < body.index("fetch(cfg, root, remote, branch"), \
         "derived files are restored before the pull, or the pull refuses over them"
     assert "restore_derived(root)          # whatever the sync rewrote" in body
 
