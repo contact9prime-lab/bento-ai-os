@@ -83,7 +83,7 @@ SECRET_FILES = frozenset({
 WRITE_LOCKED_FILES = frozenset({"inventory.json", "update-history.json", "ethics-library.json"})
 # Sign-ins (MCP tokens, the WhatsApp device, the browser's cookies), and whole copies of a home
 # with all of the above in them (snapshots, time travel's blobs, a restore's staging).
-SECRET_DIRS = frozenset({"pki", "ledger-restored", ".standby", ".keep", "oauth", "whatsapp", "browser", "appwindow",
+SECRET_DIRS = frozenset({"pki", "ledger-restored", ".standby", ".keep", ".cloud", "oauth", "whatsapp", "browser", "appwindow",
                          "snapshots", ".timetravel", "edge-runs"})
 SECRET_PREFIXES = (".restoring-", ".before-restore-", ".backup-out-", ".stage-", "screen-")
 # The only parts of a home an agent has any business in. This is the real rule, and the names above

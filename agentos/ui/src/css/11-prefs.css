@@ -156,6 +156,26 @@ body.dev-touch .pinfo{width:var(--tap);height:var(--tap);font-size:13px;vertical
 .cd-here.cd-warn{background:color-mix(in srgb,var(--warn,#e6a23c) 14%,transparent)}
 .cd-here.cd-err{background:color-mix(in srgb,var(--err,#e5484d) 14%,transparent)}
 .cd-here>div{display:flex;flex-wrap:wrap;gap:6px}
+/* Railway's box (11i-clouddeploy.js): one column, buttons that wrap, and a line that moves while it works */
+.cd-rw{width:100%}
+.cd-rw-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cd-rw-row button{min-height:var(--tap,32px)}
+/* the primary button brings a top margin of its own (.save), which sat it lower than its neighbours */
+.cd-rw-row .cd-go,body.immersive .cd-rw-row .cd-go{margin:0;width:auto}
+/* a folded part says it opens: `display:flex` on the summary takes the browser's own marker away */
+.cd-more>summary::before{content:'';flex:none;width:6px;height:6px;margin-right:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.cd-more[open]>summary::before{transform:rotate(45deg)}
+/* a password is 28 letters: on a narrow screen it takes the row and Copy goes under it */
+.cd-rw .cd-pass-row{flex-wrap:wrap}
+.cd-rw .cd-pass-row input{flex:1 1 272px}
+.cd-rw-err{color:var(--err,#e5484d)}
+.cd-rw-tick{display:flex;gap:8px;align-items:center;min-height:var(--tap,32px);cursor:pointer}
+.cd-rw-tick input{flex:none}
+.cd-rw-live{display:flex;gap:10px;align-items:center;font-weight:600}
+.cd-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--acc) 25%,transparent);border-top-color:var(--acc);animation:cdspin .9s linear infinite}
+@keyframes cdspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cd-spin{animation:none}}
+.cd-rw a{color:var(--acc);word-break:break-all}
 
 /* ---- The settings pass: one grammar for every card ----
    Measured on every tab at 1440x900 and on a 390px phone before this: text painted

@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.71 — 2026-12-09
+
+- **Put Bento on Railway by signing in.** Settings → System → Put Bento in the cloud now starts with Continue with Railway. You sign in on Railway's own page, and Bento makes the machine there with its disk and its address. No form to fill in, no storage bucket, no card. Railway's Free plan is $5 of usage a month, and Bento should use about $1.50 of it.
+- **The new machine pairs itself.** It comes up already paired as this computer's standby, with no code to type. Untick that to use the cloud Bento on its own.
+- **You see what will be made first**, and each step as it happens. A deploy that stops says where and keeps what it made, so nothing in your Railway account is deleted unless you press Remove.
+- **In a terminal too**: `bento cloud railway deploy`, with Bento running or not. Signing in from another device or over SSH works by pasting the address your browser ended on.
+- **Not yet run on a real Railway account.** It is tested end to end against a stand-in written from Railway's docs, and the parts that need no account were checked against Railway itself. Render's button, Fly.io and your own server are still there, under Other ways.
+
 ## 0.100.70 — 2026-12-08
 
 - **Bento on a phone is a phone app.** Five tabs at the bottom: Home, Apps, Chat, Brief and More. Home shows your agent, what is waiting for your yes, what is open and the apps you use. One app fills the screen at a time, with a back arrow, and the phone's own back button works. More → Desktop layout brings the old layout back.

@@ -1,7 +1,93 @@
 # Put Bento in the cloud
 
-Your own Bento at an https address, running while your computer is off, for free. It takes
-about five minutes and no terminal:
+Your own Bento at an https address, running while your computer is off, for free.
+
+## Railway: sign in, and Bento sets it up
+
+From a Bento you already run. There is no form to fill in, no storage bucket and no card.
+
+1. Open Settings → System → **Put Bento in the cloud** and press **Continue with Railway**.
+2. Railway's own page asks you to sign in (make a free account if you have none) and to tick the
+   workspace Bento may use. Your browser comes back to Bento, signed in.
+3. Bento suggests a password for the new machine. Change it if you like, and write it down: Bento
+   doesn't keep it.
+4. Press **Set it up on Railway**. Bento makes a project called Bento there, adds a disk for its
+   memory, gives it an address and builds it. The first build takes about five minutes, and you
+   can leave the page.
+5. When it's up, the card shows its address. It is already paired as this machine's
+   [standby](standby.md): it holds a sealed copy and takes over only while your computer is away.
+   Untick "Pair it as this machine's standby" before step 4 to use it on its own.
+
+![Settings → System → Put Bento in the cloud, before signing in: Continue with Railway](screenshots/cloud-railway-sign-in.png)
+
+![Signed in: what will be made, the new machine's password, and the standby tick](screenshots/cloud-railway-ready.png)
+
+![While it works, the card says which step it is on](screenshots/cloud-railway-working.png)
+
+![Up: its address, paired as this machine's standby, with Open it, Open on Railway and Remove](screenshots/cloud-railway-up.png)
+
+On a phone the same card is one column:
+
+![The same card on a phone, ready to set up](screenshots/cloud-railway-ready-phone.png)
+![On a phone, once it's up: its address, paired as the standby, and the three buttons](screenshots/cloud-railway-up-phone.png)
+
+In a terminal, with Bento running or not:
+
+```bash
+bento cloud railway deploy     # signs in if needed, shows what it will make, asks for a password
+bento cloud railway            # where it is and how it is
+bento cloud railway remove     # deletes the machine and its disk, after you type "remove"
+bento cloud railway logout
+```
+
+![bento cloud railway and bento standby in a terminal](screenshots/cloud-railway-terminal.png)
+
+Signing in from another device, or over SSH? Railway sends your browser to an address that starts
+`http://127.0.0.1`. On another device that page won't load. Copy the whole address from the
+browser's bar and paste it into the card ("Signing in on another device?") or the terminal.
+
+### What it costs, and what it is
+
+- **Free.** Railway's Free plan is $5 of usage a month with no card. Bento should use about $1.50
+  of it: that is worked out from Bento's measured memory (about 120 MB) and Railway's prices, and
+  not yet read off a real bill.
+- **A new Railway account starts on a 30-day trial.** When it ends, choose the Free plan on
+  Railway's Plans page and redeploy, or your service stays stopped.
+- **Half a gigabyte of memory and of disk.** That suits a standby, reaching Bento from your phone,
+  Telegram and schedules. A workspace bigger than the disk won't fit in a copy.
+- **It sleeps when nothing is sent for a few minutes** and wakes on the next visit. A paired
+  standby hears from your computer every 30 seconds, so it stays awake.
+- **No agent app is signed in there.** Claude Code, Gemini CLI and Codex are signed in on your
+  computer, so the cloud Bento needs a model key of its own to answer by itself.
+  [Models →](models.md)
+
+### How it works
+
+- **Your Bento signs in, and nobody else's server is involved.** Bento registers its own sign-in
+  client with Railway for this machine's address, so there is no shared secret and nothing for you
+  to register. The sign-in's tokens stay in this machine's vault.
+- **What you see is what is made.** The steps on the card are read from the same plan the deploy
+  follows. The password goes to Railway as the new machine's setting and is not kept here.
+- **It pairs itself.** Your Bento makes a long one-time code, hands it to the new machine as a
+  setting, pairs as soon as the machine answers, and takes the setting away again.
+- **A deploy that stops keeps what it made.** The card says where it stopped and offers Remove.
+  Nothing in your Railway account is deleted unless you ask.
+- **Only an admin can do this**, and each step is a row in the ledger (`cloud.signin`,
+  `cloud.deploy`, `cloud.deployed`, `cloud.remove`). No agent tool reaches it.
+
+### Tested
+
+The whole flow runs against a stand-in Railway written from Railway's docs and published schema:
+a real Bento signs in, deploys, and a second real Bento started with the settings it was handed
+pairs as the standby and receives its first copy (`packaging/dev/railway/run.py`, 20 seconds).
+Checked against Railway itself without an account: registering the sign-in client works, its
+sign-in page accepts that client, and its API has every call the deploy makes. **Not yet run on a
+real Railway account:** the sign-in's last step and the deploy itself need somebody signed in.
+
+## Render: a button, and a storage bucket
+
+For a cloud Bento with no Bento of your own to start from. It takes about five minutes and no
+terminal, and you fill in five boxes on Render's page:
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
@@ -27,7 +113,7 @@ The same choices are in Settings → System → **Put Bento in the cloud**, and 
 bento cloud
 ```
 
-![Settings → System → Put Bento in the cloud: a free storage bucket, a suggested password, Deploy on Render, and the other ways](screenshots/cloud-deploy.png)
+![Under Other ways: a free storage bucket, a suggested password and Deploy on Render](screenshots/cloud-deploy.png)
 
 ## How it stays working on a free plan
 
@@ -160,9 +246,11 @@ you use it over the internet. [Remote access →](remote-access.md)
 
 | Host | Why not |
 |---|---|
-| Railway | No free plan, only a trial, and its deploy button can't add a disk. |
 | Koyeb | Its free machine sleeps after an hour without visitors, and it now asks for a card. |
-| Hugging Face Spaces | Free machines sleep after two days, and Docker apps there may need a paid plan. |
+| Hugging Face Spaces | Free machines sleep after two days, and a Docker app there now needs a paid plan. |
+| Northflank | Its free plan asks for a payment method. |
+| Cloudflare Containers | Not on the free plan, and the disk is wiped when it sleeps. |
+| Oracle Always Free | Asks for a card, and takes back machines that look idle. |
 | DigitalOcean App Platform | No free plan for a server, and no disk. |
 | Google Cloud Run | No disk, so every restart forgets everything. |
 

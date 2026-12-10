@@ -723,9 +723,9 @@ function setTab(body,all){
     setTimeout(paintBackup,0);
     P.push(pGroup('Put Bento in the cloud',[
       pRow('A cloud Bento in a few minutes','<div id="cd-box"><span class="mut">…</span></div>',
-        {stack:true,desc:'Sign in with GitHub or Google, choose a password, press Deploy. It keeps working while your computer is off.',
-         more:'Render runs it with a disk, so nothing is lost on a restart. Fly.io and your own server are under Other ways. In a terminal: bento cloud.',
-         f:'cloud deploy render fly host hosting server vps online internet always on one click sso quick put move'}),
+        {stack:true,desc:'Sign in to Railway and Bento sets it up there, free. It keeps working while your computer is off.',
+         more:'Railway gives it a disk, so nothing is lost on a restart. Render, Fly.io and your own server are under Other ways. In a terminal: bento cloud railway.',
+         f:'cloud deploy railway render fly host hosting server vps online internet always on one click sso sign in quick put move free'}),
     ],{f:'cloud deploy hosting'}));
     setTimeout(paintCloudDeploy,0);
     P.push(pGroup('Cloud standby',[

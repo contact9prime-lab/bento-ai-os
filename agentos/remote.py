@@ -402,6 +402,9 @@ def declared_hosts(cfg: dict) -> list[str]:
         out.append(os.environ["RENDER_EXTERNAL_HOSTNAME"].strip().lower())
     if os.environ.get("FLY_APP_NAME"):
         out.append(f"{os.environ['FLY_APP_NAME'].strip().lower()}.fly.dev")
+    # Railway names the service's own address (railway.py deploys there)
+    if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+        out.append(os.environ["RAILWAY_PUBLIC_DOMAIN"].strip().lower())
     with contextlib.suppress(Exception):
         from . import tunnel
         h = urlsplit(tunnel.cloudflared_url()).hostname

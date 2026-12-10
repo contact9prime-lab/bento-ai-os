@@ -1,21 +1,30 @@
-/* ================= Settings → System → Put Bento in the cloud (agentos/clouddeploy.py) =================
+/* ================= Settings → System → Put Bento in the cloud =================
    Asked for as "deploy it quickly to the cloud, really quick and noob for anyone, so sso and
-   done". The card is three steps: a free storage bucket for its memory (Backblaze B2 first,
-   the others folded under it), a suggested password, and the Render button (sign in with
-   GitHub or Google, fill in the boxes on their page, press Deploy). The other ways are folded
-   under it, and the two things to do once it is up are the panes right below this one.
-   Nothing here deploys: it opens the host's page.
+   done", then "make it something that works well and seamless … for free". Two things live here:
+
+   Railway (agentos/railway.py), first: sign in on Railway's own page and Bento makes the
+   machine there, with its disk and its address, and pairs it with this one. No form, no
+   bucket. The card walks five states read from ONE answer (/api/cloud/railway): not signed
+   in, ready, working, up, stopped. Every state is found again after an await, because a
+   `cloud` event repaints the card while a request is in flight.
+
+   The other ways (agentos/clouddeploy.py), folded under it: Render's button with a storage
+   bucket, Fly.io, your own server. Those deploy nothing: they open the host's page.
+
    Faces: GUI and SUI are this card (a link opens in the host's browser at the machine and in
-   this browser from a phone, the fileOpen rule). The TUI is `bento cloud`, the same list. */
+   this browser from a phone, the fileOpen rule). The TUI is `bento cloud railway` and
+   `bento cloud`, the same functions and the same list. */
 var CLOUDDEP=CLOUDDEP||{d:null};
 
 async function paintCloudDeploy(){
   const el=document.getElementById('cd-box');if(!el)return;
   let d;try{d=await apiJSON('/api/cloud/deploy')}catch(e){el.innerHTML=`<span class="mut">${esc(e.message)}</span>`;return}
   CLOUDDEP.d=d;
+  let rw=null;try{rw=await apiJSON('/api/cloud/railway')}catch(e){rw=null}
+  CLOUDDEP.rw=rw;
   const opts=d.options||[];
   const top=opts.find(o=>o.recommended)||opts[0];
-  const rest=opts.filter(o=>o!==top);
+  const rest=opts.filter(o=>o!==top&&o.id!=='railway');   // Railway has its own box, above
   CLOUDDEP.url=top.url;
   const steps=o=>`<ol class="cd-steps">${(o.steps||[]).map(s=>`<li>${o.kind==='commands'
       ?`<code>${esc(s)}</code>`:esc(s)}</li>`).join('')}</ol>`;
@@ -29,7 +38,7 @@ async function paintCloudDeploy(){
       ${h.restore_note&&!h.saved_at?`<span class="mut">${esc(h.restore_note)}</span>`:''}
       ${h.enabled?`<div><button class="endbtn" onclick="cloudKeepSave(this)">Save now</button></div>`:''}
     </div>`:'';
-  el.innerHTML=`${here}<div class="bk-box">
+  const render=`<div class="bk-box">
       <span><b>${esc(top.title)}</b> <span class="mut">· ${top.free?'free':'easiest'}</span></span>
       <span class="mut">${esc(top.how)}</span>
       ${top.storage?cloudStorageStep(top.storage):''}
@@ -40,16 +49,23 @@ async function paintCloudDeploy(){
       <div class="cd-step">${top.storage?'<span class="mut">3. Fill in the password and the bucket on Render\u2019s page.</span>':''}
         <div><button class="save cd-go" onclick="cloudDeployOpen(CLOUDDEP.url)">Deploy on ${esc(top.title)}</button></div></div>
       <span class="mut">${esc(top.costs)} ${pInfo((top.steps||[]).join(' '))}</span>
-    </div>
+    </div>`;
+  /* The two moves once a machine is up. Railway pairs by itself, so with Railway on top these
+     belong to the other ways and sit under them. */
+  const after=`<div class="cd-after"><span class="mut">Once it's up</span>
+      <div><button class="endbtn" onclick="cloudDeployGo('sb-box')">Pair it as your standby</button>
+        <button class="endbtn" onclick="cloudDeployGo('bk-make')">Move this machine there</button></div></div>`;
+  /* Railway first when this server has it; an older server answers nothing and Render stays on top. */
+  el.innerHTML=`${here}${rw?`<div class="bk-box cd-rw" id="cd-rw">${cloudRailwayHTML(rw)}</div>`:render}
     <details class="cd-more"><summary>Other ways</summary>
+      ${rw?`<div class="cd-way">${render}</div>`:''}
       ${rest.map(o=>`<div class="cd-way"><b>${esc(o.title)}</b> <span class="mut">${esc(o.how)}</span>
         ${steps(o)}<span class="mut">${esc(o.costs)}${o.https?'':' No HTTPS of its own.'}</span></div>`).join('')}
       <div class="cd-way"><b>Not offered</b>${Object.entries(d.not_offered||{}).map(([k,v])=>
         `<span class="mut">${esc(k)}: ${esc(v)}</span>`).join('')}</div>
+      ${rw?after:''}
     </details>
-    <div class="cd-after"><span class="mut">Once it's up</span>
-      <div><button class="endbtn" onclick="cloudDeployGo('sb-box')">Pair it as your standby</button>
-        <button class="endbtn" onclick="cloudDeployGo('bk-make')">Move this machine there</button></div></div>`;
+    ${rw?'':after}`;
 }
 
 /* Step 1: where its memory is kept. The recommended service is a button; the others, and
@@ -75,8 +91,8 @@ function cloudDeployOpen(url){
 
 /* navigator.clipboard exists only on HTTPS or localhost; a phone on the LAN over plain
    HTTP has none, so fall back to selecting the text and the old copy command. */
-function cloudDeployCopy(){
-  const i=document.getElementById('cd-pw');if(!i)return;
+function cloudDeployCopy(id){
+  const i=document.getElementById(id||'cd-pw');if(!i)return;
   const done=()=>toast('password copied');
   if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(i.value).then(done,()=>{});return}
   i.focus();i.select();try{document.execCommand('copy');done()}catch(e){toast('select it and copy it yourself')}
@@ -95,4 +111,131 @@ function cloudDeployGo(id){
   const el=document.getElementById(id);
   if(el&&typeof setSubReveal==='function')setSubReveal(el);
   if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---- Railway: sign in, and Bento makes the machine (agentos/railway.py) ---- */
+
+function cloudRailwayHTML(rw){
+  const dep=rw.deploy||{}, who=rw.who||{}, p=rw.plan||{};
+  const head=tag=>`<span><b>Railway</b> <span class="mut">· ${esc(tag)}</span></span>`;
+  const note=`<span class="mut">${esc(rw.costs)} ${pInfo(rw.limits)}</span>`
+    +(rw.standin?`<span class="mut">Talking to a stand-in, not to Railway.</span>`:'');
+  const signedAs=`<span class="mut">Signed in as ${esc(who.email||who.name||'your Railway account')} ·
+      <a href="#" onclick="cloudRailwaySignOut();return false">Sign out</a></span>`;
+  const board=dep.project_id&&rw.dashboard?`<button class="endbtn" onclick="cloudDeployOpen(${esc(JSON.stringify(rw.dashboard))})">Open on Railway</button>`:'';
+  // working: the steps arrive as events and move this line in place (cloudRailwayStep)
+  if(rw.busy)return `${head('setting it up')}
+    <span class="cd-rw-live"><span class="cd-spin" aria-hidden="true"></span><span id="cd-rw-words">${esc(dep.words||'Working')}</span></span>
+    <span class="mut">The first build takes about five minutes. You can leave this page.</span>${board?`<div>${board}</div>`:''}`;
+  if(dep.stage==='up'){
+    const now=(rw.now||{}).words;
+    return `${head('up')}
+      <span>Your Bento is at <a href="#" onclick="cloudDeployOpen(${esc(JSON.stringify(dep.url))});return false">${esc(dep.url)}</a></span>
+      <span class="mut">${dep.paired?'Paired as this machine\u2019s standby. It takes over while this computer is away.'
+        :esc(dep.pair_note||'Sign in there with the password you chose.')}${now?` Railway says it is ${esc(now)}.`:''}</span>
+      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudDeployOpen(${esc(JSON.stringify(dep.url))})">Open it</button>
+        ${board}<button class="endbtn" onclick="cloudRailwayRemove()">Remove…</button></div>
+      ${rw.signed_in?signedAs:''}${note}`;
+  }
+  if(dep.stage==='failed')return `${head('stopped')}
+      <span class="cd-rw-err">${esc(dep.error||dep.words||'The deploy stopped.')}</span>
+      <div class="cd-rw-row">${dep.project_id?`<button class="endbtn" onclick="cloudRailwayRemove()">Remove what it made…</button>`
+        :`<button class="save cd-go" onclick="cloudRailwayForget()">Try again</button>`}${board}</div>
+      ${rw.signed_in?signedAs:''}${note}`;
+  if(!rw.signed_in)return `${head('free, sign in and it\u2019s there')}
+      <span class="mut">Sign in on Railway\u2019s page and Bento sets up a machine there. No form, no storage bucket, no card.</span>
+      ${who.problem?`<span class="cd-rw-err">${esc(who.problem)}</span>`:''}
+      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${rw.waiting?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks.</span>`:''}
+      <details class="cd-more cd-how"${rw.waiting&&!rw.here?' open':''}><summary>Signing in on another device?</summary>
+        <span class="mut">Railway sends your browser to an address that starts http://127.0.0.1. On another device that page won\u2019t load. Copy its whole address and paste it here.</span>
+        <span class="cd-pass-row"><input id="cd-rw-paste" placeholder="http://127.0.0.1:…" spellcheck="false" autocomplete="off">
+          <button class="endbtn" onclick="cloudRailwayPaste(this)">Finish</button></span></details>
+      ${note}`;
+  // signed in, nothing made: what Deploy will do, the password, and the one choice
+  const bad=(p.problems||[])[0];
+  return `${head('free, ready to set up')}
+      ${signedAs}
+      <ol class="cd-steps">${(p.steps||[]).filter(x=>!/standby/.test(x)).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="cd-pass"><span class="mut">Its password. Write it down: Bento doesn\u2019t keep it.</span>
+        <span class="cd-pass-row"><input id="cd-rw-pw" value="${esc(rw.passphrase||'')}" spellcheck="false" autocomplete="off">
+          <button class="endbtn" onclick="cloudDeployCopy('cd-rw-pw')">Copy</button></span></div>
+      ${rw.can_pair===false?`<span class="mut">This machine already has a standby, so the new one starts on its own.</span>`
+        :`<label class="cd-rw-tick"><input type="checkbox" id="cd-rw-sb" checked>
+        <span>Pair it as this machine\u2019s standby ${pInfo('It holds a sealed copy of this machine and takes over only while this one is away. Untick it to use the cloud Bento on its own.')}</span></label>`}
+      ${bad?`<span class="cd-rw-err">${esc(bad)}</span>`:''}
+      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayDeploy(this)">Set it up on Railway</button></div>
+      ${note}`;
+}
+
+/* One place repaints the Railway box, found again each time: the card is rebuilt by any
+   Settings redraw, and an event can land while a request is in flight. */
+async function cloudRailwayPaint(){
+  const box=document.getElementById('cd-rw');if(!box){paintCloudDeploy();return}
+  const pw=(document.getElementById('cd-rw-pw')||{}).value;
+  let rw;try{rw=await apiJSON('/api/cloud/railway')}catch(e){return}
+  if(pw&&!rw.busy)rw.passphrase=pw;          // a password already on screen is the one they copied
+  CLOUDDEP.rw=rw;
+  const again=document.getElementById('cd-rw');if(again)again.innerHTML=cloudRailwayHTML(rw);
+}
+
+async function cloudRailwayPost(path,body){
+  const r=await fetch('/api/cloud/railway/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(d.error||'Railway could not be reached');
+  return d;
+}
+
+async function cloudRailwayStart(b){
+  b.disabled=true;
+  try{const d=await cloudRailwayPost('start');cloudDeployOpen(d.url)}catch(e){toast(e.message)}
+  cloudRailwayPaint();
+}
+
+async function cloudRailwayPaste(b){
+  const i=document.getElementById('cd-rw-paste');if(!i||!i.value.trim())return;
+  b.disabled=true;
+  try{await cloudRailwayPost('finish',{pasted:i.value.trim()});toast('Signed in to Railway')}catch(e){toast(e.message)}
+  cloudRailwayPaint();
+}
+
+async function cloudRailwayDeploy(b){
+  const pw=(document.getElementById('cd-rw-pw')||{}).value||'';
+  const sb=!!(document.getElementById('cd-rw-sb')||{}).checked;
+  b.disabled=true;
+  try{await cloudRailwayPost('deploy',{passphrase:pw,standby:sb});toast('Setting up your Bento on Railway')}
+  catch(e){toast(e.message)}
+  cloudRailwayPaint();
+}
+
+async function cloudRailwayRemove(){
+  const dep=(CLOUDDEP.rw||{}).deploy||{};
+  const typed=await osPrompt('Remove the Bento on Railway?',{message:`This deletes ${dep.url||'the machine'}, its disk and everything on it. Type remove to go on.`,placeholder:'remove',confirmText:'Remove'});
+  if(typed===null)return;
+  try{const d=await cloudRailwayPost('remove',{confirm:typed});
+    toast(d.standby?'Removed. It was this machine\u2019s standby: unpair it under Cloud standby.':'Removed from Railway');
+  }catch(e){toast(e.message)}
+  cloudRailwayPaint();
+  if(typeof paintStandby==='function')paintStandby();
+}
+
+/* A deploy that stopped before it made anything leaves only its sentence: clear it by asking again. */
+function cloudRailwayForget(){const rw=CLOUDDEP.rw;if(!rw)return;rw.deploy={};const box=document.getElementById('cd-rw');if(box)box.innerHTML=cloudRailwayHTML(rw)}
+
+async function cloudRailwaySignOut(){
+  try{await cloudRailwayPost('signout');toast('Signed out of Railway')}catch(e){toast(e.message)}
+  cloudRailwayPaint();
+}
+
+/* The server's `cloud` events (09-websocket.js): a step moves the line in place, anything
+   else is a new state and repaints the box. */
+function cloudRailwayEvent(ev){
+  if(ev.what==='step'&&ev.stage!=='up'&&ev.stage!=='failed'){
+    const w=document.getElementById('cd-rw-words');
+    if(w){w.textContent=ev.words||'Working';return}
+  }
+  if(ev.stage==='up')toast('✓ '+(ev.words||'Your Bento is up on Railway'));
+  if(ev.stage==='failed')toast(ev.words||'The Railway deploy stopped',{kind:'err'});
+  cloudRailwayPaint();
+  if(ev.stage==='up'&&typeof paintStandby==='function')paintStandby();
 }
