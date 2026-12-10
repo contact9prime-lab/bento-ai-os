@@ -5642,6 +5642,16 @@ code is (only a server whose `X-Bento-Home` is this home: the suite once updated
 checkout), updates that checkout with its own Python, and restarts once, only when something moved. The
 page notes its build (`PAGE_BUILD`) and offers Refresh after a reconnect into another one.
 
+**`bento version` speaks for the server too** (`desktop.server_process`/`running_state`/`running_words`,
+`_started_at`, `_code_moved_at`; `tests/test_running_version.py`). Reported with a phone still on the page from
+before the phone layout while `bento version` said 0.100.71: the command read the copy it runs from. A server
+that started before its checkout's HEAD last moved (the reflog's time against field 22 of `/proc/<pid>/stat`)
+still runs the code from before; one in another checkout is on that checkout's version. Read from the process and
+git, never asked of the server, so a server of any age answers and no build is shown to somebody not signed in.
+`bento update --apply` restarts a stale server even when nothing was fetched, and `service_restart` fails when the
+pid holding the port did not change (a server started by hand keeps the port from the unit). TUI only: the page
+already says an update is waiting (`updateWaitingCheck`). Linux only, like `served_root`.
+
 **A file already where the update puts one is judged, never left to git** (`updates.in_the_way`;
 `tests/test_update_untracked.py`). Reported as Settings showing git's "untracked working tree files would
 be overwritten … Aborting" twice while the terminal said up to date: the service ran a development tree

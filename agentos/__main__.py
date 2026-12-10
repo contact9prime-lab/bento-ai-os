@@ -9866,6 +9866,14 @@ def _version_cli(args):
               + (f" (was {r['base_version']} on {base})" if r["shipped"] else " — nothing that ships changed"))
         return 0
     print(f"Bento Box AI {vmod.label()}")
+    # That line is this copy. The server may be on something else (not restarted since
+    # an update, or run from another checkout), and it is what a browser or a phone gets.
+    try:
+        from . import desktop
+        for line in desktop.running_words(desktop.running_state()):
+            print(line)
+    except Exception:
+        pass
     return 0
 
 
@@ -11225,7 +11233,12 @@ def _served_behind(tracked: str) -> None:
     never read as being about the desktop the person is looking at."""
     import subprocess
     from . import desktop
-    other = desktop.served_root()
+    st = desktop.running_state()
+    if st.get("stale"):
+        # current on disk, but the process answering started before it arrived
+        for line in desktop.running_words(st)[1 if st["other"] else 0:]:
+            print(line)
+    other = st.get("root") if st.get("other") else None
     if not other:
         return
     ref = tracked
@@ -11449,9 +11462,11 @@ def _update_cli(args) -> int:
         print("✓ already at the newest commit — nothing changed")
         parked()
         from . import desktop
-        if not desktop.served_root():
+        st = desktop.running_state()
+        if not st.get("other") and not st.get("stale"):
             return 0
-        # this copy is current, the one the server runs may not be: fall through to it
+        # this copy is current, the one the server runs may not be, or the server never
+        # restarted into it: fall through to it
     if result.get("switched"):
         print(f"  switched from '{result['switched']}' to '{state.get('tracks')}'")
     was = upd.current()
@@ -11501,6 +11516,11 @@ def _update_cli(args) -> int:
             other_failed = f"{other} (the copy Bento runs) was not updated: see the ✗ above"
             print(f"✗ {other} could not be updated (exit {rc}); the server keeps running it as it is")
         moved = moved or head() != before
+    if not moved and desktop.running_state().get("stale"):
+        # nothing new to fetch, but the process answering started before the code it
+        # runs from last changed: an update that was pulled and never loaded
+        print("  the server started before this code arrived, so it still runs the code from before")
+        moved = True
     if not moved:
         if other_failed:
             print(f"\n✗ {other_failed}")

@@ -102,9 +102,8 @@ def test_an_update_reaches_the_copy_the_server_runs():
     assert "service_restart" not in nomove and "return 1 if other_failed else 0" in nomove, \
         "no restart when nothing changed anywhere, and a failed served copy is a failure"
     d = (ROOT / "agentos/desktop.py").read_text()
-    sr = d[d.index("def served_root("):][:1600]
-    sr = d[d.index("def served_root("):][:2600]
-    assert "/proc/{pid}/cwd" in sr and "return None if cand == mine else cand" in sr
+    sr = d[d.index("def server_process("):d.index("def _started_at(")]
+    assert "/proc/{pid}/cwd" in sr and "return None if not root or root == mine else root" in sr
     # only a server serving THIS home: the suite once updated the live machine's checkout
     assert "theirs != _c.home_id()" in sr and "if not theirs" in sr
 

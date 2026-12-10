@@ -592,10 +592,17 @@ def service_restart() -> tuple[bool, str]:
     port = _port()
     mgr = service_manager()
     if mgr == "systemd":
+        was = _listening_pid(port)
         ok, out = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
         if not ok:
             return False, f"systemd refused: {out}"
         if _wait_for(lambda: _server_up(port), _start_wait()):
+            # the same process still holding the port was never the service's: it was
+            # started by hand, the unit could not take the port, and the old code answers
+            if was and _listening_pid(port) == was:
+                return False, (f"the service restarted, but port {port} is still held by the server that "
+                               f"was there before (pid {was}), which the service did not start. "
+                               f"Stop that one (kill {was}), then: bento restart")
             return True, f"restarted — http://127.0.0.1:{port}"
         return False, f"systemd restarted the unit but nothing answers on port {port}"
     if mgr == "launchagent":
@@ -630,15 +637,11 @@ def served_home_matches(port: int | None = None) -> bool:
     return bool(theirs) and theirs == _c.home_id()
 
 
-def served_root(port: int | None = None) -> "Path | None":
-    """The checkout the RUNNING server's code comes from, when it is one and is not
-    the one this process runs from.
+def server_process(port: int | None = None) -> dict:
+    """The server answering for THIS home: its pid, the checkout its code comes from and
+    when it started. {} when nothing answers, it serves another home, or it cannot be told.
 
-    Reported as "my Bento has been updated and restarted, but it shows the old one":
-    `bento` on the PATH ran from the installed clone and pulled THAT, while the service
-    started from a development tree (a systemd drop-in). Read from the process that
-    holds the port, so it is right whatever started it. None when it cannot be told.
-    """
+    Read from the process that holds the port, so it is right whatever started it."""
     from pathlib import Path
     port = port or _port()
     # Only a server that says it serves THIS home: the test suite runs with a temporary
@@ -653,24 +656,97 @@ def served_root(port: int | None = None) -> "Path | None":
     except urllib.error.HTTPError as e:
         theirs = e.headers.get("X-Bento-Home") or ""
     except Exception:
-        return None
+        return {}
     if not theirs or theirs != _c.home_id():
-        return None
+        return {}
     pid = _listening_pid(port)
     if not pid or IS_WIN:
-        return None
+        return {}
     try:
         cwd = Path(os.readlink(f"/proc/{pid}/cwd")).resolve()
         argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
     except OSError:
-        return None
+        return {}
     # the interpreter's venv says where the code is even when the cwd is elsewhere
     for cand in [cwd] + [Path(a.decode(errors="ignore")).resolve().parent.parent.parent
                          for a in argv[:1] if b"/.venv/bin/" in a]:
         if (cand / ".git").exists() and (cand / "agentos" / "__init__.py").exists():
-            mine = Path(__file__).resolve().parent.parent
-            return None if cand == mine else cand
-    return None
+            return {"pid": pid, "root": cand, "port": port, "started": _started_at(pid)}
+    return {}
+
+
+def served_root(port: int | None = None) -> "Path | None":
+    """The checkout the RUNNING server's code comes from, when it is one and is not
+    the one this process runs from.
+
+    Reported as "my Bento has been updated and restarted, but it shows the old one":
+    `bento` on the PATH ran from the installed clone and pulled THAT, while the service
+    started from a development tree (a systemd drop-in). None when it cannot be told.
+    """
+    from pathlib import Path
+    root = server_process(port).get("root")
+    mine = Path(__file__).resolve().parent.parent
+    return None if not root or root == mine else root
+
+
+def _started_at(pid) -> float:
+    """When a process started, as a clock time, or 0. Linux only: field 22 of its stat is
+    the start in clock ticks since boot (the folder's own times are when it was first read)."""
+    from pathlib import Path
+    try:
+        ticks = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19])
+        boot = next(int(ln.split()[1]) for ln in Path("/proc/stat").read_text().splitlines()
+                    if ln.startswith("btime "))
+        return boot + ticks / os.sysconf("SC_CLK_TCK")
+    except Exception:
+        return 0.0
+
+
+def _code_moved_at(root) -> float:
+    """When this checkout last moved to another commit (a pull, a switch, a commit), or 0.
+    The reflog's own time, so it is right however the code got there."""
+    import re
+    ok, out = _run(["git", "-C", str(root), "reflog", "-1", "--date=unix", "--format=%gd"])
+    m = re.search(r"\{(\d+)\}", out) if ok else None
+    return float(m.group(1)) if m else 0.0
+
+
+def running_state(port: int | None = None) -> dict:
+    """What the running server is on, beside what this command is on. {} when it can't be told.
+
+    Reported with `bento version` saying 0.100.71 while a phone still got the page from before:
+    the version command reads the copy it runs from, and said nothing about the server.
+    `stale` is a server that started before its own checkout last moved, so it still runs
+    the code from before. `other` is a server that runs from another checkout than this one.
+    Read from the process and git, so a server of any age can be asked."""
+    from pathlib import Path
+    from . import versioning
+    proc = server_process(port)
+    if not proc:
+        return {}
+    root, started = proc["root"], proc["started"]
+    moved = _code_moved_at(root)
+    return {**proc, "other": root != Path(__file__).resolve().parent.parent, "moved": moved,
+            "stale": bool(started and moved and moved > started + 2),
+            "label": versioning.label(root)}
+
+
+def running_words(st: dict) -> list:
+    """`running_state` as the lines the terminal prints; a line starting "!" needs the person."""
+    if not st:
+        return []
+    when = lambda t: time.strftime("%d %b %H:%M", time.localtime(t)) if t else "an unknown time"
+    port, out = st["port"], []
+    if st["other"]:
+        out.append(f"! The server on port {port} runs from {st['root']}, which is on {st['label']}.")
+    if st["stale"]:
+        out.append(f"! The server on port {port} started {when(st['started'])}, and "
+                   + ("that copy's" if st["other"] else "this") + f" code changed {when(st['moved'])}. "
+                   "It still runs the code from before.")
+        out.append("  load the new code:  bento restart")
+    elif not st["other"]:
+        out.append(f"  The server on port {port} runs this version (started {when(st['started'])}).")
+    return out
 
 
 def _listening_pid(port: int) -> str:

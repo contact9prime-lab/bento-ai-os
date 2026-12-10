@@ -464,7 +464,7 @@ unpushed commits are reported as `ahead`.
 "Same version, newer code" can therefore last only the minute between such a push
 and its bump. The build hash beside the number shows the code moved even then.
 `bento version` prints the number and the build; `bento version check origin/master`
-is the check CI runs.
+is the check CI runs. When a server is running it also says what that server is on: the same version, code from before the last update (then `bento restart` loads it), or another folder and its version. A browser or a phone gets what the server is on, so read that line when a screen looks older than the number.
 
 **It will not ask you to stash `uv.lock` or the UI bundle.** Two tracked files are
 rewritten by this machine rather than by you: `uv.lock` (re-resolved by `uv sync` when

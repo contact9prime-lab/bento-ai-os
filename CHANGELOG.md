@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.72 — 2026-12-10
+
+- **`bento version` says what the server is on.** It printed the terminal's copy and said nothing about the server, which is what a browser or a phone gets. It now adds a line: the server runs this version, or it started before the code arrived and still runs the code from before, or it runs from another folder and which version that is.
+- **An update with nothing new to fetch still loads code the server never loaded.** `bento update --apply` used to stop at "nothing changed" when the files were current and the server had not restarted into them. It restarts now. `bento update` says so too.
+- **A restart that left the old server on the port is a failure.** A server started by hand keeps the port when the service restarts, and the old code kept answering under a line that said restarted. It now names that process and how to stop it.
+
 ## 0.100.71 — 2026-12-09
 
 - **Put Bento on Railway by signing in.** Settings → System → Put Bento in the cloud now starts with Continue with Railway. You sign in on Railway's own page, and Bento makes the machine there with its disk and its address. No form to fill in, no storage bucket, no card. Railway's Free plan is $5 of usage a month, and Bento should use about $1.50 of it.
