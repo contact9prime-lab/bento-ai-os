@@ -11591,6 +11591,21 @@ def _update_news(other) -> None:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("  new to set up here, if anything:  bento setup --news")
         return
+    # On a machine with accounts, what is new is somebody's: `setup --news` asks whose
+    # and stopped the update's last line on "a command has to say whose". Only the
+    # person can say, so the command is named with the accounts rather than run.
+    who = os.environ.get("AGENTOS_USER", "").strip()
+    try:
+        from . import users as usersmod
+        people = usersmod.list_users() if usersmod.enabled() else []
+    except Exception:
+        people = []
+    if len(people) > 1 and not who:
+        names = ", ".join(p["name"] for p in people)
+        print(f"  new to set up here, if anything:  bento setup --news --user NAME  ({names})")
+        return
+    if who:
+        cmd += ["--user", who]
     try:
         subprocess.run(cmd, cwd=str(root), timeout=900)
     except Exception as e:

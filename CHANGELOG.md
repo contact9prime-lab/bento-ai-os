@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.73 — 2026-12-11
+
+- **An update on a machine with accounts ends cleanly.** After updating, Bento offered what's new to set up by running `bento setup --news`, which needs to know whose setup it is. With several accounts it ended the update on "this machine has accounts, so a command has to say whose". It now names the command with `--user` and the accounts, or runs it for the person in `AGENTOS_USER`.
+
 ## 0.100.72 — 2026-12-10
 
 - **`bento version` says what the server is on.** It printed the terminal's copy and said nothing about the server, which is what a browser or a phone gets. It now adds a line: the server runs this version, or it started before the code arrived and still runs the code from before, or it runs from another folder and which version that is.
