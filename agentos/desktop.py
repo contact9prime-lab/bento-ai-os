@@ -783,6 +783,10 @@ def serve_here(plan: dict | None = None, say=print) -> tuple[bool, str]:
         now = server_process(port)
         if now:
             return False, f"port {port} still runs {now['root']}. Look: bento service status"
+        if _server_up(port):
+            # something answers, but which copy could not be read from its process
+            return False, (f"port {port} answers, but which copy it runs could not be read. "
+                           "Look: bento service status")
         return False, f"nothing answers on port {port} yet. Why: bento service logs"
     return True, f"port {port} runs this copy ({plan['mine']}) — http://127.0.0.1:{port}"
 
@@ -832,8 +836,11 @@ def server_process(port: int | None = None) -> dict:
         argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
     except OSError:
         return {}
-    # the interpreter's venv says where the code is even when the cwd is elsewhere
-    for cand in [cwd] + [Path(a.decode(errors="ignore")).resolve().parent.parent.parent
+    # The interpreter's venv says where the code is when the cwd is elsewhere (a unit with
+    # no WorkingDirectory starts in the home folder). Never resolve the interpreter itself:
+    # .venv/bin/python is a link to /usr/bin/python3, and following it lost the checkout,
+    # so `bento service here` read a server it had just started as "nothing answers".
+    for cand in [cwd] + [Path(os.path.abspath(a.decode(errors="ignore"))).parent.parent.parent.resolve()
                          for a in argv[:1] if b"/.venv/bin/" in a]:
         if (cand / ".git").exists() and (cand / "agentos" / "__init__.py").exists():
             return {"pid": pid, "root": cand, "port": port, "started": _started_at(pid)}
@@ -984,7 +991,9 @@ def service_logs(lines: int = 60, follow: bool = False) -> tuple[bool, str]:
     """
     mgr = service_manager()
     if mgr == "systemd":
-        cmd = ["journalctl", "--user", "-u", f"{APP_ID}.service", "-n", str(lines)]
+        # --no-pager: journalctl's own pager cut every line at the screen's edge, so the
+        # log read "python[11282]: Secu>" and nothing after it.
+        cmd = ["journalctl", "--user", "-u", f"{APP_ID}.service", "-n", str(lines), "--no-pager"]
         if follow:
             cmd.append("-f")
         try:

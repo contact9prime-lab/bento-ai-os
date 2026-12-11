@@ -4,6 +4,8 @@
 ## 0.100.73 — 2026-12-11
 
 - **An update on a machine with accounts ends cleanly.** After updating, Bento offered what's new to set up by running `bento setup --news`, which needs to know whose setup it is. With several accounts it ended the update on "this machine has accounts, so a command has to say whose". It now names the command with `--user` and the accounts, or runs it for the person in `AGENTOS_USER`.
+- **`bento service here` reads the copy it just started.** The service's Python is a link into the system, and following it lost the folder, so after moving the server it said "nothing answers on port 8321" while it was answering. It now says which copy answers, and says so when it can't tell.
+- **`bento service logs` shows whole lines.** The journal's pager cut every line at the edge of the screen.
 
 ## 0.100.72 — 2026-12-10
 
