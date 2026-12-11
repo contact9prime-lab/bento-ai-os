@@ -11236,11 +11236,20 @@ def _served_behind(tracked: str) -> None:
     st = desktop.running_state()
     if st.get("stale"):
         # current on disk, but the process answering started before it arrived
-        for line in desktop.running_words(st)[1 if st["other"] else 0:]:
+        for line in desktop.running_words(st)[2 if st["other"] else 0:]:
             print(line)
     other = st.get("root") if st.get("other") else None
     if not other:
         return
+    try:
+        _served_copy(tracked, other)
+    finally:
+        # two copies is the cause, so the way to one copy goes with every answer
+        print("  or serve this copy instead:  bento service here")
+
+
+def _served_copy(tracked: str, other) -> None:
+    import subprocess
     ref = tracked
     from . import config as cfgmod, updates as upd, versioning as vmod
     git = lambda *a: subprocess.run(["git", *a], cwd=str(other), capture_output=True, text=True).stdout.strip()
@@ -11631,7 +11640,44 @@ def _service_cli(args) -> int:
                   "\n    that is a crash loop or a wedged startup:  bento service logs")
         if not st["installed"] and st["answering"]:
             print("\n  · started by hand, so a reboot loses it:  bento service install")
+        # Which copy, because two checkouts on one machine is how "updated, but the
+        # phone shows the old one" happened: each copy was right about itself.
+        try:
+            from . import versioning as _v
+            runs, proc = desktop.service_runs(), desktop.server_process(st["port"])
+            mine = Path(desktop.__file__).resolve().parent.parent
+            if runs.get("root"):
+                print(f"  service runs: {runs['root']} ({_v.label(runs['root'])})")
+            for d in runs.get("dropins", []):
+                print(f"  drop-in:      {d['path']} sets {', '.join(d['keys'])}")
+            if proc:
+                print(f"  port runs:    {proc['root']} ({_v.label(proc['root'])})")
+            if proc and proc["root"] != mine or runs.get("root") and runs["root"] != mine:
+                print(f"  this copy:    {mine} ({_v.label(mine)})")
+                print("\n  ! the server is another copy than this one. Serve this one:  bento service here")
+        except Exception:
+            pass
         return 0 if st["answering"] else 1
+
+    if action == "here":
+        plan = desktop.here_plan()
+        if plan["refused"] or not plan["steps"]:
+            ok, msg = desktop.serve_here(plan)
+            print(("✓ " if ok else "✗ ") + msg)
+            return 0 if ok else 1
+        print(f"To make port {plan['port']} run this copy ({plan['mine']}):")
+        for _, _, words in plan["steps"]:
+            print(f"  · {words}")
+        if not args.yes:
+            if not sys.stdin.isatty():
+                print("\nNothing changed. Run it again with --yes, or from a terminal.")
+                return 1
+            if input("\nGo ahead? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("Nothing changed.")
+                return 1
+        ok, msg = desktop.serve_here(plan)
+        print(("✓ " if ok else "✗ ") + msg)
+        return 0 if ok else 1
 
     if action == "install":
         desktop.install(autostart=True, open_at_login=not args.no_login)
@@ -12622,10 +12668,12 @@ def main():
     p_upd.add_argument("--yes", action="store_true", help="with --rollback: do not ask")
 
     p_svc = verb("service",
-                           help="the background server: status, start, stop, restart, logs, uninstall")
+                           help="the background server: status, start, stop, restart, here, logs, uninstall")
     p_svc.add_argument("action", nargs="?", default="status",
-                       choices=["status", "start", "stop", "restart",
+                       choices=["status", "start", "stop", "restart", "here",
                                 "install", "uninstall", "logs"])
+    p_svc.add_argument("--yes", "-y", action="store_true",
+                       help="here: don't ask before changing which copy is served")
     p_svc.add_argument("--lines", "-n", type=int, default=60,
                        help="logs: how many lines (default 60)")
     p_svc.add_argument("--follow", "-f", action="store_true",

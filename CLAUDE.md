@@ -5664,6 +5664,17 @@ updates itself with its own, maybe older, code, so `_update_cli` tries the fetch
 road that worked. A test must clear `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_COUNT`: a build
 machine's own proxy uses the same trick and hides the SSH address.
 
+**Which copy the port runs is decided in one command** (`desktop.service_runs`/`here_plan`/`serve_here`/`_write_unit`,
+`STEERING_KEYS`, `bento service here`, the copy lines in `bento service status`; `docs/installation.md`,
+`tests/test_service_here.py`). Reported as "the bento CLI is updating, but the port of the service is another Bento".
+Each copy was right about itself and nothing could make the port this one. Four rules: what the service runs is read
+from systemd's EFFECTIVE unit (`systemctl show`: ExecStart, WorkingDirectory, DropInPaths), and `-m agentos` imports
+from the working folder first, so a drop-in's WorkingDirectory decides the copy as much as ExecStart; a drop-in that
+sets ExecStart, WorkingDirectory or an environment is renamed `.off-<time>`, never deleted; the plan is shown and asked
+for (`--yes` to skip), and what runs is that plan; success is read from the port (`server_process`'s root is this
+copy), never from systemctl's exit. `_install_linux` restarts a unit that was already active: `enable --now` left it
+on the old copy. Tested against a stand-in systemctl that reads the real unit and drop-ins and starts a real listener.
+
 **`--apply` with nothing to take here still goes on to the server's copy** (`_load_update`, the early branch of
 `_update_cli`; `tests/test_update_cli.py`). The owner ran `bento update --apply` and read "up to date … update
 that copy too: bento update --apply": the check returned before the apply path whenever this copy was current, so

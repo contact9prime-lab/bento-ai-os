@@ -9,6 +9,8 @@
 - **A failed download says git's own reason**, where it said "no network, or the branch is gone".
 - **`bento update` no longer vouches for a copy it couldn't check.** When the folder the server runs from couldn't be fetched, it was reported as "current too". It now says it couldn't be checked, why, and which version it is on.
 - **`bento update --apply` reaches the server's folder when the terminal's copy is already current.** It stopped at "up to date" and then said to run `bento update --apply`, which was the command just run. It now goes on to update the folder the server runs from and restarts once.
+- **`bento service here` makes the server run this copy.** With two copies of Bento on one machine, the terminal's `bento` could update one while the server ran the other, so a phone kept getting the old one. `bento service status` now says which copy the service runs, which copy holds the port, and any drop-in that points it elsewhere. `bento service here` shows what it will change, asks, then moves that drop-in aside, points the service at this copy, stops a server the service didn't start, and checks the port answers from this copy. Linux only.
+- **Reinstalling the service restarts it.** `bento service install` from another copy wrote the new unit and left the old server running until the next reboot.
 - **A restart that left the old server on the port is a failure.** A server started by hand keeps the port when the service restarts, and the old code kept answering under a line that said restarted. It now names that process and how to stop it.
 
 ## 0.100.71 — 2026-12-09
