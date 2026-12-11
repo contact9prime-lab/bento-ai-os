@@ -86,8 +86,10 @@ FAKE = textwrap.dedent("""
             os.kill(int(st["pid"]), signal.SIGTERM); time.sleep(0.3)
         ex, wd, _ = read()
         py = ex.split()[0]
-        cwd = wd or str(Path(py).parent.parent.parent)
-        p = subprocess.Popen([sys.executable, "-c", open(listener).read(), home, port], cwd=cwd,
+        # as systemd does: a user unit with no WorkingDirectory starts in the home folder,
+        # and the process is started through the unit's own interpreter path (a venv link)
+        cwd = wd or os.environ["FAKE_USERHOME"]
+        p = subprocess.Popen([py, "-c", open(listener).read(), home, port], cwd=cwd,
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         st["pid"] = p.pid
         Path(state).write_text(json.dumps(st))
@@ -131,7 +133,8 @@ def machine(tmp_path, monkeypatch):
     (tmp_path / "listener.py").write_text(LISTENER)
     env = {"FAKE_UNIT": str(unit), "FAKE_STATE": str(tmp_path / "state.json"), "FAKE_PORT": str(port),
            "FAKE_HOME": cfgmod.home_id(), "FAKE_LISTENER": str(tmp_path / "listener.py"),
-           "FAKE_LOG": str(tmp_path / "systemctl.log")}
+           "FAKE_LOG": str(tmp_path / "systemctl.log"), "FAKE_USERHOME": str(tmp_path / "userhome")}
+    (tmp_path / "userhome").mkdir()
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
@@ -268,3 +271,10 @@ def test_here_is_listed_and_documented():
     assert '"here"' in src[src.index('p_svc = verb("service"'):src.index('p_restart = verb("restart"')]
     doc = (MINE / "docs" / "installation.md").read_text()
     assert "bento service here" in doc
+
+
+def test_service_logs_never_pages():
+    """journalctl's pager cut every line at the screen's edge ("python[11282]: Secu>")."""
+    src = Path(desktop.__file__).read_text()
+    body = src[src.index("def service_logs"):src.index("# launchd and the unsupervised path")]
+    assert '"--no-pager"' in body

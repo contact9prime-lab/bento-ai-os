@@ -17,6 +17,7 @@ CLI itself makes, and both are about not doing more than was asked:
 """
 
 import argparse
+import sys
 
 import pytest
 
@@ -294,3 +295,29 @@ def test_a_served_copy_that_fails_is_the_last_line_and_a_failure(upd, served, ca
     assert m._update_cli(_args(apply=True)) == 1
     out = capsys.readouterr().out
     assert "could not be updated" in out and out.strip().splitlines()[-1].startswith("✗") and calls["restart"] == 0
+
+
+def test_what_is_new_after_an_update_asks_whose_on_a_machine_with_accounts(monkeypatch, capsys):
+    """Reported from a machine with three accounts: the update ended on "this machine has
+    accounts, so a command has to say whose", because it ran `setup --news` with nobody named."""
+    from agentos import users as usersmod
+    ran = []
+    monkeypatch.setattr(m.subprocess, "run", lambda cmd, **k: ran.append(cmd))
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(usersmod, "enabled", lambda: True)
+    monkeypatch.setattr(usersmod, "list_users", lambda: [{"name": "admin"}, {"name": "ada"}, {"name": "demo"}])
+    monkeypatch.delenv("AGENTOS_USER", raising=False)
+    m._update_news(None)
+    out = capsys.readouterr().out
+    assert ran == [] and "bento setup --news --user NAME" in out and "admin, ada, demo" in out
+    # named, it runs for that person
+    monkeypatch.setenv("AGENTOS_USER", "ada")
+    m._update_news(None)
+    assert ran and ran[0][-2:] == ["--user", "ada"]
+    # one account, or none, runs as before
+    ran.clear()
+    monkeypatch.delenv("AGENTOS_USER")
+    monkeypatch.setattr(usersmod, "list_users", lambda: [{"name": "admin"}])
+    m._update_news(None)
+    assert ran and ran[0][-1] == "--news"
