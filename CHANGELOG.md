@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.74 — 2026-12-11
+
+Railway, from the first run on a real account:
+
+- **Railway brings you back to Bento.** Opened over https (Tailscale's `.ts.net` address, say), signing in returns you to that same address and Bento opens on the card with "Signed in to Railway. Next, set it up." Railway only allows a plain-http return to 127.0.0.1, so over plain http from another device the card shows the box to paste the address into, open, with a sentence saying why. The page Railway returns to says the next step and has a Back to Bento button.
+- **A build Railway refuses says what to do.** "User does not have access to the repo" meant the Railway account isn't linked to GitHub, which Railway needs even for a public repository. The card says so, and **Try again** carries on with the project, disk and address already made, so it never makes a second project. Bento's image is now published too, and once it can be pulled Bento starts from that and needs no GitHub link.
+- **Remove works.** The sign-in could make projects and not delete them, so Remove read "Not Authorized". Bento now asks to manage the workspace you tick. With an older sign-in, Remove says to delete it on Railway's page or sign in again, and once it's gone there, Remove notices.
+- **Signed out, the card asks you to sign in again** before it can remove anything. **Signing out while a cloud Bento runs asks first**: sign out only, or delete it and sign out. The terminal asks the same.
+- `bento cloud railway retry` in a terminal.
+
 ## 0.100.73 — 2026-12-11
 
 - **An update on a machine with accounts ends cleanly.** After updating, Bento offered what's new to set up by running `bento setup --news`, which needs to know whose setup it is. With several accounts it ended the update on "this machine has accounts, so a command has to say whose". It now names the command with `--user` and the accounts, or runs it for the person in `AGENTOS_USER`.

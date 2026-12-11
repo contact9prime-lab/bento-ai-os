@@ -159,6 +159,7 @@ body.dev-touch .pinfo{width:var(--tap);height:var(--tap);font-size:13px;vertical
 /* Railway's box (11i-clouddeploy.js): one column, buttons that wrap, and a line that moves while it works */
 .cd-rw{width:100%}
 .cd-rw-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cd-rw-paste{display:flex;flex-direction:column;gap:6px;width:100%}
 .cd-rw-row button{min-height:var(--tap,32px)}
 /* the primary button brings a top margin of its own (.save), which sat it lower than its neighbours */
 .cd-rw-row .cd-go,body.immersive .cd-rw-row .cd-go{margin:0;width:auto}

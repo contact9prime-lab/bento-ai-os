@@ -35,9 +35,15 @@ WORKSPACE = {"id": "ws_standin", "name": "Ada's workspace"}
 
 
 class FakeRailway:
-    def __init__(self, port=0, *, on_start=None, build_polls=2, fail=False, domain="", access_ttl=3600):
+    def __init__(self, port=0, *, on_start=None, build_polls=2, fail=False, domain="", access_ttl=3600,
+                 repo_access=True, role="admin"):
         self.on_start, self.build_polls, self.fail = on_start, build_polls, fail
         self.domain, self.access_ttl = domain, access_ttl
+        # measured on a real account (2026-12-11): a sign-in with no GitHub link may not build a
+        # repository, even a public one, and a workspace member may not delete a project
+        self.repo_access, self.scopes, self.caller = repo_access, {}, ""
+        # Railway caps a token at the person's role in the workspace, whatever was asked for
+        self.role = role
         self.clients, self.codes, self.access, self.refresh = {}, {}, {}, {}
         self.revoked = False
         self.projects, self.log, self.deny = {}, [], False
@@ -106,6 +112,7 @@ class FakeRailway:
                     if not me.bearer(self.headers):
                         me.log.append(("POST", u.path, {"refused": "no token"}))
                         return self._send(200, {"errors": [{"message": "Not Authorized"}]})
+                    me.caller = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
                     return self._send(200, me.graphql(body.get("query") or "", body.get("variables") or {}))
                 self._send(404, {"error": "not_found"})
 
@@ -126,6 +133,12 @@ class FakeRailway:
     def register(self, body, host):
         if body.get("token_endpoint_auth_method") != "none" or not body.get("redirect_uris"):
             return 400, {"error": "invalid_client_metadata"}
+        for uri in body["redirect_uris"]:
+            u = urlsplit(uri)
+            if u.scheme == "http" and u.hostname not in ("127.0.0.1", "localhost", "::1"):
+                # Railway's own words, measured
+                return 400, {"error": "invalid_redirect_uri",
+                             "error_description": "redirect_uris for native clients using http can only use loopback addresses"}
         if "urn:ietf:params:oauth:grant-type:device_code" in (body.get("grant_types") or []):
             # measured on the real one: a registered client may not use the device grant
             pass
@@ -160,8 +173,11 @@ class FakeRailway:
         return 302, b"", "text/plain", {"Location": q["redirect_uri"] + "?" + urlencode(back)}
 
     def _issue(self, client, scope, offline):
+        if self.role != "admin":
+            scope = scope.replace("workspace:admin", "workspace:" + self.role)
         a = secrets.token_urlsafe(24)
         self.access[a] = time.time() + self.access_ttl
+        self.scopes[a] = scope
         out = {"access_token": a, "expires_in": self.access_ttl, "token_type": "Bearer", "scope": scope,
                "id_token": "x.y.z"}
         if offline:
@@ -274,6 +290,8 @@ class FakeRailway:
 
     def q_serviceConnect(self, v):
         _, s = self._service(v["id"])
+        if (v.get("input") or {}).get("repo") and not self.repo_access:
+            raise ValueError("User does not have access to the repo")
         s["source"] = dict(v.get("input") or {})
         self._deploy(s)
         return {"id": s["id"]}
@@ -313,7 +331,19 @@ class FakeRailway:
         s["variables"].pop(i["name"], None)
         return True
 
+    def q_project(self, v):
+        p = self._project(v["id"])               # "Project not found" once deleted
+        return {"id": p["id"], "name": p.get("name")}
+
+    def q_variableUpsert(self, v):
+        i = v["input"]
+        _, s = self._service(i["serviceId"])
+        s["variables"][i["name"]] = i["value"]
+        return True
+
     def q_projectDelete(self, v):
+        if "workspace:admin" not in (self.scopes.get(self.caller, "") or "").split():
+            raise ValueError("Not Authorized")
         self._project(v["id"])["deleted"] = True
         return True
 

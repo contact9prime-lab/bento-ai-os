@@ -4999,7 +4999,7 @@ def _cloud_host_cli(args):
     from . import config as cfgmod
     from . import railway as rw
     if args.where != "railway":
-        raise SystemExit("bento cloud railway [status | login | deploy | remove | logout]\n"
+        raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]\n"
                          "Other ways to get a cloud machine: bento cloud")
     cfg = cfgmod.load_config()
     port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
@@ -5017,7 +5017,8 @@ def _cloud_host_cli(args):
         st = rw.start(port)
         print("Open this address in a browser and sign in to Railway. Tick your workspace when it asks:\n")
         print("  " + st["url"] + "\n")
-        print("Your browser is then sent to an address that starts http://127.0.0.1.")
+        print("Your browser is then sent to an address that starts http://127.0.0.1 (Railway takes a")
+        print("plain-http return address only there).")
         print("If the page says Signed in, press Enter. If it will not load (the browser is on")
         print("another computer, or Bento is not running here), paste that whole address here.")
         try:
@@ -5076,6 +5077,18 @@ def _cloud_host_cli(args):
                 print("  ! " + dep["pair_note"])
             if dep.get("paired"):
                 print("  Restart Bento here if it is running, so it starts sending copies: bento restart")
+        elif act == "retry":
+            if not rw.can_retry():
+                raise SystemExit("Nothing to try again. `bento cloud railway status` says what is there.")
+            if not rw.signed_in() or rw.signed_in().get("problem"):
+                login()
+            ledger("cloud.deploy", "cloud:railway", "tried the Railway deploy again on what it had made")
+            got = rw.retry(cfg, on_step=lambda _s, words: print("  … " + words))
+            dep = got["deploy"]
+            ledger("cloud.deployed", "cloud:" + (dep.get("url") or "railway"), dep.get("words") or "deployed")
+            print("✓ " + (dep.get("words") or "Deployed."))
+            if dep.get("pair_note"):
+                print("  ! " + dep["pair_note"])
         elif act == "remove":
             dep = rw.load().get("deploy") or {}
             if not dep.get("project_id"):
@@ -5091,11 +5104,25 @@ def _cloud_host_cli(args):
             ledger("cloud.remove", "cloud:" + (dep.get("url") or "railway"), "removed the Bento on Railway")
             print("✓ Removed from Railway. If it was this machine's standby, unpair it: bento standby off")
         elif act == "logout":
+            dep = rw.load().get("deploy") or {}
+            if dep.get("project_id") and dep.get("stage") in ("up", "failed"):
+                # signing out leaves it running, and only a sign-in can remove it: asked, as on the card
+                print(f"The Bento {('at ' + dep['url']) if dep.get('url') else 'on Railway'} keeps running after you "
+                      "sign out, and Bento can't remove it until you sign in again.")
+                try:
+                    pick = input('Type "remove" to delete it first, or press Enter to only sign out: ').strip().lower()
+                except EOFError:
+                    pick = ""
+                if pick == "remove":
+                    rw.remove()
+                    ledger("cloud.remove", "cloud:" + (dep.get("url") or "railway"), "removed the Bento on Railway")
+                    print("✓ Removed from Railway.")
             rw.sign_out()
             ledger("cloud.signout", "cloud:railway", "signed out of Railway")
-            print("✓ Signed out of Railway. Anything deployed there is still there.")
+            print("✓ Signed out of Railway." + ("" if (rw.load().get("deploy") or {}).get("stage") == "removed"
+                                                 or not dep.get("project_id") else " What it made is still there."))
         else:
-            raise SystemExit("bento cloud railway [status | login | deploy | remove | logout]")
+            raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]")
     except rw.RailwayError as e:
         raise SystemExit("✗ " + str(e))
 

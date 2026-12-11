@@ -1553,9 +1553,13 @@ reclaims idle machines. Railway has a real sign-in for other programs and a Free
   on bentoboxos.com: a page of ours can't call it, and a server of ours would hold tokens to people's accounts.
 - **Each machine registers its own client** for its own loopback address (the redirect is matched exactly; another
   port is another client). No client id or secret is ever in source: the `BUILTIN_CLIENTS` argument.
-- **The redirect is always loopback.** A browser on another device lands on an address that won't load, and the
-  person pastes it (`finish_pasted`: the card's fold, the terminal's prompt). What is waiting is a 0600 file in
-  `.cloud` so the server or the terminal can finish it, whichever the browser comes back to.
+- **The redirect is the page's own https address, else loopback** (`https_origin`, `_railway_origin`: the Origin header,
+  `remote.host_allowed`). Measured: Railway refuses a plain-http redirect that isn't loopback ("native clients using http
+  can only use loopback addresses") and accepts https on any host. One client per redirect (`clients`, `MAX_CLIENTS`),
+  all deleted at sign-out. Over plain http from another device the person pastes the address (`finish_pasted`: the
+  card's open box, the terminal's prompt). What is waiting is a 0600 file in `.cloud` so the server or the terminal can
+  finish it, whichever the browser comes back to. The callback page says the next step and links `/?railway=signedin`,
+  which toasts and opens the card.
 - **A refresh token is used once**: Railway rotates them and revokes the whole sign-in when an old one is shown, so
   `token()` refreshes under a lock and saves before it hands one out.
 - **The plan is the deploy** (`plan()` → `deploy()`), variable names shown and never values. The password goes to
@@ -1568,8 +1572,20 @@ reclaims idle machines. Railway has a real sign-in for other programs and a Free
   by a restart stops reading as running after `STALE_S`.
 `.cloud` is in `backup.PRIVATE` and `protected.SECRET_DIRS`; the family is in `machineroutes`; no agent tool; ledger rows
 `cloud.signin|deploy|deployed|failed|remove|signout`. Railway's Free plan sleeps a service after 5 to 10 minutes with
-nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake. Not yet run on a real account: the token
-exchange, whether `workspace:member` may create a project, a build from a public repo with no GitHub link, and the bill.
+nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake.
+
+**The first real account found three things** (`tests/test_railway_real_account.py`, live replay
+`packaging/dev/railway/real_account.py` with the stand-in's `repo_access=False`, `role="member"`):
+- **A repo build needs the Railway account linked to GitHub**, public repo or not ("User does not have access to the
+  repo"): `REPO_WORDS` says so, and **Try again** (`retry`, `/api/cloud/railway/retry`) reuses the project, service,
+  disk and address (the Free plan allows one project) with a fresh pairing code. On master the source is Bento's public
+  image (`public_image`, `.github/workflows/image.yml`, ghcr.io anonymous pull checked) when it is pullable.
+- **`workspace:member` can create a project and not delete it** ("Not Authorized"), so `SCOPES` asks `workspace:admin`,
+  as Railway's own CLI does. `remove` turns a refusal into `REMOVE_WORDS` and treats a project deleted on Railway's page
+  as removed (`_project_gone`).
+- **Signed out, the card asks to sign in again** before Remove; signing out with something up asks Sign out only or
+  Delete it and sign out (`osDialog`'s third button), and `bento cloud railway logout` asks the same.
+Not yet seen on a real account: a whole deploy that comes up, and the bill.
 
 ## Sign in with Google / Microsoft: the door that asks for nothing to type
 

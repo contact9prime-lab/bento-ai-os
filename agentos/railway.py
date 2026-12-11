@@ -57,7 +57,10 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from . import clouddeploy, constcmp
 
 REAL = "https://backboard.railway.com"
-SCOPES = "openid email profile offline_access workspace:member"
+# workspace:admin, never member: measured on a real account, a member may make a project and
+# may not delete it ("Not Authorized"), so Remove could never take back what Deploy made.
+# Railway's own CLI asks for admin. The person's own role still caps it.
+SCOPES = "openid email profile offline_access workspace:admin"
 CLIENT_NAME = "Bento Box AI"
 DIR = ".cloud"                     # a PRIVATE prefix of backup.py: this machine's own tie, never carried
 STATE = "railway.json"
@@ -194,19 +197,43 @@ def _why(r) -> str:
 
 # ---- the client: registered by this machine, for this machine's own address ------------
 
-def redirect_uri(port: int) -> str:
-    """Always loopback. The browser that signs in has to be able to come back to it, which
-    is this machine's own browser; from anywhere else the address is pasted (finish_pasted)."""
-    return f"http://127.0.0.1:{int(port)}{CALLBACK}"
+def https_origin(origin: str) -> str:
+    """`https://host[:port]` and nothing else, or ''. Measured on Railway: a plain-http return
+    address is refused unless it is loopback ("redirect_uris for native clients using http can
+    only use loopback addresses"), and an https one on any host is registered."""
+    try:
+        u = urlsplit((origin or "").strip())
+        host, port = (u.hostname or "").lower(), u.port
+    except ValueError:
+        return ""
+    if u.scheme != "https" or not host or u.username or u.password or u.query or u.fragment \
+            or u.path not in ("", "/") or not all(c.isalnum() or c in ".-" for c in host):
+        return ""
+    return f"https://{host}" + (f":{port}" if port and port != 443 else "")
 
 
-def client_id(port: int, home=None) -> str:
+def redirect_uri(port: int, origin: str = "") -> str:
+    """Back to the address the person's browser came from when that is https (a Tailscale or
+    other https name the server checked), else loopback: Railway takes plain http only there,
+    and from another device that address is pasted (finish_pasted)."""
+    o = https_origin(origin)
+    return (o + CALLBACK) if o else f"http://127.0.0.1:{int(port)}{CALLBACK}"
+
+
+MAX_CLIENTS = 6                    # one per address this machine is reached at
+
+
+def client_id(port: int, home=None, origin: str = "") -> str:
     """This machine's Railway client, registered once per address. Public: no secret exists."""
     import httpx
-    uri = redirect_uri(port)
+    uri = redirect_uri(port, origin)
     st = load(home)
-    cl = st.get("client") or {}
-    if cl.get("id") and cl.get("redirect") == uri and cl.get("base") == base():
+    clients = dict(st.get("clients") or {})
+    old = st.get("client") or {}
+    if old.get("redirect") and old["redirect"] not in clients:
+        clients[old["redirect"]] = old
+    cl = clients.get(uri) or {}
+    if cl.get("id") and cl.get("base") == base():
         return cl["id"]
     body = {"client_name": CLIENT_NAME, "application_type": "native",
             "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
@@ -222,11 +249,14 @@ def client_id(port: int, home=None) -> str:
     if not d.get("client_id"):
         raise RailwayError("Railway registered nothing for this machine.")
     sec = _secrets()
-    sec["registration"] = {"token": d.get("registration_access_token") or "",
-                           "uri": d.get("registration_client_uri") or ""}
+    regs = dict(sec.get("registrations") or {})
+    regs[uri] = {"token": d.get("registration_access_token") or "", "uri": d.get("registration_client_uri") or ""}
+    sec["registrations"] = regs
     with contextlib.suppress(Exception):
         _keep_secrets(sec)
-    _update(home, client={"id": d["client_id"], "redirect": uri, "base": base(), "at": time.time()})
+    clients[uri] = {"id": d["client_id"], "redirect": uri, "base": base(), "at": time.time()}
+    clients = dict(sorted(clients.items(), key=lambda kv: kv[1].get("at") or 0)[-MAX_CLIENTS:])
+    _update(home, clients=clients, client=clients[uri])
     return d["client_id"]
 
 
@@ -238,19 +268,21 @@ def _pkce() -> tuple[str, str]:
     return verifier, challenge
 
 
-def start(port: int, home=None) -> dict:
+def start(port: int, home=None, origin: str = "") -> dict:
     """The address to sign in at. What is waiting is written down (0600, in a 0700 folder) so
-    the server or the terminal can finish it, whichever the browser comes back to."""
-    cid = client_id(port, home)
+    the server or the terminal can finish it, whichever the browser comes back to. `origin` is
+    the https address the server checked the browser came from; anything else is loopback."""
+    cid = client_id(port, home, origin)
+    back = redirect_uri(port, origin)
     verifier, challenge = _pkce()
     state = secrets.token_urlsafe(24)
-    q = {"response_type": "code", "client_id": cid, "redirect_uri": redirect_uri(port),
+    q = {"response_type": "code", "client_id": cid, "redirect_uri": back,
          "scope": SCOPES, "state": state, "code_challenge": challenge,
          "code_challenge_method": "S256", "prompt": "consent"}
     url = base() + "/oauth/auth?" + urlencode(q)
     _write(_dir(home) / PENDING, {"state": state, "verifier": verifier, "port": int(port),
-                                  "started": time.time(), "client": cid})
-    return {"url": url, "state": state, "redirect": redirect_uri(port)}
+                                  "started": time.time(), "client": cid, "redirect": back})
+    return {"url": url, "state": state, "redirect": back, "returns": not back.startswith("http://127.0.0.1")}
 
 
 def pending(home=None) -> dict:
@@ -274,7 +306,7 @@ def finish(state: str, code: str, error: str = "", home=None) -> dict:
         raise RailwayError(f"Railway did not sign you in: {''.join(c for c in error if c.isprintable())[:120]}.")
     if not code:
         raise RailwayError("Railway sent no code back. Start again.")
-    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(pend["port"]),
+    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": pend.get("redirect") or redirect_uri(pend["port"]),
             "client_id": pend["client"], "code_verifier": pend["verifier"]}
     try:
         with _client() as c:
@@ -297,7 +329,8 @@ def finish(state: str, code: str, error: str = "", home=None) -> dict:
                      "scope": tok.get("scope") or ""}
     _keep_secrets(sec)
     clean = lambda s, n: "".join(ch for ch in str(s or "") if ch.isprintable())[:n]   # noqa: E731
-    me = {"email": clean(who.get("email"), 120), "name": clean(who.get("name"), 80), "at": time.time()}
+    me = {"email": clean(who.get("email"), 120), "name": clean(who.get("name"), 80), "at": time.time(),
+          "may_remove": may_remove_scope(tok.get("scope") or "")}
     _update(home, who=me)
     return me
 
@@ -311,6 +344,14 @@ def finish_pasted(pasted: str, home=None) -> dict:
         raise RailwayError("That is not the address Railway sent you to. Copy the whole address "
                            "from the browser's bar, the one that starts http://127.0.0.1.")
     return finish(one("state"), one("code"), one("error"), home)
+
+
+def may_remove_scope(scope: str) -> bool | None:
+    """Whether a sign-in may delete what it made. None when Railway did not say."""
+    words = set((scope or "").split())
+    if not words:
+        return None
+    return bool(words & {"workspace:admin", "project:admin"})
 
 
 def signed_in(home=None) -> dict:
@@ -355,14 +396,16 @@ def token(home=None) -> str:
 def sign_out(home=None) -> None:
     """Forget the tokens and take this machine's client off Railway. What was deployed stays."""
     sec = _secrets()
-    reg = sec.get("registration") or {}
-    if reg.get("uri") and reg.get("token") and str(reg["uri"]).startswith(base()):
-        with contextlib.suppress(Exception), _client(15) as c:
-            c.delete(reg["uri"], headers={"Authorization": f"Bearer {reg['token']}"})
+    # one client per address this machine was reached at, and the single one older Bentos kept
+    regs = list((sec.get("registrations") or {}).values()) + [sec.get("registration") or {}]
+    for reg in regs:
+        if reg.get("uri") and reg.get("token") and str(reg["uri"]).startswith(base()):
+            with contextlib.suppress(Exception), _client(15) as c:
+                c.delete(reg["uri"], headers={"Authorization": f"Bearer {reg['token']}"})
     _forget_secrets()
     with contextlib.suppress(OSError):
         (_home(home) / DIR / PENDING).unlink()
-    _update(home, who=None, client=None)
+    _update(home, who=None, client=None, clients=None)
 
 
 # ---- the API -------------------------------------------------------------------------
@@ -406,7 +449,51 @@ def source(cfg: dict | None = None) -> dict:
     with contextlib.suppress(Exception):
         from . import updates
         branch = updates.conf(cfg or {}).get("branch") or updates.DEFAULT_BRANCH
-    return {"repo": clouddeploy.repo(cfg), "branch": branch}
+    repo = clouddeploy.repo(cfg)
+    # A public image needs no GitHub link on the person's Railway account, and starts in a
+    # minute where a build takes five. Used only when anybody can pull it right now; the
+    # repository is the road otherwise (a fork, a branch, a registry that says no).
+    if branch == "master" and not standin() and (img := public_image(repo)):
+        return {"image": img, "repo": repo}
+    return {"repo": repo, "branch": branch}
+
+
+IMAGE_HOST = "ghcr.io"             # .github/workflows/image.yml publishes there
+_IMAGE_SEEN: dict = {}             # repo -> (when asked, the image or '')
+_IMAGE_TRANSPORT = None            # tests hand the registry a stand-in here
+IMAGE_TTL = 600.0
+
+
+def public_image(repo: str) -> str:
+    """`ghcr.io/<owner>/<repo>:latest` when it can be pulled with no sign-in, else ''. Asked of
+    the registry the way any puller asks (an anonymous token, then the manifest), kept ten
+    minutes, and never more than a few seconds: the card reads it on every paint."""
+    import httpx
+    name = (repo or "").strip().lower()
+    if not name or name.count("/") != 1 or not all(c.isalnum() or c in "-_./" for c in name):
+        return ""
+    seen = _IMAGE_SEEN.get(name)
+    if seen and time.time() - seen[0] < IMAGE_TTL:
+        return seen[1]
+    found = ""
+    try:
+        with httpx.Client(timeout=4.0, follow_redirects=False, transport=_IMAGE_TRANSPORT) as c:
+            t = c.get(f"https://{IMAGE_HOST}/token", params={"scope": f"repository:{name}:pull",
+                                                             "service": IMAGE_HOST})
+            tok = (t.json() or {}).get("token") if t.status_code == 200 else ""
+            if tok:
+                m = c.head(f"https://{IMAGE_HOST}/v2/{name}/manifests/latest", headers={
+                    "Authorization": f"Bearer {tok}",
+                    "Accept": "application/vnd.oci.image.index.v1+json, "
+                              "application/vnd.docker.distribution.manifest.list.v2+json, "
+                              "application/vnd.oci.image.manifest.v1+json, "
+                              "application/vnd.docker.distribution.manifest.v2+json"})
+                if m.status_code == 200:
+                    found = f"{IMAGE_HOST}/{name}:latest"
+    except (httpx.HTTPError, ValueError):
+        found = ""
+    _IMAGE_SEEN[name] = (time.time(), found)
+    return found
 
 
 def passphrase_problem(passphrase: str) -> str:
@@ -506,6 +593,55 @@ def mark_starting(standby: bool = True, home=None) -> None:
                           "started": time.time(), "standby": bool(standby)})
 
 
+def can_retry(home=None) -> bool:
+    """A deploy that stopped after its service and address were made: Try again connects the
+    code to that service again instead of making a second project."""
+    dep = load(home).get("deploy") or {}
+    return bool(dep.get("stage") == "failed" and dep.get("project_id") and dep.get("environment_id")
+                and dep.get("service_id") and dep.get("url"))
+
+
+def mark_retrying(home=None) -> None:
+    """Written by the route before it answers, as `mark_starting` is: what was made stays."""
+    dep = dict(load(home).get("deploy") or {})
+    if dep.get("stage") == "failed":
+        dep.update(stage="build", words="Trying again", at=time.time(), retrying=True)
+        _update(home, deploy=dep)
+
+
+def retry(cfg: dict | None, *, home=None, on_step=None, sleep=time.sleep) -> dict:
+    """Try again on what the last deploy made. A new pairing code goes onto the service when
+    it was to be this machine's standby, because the last one is not kept anywhere."""
+    dep = dict(load(home).get("deploy") or {})
+    if not (dep.get("stage") == "failed" or dep.get("retrying")) or not (
+            dep.get("project_id") and dep.get("environment_id") and dep.get("service_id") and dep.get("url")):
+        raise RailwayError("There is nothing to try again: Remove what it made and start again.")
+    src = source(cfg)
+    standby = bool(dep.get("standby"))
+    pid, env, sid, url = dep["project_id"], dep["environment_id"], dep["service_id"], dep["url"]
+    try:
+        code = ""
+        if standby:
+            from . import standby as sbmod
+            if sbmod.load(home).get("role"):
+                standby = False                       # paired since: the new machine stands alone
+            else:
+                code = sbmod.given_code()
+                gql("mutation v($input: VariableUpsertInput!) { variableUpsert(input: $input) }",
+                    {"input": {"projectId": pid, "environmentId": env, "serviceId": sid,
+                               "name": STANDBY_ENV, "value": code, "skipDeploys": True}}, home=home)
+        _stage(home, on_step, "build", "Starting Bento" if src.get("image") else "Building Bento",
+               error=None, source=src, standby=standby, retried=time.time(), retrying=False)
+        return _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby)
+    except RailwayError as e:
+        _stage(home, on_step, "failed", str(e), error=str(e))
+        raise
+    except Exception as e:                                # a bug here must still end on a sentence
+        msg = f"Trying again stopped ({type(e).__name__}: {str(e)[:160]})."
+        _stage(home, on_step, "failed", msg, error=msg)
+        raise RailwayError(msg)
+
+
 def deploy(cfg: dict | None, passphrase: str, *, workspace: str = "", standby: bool = True,
            home=None, on_step=None, sleep=time.sleep) -> dict:
     """Make the machine. Every step is written down as it happens, so a deploy that stops
@@ -578,11 +714,34 @@ def _deploy(cfg, passphrase, workspace, standby, p, home, on_step, sleep) -> dic
     url = ("http://" if standin() and domain.startswith("127.") else "https://") + domain
     if standin() and os.environ.get("AGENTOS_RAILWAY_URL"):
         url = os.environ["AGENTOS_RAILWAY_URL"].rstrip("/")     # the stand-in's machine, on loopback
-    _stage(home, on_step, "build", "Building Bento" if src.get("repo") else "Starting Bento",
+    _stage(home, on_step, "build", "Starting Bento" if src.get("image") else "Building Bento",
            domain=domain, url=url)
+    return _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby)
+
+
+REPO_WORDS = ("Railway builds from GitHub only when your Railway account is linked to a GitHub account "
+              "that can see {repo}. In Railway, open your account settings and connect GitHub, then "
+              "press Try again here. What was made so far is kept and used again.")
+
+
+def _connect(home, sid: str, src: dict) -> None:
     connect = {"image": src["image"]} if src.get("image") else {"repo": src["repo"], "branch": src["branch"]}
-    gql("mutation c($id: String!, $input: ServiceConnectInput!) { serviceConnect(id: $id, input: $input) { id } }",
-        {"id": sid, "input": connect}, home=home)
+    try:
+        gql("mutation c($id: String!, $input: ServiceConnectInput!) { serviceConnect(id: $id, input: $input) { id } }",
+            {"id": sid, "input": connect}, home=home)
+    except RailwayError as e:
+        # measured on a real account: a sign-in with no GitHub link gets "User does not have
+        # access to the repo", even for a public one. Said with the fix, and Try again keeps
+        # the project: a free workspace holds one, so starting over would be refused.
+        if "access to the repo" in str(e).lower() and src.get("repo"):
+            raise RailwayError(REPO_WORDS.format(repo=src["repo"])) from None
+        raise
+
+
+def _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby) -> dict:
+    """From connecting the code to a machine that answers (and is paired): the half of a
+    deploy that Try again runs once more on what the first half made."""
+    _connect(home, sid, src)
 
     # connecting starts a deploy; where it did not, ask for one
     began, asked = time.time(), False
@@ -652,6 +811,7 @@ def status_of(home=None, live: bool = True) -> dict:
     out = {"host": "Railway", "signed_in": bool(who and not who.get("problem")), "who": who,
            "waiting": bool(pending(home)), "deploy": dep, "standin": standin(),
            "busy": dep.get("stage") not in (None, "", "up", "failed", "removed"),
+           "retry": can_retry(home), "may_remove": (who or {}).get("may_remove"),
            "costs": FREE_WORDS, "limits": LIMIT_WORDS,
            "dashboard": (f"https://railway.com/project/{dep['project_id']}" if dep.get("project_id") else "")}
     if live and out["signed_in"] and dep.get("service_id") and dep.get("stage") in ("up", "failed"):
@@ -682,13 +842,38 @@ def mark_stopped(home=None) -> None:
         _update(home, deploy=dep)
 
 
+REMOVE_WORDS = ("Railway didn't let Bento delete it. This sign-in can make projects but can't delete "
+                "them. Delete it on Railway (Open on Railway, then the project's Settings, then "
+                "Delete project) and press Remove again here, or sign out and sign in again so Bento "
+                "can remove what it makes.")
+
+
+def _project_gone(pid: str, home=None) -> bool:
+    """Asked when a delete is refused: a project already deleted on Railway's own page leaves
+    only this machine's record of it, and a sign-in that may read but not delete can tell."""
+    try:
+        d = gql("query p($id: String!) { project(id: $id) { id } }", {"id": pid}, home=home)
+    except RailwayError as e:
+        return "not found" in str(e).lower()
+    return not (d.get("project") or {}).get("id")
+
+
 def remove(home=None) -> dict:
     """Delete the project on Railway: the machine, its disk and everything on it."""
     dep = dict(load(home).get("deploy") or {})
     pid = dep.get("project_id") or ""
     if not pid:
         raise RailwayError("Nothing from this machine is on Railway.")
-    gql("mutation r($id: String!) { projectDelete(id: $id) }", {"id": pid}, home=home)
+    try:
+        gql("mutation r($id: String!) { projectDelete(id: $id) }", {"id": pid}, home=home)
+    except RailwayError as e:
+        low = str(e).lower()
+        if "not found" in low or _project_gone(pid, home):
+            pass                              # deleted on Railway already: only the record is left
+        elif "not authorized" in low:
+            raise RailwayError(REMOVE_WORDS) from None
+        else:
+            raise
     gone = {"stage": "removed", "words": "Removed from Railway.", "at": time.time(),
             "was": dep.get("url") or ""}
     _update(home, deploy=gone)
@@ -716,6 +901,8 @@ def text(home=None) -> str:
             out.append(f"  Railway says it is {now['words']}.")
     elif dep.get("stage") == "failed":
         out.append(f"  ✗ {dep.get('error') or dep.get('words')}")
+        if s.get("retry"):
+            out.append("  Try again: bento cloud railway retry     Remove it: bento cloud railway remove")
     elif dep.get("stage") == "removed":
         out.append("  Removed.")
     elif dep.get("stage"):

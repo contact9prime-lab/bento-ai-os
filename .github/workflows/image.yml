@@ -1,0 +1,57 @@
+# The ready image a cloud Bento starts from (agentos/railway.py `public_image`).
+#
+# Railway builds from GitHub only when the person's Railway account is linked to a GitHub
+# account that can see this repository: measured on a real account, a fresh sign-in got
+# "User does not have access to the repo" even though the repository is public. An image
+# anybody can pull needs no link, and starts in a minute where a build takes five.
+#
+# Bento uses it only while it can be pulled with no sign-in, and builds from the repository
+# otherwise. GitHub makes a new package private: an owner makes it public once, under the
+# package's settings, and every Bento finds it from then on.
+name: Image
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Name it
+        id: name
+        # a registry name is lower case; the version file names the release
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat agentos/VERSION)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
