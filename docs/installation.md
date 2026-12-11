@@ -449,6 +449,10 @@ After `--apply` it says what moved, read from disk after the pull:
   version 0.4.0 → 0.5.0 (build 9b1c0de)
 ```
 
+If the copy's remote is an SSH address and its key is missing or refused, the update reads the same
+repository over HTTPS and says so. Nothing in the folder's git settings is changed. A download that
+fails both ways says git's own reason.
+
 If a push of yours never seems to arrive, the first line of `bento update` is the
 usual answer: it prints the branch this checkout is **on** and the branch updates
 **track**. Commits pushed to any other branch will never show up here, and your own
@@ -464,7 +468,7 @@ unpushed commits are reported as `ahead`.
 "Same version, newer code" can therefore last only the minute between such a push
 and its bump. The build hash beside the number shows the code moved even then.
 `bento version` prints the number and the build; `bento version check origin/master`
-is the check CI runs.
+is the check CI runs. When a server is running it also says what that server is on: the same version, code from before the last update (then `bento restart` loads it), or another folder and its version. A browser or a phone gets what the server is on, so read that line when a screen looks older than the number.
 
 **It will not ask you to stash `uv.lock` or the UI bundle.** Two tracked files are
 rewritten by this machine rather than by you: `uv.lock` (re-resolved by `uv sync` when
@@ -528,6 +532,7 @@ bento service status       # running? at boot? is the port answering?
 bento service start
 bento service stop
 bento service restart      # e.g. after changing settings on disk
+bento service here         # make the server run this copy of Bento
 bento service logs -f      # follow logs
 bento service uninstall    # remove the service only; launcher and ~/.agentos stay
 ```
@@ -535,6 +540,26 @@ bento service uninstall    # remove the service only; launcher and ~/.agentos st
 `status` reports the supervisor's opinion and the port separately, because they can
 disagree: a unit that is `active` while nothing answers is a crash loop inside
 `RestartSec`, and one boolean would call that healthy.
+
+### Two copies of Bento on one machine
+
+If you cloned Bento twice (say one copy you work on and one the installer made), the
+`bento` in your terminal and the server may run different copies. Each updates itself
+fine, but a browser or a phone only ever sees the copy that holds the port.
+`bento service status` says which copy the service runs, which copy holds the port,
+and any drop-in (`~/.config/systemd/user/agentos.service.d/*.conf`) that points it
+elsewhere.
+
+`bento service here` makes the server run the copy you typed it from. It shows what it
+will do and asks first:
+
+- moves aside any drop-in that sets the service's command, folder or environment (renamed
+  to `….conf.off-<time>`, never deleted),
+- points the service at this copy's Python,
+- stops a server on the port that the service didn't start,
+- starts the service and checks from the port that this copy answers.
+
+Linux only. On macOS and Windows, run `bento service install` from the copy you want served.
 
 On a machine where nothing is installed as a service, `start`/`stop` fall back to
 plain process control and say so — "started, unsupervised" is a different promise

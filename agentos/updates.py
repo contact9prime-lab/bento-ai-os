@@ -220,6 +220,81 @@ def set_source(cfg: dict, repo: str | None = None, branch: str | None = None) ->
             "remote": remote_name(cfg)}
 
 
+# ---------------------------------------------------------------- fetching
+
+# The same repository over HTTPS, for a fetch whose SSH key is the problem. Handed to git as
+# configuration in the environment (git 2.31+), so nothing in the checkout is rewritten and
+# `origin` stays what the install came from. A test points HTTPS_BASE at a folder.
+SSH_PREFIXES = ("git@github.com:", "ssh://git@github.com/")
+HTTPS_BASE = "https://github.com/"
+_REASON = re.compile(r"denied|not found|no such|could not resolve|timed out|refused|unable to access", re.I)
+
+
+def https_env() -> dict:
+    """Added after whatever settings the environment already hands git this way, never over them."""
+    try:
+        base = max(0, int(os.environ.get("GIT_CONFIG_COUNT") or 0))
+    except ValueError:
+        base = 0
+    env = {"GIT_CONFIG_COUNT": str(base + len(SSH_PREFIXES)), "GIT_TERMINAL_PROMPT": "0"}
+    for i, pre in enumerate(SSH_PREFIXES):
+        env[f"GIT_CONFIG_KEY_{base + i}"] = f"url.{HTTPS_BASE}.insteadOf"
+        env[f"GIT_CONFIG_VALUE_{base + i}"] = pre
+    return env
+
+
+def git_reason(out: str) -> str:
+    """The line of git's answer that says why: the refusal when there is one, else its
+    `fatal:` line, else the last line. "no network, or the branch is gone" was said for a
+    key file that did not exist."""
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    for want in (lambda ln: _REASON.search(ln) and not ln.lower().startswith("please"),
+                 lambda ln: ln.lower().startswith(("fatal:", "error:"))):
+        for ln in lines:
+            if want(ln):
+                return ln[:200]
+    return (lines[-1] if lines else "git gave no reason")[:200]
+
+
+def _same_repo_over_ssh(cfg: dict, root: Path, remote: str) -> bool:
+    """Is this remote the repository updates track, reached over SSH? Only then is HTTPS
+    the same source by another road. A remote that names anything else is left alone."""
+    ok, url = _run(["git", "remote", "get-url", remote], cwd=root)
+    url = url.strip() if ok else ""
+    for pre in SSH_PREFIXES:
+        if url.startswith(pre):
+            name = url[len(pre):].strip("/")
+            name = name[:-4] if name.endswith(".git") else name
+            return name.lower() == repo_of(cfg).lower()
+    return False
+
+
+def fetch_env(cfg: dict, root: Path, remote: str, what: str, timeout: int = 120) -> tuple[bool, str, dict]:
+    """`git fetch remote what`, and once more over HTTPS when SSH is what failed.
+
+    Reported with a server stuck four versions back: its checkout fetched over SSH with a
+    key file that did not exist, so every update stopped at the download while a second
+    copy on the same machine kept updating. A public repository needs no key to read.
+    Returns (worked, words, env): `words` is how it was fetched or git's reason, `env` is
+    what a child updater of that checkout needs to fetch the same way."""
+    ok, out = _run(["git", "fetch", remote, what], cwd=root, timeout=timeout)
+    if ok:
+        return True, "", {}
+    why = git_reason(out)
+    if not _same_repo_over_ssh(cfg, root, remote):
+        return False, why, {}
+    env = https_env()
+    ok, out2 = _run(["git", "fetch", remote, what], cwd=root, timeout=timeout, env=env)
+    if ok:
+        return True, f"fetched over HTTPS, because SSH was refused ({why})", env
+    return False, f"{why}; over HTTPS: {git_reason(out2)}", {}
+
+
+def fetch(cfg: dict, root: Path, remote: str, what: str, timeout: int = 120) -> tuple[bool, str]:
+    ok, words, _ = fetch_env(cfg, root, remote, what, timeout)
+    return ok, words
+
+
 # ---------------------------------------------------------------- where we live
 
 def install_dir() -> Path | None:
@@ -403,9 +478,9 @@ def git_state(cfg: dict, limit: int = 20) -> dict:
     if not ok:
         out["error"] = f"could not set up the remote for {out['repo']}: {why}"
         return out
-    if not _run(["git", "fetch", remote, want], cwd=root, timeout=120)[0]:
-        out["error"] = (f"could not fetch {remote}/{want} ({out['repo']}) — no network, "
-                        f"or the branch is gone")
+    got, why = fetch(cfg, root, remote, want)
+    if not got:
+        out["error"] = f"could not fetch {remote}/{want} ({out['repo']}): {why}"
         return out
     def count(rng: str) -> int:
         # Counted the way `commits()` LISTS: non-merges, falling back to the full
@@ -645,7 +720,7 @@ async def pending(cfg: dict, limit: int = 20) -> list[dict]:
     branch = conf(cfg).get("branch") or DEFAULT_BRANCH
     remote = remote_name(cfg)
     ensure_remote(cfg, root)
-    if not _run(["git", "fetch", remote, branch], cwd=root, timeout=120)[0]:
+    if not fetch(cfg, root, remote, branch)[0]:
         return []
     return commits("HEAD", f"{remote}/{branch}", limit=limit, root=root)
 
@@ -659,9 +734,9 @@ def tip_release(cfg: dict) -> dict:
     branch = conf(cfg).get("branch") or DEFAULT_BRANCH
     remote = remote_name(cfg)
     ensure_remote(cfg, root)
-    if not _run(["git", "fetch", remote, branch], cwd=root, timeout=120)[0]:
+    if not fetch(cfg, root, remote, branch)[0]:
         return {"state": "unsigned", "error": "could not fetch"}
-    _run(["git", "fetch", remote, integrity.TAG_REFSPEC], cwd=root, timeout=120)
+    fetch(cfg, root, remote, integrity.TAG_REFSPEC)
     return integrity.release_state(root, _run(["git", "rev-parse", f"{remote}/{branch}"], cwd=root)[1].strip())
 
 
@@ -768,14 +843,16 @@ def _apply(cfg: dict, run_tests: bool = True, log=None, switch: bool = False,
     if not ok:
         return {"ok": False, "error": f"could not set up the remote for {repo_of(cfg)}: {why}"}
     say(f"fetching {ref}…")
-    ok, out = _run(["git", "fetch", remote, branch], cwd=root, timeout=180)
+    ok, how = fetch(cfg, root, remote, branch, timeout=180)
     if not ok:
-        return {"ok": False, "error": f"fetch failed: {out[-400:]}"}
+        return {"ok": False, "error": f"fetch failed: {how}"}
+    if how:
+        say(how)
 
     # Is what arrived signed? Asked here, before anything moves. A signature that fails is
     # refused whoever asks. Unsigned is a person's call and never an automatic update's.
     from . import integrity
-    _run(["git", "fetch", remote, integrity.TAG_REFSPEC], cwd=root, timeout=120)
+    fetch(cfg, root, remote, integrity.TAG_REFSPEC)
     tip = _run(["git", "rev-parse", ref], cwd=root)[1].strip()
     release = integrity.release_state(root, tip)
     if release["state"] == "bad-signature":

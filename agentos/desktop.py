@@ -592,10 +592,17 @@ def service_restart() -> tuple[bool, str]:
     port = _port()
     mgr = service_manager()
     if mgr == "systemd":
+        was = _listening_pid(port)
         ok, out = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
         if not ok:
             return False, f"systemd refused: {out}"
         if _wait_for(lambda: _server_up(port), _start_wait()):
+            # the same process still holding the port was never the service's: it was
+            # started by hand, the unit could not take the port, and the old code answers
+            if was and _listening_pid(port) == was:
+                return False, (f"the service restarted, but port {port} is still held by the server that "
+                               f"was there before (pid {was}), which the service did not start. "
+                               f"Stop that one (kill {was}), then: bento restart")
             return True, f"restarted — http://127.0.0.1:{port}"
         return False, f"systemd restarted the unit but nothing answers on port {port}"
     if mgr == "launchagent":
@@ -615,6 +622,171 @@ def service_restart() -> tuple[bool, str]:
     return _spawn_server(port)
 
 
+# ── which copy the service runs ──────────────────────────────────────────────
+# Reported as "the CLI is updating, but the port of the service is another Bento": the
+# `bento` on the PATH ran from one checkout and updated it, while the service (through a
+# drop-in, or a server started by hand) ran a second checkout. Both were right about
+# themselves, and nothing could say which one the port belonged to or make it this one.
+
+#: Keys in a drop-in that decide which code the service runs.
+STEERING_KEYS = ("ExecStart", "WorkingDirectory", "Environment", "EnvironmentFile")
+
+
+def _code_root_of(python: str, cwd: str = "") -> "Path | None":
+    """The checkout `python -m agentos` would import from, when it can be told. `-m` puts
+    the working folder first, so a drop-in's WorkingDirectory wins over the venv."""
+    from pathlib import Path
+    for cand in ([Path(cwd)] if cwd else []) + (
+            [Path(python).parent.parent.parent] if python and "/bin/" in python else []):
+        try:
+            cand = cand.resolve()
+        except OSError:
+            continue
+        if (cand / "agentos" / "__init__.py").exists():
+            return cand
+    return None
+
+
+def service_runs() -> dict:
+    """What the installed service would run: its Python, the folder the code comes from,
+    and the drop-ins that steer it. {} where there is no systemd service."""
+    from pathlib import Path
+    import re
+    if service_manager() != "systemd":
+        return {}
+    ok, out = _run(["systemctl", "--user", "show", f"{APP_ID}.service", "-p", "ExecStart",
+                    "-p", "WorkingDirectory", "-p", "DropInPaths", "-p", "MainPID"])
+    if not ok:
+        return {}
+    props = dict(ln.split("=", 1) for ln in out.splitlines() if "=" in ln)
+    m = re.search(r"path=([^ ;]+)", props.get("ExecStart", ""))
+    python = m.group(1) if m else ""
+    cwd = props.get("WorkingDirectory", "").lstrip("!-")
+    if cwd in ("~", "%h"):
+        cwd = ""
+    steering = []
+    for p in (props.get("DropInPaths") or "").split():
+        try:
+            keys = sorted({ln.split("=", 1)[0].strip() for ln in Path(p).read_text().splitlines()
+                           if "=" in ln and ln.split("=", 1)[0].strip() in STEERING_KEYS})
+        except OSError:
+            continue
+        if keys:
+            steering.append({"path": p, "keys": keys})
+    pid = props.get("MainPID", "0").strip()
+    return {"python": python, "cwd": cwd, "root": _code_root_of(python, cwd),
+            "dropins": steering, "pid": "" if pid in ("", "0") else pid}
+
+
+def _write_unit(python: str, port: int) -> None:
+    SERVICE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SERVICE_FILE.write_text(f"""[Unit]
+Description=AgentOS server (your machine, with a brain)
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+ExecStart={python} -m agentos serve --no-browser --port {port}
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+""")
+
+
+def here_plan() -> dict:
+    """What `bento service here` would do to make the port run THIS copy, in words, and
+    the facts it decided on. `steps` is empty when this copy is already the one served."""
+    from pathlib import Path
+    from . import versioning
+    mine = Path(__file__).resolve().parent.parent
+    port = _port()
+    mgr = service_manager()
+    runs = service_runs()
+    proc = server_process(port)
+    out = {"mine": mine, "port": port, "manager": mgr, "runs": runs, "proc": proc,
+           "steps": [], "refused": ""}
+    if IS_WIN or IS_MAC:
+        out["refused"] = ("this works on Linux only. On this machine, run "
+                          "`bento service install` from the copy you want served.")
+        return out
+    if mgr == "systemd":
+        for d in runs.get("dropins", []):
+            out["steps"].append(("aside", d["path"],
+                                 f"move aside {d['path']} (it sets {', '.join(d['keys'])})"))
+        # The unit file's own lines, as they stand once the drop-ins are moved aside.
+        try:
+            own = dict(ln.split("=", 1) for ln in SERVICE_FILE.read_text().splitlines() if "=" in ln)
+        except OSError:
+            own = {}
+        own_py = (own.get("ExecStart") or "").split(" ")[0]
+        own_root = _code_root_of(own_py, (own.get("WorkingDirectory") or "").lstrip("!-"))
+        if own_py != sys.executable or (own_root and own_root != mine):
+            out["steps"].append(("unit", sys.executable,
+                                 f"point the service at this copy ({mine}, {versioning.label(mine)})"))
+    else:
+        out["steps"].append(("install", sys.executable,
+                             f"install the service for this copy ({mine}, {versioning.label(mine)})"))
+    if proc and (mgr != "systemd" or proc["pid"] != runs.get("pid")):
+        out["steps"].append(("stop", proc["pid"],
+                             f"stop the server on port {port} (pid {proc['pid']}, from {proc['root']}), "
+                             "which the service did not start"))
+    served_here = proc and proc["root"] == mine
+    if out["steps"] or not served_here:
+        out["steps"].append(("start", "", f"start the service, so port {port} runs this copy"))
+    if served_here and all(k == "start" for k, *_ in out["steps"]):
+        out["steps"] = []
+    return out
+
+
+def serve_here(plan: dict | None = None, say=print) -> tuple[bool, str]:
+    """Make the port run THIS copy: move aside the drop-ins that point elsewhere, point
+    the unit at this copy's Python, stop a server nobody supervises, start the service,
+    and check from the port that it worked. Every drop-in is renamed, never deleted."""
+    import os as _os
+    from pathlib import Path
+    plan = plan or here_plan()
+    if plan["refused"]:
+        return False, plan["refused"]
+    if not plan["steps"]:
+        return True, f"port {plan['port']} already runs this copy ({plan['mine']})"
+    port, stamp = plan["port"], time.strftime("%Y%m%d-%H%M%S")
+    for kind, what, words in plan["steps"]:
+        if kind == "aside":
+            to = f"{what}.off-{stamp}"
+            try:
+                Path(what).rename(to)
+            except OSError as e:
+                return False, f"could not move {what} aside: {e}"
+            say(f"✓ moved aside {what} → {to}")
+        elif kind in ("unit", "install"):
+            _write_unit(what, port)
+            _run(["systemctl", "--user", "daemon-reload"])
+            _run(["systemctl", "--user", "enable", f"{APP_ID}.service"])
+            say(f"✓ the service runs {what}")
+        elif kind == "stop":
+            try:
+                _os.kill(int(what), 15)
+            except Exception as e:
+                return False, f"could not stop pid {what}: {e}"
+            if not _wait_for(lambda: _listening_pid(port) != what, 15):
+                return False, f"pid {what} still holds port {port}. Stop it: kill {what}"
+            say(f"✓ stopped pid {what}")
+        elif kind == "start":
+            _run(["systemctl", "--user", "daemon-reload"])
+            ok, out = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
+            if not ok:
+                return False, f"systemd refused: {out}"
+    if not _wait_for(lambda: server_process(port).get("root") == plan["mine"], _start_wait()):
+        now = server_process(port)
+        if now:
+            return False, f"port {port} still runs {now['root']}. Look: bento service status"
+        return False, f"nothing answers on port {port} yet. Why: bento service logs"
+    return True, f"port {port} runs this copy ({plan['mine']}) — http://127.0.0.1:{port}"
+
+
 def served_home_matches(port: int | None = None) -> bool:
     """A server answers on the port and says it serves this home."""
     import urllib.error
@@ -630,15 +802,11 @@ def served_home_matches(port: int | None = None) -> bool:
     return bool(theirs) and theirs == _c.home_id()
 
 
-def served_root(port: int | None = None) -> "Path | None":
-    """The checkout the RUNNING server's code comes from, when it is one and is not
-    the one this process runs from.
+def server_process(port: int | None = None) -> dict:
+    """The server answering for THIS home: its pid, the checkout its code comes from and
+    when it started. {} when nothing answers, it serves another home, or it cannot be told.
 
-    Reported as "my Bento has been updated and restarted, but it shows the old one":
-    `bento` on the PATH ran from the installed clone and pulled THAT, while the service
-    started from a development tree (a systemd drop-in). Read from the process that
-    holds the port, so it is right whatever started it. None when it cannot be told.
-    """
+    Read from the process that holds the port, so it is right whatever started it."""
     from pathlib import Path
     port = port or _port()
     # Only a server that says it serves THIS home: the test suite runs with a temporary
@@ -653,24 +821,98 @@ def served_root(port: int | None = None) -> "Path | None":
     except urllib.error.HTTPError as e:
         theirs = e.headers.get("X-Bento-Home") or ""
     except Exception:
-        return None
+        return {}
     if not theirs or theirs != _c.home_id():
-        return None
+        return {}
     pid = _listening_pid(port)
     if not pid or IS_WIN:
-        return None
+        return {}
     try:
         cwd = Path(os.readlink(f"/proc/{pid}/cwd")).resolve()
         argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
     except OSError:
-        return None
+        return {}
     # the interpreter's venv says where the code is even when the cwd is elsewhere
     for cand in [cwd] + [Path(a.decode(errors="ignore")).resolve().parent.parent.parent
                          for a in argv[:1] if b"/.venv/bin/" in a]:
         if (cand / ".git").exists() and (cand / "agentos" / "__init__.py").exists():
-            mine = Path(__file__).resolve().parent.parent
-            return None if cand == mine else cand
-    return None
+            return {"pid": pid, "root": cand, "port": port, "started": _started_at(pid)}
+    return {}
+
+
+def served_root(port: int | None = None) -> "Path | None":
+    """The checkout the RUNNING server's code comes from, when it is one and is not
+    the one this process runs from.
+
+    Reported as "my Bento has been updated and restarted, but it shows the old one":
+    `bento` on the PATH ran from the installed clone and pulled THAT, while the service
+    started from a development tree (a systemd drop-in). None when it cannot be told.
+    """
+    from pathlib import Path
+    root = server_process(port).get("root")
+    mine = Path(__file__).resolve().parent.parent
+    return None if not root or root == mine else root
+
+
+def _started_at(pid) -> float:
+    """When a process started, as a clock time, or 0. Linux only: field 22 of its stat is
+    the start in clock ticks since boot (the folder's own times are when it was first read)."""
+    from pathlib import Path
+    try:
+        ticks = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19])
+        boot = next(int(ln.split()[1]) for ln in Path("/proc/stat").read_text().splitlines()
+                    if ln.startswith("btime "))
+        return boot + ticks / os.sysconf("SC_CLK_TCK")
+    except Exception:
+        return 0.0
+
+
+def _code_moved_at(root) -> float:
+    """When this checkout last moved to another commit (a pull, a switch, a commit), or 0.
+    The reflog's own time, so it is right however the code got there."""
+    import re
+    ok, out = _run(["git", "-C", str(root), "reflog", "-1", "--date=unix", "--format=%gd"])
+    m = re.search(r"\{(\d+)\}", out) if ok else None
+    return float(m.group(1)) if m else 0.0
+
+
+def running_state(port: int | None = None) -> dict:
+    """What the running server is on, beside what this command is on. {} when it can't be told.
+
+    Reported with `bento version` saying 0.100.71 while a phone still got the page from before:
+    the version command reads the copy it runs from, and said nothing about the server.
+    `stale` is a server that started before its own checkout last moved, so it still runs
+    the code from before. `other` is a server that runs from another checkout than this one.
+    Read from the process and git, so a server of any age can be asked."""
+    from pathlib import Path
+    from . import versioning
+    proc = server_process(port)
+    if not proc:
+        return {}
+    root, started = proc["root"], proc["started"]
+    moved = _code_moved_at(root)
+    return {**proc, "other": root != Path(__file__).resolve().parent.parent, "moved": moved,
+            "stale": bool(started and moved and moved > started + 2),
+            "label": versioning.label(root)}
+
+
+def running_words(st: dict) -> list:
+    """`running_state` as the lines the terminal prints; a line starting "!" needs the person."""
+    if not st:
+        return []
+    when = lambda t: time.strftime("%d %b %H:%M", time.localtime(t)) if t else "an unknown time"
+    port, out = st["port"], []
+    if st["other"]:
+        out.append(f"! The server on port {port} runs from {st['root']}, which is on {st['label']}.")
+        out.append("  serve this copy instead:  bento service here")
+    if st["stale"]:
+        out.append(f"! The server on port {port} started {when(st['started'])}, and "
+                   + ("that copy's" if st["other"] else "this") + f" code changed {when(st['moved'])}. "
+                   "It still runs the code from before.")
+        out.append("  load the new code:  bento restart")
+    elif not st["other"]:
+        out.append(f"  The server on port {port} runs this version (started {when(st['started'])}).")
+    return out
 
 
 def _listening_pid(port: int) -> str:
@@ -942,24 +1184,15 @@ Keywords=agent;ai;assistant;
     print(f"✓ app launcher   {DESKTOP_FILE}")
 
     if autostart:
-        SERVICE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        SERVICE_FILE.write_text(f"""[Unit]
-Description=AgentOS server (your machine, with a brain)
-After=network-online.target
-StartLimitIntervalSec=120
-StartLimitBurst=5
-
-[Service]
-ExecStart={python} -m agentos serve --no-browser --port {port}
-Restart=on-failure
-RestartSec=10
-
-[Install]
-WantedBy=default.target
-""")
+        was_active, _ = _run(["systemctl", "--user", "is-active", f"{APP_ID}.service"])
+        _write_unit(python, port)
         print(f"✓ systemd unit   {SERVICE_FILE}")
         ok, out = _run(["systemctl", "--user", "daemon-reload"])
         ok2, out2 = _run(["systemctl", "--user", "enable", "--now", f"{APP_ID}.service"])
+        # `enable --now` leaves a unit that is already running alone, so a reinstall from
+        # another copy kept serving the old one until the next reboot.
+        if ok and ok2 and was_active:
+            ok2, out2 = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
         if not (ok and ok2):
             print(f"! service setup incomplete: {out or out2}")
         else:

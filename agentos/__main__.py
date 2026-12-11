@@ -9866,6 +9866,14 @@ def _version_cli(args):
               + (f" (was {r['base_version']} on {base})" if r["shipped"] else " — nothing that ships changed"))
         return 0
     print(f"Bento Box AI {vmod.label()}")
+    # That line is this copy. The server may be on something else (not restarted since
+    # an update, or run from another checkout), and it is what a browser or a phone gets.
+    try:
+        from . import desktop
+        for line in desktop.running_words(desktop.running_state()):
+            print(line)
+    except Exception:
+        pass
     return 0
 
 
@@ -11225,19 +11233,43 @@ def _served_behind(tracked: str) -> None:
     never read as being about the desktop the person is looking at."""
     import subprocess
     from . import desktop
-    other = desktop.served_root()
+    st = desktop.running_state()
+    if st.get("stale"):
+        # current on disk, but the process answering started before it arrived
+        for line in desktop.running_words(st)[2 if st["other"] else 0:]:
+            print(line)
+    other = st.get("root") if st.get("other") else None
     if not other:
         return
+    try:
+        _served_copy(tracked, other)
+    finally:
+        # two copies is the cause, so the way to one copy goes with every answer
+        print("  or serve this copy instead:  bento service here")
+
+
+def _served_copy(tracked: str, other) -> None:
+    import subprocess
     ref = tracked
-    subprocess.run(["git", "fetch", "-q", *ref.split("/", 1)], cwd=str(other), capture_output=True, timeout=120)
-    n = subprocess.run(["git", "rev-list", "--count", f"HEAD..{ref}"], cwd=str(other),
-                       capture_output=True, text=True).stdout.strip()
-    ver = (other / "agentos" / "VERSION").read_text().strip() if (other / "agentos" / "VERSION").exists() else "?"
+    from . import config as cfgmod, updates as upd, versioning as vmod
+    git = lambda *a: subprocess.run(["git", *a], cwd=str(other), capture_output=True, text=True).stdout.strip()
+    label = vmod.label(other)
+    # this copy's own code does the fetch, so a served copy on older code gets the HTTPS road too
+    got, why = upd.fetch(cfgmod.load_config(), other, *ref.split("/", 1))
+    if not got:
+        # never "current too" for a copy that could not look: reported as a server four
+        # versions back while this line vouched for it
+        print(f"! Bento runs from {other}, which is on {label}. It could not be checked for updates:\n"
+              f"  {why}")
+        if label != vmod.label():
+            print(f"  this copy is on {vmod.label()}, so that one is not the same.  update it:  bento update --apply")
+        return
+    n = git("rev-list", "--count", f"HEAD..{ref}")
     if n and n != "0":
-        print(f"! but Bento runs from {other}, which is on {ver}, {n} commit(s) behind {tracked}.\n"
+        print(f"! but Bento runs from {other}, which is on {label}, {n} commit(s) behind {tracked}.\n"
               f"  update that copy too:  bento update --apply")
     else:
-        print(f"  Bento runs from {other}, which is current too ({ver}).")
+        print(f"  Bento runs from {other}, which is current too ({label}).")
 
 
 def _update_cli(args) -> int:
@@ -11343,6 +11375,13 @@ def _update_cli(args) -> int:
         else:
             print(f"\n✓ up to date with {tracked} "
                   f"(published version {state.get('latest') or 'unknown'})")
+        if getattr(args, "apply", False):
+            # nothing to take here, but the server may run from another copy, or never have
+            # loaded this one: `--apply` goes on to that, it does not stop at the check
+            from . import desktop
+            st = desktop.running_state()
+            if st.get("other") or st.get("stale"):
+                return _load_update(args, cfg, moved=False)
         _served_behind(tracked)
         return 0 if not state.get("error") else 1
 
@@ -11449,9 +11488,11 @@ def _update_cli(args) -> int:
         print("✓ already at the newest commit — nothing changed")
         parked()
         from . import desktop
-        if not desktop.served_root():
+        st = desktop.running_state()
+        if not st.get("other") and not st.get("stale"):
             return 0
-        # this copy is current, the one the server runs may not be: fall through to it
+        # this copy is current, the one the server runs may not be, or the server never
+        # restarted into it: fall through to it
     if result.get("switched"):
         print(f"  switched from '{result['switched']}' to '{state.get('tracks')}'")
     was = upd.current()
@@ -11473,6 +11514,16 @@ def _update_cli(args) -> int:
             print(f"    {c['hash']}  {c['title'][:88]}")
         parked()
 
+    return _load_update(args, cfg, moved=not result.get("unchanged"))
+
+
+def _load_update(args, cfg, moved: bool) -> int:
+    """Bring the copy the server runs up to date, then load what changed with one restart.
+
+    Its own function because `--apply` reaches it two ways: after this copy took an update,
+    and when this copy had nothing to take. The second used to stop at the check and print
+    "update that copy too: bento update --apply", which was the command just run."""
+    from . import updates as upd
     # An update that has not been loaded is a half-state: the files on disk and the
     # process answering turns disagree, and nothing on screen says which one you are
     # talking to. `apply()` deliberately leaves this to its caller — in the HTTP path
@@ -11483,7 +11534,6 @@ def _update_cli(args) -> int:
     from . import desktop
     other = desktop.served_root()
     other_failed = ""
-    moved = not result.get("unchanged")
     if other:
         print(f"\n  Bento runs from {other}, not from this copy; updating that one too")
         head = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(other),
@@ -11493,7 +11543,13 @@ def _update_cli(args) -> int:
         cmd = [str(py if py.exists() else sys.executable), "-m", "agentos", "update", "--apply",
                "--no-restart"] + (["--no-tests"] if args.no_tests else []) + (
                    ["--allow-unsigned"] if getattr(args, "allow_unsigned", False) else [])
-        rc = subprocess.run(cmd, cwd=str(other)).returncode
+        # That copy updates itself with ITS OWN code, which may be too old to fetch any way
+        # but its remote's. Tried from here first: when only HTTPS gets through, the same
+        # road is handed to it in the environment, and nothing in its checkout is rewritten.
+        _, how, road = upd.fetch_env(cfg, other, upd.remote_name(cfg), upd.conf(cfg).get("branch") or upd.DEFAULT_BRANCH)
+        if road:
+            print(f"  {how}")
+        rc = subprocess.run(cmd, cwd=str(other), env={**os.environ, **road} if road else None).returncode
         if rc:
             # Said last as well as here: the line above scrolls away under the restart, and
             # this copy's "updated" read as the desktop's (reported as "the backend worked,
@@ -11501,6 +11557,11 @@ def _update_cli(args) -> int:
             other_failed = f"{other} (the copy Bento runs) was not updated: see the ✗ above"
             print(f"✗ {other} could not be updated (exit {rc}); the server keeps running it as it is")
         moved = moved or head() != before
+    if not moved and desktop.running_state().get("stale"):
+        # nothing new to fetch, but the process answering started before the code it
+        # runs from last changed: an update that was pulled and never loaded
+        print("  the server started before this code arrived, so it still runs the code from before")
+        moved = True
     if not moved:
         if other_failed:
             print(f"\n✗ {other_failed}")
@@ -11579,7 +11640,44 @@ def _service_cli(args) -> int:
                   "\n    that is a crash loop or a wedged startup:  bento service logs")
         if not st["installed"] and st["answering"]:
             print("\n  · started by hand, so a reboot loses it:  bento service install")
+        # Which copy, because two checkouts on one machine is how "updated, but the
+        # phone shows the old one" happened: each copy was right about itself.
+        try:
+            from . import versioning as _v
+            runs, proc = desktop.service_runs(), desktop.server_process(st["port"])
+            mine = Path(desktop.__file__).resolve().parent.parent
+            if runs.get("root"):
+                print(f"  service runs: {runs['root']} ({_v.label(runs['root'])})")
+            for d in runs.get("dropins", []):
+                print(f"  drop-in:      {d['path']} sets {', '.join(d['keys'])}")
+            if proc:
+                print(f"  port runs:    {proc['root']} ({_v.label(proc['root'])})")
+            if proc and proc["root"] != mine or runs.get("root") and runs["root"] != mine:
+                print(f"  this copy:    {mine} ({_v.label(mine)})")
+                print("\n  ! the server is another copy than this one. Serve this one:  bento service here")
+        except Exception:
+            pass
         return 0 if st["answering"] else 1
+
+    if action == "here":
+        plan = desktop.here_plan()
+        if plan["refused"] or not plan["steps"]:
+            ok, msg = desktop.serve_here(plan)
+            print(("✓ " if ok else "✗ ") + msg)
+            return 0 if ok else 1
+        print(f"To make port {plan['port']} run this copy ({plan['mine']}):")
+        for _, _, words in plan["steps"]:
+            print(f"  · {words}")
+        if not args.yes:
+            if not sys.stdin.isatty():
+                print("\nNothing changed. Run it again with --yes, or from a terminal.")
+                return 1
+            if input("\nGo ahead? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("Nothing changed.")
+                return 1
+        ok, msg = desktop.serve_here(plan)
+        print(("✓ " if ok else "✗ ") + msg)
+        return 0 if ok else 1
 
     if action == "install":
         desktop.install(autostart=True, open_at_login=not args.no_login)
@@ -12570,10 +12668,12 @@ def main():
     p_upd.add_argument("--yes", action="store_true", help="with --rollback: do not ask")
 
     p_svc = verb("service",
-                           help="the background server: status, start, stop, restart, logs, uninstall")
+                           help="the background server: status, start, stop, restart, here, logs, uninstall")
     p_svc.add_argument("action", nargs="?", default="status",
-                       choices=["status", "start", "stop", "restart",
+                       choices=["status", "start", "stop", "restart", "here",
                                 "install", "uninstall", "logs"])
+    p_svc.add_argument("--yes", "-y", action="store_true",
+                       help="here: don't ask before changing which copy is served")
     p_svc.add_argument("--lines", "-n", type=int, default=60,
                        help="logs: how many lines (default 60)")
     p_svc.add_argument("--follow", "-f", action="store_true",

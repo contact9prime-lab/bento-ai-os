@@ -209,3 +209,88 @@ def test_apply_defaults_to_off():
                if isinstance(x, argparse._SubParsersAction))
     ap = next(x for x in sub.choices["update"]._actions if x.dest == "apply")
     assert ap.default is False
+
+
+# ------------------------------------------------- the copy the server runs from
+
+class _Ran:
+    def __init__(self, rc=0, out=""):
+        self.returncode, self.stdout, self.stderr = rc, out, ""
+
+
+@pytest.fixture()
+def served(upd, monkeypatch, tmp_path):
+    """The server runs from another folder than this command. Nothing real is run: the other
+    copy's updater and its git are recorded."""
+    from agentos import desktop
+    from agentos import updates as real
+    other = tmp_path / "served"
+    other.mkdir()
+    box = {"state": {"root": other, "other": True, "stale": False}, "ran": [], "heads": iter(["aaa", "bbb"]),
+           "behind": 0}
+
+    real_run = m.subprocess.run     # the module is shared, so everything else still really runs
+
+    def fake_run(cmd, **kw):
+        if list(cmd[:3]) == ["git", "rev-parse", "HEAD"] and kw.get("cwd") == str(other):
+            return _Ran(0, next(box["heads"], "bbb"))
+        if "agentos" in cmd and "update" in cmd:
+            box["ran"].append((list(cmd), kw.get("cwd")))
+            return _Ran(box.get("rc", 0))
+        return real_run(cmd, **kw)
+
+    monkeypatch.setattr(m.subprocess, "run", fake_run)
+    monkeypatch.setattr(desktop, "running_state", lambda port=None: dict(box["state"]))
+    monkeypatch.setattr(desktop, "served_root", lambda port=None: box["state"]["root"] if box["state"]["other"] else None)
+    monkeypatch.setattr(real, "fetch_env", lambda *a, **k: (True, "", {}))
+    monkeypatch.setattr(m, "_update_news", lambda other: None)
+    monkeypatch.setattr(m, "_served_behind", lambda tracked: box.__setitem__("behind", box["behind"] + 1))
+    return box, other
+
+
+def test_apply_goes_on_to_the_servers_copy_when_this_one_is_current(upd, served, capsys):
+    """Reported from a terminal: `bento update --apply` printed "up to date" and then
+    "update that copy too: bento update --apply", which was the command just run. The folder
+    the server ran from stayed four versions back."""
+    calls, *_ = upd
+    box, other = served
+    assert m._update_cli(_args(apply=True, no_tests=True)) == 0
+    out = capsys.readouterr().out
+    (cmd, cwd), = box["ran"]
+    assert cmd[1:] == ["-m", "agentos", "update", "--apply", "--no-restart", "--no-tests"] and cwd == str(other)
+    assert "updating that one too" in out and "update that copy too" not in out
+    assert calls["restart"] == 1 and calls["apply"] == 0, "this copy had nothing to take; the server's did, once"
+
+
+def test_apply_loads_code_the_server_never_restarted_into(upd, served, capsys):
+    calls, *_ = upd
+    box, _ = served
+    box["state"] = {"root": None, "other": False, "stale": True}
+    assert m._update_cli(_args(apply=True)) == 0
+    assert box["ran"] == [] and calls["restart"] == 1
+    assert "still runs the code from before" in capsys.readouterr().out
+
+
+def test_apply_with_everything_current_does_nothing(upd, served, capsys):
+    calls, *_ = upd
+    box, _ = served
+    box["state"] = {"root": None, "other": False, "stale": False}
+    assert m._update_cli(_args(apply=True)) == 0
+    assert box["ran"] == [] and calls["restart"] == 0 and "up to date" in capsys.readouterr().out
+
+
+def test_a_bare_check_still_only_says_so(upd, served, capsys):
+    calls, *_ = upd
+    box, _ = served
+    assert m._update_cli(_args()) == 0
+    assert box["ran"] == [] and calls["restart"] == 0 and box["behind"] == 1
+
+
+def test_a_served_copy_that_fails_is_the_last_line_and_a_failure(upd, served, capsys):
+    calls, *_ = upd
+    box, other = served
+    box["rc"] = 1
+    box["heads"] = iter(["aaa", "aaa"])
+    assert m._update_cli(_args(apply=True)) == 1
+    out = capsys.readouterr().out
+    assert "could not be updated" in out and out.strip().splitlines()[-1].startswith("✗") and calls["restart"] == 0

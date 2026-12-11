@@ -5642,6 +5642,46 @@ code is (only a server whose `X-Bento-Home` is this home: the suite once updated
 checkout), updates that checkout with its own Python, and restarts once, only when something moved. The
 page notes its build (`PAGE_BUILD`) and offers Refresh after a reconnect into another one.
 
+**`bento version` speaks for the server too** (`desktop.server_process`/`running_state`/`running_words`,
+`_started_at`, `_code_moved_at`; `tests/test_running_version.py`). Reported with a phone still on the page from
+before the phone layout while `bento version` said 0.100.71: the command read the copy it runs from. A server
+that started before its checkout's HEAD last moved (the reflog's time against field 22 of `/proc/<pid>/stat`)
+still runs the code from before; one in another checkout is on that checkout's version. Read from the process and
+git, never asked of the server, so a server of any age answers and no build is shown to somebody not signed in.
+`bento update --apply` restarts a stale server even when nothing was fetched, and `service_restart` fails when the
+pid holding the port did not change (a server started by hand keeps the port from the unit). TUI only: the page
+already says an update is waiting (`updateWaitingCheck`). Linux only, like `served_root`.
+
+**A fetch refused over SSH is made over HTTPS, for the same repository only** (`updates.fetch`/`fetch_env`/
+`https_env`/`git_reason`/`_same_repo_over_ssh`, `_served_behind`, the served copy's `env` in `_update_cli`;
+`tests/test_update_fetch.py`). Found on the owner's machine: the folder the server ran from had an SSH remote and
+an `IdentityFile` that didn't exist, so it sat on 0.100.67 while the terminal's copy reached 0.100.71; the error
+said "no network, or the branch is gone" and `bento update` called that copy "current too" (its fetch failed,
+so `HEAD..origin/master` counted 0). Every fetch goes through `fetch`. The retry is `url.<https>.insteadOf` handed
+to git in the environment (`GIT_CONFIG_COUNT`, appended after what is already there), so the checkout's config and
+`origin` are untouched, and only when `git remote get-url` is an SSH address of `repo_of(cfg)`. A served copy
+updates itself with its own, maybe older, code, so `_update_cli` tries the fetch first and hands that copy the
+road that worked. A test must clear `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_COUNT`: a build
+machine's own proxy uses the same trick and hides the SSH address.
+
+**Which copy the port runs is decided in one command** (`desktop.service_runs`/`here_plan`/`serve_here`/`_write_unit`,
+`STEERING_KEYS`, `bento service here`, the copy lines in `bento service status`; `docs/installation.md`,
+`tests/test_service_here.py`). Reported as "the bento CLI is updating, but the port of the service is another Bento".
+Each copy was right about itself and nothing could make the port this one. Four rules: what the service runs is read
+from systemd's EFFECTIVE unit (`systemctl show`: ExecStart, WorkingDirectory, DropInPaths), and `-m agentos` imports
+from the working folder first, so a drop-in's WorkingDirectory decides the copy as much as ExecStart; a drop-in that
+sets ExecStart, WorkingDirectory or an environment is renamed `.off-<time>`, never deleted; the plan is shown and asked
+for (`--yes` to skip), and what runs is that plan; success is read from the port (`server_process`'s root is this
+copy), never from systemctl's exit. `_install_linux` restarts a unit that was already active: `enable --now` left it
+on the old copy. Tested against a stand-in systemctl that reads the real unit and drop-ins and starts a real listener.
+
+**`--apply` with nothing to take here still goes on to the server's copy** (`_load_update`, the early branch of
+`_update_cli`; `tests/test_update_cli.py`). The owner ran `bento update --apply` and read "up to date … update
+that copy too: bento update --apply": the check returned before the apply path whenever this copy was current, so
+the fall-through written for that case was never reached. The tail (the other copy, the stale restart, the one
+restart) is `_load_update`, called from both places. A test of it patches `subprocess.run` for the updater call
+only: the module is shared, and the real command would update the real install.
+
 **A file already where the update puts one is judged, never left to git** (`updates.in_the_way`;
 `tests/test_update_untracked.py`). Reported as Settings showing git's "untracked working tree files would
 be overwritten … Aborting" twice while the terminal said up to date: the service ran a development tree
