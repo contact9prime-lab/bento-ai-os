@@ -1588,6 +1588,11 @@ nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake.
 - **The image's first `uv sync` gets `.python-version`** (Dockerfile, `test_the_image_installs_its_dependencies_on_the_pinned_python`).
   Without it uv took the newest Python it could download (3.15.2), pydantic-core had no wheel there and the image no
   compiler, so the published image was never built and Railway's repo build would have stopped the same way.
+- **Railway's health checker is answered by name** (`remote.health_checker`, called by `host_guard`;
+  `test_railways_health_checker_gets_the_health_page_and_nothing_else`). It calls `/login` as
+  `healthcheck.railway.app` and wants a 2xx; the host guard answered 421, so the first real deploy pulled the
+  image, started, and failed after five minutes. Admitted only for `HEALTH_PATH`, only with a `RAILWAY_*`
+  service variable set: the page is open anyway, and nobody can re-point Railway's own name at us.
 Not yet seen on a real account: a whole deploy that comes up, and the bill.
 
 ## Sign in with Google / Microsoft: the door that asks for nothing to type
