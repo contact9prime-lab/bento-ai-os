@@ -91,7 +91,10 @@ FROM base AS runtime
 WORKDIR /opt/agentos
 
 # Dependencies first, so editing source does not re-resolve the world on rebuild.
-COPY --from=src /src/pyproject.toml /src/uv.lock ./
+# .python-version comes with them: without it uv picks the newest Python it can download,
+# and on 3.15 pydantic-core had no wheel, so the build tried to compile it with no compiler
+# and stopped. That broke the published image and Railway's build from the repo alike.
+COPY --from=src /src/pyproject.toml /src/uv.lock /src/.python-version ./
 RUN uv sync --frozen --no-install-project
 COPY --from=src /src ./
 RUN uv sync --frozen

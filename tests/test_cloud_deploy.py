@@ -139,3 +139,19 @@ def test_setting_the_same_passphrase_again_keeps_everyone_signed_in(tmp_path):
         "a container restart re-sets the same passphrase; a new salt signed everyone out"
     changed = remote_on("a-brand-new-passphrase-99")
     assert changed["pass_hash"] != first["pass_hash"], "a new passphrase still rotates"
+
+
+def test_the_image_installs_its_dependencies_on_the_pinned_python():
+    """The first `uv sync` ran with only pyproject.toml and uv.lock, so uv took the newest Python
+    it could download (3.15.2 on GitHub's builder). pydantic-core had no wheel for it and the
+    image has no compiler: the published image and Railway's build from the repo both stopped."""
+    import re
+    docker = (ROOT / "Dockerfile").read_text()
+    first_sync = docker.index("RUN uv sync --frozen --no-install-project")
+    copy = docker.rfind("COPY", 0, first_sync)
+    assert ".python-version" in docker[copy:first_sync]
+    pinned = (ROOT / ".python-version").read_text().strip()
+    tag = "cp" + "".join(pinned.split(".")[:2])
+    lock = (ROOT / "uv.lock").read_text()
+    core = re.search(r'name = "pydantic-core"\nversion = "([^"]+)"', lock).group(1)
+    assert f"pydantic_core-{core}-{tag}" in lock, f"no pydantic-core wheel for Python {pinned}"
