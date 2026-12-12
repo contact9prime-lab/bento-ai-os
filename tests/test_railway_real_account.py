@@ -245,3 +245,18 @@ def test_the_card_asks_before_signing_out_and_offers_the_sign_in_when_signed_out
     assert "Sign in again to" in js and "cloudRailwayRetry" in js
     assert "railway=signedin" in js or "get('railway')" in js
     assert "altText" in (ROOT / "agentos/ui/src/js/04-motion.js").read_text()
+
+
+def test_a_deploy_stopped_on_older_code_reads_in_words_and_offers_the_sign_in(tmp_path):
+    """The owner's machine: stopped with Railway's own sentence from before REPO_WORDS existed,
+    and signed out, so Remove was refused. The card must offer the sign-in, in plain words."""
+    rw._update(tmp_path, deploy={"stage": "failed", "project_id": "p1", "service_id": "s1",
+                                 "error": "Railway said: User does not have access to the repo.",
+                                 "words": "Railway said: User does not have access to the repo."})
+    s = rw.status_of(tmp_path, live=False)
+    assert not s["signed_in"]
+    assert "connect GitHub" in s["deploy"]["error"] and "Railway said" not in s["deploy"]["error"]
+    js = (ROOT / "agentos/ui/src/js/11i-clouddeploy.js").read_text()
+    stopped = js[js.index("if(dep.stage==='failed')"):js.index("if(!rw.signed_in)return")]
+    assert "dep.project_id?again" in stopped          # signed out with a project: Continue with Railway
+    assert "rw.signed_in&&dep.project_id" in stopped  # Remove only while signed in

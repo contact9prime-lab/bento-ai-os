@@ -807,6 +807,9 @@ def status_of(home=None, live: bool = True) -> dict:
     made and how it is. `live` asks Railway how the machine is now, when signed in."""
     st = load(home)
     dep = dict(st.get("deploy") or {})
+    if dep.get("stage") == "failed" and "access to the repo" in (dep.get("error") or "").lower():
+        # a deploy that stopped before these words existed kept Railway's own sentence
+        dep["error"] = dep["words"] = REPO_WORDS.format(repo=clouddeploy.repo(None) or "Bento's repository")
     who = signed_in(home)
     out = {"host": "Railway", "signed_in": bool(who and not who.get("problem")), "who": who,
            "waiting": bool(pending(home)), "deploy": dep, "standin": standin(),

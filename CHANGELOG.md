@@ -9,6 +9,7 @@ Railway, from the first run on a real account:
 - **A build Railway refuses says what to do.** "User does not have access to the repo" meant the Railway account isn't linked to GitHub, which Railway needs even for a public repository. The card says so, and **Try again** carries on with the project, disk and address already made, so it never makes a second project. Bento's image is now published too, and once it can be pulled Bento starts from that and needs no GitHub link.
 - **Remove works.** The sign-in could make projects and not delete them, so Remove read "Not Authorized". Bento now asks to manage the workspace you tick. With an older sign-in, Remove says to delete it on Railway's page or sign in again, and once it's gone there, Remove notices.
 - **Signed out, the card asks you to sign in again** before it can remove anything. **Signing out while a cloud Bento runs asks first**: sign out only, or delete it and sign out. The terminal asks the same.
+- A deploy that stopped on an older Bento shows the same plain words, and the sign-in when you're signed out.
 - `bento cloud railway retry` in a terminal.
 
 ## 0.100.73 — 2026-12-11
