@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.76 — 2026-12-12
+
+- **A Bento on Railway passes Railway's health check.** Railway checks a new deploy by asking for Bento's sign-in page under its own name, `healthcheck.railway.app`. Bento refused any name it didn't know, so the deploy started, waited five minutes and was marked failed. Bento now answers that name, for that page only and only when it runs on Railway.
+
 ## 0.100.75 — 2026-12-12
 
 - **Bento's container builds again, on Railway and as the published image.** It installed its dependencies before it knew which Python to use, so it took the newest one (3.15). One dependency has no ready-made package for 3.15 and the image has no compiler, so the build stopped. That is why the published image was never made and why Railway's build from GitHub would fail even with GitHub linked. It now uses the Python the project names (3.13).

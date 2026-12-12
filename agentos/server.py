@@ -12552,7 +12552,8 @@ async def host_guard(request: Request, call_next):
     re-point its name at 127.0.0.1: the browser then sends a matching Host and Origin from a loopback
     address, and every other check here passes. The name is the one thing it cannot make ours."""
     host = request.headers.get("host", "")
-    if request.url.path.startswith(HOST_OPEN) or remotemod.host_allowed(state.machine_cfg(), host):
+    if (request.url.path.startswith(HOST_OPEN) or remotemod.host_allowed(state.machine_cfg(), host)
+            or remotemod.health_checker(host, request.url.path)):
         return await call_next(request)
     secevents.flag("host.refused", secevents.plain(host, 120), source=_client_addr(request))
     words = _host_words(host)

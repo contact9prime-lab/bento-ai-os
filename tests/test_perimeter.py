@@ -142,6 +142,23 @@ def test_a_rebinding_page_cannot_open_any_socket(api, path):
     assert e.value.code == 4421
 
 
+def test_railways_health_checker_gets_the_health_page_and_nothing_else(api, monkeypatch):
+    """Railway checks a deploy as healthcheck.railway.app and wants a 2xx (its docs). Refused by
+    name with a 421, every Railway deploy failed its health check after five minutes."""
+    from agentos import clouddeploy
+    assert remotemod.HEALTH_PATH == clouddeploy.HEALTH_PATH      # the page the host is told to poll
+    hc = "http://healthcheck.railway.app"
+    with Peer(base_url=hc, client=LAN) as c:
+        assert c.get("/login").status_code == 421             # not on Railway: just another name
+    monkeypatch.setenv("RAILWAY_SERVICE_ID", "svc-1")
+    with Peer(base_url=hc, client=LAN) as c:
+        assert c.get("/login").status_code == 200
+        assert c.get("/").status_code == 421                  # only the health page
+        assert c.get("/api/platform").status_code == 421
+    with Peer(base_url="http://healthcheck.railway.app.evil.net", client=LAN) as c:
+        assert c.get("/login").status_code == 421
+
+
 def test_a_door_with_its_own_secret_does_not_care_about_the_name(api):
     with Peer( base_url="http://hooks.example", client=LAN) as c:
         assert c.post("/api/hooks/nope/nope?k=x", json={}).status_code != 421

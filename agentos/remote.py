@@ -388,6 +388,23 @@ def learn_names() -> None:
             _learned_names.add(n)
 
 
+#: A hosting platform's own health checker, by the name it calls the service with, and the variable
+#: that platform sets on every service. Railway's checks as healthcheck.railway.app (its docs say so)
+#: and wants a 2xx; refused by name, every Railway deploy failed its health check after five minutes.
+HEALTH_CHECKERS = {"healthcheck.railway.app": ("RAILWAY_SERVICE_ID", "RAILWAY_PROJECT_ID",
+                                               "RAILWAY_ENVIRONMENT_ID")}
+HEALTH_PATH = "/login"          # clouddeploy.HEALTH_PATH, the one open page a host polls
+
+
+def health_checker(host_header: str, path: str) -> bool:
+    """Is this the platform's health checker, asking for the health page, on that platform? Only that
+    page: it is open to anyone anyway, and nobody can re-point the platform's own name at us."""
+    if path != HEALTH_PATH:
+        return False
+    envs = HEALTH_CHECKERS.get(parse_host(host_header or "") or "")
+    return bool(envs) and any(os.environ.get(e) for e in envs)
+
+
 def declared_hosts(cfg: dict) -> list[str]:
     """What the owner and the hosting platform have said this machine is called."""
     from urllib.parse import urlsplit

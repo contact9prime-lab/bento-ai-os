@@ -306,7 +306,9 @@ own domain, or any other host, set `AGENTOS_ALLOWED_HOSTS=bento.example.com` in 
 
 - **The deploy says it failed its health check.** The first build is slow, and the free machine
   takes about a minute to start. Render checks `/login`, which answers once the server is up; give
-  it the full five minutes before retrying.
+  it the full five minutes before retrying. On Railway, Bento's image before 0.100.76 always failed it:
+  Railway checks as `healthcheck.railway.app` and Bento refused that name. Press Try again once the
+  newer image is published.
 - **"Memory not saved: Backblaze B2 refused the key."** The key was deleted, or the keyID and the
   secret were swapped. Make a new application key for the bucket, then in Render open the service →
   Environment, replace `BENTO_STORAGE_KEY_ID` and `BENTO_STORAGE_SECRET` and save.
