@@ -260,3 +260,14 @@ def test_a_deploy_stopped_on_older_code_reads_in_words_and_offers_the_sign_in(tm
     stopped = js[js.index("if(dep.stage==='failed')"):js.index("if(!rw.signed_in)return")]
     assert "dep.project_id?again" in stopped          # signed out with a project: Continue with Railway
     assert "rw.signed_in&&dep.project_id" in stopped  # Remove only while signed in
+
+
+def test_a_change_to_the_image_is_built_on_the_pull_request_and_never_published_there():
+    import yaml
+    wf = yaml.safe_load((ROOT / ".github/workflows/image.yml").read_text())
+    on = wf.get("on", wf.get(True))
+    assert "Dockerfile" in on["pull_request"]["paths"] and ".python-version" in on["pull_request"]["paths"]
+    steps = wf["jobs"]["image"]["steps"]
+    build = next(s for s in steps if "build-push-action" in s.get("uses", ""))
+    login = next(s for s in steps if "login-action" in s.get("uses", ""))
+    assert "pull_request" in str(build["with"]["push"]) and "pull_request" in login.get("if", "")

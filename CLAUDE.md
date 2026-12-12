@@ -1585,6 +1585,9 @@ nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake.
   as removed (`_project_gone`).
 - **Signed out, the card asks to sign in again** before Remove; signing out with something up asks Sign out only or
   Delete it and sign out (`osDialog`'s third button), and `bento cloud railway logout` asks the same.
+- **The image's first `uv sync` gets `.python-version`** (Dockerfile, `test_the_image_installs_its_dependencies_on_the_pinned_python`).
+  Without it uv took the newest Python it could download (3.15.2), pydantic-core had no wheel there and the image no
+  compiler, so the published image was never built and Railway's repo build would have stopped the same way.
 Not yet seen on a real account: a whole deploy that comes up, and the bill.
 
 ## Sign in with Google / Microsoft: the door that asks for nothing to type

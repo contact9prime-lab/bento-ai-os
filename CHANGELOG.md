@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.75 — 2026-12-12
+
+- **Bento's container builds again, on Railway and as the published image.** It installed its dependencies before it knew which Python to use, so it took the newest one (3.15). One dependency has no ready-made package for 3.15 and the image has no compiler, so the build stopped. That is why the published image was never made and why Railway's build from GitHub would fail even with GitHub linked. It now uses the Python the project names (3.13).
+
 ## 0.100.74 — 2026-12-11
 
 Railway, from the first run on a real account:
