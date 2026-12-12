@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.77 — 2026-12-12
+
+No release notes were written for this one; the commits since 0.100.76 are what changed (`bento update` lists them).
+
 ## 0.100.76 — 2026-12-12
 
 - **A Bento on Railway passes Railway's health check.** Railway checks a new deploy by asking for Bento's sign-in page under its own name, `healthcheck.railway.app`. Bento refused any name it didn't know, so the deploy started, waited five minutes and was marked failed. Bento now answers that name, for that page only and only when it runs on Railway.
