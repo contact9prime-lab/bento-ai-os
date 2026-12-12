@@ -98,7 +98,9 @@ def test_the_request_asks_for_what_a_deploy_needs_and_for_consent(railway, tmp_p
     q = dict(httpx.URL(st["url"]).params)
     assert q["code_challenge_method"] == "S256" and q["code_challenge"]
     assert q["prompt"] == "consent"                            # Railway gives a refresh token only then
-    for scope in ("openid", "email", "profile", "offline_access", "workspace:member"):
+    # admin, never member: a member may make a project and not delete it (measured on a real account)
+    assert "workspace:member" not in q["scope"].split()
+    for scope in ("openid", "email", "profile", "offline_access", "workspace:admin"):
         assert scope in q["scope"].split()                     # email+profile: workspaces come back empty without
 
 
@@ -406,7 +408,7 @@ def test_the_family_is_the_machines_and_no_agent_tool_reaches_it():
 def test_the_card_draws_every_state_from_that_answer():
     js = (ROOT / "agentos/ui/src/js/11i-clouddeploy.js").read_text()
     for needle in ("/api/cloud/railway", "Continue with Railway", "Set it up on Railway", "cd-rw-words",
-                   "Signing in on another device?", "cloudRailwayRemove", "Bento doesn"):
+                   "won\\u2019t open on this device", "cloudRailwayRemove", "cloudRailwayRetry", "Bento doesn"):
         assert needle in js, needle
     assert "case 'cloud':" in (ROOT / "agentos/ui/src/js/09-websocket.js").read_text()
     # a link opens where the person is: the host's browser at the machine, this one from a phone

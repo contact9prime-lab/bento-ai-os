@@ -104,6 +104,7 @@ function osDialog(o){
       ${o.message?`<div class="dlg-m">${esc(o.message)}</div>`:''}
       <div class="dlg-b">
         ${o.cancelText===null?'':`<button class="dlg-cancel">${esc(o.cancelText||'Cancel')}</button>`}
+        ${o.altText?`<button class="dlg-alt${o.altDanger?' danger':''}">${esc(o.altText)}</button>`:''}
         <button class="dlg-ok${o.danger?' danger':''}">${esc(o.confirmText||'OK')}</button>
       </div></div>`;
     document.body.appendChild(scr);
@@ -116,6 +117,7 @@ function osDialog(o){
     };
     scr.querySelector('.dlg-ok').onclick=()=>close(true);
     const c=scr.querySelector('.dlg-cancel'); if(c)c.onclick=()=>close(false);
+    const alt=scr.querySelector('.dlg-alt'); if(alt)alt.onclick=()=>close('alt');   // a third answer: resolves 'alt'
     scr.onclick=e=>{if(e.target===scr&&o.cancelText!==null)close(false)};
     scr.addEventListener('keydown',e=>{if(e.key==='Escape'&&o.cancelText!==null)close(false);if(e.key==='Enter')close(true)});
     (c||scr.querySelector('.dlg-ok')).focus();

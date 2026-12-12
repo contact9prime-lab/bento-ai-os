@@ -122,6 +122,11 @@ function cloudRailwayHTML(rw){
     +(rw.standin?`<span class="mut">Talking to a stand-in, not to Railway.</span>`:'');
   const signedAs=`<span class="mut">Signed in as ${esc(who.email||who.name||'your Railway account')} ·
       <a href="#" onclick="cloudRailwaySignOut();return false">Sign out</a></span>`;
+  // Signed out while something it made is still on Railway: Remove and Try again need a
+  // sign-in, so the card offers one instead of buttons that would only be refused.
+  const again=rw.signed_in?'':`<span class="mut">Sign in again to ${dep.stage==='up'?'remove it':'try again or remove what it made'} from here.</span>
+      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${cloudRailwayBack(rw)}`;
   const board=dep.project_id&&rw.dashboard?`<button class="endbtn" onclick="cloudDeployOpen(${esc(JSON.stringify(rw.dashboard))})">Open on Railway</button>`:'';
   // working: the steps arrive as events and move this line in place (cloudRailwayStep)
   if(rw.busy)return `${head('setting it up')}
@@ -134,23 +139,23 @@ function cloudRailwayHTML(rw){
       <span class="mut">${dep.paired?'Paired as this machine\u2019s standby. It takes over while this computer is away.'
         :esc(dep.pair_note||'Sign in there with the password you chose.')}${now?` Railway says it is ${esc(now)}.`:''}</span>
       <div class="cd-rw-row"><button class="save cd-go" onclick="cloudDeployOpen(${esc(JSON.stringify(dep.url))})">Open it</button>
-        ${board}<button class="endbtn" onclick="cloudRailwayRemove()">Remove…</button></div>
-      ${rw.signed_in?signedAs:''}${note}`;
+        ${board}${rw.signed_in?`<button class="endbtn" onclick="cloudRailwayRemove()">Remove…</button>`:''}</div>
+      ${rw.signed_in?signedAs:again}${note}`;
   }
-  if(dep.stage==='failed')return `${head('stopped')}
+  if(dep.stage==='failed'){
+    const retry=rw.signed_in&&rw.retry?`<button class="save cd-go" onclick="cloudRailwayRetry(this)">Try again</button>`:'';
+    const remove=rw.signed_in&&dep.project_id?`<button class="endbtn" onclick="cloudRailwayRemove()">Remove what it made…</button>`:'';
+    const fresh=!dep.project_id?`<button class="save cd-go" onclick="cloudRailwayForget()">Try again</button>`:'';
+    return `${head('stopped')}
       <span class="cd-rw-err">${esc(dep.error||dep.words||'The deploy stopped.')}</span>
-      <div class="cd-rw-row">${dep.project_id?`<button class="endbtn" onclick="cloudRailwayRemove()">Remove what it made…</button>`
-        :`<button class="save cd-go" onclick="cloudRailwayForget()">Try again</button>`}${board}</div>
-      ${rw.signed_in?signedAs:''}${note}`;
+      <div class="cd-rw-row">${retry}${remove}${fresh}${board}</div>
+      ${rw.signed_in?signedAs:(dep.project_id?again:'')}${note}`;
+  }
   if(!rw.signed_in)return `${head('free, sign in and it\u2019s there')}
       <span class="mut">Sign in on Railway\u2019s page and Bento sets up a machine there. No form, no storage bucket, no card.</span>
       ${who.problem?`<span class="cd-rw-err">${esc(who.problem)}</span>`:''}
       <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
-      ${rw.waiting?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks.</span>`:''}
-      <details class="cd-more cd-how"${rw.waiting&&!rw.here?' open':''}><summary>Signing in on another device?</summary>
-        <span class="mut">Railway sends your browser to an address that starts http://127.0.0.1. On another device that page won\u2019t load. Copy its whole address and paste it here.</span>
-        <span class="cd-pass-row"><input id="cd-rw-paste" placeholder="http://127.0.0.1:…" spellcheck="false" autocomplete="off">
-          <button class="endbtn" onclick="cloudRailwayPaste(this)">Finish</button></span></details>
+      ${cloudRailwayBack(rw)}
       ${note}`;
   // signed in, nothing made: what Deploy will do, the password, and the one choice
   const bad=(p.problems||[])[0];
@@ -166,6 +171,20 @@ function cloudRailwayHTML(rw){
       ${bad?`<span class="cd-rw-err">${esc(bad)}</span>`:''}
       <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayDeploy(this)">Set it up on Railway</button></div>
       ${note}`;
+}
+
+/* Where Railway sends the browser after the sign-in, said before it happens. Railway takes a
+   plain-http address only on loopback, so: an https page comes back to itself; the machine's
+   own browser comes back on 127.0.0.1; any other http page lands on 127.0.0.1, which doesn't
+   load on that device, and the address is pasted here. The box is open from the start then. */
+function cloudRailwayBack(rw){
+  if(location.protocol==='https:')return rw.waiting
+    ?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks, and Railway brings you back here.</span>`:'';
+  if(rw.here)return rw.waiting?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks.</span>`:'';
+  return `<div class="cd-how cd-rw-paste">
+      <span class="mut">After you sign in, Railway sends this browser to an address starting http://127.0.0.1, which won\u2019t open on this device. Copy that whole address from the address bar and paste it here. ${pInfo('Railway only returns to an https address or to the machine itself. Open Bento over https (for example its Tailscale name) and it comes straight back here.')}</span>
+      <span class="cd-pass-row"><input id="cd-rw-paste" placeholder="http://127.0.0.1:…" spellcheck="false" autocomplete="off">
+        <button class="endbtn" onclick="cloudRailwayPaste(this)">Finish</button></span></div>`;
 }
 
 /* One place repaints the Railway box, found again each time: the card is rebuilt by any
@@ -208,6 +227,12 @@ async function cloudRailwayDeploy(b){
   cloudRailwayPaint();
 }
 
+async function cloudRailwayRetry(b){
+  b.disabled=true;
+  try{await cloudRailwayPost('retry');toast('Trying again on what was made')}catch(e){toast(e.message)}
+  cloudRailwayPaint();
+}
+
 async function cloudRailwayRemove(){
   const dep=(CLOUDDEP.rw||{}).deploy||{};
   const typed=await osPrompt('Remove the Bento on Railway?',{message:`This deletes ${dep.url||'the machine'}, its disk and everything on it. Type remove to go on.`,placeholder:'remove',confirmText:'Remove'});
@@ -222,7 +247,23 @@ async function cloudRailwayRemove(){
 /* A deploy that stopped before it made anything leaves only its sentence: clear it by asking again. */
 function cloudRailwayForget(){const rw=CLOUDDEP.rw;if(!rw)return;rw.deploy={};const box=document.getElementById('cd-rw');if(box)box.innerHTML=cloudRailwayHTML(rw)}
 
+/* Signing out leaves a running Bento on Railway where it is, and Bento can't remove it until
+   somebody signs in again: so with one there, the person chooses. */
 async function cloudRailwaySignOut(){
+  const rw=CLOUDDEP.rw||{}, dep=rw.deploy||{};
+  if(dep.project_id&&(dep.stage==='up'||dep.stage==='failed')){
+    const what=dep.stage==='up'?`Your Bento at ${dep.url||'Railway'} keeps running`:'What the last deploy made stays in your Railway account';
+    const pick=await osDialog({title:'Sign out of Railway?',
+      message:`${what} after you sign out, and Bento can\u2019t remove it until you sign in again.`,
+      confirmText:'Sign out only',altText:'Delete it and sign out',altDanger:true});
+    if(pick===false)return;
+    if(pick==='alt'){
+      const typed=await osPrompt('Delete it from Railway?',{message:`This deletes ${dep.url||'the Bento on Railway'}, its disk and everything on it. Type remove to go on.`,placeholder:'remove',confirmText:'Delete and sign out'});
+      if(typed===null)return;
+      try{await cloudRailwayPost('remove',{confirm:typed});toast('Removed from Railway')}
+      catch(e){toast(e.message,{kind:'err'});cloudRailwayPaint();return}   // still signed in, so it can be tried again
+    }
+  }
   try{await cloudRailwayPost('signout');toast('Signed out of Railway')}catch(e){toast(e.message)}
   cloudRailwayPaint();
 }
@@ -234,8 +275,26 @@ function cloudRailwayEvent(ev){
     const w=document.getElementById('cd-rw-words');
     if(w){w.textContent=ev.words||'Working';return}
   }
+  if(ev.what==='signin')toast('Signed in to Railway. Next, set it up.',{label:'Open',go:cloudRailwayCard});
   if(ev.stage==='up')toast('✓ '+(ev.words||'Your Bento is up on Railway'));
   if(ev.stage==='failed')toast(ev.words||'The Railway deploy stopped',{kind:'err'});
   cloudRailwayPaint();
   if(ev.stage==='up'&&typeof paintStandby==='function')paintStandby();
 }
+
+/* Settings at this card: the toast's door, and the page Railway's sign-in comes back to. */
+function cloudRailwayCard(){
+  placeSettings('system','Backup & cloud')();
+  setTimeout(()=>{const b=document.getElementById('cd-rw');if(b){if(typeof setSubReveal==='function')setSubReveal(b);b.scrollIntoView({block:'center'})}},700);
+}
+
+/* The sign-in's own page links back to /?railway=signedin: say it and open the card, once. */
+addEventListener('load',()=>{
+  let got='';try{got=new URLSearchParams(location.search).get('railway')||''}catch(e){}
+  if(!got)return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>{
+    if(got==='signedin')toast('Signed in to Railway. Next, set it up.',{label:'Open',go:cloudRailwayCard});
+    cloudRailwayCard();
+  },1200);
+});

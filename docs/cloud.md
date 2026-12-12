@@ -36,15 +36,47 @@ In a terminal, with Bento running or not:
 ```bash
 bento cloud railway deploy     # signs in if needed, shows what it will make, asks for a password
 bento cloud railway            # where it is and how it is
+bento cloud railway retry      # after a stop: carries on with what was already made
 bento cloud railway remove     # deletes the machine and its disk, after you type "remove"
-bento cloud railway logout
+bento cloud railway logout     # asks whether to delete it first
 ```
 
 ![bento cloud railway and bento standby in a terminal](screenshots/cloud-railway-terminal.png)
 
-Signing in from another device, or over SSH? Railway sends your browser to an address that starts
-`http://127.0.0.1`. On another device that page won't load. Copy the whole address from the
-browser's bar and paste it into the card ("Signing in on another device?") or the terminal.
+Signing in from another device, or over SSH? Railway sends your browser back only to an https
+address, or to `http://127.0.0.1` on the machine itself. So:
+
+- **Reached over https** (Tailscale's `https://<name>.ts.net`, or your own certificate): Railway
+  brings you back to that same address, and Bento opens on the card with "Signed in to Railway.
+  Next, set it up."
+- **Reached over plain http from another device**: Railway sends you to `http://127.0.0.1…`, which
+  won't load there. The card shows a box for it: copy the whole address from the browser's bar and
+  paste it in. The terminal asks for it the same way.
+
+At the machine itself, the page Railway brings you back to says what to do next and has a
+**Back to Bento** button that opens the card.
+
+### When it doesn't come up
+
+- **"Railway builds from GitHub only when your Railway account is linked to GitHub…"** Railway
+  won't build from a GitHub repository, even a public one, until your Railway account is linked to
+  a GitHub account. Link it in Railway's account settings and press **Try again**. Try again uses
+  the project, disk and address already made, so it doesn't make a second project (the Free plan
+  allows one). Once Bento's image is published, Bento starts from that and needs no GitHub link.
+- **Remove says Railway didn't let it delete the project.** A sign-in made before 0.100.74 can make
+  projects but can't delete them. Delete it on Railway (Open on Railway, the project's Settings,
+  Delete project) and press Remove again, which notices it's gone. Or sign out and sign in again:
+  Bento now asks for a sign-in that can remove what it makes.
+
+![Stopped: the reason in words, with Try again, Remove what it made… and Open on Railway](screenshots/cloud-railway-try-again.png)
+
+### Signing out
+
+Signing out while a cloud Bento is running asks first: **Sign out only** leaves it running (sign in
+again to remove it from here), and **Delete it and sign out** removes it from Railway, after you
+type "remove", then signs out. `bento cloud railway logout` asks the same.
+
+![Sign out of Railway? Cancel, Delete it and sign out, or Sign out only](screenshots/cloud-railway-sign-out.png)
 
 ### What it costs, and what it is
 
@@ -70,8 +102,10 @@ browser's bar and paste it into the card ("Signing in on another device?") or th
   follows. The password goes to Railway as the new machine's setting and is not kept here.
 - **It pairs itself.** Your Bento makes a long one-time code, hands it to the new machine as a
   setting, pairs as soon as the machine answers, and takes the setting away again.
-- **A deploy that stops keeps what it made.** The card says where it stopped and offers Remove.
-  Nothing in your Railway account is deleted unless you ask.
+- **A deploy that stops keeps what it made.** The card says where it stopped and offers Try again
+  and Remove. Nothing in your Railway account is deleted unless you ask.
+- **It asks to manage the workspace you tick**, because a narrower sign-in can make projects and
+  not delete them, and Remove would then fail.
 - **Only an admin can do this**, and each step is a row in the ledger (`cloud.signin`,
   `cloud.deploy`, `cloud.deployed`, `cloud.remove`). No agent tool reaches it.
 
@@ -81,8 +115,15 @@ The whole flow runs against a stand-in Railway written from Railway's docs and p
 a real Bento signs in, deploys, and a second real Bento started with the settings it was handed
 pairs as the standby and receives its first copy (`packaging/dev/railway/run.py`, 20 seconds).
 Checked against Railway itself without an account: registering the sign-in client works, its
-sign-in page accepts that client, and its API has every call the deploy makes. **Not yet run on a
-real Railway account:** the sign-in's last step and the deploy itself need somebody signed in.
+sign-in page accepts that client, and its API has every call the deploy makes. Railway refuses a
+plain-http sign-in address on anything but 127.0.0.1 and accepts an https one, which is why only
+https brings you back.
+
+**First run on a real account (0.100.73)** found three things, now fixed and replayed against the
+stand-in made to answer as that account did (`packaging/dev/railway/real_account.py`): the build
+refused because the account had no GitHub link, Remove was "Not Authorized" for a sign-in with a
+member's rights, and the browser was sent to 127.0.0.1 on another device. Not yet seen on a real
+account: a whole deploy that comes up, and the bill.
 
 ## Render: a button, and a storage bucket
 
