@@ -318,7 +318,7 @@ def test_railways_name_for_the_machine_is_a_known_host(monkeypatch):
 
 def test_the_container_waits_for_a_handed_code_before_it_serves():
     sh = (ROOT / "packaging/docker-entrypoint.sh").read_text()
-    assert sh.index("standby wait --given") < sh.index("exec uv run bento serve")
+    assert sh.index("standby wait --given") < sh.index('exec "$PY" -m agentos serve')
     assert "$BENTO_STANDBY_CODE" not in sh.replace("${BENTO_STANDBY_CODE:-}", "")   # never echoed or passed as an argument
 
 

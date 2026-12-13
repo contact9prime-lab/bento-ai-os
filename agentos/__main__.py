@@ -4999,7 +4999,7 @@ def _cloud_host_cli(args):
     from . import config as cfgmod
     from . import railway as rw
     if args.where != "railway":
-        raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]\n"
+        raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout | template]\n"
                          "Other ways to get a cloud machine: bento cloud")
     cfg = cfgmod.load_config()
     port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
@@ -5121,8 +5121,16 @@ def _cloud_host_cli(args):
             ledger("cloud.signout", "cloud:railway", "signed out of Railway")
             print("✓ Signed out of Railway." + ("" if (rw.load().get("deploy") or {}).get("stage") == "removed"
                                                  or not dep.get("project_id") else " What it made is still there."))
+        elif act == "template":
+            # Bento's Railway template: how to publish it, the button once it is (railway.template_text)
+            from . import clouddeploy
+            if args.json:
+                img = rw.public_image(clouddeploy.repo(cfg)) or rw.source(cfg).get("image") or ""
+                print(json.dumps(rw.template_config(img), indent=2))
+            else:
+                print(rw.template_text(cfg))
         else:
-            raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]")
+            raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout | template]")
     except rw.RailwayError as e:
         raise SystemExit("✗ " + str(e))
 
@@ -12503,7 +12511,7 @@ def main():
     p_cloud.add_argument("where", nargs="?", default="", metavar="HOST",
                          help="railway: sign in and deploy from here. Nothing: the list of ways")
     p_cloud.add_argument("action", nargs="?", default="status", metavar="ACTION",
-                         help="railway: status | login | deploy | remove | logout")
+                         help="railway: status | login | deploy | retry | remove | logout | template")
     p_cloud.add_argument("--json", action="store_true", help="the options as JSON")
     p_cloud.add_argument("--passphrase", default="", help="railway deploy: the new machine's password")
     p_cloud.add_argument("--no-standby", action="store_true",

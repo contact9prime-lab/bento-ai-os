@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.77 — 2026-12-13
+
+- **Bento starts faster on Railway.** Every start there is a fresh copy of the image, and Bento used to compile itself and check its environment each time before it could answer. Both now happen once, when the image is built. Measured on a fast machine, compiling alone was 3.5 s of a 5.2 s fresh start; a check on every change to the image times the published image beside the new one.
+- **Bento has a Railway template.** It describes the whole machine in one place: the image, its password, its disk, its address and its health check. Once it is published, your Bento deploys it in one call instead of making each part, and a Deploy on Railway button can start a Bento for somebody who hasn't got one. Bento checks a template before it sends your password with it, and makes the parts itself when the template isn't Bento's. `bento cloud railway template` says how to publish it and gives the button.
+
 ## 0.100.76 — 2026-12-12
 
 - **A Bento on Railway passes Railway's health check.** Railway checks a new deploy by asking for Bento's sign-in page under its own name, `healthcheck.railway.app`. Bento refused any name it didn't know, so the deploy started, waited five minutes and was marked failed. Bento now answers that name, for that page only and only when it runs on Railway.

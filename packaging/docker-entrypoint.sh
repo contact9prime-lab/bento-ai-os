@@ -20,6 +20,20 @@ set -e
 # traffic to, and the host marked it failed.
 PORT="${AGENTOS_PORT:-${PORT:-8321}}"
 
+# The environment's own Python, never `uv run`. Each `uv run` checks the lock and the
+# environment before it starts anything (5 s for the first one, measured), and a container
+# starts from a clean copy of the image every time, so it paid that on every start. An image
+# built before the environment lived here falls back to uv.
+PY=/opt/agentos/.venv/bin/python
+if [ -x "$PY" ]; then
+  bento() { "$PY" -m agentos "$@"; }
+  py() { "$PY" "$@"; }
+else
+  PY=""
+  bento() { uv run bento "$@"; }
+  py() { uv run python "$@"; }
+fi
+
 say()  { printf '\033[36m▲ %s\033[0m\n' "$*"; }
 die()  { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
@@ -36,17 +50,17 @@ fi
 # empty home, so a disk that survived is never rolled back. A failure says why and goes on:
 # a machine that starts fresh is better than one that does not start.
 if [ -n "${BENTO_STORAGE_ENDPOINT:-}${BENTO_STORAGE_BUCKET:-}${BENTO_STORAGE_KEY_ID:-}" ]; then
-  uv run bento keep restore || say "starting without the kept memory (see the line above)"
+  bento keep restore || say "starting without the kept memory (see the line above)"
 fi
 
 # Already configured on the volume — a restart must not need the secret again, and
 # must not silently reset it either.
-already=$(uv run python -c 'from agentos import config as c; print("1" if (c.load_config().get("remote") or {}).get("enabled") else "")' 2>/dev/null || true)
+already=$(py -c 'from agentos import config as c; print("1" if (c.load_config().get("remote") or {}).get("enabled") else "")' 2>/dev/null || true)
 
 if [ -n "${AGENTOS_PASSPHRASE:-}" ]; then
   say "enabling remote access"
   # Idempotent: run it every start so rotating the secret is just a restart.
-  uv run bento remote --on --passphrase "$AGENTOS_PASSPHRASE" >/dev/null \
+  bento remote --on --passphrase "$AGENTOS_PASSPHRASE" >/dev/null \
     || die "could not enable remote access — the passphrase may be too short"
 elif [ -n "$already" ]; then
   say "remote access already configured on this volume"
@@ -74,7 +88,7 @@ fi
 # A machine made from another Bento (agentos/railway.py) is handed a pairing code as a setting.
 # It waits for that code, so the machine that made it can pair with it as soon as it answers.
 if [ -n "${BENTO_STANDBY_CODE:-}" ]; then
-  uv run bento standby wait --given || true
+  bento standby wait --given || true
 fi
 
 HOST=0.0.0.0
@@ -83,4 +97,7 @@ HOST=0.0.0.0
 say "starting AgentOS on ${HOST}:${PORT}"
 # exec, so signals reach the server and `docker stop` is a clean shutdown rather
 # than a ten-second wait and a kill.
+if [ -n "$PY" ]; then
+  exec "$PY" -m agentos serve --host "$HOST" --port "$PORT" --no-browser "$@"
+fi
 exec uv run bento serve --host "$HOST" --port "$PORT" --no-browser "$@"

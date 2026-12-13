@@ -1593,7 +1593,25 @@ nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake.
   `healthcheck.railway.app` and wants a 2xx; the host guard answered 421, so the first real deploy pulled the
   image, started, and failed after five minutes. Admitted only for `HEALTH_PATH`, only with a `RAILWAY_*`
   service variable set: the page is open anyway, and nobody can re-point Railway's own name at us.
-Not yet seen on a real account: a whole deploy that comes up, and the bill.
+A whole deploy came up on a real account on 2026-12-12 (0.100.76). Not yet seen there: the bill.
+
+**A template is one description of the machine, and a start is a fresh copy of the image** (`railway.template_config`/
+`template_problem`/`template_for`/`_from_template`/`template_text`, `TEMPLATE_CODE`, `bento cloud railway template`, the
+Dockerfile's `UV_COMPILE_BYTECODE` and `compileall`, the entrypoint's `$PY`, `packaging/dev/railway/time_start.sh` in the
+image workflow; `docs/cloud.md`, `tests/test_railway_template.py`). Asked for as "rather than step by step in Railway,
+is there a faster way like a deployment template". Four rules:
+- **A found template is checked before the password goes with it** (`template_problem`): one service, the published
+  image, only `TEMPLATE_VARS`, a disk at `MOUNT`, an address. Anything else, or `templateDeployV2` refused before
+  anything was made (`_TemplateRefused`), is the step-by-step in the same project, said in `template_note`.
+- **`TEMPLATE_CODE` ships empty until the owner publishes** (the `BUILTIN_KEYS` argument): a code names somebody's
+  template. `AGENTOS_RAILWAY_TEMPLATE` is a fork's own. Railway has no call that makes a template from a description,
+  so `template_text` is the composer's six steps, read from `template_config`. A template is public: no password value.
+- **Values are filled as Railway's CLI fills them** (`_filled`: given, else the default), and what the template made is
+  found again (`project.services`, `domains`) before `_bring_up(connect=False)`. A lookup that never ends is the deploy
+  stopped with the project kept, never a fallback that would make a second service.
+- **The start is what's slow, so it is paid once at build**: measured, compiling took 3.5 s of a 5.2 s fresh start
+  here and the first `uv run` 5 s. Never put `uv run` back in the entrypoint's main path; the fallback is for an image
+  built before the environment lived at `/opt/agentos/.venv`.
 
 ## Sign in with Google / Microsoft: the door that asks for nothing to type
 

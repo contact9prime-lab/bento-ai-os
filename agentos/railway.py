@@ -518,7 +518,9 @@ def plan(cfg: dict | None = None, *, workspace: str = "", standby: bool = True, 
         if sb.get("role"):
             problems.append("This machine is already paired with a standby. Unpair it first, or untick "
                             "the standby and pair later.")
+    tpl = template_for(src, home)
     return {"host": "Railway", "workspace": workspace,
+            "template": tpl.get("code") or "", "template_why": tpl.get("why") or "",
             "project": "Bento", "service": SERVICE, "source": src,
             "source_words": (f"the ready image {src['image']}" if src.get("image")
                              else f"built from {src['repo']} ({src['branch']}), about five minutes the first time"),
@@ -526,11 +528,198 @@ def plan(cfg: dict | None = None, *, workspace: str = "", standby: bool = True, 
             "address": "an https address ending .up.railway.app",
             "variables": names, "standby": bool(standby), "health": clouddeploy.HEALTH_PATH,
             "costs": FREE_WORDS, "limits": LIMIT_WORDS, "problems": problems,
-            "steps": ["Make a project called Bento in your Railway workspace.",
-                      "Add the Bento service and a 0.5 GB disk for its memory.",
-                      "Set its password, and give it an address.",
-                      f"Build and start it ({'a minute' if src.get('image') else 'about five minutes'})."]
+            "steps": ["Make a project called Bento in your Railway workspace."]
+                     + (["Deploy Bento's Railway template into it: the service, a 0.5 GB disk for its "
+                         "memory, its password and an address, in one go."] if tpl.get("id") else
+                        ["Add the Bento service and a 0.5 GB disk for its memory.",
+                         "Set its password, and give it an address."])
+                     + [f"Build and start it ({'a minute' if src.get('image') else 'about five minutes'})."]
                      + (["Pair it with this machine as its standby."] if standby else [])}
+
+
+# ---- the template ---------------------------------------------------------------------
+#
+# A Railway template is one saved description of the whole machine: the image, its variables,
+# its disk, its address and its health check. Published once from the owner's Railway account,
+# it is a "Deploy on Railway" button for somebody with no Bento yet, and it is what this
+# machine deploys in one call (`templateDeployV2`, measured in the schema and used the same way
+# by Railway's own CLI) instead of making each part itself. Both roads read `template_config`,
+# so they can't come apart.
+
+#: The published template's code. Empty until the owner publishes it: a code names somebody's
+#: template, and a guessed one would deploy a stranger's. AGENTOS_RAILWAY_TEMPLATE is a fork's own.
+TEMPLATE_CODE = ""
+TEMPLATE_ENV = "AGENTOS_RAILWAY_TEMPLATE"
+TEMPLATE_VARS = {
+    clouddeploy.PASSPHRASE_ENV: {
+        "isOptional": False,
+        "description": "The password for your Bento. At least 12 characters; you sign in with it."},
+    STANDBY_ENV: {
+        "isOptional": True,
+        "description": "Leave empty. A Bento that sets this machine up fills it in to pair the two."},
+}
+_TEMPLATE_SEEN: dict = {}           # code -> (when asked, the template or None, why)
+
+
+def template_code() -> str:
+    code = (os.environ.get(TEMPLATE_ENV) or TEMPLATE_CODE or "").strip()
+    return code if code and len(code) <= 64 and all(c.isalnum() or c in "-_" for c in code) else ""
+
+
+def template_config(image: str) -> dict:
+    """What the template holds, in Railway's own serialized shape (read from a published one)."""
+    sid = "bento"
+    return {"services": {sid: {
+        "name": SERVICE, "icon": None,
+        "source": {"image": image},
+        "variables": {k: dict(v) for k, v in TEMPLATE_VARS.items()},
+        "deploy": {"healthcheckPath": clouddeploy.HEALTH_PATH, "startCommand": None},
+        "networking": {"serviceDomains": {"<hasDomain>": {}}},
+        "volumeMounts": {sid: {"mountPath": MOUNT}},
+    }}}
+
+
+def template_problem(config: dict, image: str) -> str:
+    """Why a template found under the code is not the one Bento would deploy, or ''. It is
+    deployed with this machine's password, so it is checked before anything is sent."""
+    services = (config or {}).get("services") or {}
+    if len(services) != 1:
+        return "it has more than one service"
+    (key, svc), = services.items()
+    if ((svc.get("source") or {}).get("image") or "") != image:
+        return "it doesn't start Bento's published image"
+    names = set(svc.get("variables") or {})
+    if clouddeploy.PASSPHRASE_ENV not in names:
+        return "it has no password variable"
+    if extra := sorted(names - set(TEMPLATE_VARS)):
+        return "it sets " + ", ".join(extra[:4]) + ", which Bento doesn't know"
+    if not any((m or {}).get("mountPath") == MOUNT for m in (svc.get("volumeMounts") or {}).values()):
+        return f"its disk isn't at {MOUNT}"
+    if not ((svc.get("networking") or {}).get("serviceDomains")):
+        return "it gives the machine no address"
+    return ""
+
+
+def template_for(src: dict, home=None) -> dict:
+    """The published template this machine would deploy, checked: {"id", "config"} or
+    {"why": ...}. Only for the ready image; a build from the repository has no template."""
+    code = template_code()
+    if not code:
+        return {"why": "no template is published yet"}
+    if not src.get("image"):
+        return {"why": "the template starts the ready image, and this deploy builds from the repository"}
+    seen = _TEMPLATE_SEEN.get(code)
+    if seen and time.time() - seen[0] < IMAGE_TTL:
+        tpl = seen[1]
+    else:
+        tpl = {}
+        try:
+            d = gql("query t($code: String!) { template(code: $code) { id code serializedConfig } }",
+                    {"code": code}, home=home)
+            tpl = d.get("template") or {}
+            _TEMPLATE_SEEN[code] = (time.time(), tpl)
+        except RailwayError as e:
+            tpl = {"error": str(e)[:200]}                # not kept: signing in is often what fixes it
+    if tpl.get("error") or not tpl.get("id"):
+        return {"why": "Railway didn't find the template " + code}
+    config = tpl.get("serializedConfig") or {}
+    if isinstance(config, str):
+        with contextlib.suppress(ValueError):
+            config = json.loads(config)
+    if (why := template_problem(config if isinstance(config, dict) else {}, src["image"])):
+        return {"why": f"the template {code} isn't Bento's: {why}"}
+    return {"id": tpl["id"], "code": code, "config": config}
+
+
+BUTTON = ("[![Deploy on Railway](https://railway.com/button.svg)]"
+          "(https://railway.com/new/template/{code}?utm_medium=integration&utm_source=button&utm_campaign=bento)")
+
+
+def template_text(cfg: dict | None = None) -> str:
+    """How to publish Bento's template from a Railway account, and the button once it is. Railway
+    has no call that makes a template from a description, so it is made once in its composer;
+    the values here are `template_config`'s, which is what Bento checks a found template against."""
+    image = public_image(clouddeploy.repo(cfg)) or f"{IMAGE_HOST}/{(clouddeploy.repo(cfg) or 'OWNER/REPO').lower()}:latest"
+    code = template_code()
+    pw = TEMPLATE_VARS[clouddeploy.PASSPHRASE_ENV]["description"]
+    out = ["Bento's Railway template", ""]
+    if code:
+        out += [f"Published as {code}. The button for a README or a page:", "", "  " + BUTTON.format(code=code), "",
+                "This machine deploys it in one call (bento cloud railway deploy).", ""]
+    else:
+        out += ["Not published yet. Make it once from your Railway account:", ""]
+    out += ["  1. Open railway.com/workspace/templates and press New Template.",
+            f"  2. Add a service from a Docker image: {image}",
+            f"     Name it {SERVICE}.",
+            f"  3. Variables: {clouddeploy.PASSPHRASE_ENV}, required, no value. Description: {pw}",
+            f"     {STANDBY_ENV}, optional, no value.",
+            f"  4. Settings: healthcheck path {clouddeploy.HEALTH_PATH}; public networking, HTTP.",
+            f"  5. Attach a volume at {MOUNT}.",
+            "  6. Create the template, then Publish it. Railway gives it a code.",
+            "",
+            "Then tell Bento the code: set it in agentos/railway.py (TEMPLATE_CODE) for everybody,",
+            f"or {TEMPLATE_ENV}=CODE for this machine. Bento checks the template before it deploys it",
+            "and uses the step-by-step for anything that doesn't match.",
+            "",
+            "Put no value in the password variable: a template is public, and every deploy asks for its own."]
+    return "\n".join(out)
+
+
+def _filled(config: dict, values: dict) -> dict:
+    """The template with this deploy's values, as Railway's CLI fills one: a value given here,
+    else the template's default, else nothing."""
+    out = json.loads(json.dumps(config))
+    for svc in (out.get("services") or {}).values():
+        for name, var in (svc.get("variables") or {}).items():
+            if name in values:
+                var["value"] = values[name]
+            elif var.get("defaultValue") is not None:
+                var["value"] = str(var["defaultValue"])
+    return out
+
+
+class _TemplateRefused(RailwayError):
+    """Railway refused the template before making anything from it."""
+
+
+TEMPLATE_WAIT = 90.0                # Railway's workflow makes the service, its disk and its address
+
+
+def _from_template(home, on_step, sleep, tpl, pid, env, variables) -> tuple[str, str]:
+    """Deploy the template into the project, then find what it made: (service id, domain)."""
+    _stage(home, on_step, "service", "Deploying Bento's template", template=tpl["code"])
+    try:
+        gql("mutation t($input: TemplateDeployV2Input!) { templateDeployV2(input: $input) "
+            "{ projectId workflowId } }",
+            {"input": {"projectId": pid, "environmentId": env, "templateId": tpl["id"],
+                       "serializedConfig": _filled(tpl["config"], variables)}}, home=home)
+    except RailwayError as e:
+        raise _TemplateRefused(str(e)) from None          # nothing was made: the steps still can
+    began, sid, domain = time.time(), "", ""
+    while time.time() - began < TEMPLATE_WAIT:
+        if not sid:
+            d = gql("query p($id: String!) { project(id: $id) { services { edges { node { id name } } } } }",
+                    {"id": pid}, home=home)
+            for e in ((((d.get("project") or {}).get("services") or {}).get("edges")) or []):
+                node = (e or {}).get("node") or {}
+                if node.get("id"):
+                    sid = node["id"]
+                    break
+        if sid:
+            d = gql("query d($projectId: String!, $environmentId: String!, $serviceId: String!) "
+                    "{ domains(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId) "
+                    "{ serviceDomains { domain } } }",
+                    {"projectId": pid, "environmentId": env, "serviceId": sid}, home=home)
+            for dom in (((d.get("domains") or {}).get("serviceDomains")) or []):
+                domain = "".join(c for c in str((dom or {}).get("domain") or "") if c.isalnum() or c in ".-").lower()
+                if domain:
+                    return sid, domain
+        _beat(home)
+        sleep(POLL_S / 2)
+    if sid:
+        _stage(home, on_step, "service", "Railway made Bento", service_id=sid)
+    raise RailwayError("Railway made the project from Bento's template but hasn't given it an address yet. "
+                       "Open it on Railway to see why, or Remove what it made and start again.")
 
 
 # ---- deploying -----------------------------------------------------------------------
@@ -689,6 +878,23 @@ def _deploy(cfg, passphrase, workspace, standby, p, home, on_step, sleep) -> dic
         from . import standby as sbmod
         code = sbmod.given_code()
         variables[STANDBY_ENV] = code
+
+    # One call when Bento's template is published and is what it should be; the steps otherwise,
+    # and when Railway refuses the template before making anything from it.
+    tpl = template_for(src, home)
+    if tpl.get("id"):
+        try:
+            sid, domain = _from_template(home, on_step, sleep, tpl, pid, env, variables)
+        except _TemplateRefused as e:
+            _stage(home, on_step, "service", "Adding Bento and its disk", template_note=str(e)[:200])
+        else:
+            url = _url_of(domain)
+            _stage(home, on_step, "build", "Starting Bento", service_id=sid, domain=domain, url=url,
+                   by_template=tpl["code"])
+            return _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby, connect=False)
+    else:
+        _stage(home, on_step, "service", "Adding Bento and its disk", template_note=tpl.get("why", ""))
+
     d = gql("mutation s($input: ServiceCreateInput!) { serviceCreate(input: $input) { id name } }",
             {"input": {"projectId": pid, "environmentId": env, "name": p["service"],
                        "variables": variables}}, home=home)
@@ -711,12 +917,17 @@ def _deploy(cfg, passphrase, workspace, standby, p, home, on_step, sleep) -> dic
                      if c.isalnum() or c in ".-").lower()
     if not domain:
         raise RailwayError("Railway gave it no address.")
-    url = ("http://" if standin() and domain.startswith("127.") else "https://") + domain
-    if standin() and os.environ.get("AGENTOS_RAILWAY_URL"):
-        url = os.environ["AGENTOS_RAILWAY_URL"].rstrip("/")     # the stand-in's machine, on loopback
+    url = _url_of(domain)
     _stage(home, on_step, "build", "Starting Bento" if src.get("image") else "Building Bento",
            domain=domain, url=url)
     return _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby)
+
+
+def _url_of(domain: str) -> str:
+    url = ("http://" if standin() and domain.startswith("127.") else "https://") + domain
+    if standin() and os.environ.get("AGENTOS_RAILWAY_URL"):
+        url = os.environ["AGENTOS_RAILWAY_URL"].rstrip("/")     # the stand-in's machine, on loopback
+    return url
 
 
 REPO_WORDS = ("Railway builds from GitHub only when your Railway account is linked to a GitHub account "
@@ -738,10 +949,12 @@ def _connect(home, sid: str, src: dict) -> None:
         raise
 
 
-def _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby) -> dict:
+def _bring_up(home, on_step, sleep, src, pid, env, sid, url, code, standby, connect=True) -> dict:
     """From connecting the code to a machine that answers (and is paired): the half of a
-    deploy that Try again runs once more on what the first half made."""
-    _connect(home, sid, src)
+    deploy that Try again runs once more on what the first half made. A template's service
+    already has its image and is already deploying."""
+    if connect:
+        _connect(home, sid, src)
 
     # connecting starts a deploy; where it did not, ask for one
     began, asked = time.time(), False
