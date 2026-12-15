@@ -40,7 +40,9 @@ HOW_TO_READ = (
     "`flow` run whose children are `delegate` runs (its people), `review` runs (each boss "
     "signing off) and an `audit` run; each has its `events`. `ledger` is every decision the "
     "permission gate made (effect allow/deny/ask, rule, reason, outcome). `logs` are the "
-    "free-text diary lines. `setting` is what the machine looked like: the brain, autonomy, "
+    "free-text diary lines. `app`, when this chat built an app, is that app's grants and every "
+    "decision the gate made for the app itself since the chat began (an app asks as itself, "
+    "so its approvals are not in `ledger`). `setting` is what the machine looked like: the brain, autonomy, "
     "the company and departments with each person's tools. Secrets are masked by name and by "
     "shape, and an MCP server appears as its shape only, so a masked value here is not a bug.")
 
@@ -195,6 +197,21 @@ def conversation(store, cfg: dict, cid: str) -> dict:
     out = {**_meta("conversation", cid), "conversation": {**conv, "messages": msgs},
            "runs": runs, "ledger": ledger, "logs": logs, "setting": _setting(store, cfg),
            "config": mask(_config_view(cfg))}
+    # A chat that built an app: the app's own decisions are its principal's, not the chat's, so
+    # a file of the chat showed an empty ledger while the person was asked at every step of the
+    # app's engine. Its grants and its decisions since the chat began ride along.
+    try:
+        app = store.app_for_conversation(cid)
+    except Exception:
+        app = None
+    if app and "audit" in tables:
+        out["app"] = {"id": app["id"], "name": app.get("name", ""),
+                      "manifest_status": app.get("manifest_status") or "none",
+                      "grants": [{k: g.get(k) for k in ("action", "resource", "effect", "source", "note")}
+                                 for g in store.list_grants("app", app["id"])],
+                      "ledger": _rows(store, "SELECT * FROM audit WHERE principal_kind='app' AND principal_id=? "
+                                             "AND ts >= ? ORDER BY ts LIMIT ?",
+                                      (app["id"], float(conv.get("created_at") or 0), MAX_AUDIT))}
     try:
         from . import stage as stagemod
         out["stage"] = stagemod.stories(store, cid)

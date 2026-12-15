@@ -121,3 +121,22 @@ def test_a_chat_without_runs_carries_only_its_own_ledger(tmp_path):
     assert d["runs"] == []
     assert [a["resource"] for a in d["ledger"]] == ["tool:recall"]
     assert [m["content"] for m in d["conversation"]["messages"]] == ["hi"]
+
+
+def test_a_chat_that_built_an_app_carries_the_apps_own_decisions(tmp_path):
+    """Reported with a trace of an app build whose ledger was empty while the person was asked at
+    every step: the app's engine asks as the app, so its rows never named the chat."""
+    from agentos import trace
+    from agentos.memory import Store
+    store = Store(str(tmp_path / "t.db"))
+    cid = store.create_conversation("build: Trade")
+    aid = store.save_app("Trade", "", "", "<p>x</p>")
+    store.db.execute("UPDATE app_versions SET conversation_id=? WHERE app_id=?", (cid, aid))
+    store.db.commit()
+    store.audit_add(principal_kind="app", principal_id=aid, surface="gui", action="tool.use",
+                    resource="tool:run_command python3 engine.py", effect="ask", rule="default",
+                    reason="not granted", outcome="approved")
+    out = trace.conversation(store, {}, cid)
+    assert out["app"]["id"] == aid and out["ledger"] == []
+    assert [r["effect"] for r in out["app"]["ledger"]] == ["ask"]
+    assert "`app`" in out["how_to_read"]
