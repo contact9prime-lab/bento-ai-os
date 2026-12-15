@@ -125,7 +125,7 @@ function cloudRailwayHTML(rw){
   // Signed out while something it made is still on Railway: Remove and Try again need a
   // sign-in, so the card offers one instead of buttons that would only be refused.
   const again=rw.signed_in?'':`<span class="mut">Sign in again to ${dep.stage==='up'?'remove it':'try again or remove what it made'} from here.</span>
-      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${cloudRailwayTail()}<div class="cd-rw-row"><button class="${tailHttpPage()?'endbtn':'save'} cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
       ${cloudRailwayBack(rw)}`;
   const board=dep.project_id&&rw.dashboard?`<button class="endbtn" onclick="cloudDeployOpen(${esc(JSON.stringify(rw.dashboard))})">Open on Railway</button>`:'';
   // working: the steps arrive as events and move this line in place (cloudRailwayStep)
@@ -154,7 +154,7 @@ function cloudRailwayHTML(rw){
   if(!rw.signed_in)return `${head('free, sign in and it\u2019s there')}
       <span class="mut">Sign in on Railway\u2019s page and Bento sets up a machine there. No form, no storage bucket, no card.</span>
       ${who.problem?`<span class="cd-rw-err">${esc(who.problem)}</span>`:''}
-      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${cloudRailwayTail()}<div class="cd-rw-row"><button class="${tailHttpPage()?'endbtn':'save'} cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
       ${cloudRailwayBack(rw)}
       ${note}`;
   // signed in, nothing made: what Deploy will do, the password, and the one choice
@@ -177,12 +177,47 @@ function cloudRailwayHTML(rw){
    plain-http address only on loopback, so: an https page comes back to itself; the machine's
    own browser comes back on 127.0.0.1; any other http page lands on 127.0.0.1, which doesn't
    load on that device, and the address is pasted here. The box is open from the start then. */
+/* A page reached over Tailscale on plain http (http://100.x.y.z:8321, or a .ts.net name without
+   https). A sign-in can only come back to https or to loopback, so from here it ends on 127.0.0.1
+   on this device. The fix is the machine's https name on the tailnet (tunnel.tailnet_https). */
+function tailHttpPage(){
+  if(location.protocol!=='http:')return false;
+  const h=location.hostname.toLowerCase().replace(/^\[|\]$/g,'');
+  const m=h.match(/^100\.(\d+)\./);
+  return (m&&+m[1]>=64&&+m[1]<=127)||h.startsWith('fd7a:115c:a1e0:')||h.endsWith('.ts.net');
+}
+/* Go to this machine's https address on the tailnet, at `back`; turned on first when it isn't
+   (tailscale serve, the same switch as Remote access → Publish). Says why when it can't be. */
+async function tailHttpsGo(back,b){
+  if(b)b.disabled=true;
+  try{
+    let t=await apiJSON('/api/tunnel/https');
+    if(!t.url&&t.can){
+      if(!await osConfirm('Give Bento an https address on your tailnet?',
+         'It\u2019s '+(t.host||'its Tailscale name')+'. Only your own devices on the tailnet reach it, and they still sign in.')){if(b)b.disabled=false;return}
+      const r=await fetch('/api/tunnel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start',provider:'tailscale'})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.url)throw new Error(d.message||d.error||'Tailscale couldn\u2019t publish it');
+      t={url:String(d.url).replace(/\/$/,'')};
+    }
+    if(!t.url)throw new Error(t.why||'This machine has no https address on the tailnet');
+    location.href=t.url+back;
+  }catch(e){toast(e.message||String(e),{kind:'err'});if(b)b.disabled=false}
+}
+function tailHttpsHTML(back,what){
+  return `<div class="cd-how cd-tail"><span>You\u2019re reaching Bento over Tailscale on plain http, so ${esc(what)} can\u2019t bring you back here. Open Bento at its https address on your tailnet and sign in there. ${pInfo('Over plain http a sign-in can only come back to 127.0.0.1, which is this device, not your Bento. Tailscale gives the machine an https name (machine.tailnet.ts.net) that only your devices reach.')}</span>
+      <span class="cd-pass-row"><button class="save" onclick="tailHttpsGo('${esc(back)}',this)">Use the https address</button></span></div>`;
+}
+
+/* Said before Continue, so the better road is read first. */
+function cloudRailwayTail(){return tailHttpPage()?tailHttpsHTML('/?railway=open','Railway'):''}
+
 function cloudRailwayBack(rw){
   if(location.protocol==='https:')return rw.waiting
     ?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks, and Railway brings you back here.</span>`:'';
   if(rw.here)return rw.waiting?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks.</span>`:'';
   return `<div class="cd-how cd-rw-paste">
-      <span class="mut">After you sign in, Railway sends this browser to an address starting http://127.0.0.1, which won\u2019t open on this device. Copy that whole address from the address bar and paste it here. ${pInfo('Railway only returns to an https address or to the machine itself. Open Bento over https (for example its Tailscale name) and it comes straight back here.')}</span>
+      <span class="mut">${tailHttpPage()?'Or: a':'A'}fter you sign in, Railway sends this browser to an address starting http://127.0.0.1, which won\u2019t open on this device. Copy that whole address from the address bar and paste it here. ${pInfo('Railway only returns to an https address or to the machine itself. Open Bento over https (for example its Tailscale name) and it comes straight back here.')}</span>
       <span class="cd-pass-row"><input id="cd-rw-paste" placeholder="http://127.0.0.1:…" spellcheck="false" autocomplete="off">
         <button class="endbtn" onclick="cloudRailwayPaste(this)">Finish</button></span></div>`;
 }

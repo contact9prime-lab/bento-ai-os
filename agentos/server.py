@@ -5480,6 +5480,16 @@ async def api_tunnel():
                 "gate": "", "error": str(exc)[:200]}
 
 
+@app.get("/api/tunnel/https")
+async def api_tunnel_https():
+    """This machine's https address on the tailnet, or whether it can have one (tunnel.tailnet_https)."""
+    from . import tunnel as tunmod
+    try:
+        return await asyncio.wait_for(tunmod.tailnet_https(state["cfg"]), timeout=30)
+    except Exception as exc:                                          # noqa: BLE001
+        return {"url": "", "can": False, "why": f"Tailscale didn't answer ({str(exc)[:120]})"}
+
+
 @app.post("/api/tunnel")
 async def api_tunnel_set(body: dict):
     """Publish this machine, or take it offline again."""

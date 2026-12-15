@@ -182,9 +182,10 @@ def gate(cfg: dict) -> str:
     passphrase rather than a way to it.
     """
     from . import remote
-    r = cfg.get("remote") or {}
-    if not r.get("pass_hash"):
-        return ("set a remote-access passphrase first — a tunnel would otherwise "
+    # either lock counts (remote.lock_kind): on a machine with accounts the passphrase is
+    # dead config, and demanding one refused the tunnel to everybody who used accounts
+    if not remote.lock_kind(cfg):
+        return ("set a remote-access passphrase or add an account first — a tunnel would otherwise "
                 "put this machine online with no sign-in at all "
                 "(Settings → System → Remote access)")
     if not remote.enabled(cfg):
@@ -220,6 +221,39 @@ async def status(cfg: dict) -> dict:
             "providers": await providers()}
 
 
+async def tailnet_https(cfg: dict) -> dict:
+    """This machine's https address on the tailnet, when `tailscale serve` publishes this port.
+
+    A sign-in (Railway, an MCP server) can only send a browser back to https or to loopback, so a
+    page reached over Tailscale on plain http (http://100.x.y.z:8321) came back to 127.0.0.1 on the
+    person's own laptop. The https name fixes that, and this says whether it is there and, if not,
+    whether it can be (`can`) or the sentence why not. `tailscale serve status` only reads."""
+    port = int(cfg.get("port") or 8321)
+    ts = await tailscale_state()
+    if not ts.get("running"):
+        return {"url": "", "can": False, "why": ts.get("reason") or "Tailscale isn't running here"}
+    host = ts.get("host", "")
+    cli = _which("tailscale")
+    code, out = await _run([cli, "serve", "status", "--json"], timeout=20)
+    if code == 0 and out.strip() and out.strip() != "null":
+        try:
+            conf = json.loads(out)
+        except Exception:
+            conf = {}
+        for site in (conf.get("Web") or {}).values():
+            for h in ((site or {}).get("Handlers") or {}).values():
+                proxy = str((h or {}).get("Proxy") or "")
+                if proxy.rstrip("/").endswith(f":{port}") and host:
+                    return {"url": f"https://{host}", "can": True, "why": ""}
+    if not ts.get("https"):
+        return {"url": "", "can": False, "host": host,
+                "why": ("Your tailnet doesn't have HTTPS certificates turned on. Turn them on once at "
+                        "login.tailscale.com/admin/dns, then try again.")}
+    if gate(cfg):
+        return {"url": "", "can": False, "host": host, "why": gate(cfg)}
+    return {"url": "", "can": True, "host": host, "why": ""}
+
+
 async def start(cfg: dict, provider: str = "tailscale", public: bool = False) -> tuple[bool, str, str]:
     """Publish AgentOS. Returns (ok, message, url)."""
     blocked = gate(cfg)
@@ -242,6 +276,11 @@ async def start(cfg: dict, provider: str = "tailscale", public: bool = False) ->
         verb = "funnel" if public else "serve"
         code, out = await _run([cli, verb, "--bg", str(port)], timeout=45)
         if code != 0:
+            if "access denied" in out.lower() or "permission denied" in out.lower():
+                # Tailscale lets only root, or the user named its operator, change serve
+                import getpass
+                return False, ("Tailscale only lets root change this. Run once on this machine: "
+                               f"sudo tailscale set --operator={getpass.getuser()} , then try again."), ""
             return False, (out.strip() or f"tailscale {verb} failed")[:400], ""
         url = f"https://{ts.get('host', '')}/"
         where = ("the public internet — anyone with the link reaches your sign-in page"

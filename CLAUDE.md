@@ -1569,6 +1569,13 @@ reclaims idle machines. Railway has a real sign-in for other programs and a Free
   card's open box, the terminal's prompt). What is waiting is a 0600 file in `.cloud` so the server or the terminal can
   finish it, whichever the browser comes back to. The callback page says the next step and links `/?railway=signedin`,
   which toasts and opens the card.
+- **Over Tailscale on plain http, a sign-in goes through the tailnet's https name** (`tunnel.tailnet_https`,
+`/api/tunnel/https`, `tailHttpPage`/`tailHttpsGo`/`tailHttpsHTML` in 11i-clouddeploy.js, used by the Railway
+card and `mcpSignIn`; `tests/test_tailnet_signin.py`, shots `packaging/dev/ways-mcp/tailnet.py`). Reported as "I use
+Tailscale and that IP is different than the return IP": from `http://100.x.y.z:8321` the redirect was loopback, so
+the browser landed on the laptop's own 127.0.0.1. The page is moved to `https://<machine>.ts.net` (serve turned on
+when it can be, the sentence when it can't: certificates off, not Tailscale's operator), never a silent cross-origin
+redirect, because the callbacks need that origin's cookie. `tunnel.gate` takes either lock (`remote.lock_kind`).
 - **A refresh token is used once**: Railway rotates them and revokes the whole sign-in when an old one is shown, so
   `token()` refreshes under a lock and saves before it hands one out.
 - **The plan is the deploy** (`plan()` → `deploy()`), variable names shown and never values. The password goes to

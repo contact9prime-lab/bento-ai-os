@@ -257,7 +257,12 @@ async function mcpSignIn(name,tab){
     // Opened here rather than server-side on purpose: this page knows which machine
     // the user is actually sitting at, which a headless host cannot.
     if(w){try{w.location=d.url}catch(e){window.open(d.url,'_blank')}}else window.open(d.url,'_blank');
-    if(d.returns===false)mcpSignInPaste(name);
+    if(d.returns===false){
+      // over Tailscale on plain http the machine's https name comes straight back (11i)
+      if(typeof tailHttpPage==='function'&&tailHttpPage())
+        toast('Sign-ins come straight back over your tailnet\u2019s https address',{label:'Use it',go:()=>tailHttpsGo('/?mcp=open')});
+      mcpSignInPaste(name);
+    }
     else toast('approve the sign-in in the tab that just opened');
   }else{
     if(w)w.close();
@@ -424,3 +429,11 @@ async function loadLogs(w){
 function logExpand(tr){const p=tr.querySelector('.log-full');if(p)p.style.display=p.style.display==='none'?'block':'none'}
 async function logsClear(){await fetch('/api/logs',{method:'DELETE'});refreshApp('logs')}
 
+
+/* Arriving at the tailnet's https address from a sign-in (tailHttpsGo): open MCP Servers. */
+addEventListener('load',()=>{
+  let got='';try{got=new URLSearchParams(location.search).get('mcp')||''}catch(e){}
+  if(got!=='open')return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>{try{openApp('mcp');toast('Press Sign in again: it comes straight back now.')}catch(e){}},1200);
+});
