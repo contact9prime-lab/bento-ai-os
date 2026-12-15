@@ -257,7 +257,8 @@ function showConsent(manifest,missing,onApprove,trust){
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
-    <p class="mut" style="margin:6px 0 12px">${esc(manifest.description||'')}${howTo}</p>
+    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.'))}${howTo}</p>
+    ${consentDbHTML(manifest.database)}
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
@@ -280,6 +281,14 @@ function showConsent(manifest,missing,onApprove,trust){
     const granted=[...ov.querySelectorAll('input[type=checkbox]')].filter(c=>c.checked).map(c=>+c.dataset.i);
     ov.remove(); onApprove(granted);
   };
+}
+/* An app's own database (appdb.py), shown before it exists: every table and its columns. It is
+   made when the person grants, in a file of its own that only this app can use. */
+function consentDbHTML(db){
+  const t=(db&&db.tables)||{},names=Object.keys(t);
+  if(!names.length)return'';
+  return `<div class="consent-db"><div class="consent-db-h">▦ Its own database${pInfo('A separate file on this machine, apart from Bento\'s own data. Only this app can read or change it, and only the rows of these tables. It can\'t add tables by itself: a new one asks you again.')}</div>`
+    +names.map(n=>`<div class="consent-db-t"><b>${esc(n)}</b><span>${['id',...Object.keys(t[n]||{})].map(c=>esc(c)+(c==='id'?'':' <i>'+esc(t[n][c])+'</i>')).join(', ')}</span></div>`).join('')+'</div>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
   document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{const s=f.src;f.src=s});

@@ -982,6 +982,9 @@ function handle(ev){
     case 'app_data':
       document.querySelectorAll('iframe[src^="/api/apps/'+(ev.app_id||'-')+'/page"]').forEach(f=>{
         try{f.contentWindow.postMessage({agentos:'app_data',key:ev.key||''},'*')}catch(_){}});
+      // App Studio's database card counts rows: a write anywhere moves the count (at most once a second)
+      if(ev.key==='db'&&typeof STUDIO!=='undefined'&&STUDIO.sel===ev.app_id&&STUDIO.tab==='perms'&&WM.wins.get('studio')){
+        clearTimeout(STUDIO._dbT);STUDIO._dbT=setTimeout(()=>{if(typeof studioPerms==='function')studioPerms()},1000)}
       break;
     case 'grants': refreshApp('permissions'); if(ev.revoked)reloadAppFrames(); break;
     case 'sites': if(typeof renderSites==='function')renderSites(); break;

@@ -8431,6 +8431,7 @@ try{
 }catch(e){}
 // ===== AgentOS app runtime v2 — injected into every built app =====
 //   appData.get() / appData.set(obj)          the app's private server-side JSON store
+//   appDB.query/run/insert/schema             the app's own database (tables declared in a bento-db block)
 //   appTool(name, args)                       run any OS/MCP tool (permission-gated)
 //   appLLM(prompt, system?)                   one-shot AI completion -> text
 //   appLLM.stream(prompt, {system, onDelta})  streaming completion; onDelta(delta, textSoFar)
@@ -8444,7 +8445,8 @@ try{
 // Every call is authenticated with the app token and gated by the app's permission grants.
 window.appData = {
   async get(){ try{ return await (await fetch('/api/apps/'+window.APP_ID+'/data',{headers:{'X-App-Token':window.APP_TOKEN}})).json(); }catch(e){ return {}; } },
-  async set(obj){ try{ await fetch('/api/apps/'+window.APP_ID+'/data',{method:'PUT',headers:{'Content-Type':'application/json','X-App-Token':window.APP_TOKEN},body:JSON.stringify(obj)}); }catch(e){} },
+  // {ok:true}, or {error} with the data left as it was (too big: keep rows in appDB)
+  async set(obj){ try{ const r = await fetch('/api/apps/'+window.APP_ID+'/data',{method:'PUT',headers:{'Content-Type':'application/json','X-App-Token':window.APP_TOKEN},body:JSON.stringify(obj)}); const d = await r.json(); if(!r.ok && typeof window.appToast==='function') window.appToast(d.error||'could not save'); return d; }catch(e){ return {error:String(e)}; } },
 };
 // appServe(name, description, handler): something this app does that the person's agent may ask
 // for from any chat (ask_app). handler(input) gets what the agent passes (words or an object) and
@@ -8459,6 +8461,34 @@ window.appTool = async (name,args={}) => {
   try{ const r = await fetch('/api/tool',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':window.APP_TOKEN},body:JSON.stringify({name,args})}); return await r.json(); }catch(e){ return {error:String(e)}; }
 };
 const _appHdrs = {'Content-Type':'application/json','X-App-Token':window.APP_TOKEN};
+// appDB: the app's OWN database, a file apart from Bento's that only this app can use.
+// Declare its tables once in the page, in a script tag of type application/json with the id
+// bento-db, holding {"tables":{"notes":{"title":"text","done":"boolean"}}} (never write that tag's
+// closing form in this runtime: it would end this script). A new table or column asks again.
+// Types: text, integer, real, boolean, date, json. Every table has an id. Then:
+//   await appDB.query('SELECT * FROM notes WHERE done=? ORDER BY id DESC', [0])  -> rows
+//   await appDB.run('UPDATE notes SET done=1 WHERE id=?', [id])                -> {changes, id}
+//   await appDB.insert('notes', {title:'milk', done:false})                     -> the new id
+//   await appDB.schema()                       -> {declared, tables, ready, waiting, rows}
+// It only reads and writes rows of the declared tables; an error says why (it throws).
+async function _appDb(op, sql, params){
+  let r;
+  try{ r = await fetch('/api/apps/'+window.APP_ID+'/db',{method:'POST',headers:_appHdrs,body:JSON.stringify({op,sql,params:params||[]})}); }
+  catch(e){ throw new Error('the database could not be reached: '+e); }
+  let d = {}; try{ d = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error(d.error || ('database error (HTTP '+r.status+')'));
+  return d;
+}
+window.appDB = {
+  async query(sql, params){ return (await _appDb('query', sql, params)).rows || []; },
+  async run(sql, params){ return await _appDb('run', sql, params); },
+  async insert(table, row){
+    const k = Object.keys(row||{}), q = s => '"'+String(s).split('"').join('""')+'"';
+    const sql = 'INSERT INTO '+q(table)+(k.length ? ' ('+k.map(q).join(',')+') VALUES ('+k.map(()=>'?').join(',')+')' : ' DEFAULT VALUES');
+    return (await _appDb('run', sql, k.map(x => row[x]))).id;
+  },
+  async schema(){ try{ return await (await fetch('/api/apps/'+window.APP_ID+'/db',{headers:{'X-App-Token':window.APP_TOKEN}})).json(); }catch(e){ return {tables:{}, ready:false}; } },
+};
 async function _appStream(body, onDelta){
   let r;
   try{ r = await fetch('/api/apps/llm/stream',{method:'POST',headers:_appHdrs,body:JSON.stringify(body)}); }
@@ -8895,6 +8925,9 @@ DRAFT_TTL = 900        # a preview of unsaved code is for the next few minutes, 
 DRAFT_MAX = 24
 
 
+APP_DATA_MAX = 200_000         # an app's JSON store; tools.update_app_data holds it to the same
+
+
 @app.get("/api/apps/{aid}/data")
 async def api_app_data_get(aid: str, request: Request):
     p = _principal_of(request)
@@ -8920,8 +8953,121 @@ async def api_app_data_set(aid: str, body: dict, request: Request):
             return JSONResponse({"error": "denied: no grant to write another app's data "
                                           "(add app.data.write in the Permissions app)"},
                                 status_code=403)
-    state["store"].set_app_data(aid, json.dumps(body)[:200_000])
+    out = json.dumps(body)
+    if len(out) > APP_DATA_MAX:
+        # Cut to size, the JSON was broken and every load after it failed: the app's data
+        # was gone. Refused, the data stays as it was and the app is told why.
+        return JSONResponse({"error": f"that is {len(out) // 1000} KB and an app's data holds "
+                                      f"{APP_DATA_MAX // 1000} KB: keep rows in its own database "
+                                      f"(appDB) instead", "too_big": True}, status_code=413)
+    state["store"].set_app_data(aid, out)
     return {"ok": True}
+
+
+# ---- An app's own database (appdb.py): its own file, only that app, rows only -------
+
+def _app_db_home() -> "Path":
+    from . import appdb
+    return appdb.home_of_store(state["store"])
+
+
+@app.get("/api/apps/{aid}/db")
+async def api_app_db_info(aid: str, request: Request):
+    """What the app declares and what exists: tables, columns, row counts, size. Never rows:
+    those are for the app alone. The app reads it too (appDB.schema())."""
+    from . import appdb
+    p = _principal_of(request)
+    if p.kind == "app" and p.id != aid:
+        return JSONResponse({"error": "an app's database is that app's alone"}, status_code=403)
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    schema, dropped = appdb.declared(a.get("html") or "")
+    have = await asyncio.to_thread(appdb.info, _app_db_home(), aid)
+    pending = sorted(appdb.asks(a.get("html") or "") - appdb.asks(_schema_html(have["tables"])))
+    return {"declared": schema["tables"], "dropped": dropped, "ready": have["exists"],
+            "tables": have["tables"], "rows": have["rows"], "bytes": have["bytes"],
+            "waiting": [x[3:].rsplit(":", 1)[0] for x in pending if x.count(":") == 2],
+            "words": appdb.words(schema), "limits": {"bytes": appdb.MAX_BYTES, "rows": appdb.MAX_ROWS,
+                                                    "seconds": appdb.TIME_S}}
+
+
+def _schema_html(tables: dict) -> str:
+    return '<script type="application/json" id="bento-db">' + json.dumps({"tables": tables}) + "</script>"
+
+
+@app.post("/api/apps/{aid}/db")
+async def api_app_db(aid: str, body: dict, request: Request):
+    """The app's two doors: `query` reads its tables, `run` changes rows in them. Only the
+    app itself, by its token, and only once its database permission was approved."""
+    from . import appdb
+    p = _principal_of(request)
+    if p.kind != "app" or p.id != aid:
+        return JSONResponse({"error": "an app's database is used only by that app"}, status_code=403)
+    held = _app_held(p)
+    if held is not None:
+        return held
+    op = str(body.get("op") or "query")
+    if op not in ("query", "run"):
+        return JSONResponse({"error": "op is query or run"}, status_code=400)
+    act = "app.db.write" if op == "run" else "app.db.read"
+    # audit=False: a ledger row per query would be a row per keystroke of a search box. The
+    # grant still decides, so revoking it in Permissions closes the database, and a held app
+    # is refused above.
+    dec = state["pdp"].decide(p, act, f"app:{aid}/db", {"audit": False, "surface": "gui"})
+    if dec.effect != "allow":
+        return JSONResponse({"error": "this app hasn't been given its database: approve its "
+                                      "permissions in App Studio", "needs_approval": True},
+                            status_code=403)
+    try:
+        fn = appdb.run if op == "run" else appdb.query
+        out = await asyncio.to_thread(fn, _app_db_home(), aid, body.get("sql"), body.get("params"))
+    except appdb.DBError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if op == "run" and out.get("changes"):
+        # every open frame of this app (its window, a widget, the Studio's preview) hears it, as
+        # it does for appData: the `appdata` event, key "db"
+        with contextlib.suppress(Exception):
+            await state["broadcast_user"]({"type": "app_data", "app_id": aid, "key": "db"},
+                                          usersmod.current() or "")
+    return out
+
+
+def _app_db_setup(aid: str, granted: bool = True) -> dict | None:
+    """Make (or add to) the database the app's source declares, at the moment a person
+    approved its permissions. Read from THIS machine's copy of the source, never from what a
+    package's manifest says about it."""
+    from . import appdb
+    a = state["store"].get_app(aid) or {}
+    schema, _ = appdb.declared(a.get("html") or "")
+    if not schema["tables"] or not granted:
+        return None
+    try:
+        did = appdb.ensure(_app_db_home(), aid, schema)
+    except Exception as e:                                       # noqa: BLE001
+        state["store"].log("apps", f"app '{a.get('name')}': its database could not be made: {e}",
+                           {"app": aid})
+        return {"error": str(e)}
+    if did["made"] or did["added"]:
+        _ledger("app.db.create", f"app:{aid}/db",
+                f"{a.get('name')}: " + ", ".join(
+                    [f"table {t}" for t in did["made"]] + [f"column {c}" for c in did["added"]]))
+    return did
+
+
+def _db_into_manifest(man: dict, html: str) -> dict:
+    """The manifest says what the SOURCE declares: the tables, and the one required
+    permission for them. A package's own claim is replaced by this machine's reading."""
+    from . import appdb
+    schema, _ = appdb.declared(html or "")
+    perms = [q for q in (man.get("permissions") or []) if not str(q.get("action") or "").startswith("app.db")]
+    if schema["tables"]:
+        man["database"] = schema
+        perms.append(appdb.permission(schema))
+    else:
+        man.pop("database", None)
+    man["permissions"] = perms
+    return man
 
 
 # ---- App manifests: declared permissions, consented by the user ------------------
@@ -9048,6 +9194,7 @@ def _propose_manifest(aid: str) -> dict | None:
               if (p["action"], p["resource"]) not in have]
     man = _app_manifest(a)
     man["permissions"] = perms
+    man = _db_into_manifest(man, a.get("html") or "")
     man["description"] = man.get("description") or (a.get("description") or "")
     state["store"].set_app_manifest(aid, json.dumps(man), "proposed")
     return man
@@ -9116,11 +9263,12 @@ async def api_app_manifest_approve(aid: str, body: dict):
         n += 1
     store.revoke_grants_for("app", aid, source="legacy")
     store.set_app_manifest(aid, json.dumps(man), "approved")
+    db = _app_db_setup(aid, any(str(q.get("action") or "").startswith("app.db") for q in perms))
     store.log("policy", f"manifest approved for app '{a['name']}': {n} permission(s) granted",
               {"principal": f"app:{aid}", "granted": n, "via": "consent_screen"})
     await state["broadcast"]({"type": "grants"})
     await state["broadcast"]({"type": "apps"})
-    return {"ok": True, "granted": n}
+    return {"ok": True, "granted": n, "database": db}
 
 
 # ---- App packages: distribution with consent (export / import) -------------------
@@ -9166,6 +9314,7 @@ async def api_app_export(aid: str):
         if conf:
             prereq.setdefault("mcp_servers", []).append(appmcp.describe(nm, conf, used.get(nm)))
     man["prerequisites"] = prereq
+    man = _db_into_manifest(man, a.get("html") or "")
     man["description"] = man.get("description") or (a.get("description") or "")
     # Authorship is DERIVED from the app's own edit history, not declared — the
     # hybrid commons runs on the same shelf holding human and agent work, and on
@@ -9269,6 +9418,7 @@ def _hub_app_package(aid: str) -> tuple[dict, str]:
                      "kind": _reg.authorship([v.get("note") or "" for v in state["store"].app_versions(a["id"])])}
     man.setdefault("security", _reg.scan_block(a.get("html") or ""))
     html = a.get("html") or ""
+    man = _db_into_manifest(man, html)
     # What it will ask for once installed, and its pictures, inside the signed manifest
     from . import apppublish
     from . import registryhub as _hubmod
@@ -10144,6 +10294,10 @@ async def api_app_import(body: dict):
         "skills": [s for s in prereq.get("skills", [])
                    if (s.get("name") or "").lower() not in have_skills],
     }
+    # The tables shown and made are read from the html here, whatever the manifest claims;
+    # done after the checksum held, so the package was checked as it arrived.
+    man = _db_into_manifest(json.loads(json.dumps(man)), html)
+    pkg = {**pkg, "manifest": man}
     iid = uuid.uuid4().hex[:8]
     state["pending_installs"][iid] = pkg
     conflict = any(a["name"].lower() == man["name"].lower() for a in state["store"].list_apps())
@@ -10191,6 +10345,7 @@ async def api_app_import_confirm(iid: str, body: dict):
             state["store"].add_grant("app", aid, p.get("action") or "*", res,
                                      source="manifest", note=p.get("reason", ""))
     state["store"].set_app_manifest(aid, json.dumps(man), "approved")
+    _app_db_setup(aid, any(str(q.get("action") or "").startswith("app.db") for q in perms))
     # Remember where this app came from and who signed it — the pin the next
     # update is checked against (tofu_check). Written only on a CONFIRMED install:
     # a staged-and-cancelled package must not overwrite what you actually trusted.
@@ -10367,6 +10522,16 @@ MAKE IT A JOY TO USE — people keep and share apps that feel finished, not ones
 DATA — every app has its OWN data store (its "MCP"), pre-injected as page globals:
 - `await appData.get()` returns the app's saved object; `await appData.set(obj)` saves it. USE THIS for
   anything the user creates so it survives reloads AND the agent can read it later. Prefer it to localStorage.
+- RECORDS — when the app keeps many rows (a list that grows: entries, contacts, orders, logs) or needs
+  to search and sort them, give it its OWN DATABASE instead of one big appData object (appData holds
+  200 KB). Declare the tables once in the page, and the person approves them with the app's permissions:
+  `<script type="application/json" id="bento-db">{"tables":{"entries":{"title":"text","amount":"real","day":"date","done":"boolean"}}}</script>`
+  Types: text, integer, real, boolean, date, json; every table gets an `id`. Then
+  `await appDB.insert('entries', {title, amount})` returns the new id,
+  `await appDB.query('SELECT * FROM entries WHERE day >= ? ORDER BY day DESC LIMIT 50', [since])` returns rows,
+  `await appDB.run('UPDATE entries SET done = 1 WHERE id = ?', [id])` changes rows. One statement a call,
+  always with ? params. It cannot create, drop or alter tables at run time: change the bento-db block.
+  Keep settings and small state in appData.
 - `await appTool(name, args)` runs ANY OS/MCP tool from the app and returns {output} — the way to pull
   LIVE data, e.g. appTool('fetch_url',{url:…}), appTool('system_info'), appTool('run_command',{command:…}),
   or a connected mcp_* tool.
@@ -12019,7 +12184,7 @@ def _is_app_runtime(path: str) -> bool:
     return path == "/api/tool" \
         or path in ("/api/apps/llm/stream", "/api/apps/llm/chat",
                     "/api/apps/agent", "/api/apps/context") \
-        or (path.startswith("/api/apps/") and path.endswith(("/data", "/page")))
+        or (path.startswith("/api/apps/") and path.endswith(("/data", "/db", "/page")))
 
 
 def _request_origin(request: Request) -> str | None:
@@ -12188,7 +12353,7 @@ async def app_privilege_guard(request: Request, call_next):
     if from_app:
         path, method = request.url.path, request.method
         # an app's own data/manifest endpoints stay reachable (gated above/below)
-        own_surface = (path.startswith("/api/apps/") and path.endswith(("/data", "/page"))) \
+        own_surface = (path.startswith("/api/apps/") and path.endswith(("/data", "/db", "/page"))) \
             or path in ("/api/apps/llm/stream", "/api/apps/llm/chat",
                         "/api/apps/agent", "/api/apps/context")  # appLLM v2 runtime
 
@@ -13132,6 +13297,9 @@ APP_RUNTIME_GLOBALS = {
     "APP_TOKEN": "the app's runtime identity — appTool/appData send it as X-App-Token so "
                  "the permission gate knows WHO is calling",
     "appData.get() / appData.set(obj)": "the app's private persistent JSON store, server-side",
+    "appDB.query(sql, params) / appDB.run(sql, params) / appDB.insert(table, row)":
+        "the app's own database, a file apart from Bento's, with the tables its bento-db block "
+        "declares (approved with its permissions)",
     "appTool(name, args)": "run any agent/MCP tool listed under `tools` and get its output; "
                            "ungranted calls raise a consent prompt for the user",
 }

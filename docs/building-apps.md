@@ -251,7 +251,7 @@ In the panel under the editor:
   back. **Compare** shows what changed between a version and the editor. The last 30 are kept.
 - **Permissions** — what the app asks for and what it has actually been granted. A finished build
   is read for the capabilities it uses (OS tools, MCP tools, the network, the AI model, its own
-  data store) and the consent screen comes up as part of finishing, not as a link you may miss.
+  data store and database) and the consent screen comes up as part of finishing, not as a link you may miss.
   Untick anything optional. **Rescan** re-reads the app after an edit, and a save that makes the app ask for something new puts it up for review again. Nothing is granted by
   default, and everything here can be revoked later in **Permissions**.
 
@@ -314,6 +314,59 @@ await appData.set(state);                    // persists it
 
 This survives reloads **and** is readable by the agent, so you can ask *"what's in my Notes app?"*
 and it will answer from the app's stored data. Prefer `appData` over `localStorage`.
+
+`appData` holds up to 200 KB. A save bigger than that is refused and the app is told why; what was
+saved before stays as it was.
+
+### Keep its own database
+
+An app that keeps rows that grow (entries, contacts, orders, a log) or needs to search and sort them
+gets a database of its own. It's a separate file on your machine, apart from Bento's own data, and
+only that app can read or change it.
+
+The app declares its tables once, in the page:
+
+```html
+<script type="application/json" id="bento-db">
+{"tables": {"entries": {"title": "text", "amount": "real", "day": "date", "done": "boolean"}}}
+</script>
+```
+
+Column types are `text`, `integer`, `real`, `boolean`, `date` and `json`. Every table gets an `id`.
+Then the app uses it with ordinary SQL, always with `?` for values:
+
+```js
+const id = await appDB.insert('entries', {title: 'Rent', amount: 900, day: '2026-12-01'});
+const rows = await appDB.query('SELECT * FROM entries WHERE day >= ? ORDER BY day DESC', [since]);
+await appDB.run('UPDATE entries SET done = 1 WHERE id = ?', [id]);
+const info = await appDB.schema();   // its tables, columns and row counts
+```
+
+What keeps it safe:
+
+- **It's on the permission screen.** The tables and their columns are listed when you approve the
+  app, and the file is made only then. An app from the Store or the registry is the same: this
+  machine reads the tables from the app's own code, not from what its package says, and makes them
+  when you install it.
+- **The app can only touch its rows.** It can read and change rows in the tables it declared, and
+  nothing else: no new or dropped tables at run time, no other file, no settings, no Bento data.
+  A new table or column in a later version asks you again, and approving only ever adds, so no
+  rows are lost.
+- **Limits.** One statement a call, 3 seconds a statement, 1,000 rows back, 50 MB a database.
+- **It's encrypted** with your machine's key like every Bento database, goes in your backups, and
+  is deleted with the app. Revoking its database permission in Permissions closes it.
+
+![The permission screen listing an app's own database: the table expenses and its columns](screenshots/appdb-consent-desk.png)
+
+![Two copies of the Expenses app, its window and App Studio's preview, both showing the row one of them just added](screenshots/appdb-two-frames-desk.png)
+
+App Studio's Permissions tab shows its tables and how many rows each holds (never the rows
+themselves). In a terminal, `bento studio db <app>` shows the same:
+
+![bento studio db Expenses, showing the expenses table with 4 rows and its columns](screenshots/appdb-terminal.png)
+
+When one copy of an app writes rows, every open copy of it (its window, a widget, the Studio's
+preview) gets the `appdata` event, so `window.addEventListener('appdata', reload)` keeps them in step.
 
 ### Feel finished
 

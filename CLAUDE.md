@@ -2543,6 +2543,32 @@ highlighter, outline, diff) + the layout in `26-studio.js` + `41-studio-ide.css`
 The phone layout is a container query on `.stide-wrap`, because a container cannot be restyled by its own
 query; and `.ide-center` pins its column (`minmax(0,1fr)`), or the tab row's width pushed Fix it off a phone.
 
+## An app's database is a file of its own, declared in its source and made on consent
+
+`agentos/appdb.py` + `/api/apps/{id}/db` (GET info, POST query/run) + `appDB` in APP_RUNTIME + `consentDbHTML`
+(20-permissions.js) + `studioDbPaint` (26-studio.js) + `bento studio db`; `docs/building-apps.md`,
+`tests/test_app_db.py`. Asked for as "if an app needs to start a database table it should be in the app's
+permissions … a safe space away from Bento's own database … from the registry, a separate sandboxed space so only
+that app can use it". Six rules:
+- **The source declares it** (`<script type="application/json" id="bento-db">`, `appdb.declared`, a closed set read
+  field by field), and `_db_into_manifest` replaces whatever a manifest or package says with this machine's
+  reading, before the consent screen. The file is made only at approval (`_app_db_setup`, after manifest approve and
+  import confirm), and a later approval only ADDS (`ensure`). A changed table or column is in `appsource.asks`.
+- **Its own file**: `<account home>/appdb/<app id>/app.db`, never ATTACHed to Bento's. `dbcrypt.home_of` knows the
+  folder (or the key would be made in the app's folder) and `dbcrypt.ours` lists them, so they are encrypted, backed
+  up and converted like the rest. `Store.delete_app` removes it.
+- **Only that app**: the POST needs the app's own token (`p.id == aid`), whatever grant names it; the desktop's GET
+  shows tables and counts, never rows. The grant (`app.db.*`, required) still decides, read with `audit: False` so a
+  search box is not a ledger row per keystroke; revoking it closes the database; a held app is refused first.
+- **Rows only, enforced by SQLite's authorizer**, not by reading the SQL: reads of the declared tables, writes in
+  `run` only, a WITH name reads (it is no real table), anything inside a trigger passes (only Bento makes triggers:
+  the standby journal's). No schema change, ATTACH, PRAGMA, transaction or extension. Autocommit, because the
+  module's implicit BEGIN is a transaction statement. One statement, `TIME_S`, `MAX_ROWS`, `MAX_BYTES`.
+- **The JSON store refuses, never cuts**: `appData.set` over `APP_DATA_MAX` is a 413 and the old data stays.
+  `json.dumps(body)[:200_000]` saved broken JSON and every load after it failed.
+- `/db` is in `_is_app_runtime` AND `app_privilege_guard`'s own-surface list: two lists, and missing the second
+  refused every call with "apps cannot change OS configuration".
+
 ## An app is held to one bar, wherever it was built
 
 `APP_UI_CSS` (the kit), `APP_RUNTIME` (appData … appToast, appConfirm, appCelebrate, appIcon,

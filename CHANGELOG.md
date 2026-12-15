@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.81 — 2026-12-15
+
+- **An app can keep its own database.** An app that keeps rows that grow declares its tables in its code, and gets a database of its own: a separate file on your machine, apart from Bento's, that only that app can read or change. The tables and their columns are on the permission screen, and the file is made only when you approve. An app from the Store or the registry gets the same, read from its own code on your machine. The app reads and changes rows with `appDB`, and can't add tables, touch another file or change a setting. A new table later asks you again. It's encrypted, goes in your backups, and is deleted with the app. `bento studio db <app>` shows its tables and row counts.
+- **An app's save that's too big is refused, not cut.** Saving more than 200 KB with `appData` used to cut the data off mid-way, which broke it and lost what the app had saved. It's now refused with a sentence, and what was saved before stays.
+
 ## 0.100.80 — 2026-12-15
 
 - **Signing in to an MCP server works from anywhere.** Higgsfield, Canva and the other sign-in servers now send you back to the address you're using Bento at, on the port it's really on. When a browser can't come back (a phone on plain http), Bento asks you to paste the address the tab ended on. The sign-in tab opens the moment you press the button, so Safari doesn't block it, and a sign-in your agent or another screen started arrives as a toast with Sign in.
