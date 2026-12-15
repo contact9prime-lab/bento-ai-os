@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.84 — 2026-12-15
+
+- **App Studio has a Map of everything an app reaches.** The app in the middle; around it the Bento tools it calls, the AI and your agent, the MCP servers it uses, its own data and database, what runs for it on a schedule, what it offers your agent, the chats it was built in (Chat, Telegram, WhatsApp or App Studio), and anything the ledger saw it do that its code no longer names. Each thing says whether it's allowed, how often it ran or was refused in the last 30 days, and has the button that changes it. `bento studio map <app>` in a terminal.
+- **Your agent's other self sits beside it in the Office and the Town.** The same face, drawn as a copy with a bright edge and its CLI on a tag. It steps out of your agent the first time it appears, and a line of light joins the two desks while it works. In 3D and the Town it has its own desk in your agent's room. Everywhere else its face is your agent's, with a coloured ring.
+- **Double-click the desktop to put the windows away.** A double-click on the wallpaper or the scene minimises this desktop's windows so the Town (or whatever it shows) is in view; another brings them back. A double-click on the strip of agents in a chat, or on a huddle, opens the Office.
+- **The ethics reviewer stops ratcheting a chat up on a mistaken reading.** It was shown one line of a script, so it guessed; a read-only database query came back as "destroys data", every concern added 4 to the chat's score, and at 10 every step had to be typed. It now reads the whole step and what Bento measured from it (reads, writes, deletes, connects), is told a step that only reads is fine, and its concern counts towards the score once an hour. The step it questions is still asked for by typing. Its card says "the ethics reviewer has a concern" instead of "it would affect someone else".
+- **Codex offers its current models.** GPT-6.3 Astra (`gpt-6.3-astra`, the most capable), 6.2 Astra, 6.2 Sol, 6.1 Sol and 6 Luna, read from Codex's own list and OpenAI's page. `gpt-5-codex` and `gpt-5` are gone from the list; a choice you already saved is kept. GPT-6.3 Astra is in the OpenAI provider's list too. Codex 0.177 or newer is needed for 6.3 Astra.
+- **A hand-over from a lead on Codex shows once.** Codex named its calls to Bento's own tools `bento.delegate`, so Chat drew each one twice beside the step Bento showed.
+
+
 ## 0.100.83 — 2026-12-15
 
 - **Codex starts in the jail after it has been used once.** Codex writes its working databases into `~/.codex` every time it starts. The jail laid a read-only blank over each one, so a Codex you'd already used stopped with "failed to initialize in-process app-server client". Each Codex run now gets a fresh, private `~/.codex` that's thrown away afterwards, with your sign-in brought in. Your own chat also sees your Codex sessions and settings; Bento-Codex and other specialists see none of your Codex history.

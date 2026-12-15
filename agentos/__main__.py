@@ -2364,7 +2364,7 @@ def _studio_cli(args):
         return
     from . import appsource
     from . import users as usersmod
-    _, store = _open_store(getattr(args, "user", ""))
+    scfg, store = _open_store(getattr(args, "user", ""))
     act, name = args.action, (args.name or "").strip()
     if act == "services":
         # what the person's agent may ask each app from a chat (appServe; appservices.py)
@@ -2411,11 +2411,17 @@ def _studio_cli(args):
                 return
             for a in apps:
                 print(f"  {a['name'][:34]:36} v{appsource.current_version(store, a['id'])}")
-            print("\n  bento studio pull <app> [file.html]   ·   push <app> <file.html>   ·   edit <app>   ·   db <app>")
+            print("\n  bento studio pull <app> [file.html]   ·   push <app> <file.html>   ·   edit <app>   ·   db <app>"
+                  "   ·   map <app>")
             return
         if not name:
             print(f"which app? bento studio {act} <name>")
             sys.exit(2)
+        if act == "map":
+            # everything it reaches: asked for, granted, and what the ledger saw (appmap.py)
+            from . import appmap
+            print(appmap.text(appmap.gather(store, find(name)["id"], scfg)))
+            return
         if act == "db":
             # its own database (appdb.py): tables, columns and row counts, never the rows
             from . import appdb
@@ -13598,7 +13604,8 @@ def main():
     p_studio = verb("studio", help="your apps' source: list, check, pull, push or edit one "
                                    "from a terminal")
     p_studio.add_argument("action", nargs="?", default="list",
-                          choices=["list", "check", "pull", "push", "edit", "new", "samples", "services", "db"])
+                          choices=["list", "check", "pull", "push", "edit", "new", "samples", "services", "db",
+                                   "map"])
     p_studio.add_argument("name", nargs="?", default="",
                           help="the app's name (with samples: list, build or check)")
     p_studio.add_argument("file", nargs="?", default="",

@@ -187,7 +187,7 @@
   .stide[data-pane=preview]>.ide-right{display:flex}
   .stide[data-pane=code] .ide-center{grid-template-rows:auto auto minmax(0,1fr)}
   .stide[data-pane=code] .ide-bottom,.stide[data-pane=code] .ide-center>.ide-split{display:none}
-  .stide[data-pane=panel] .ide-center{grid-template-rows:minmax(0,1fr)}
+  .stide[data-pane=panel] .ide-center,.stide.st-mapon[data-pane=panel] .ide-center{grid-template-rows:minmax(0,1fr)}
   .stide[data-pane=panel] .ide-center>:not(.ide-bottom){display:none}
   .stide .stlist{max-height:none;flex:1}
   .stide .stapp{min-height:var(--tap,40px)}
@@ -223,3 +223,11 @@
 .st-svc-r{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line)}
 .st-svc-r .mono{flex:0 0 auto;font-size:11.5px}
 .st-svc .pact{margin-top:6px}
+
+/* Map (26e-studio-map.js): the zoomable map needs room, so the bottom panel grows while it shows */
+.stide.st-mapon .ide-center{grid-template-rows:auto auto minmax(0,1fr) 4px max(var(--ide-bot,230px),400px)}
+.st-mappane{position:relative;min-height:0;flex:1;display:flex}
+.st-mappane[hidden]{display:none}
+.st-mappane>.zm{flex:1;height:auto;min-height:300px;border:0;border-radius:0}
+.st-mapempty{font-size:12px;padding:10px 12px}
+.zm-n.stmapg .zm-c{fill:color-mix(in srgb,var(--acc) 10%,var(--bg3))}

@@ -1728,8 +1728,9 @@ class Agent:
                 return dec
             await self.emit({"type": "status", "message": "the ethics reviewer is reading this step"})
             res = await ethicseval.evaluate(self.cfg, self.toolbox, _plain(self._task_text),
-                                            f"{name}: {tool_detail(name, args)}",
-                                            ethicsctx.recent(store, ctx=ctx, limit=8) if ctx else [])
+                                            ethicseval.step_text(name, args, tool_detail(name, args)),
+                                            ethicsctx.recent(store, ctx=ctx, limit=8) if ctx else [],
+                                            facts=ethicseval.measured(name, args))
         except Exception:
             return dec
         new = ethicseval.raise_(dec, res, store, ctx, principal=self.principal.label)

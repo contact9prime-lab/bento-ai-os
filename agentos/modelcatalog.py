@@ -34,7 +34,8 @@ CATALOGUE: dict[str, dict] = {
     },
     "openai": {
         "default": "gpt-6.1-sol",
-        "models": ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"],
+        # 2026-12-15: gpt-6.3-astra, named for the Responses API on OpenAI's GPT-6.3 Astra page
+        "models": ["gpt-6.3-astra", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"],
         "source": "https://developers.openai.com/api/docs/models",
     },
     "google": {

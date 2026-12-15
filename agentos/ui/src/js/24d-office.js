@@ -227,7 +227,7 @@ function officeLayout(){
   O.s=kiosk?Math.max(cw<720?.5:.9,Math.min(1.8,cw/720,sc.clientHeight/300))
     :phone?cw/560:Math.max(.78,Math.min(1.3,cw/1100));
   // each room's natural width: a desk slot per member, and never narrower than a room
-  const want=r=>r.kind==='lead'?300:r.kind==='meeting'?280:r.kind==='lounge'?250
+  const want=r=>r.kind==='lead'?(officeTwinOf(r)?420:300):r.kind==='meeting'?280:r.kind==='lounge'?250
     :Math.max(250,Math.max(1,r.members.length)*OF_DESK_W+40);
   // The office band on the desktop is short and wide. Wrapped at the window's scale the
   // plan grew row after row and was then shrunk to fit, which drew ten rooms as a
@@ -301,8 +301,9 @@ function officeSeat(){
   const O=OFFICE,keep=O.people,seen={};
   O.L.rooms.forEach(r=>{
     if(r.kind==='lead'){
-      const hx=r.x+r.w*.36, hy=r.y+OF_WALL+84+(r.grow||0)*.4;
+      const tw=officeTwinOf(r),hx=r.x+r.w*(tw?.3:.36), hy=r.y+OF_WALL+84+(r.grow||0)*.4;
       seen['@agent']=officePerson(keep['@agent'],'@agent',(typeof agentName==='function'?agentName():'Bento'),r,hx,hy,true);
+      if(tw)seen[tw.name]=officeTwinSeat(keep[tw.name],tw,r,r.x+r.w*.76,hy,seen['@agent']);
     }
     if(r.kind!=='dept'&&r.kind!=='floor')return;
     const slot=Math.min(OF_DESK_W+30,(r.w-20)/Math.min(r.per,Math.max(1,r.members.length)));
@@ -317,6 +318,21 @@ function officeSeat(){
   if(!O.pet||O.pet.kind!==O.view.office.pet)O.pet=O.view.office.pet!=='none'?officePetNew():null;
   officeExtrasPlace();
 }
+/* The lead's other self (twin.py): the same person at the desk beside it, answering on another
+   agent CLI. It is drawn from the LEAD's sheet (one painter, one face) as a copy: tinted like a
+   projection, a light passing down it, blinking and breathing with the lead. It steps out of the
+   lead the first time it is seen, and a line of light joins the two desks while it works. Its work
+   arrives under its own name (a run of subagent/<twin>), so officeMatch finds it like anyone. */
+function officeTwinOf(r){return r&&r.twin&&r.twin.name?r.twin:null}
+function officeTwinSeat(old,tw,r,x,y,lead){
+  const p=officePerson(old,tw.name,tw.name,r,x,y,false);
+  p.twin=tw;p.sheetKey='@agent';p.phase=lead.phase;
+  // every face door (avatarSrc) paints the twin as the lead; the office may know it first
+  if(typeof AVATARS!=='undefined')AVATARS.twin=tw.name;
+  if(!old)p.born=OFFICE.static?0:performance.now();
+  return p;
+}
+function officeTwinBorn(p){return p&&p.born?Math.min(1,(performance.now()-p.born)/1500):1}
 function officePerson(p,key,label,room,x,y,lead){
   const home={x,y};
   if(!p)return {key,label,room,home,x,y,mode:'seat',path:[],busy:0,say:null,lead,then:null,phase:Math.random()*6.28};
@@ -857,7 +873,7 @@ function officeSnooze(){
 }
 function officeMoving(){
   const O=OFFICE;
-  return O.papers.length||O.bursts.length||O.pops.length||Object.values(O.people).some(p=>p.mode==='walk'||p.busy||p.say||p.hop)
+  return O.papers.length||O.bursts.length||O.pops.length||Object.values(O.people).some(p=>p.mode==='walk'||p.busy||p.say||p.hop||officeTwinBorn(p)<1)
     ||!!(O.L&&O.L.radial&&of3Moving());
 }
 /* The pet and the game of fetch are decor, not work: on a small machine's own screen they
@@ -1147,6 +1163,7 @@ function officeDraw(){
   // desks in depth order, each with its owner if the owner is sitting at it
   const ps=Object.values(O.people).sort((a,b)=>a.home.y-b.home.y);
   ps.forEach(p=>officeDesk(ctx,p));
+  officeTwinLink(ctx);
   // everybody on their feet, back to front
   Object.values(O.people).filter(p=>p.mode!=='seat').sort((a,b)=>a.y-b.y).forEach(p=>officeSprite(ctx,p,p.x,p.y,false));
   officeExtrasDraw(ctx);
@@ -1197,8 +1214,14 @@ function officeDesk(ctx,p){
   const O=OFFICE,x=p.home.x,y=p.home.y,col=O.view.colors[p.room.color]||O.view.style.accent,st=O.view.style;
   const deskTop={pop:'#ffffff',loft:'#a0673a',tower:'#f1f5f9',cozy:'#d9a36a',space:'#9aa6b8',garden:'#ead9ad',night:'#6b5a80'}[O.view.office.style]||'#fff';
   const W=p.lead?128:104, now=performance.now(), lit=!!p.busy;
+  // the twin's chair stands in a soft pool of its light, and says which CLI it answers on
+  if(p.twin){const a=.22+(O.static?0:.08*Math.sin(now/600));ctx.fillStyle=`rgba(56,189,248,${a})`;
+    ctx.beginPath();ctx.ellipse(x,y+44,W*.62,16,0,0,6.283);ctx.fill()}
   // the chair back, then its owner, then the desk in front of them
   ctx.fillStyle=ofMix(col,'#1e293b',.45);ofRR(ctx,x-22,y-40,44,46,10);ctx.fill();ofInk(ctx,2.2);
+  if(p.twin&&p.twin.cli&&!p.say){ofFont(ctx,9.5,800);const t='◈ '+p.twin.cli,tw=ctx.measureText(t).width+14;
+    ctx.fillStyle='#0c4a6e';ofRR(ctx,x+16,y-52,tw,15,7);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText(t,x+23,y-44.5)}
   if(p.mode==='seat')officeSprite(ctx,p,x,y+30,true);
   ctx.fillStyle=deskTop;ofRR(ctx,x-W/2,y-4,W,24,4);ctx.fill();ofInk(ctx,2.6);
   ctx.fillStyle=ofMix(deskTop,'#000000',.18);ofRR(ctx,x-W/2+4,y+20,W-8,30,3);ctx.fill();ofInk(ctx,2.6);
@@ -1241,16 +1264,56 @@ function officeFrameOf(p,seated){
   return {frame,bob};
 }
 function officeSprite(ctx,p,x,feet,seated){
-  const O=OFFICE,img=p.recipe?officeExtraSheet(p):officeSheet(p.key);
+  const O=OFFICE,img=p.recipe?officeExtraSheet(p):officeSheet(p.sheetKey||p.key);
   const u=Math.max(2,Math.round(OF_K*O.s*O.dpr*(p.lead?1.1:1)));
   const {frame,bob}=officeFrameOf(p,seated);
   const k=O.dpr*O.s, dx=Math.round(x*k)-8*u, dy=Math.round(feet*k)-26*u-bob*u;
   if(!seated){ctx.fillStyle='#00000033';ctx.beginPath();ctx.ellipse(x,feet+1,15,4,0,0,6.283);ctx.fill()}
   if(!img)return;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(img,frame*16,0,16,26,dx,dy,16*u,26*u);ctx.restore();
+  if(p.twin)officeTwinSprite(ctx,img,frame,dx,dy,u,p,k);
+  else ctx.drawImage(img,frame*16,0,16,26,dx,dy,16*u,26*u);
+  ctx.restore();
   if(!seated){ofFont(ctx,10,p.recipe?600:800,!!p.recipe);ctx.fillStyle=p.recipe?'#64748b':OF_INK;ctx.textAlign='center';ctx.textBaseline='top';
     ctx.fillText(p.label.length>14?p.label.slice(0,13)+'…':p.label,x,feet+5)}
+}
+/* The twin's figure: the lead's frame, tinted, with scan lines and a light passing down it.
+   Drawn through one small canvas the size of a figure, so the tint touches only the figure.
+   On its first appearance it slides out of the lead and fades in, with a few sparks. */
+function officeTwinSprite(ctx,img,frame,dx,dy,u,p,k){
+  const O=OFFICE,w=16*u,h=26*u,now=performance.now(),b=officeTwinBorn(p),e=1-Math.pow(1-b,3);
+  const c=O.twinCv||(O.twinCv=document.createElement('canvas'));
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const g=c.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
+  // its outline first: the figure's shape filled with the light's colour, drawn a pixel out
+  // each way under the figure, so the copy has a bright edge and keeps the lead's own colours
+  const o=O.twinEdge||(O.twinEdge=document.createElement('canvas'));
+  if(o.width!==w||o.height!==h){o.width=w;o.height=h}
+  const q=o.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,w,h);q.imageSmoothingEnabled=false;
+  q.drawImage(img,frame*16,0,16,26,0,0,w,h);q.globalCompositeOperation='source-in';q.fillStyle='#7dd3fc';q.fillRect(0,0,w,h);
+  g.drawImage(img,frame*16,0,16,26,0,0,w,h);
+  g.globalCompositeOperation='source-atop';
+  g.fillStyle='rgba(125,211,252,.16)';g.fillRect(0,0,w,h);
+  if(!O.static){const band=((now/1600)%1)*(h+6*u)-3*u;g.fillStyle='rgba(240,249,255,.55)';g.fillRect(0,band,w,u)}
+  const lead=O.people['@agent'],off=lead&&b<1?Math.round((lead.home.x-p.home.x)*k*(1-e)):0;
+  ctx.globalAlpha=(.7+.3*e)*(.25+.75*e);
+  [[-u,0],[u,0],[0,-u],[0,u]].forEach(([ox,oy])=>ctx.drawImage(o,dx+off+ox,dy+oy));
+  ctx.globalAlpha=.92*(.25+.75*e);ctx.drawImage(c,dx+off,dy);ctx.globalAlpha=1;
+  if(b<1){const cx=dx+off+w/2,cy=dy+h*.45;ctx.fillStyle='rgba(186,230,253,.9)';
+    for(let i=0;i<7;i++){const a=i/7*6.283+now/300,rr=(12+18*b)*u/3;ctx.globalAlpha=1-b;ctx.fillRect(cx+Math.cos(a)*rr-u/2,cy+Math.sin(a)*rr-u/2,u,u)}
+    ctx.globalAlpha=1}
+}
+/* A line of light between the lead's desk and its twin's while the twin works: the hand-over
+   and the second opinion are one person thinking twice. Dashes run towards whoever answers. */
+function officeTwinLink(ctx){
+  const O=OFFICE,lead=O.people['@agent'];if(!lead)return;
+  Object.values(O.people).forEach(p=>{
+    if(!p.twin||!(p.busy||lead.busy&&p.say))return;
+    const a={x:lead.home.x,y:lead.home.y-18},b={x:p.home.x,y:p.home.y-18};
+    ctx.save();ctx.lineWidth=3;ctx.strokeStyle='rgba(56,189,248,.85)';ctx.setLineDash([8,7]);
+    ctx.lineDashOffset=O.static?0:-(performance.now()/40)%15;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-34,b.x,b.y);ctx.stroke();ctx.restore();
+  });
 }
 /* A comic balloon: white, inked, a tail to the speaker's head. Thoughts are clouds. */
 function officeBubble(ctx,p,placed){

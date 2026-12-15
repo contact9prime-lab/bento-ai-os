@@ -77,6 +77,25 @@ function hcFire(corner){
    One implementation, minimiseAll in 04-wm.js, shared with the keyboard, the
    menus and the prompt bar, so a corner and Ctrl+Shift+H can never disagree. */
 function toggleShowDesktop(){return minimiseAll()}
+/* A double-click on the desktop itself (the wallpaper, the scene, the empty space between
+   icons) puts this desktop's windows away so the scene behind them shows: the Town, the
+   Office, whatever this desktop wears. Another double-click brings them back. Asked for as
+   "if I double click on the desktop everything minimises and I see the town". Only bare
+   ground counts, the same rule the Town's tap uses (24k-office3d.js): a window, an icon, a
+   widget, the dock, a card or anything that can be pressed keeps its own double-click. */
+function deskBare(t){
+  if(!t||t.nodeType!==1)return false;
+  if(['desktop','wall','home','icons','widgets'].includes(t.id))return true;
+  if(t.classList.contains('of3-ui'))return true;
+  return t.tagName==='CANVAS'&&!!t.parentElement&&['wall','desktop'].includes(t.parentElement.id);
+}
+document.addEventListener('dblclick',e=>{
+  if(!deskBare(e.target)||document.body.classList.contains('phone')||document.body.classList.contains('kiosk'))return;
+  const st=minimiseAllState(),nat=(typeof NATWINS!=='undefined'?NATWINS:[]).filter(w=>!w.minimized);
+  if(!st.up.length&&!st.restore.length&&!nat.length)return;      // nothing to put away or bring back
+  try{getSelection().removeAllRanges()}catch(x){}
+  minimiseAll();
+});
 
 /* ---- the trigger: arrive, rest a moment (or push), fire once ----
    Reported as "really weird, very slow". Measured in Chromium at 1440x900:

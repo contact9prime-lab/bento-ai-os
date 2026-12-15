@@ -40,6 +40,7 @@ function playStripOf(cid,create){
   const host=PLAY.hosts.get(cid),at=host&&host();
   if(!at||!at.parent)return null;
   const el=document.createElement('div');el.className='pstrip';el.setAttribute('aria-hidden','true');
+  el.title='Double-click to open the Office';
   at.parent.insertBefore(el,at.before||null);
   s={cid,el,cast:new Map(),done:false};
   PLAY.strips.set(cid,s);
@@ -48,6 +49,14 @@ function playStripOf(cid,create){
   playMember(s,PLAY.lead[cid]||'@agent');
   return s;
 }
+/* Double-click a strip of agents (or a huddle) in a chat and the Office opens, where the same
+   people are at their desks doing the same work. Asked for with a screenshot of the strip. */
+document.addEventListener('dblclick',e=>{
+  const s=e.target&&e.target.closest&&e.target.closest('.pstrip,.huddle');
+  if(!s||e.target.closest('button,a,input,textarea,select'))return;
+  try{getSelection().removeAllRanges()}catch(x){}
+  openApp('office');
+});
 function playName(key){return key==='@agent'?(typeof agentName==='function'?agentName():'agent'):key}
 function playMember(s,key,pop){
   let m=s.cast.get(key);

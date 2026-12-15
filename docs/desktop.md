@@ -809,6 +809,10 @@ so nobody hunts for a Bento key the computer always takes first.
 
 **Minimise all** is also in the Window menu, the desktop's and the dock's right-click menus, the
 prompt bar ("minimise all", "show desktop") and a hot corner. It acts on the desktop in front only.
+A double-click on the desktop itself (the wallpaper, the Town or Office scene, the space between
+icons) does it too, so the scene behind your windows shows; another double-click brings them back.
+A double-click on a window, an icon, a widget or the dock keeps its own meaning. In Chat, a
+double-click on the strip of agents over a reply, or on a huddle, opens the Office.
 In the session, native windows are hidden by the compositor's show-desktop, which cannot bring them
 back, so they stay minimised and their dock icons restore them.
 

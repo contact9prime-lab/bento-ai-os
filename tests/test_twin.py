@@ -33,8 +33,8 @@ def test_it_is_chosen_from_the_clis_bento_drives_and_never_the_leads_own(install
     assert "isn't one of the models" in twin.problem(cfg, "codex", "gpt-9")
     with pytest.raises(ValueError):
         twin.set_twin(cfg, "claude-code")
-    t = twin.set_twin(cfg, "codex", "gpt-5")
-    assert t == {"engine": "codex", "model": "gpt-5", "name": "", "opinion": "asked", "fallback": True}
+    t = twin.set_twin(cfg, "codex", "gpt-6.3-astra")
+    assert t == {"engine": "codex", "model": "gpt-6.3-astra", "name": "", "opinion": "asked", "fallback": True}
     assert twin.name(cfg) == "Bento-Codex" and twin.is_name(cfg, "@bento-codex")
     assert twin.set_twin(cfg, "") == {} and "twin" not in cfg
 
@@ -81,11 +81,11 @@ def test_at_both_asks_the_lead_to_hand_it_the_same_question(installed):
 
 def test_it_stands_first_when_the_leads_brain_is_down_and_only_if_allowed(installed):
     cfg = _cfg(brain_fallbacks=[{"executor": "aria", "model": "ollama/qwen3.5:9b"}])
-    twin.set_twin(cfg, "codex", "gpt-5")
-    assert fallback.chain(cfg)[0] == {"executor": "codex", "model": "gpt-5"}
+    twin.set_twin(cfg, "codex", "gpt-6.3-astra")
+    assert fallback.chain(cfg)[0] == {"executor": "codex", "model": "gpt-6.3-astra"}
     nxt = fallback.after(cfg, [], "claude-code", "", ["usage limit reached"], "")
-    assert nxt == {"executor": "codex", "model": "gpt-5"}
-    twin.set_twin(cfg, "codex", "gpt-5", fallback=False)
+    assert nxt == {"executor": "codex", "model": "gpt-6.3-astra"}
+    twin.set_twin(cfg, "codex", "gpt-6.3-astra", fallback=False)
     assert fallback.chain(cfg)[0]["executor"] == "aria"
 
 

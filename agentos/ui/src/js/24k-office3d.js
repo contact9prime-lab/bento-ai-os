@@ -155,6 +155,9 @@ function of3SeatPos(r,k,n){
 }
 /* Your agent runs the place, so its desk faces the door, with two chairs for visitors. */
 function of3LeadSeat(r){return {x:r.x+r.w*.4,y:r.y+80,fx:0,fy:1,boss:1}}
+/* The twin's desk (twin.py): in front of the sofa, beside the visitors' chairs, facing the door
+   like the lead's, so the two of them look out at you together. */
+function of3TwinSeat(r){return {x:r.x+r.w*.78,y:r.y+150,fx:0,fy:1,boss:1}}
 /* A step behind the chair: where somebody stands up to, and comes back to, so a walk
    to or from a desk never goes through it. */
 function of3Behind(h){return {x:h.x-h.fx*48,y:h.y-h.fy*48}}
@@ -166,6 +169,9 @@ function of3Seat(){
       seen['@agent']=officePerson(keep['@agent'],'@agent',(typeof agentName==='function'?agentName():'Bento'),r,at.x,at.y,true);
       Object.assign(seen['@agent'].home,{fx:at.fx,fy:at.fy,boss:1});
       seen['@agent'].bench=false;
+      const tw=officeTwinOf(r);
+      if(tw){const ts=of3TwinSeat(r);seen[tw.name]=officeTwinSeat(keep[tw.name],tw,r,ts.x,ts.y,seen['@agent']);
+        Object.assign(seen[tw.name].home,{fx:ts.fx,fy:ts.fy,boss:1});seen[tw.name].bench=false}
     }
     if(r.kind!=='dept'&&r.kind!=='floor')return;
     r.members.forEach(m=>{
@@ -370,7 +376,7 @@ function of3Build(){
 function of3BuildNow(){
   const O=OFFICE,T=OF3.T,L=O.L,v=O.view;if(!T||!OF3.r||!L)return;
   const island=typeof islWanted==='function'&&islWanted();
-  const sig=JSON.stringify([L.rooms.map(r=>[r.kind,r.name,r.color,Math.min(OF3_SEATS,r.members.length),Math.round(r.x),Math.round(r.y)]),
+  const sig=JSON.stringify([L.rooms.map(r=>[r.kind,r.name,r.color,(r.twin||{}).name||"",Math.min(OF3_SEATS,r.members.length),Math.round(r.x),Math.round(r.y)]),
     v.office.style,v.office.decor,v.office.pet,OF3.hq,!!(O.w&&O.w.scene)&&!of3HQ(),island,island?v.office.island:0]);
   if(sig===OF3.sig&&OF3.scene){of3Fit();return}
   // The ring follows the window's shape, so a resize moves the rooms. Rebuild once the
@@ -683,6 +689,17 @@ function of3LeadRoom(par,r,i,col,decor,R){
   of3Cyl(g,.035,.03,.08,of3Mat('mug:'+col,{color:col}),.42,.39,.3,10);
   of3Box(g,.12,.02,.16,of3Mat('paper',{color:'#f8fafc'}),-.4,.36,.44,false);
   of3Chair(par,at,col,'lead');
+  const tw=officeTwinOf(r);
+  if(tw){
+    // a smaller desk of the same wood, with a glass top that glows while the twin works
+    const ts=of3TwinSeat(r),tg=of3At(par,ts.x/OF3_U,ts.y/OF3_U,ts.fx,ts.fy);
+    of3Box(tg,.78,.035,.42,walnut,0,.33,.38);of3Box(tg,.04,.3,.4,walnut,-.37,.16,.38);of3Box(tg,.04,.3,.4,walnut,.37,.16,.38);
+    const tm=of3ScreenMat('#38bdf8'),glass=new T.Mesh(new T.PlaneGeometry(.26,.16),tm);
+    const tl=new T.Group();tl.position.set(0,.36,.42);tl.rotation.x=.32;tg.add(tl);
+    of3Box(tl,.28,.18,.012,dark,0,.09,0,false);glass.rotation.y=Math.PI;glass.position.set(0,.09,-.008);glass.userData.keep=1;tl.add(glass);
+    OF3.screens.push({room:i,key:tw.name,mats:[tm]});
+    of3Chair(par,ts,'#38bdf8','twin');
+  }
   // two chairs for whoever comes to report, facing the desk
   [-.36,.36].forEach(x=>of3Chair(par,{x:at.x+x*OF3_U,y:at.y+95,fx:0,fy:-1},'#64748b'));
   // the sofa under the mission board, and a coffee table
@@ -1117,8 +1134,10 @@ function of3Figure(p){
   if(f){OF3.scene.remove(f.root);OF3.scene.remove(f.shadow);f.tex.dispose();f.mat.dispose()}
   const tex=new T.TextureLoader().load(src,()=>officeKick());
   tex.magFilter=tex.minFilter=T.NearestFilter;tex.generateMipmaps=false;tex.colorSpace=T.SRGBColorSpace;
-  const mat=new T.MeshStandardMaterial({map:tex,roughness:.85});
-  const rec=p.recipe||((AVATARS.by||{})[p.key]||{}).recipe||{},style=rec.style||'short',P=OF3_PX;
+  // the twin is the lead's figure lit from inside, a little see-through: a copy, not a stranger
+  const mat=p.twin?new T.MeshStandardMaterial({map:tex,roughness:.6,emissive:new T.Color('#38bdf8'),emissiveIntensity:.16,transparent:true,opacity:.9})
+    :new T.MeshStandardMaterial({map:tex,roughness:.85});
+  const rec=p.recipe||((AVATARS.by||{})[p.sheetKey||p.key]||{}).recipe||{},style=rec.style||'short',P=OF3_PX;
   const root=new T.Group(),body=new T.Group();root.add(body);
   // only the head and body cast a shadow: arms and legs add draws for no visible shade
   const mesh=(geo,par,cast)=>{const m=new T.Mesh(geo,mat);if(OF3.hq&&cast)m.castShadow=true;par.add(m);return m};
@@ -1143,7 +1162,7 @@ function of3SeatOf(p){
       let d=Math.atan2(r.cx-p.x,r.cy-p.y)-yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
       yaw+=Math.max(-.9,Math.min(.9,d*.5));
     }
-    return {yaw,desk:true,chair:OF3.chairs[p.key==='@agent'?'lead':i+':'+k]};
+    return {yaw,desk:true,chair:OF3.chairs[p.key==='@agent'?'lead':p.twin?'twin':i+':'+k]};
   }
   const t=OF3.table;
   if(t&&p.mode==='stand'){const s=t.spots.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<8);if(s)return {yaw:s.yaw,chair:OF3.chairs['meet:'+s.k]}}
@@ -1174,6 +1193,12 @@ function of3People(now){
     f.cur=f.cur===null||still?yaw:of3Turn(f.cur,yaw,dt*7);
     f.root.scale.setScalar(p.lead?1.1:1);
     f.root.position.copy(of3W(p.x,p.y,OF3_SLAB));f.root.rotation.y=f.cur;
+    if(p.twin){
+      // it rises out of the floor the first time, then breathes light with the lead's rhythm
+      const b=officeTwinBorn(p),e=1-Math.pow(1-b,3);
+      f.root.scale.set(1,Math.max(.02,e),1);f.mat.opacity=.88*(.3+.7*e);
+      f.mat.emissiveIntensity=still?.16:(p.busy?.26:.12)+.06*Math.sin(t*2.2+(p.phase||0));
+    }
     const ph=p.phase||0,sw=walking?Math.sin(t*11+ph):0;
     f.body.position.y=(walking?Math.abs(sw)*.014:0)+bob*.012;
     f.face.visible=frame!==1;f.blink.visible=frame===1;
@@ -1343,7 +1368,7 @@ function of3Cards(force){
   const O=OFFICE;if(!OF3.ui||!OF3.cam||!O.L)return;
   const co={};((typeof COMPANY!=='undefined'&&COMPANY.data&&COMPANY.data.departments)||[]).forEach(s=>co[s.name.toLowerCase()]=s);
   const rows=O.L.rooms.map(r=>{
-    const ms=r.kind==='lead'?['@agent']:(r.members||[]),run=ms.filter(m=>O.people[m]&&O.people[m].busy).length;
+    const ms=r.kind==='lead'?['@agent',...(officeTwinOf(r)?[r.twin.name]:[])]:(r.members||[]),run=ms.filter(m=>O.people[m]&&O.people[m].busy).length;
     const s=co[r.name.toLowerCase()]||{};
     return {r,ms,run,wait:s.waiting||0,flag:s.flagged||0,held:s.held||0,up:s.reports_to||''};
   });
@@ -1378,7 +1403,7 @@ function of3Roster(){
   const r=OF3.focus&&O.L.rooms.find(q=>q.name===OF3.focus);
   if(!r){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.className='of3-roster';OF3.ui.appendChild(el)}
-  const ms=r.kind==='lead'?['@agent']:(r.members||[]);
+  const ms=r.kind==='lead'?['@agent',...(officeTwinOf(r)?[r.twin.name]:[])]:(r.members||[]);
   const state=p=>!p?'':p.hand?'waiting for you':p.busy?'working':p.bench?'between tasks':'at the desk';
   el.innerHTML=`<div class="of3-rh"><button class="endbtn of3-back">◂ All rooms</button><b>${esc(r.name)}</b></div>
     ${r.about?`<div class="mut of3-about">${esc(r.about)}</div>`:''}

@@ -1844,8 +1844,13 @@ AGENT_MODELS = {
                         ("gemini-3.8-flash-high", "gemini-3.8-flash-high"),
                         ("gemini-3.8-flash-medium", "gemini-3.8-flash-medium"),
                         ("gemini-3.1-pro-high", "gemini-3.1-pro-high")),
+    # 2026-12-15: read from Codex 0.177.4's own model list (the slugs it ships) and OpenAI's
+    # "GPT-6.3 Astra" page, which gives `codex -m gpt-6.3-astra`. gpt-5-codex and gpt-5 are no
+    # longer in Codex's list; a pin someone saved on them is left as it is (never rewritten).
     "codex": (("", "whatever Codex is set to"),
-              ("gpt-5-codex", "gpt-5-codex"), ("gpt-5", "gpt-5")),
+              ("gpt-6.3-astra", "gpt-6.3-astra (the most capable)"), ("gpt-6.2-astra", "gpt-6.2-astra"),
+              ("gpt-6.2-sol", "gpt-6.2-sol"), ("gpt-6.1-sol", "gpt-6.1-sol"),
+              ("gpt-6-luna", "gpt-6-luna (fast)")),
 }
 # Anything not listed above brings its own model configuration and AgentOS does
 # not pretend to know it. One honest choice rather than an invented list.
@@ -3454,6 +3459,13 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
         elif itype == "web_search":
             name, args = "web_search", {"query": item.get("query", "")}
             detail = str(item.get("query") or "")[:120]
+        elif item.get("server") == BRIDGE_SERVER:
+            # a call to Bento's own door: named as Claude Code names it, so every relay that
+            # drops the CLI's copy (the gate already showed the step) drops this one too.
+            # As "bento.delegate" it was drawn twice in Chat, beside the gate's "delegate".
+            name = f"mcp__{BRIDGE_SERVER}__{item.get('tool', 'tool')}"
+            args = item.get("arguments") or {}
+            detail = ""
         else:
             name = f"{item.get('server', 'mcp')}.{item.get('tool', 'tool')}"
             args = item.get("arguments") or {}
