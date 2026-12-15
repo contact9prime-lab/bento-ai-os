@@ -119,6 +119,7 @@ _NOT_HOST_TOOLS = {
     "notify": "a non-admin's goes to their own pages, tested below",
     "desktop_state": "a non-admin hears only their own pages, tested below",
     "control_desktop": "shell_command reaches only this account's own pages, tested below",
+    "open_place": "the same shell_command door: only this account's own pages, which open only what it may use",
     "wifi": "its writes check is_admin themselves, and a status is a read",
     "bluetooth": "its writes check is_admin themselves, and a status is a read",
 }
