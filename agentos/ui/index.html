@@ -28965,7 +28965,7 @@ async function tailHttpsGo(back,b){
 }
 function tailHttpsHTML(back,what){
   return `<div class="cd-how cd-tail"><span>You\u2019re reaching Bento over Tailscale on plain http, so ${esc(what)} can\u2019t bring you back here. Open Bento at its https address on your tailnet and sign in there. ${pInfo('Over plain http a sign-in can only come back to 127.0.0.1, which is this device, not your Bento. Tailscale gives the machine an https name (machine.tailnet.ts.net) that only your devices reach.')}</span>
-      <span class="cd-pass-row"><button class="save" onclick="tailHttpsGo('${esc(back)}',this)">Use the https address</button></span></div>`;
+      <span class="cd-pass-row"><button class="save" onclick="tailHttpsGo('${jsq(back)}',this)">Use the https address</button></span></div>`;
 }
 
 /* Said before Continue, so the better road is read first. */

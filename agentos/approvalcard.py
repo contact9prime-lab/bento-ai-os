@@ -425,6 +425,12 @@ def choices(offer: dict | None, who: str) -> dict:
     out["hour"] = f"{who} may run {what} without asking, for the next hour."
     out["always"] = (f"{who} may run {what} without asking, until you remove it in "
                      f"Permissions → Rules.")
+    if re.search(r"^tool:run_command .*\.(?:py|js|mjs|cjs|ts|sh|rb|pl|php)\b", str(offer.get("resource") or "")):
+        # policy.remembered_but_destructive: the remember never covers the script turning destructive
+        guard = (" It asks you again if the script ever reads as deleting files, installing software, "
+                 "needing admin rights or touching keys.")
+        out["hour"] += guard
+        out["always"] += guard
     return out
 
 

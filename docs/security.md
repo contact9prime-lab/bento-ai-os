@@ -171,6 +171,17 @@ never read onto a card.
 ![The card for an app's backtest step: the script it runs, what it says it is, and its job decoded](screenshots/approval-script-desk.png)
 ![The same card on a phone, each point on its own line](screenshots/approval-script-phone.png)
 
+**Always on a script covers its next job, until the script looks destructive.** Remembering
+`python3 trade-engine/engine.py …` lets that script run again with any arguments, so an app that
+hands it a new job each time stops asking. Each time a remembered command runs a script, Bento reads
+the script again. If it now reads as deleting files, installing software, needing admin rights,
+touching passwords, keys or tokens, or reaching Bento's own data, you're asked again, with no
+Remember on that card. It's a reading of the text, so it catches the plain cases, not a script built
+to hide what it does; the ethics check still refuses wiping the machine or harming someone else
+whatever was remembered.
+
+![A remembered command asked again because its script now deletes files](screenshots/remembered-destructive-desk.png)
+
 *What do these buttons do?* opens one line per button. *1 hour* and *Always* name exactly what they
 would let through next time: commands that start with `git status`, files in one folder, pages on one
 site, or this exact command. A line that pipes code into python, a shell or node is only ever

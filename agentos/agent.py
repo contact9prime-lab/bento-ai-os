@@ -1374,7 +1374,9 @@ class Agent:
             dec = await self._ethics_review(name, args, dec, base)
         if dec.rule == "ethics":
             await self._ethics_tell()
-        must_person = person_rule(self.principal, name, args, dec, self.toolbox.pdp, level=level)
+        from .tools import run_folder
+        must_person = person_rule(self.principal, name, args, dec, self.toolbox.pdp, level=level,
+                                  base=run_folder(self.cfg))
         note_refusal(name, self.principal, dec)
         # The sandbox is on and cannot start here: code runs only on a person's yes, each time, with
         # no remember and whatever a grant or the autonomy says. tools.run_command refuses without it.

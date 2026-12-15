@@ -3084,6 +3084,11 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **A remembered script run is read again every time** (`policy.remembered_but_destructive`/`DESTRUCTIVE`, in
+  `person_rule` with `base=tools.run_folder(cfg)`; `tests/test_approval_card.py`, live run
+  `packaging/dev/ways-mcp/remembered.py`). Asked for as "run python3 unless it flags something destructive", after an
+  app's engine asked at every backtest step. A grant (12-hex rule) allowing a command whose script, or line, reads
+  (`approvalcard.does`) as one of `DESTRUCTIVE` becomes an ask with no offer. Autonomy's own allow is left alone.
 - **An app reaches the web and a few harmless tools without a grant** (`APP_FREE_*`), and
   nothing else. Paranoid asks for everything but reading (`PARANOID_FREE`). Approvals carry
   the asking account's `uid` and only that account sees or answers them

@@ -11804,12 +11804,7 @@ def _approval_mine(entry: dict, uid) -> bool:
 def _approval_base() -> str:
     """The folder a command runs in when it names none, as run_command decides it: the sandbox's
     root when the sandbox is on, else the account's workspace. The card reads the script there."""
-    try:
-        cfg = state["cfg"]
-        on, root = tools.sandbox_conf(cfg)
-        return os.path.expanduser(root if on and root else (cfg.get("workspace") or ""))
-    except Exception:                                                # noqa: BLE001
-        return ""
+    return tools.run_folder(state["cfg"])
 
 
 def _approval_who(offer: dict | None) -> str:
@@ -12836,7 +12831,7 @@ async def api_run_tool(body: dict, request: Request):
     # with the step's own risk, as the agent loop passes it: without `level`, "a radio's
     # change is asked every time" was skipped here, so a routine's step replayed through
     # this door joined a Wi-Fi network at full autonomy with nobody asked (2026-12 audit)
-    person_rule(principal, name, args, dec, state["pdp"], level=level)
+    person_rule(principal, name, args, dec, state["pdp"], level=level, base=_approval_base())
     note_refusal(name, principal, dec)
 
     def _plog(outcome: str, approved=None):
@@ -13006,7 +13001,7 @@ async def api_policy_trace(body: dict):
                           autonomy=cfg.get("autonomy", ""), surface=surface,
                           taint=taint, audit=False)
     effect, rule, why = dec.effect, dec.rule, dec.reason
-    if person_rule(principal, tool, args, dec, pdp, level=level) and dec.rule != "taint":
+    if person_rule(principal, tool, args, dec, pdp, level=level, base=_approval_base()) and dec.rule != "taint":
         effect, rule = "ask", "person"
         why = "This is confirmed by a person every time, whatever the autonomy."
     stage = stage_of(rule, dec.action)

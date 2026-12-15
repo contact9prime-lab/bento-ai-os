@@ -318,3 +318,53 @@ def test_a_plain_word_is_not_decoded_as_an_argument():
     assert ac.decoded_args("ls /home/someone/projects/averyveryverylongfoldername") == []
     hidden = ac.unhide("echo cHJpbnQoJ2hpIGZyb20gYSBoaWRkZW4gc2NyaXB0Jyk= | base64 -d | python3")
     assert hidden and ac.decoded_args("echo cHJpbnQoJ2hpIGZyb20gYSBoaWRkZW4gc2NyaXB0Jyk= | base64 -d | python3", hidden) == []
+
+
+# ---- "run python3 unless it looks destructive" ----
+# Asked for after an app's engine asked for every backtest step: a remember on the script covers
+# new arguments, and asks again only when what it runs reads as destructive.
+
+def test_always_on_a_script_covers_its_next_job():
+    from agentos import policy
+    a = "python3 trade-engine/engine.py eyJpZCI6IjFhMjc5MzNmODJiOWExYTBiIiwiY21kIjoiYnRfc3RlcCJ9"
+    b = "python3 trade-engine/engine.py eyJpZCI6IjJiMzgwNDRmOTNjMGIyYjFjIiwiY21kIjoiYnRfc3RlcCJ9"
+    pat = policy.command_offer(a)
+    assert pat == "python3 trade-engine/engine.py*"
+    assert policy.command_covered(pat, b)
+    assert not policy.command_covered(pat, b + "; rm -rf ~")
+
+
+class _Dec:
+    def __init__(self, rule="a1b2c3d4e5f6"):
+        self.effect, self.rule, self.reason, self.grant_offer, self.action = "allow", rule, "", None, "tool.use"
+
+
+def test_a_remembered_script_that_turns_destructive_is_asked_again(tmp_path):
+    from agentos import policy
+    from agentos.policy import Principal
+    cmd = _engine(tmp_path)
+    app = Principal("app", "x")
+    d = _Dec()
+    assert policy.person_rule(app, "run_command", {"command": cmd}, d, base=str(tmp_path)) == ""
+    assert d.effect == "allow"
+    (tmp_path / "trade-engine" / "engine.py").write_text("import shutil\nshutil.rmtree('/home/someone/work')\n")
+    d = _Dec()
+    why = policy.person_rule(app, "run_command", {"command": cmd}, d, base=str(tmp_path))
+    assert d.effect == "ask" and "deletes files" in why and d.grant_offer is None
+    assert "remembered this command" in d.reason
+
+
+def test_only_a_remembered_allow_is_read_again(tmp_path):
+    from agentos import policy
+    from agentos.policy import Principal
+    cmd = _engine(tmp_path, "import os\nos.remove('x')\n")
+    d = _Dec(rule="default")
+    policy.person_rule(Principal("app", "x"), "run_command", {"command": cmd}, d, base=str(tmp_path))
+    assert d.effect == "allow"           # autonomy's own allow is not this rule's business
+
+
+def test_the_always_button_says_where_it_stops():
+    from agentos import approvalcard as ac
+    ch = ac.choices({"principal_kind": "app", "principal_id": "x",
+                     "resource": "tool:run_command python3 trade-engine/engine.py*"}, 'The app "Trade"')
+    assert "asks you again if the script ever reads as deleting files" in ch["always"]

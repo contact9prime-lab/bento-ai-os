@@ -609,6 +609,16 @@ ASK_FROM_SPECIALISTS = {"run_python", "run_tests"}
 # it (App Studio): the agent loop and /api/tool inject `_app`, never the model or the page.
 APP_BOUND_TOOLS = ("schedule_task", "create_trigger", "update_app_data", "fetch_url", "desktop_state")
 
+def run_folder(cfg: dict) -> str:
+    """The folder run_command runs in when the call names none: the sandbox's root when the
+    sandbox is on, else the workspace. The approval card and the gate read a script there."""
+    try:
+        on, root = sandbox_conf(cfg or {})
+        return os.path.expanduser(root if on and root else ((cfg or {}).get("workspace") or ""))
+    except Exception:                                                # noqa: BLE001
+        return ""
+
+
 SAFE_TOOLS = {
     # reading
     "read_file", "list_dir", "search_files", "read_source", "search_docs", "system_info",
