@@ -182,7 +182,7 @@ def test_the_page_opens_the_tab_in_the_click_and_hears_a_sign_in_the_server_star
     assert sign.index("mcpSignInTab()") < sign.index("await fetch"), "Safari blocks a tab opened after an await"
     cur = mcp[mcp.index("async function mcpConnectCurated"):mcp.index("async function mcpSignIn(")]
     assert cur.index("mcpSignInTab()") < cur.index("await fetch")
-    assert "if(d.returns===false)mcpSignInPaste(name)" in sign
+    assert "if(d.returns===false){" in sign and "mcpSignInPaste(name);" in sign
     assert "'/finish'" in mcp and "function mcpOAuthEvent" in mcp
     ws = _js("09-websocket.js")
     assert "case 'mcp_oauth': if(typeof mcpOAuthEvent==='function')mcpOAuthEvent(ev)" in ws
