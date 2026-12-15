@@ -360,6 +360,10 @@ What keeps it safe:
 
 ![Two copies of the Expenses app, its window and App Studio's preview, both showing the row one of them just added](screenshots/appdb-two-frames-desk.png)
 
+On a phone, the same permission screen and the app:
+
+<img src="screenshots/appdb-consent-phone.png" alt="The permission screen on a phone, listing the expenses table and its columns" width="260"> <img src="screenshots/appdb-app-phone.png" alt="The Expenses app on a phone with four rows and the totals by category" width="260">
+
 App Studio's Permissions tab shows its tables and how many rows each holds (never the rows
 themselves). In a terminal, `bento studio db <app>` shows the same:
 
