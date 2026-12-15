@@ -979,6 +979,10 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .eth-ct{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
 .eth-srcs{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm)}
 .eth-srcs .mut{font-size:var(--fs-xs,12px)}
+/* places named in a chat, offered as doors (10f-placesuggest.js) */
+.pgo-head{font-size:var(--fs-sm,12px);color:var(--dim);padding:4px 10px 2px}
+.pgo .pgo-ic{background:none;border-radius:6px}
+.pgo .pgo-ic svg,.pgo .pgo-ic img{width:22px;height:22px}
 /* ===== gallery, spaces, timeline, audit =====
    Named 09a- deliberately: CSS parts are concatenated in filename order and
    16-glass.css must stay last, so anything numbered 17+ would land after it and
@@ -3526,6 +3530,8 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .sp-note{margin:0;font-size:var(--fs-xs)}
 /* how much an update checks before it stands (11-settings.js updTestsPick) */
 .upd-tests{margin-left:8px;min-height:var(--tap,32px);max-width:190px}
+/* a setting found from the prompt bar or the chat, lit for a moment where it lives (05c-placeindex.js) */
+.place-hit{box-shadow:0 0 0 2px var(--acc) inset;border-radius:10px;transition:box-shadow .3s}
 /* ================= immersive experience (beta) =================
    One body class, `immersive`, switched from Settings → Appearance and kept
    per browser like the theme (01b-immersive.js owns the switch; this file is
@@ -19556,7 +19562,12 @@ function placeMissions(tab,sub){return ()=>{
 }}
 /* The Office's company panel (24g-company.js), opened once the window has painted. */
 function placeCompany(){return ()=>{openApp('office');setTimeout(()=>{if(typeof officeCompany==='function')officeCompany(true)},500)}}
-// [label, the app it lives in, where it is in words, words, go]
+/* System Settings on a tab (23-syssettings.js), and Oversight on a tab (27c-oversight.js). */
+function placeSys(i){return ()=>{try{SYS.tab=i}catch(e){}openApp('syssettings');refreshApp('syssettings')}}
+function placeOversight(tab){return ()=>{try{OVERSIGHT.tab=tab}catch(e){}openApp('oversight');if(typeof ovPaint==='function')ovPaint()}}
+// the hand-written places that are the machine's: hidden from somebody who isn't an admin
+var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','Devices without Bento','Community','Cloud standby'];
+// [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
@@ -19595,7 +19606,24 @@ var PLACES=[
   ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
   ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
-].map(([label,app,hint,words,go])=>({label,app,hint,words,tab:go.tab||'',
+  // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
+  ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],
+  ['Network and Wi-Fi','syssettings','System Settings → Network',['wifi','wi-fi','wireless','ethernet','ip address','dns','hotspot','internet'],placeSys(0),1],
+  ['Bluetooth','syssettings','System Settings → Bluetooth',['bluetooth','pair a device','headphones','speaker'],placeSys(2),1],
+  ['Displays','syssettings','System Settings → Displays',['display','displays','screen','resolution','monitor','scale','night light','brightness'],placeSys(3),1],
+  ['Keyboard and mouse','syssettings','System Settings → Keyboard & Mouse',['keyboard layout','mouse','trackpad','touchpad','pointer speed'],placeSys(4),1],
+  ['Sound','syssettings','System Settings → Sound',['sound','volume','audio','output','input device','speakers'],placeSys(5),1],
+  ['Power','syssettings','System Settings → Power',['power','battery','sleep','suspend','shut down','restart the machine','reboot'],placeSys(6),1],
+  ['Session','syssettings','System Settings → Session',['session','log out','lock screen','desktop session','login screen'],placeSys(7),1],
+  ['Components','syssettings','System Settings → Components',['components','install a component','extras','optional installs','licences','licenses'],placeSys(8),1],
+  ['Exposure','oversight','Oversight → Exposure',['exposure','ports','open ports','listening','firewall','strict jail','jail','jailbox','jail box','sandbox','what can reach it','sign-ins','new place'],placeOversight('exposure'),1],
+  ['Connections','oversight','Oversight → Connections',['connections','outgoing','who it talks to','network connections','net watch','allow a connection','block a connection'],placeOversight('connections'),1],
+  ['Who has access','oversight','Oversight → Access',['who has access','access','principals','what can do what'],placeOversight('access')],
+  ['Findings','oversight','Oversight → Findings',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
+  ['Pause everything','oversight','Oversight → Overview',['pause','stop everything','emergency stop','kill switch','hold'],placeOversight('overview')],
+].map(([label,app,hint,words,go,adm])=>({label,app,hint,words,tab:go.tab||'',
+  // the machine's own controls are an admin's (placeAdmin, 05c-placeindex.js)
+  adm:!!(adm||PLACE_ADMIN.includes(label)),
   // Watch me once notes a place as the step (00i-watch.js), not the app it opens
   go:()=>{if(typeof watchNote==='function')watchNote('place',label);return go()}}));
 
@@ -19614,9 +19642,117 @@ function placeWordScore(q,words){
 function placeScore(q,p){return Math.max(typeof palScore==='function'?(palScore(q,p.label)>=2?palScore(q,p.label):0):0,placeWordScore(q,p.words))}
 /* The places a query finds, best first. */
 function placesFind(q,max){
-  return PLACES.map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
+  return placesAll().map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
     .slice(0,max||5).map(x=>x.p);
 }
+/* ================= every setting, findable by its words =================
+   Asked for as "in Bento's chat and search, all the keywords in Bento should be indexed:
+   sometimes I want to say remote, or jail … based on the permissions, so an admin can jail
+   and others may not". PLACES (05b-places.js) is written by hand and had about forty
+   entries; "remote" and "jail" found nothing, though both are switches somebody uses.
+
+   So the index is also BUILT from Settings itself: every tab is drawn once into a detached
+   element (setTab with all, as Settings' own search draws them), and each row and card
+   becomes a place with its title, the words Settings already searches by (`data-f`), the
+   tab and the section (SETSUBS) it lives in. Nothing is written twice, so a new setting is
+   findable the day it is added. The drawing's deferred paints are not run (setTimeout is held
+   for the call): those fetch lists that a title does not need.
+
+   What an account can't use isn't offered: a card in ADMIN_CARDS, or a place marked `adm`
+   in PLACES, is left out for somebody who isn't an admin on a machine with accounts
+   (placeAdmin). The server still refuses the change itself; this only keeps the list honest.
+
+   Built once, a few seconds after the page is up (and again after a config change, at most
+   every PLACEIDX_TTL), never on a keystroke. `var`: the bundle is one script. */
+var PLACEIDX={rows:[],at:0,busy:null};
+var PLACEIDX_TTL=10*60*1000;
+/* [tab id, a card title or section (a RegExp over "card · section")]: the machine's, an admin's. */
+var ADMIN_CARDS=[
+  ['system',/^(People|Users|Backup|Snapshots|Put Bento in the cloud|Cloud standby|Encrypt|Machine|Factory reset|Footprint|Light mode|Copies elsewhere|Railway)/i],
+  ['network',/^(Network|Set machines up|New machines|Devices without Bento|Discovery|Community|This machine on the network|Remote|Firewall|Cloudflare|Listening for links)/i],
+  ['executors',/.*/],
+  ['permissions',/^(Folder jail|Sandbox|Ethics library|Ledger repair)/i],
+];
+function placeAdmin(){
+  try{const m=(typeof USERS!=='undefined'&&USERS)?USERS.me:null;return !(m&&m.multiuser&&!m.admin)}catch(e){return true}
+}
+function placeIsAdmin(tab,card,section){
+  const k=(card||'')+' · '+(section||'');
+  return ADMIN_CARDS.some(([t,re])=>t===tab&&(re.test(card||'')||re.test(section||'')||re.test(k)));
+}
+/* Every place this account may go to: the hand-written ones, then the built ones. */
+function placesAll(){
+  placesIndexSoon();
+  const ok=placeAdmin();
+  return PLACES.concat(PLACEIDX.rows).filter(p=>ok||!p.adm);
+}
+function placesIndexSoon(){
+  if(PLACEIDX.busy||Date.now()-PLACEIDX.at<PLACEIDX_TTL)return;
+  PLACEIDX.busy=placesIndexBuild().catch(e=>{try{console.warn('place index',e)}catch(x){}})
+    .finally(()=>{PLACEIDX.busy=null;PLACEIDX.at=Date.now()});
+}
+function placeWords(s){
+  return String(s||'').toLowerCase().replace(/[^a-z0-9'+&\s-]/g,' ').split(/\s+/).filter(w=>w.length>1);
+}
+async function placesIndexBuild(){
+  if(typeof setTab!=='function'||typeof SETTINGS_TABS==='undefined')return;
+  try{if(typeof loadConfig==='function')await loadConfig()}catch(e){}
+  if(typeof cfg==='undefined'||!cfg)return;
+  const host=document.createElement('div');host.innerHTML='<div id="prefs-main"></div>';
+  const keepTab=typeof SETTAB!=='undefined'?SETTAB:'';
+  const st=window.setTimeout;
+  window.setTimeout=function(){return 0};          // no deferred paints for a drawing nobody sees
+  try{setTab(host,true)}catch(e){}finally{window.setTimeout=st;try{SETTAB=keepTab}catch(e){}}
+  const main=host.querySelector('#prefs-main');if(!main)return;
+  const byLabel={};SETTINGS_TABS.forEach(([id,,label])=>{byLabel[String(label).toLowerCase()]=id});
+  const subs=typeof SETSUBS!=='undefined'?SETSUBS:{};
+  const rows=[],seen=new Set();
+  let tab='',tabLabel='',section='',card='';
+  const add=(label,words,el)=>{
+    label=String(label||'').replace(/\s+/g,' ').trim();if(!label||label.length>60)return;
+    const key=tab+'|'+section+'|'+card+'|'+label;if(seen.has(key))return;seen.add(key);
+    const hint='Settings → '+tabLabel+(section&&section!==card?' → '+section:'')+(card&&card!==label?' → '+card:'');
+    const t=tab,sub=section,lab=label;
+    rows.push({label,app:'settings',hint,tab:t,auto:true,adm:placeIsAdmin(t,card,section),
+      words:[...new Set([label.toLowerCase(),card.toLowerCase(),...placeWords(words),...placeWords(label)].filter(Boolean))],
+      go:()=>{if(typeof watchNote==='function')watchNote('place',lab);placeSettings(t,sub||undefined)();placeFlash(lab)}});
+  };
+  const walk=node=>{
+    for(const el of node.children){
+      if(el.tagName==='H2'){tabLabel=el.textContent.trim();tab=byLabel[tabLabel.toLowerCase()]||'';section='';card='';continue}
+      if(!tab){walk(el);continue}
+      if(el.classList.contains('pgroup')){
+        const h=el.querySelector(':scope > h3');card=h?h.textContent.trim():'';
+        const s=(subs[tab]||[]).find(([,start])=>card&&card.toLowerCase().startsWith(String(start).toLowerCase()));
+        if(s)section=s[0];
+        if(card)add(card,el.getAttribute('data-f'),el);
+        el.querySelectorAll('.prow').forEach(r=>{
+          const b=r.querySelector('.pl b');if(b)add(b.textContent,r.getAttribute('data-f'),r)});
+        continue;
+      }
+      if(el.children&&el.children.length)walk(el);
+    }
+  };
+  walk(main);
+  PLACEIDX.rows=rows;
+}
+/* Land on the row itself: open its section, scroll to it, and light it for a moment. */
+function placeFlash(label){
+  let n=0;const find=()=>{
+    const pm=document.getElementById('prefs-main');
+    const el=pm&&[...pm.querySelectorAll('.prow .pl b, .pgroup > h3')].find(b=>b.textContent.trim()===label);
+    if(!el){if(++n<12)window.setTimeout(find,150);return}
+    const row=el.closest('.prow')||el.closest('.pgroup');
+    if(typeof setSubReveal==='function')setSubReveal(row);
+    // scroll the pane, never the page: scrollIntoView moves whatever scrolls above it too
+    const a=row.getBoundingClientRect(),b=pm.getBoundingClientRect();
+    pm.scrollTop+=a.top-b.top-pm.clientHeight/3;row.classList.add('place-hit');
+    window.setTimeout(()=>row.classList.remove('place-hit'),2200);
+  };
+  window.setTimeout(find,250);
+}
+/* Built a few seconds after the page is up, so the first search has it. */
+if(typeof window!=='undefined')window.setTimeout(()=>{try{placesIndexSoon()}catch(e){}},5000);
 /* ===== icon layout engine: grid snap, multi-select, marquee, arrangements ===== */
 const GRID={ox:14,oy:14,cx:96,cy:104};
 const SEL=new Set();          // selected icon ids
@@ -20130,7 +20266,7 @@ function buildDeck(fresh){
     ])};
   });
   box.querySelectorAll('.deck-place').forEach(t=>{
-    t.onclick=()=>{const pl=PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
+    t.onclick=()=>{const pl=DECK_PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
   });
   const more=box.querySelector('.deck-natmore');
   if(more)more.onclick=()=>deckFull(true);   // "+N more" is the wall, one click instead of a scroll
@@ -20239,7 +20375,7 @@ function deckTileScore(q,t){
                   t.title?(String(t.title).toLowerCase().includes(q.toLowerCase())?1.5:0):0,
                   // the words people use for it (05b-places.js): "flow" finds Missions
                   typeof placeWordScore==='function'?placeWordScore(q,
-                    t.dataset.place?(PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
+                    t.dataset.place?(DECK_PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
 }
 /* "nothing matches" is a sentence with a way forward, not an empty screen: the
    thing you typed goes to the agent, which is the one search that can't miss. */
@@ -20401,12 +20537,14 @@ function deckNativeHTML(){
 }
 /* The places inside apps (05b-places.js), as tiles that only a search shows: typing
    "channel" on the wall finds Settings → Channels, "flow" finds Missions → Build. */
+var DECK_PLACES=[];      // what the wall's place tiles were drawn from, by index
 function deckPlacesHTML(){
-  if(typeof PLACES==='undefined')return '';
+  if(typeof placesAll!=='function')return '';
   const px=deckIconPx();
+  DECK_PLACES=placesAll();
   return `<div class="deck-group deck-places">
     <div class="deck-gname">In apps</div>
-    <div class="deck-tiles">${PLACES.map((pl,i)=>APPS[pl.app]?`
+    <div class="deck-tiles">${DECK_PLACES.map((pl,i)=>APPS[pl.app]?`
       <button class="deck-tile deck-place nomatch" data-place="${i}" title="${esc(pl.hint)}">
         ${appIcon(pl.app,px)}<span>${esc(pl.label)}</span><small class="dp-where">${esc(pl.hint.split(' → ')[0])}</small></button>`:'').join('')}</div>
   </div>`;
@@ -24847,6 +24985,71 @@ async function phoneNewSession(channel,to){
   if(typeof loadConvs==='function')await loadConvs();
   if(typeof openConv==='function')openConv(r.id);
 }
+/* ---------------- a place named in a chat: offered as a door while you type ----------------
+   Asked for as "in Bento's chat and search all the keywords should be indexed: sometimes I
+   would want to say remote, or jail". The prompt bar already lists places (05b-places.js);
+   Chat's composer and every app's agent panel did not, so "remote" typed there went to the
+   agent, which can't open a pane for you.
+
+   While what is typed is short and names a place (a word of it, whole or its start), up to
+   three doors are offered above the field: the place, and where it lives. A tap opens it.
+   Nothing is sent and the text stays: Enter still sends the message, and somebody asking the
+   agent about remote access gets an answer as well as the door. The list is placesAll(), so
+   what this account may not use is not offered. The prompt bar has its own list and is left out.
+
+   Faces: GUI and SUI. TUI: `bento help --all` is the terminal's index of the same places. */
+var PGO={box:null,el:null,items:[],t:0};
+var PGO_FIELDS='#input,.cp-in';
+function pgoClose(){if(PGO.box){PGO.box.remove();PGO.box=null}PGO.items=[];PGO.el=null}
+function pgoWanted(v){
+  v=String(v||'').trim();
+  if(v.length<3||v.length>40||/[?\n]/.test(v)||/^[@/]/.test(v))return '';
+  return v.split(/\s+/).length<=4?v:'';
+}
+function pgoFind(q){
+  if(typeof placesAll!=='function'||typeof placeScore!=='function')return [];
+  const ok=typeof zeroPlaceOk==='function'?zeroPlaceOk:()=>true;
+  return placesAll().filter(p=>APPS[p.app]&&ok(p)).map(p=>({p,s:placeScore(q,p)}))
+    .filter(x=>x.s>=2.2).sort((a,b)=>b.s-a.s||(a.p.auto?1:0)-(b.p.auto?1:0))
+    .filter((x,i,a)=>a.findIndex(y=>y.p.label===x.p.label)===i).slice(0,3).map(x=>x.p);
+}
+function pgoInput(el){
+  clearTimeout(PGO.t);
+  PGO.t=setTimeout(()=>{
+    if(typeof ATS!=='undefined'&&ATS.box){pgoClose();return}       // an @ address is being picked
+    const q=pgoWanted(el.value);
+    const items=q?pgoFind(q):[];
+    if(!items.length){pgoClose();return}
+    PGO.el=el;PGO.items=items;pgoPaint();
+  },160);
+}
+function pgoPaint(){
+  const el=PGO.el;if(!el||!PGO.items.length){pgoClose();return}
+  if(!PGO.box){PGO.box=document.createElement('div');PGO.box.className='ats pgo';PGO.box.setAttribute('role','listbox');
+    PGO.box.setAttribute('aria-label','Go to');document.body.appendChild(PGO.box);
+    PGO.box.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-i]');if(!r)return;
+      e.preventDefault();const p=PGO.items[+r.dataset.i];pgoClose();if(p)p.go()})}
+  PGO.box.textContent='';
+  const head=document.createElement('div');head.className='pgo-head';head.textContent='Go to';PGO.box.appendChild(head);
+  PGO.items.forEach((p,i)=>{
+    const r=document.createElement('div');r.className='ats-row';r.dataset.i=i;r.setAttribute('role','option');
+    const ic=document.createElement('span');ic.className='ats-dot pgo-ic';
+    if(typeof appIcon==='function')ic.innerHTML=appIcon(p.app,22);     // our own drawing, never typed text
+    const n=document.createElement('span');n.className='ats-name';n.textContent=p.label;
+    const s=document.createElement('span');s.className='ats-sub';s.textContent=p.hint;
+    r.append(ic,n,s);PGO.box.appendChild(r);
+  });
+  const b=el.getBoundingClientRect(),w=Math.min(420,innerWidth-32);
+  PGO.box.style.width=w+'px';
+  PGO.box.style.left=Math.max(16,Math.min(b.left,innerWidth-w-16))+'px';
+  const h=PGO.box.offsetHeight;
+  PGO.box.style.top=Math.max(8,b.top-h-6)+'px';
+}
+document.addEventListener('input',e=>{const el=e.target;if(el&&el.matches&&el.matches(PGO_FIELDS))pgoInput(el)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PGO.box)pgoClose();
+  if(e.key==='Enter'&&PGO.box&&e.target===PGO.el)pgoClose()},true);
+document.addEventListener('focusout',e=>{if(e.target===PGO.el)setTimeout(()=>{if(document.activeElement!==PGO.el)pgoClose()},140)},true);
+addEventListener('resize',()=>{if(PGO.box)pgoPaint()});
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
 function pGroup(title,rows,o){
@@ -34581,7 +34784,7 @@ function automationStepLabel(s){
 async function runAutomationStep(s,a,run){
   switch(s.kind){
     case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('automation: no app "'+s.app+'"'); break;
-    case 'place':    {const p=(typeof PLACES!=='undefined'?PLACES:[]).find(x=>x.label===s.place);
+    case 'place':    {const p=(typeof placesAll==='function'?placesAll():[]).find(x=>x.label===s.place);
                       if(p)p.go(); else toast('automation: no place "'+s.place+'"'); break}
     case 'action':   if(!scRun(s.action))toast('automation: unknown action "'+s.action+'"'); break;
     case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('automation: no theme "'+s.theme+'"'); break;
@@ -57927,7 +58130,7 @@ function palActions(){
   const items=Object.keys(APPS).filter(zeroAllows).map(id=>({id,icon:APPS[id].icon,label:APPS[id].title,hint:APPS[id].desc,
     words:typeof APP_WORDS!=='undefined'?APP_WORDS[id]:null,run:()=>openApp(id)}));
   // the places inside apps (05b-places.js): "channel" finds Settings → Channels
-  (typeof PLACES!=='undefined'?PLACES:[]).forEach(pl=>{if(APPS[pl.app]&&zeroPlaceOk(pl))items.push(
+  (typeof placesAll==='function'?placesAll():[]).forEach(pl=>{if(APPS[pl.app]&&zeroPlaceOk(pl))items.push(
     {place:true,pid:pl.app,label:pl.label,hint:pl.hint,words:pl.words,run:pl.go})});
   const g=inner=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block">${inner}</svg>`;
   items.push(

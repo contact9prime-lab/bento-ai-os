@@ -153,3 +153,5 @@
 .sp-note{margin:0;font-size:var(--fs-xs)}
 /* how much an update checks before it stands (11-settings.js updTestsPick) */
 .upd-tests{margin-left:8px;min-height:var(--tap,32px);max-width:190px}
+/* a setting found from the prompt bar or the chat, lit for a moment where it lives (05c-placeindex.js) */
+.place-hit{box-shadow:0 0 0 2px var(--acc) inset;border-radius:10px;transition:box-shadow .3s}

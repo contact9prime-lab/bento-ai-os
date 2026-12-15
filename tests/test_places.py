@@ -24,7 +24,7 @@ def _js(name: str) -> str:
 
 def _places() -> list[tuple[str, str, list[str], str]]:
     src = _js("05b-places.js")
-    rows = re.findall(r"\['([^']+)','(\w+)','([^']+)',\[([^\]]*)\],(place\w+\([^)]*\))\]", src)
+    rows = re.findall(r"\['([^']+)','(\w+)','([^']+)',\[([^\]]*)\],(place\w+\([^)]*\))(?:,1)?\]", src)
     return [(label, app, [w.strip("'") for w in words.split(",")], go) for label, app, _h, words, go in rows]
 
 
@@ -55,7 +55,8 @@ def test_every_place_goes_somewhere_that_exists():
 
 
 def test_every_launcher_reads_the_one_index():
-    assert "PLACES" in _js("29-keyboard-palette.js") and "APP_WORDS" in _js("29-keyboard-palette.js")
+    assert "placesAll()" in _js("29-keyboard-palette.js") and "APP_WORDS" in _js("29-keyboard-palette.js")
+    assert "placesAll()" in _js("06a-deck.js") and "placesAll()" in _js("15a-automations.js")
     assert "placeWordScore" in _js("28a-omnibar.js") and "'In apps'" in _js("28a-omnibar.js")
     deck = _js("06a-deck.js")
     assert "deckPlacesHTML()" in deck and "placeWordScore" in deck

@@ -2549,6 +2549,18 @@ the start of a word, which keeps this a launcher. A place is a door to a pane th
 `bento help --all`. The wall read a tile's ICON span as its name for a long time; the label is
 `:scope > span:not([class])`.
 
+**The index is also built from Settings, and it knows who is asking** (`05c-placeindex.js` `placesAll`/
+`placesIndexBuild`/`ADMIN_CARDS`/`placeAdmin`, `10f-placesuggest.js`; `tests/test_places_index.py`). Asked for as
+"all the keywords in Bento should be indexed … remote, jail … based on the permissions". Three rules:
+- **Read the list through `placesAll()`, never `PLACES`**: it adds the built rows and drops what this account may
+  not use. The palette, the wall, routines, Jarvis and Chat all do.
+- **The built rows are Settings drawn once, detached** (`setTab(host,true)` with `setTimeout` held so no deferred
+  paint fetches), a few seconds after load and at most every `PLACEIDX_TTL`, never on a keystroke. A card's or
+  row's title and `data-f` are its words; `SETSUBS` gives its section. A new setting needs nothing here.
+- **Admin-only is the machine's controls** (`adm` on a hand-written place, `ADMIN_CARDS` for built rows). Leaving
+  them out is honesty, not security: the route still refuses. A card that becomes the machine's needs its row
+  in `ADMIN_CARDS`. Chat only offers doors for a short phrase that isn't a question, and never sends.
+
 ## Telegram says when the agent goes down and comes back
 
 `TelegramBridge.say_up`/`say_down`, `.telegram-alive.json` in the person's home, `/updown on|off`,

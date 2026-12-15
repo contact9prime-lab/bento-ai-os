@@ -156,6 +156,23 @@ searching, so the wall itself stays a wall of apps.
 
 ![The prompt bar with "channel" typed: Channels under "In apps", Settings → Channels](screenshots/prompt-bar-places.png)
 
+Every setting is in it, not only a list of favourites: Bento reads its own Settings and indexes each
+card and switch by its name and the words it is searched by. The tabs of System Settings and
+Oversight are in it too, so **remote** gives Remote access and **jail** gives the folder jail and
+Oversight → Exposure. Opening a setting this way scrolls to it and lights it for a moment.
+
+Chat finds them too. While what you have typed in Chat, or in an app's agent panel, is a short phrase
+that names a place, up to three doors show above the box. A tap opens one. Nothing is sent, and Enter
+still sends your message to the agent.
+
+![Chat with "remote" typed, offering Remote access, the Cloudflare connection and Linked teams](screenshots/places-chat.png)
+
+What only an admin can change, like remote access, the folder jail, backups and the machine's
+network, isn't offered to somebody who isn't an admin on a machine with accounts. The machine still
+refuses the change itself; this keeps the list to what you can use.
+
+![The prompt bar with "jail" typed: Exposure, the machine's own limit and the folder jail](screenshots/places-jail.png)
+
 ### Fullscreen
 Press **F11** (or use the Settings button) to toggle fullscreen. Launched via `agentos app`, the
 desktop opens fullscreen automatically, hiding the host taskbar.
