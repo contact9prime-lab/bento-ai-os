@@ -319,5 +319,14 @@ def test_it_is_not_offered_as_a_brain_either(monkeypatch):
     assert not by["hermes"]["available"] and "cannot run a turn" in by["hermes"]["reason"]
     ok, why = execmod.set_brain({}, "openclaw", "", [])
     assert not ok and "cannot run a turn" in why
-    ok, why = execmod.set_brain(c := {}, "codex", "gpt-5", [])
-    assert ok and c["engine"] == "codex" and c["executors"]["codex"]["model"] == "gpt-5"
+    ok, why = execmod.set_brain(c := {}, "codex", "gpt-6.3-astra", [])
+    assert ok and c["engine"] == "codex" and c["executors"]["codex"]["model"] == "gpt-6.3-astra"
+
+
+def test_codex_offers_the_models_its_own_list_ships():
+    # read from Codex 0.177.4's built-in model list and OpenAI's GPT-6.3 Astra page (2026-12-15)
+    ids = [m for m, _ in execmod.AGENT_MODELS["codex"]]
+    assert ids[0] == "" and "gpt-6.3-astra" in ids
+    assert "gpt-5-codex" not in ids and "gpt-5" not in ids
+    ok, why = execmod.set_brain({}, "codex", "gpt-5-codex", [])
+    assert not ok, "a model Codex no longer lists is refused at the write"

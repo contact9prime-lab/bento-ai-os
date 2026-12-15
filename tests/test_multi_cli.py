@@ -63,7 +63,7 @@ def installed(monkeypatch):
 
 def test_an_agent_pinned_to_a_cli_answers_there(installed):
     for pin, title, fenced in (("antigravity-cli/gemini-4-neon-high", "Antigravity CLI", True),
-                               ("codex/gpt-5", "Codex CLI", False),
+                               ("codex/gpt-6.3-astra", "Codex CLI", False),
                                ("claude-code/default", "Claude Code", True)):
         b = fabric.agent_brain({}, {"name": "x", "model": pin})
         assert b["own"] and b["engine"] == pin.split("/")[0], b
@@ -74,14 +74,14 @@ def test_a_pin_says_why_when_it_cannot_be_used(monkeypatch):
     monkeypatch.setattr(executors, "probe", lambda eid, refresh=False: {"installed": False})
     b = fabric.agent_brain({}, {"name": "x", "model": "antigravity-cli/gemini-4-neon-high"})
     assert not b["own"] and "not installed" in b["note"]
-    b = fabric.agent_brain({"team": {"own_brains": False}}, {"name": "x", "model": "codex/gpt-5"})
+    b = fabric.agent_brain({"team": {"own_brains": False}}, {"name": "x", "model": "codex/gpt-6.3-astra"})
     assert not b["own"] and "machine's brain" in b["note"]
 
 
 def test_a_pin_is_one_of_the_clis_own_models(tmp_path, installed):
     c, store, *_ = _world(tmp_path)
     store.save_subagent({"name": "coder", "soul": "codes"})
-    assert fabric.set_agent_model(store, c, "coder", "codex/gpt-5")["engine"] == "codex"
+    assert fabric.set_agent_model(store, c, "coder", "codex/gpt-6.3-astra")["engine"] == "codex"
     assert fabric.set_agent_model(store, c, "coder", "claude-code/default")["engine"] == "claude-code"
     with pytest.raises(ValueError, match="does not offer 'opus'"):
         fabric.set_agent_model(store, c, "coder", "codex/opus")
@@ -190,7 +190,7 @@ class _CLIs:
 def test_three_specialists_on_three_clis_each_answer_on_their_own(tmp_path, installed, monkeypatch):
     c, store, tb, cp, events = _world(tmp_path)
     for name, pin in (("planner", "claude-code/default"), ("researcher", "antigravity-cli/gemini-4-neon-high"),
-                      ("coder", "codex/gpt-5")):
+                      ("coder", "codex/gpt-6.3-astra")):
         store.save_subagent({"name": name, "soul": name, "tools": ["recall"], "model": pin})
     clis = _CLIs()
     monkeypatch.setattr(executors, "_drive", clis)
@@ -209,7 +209,7 @@ def test_three_specialists_on_three_clis_each_answer_on_their_own(tmp_path, inst
 def test_a_mission_runs_a_codex_agent_on_the_machines_brain_and_says_so(tmp_path, installed,
                                                                          monkeypatch):
     c, store, tb, cp, events = _world(tmp_path)
-    store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-5"})
+    store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-6.3-astra"})
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
     clis = _CLIs()
     monkeypatch.setattr(executors, "_drive", clis)
@@ -227,7 +227,7 @@ def test_a_company_with_its_own_folders_runs_a_codex_agent_on_the_machines_brain
     (tmp_path / "clients").mkdir()
     c["company"] = {"name": "Forge", "folders": [{"path": str(tmp_path / "clients"), "mode": "rw"}]}
     c["office"] = {"departments": [{"name": "Tech", "members": ["coder"]}]}
-    store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-5"})
+    store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-6.3-astra"})
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
     clis = _CLIs()
     monkeypatch.setattr(executors, "_drive", clis)
