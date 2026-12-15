@@ -1956,6 +1956,10 @@ opinion, split work, addressed by name and takes over when down. Four rules:
 - **A second opinion is a hand-over**: `@both` (or `opinion: always`) is stripped before routing and `opinion_note` goes in
   front of the lead's prompt (both loops, and `phoneturn`), telling it to `delegate` the same question and show both. The
   stored message stays as typed.
+- **It is drawn as the lead's copy, never a stranger** (`office.view`'s lead room `twin`, `officeTwinSeat`/`officeTwinSprite`/
+  `officeTwinLink` in 24d, `of3TwinSeat` in 24k, `avatarIsTwin` in 00e, `twin` on `/api/avatars`; `tests/test_twin_office.py`).
+  Every face door paints its name as `@agent` with `av-twin`; the Office seats it beside the lead (3D and the Town: its own desk),
+  steps it out of the lead once, and joins the desks with light while it works. No stored row: only what is drawn.
 - **Never the lead's own brain, only a CLI Bento drives, installed and switched on** (`twin.problem`); a CLI needs an admin
   on a machine with accounts (`_agent_cli_refused`), and each change is an `agent.twin` ledger row.
 
@@ -2518,6 +2522,13 @@ connection should be there in the chat". `tests/test_app_schedules.py`. Five thi
 
 The `app_data` broadcast reaches an open app as the `appdata` event (`09-websocket.js` posts into
 the app's frames; the runtime accepts it only from `parent`).
+
+**App Studio's Map is everything an app reaches, read and never decided** (`agentos/appmap.py`, `/api/apps/{id}/map`,
+`26e-studio-map.js`, `bento studio map`; `tests/test_app_map.py`, shots `packaging/dev/twin-map/shots.py`). Asked for as "in the
+app builder can I see the complete map of what it calls". It reads the source, the app's grants, its `audit` rows (last
+`DAYS`), its schedules, its data keys and `app_conversations`; a ledger row the source no longer names is kept under "Seen
+in the ledger". Drawn by `zmMount` (the one map). An MCP tool of a server not connected here resolves as `mcp:<rest>` with
+no `/`: `_mcp_split` reads the server from configured and declared names.
 
 ## An app's MCP servers travel with it, and land ready to connect
 
@@ -3399,6 +3410,10 @@ and scores … auto populate the ethics library from some big source". Six rules
   CAUTION makes any risky step a typed ask, HOLD refuses it, reading still runs. A repeat after a refusal is `again`.
   A probe (`audit=False`) writes nothing. The account's lines are ×3, so a new chat is not a way round a hold.
 - **Clearing is typed and is the conversation's only** ("clear the flags", an `ethics.clear` row).
+- **The reviewer reads the step whole, with what Bento measured** (`ethicseval.step_text`, `measured` from
+  `approvalcard.does`, a `<measured>` fence), and its concern adds to the score once an hour per kind (`raise_`). Shown
+  one line of a read-only sqlite script it said "destroys data", and repeated concerns took a chat to the caution line.
+  The step is still typed; the card's title is `title` ("the ethics reviewer has a concern"), never a measured "someone else".
 - **The reviewer is a model, so it only raises**: `ask_fenced` with no tools as `system:ethics`, the request fenced,
   first word OK/CONCERN/HARM or `unchecked`; never sent a refusal; CONCERN/HARM is a typed caution quoting it and a
   flag. Its mode (`ethics.evaluator`) is the person's. It reads agents' steps, not an app's `/api/tool` calls.
@@ -5551,6 +5566,9 @@ steerable=)`; `tests/test_task_desktops.py`. Four rules:
 - **Minimise all is `minimiseAll()`, one function** for the key, the menus, the prompt bar and a hot corner
   (`toggleShowDesktop` delegates). This desktop only; native windows go through the host's show-desktop, which has no undo.
 
+- **A double-click on bare desktop is Minimise all** (`deskBare`/the dblclick listener in 15b-hotcorners.js): only the
+  desktop's own ground (`#desktop`, `#wall`, `#home`, `#icons`, `#widgets`, `.of3-ui`, a scene canvas), never a phone or a
+  kiosk, and nothing when there is nothing to put away. A double-click on the agents strip or a huddle opens the Office (24e).
 - **A closing window gives up its ids at once** (`closeWin`, then `inert`). It stays on
   the page for its animation, and an app that looks itself up with `$('#…')` and is reopened
   inside that time bound the dying copy: a reopened Chat took your typing and sent nothing.

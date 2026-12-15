@@ -165,6 +165,12 @@ give it another name.
 - **It answers when your agent's brain is down.** It stands first among the fallbacks, unless you
   untick that.
 
+In the Office it sits at the desk beside your agent's: the same face, drawn as a copy with a bright
+edge, and its CLI on a tag over the chair. The first time it appears it steps out of your agent.
+While it works, a line of light joins the two desks. In the 3D office and the Town it has a desk of
+its own in your agent's room and is lit from inside. Everywhere else its face is your agent's, with a
+ring the colour of its light.
+
 It works like a specialist in every other way: each of its steps goes through the same permissions
 and ledger, and it can't hand work on or call a huddle. Only an admin can put it on an agent CLI on
 a machine with accounts, since a CLI runs on the machine's own sign-in.
@@ -174,6 +180,10 @@ a machine with accounts, since a CLI runs on the machine's own sign-in.
 ![@both: your agent handed the question to its other self and answered with both side by side](screenshots/twin-both-desk.png)
 
 <img src="screenshots/twin-settings-phone.png" alt="The Other self setting on a phone" width="260">
+
+![The Office: Bento hands its other self, Bento-Codex, a second opinion; a line of light joins the desks](screenshots/twin-office-desk.png)
+
+![The Town: Bento-Codex at its own desk in Bento's office](screenshots/twin-town-desk.png)
 
 ## Making an agent
 

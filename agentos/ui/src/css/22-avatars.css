@@ -320,3 +320,5 @@ body.dev-touch .ag-face{min-width:var(--tap);min-height:var(--tap);align-items:c
 .mark-face,.ob-mark:has(img.av-mark),.wiz-mark:has(img.av-mark){overflow:hidden;padding:0!important}
 img.av.av-mark{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;
   border-radius:inherit;display:block;pointer-events:none}
+/* the lead's other self (twin.py) wears the lead's face, with a ring the colour of its light */
+img.av.av-twin{box-shadow:0 0 0 2px #38bdf8,0 0 8px rgba(56,189,248,.55);filter:saturate(.85) brightness(1.05)}

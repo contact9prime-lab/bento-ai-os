@@ -24,7 +24,7 @@
 */
 let STUDIO={apps:[],sel:'',building:false,log:null,preview:null,logs:{},surface:'desktop',
   model:localStorage.getItem('studioModel')||'auto',
-  tab:'builder',           // bottom panel: builder | problems | console | versions | perms | sched
+  tab:'builder',           // bottom panel: builder | problems | console | versions | perms | sched | map
   newName:'',newIcon:'',   // identity chosen for the NEXT new app
   tools:{},_toolN:0,
   // the IDE: open files (one per app), the text being edited, and what the checker said
@@ -68,7 +68,7 @@ async function renderStudio(body,w){
   const idName=cur?cur.name:STUDIO.newName, idIcon=cur?(cur.icon||''):STUDIO.newIcon;
   const lay=studioLayout(),on=t=>STUDIO.tab===t?'on':'';
   pb.innerHTML=`
-    <div class="stide-wrap"><div class="stide" data-pane="${esc(STUDIO.pane)}" style="--ide-prev:${lay.prev}px;--ide-bot:${lay.bot}px;--ide-side:${lay.side}px">
+    <div class="stide-wrap"><div class="stide${STUDIO.tab==='map'?' st-mapon':''}" data-pane="${esc(STUDIO.pane)}" style="--ide-prev:${lay.prev}px;--ide-bot:${lay.bot}px;--ide-side:${lay.side}px">
       <div class="ide-seg" role="tablist">
         <button data-p="files" class="${STUDIO.pane==='files'?'on':''}" onclick="studioPane('files')">Apps</button>
         <button data-p="code" class="${STUDIO.pane==='code'?'on':''}" onclick="studioPane('code')">Code</button>
@@ -102,6 +102,7 @@ async function renderStudio(body,w){
             <button data-t="versions" class="${on('versions')}" onclick="studioTab('versions')">Versions</button>
             <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')">Permissions <span id="st-permdot"></span></button>
             <button data-t="sched" class="${on('sched')}" onclick="studioTab('sched')">Schedules <span id="st-scheddot"></span></button>
+            <button data-t="map" class="${on('map')}" onclick="studioTab('map')">Map</button>
           </div>
           <div class="ide-pane" data-for="builder"${STUDIO.tab==='builder'?'':' hidden'}>
             <div id="st-log" class="stlog"></div>
@@ -117,6 +118,7 @@ async function renderStudio(body,w){
           <div class="ide-pane" data-for="problems"${STUDIO.tab==='problems'?'':' hidden'} id="st-probs"></div>
           <div class="ide-pane" data-for="console"${STUDIO.tab==='console'?'':' hidden'} id="st-console"></div>
           <div class="ide-pane" data-for="panel"${['versions','perms','sched'].includes(STUDIO.tab)?'':' hidden'} id="st-panel"></div>
+          <div class="ide-pane st-mappane" data-for="map"${STUDIO.tab==='map'?'':' hidden'} id="st-map"></div>
         </div>
       </div>
       <div class="ide-split v" data-split="prev" title="Drag to resize"></div>
@@ -171,6 +173,7 @@ function studioTab(t,auto){
     root.querySelectorAll('.sttabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
     const which=['versions','perms','sched'].includes(t)?'panel':t;
     root.querySelectorAll('.ide-pane').forEach(p=>p.hidden=p.dataset.for!==which);
+    root.classList.toggle('st-mapon',t==='map');
   }
   if(!auto&&STUDIO.pane!=='panel'&&root&&root.offsetWidth<760)studioPane('panel');
   studioPanel();
@@ -472,6 +475,7 @@ function studioPanel(){
   if(STUDIO.tab==='perms')studioPerms();else if(STUDIO.tab==='sched')studioSchedules();
   else if(STUDIO.tab==='versions')studioVersions();
   else if(STUDIO.tab==='problems')studioProblemsPaint();else if(STUDIO.tab==='console')studioConsolePaint();
+  else if(STUDIO.tab==='map')studioMap();
   studioSchedCount();
   // on a phone the tab row scrolls: the chosen tab is the one in view
   const on=document.querySelector('.sttabs button.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});

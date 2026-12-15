@@ -123,6 +123,12 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
   exactly that, and the chat says *checked the app: fixing 2 problems*. A missing widget view or
   assistant is not a reason to spend another turn here.
 - The built-in agent's `create_app` answers with the same check, so it can fix what it saved.
+- The same happens from **Telegram and WhatsApp**: an app asked for there is saved to App Studio
+  with that chat behind it, the phone is told where it is, and asking in the same chat changes it.
+  The Map's *Built in* says which chat and where.
+- An app doesn't set up a mission by itself. When it needs fresh numbers while it's closed, or you
+  ask (*check the prices every 10 minutes*), it gets a schedule, which shows in Missions → Schedule,
+  in App Studio's Schedules tab and on its Map.
 
 ![App Studio showing the chat an app was built in, with Open in Chat](screenshots/studio-built-in-chat.png)
 
@@ -254,6 +260,17 @@ In the panel under the editor:
   data store and database) and the consent screen comes up as part of finishing, not as a link you may miss.
   Untick anything optional. **Rescan** re-reads the app after an edit, and a save that makes the app ask for something new puts it up for review again. Nothing is granted by
   default, and everything here can be revoked later in **Permissions**.
+- **Map**: everything the app reaches, in one picture. The app is in the middle, and around it are
+  the Bento tools it calls, the AI and your agent, the MCP servers it uses, its own data and
+  database, what runs for it on a schedule, what it offers your agent, the chats it was built in
+  (Chat, Telegram, WhatsApp or App Studio), and anything the ledger saw it do that its code no longer
+  names. Tap a kind to go in and a thing to see whether it's allowed, how often it ran or was refused
+  in the last 30 days, and the button that changes it. It reads the app's code, its grants and the
+  ledger, and decides nothing. `bento studio map <app>` prints the same in a terminal.
+
+![App Studio's Map: the app in the middle and the eight kinds of thing it reaches](screenshots/studio-map-desk.png)
+
+<img src="screenshots/studio-map-phone.png" alt="The Map on a phone, inside Bento tools" width="260">
 
 > Build quality tracks the model. A tool-capable model (a `qwen` model, or a cloud model) produces
 > noticeably better apps. If a build produces nothing, AgentOS automatically retries with a

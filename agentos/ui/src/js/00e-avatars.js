@@ -20,7 +20,7 @@
    colleagues look like.
 
    Loaded before 01d (the Crew scene reads AVATARS). `var`, not `let`. */
-var AVATARS={list:[],by:{},pal:null,loaded:false,pending:null,uid:'',off:avatarsOffStored('')};
+var AVATARS={list:[],by:{},pal:null,loaded:false,pending:null,uid:'',off:avatarsOffStored(''),twin:''};
 /* "Faces beside messages" is a choice per ACCOUNT. One browser can be signed in as
    several people in turn, and a plain localStorage key made one person's "off" every
    account's: reported as "agents are not shown in the chat" by somebody who never
@@ -37,6 +37,7 @@ function avatarsLoad(){
     AVATARS.uid=uid;AVATARS.off=off;
     if(changed&&typeof refreshApp==='function')setTimeout(()=>{refreshApp('chat');refreshApp('logs')},0);
     AVATARS.by=Object.fromEntries(AVATARS.list.map(a=>[a.key,a]));
+    AVATARS.twin=String(d.twin||'');
     AVATARS.loaded=true;
   }).catch(()=>{}).finally(()=>{AVATARS.pending=null});
   return AVATARS.pending;
@@ -56,9 +57,13 @@ function avatarKeyOf(principal){
    Filled by whoever learns a guest's look first; never stored. */
 var AV_GUEST={};
 function avatarGuest(key,rec){if(key&&rec&&typeof rec==='object'&&Object.keys(rec).length)AV_GUEST[key]=rec}
+/* The lead's other self (twin.py) has no face of its own: it wears the lead's, wherever its
+   name appears, and `av-twin` lets a surface say it is the copy (a ring the colour of its light). */
+function avatarIsTwin(key){return !!(AVATARS.twin&&String(key||'').toLowerCase()===AVATARS.twin.toLowerCase())}
 function avatarSrc(key,o){
   o=o||{};
   if(AV_GUEST[key])return avatarRecipeSrc(AV_GUEST[key],o);
+  if(avatarIsTwin(key))key='@agent';
   const a=AVATARS.by[key],v=a?a.v:0;
   return '/api/avatar.png?key='+encodeURIComponent(key)
     +(o.body?'&body=1':o.sheet?'&sheet=1':o.crop===''?'':'&crop='+(o.crop||'face'))
@@ -83,9 +88,9 @@ function avatarRecipeImg(rec,cls,alt){
    alt text is the character in words, which is also what a screen reader hears. */
 function avatarImg(key,cls,o){
   if(!key||AVATARS.off)return '';
-  const a=AVATARS.by[key];
-  const label=a?a.label:key, about=a?a.about:'';
-  return `<img class="av ${cls||''}" data-av="${esc(key)}" src="${avatarSrc(key,o)}" alt="${esc(about||label)}" title="${esc(label)}${about?' — '+esc(about):''}" draggable="false">`;
+  const tw=avatarIsTwin(key),a=AVATARS.by[tw?'@agent':key];
+  const label=tw?key:a?a.label:key, about=tw?'the other self of your lead agent':a?a.about:'';
+  return `<img class="av ${cls||''}${tw?' av-twin':''}" data-av="${esc(key)}" src="${avatarSrc(key,o)}" alt="${esc(about||label)}" title="${esc(label)}${about?' — '+esc(about):''}" draggable="false">`;
 }
 /* A chat header: the face, then the label. The live relabel (engine_info) goes
    through here too, or it would wipe the face it did not know was there. */

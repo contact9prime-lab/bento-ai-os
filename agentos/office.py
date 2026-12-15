@@ -347,6 +347,13 @@ def view(cfg: dict, store) -> dict:
     live = {r.lower(): r for r in roster}
     rooms = [{"kind": "lead", "name": f"{(cfg or {}).get('agent_name') or 'Aria'}'s office",
               "color": "teal", "members": ["@agent"]}]
+    # The lead's other self (twin.py) sits at a desk beside it, drawn as a copy of the lead.
+    # It is no stored agent, so this is the one place the page learns its name and its CLI.
+    from . import twin as twinmod
+    tw = twinmod.name(cfg or {})
+    if tw:
+        rooms[0]["twin"] = {"name": tw, "cli": twinmod._short(twinmod.conf(cfg)["engine"]),
+                            "title": twinmod.title(cfg)}
     placed: set[str] = set()
     for d in office["departments"]:
         members = [live[m.lower()] for m in d["members"] if m.lower() in live and m.lower() not in placed]

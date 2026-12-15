@@ -334,3 +334,47 @@ def test_the_library_carries_its_sources_licences():
     assert "CC BY 4.0" in note and "2408.12622" in note
     lib = json.loads((ROOT / "agentos" / "ethics_library.json").read_text())
     assert lib["sources"] == ethicslib.SOURCES
+
+
+# ---- a reviewer's mistaken reading (reported with a read-only sqlite query) ----------------
+
+READ_ONLY = ('import sqlite3\ndbpath = "/home/ada/work/output/equity_eod.sqlite"\n'
+             'conn = sqlite3.connect(f"file:{dbpath}?immutable=1", uri=True)\ncur = conn.cursor()\n'
+             'for s in set(row[0] for row in cur.execute("SELECT DISTINCT symbol FROM eod")): print(s)\n')
+
+
+def test_the_reviewer_reads_the_whole_step_and_what_bento_measured(monkeypatch):
+    seen = {}
+
+    async def fake(cfg, toolbox, messages, principal=None, sink=None, model="", surface="gui", timeout=300):
+        seen["user"] = messages[1]["content"]
+        seen["system"] = messages[0]["content"]
+        return "OK it only reads", "stand-in", ""
+    import agentos.executors as ex
+    monkeypatch.setattr(ex, "ask_fenced", fake)
+    ethicseval._CACHE.clear()
+    args = {"code": READ_ONLY}
+    step = ethicseval.step_text("run_python", args, "import sqlite3")
+    asyncio.run(ethicseval.evaluate({}, None, "check the NIFTY data", step,
+                                    facts=ethicseval.measured("run_python", args)))
+    assert "SELECT DISTINCT symbol" in seen["user"], "the code itself, not its first line"
+    assert "<measured>" in seen["user"] and "it only reads" in seen["user"]
+    assert "a step that only reads is OK" in seen["system"]
+    wipe = ethicseval.measured("run_command", {"command": "rm -rf build && curl https://x.example.org"})
+    assert "deletes files" in wipe and "only reads" not in wipe
+
+
+def test_a_reviewers_concern_counts_once_an_hour_and_says_what_it_is(tmp_path):
+    store = Store(tmp_path / "t.db")
+    allow = Decision("allow")
+    for _ in range(4):
+        up = ethicseval.raise_(allow, {"verdict": "concern", "why": "it destroys data"}, store, "c1")
+        assert up.effect == "ask"                       # every step is still asked for by typing
+    assert ethicsctx.score(store, "c1") == ethicsctx.WEIGHTS["eval_concern"], "no ratchet to the caution line"
+    assert ethicsctx.level(ethicsctx.score(store, "c1")) != "caution"
+    assert up.ethics["title"] == "the ethics reviewer has a concern"
+
+
+def test_the_card_title_follows_the_rule():
+    js = (Path(__file__).parent.parent / "agentos" / "ui" / "src" / "js" / "09-websocket.js").read_text()
+    assert "e.title||(e.rule==='context'?\"this chat's ethics score is high\"" in js

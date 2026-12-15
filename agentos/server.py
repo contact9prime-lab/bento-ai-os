@@ -8800,6 +8800,17 @@ async def _app_service(aid: str, service: str, payload) -> dict:
     return got
 
 
+@app.get("/api/apps/{aid}/map")
+async def api_app_map(aid: str):
+    """Everything an app reaches, for App Studio's Map: what its source asks for, what it was
+    granted and what the ledger saw it do (appmap.py, also `bento studio map`)."""
+    from . import appmap
+    m = appmap.gather(state["store"], aid, state["cfg"], mcp=state.get("mcp"))
+    if m is None:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return m
+
+
 @app.get("/api/apps/{aid}/services")
 async def api_app_services(aid: str):
     """What an app offers the person's agent (its appServe declarations), for App Studio."""
@@ -17433,7 +17444,9 @@ async def api_avatars():
             "palette": avatarsmod.palette(),
             # whose faces these are: the page keeps "faces on/off" per account, because
             # one browser can be signed in as several people in turn
-            "uid": usersmod.current()}
+            "uid": usersmod.current(),
+            # the lead's other self wears the lead's face (00e-avatars.js avatarIsTwin)
+            "twin": __import__("agentos.twin", fromlist=["name"]).name(state["cfg"])}
 
 
 @app.get("/api/avatar.png")

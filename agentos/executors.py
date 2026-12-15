@@ -3454,6 +3454,13 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
         elif itype == "web_search":
             name, args = "web_search", {"query": item.get("query", "")}
             detail = str(item.get("query") or "")[:120]
+        elif item.get("server") == BRIDGE_SERVER:
+            # a call to Bento's own door: named as Claude Code names it, so every relay that
+            # drops the CLI's copy (the gate already showed the step) drops this one too.
+            # As "bento.delegate" it was drawn twice in Chat, beside the gate's "delegate".
+            name = f"mcp__{BRIDGE_SERVER}__{item.get('tool', 'tool')}"
+            args = item.get("arguments") or {}
+            detail = ""
         else:
             name = f"{item.get('server', 'mcp')}.{item.get('tool', 'tool')}"
             args = item.get("arguments") or {}

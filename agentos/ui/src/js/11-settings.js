@@ -2027,6 +2027,8 @@ async function paintTwin(){
       .then(x=>x.json()).catch(e=>({error:String(e)}));
     if(r.error)toast('✗ '+r.error);else toast(engine?'✓ '+(r.words||'Saved'):'Your agent answers on one brain now');
     paintTwin();
+    // its face is the lead's, and it has a desk in the Office: both read the new name
+    if(!r.error){if(typeof avatarsChanged==='function')avatarsChanged();if(typeof refreshApp==='function')refreshApp('office')}
   };
   box.querySelectorAll('select,input').forEach(el=>el.onchange=save);
 }
