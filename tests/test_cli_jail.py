@@ -607,3 +607,60 @@ def test_every_link_on_the_way_to_a_program_is_found(tmp_path):
     loop = tmp_path / "loop"
     loop.symlink_to(loop)
     assert len(ex._link_hops(str(loop))) == 40, "a loop stops"
+
+
+# Codex's own sandbox inside the jail. Reported from an Ubuntu desktop: every Codex shell and edit
+# failed with "bwrap: No permissions to create new namespace", because Ubuntu won't let one
+# bubblewrap sandbox start another. There the jail is the sandbox and Codex's is switched off.
+SANDBOX_STANDIN = """#!/bin/sh
+for a in "$@"; do case "$prev" in --sandbox) echo "mode: $a";; esac; prev="$a"; done
+if echo hi > "$PWD/wrote.txt" 2>/dev/null; then echo "wrote: yes"; else echo "wrote: no"; fi
+if echo hi > /etc/bento-outside 2>/dev/null; then echo "outside: yes"; else echo "outside: no"; fi
+"""
+
+
+def _sandbox_run(world, tmp_path, mode, nested):
+    import subprocess
+    prog = tmp_path / "bin" / "codex"
+    prog.parent.mkdir(exist_ok=True)
+    prog.write_text(SANDBOX_STANDIN)
+    prog.chmod(0o755)
+    os.environ["AGENTOS_NESTED_SANDBOX"] = nested
+    try:
+        argv = ex.jail_cli([str(prog), "exec", "--json", "--sandbox", mode, "--cd", str(world["ws"]), "-"],
+                           engine="codex", cwd=str(world["ws"]), rw=[str(world["ws"])])
+    finally:
+        os.environ.pop("AGENTOS_NESTED_SANDBOX", None)
+    r = subprocess.run(argv, capture_output=True, text=True, timeout=30, env=ex.child_env("codex"))
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+@jail
+def test_where_codex_cant_sandbox_inside_the_jail_the_jail_keeps_its_promise(world, tmp_path):
+    out = _sandbox_run(world, tmp_path, "read-only", "0")
+    assert "mode: danger-full-access" in out
+    assert "wrote: no" in out and "outside: no" in out, "read-only is the jail's now"
+    out = _sandbox_run(world, tmp_path, "workspace-write", "0")
+    assert "mode: danger-full-access" in out and "wrote: yes" in out and "outside: no" in out
+
+
+@jail
+def test_where_it_can_codex_keeps_its_own_sandbox(world, tmp_path):
+    out = _sandbox_run(world, tmp_path, "read-only", "1")
+    assert "mode: read-only" in out and "wrote: yes" in out    # the jail gave the folder; Codex narrows it
+
+
+def test_the_nesting_is_asked_once_and_can_be_answered(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ex, "_NESTED", {})
+    monkeypatch.setattr(ex.shutil, "which", lambda name: "/usr/bin/bwrap")
+
+    class R:
+        returncode = 1
+    monkeypatch.setattr(ex.subprocess, "run", lambda *a, **k: calls.append(a) or R())
+    assert ex.nested_sandbox_ok() is False and ex.nested_sandbox_ok() is False and len(calls) == 1
+    probe = calls[0][0]
+    assert probe.count("/usr/bin/bwrap") == 2 and probe[-1] == "true", "one sandbox inside another"
+    monkeypatch.setenv("AGENTOS_NESTED_SANDBOX", "1")
+    assert ex.nested_sandbox_ok() is True

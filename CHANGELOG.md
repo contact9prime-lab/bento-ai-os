@@ -3,6 +3,7 @@
 
 ## 0.100.85 — 2026-12-15
 
+- **Codex can run commands and edit files on Ubuntu.** Codex sandboxes every command with bubblewrap, and Ubuntu won't start that sandbox inside Bento's jail, so every Codex shell and edit failed with "No permissions to create new namespace" (an App Studio build on Codex read nothing and wrote nothing). Bento now checks once whether this machine allows a sandbox inside the jail. Where it doesn't, Codex runs with its own sandbox off and the jail keeps its promise: read-only stays read-only, and writes go only to the folders the run was given.
 - **Stopping Bento always ends, and starting it waits for that.** After an update, `systemctl --user stop` waited the full 90 seconds before systemd killed the old server, and `bento service start`, queued behind it, gave up after 30 seconds with "systemd refused". Every step of a stop now has its own time limit, open requests get 15 seconds, and the server exits by itself 40 seconds after it was asked to stop. A chat it was answering still carries on at the next start. `bento service start` and `restart` now wait out a stop that's still running, and if one is still going they say so and how to end it. A new service file stops within 45 seconds.
 
 ## 0.100.84 — 2026-12-15

@@ -3193,6 +3193,12 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   a fresh tmpfs per run with only `auth.json` bound in (the person's own chat also gets `keep` and its config,
   read-only). Codex writes state_5/logs/memories sqlite files there at every start, and a read-only blank over
   them stopped it with "failed to initialize in-process app-server client".
+- **Codex's own sandbox is switched off only where it can't start inside the jail** (`executors.nested_sandbox_ok`,
+  `codex_outer_only`, called at the top of `jail_cli`; `tests/test_cli_jail.py`). Ubuntu's AppArmor rule refuses a
+  bubblewrap started inside bubblewrap: every Codex shell and edit failed with "No permissions to create new namespace".
+  The probe is the same nesting, once per process. There `--sandbox` becomes `danger-full-access` and the jail keeps the
+  mode's promise (read-only: every given folder read-only). Here (no AppArmor) nesting works and nothing changes. The
+  Landlock option (`use_legacy_landlock`) is no way out: 0.177.4 still demands bubblewrap for file limits.
 - **A CLI's sign-in the jail hides is SAID, never let through** (`executors.SIGNIN_FILE_VARS`/`hidden_signin`/
   `signin_words`, the `authentication_failed` branch of `translate`, `available()`'s `signin_hidden`, the Installed
   agents card, `bento doctor`; `docs/security.md`, `tests/test_signin_hidden.py`). Found filming an ad in a cloud

@@ -4246,6 +4246,8 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
     whichever way round they nest."""
     from . import config as _cfgmod
     from . import protected, secevents
+    if engine == "codex" and "--sandbox" in argv and not nested_sandbox_ok():
+        argv, rw, ro = codex_outer_only(argv, rw, ro)
     home, data, code = _real("~"), _real(_cfgmod.AGENTOS_HOME), source_root()
     cwd = _real(cwd)
     given = [("rw", _real(p)) for p in rw if p] + [("ro", _real(p)) for p in ro if p]
@@ -4308,6 +4310,48 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
         entries_env = []
     return _bwrap(entries) + entries_env + ["--chdir", cwd, "--setenv", "AGENTOS_SANDBOX", "1",
                   "--setenv", "DISABLE_AUTOUPDATER", "1", *argv]
+
+
+_NESTED: dict = {}
+
+
+def nested_sandbox_ok() -> bool:
+    """Can a bubblewrap sandbox start INSIDE Bento's jail on this machine? Codex sandboxes every
+    command it runs with bubblewrap, so inside the jail that is one sandbox in another. Ubuntu
+    (AppArmor's unprivileged user namespace rule) refuses the inner one: reported from a desktop,
+    every Codex shell and edit failed with "bwrap: No permissions to create new namespace", so a
+    build read nothing and wrote nothing. Asked once per process by starting the same nesting;
+    no bwrap here means no jail, and nothing to decide. AGENTOS_NESTED_SANDBOX=0/1 answers it."""
+    forced = os.environ.get("AGENTOS_NESTED_SANDBOX", "")
+    if forced in ("0", "1"):
+        return forced == "1"
+    if "ok" in _NESTED:
+        return _NESTED["ok"]
+    bw = shutil.which("bwrap")
+    ok = True
+    if bw:
+        probe = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-user", "--unshare-pid", "--",
+                 bw, "--ro-bind", "/", "/", "--dev", "/dev", "--unshare-user", "--", "true"]
+        try:
+            ok = subprocess.run(probe, capture_output=True, timeout=10).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+    _NESTED["ok"] = ok
+    return ok
+
+
+def codex_outer_only(argv: list[str], rw, ro) -> tuple[list[str], tuple, tuple]:
+    """Codex with its own sandbox off, for a machine where it can't start inside the jail: the
+    jail is the sandbox. What Codex's mode promised is kept by the jail: read-only gives every
+    folder read-only (Codex's own state stays its private, throwaway folder), workspace-write keeps
+    the folders the run was given. Said, not hidden: the jail keeps the network, which Codex's
+    workspace-write would have closed (docs/security.md)."""
+    i = argv.index("--sandbox")
+    mode = argv[i + 1] if i + 1 < len(argv) else ""
+    argv = argv[:i + 1] + ["danger-full-access"] + argv[i + 2:]
+    if mode == "read-only":
+        return argv, (), tuple(rw or ()) + tuple(ro or ())
+    return argv, tuple(rw or ()), tuple(ro or ())
 
 
 def jail_server(argv: list[str], name: str) -> list[str]:
