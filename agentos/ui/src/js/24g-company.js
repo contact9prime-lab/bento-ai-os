@@ -386,7 +386,8 @@ function companyKitHTML(x){
 }
 function companyKitSetUp(preset,q,curated){
   if(preset){openApp('mcp');setTimeout(()=>{if(typeof mcpPreset==='function')mcpPreset(preset)},400);return}
-  if(curated){openApp('mcp');setTimeout(()=>{if(typeof mcpConnectCurated==='function')mcpConnectCurated(curated)},400);return}
+  // in the click itself: mcpConnectCurated opens the sign-in tab, and Safari blocks one opened later
+  if(curated){openApp('mcp');if(typeof mcpConnectCurated==='function')mcpConnectCurated(curated);return}
   if(typeof STORE_TAB!=='undefined')STORE_TAB='discover';
   openApp('store');refreshApp('store');
   setTimeout(()=>{const i=document.getElementById('disc-q');if(i){i.value=q;i.focus()}

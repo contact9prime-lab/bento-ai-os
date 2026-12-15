@@ -247,8 +247,10 @@ servers — and turns any result into a working AgentOS integration:
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
    registry API is slow (15-25s per request), so AgentOS syncs the whole catalog into a local
    index in the background (`~/.agentos/mcp_index.json`, refreshed daily) and searches it
-   locally in milliseconds — while the first sync is still running, results keep growing and
-   the status line shows how much of the registry has been indexed so far.
+   locally in milliseconds. Until that copy is complete, a search also asks the registry
+   online, so a half-downloaded copy never hides a server. The curated catalogue (below) is
+   always listed first: searching `higgsfield` gives Higgsfield's own server before any
+   look-alike.
 2. **Install with consent** — nothing installs silently. You confirm *"build around this?"*,
    supply any API keys (or leave them for later — the server stays disabled until they're set
    in the MCP app), and the config is written for you (npm → `npx`, PyPI → `uvx`, remote →
@@ -380,6 +382,53 @@ bento mcp disconnect canva     # forget the tokens and the registration
   `mcp_oauth.redirect_base` in `~/.agentos/config.json` when the box is not reachable at
   `127.0.0.1` from wherever you open it.
 
+### Signing in, from wherever you are
+
+Press **Sign in** on a server's card. The service's page opens in a new tab, and once you
+approve it sends you back to Bento, which keeps the tokens.
+
+![Higgsfield in the MCP Servers app, waiting for a sign-in, with a toast offering Sign in](screenshots/mcp-signin-toast-desk.png)
+
+- **It comes back to the address you're using.** When you reach Bento over https (remote
+  access, Railway), the service sends you back there. Otherwise it's this machine's own
+  loopback address and the port Bento is really on.
+- **When it can't come back** (a phone on plain http, a tab on another computer), Bento asks
+  for the address the tab ended on. Copy it from the browser's bar and paste it; the code in
+  it finishes the sign-in.
+
+![The paste box on a phone](screenshots/mcp-signin-paste-phone.png)
+
+- **A sign-in you didn't start reaches you.** When your agent adds a server that wants a
+  sign-in, or another screen started one, a toast says so with a Sign in button.
+- **Bento finds out what a server wants.** A server added by address that turns out to want a
+  sign-in is switched to signing in by itself. One that can't be reached, isn't an MCP server,
+  or wants a key says so on its card in a sentence, instead of a bare error.
+- Safari blocks a tab opened after a wait, so the tab is opened the moment you press the button.
+
+![Higgsfield's card on a phone](screenshots/mcp-signin-card-phone.png)
+
+### Native or an extension: your ways
+
+Often your agent could do a job itself and an extension could do it too: a product video
+with its own tools, or with Higgsfield. When nothing is recorded for that kind of work, it
+starts the way that fits and asks in one line which you want from now on. Your answer is kept
+as a **way**, for the company you're in (or every company, if you say so) and, when it was
+about one agent's work, for that agent. After that a request about that kind of work is told
+your choice first, and the agent doesn't ask again. If the server you chose isn't connected,
+it says so and offers to connect it rather than quietly doing it another way.
+
+![How you want things done, in Settings → Companies](screenshots/ways-settings-desk.png)
+![The same list on a phone](screenshots/ways-settings-phone.png)
+
+A way is a preference, not a permission: every step still passes your permissions. See and
+forget them in **Settings → Companies → Your ways**, or from a terminal:
+
+```
+bento ways                                       # what is kept
+bento ways set "product videos" mcp:higgsfield   # for the open company (--everywhere, --agent NAME)
+bento ways forget 3                              # or: bento ways forget all
+```
+
 - **Older OAuth presets** (Sentry, Atlassian, Vercel) still run through the
   [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge: the first connection opens a
   browser tab where you sign in; the token is cached in `~/.mcp-auth` afterwards. These need
@@ -392,7 +441,7 @@ MCP tools are treated as risky by default (they call external services), so they
 unless autonomy is Full.
 
 > Running MCP servers usually requires `npx` (Node) and/or `uvx` on your machine.
-> Keys live in `~/.agentos/config.json` in plain text — treat that file as a secret.
+> Keys and sign-in tokens are kept in the vault, never in `config.json` (see [vault.md](vault.md)).
 
 ---
 

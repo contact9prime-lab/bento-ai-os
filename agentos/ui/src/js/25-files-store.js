@@ -275,6 +275,8 @@ async function storeDiscoverInstall(i){
   c.installed=true;
   storeDiscoverPaint();  // signature changed (installed flag) — one clean repaint
   toast(`✓ ${d.name} added to the MCP Registry — manual in Docs`+(d.missing_env&&d.missing_env.length?` · disabled until you set: ${d.missing_env.join(', ')}`:''));
+  // a server that wants a sign-in: offered as a tap, the gesture a new tab needs in Safari
+  if(d.signin)toast('Sign in to '+d.name+' so its tools work',{kind:'warn',label:'Sign in',go:()=>mcpSignIn(d.name)});
   setTimeout(async()=>{
     if(await osConfirm(`Build a desktop app around "${d.name}"?`,`${agentName()} will design an AI-native app that uses its tools (permissions are declared for your consent).`,{confirmText:'Build'})){
       openApp('studio');
@@ -363,12 +365,6 @@ let IMPORT_PREREQS={mcp:[],skills:[]};
 /* A sign-in server that came with an app (appmcp.plan): one toast, and the tap opens the
    vendor's sign-in page. The tap is the gesture a new window needs, and the person's yes. */
 function appMcpSignin(name){
-  toast('Sign in to '+name+' so the app can use it',{label:'Sign in',go:async()=>{
-    const w=window.open('about:blank','_blank');
-    try{const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/connect',{method:'POST'});
-      const d=await r.json();
-      if(d.url&&w){w.location=d.url}else{if(w)w.close();toast(d.error||(d.authorized?name+' is already signed in':'open MCP Servers to sign in to '+name))}}
-    catch(e){if(w)w.close();toast('could not start the sign-in for '+name)}
-  }});
+  toast('Sign in to '+name+' so the app can use it',{label:'Sign in',go:()=>mcpSignIn(name)});
 }
 

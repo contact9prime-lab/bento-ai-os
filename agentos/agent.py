@@ -1034,6 +1034,10 @@ class Agent:
                 if self._dispatch:
                     from . import dispatch as _dispatch
                     lead = _dispatch.line(self._dispatch)
+                # what the person already chose for this kind of work, then how to ask (ways.py)
+                from . import ways as _ways
+                lead = _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
+                    + lead + _ways.ask_note()
                 mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
             except Exception:
                 pass
@@ -1227,7 +1231,7 @@ class Agent:
         if name == "delegate":
             # the loop's own fields are the loop's: a model's `_cross` or `_taint` is dropped
             args = {k: v for k, v in args.items() if not str(k).startswith("_")}
-        if name in ("remember", "delegate", "huddle") and self.conversation_id:
+        if name in ("remember", "remember_way", "delegate", "huddle") and self.conversation_id:
             # session scope flows through: saves attach to this conversation and
             # delegated subagents inherit its session memory
             args = {**args, "conversation_id": self.conversation_id}

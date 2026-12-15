@@ -92,6 +92,9 @@ function coSetDraw(){
   const hand=`<div class="pgroup" data-f="handing work over hand off handover delegate route routing lead department firm advise learned"><h3>Handing work over</h3>
       <div class="ghint">When you ask for something, Bento works out which department or agent does it and tells your agent first. Hand-overs that come back well teach it who does what.</div>
       <div id="co-hand"><p class="mut">loading…</p></div></div>`;
+  const ways=`<div class="pgroup" data-f="how you want things done ways native extension tool server mcp skill remember choice prefer"><h3>How you want things done</h3>
+      <div class="ghint">When your agent could do a job itself or with an extension, it asks you once and keeps your answer here.</div>
+      <div id="co-ways"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
       <div class="ghint">Who works in each department. You design them in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
@@ -120,9 +123,10 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+hand+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+talk+hand+ways+depts+folders+brief+add;
   coSetWire(box);
   coHandPaint();
+  coWaysPaint();
   if(typeof industryMount==='function')industryMount(box.querySelector('[data-ind-host="set"]'),'set',()=>coSetPaint());
   coTalkPaint();
   if(def&&typeof paintTeamLimits==='function')paintTeamLimits();
@@ -329,4 +333,37 @@ async function coHandPaint(){
     try{await coSetCall('/api/company/routes'+qs,'DELETE',null,b)}catch(e){toast(e.message||String(e),{kind:'err'})}
     coHandPaint();
   });
+}
+
+
+// How the person wants kinds of work done (agentos/ways.py): what the agent asked once and keeps.
+async function coWaysPaint(){
+  const box=document.getElementById('co-ways');if(!box)return;
+  let w;
+  try{w=await apiJSON('/api/ways')}
+  catch(e){box.innerHTML=`<p class="co-bad">${esc(e.message||String(e))}</p>`;return}
+  const rows=w.ways||[];
+  box.innerHTML=`${rows.length?`<ul class="co-ways-list">${rows.map(r=>`<li><span class="co-ways-t">${esc(r.topic)}</span>
+      <span class="co-ways-c">${esc(r.label)}</span><span class="mut co-ways-w">${esc(r.where)}</span>
+      <button class="endbtn co-ways-x" data-id="${esc(String(r.id))}" aria-label="Forget ${esc(r.topic)}">Forget</button></li>`).join('')}</ul>`
+      :'<p class="mut">Nothing yet. Your agent asks the first time a job could go either way.</p>'}
+    <div class="co-ways-add"><input id="co-ways-t" maxlength="80" placeholder="Kind of work, e.g. product videos" aria-label="Kind of work">
+      <select id="co-ways-c" aria-label="How it is done">${(w.options||[]).map(o=>`<option value="${esc(o.choice)}">${esc(o.label)}</option>`).join('')}</select>
+      <label class="co-ways-every"><input type="checkbox" id="co-ways-e"${w.here?'':' checked disabled'}> Every company</label>
+      <button class="endbtn" id="co-ways-go">Keep it</button></div>
+    ${w.here?`<div class="mut co-ways-note">Without Every company it holds in ${esc(w.here)}.</div>`:''}`;
+  box.querySelectorAll('.co-ways-x').forEach(b=>b.onclick=async()=>{
+    try{await coSetCall('/api/ways?id='+encodeURIComponent(b.dataset.id),'DELETE',null,b)}catch(e){toast(e.message||String(e),{kind:'err'})}
+    coWaysPaint();
+  });
+  const go=box.querySelector('#co-ways-go'),t=box.querySelector('#co-ways-t');
+  const keep=async()=>{
+    const topic=t.value.trim();if(!topic){t.focus();return}
+    try{await coSetCall('/api/ways','POST',{topic,choice:box.querySelector('#co-ways-c').value,
+      everywhere:box.querySelector('#co-ways-e').checked},go);toast('✓ Kept: '+topic)}
+    catch(e){toast(e.message||String(e),{kind:'err'});return}
+    coWaysPaint();
+  };
+  if(go)go.onclick=keep;
+  if(t)t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();keep()}};
 }

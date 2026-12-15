@@ -213,6 +213,7 @@ BUILTIN_DENY = {
 # tool name -> (action, resource template); anything unlisted is plain tool.use
 _FS_READ = {"read_file", "list_dir"}
 _MEM = {"remember": ("memory.write", ""), "forget": ("memory.write", ""),
+        "remember_way": ("memory.write", ""),
         "recall": ("memory.read", ""), "kg_add": ("kg.write", ""), "kg_query": ("kg.read", "")}
 # Media is its own vocabulary rather than another `tool.use` string, because the
 # three things it can do have genuinely different consequences: reading an asset
@@ -749,7 +750,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # After untrusted content these are held for a person like a risky step, because a web
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
-TAINT_WATCH = {"remember", "forget", "kg_add", "save_skill", "save_automation",
+TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # a routine replays steps as if you had started it: never on a page's say-so
                "run_automation",
                # history a person trusts later, and a page's words are not theirs to commit

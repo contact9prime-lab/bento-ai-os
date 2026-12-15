@@ -642,6 +642,8 @@ SAFE_TOOLS = {
     # back later (memory, the graph, skills, automations) are held for a person after
     # untrusted content: see policy.TAINT_WATCH.
     "remember", "forget", "kg_add", "save_skill", "run_automation",
+    # how the person wants a kind of work done (ways.py): a preference they said, kept with memory
+    "remember_way",
     "brief_item", "notify", "save_report", "create_space", "snapshot_os",
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
@@ -2411,6 +2413,37 @@ class Toolbox(usersmod.Scoped):
         where = "everywhere" if not target_space else "this space"
         return f"remembered ({scope} memory, {where}, id {mid})"
 
+    async def remember_way(self, topic: str, choice: str, agent: str = "", everywhere: bool = False,
+                           space_id: str = "", conversation_id: str = "") -> str:
+        """Record how the person wants a kind of work done (ways.py): do it here, a tool server,
+        a skill or a specialist. Kept in the company's space it was said in, or everywhere, and
+        said first whenever a request names that kind of work. `choice` 'ask' forgets it."""
+        from . import ways as waysmod
+        from . import zeromind
+        if zeromind.on_hub(self.cfg):
+            # a Zero's mind is on its hub (zeromind.py), and so is its chat: a way kept here
+            # would be a copy nobody reads
+            return "[error] this machine's ways are kept on its hub; ask there"
+        agent = str(agent or "").strip().lstrip("@")
+        if agent and agent not in ("agent", "main") and not self.store.get_subagent(agent):
+            return f"[error] there is no specialist called {agent!r} here; leave agent empty for the whole team"
+        if agent in ("agent", "main"):
+            agent = ""
+        target = "" if everywhere and not self.store.is_section(space_id) else (space_id or "")
+        try:
+            row = waysmod.set_way(self.store, topic, choice, space_id=target, agent=agent,
+                                  conversation_id=conversation_id or "")
+        except ValueError as e:
+            return f"[error] {e}"
+        place = waysmod.where(self.store, target, agent)
+        if not row:
+            return f"forgotten: next time {topic!r} comes up ({place}), ask them again"
+        tail = ""
+        if row["kind"] == "mcp" and waysmod.connected(self.cfg, row["name"]) is False:
+            tail = f" {row['name']} isn't connected yet: offer to connect it (find_tools, install_mcp_server)."
+        return (f"remembered ({place}): for {row['topic']}, {row['label']}. They can see and forget it "
+                f"in Settings → Agents → How you want things done.{tail}")
+
     async def community_recall(self, query: str = "") -> str:
         """Notes the machines of this community shared. Other machines' words, so this
         is an UNTRUSTED tool: what it returns marks the turn (agent.UNTRUSTED_TOOLS)."""
@@ -4038,7 +4071,11 @@ class Toolbox(usersmod.Scoped):
             return msg
         loop = asyncio.get_running_loop()
         until = loop.time() + wait
-        while srv.status in ("connecting",) and loop.time() < until:
+        # read fresh each time: a server that turns out to want a sign-in is started again as one
+        while loop.time() < until:
+            srv = (getattr(self.mcp, "servers", None) or {}).get(key) or srv
+            if srv.status not in ("connecting",) and not srv.wants_signin:
+                break
             await asyncio.sleep(0.25)
         head = f"added MCP server '{key}'"
         if srv.status == "connected":
@@ -4046,9 +4083,11 @@ class Toolbox(usersmod.Scoped):
             shown = ", ".join(f"mcp_{key}_{n}" for n in names[:25])
             more = f" and {len(names) - 25} more" if len(names) > 25 else ""
             return f"{head}. It is connected with {len(names)} tools: {shown}{more}."
-        if srv.status == "authorizing":
-            return (f"{head}. It needs a sign-in: the person finishes it from MCP Servers "
-                    f"(Sign in on the '{key}' card), then its tools appear as mcp_{key}_*.")
+        from . import mcp_oauth
+        if srv.status == "authorizing" or mcp_oauth.pending_url(key):
+            return (f"{head}. It needs the person to sign in to the service: a Sign in card is on their "
+                    f"screen, and MCP Servers has Sign in on the '{key}' card. Tell them; its tools appear "
+                    f"as mcp_{key}_* once they approve. Don't build a replacement for it meanwhile.")
         if srv.status == "error":
             return (f"{head}, but it did not connect: {srv.error or 'no reason given'}. "
                     f"It is saved; fix the address or keys in MCP Servers and it reconnects.")
@@ -4132,6 +4171,10 @@ class Toolbox(usersmod.Scoped):
             conf, missing = mcp_store.to_conf(cand, env_values=env_values)
         except mcp_store.PackageRefused as e:
             return f"[denied] {e}"
+        # a registry server that wants a sign-in says so only when asked (the registry doesn't)
+        from . import mcp_oauth
+        if mcp_oauth.needs_probe(conf) and await mcp_oauth.asks_sign_in(conf["url"]):
+            conf["auth"] = "oauth"
         self.cfg.setdefault("mcp_servers", {})[key] = conf
         cfgmod.save_config(self.cfg)
         mcp_store.record_install(
@@ -4150,10 +4193,11 @@ class Toolbox(usersmod.Scoped):
         if missing:
             msg += (f". It is DISABLED until these keys are set in the MCP app: "
                     f"{', '.join(missing)}")
-        else:
-            msg += f". Connecting now; tools will appear as mcp_{key}_*"
-        return msg + (". Offer to build a desktop app around it with create_app "
-                      "(declare mcp.use on mcp:" + key + "/* in its permissions).")
+            return msg
+        if self.mcp:
+            # how it came up, in words: its tools, a sign-in the person makes, or why it didn't
+            return (await self._connected_words(key, msg)).replace(f"added MCP server '{key}'", msg, 1)
+        return msg + f". Connecting now; tools will appear as mcp_{key}_*"
 
     async def delete_skill(self, name: str) -> str:
         """Remove a saved skill by name."""
@@ -4400,6 +4444,9 @@ class Toolbox(usersmod.Scoped):
                 why = "removed from the configuration; it would need installing again"
             elif conf.get("enabled") is False:
                 why = "switched off, or waiting for a key: the person sets it in the MCP app"
+            elif st.get("status") == "authorizing" or (conf.get("auth") == "oauth" and not st.get("authorized", True)):
+                why = ("waiting for the person to sign in to the service: tell them to press Sign in on "
+                       "its card in MCP Servers; don't build a replacement")
             else:
                 why = f"not connected ({st.get('error') or st.get('status') or 'not started'})"
             off.append(f"- {key}: {(reg.get('description') or '')[:140]} ({why})")
@@ -6851,6 +6898,20 @@ TOOL_SCHEMAS = [
         },
     },
     {
+        "name": "remember_way",
+        "description": "Record how the person wants a kind of work done, once they have said it: do it "
+                       "here with your own tools ('self'), a tool server ('mcp:<server>'), a skill "
+                       "('skill:<name>') or a specialist ('agent:<name>'). From then on, a request that names "
+                       "that kind of work is told their choice first. Only record what the person said; "
+                       "'ask' forgets the way. Saying it again replaces it.",
+        "parameters": {"type": "object", "properties": {
+            "topic": {"type": "string", "description": "The kind of work in a few words: 'product videos', 'pitch decks'."},
+            "choice": {"type": "string", "description": "self | mcp:<server> | skill:<name> | agent:<name> | ask"},
+            "agent": {"type": "string", "description": "Only when it was about one specialist's work: its name."},
+            "everywhere": {"type": "boolean", "description": "True when they said it holds for every company, not only this one."}},
+            "required": ["topic", "choice"]},
+    },
+    {
         "name": "remember",
         "description": "Save a fact to memory. scope='user' (default) is durable and shared across all "
                        "conversations — use it for who the user is, preferences, projects, machine facts. "
@@ -8783,6 +8844,8 @@ def _zero_label_of(space_id: str) -> str:
 
 SPACE_SCOPED_TOOLS = frozenset({
     "remember", "recall", "kg_add", "kg_query",
+    # a way is the company's it was said in (ways.py)
+    "remember_way",
     "list_assets", "save_asset", "generate_image", "generate_video", "timeline",
     # how a schedule asked for at a Zero becomes that Zero's (scheduler.zero_job)
     "schedule_task",

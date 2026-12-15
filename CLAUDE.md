@@ -1986,6 +1986,41 @@ Five rules:
   is not a connected server's tool. `capability_note` tells it not to use its own MCP
   settings, skills folder or a package install.
 
+**An MCP sign-in comes back to where the person is, and a server says what it wants** (`mcp_oauth.redirect_uri`/
+`use_origin`/`comes_back`/`finish_pasted`/`diagnose`/`_leaf`, `MCPServer.wants_signin`, `MCPManager._on_change`,
+`/api/mcp/oauth/{name}/finish`, `mcpSignIn`/`mcpSignInPaste`/`mcpOAuthEvent` in 16-mcp-telegram-logs.js,
+`mcp_store.search_any`; `tests/test_mcp_signin_return.py`, shots `packaging/dev/ways-mcp/shots.py`). Reported as
+"connecting to the catalogue's MCP services such as Higgsfield is not working, and it doesn't go online to find them".
+Measured against the real Higgsfield: the return address was always `127.0.0.1:8321` (wrong port, unreachable from
+a remote browser), Safari blocked the tab opened after awaits, nothing on the page heard `mcp_oauth`, an address-only
+server that wanted a sign-in was saved as keyless, and errors read "ExceptionGroup". Five rules:
+- **The return address is the page's https origin, else loopback on the real port** (Railway's `https_origin` rule);
+  a stored client registered for another address is registered again. A browser that can't come back pastes the
+  address it landed on, and only a callback path of that server with a code or an error is taken.
+- **The tab is opened at the tap**, before any fetch, and given its address after.
+- **A failed connect is diagnosed in words** (unreachable, not MCP, refused, wants a key, wants a sign-in), and a
+  server that answers 401 with a registration endpoint is switched to `auth: oauth` and saved.
+- **`install_mcp_server` probes for a sign-in and says it**, and `find_tools` names a server waiting for one: the
+  agent tells the person and doesn't build a replacement.
+- **Search is the catalogue first, then the local index when whole, else the registry online too**: a
+  half-downloaded index found nothing ("github": 0) and never asked online.
+
+**How the person wants a kind of work done is asked once and kept** (`agentos/ways.py`, `remember_way`,
+`/api/ways`, `coWaysPaint` in 11k-companies.js, `bento ways`; `docs/integrations.md`, `tests/test_ways.py`).
+Asked for as "if Bento can do it natively it should, but it can say: I can build this myself or look at the
+extensions, which do you want … remembered unless the user changes it … mapped to the company and the agents".
+Four rules:
+- **A way is a preference, never a permission**: `remember_way` is `memory.write` to the gate, in TAINT_WATCH, and
+  a server it names still has to be connected; every step passes the gate as before.
+- **Said first, only when the request names that kind of work** (`line`, matched on `dispatch.words`): in both
+  leads' context before the routing line, and in a specialist's persona for its own ways. `ask_note` is the
+  standing rule: start the way that fits, ask in one line, record the answer, never ask again once kept.
+- **Closer wins**: the agent's own way, then the company's space, then everywhere. One way per kind of work in one
+  place; saying it again replaces it, `ask` forgets it. A Zero refuses (its mind is on its hub).
+- **The person sees and forgets every way** (Settings → Companies → Your ways, `bento ways`), each change a
+  `ways.write`/`ways.forget` ledger row. The way names a server not connected: the line says so and forbids a
+  quiet fallback.
+
 ## What a run acts on is Bento's: no CLI brings its own connectors
 
 `--strict-mcp-config` on EVERY Claude Code run Bento starts, the person's own chat included

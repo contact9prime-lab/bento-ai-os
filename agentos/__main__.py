@@ -4450,6 +4450,66 @@ def _sites_cli(args):
         print(f"✓ {got.get('said') or 'signed out'}")
 
 
+def _ways_cli(args):
+    """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
+    asked you about and remembered, per company and per agent. Read and changed in the
+    account's own database, so it works with the server down."""
+    from . import ways as waysmod
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+    here = ((cfg.get("company") or {}).get("space_id") or "")
+    if act == "set":
+        if len(rest) < 2:
+            print("  bento ways set \"product videos\" mcp:higgsfield [--everywhere] [--agent NAME]")
+            return
+        space = "" if args.everywhere else here
+        if args.agent and not store.get_subagent(args.agent):
+            print(f"✗ There is no agent called {args.agent}.")
+            raise SystemExit(1)
+        try:
+            row = waysmod.set_way(store, rest[0], rest[1], space_id=space, agent=args.agent or "")
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        if not row:
+            print(f"✓ Forgot it. Your agent will ask about {rest[0]} next time.")
+            return
+        waysmod.record(store, f"{row['topic']} → {row['choice']} ({waysmod.where(store, space, args.agent)}) from the terminal")
+        print(f"✓ {row['topic']}: {row['label']} ({waysmod.where(store, space, args.agent)}).")
+        return
+    if act == "forget":
+        if not rest:
+            print("  bento ways forget ID   (or: bento ways forget all)")
+            return
+        if rest[0] == "all":
+            try:
+                sure = args.yes or input("\n  Forget every way? Your agent will ask again. [y/N] ").strip().lower() in ("y", "yes")
+            except EOFError:
+                sure = False
+            if not sure:
+                print("  Nothing was changed.")
+                return
+            n = waysmod.forget(store)
+        else:
+            try:
+                n = waysmod.forget(store, int(rest[0]))
+            except ValueError:
+                print("✗ Give the number from `bento ways`.")
+                raise SystemExit(1)
+        waysmod.record(store, f"forgot {rest[0]} from the terminal ({n})", action="ways.forget")
+        print(f"✓ Forgot {n}.")
+        return
+    rows = waysmod.listing(store)
+    if not rows:
+        print("  No ways yet. When your agent could do a job itself or with an extension, it asks once"
+              " which you want and remembers your answer here.")
+        return
+    print("  How you want things done:")
+    for r in rows:
+        print(f"  {r['id']:>4}  {r['topic']}: {r['label']}  ({r['where']}, used {r['uses']} times)")
+    print("\n  bento ways forget ID · bento ways set TOPIC CHOICE")
+
+
 def _handoff_cli(args):
     """`bento handoff` — sign-in links for your phone (agentos/handoff.py), from a terminal:
     whether they are offered here, what is open now, and closing it. The link's page is a
@@ -13386,6 +13446,13 @@ def main():
     p_sites = verb("sites", help="websites your browser is signed in to for your agent: list, sign in, forget")
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
+    p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
+    p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
+    p_ways.add_argument("rest", nargs="*")
+    p_ways.add_argument("--everywhere", action="store_true", help="set: for every company, not only the open one")
+    p_ways.add_argument("--agent", default="", help="set: only for this agent's work")
+    p_ways.add_argument("--user", default="", help="an account's ways (admins)")
+    p_ways.add_argument("--yes", action="store_true", help="forget all: don't ask")
     p_handoff = verb("handoff", help="sign-in links for your phone: are they offered, what is open, close it")
     p_handoff.add_argument("action", nargs="?", default="status", choices=["status", "on", "off", "close"])
     p_voice = verb("voice", help="which engine reads your agents aloud: this browser, this computer, "
@@ -13753,6 +13820,8 @@ def main():
         _ethics_cli(args)
     elif args.cmd == "handoff":
         _handoff_cli(args)
+    elif args.cmd == "ways":
+        _ways_cli(args)
     elif args.cmd == "sites":
         _sites_cli(args)
     elif args.cmd == "voice":

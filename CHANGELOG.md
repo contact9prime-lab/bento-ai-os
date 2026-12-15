@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.80 — 2026-12-15
+
+- **Signing in to an MCP server works from anywhere.** Higgsfield, Canva and the other sign-in servers now send you back to the address you're using Bento at, on the port it's really on. When a browser can't come back (a phone on plain http), Bento asks you to paste the address the tab ended on. The sign-in tab opens the moment you press the button, so Safari doesn't block it, and a sign-in your agent or another screen started arrives as a toast with Sign in.
+- **A server that won't connect says why.** Can't be reached, isn't an MCP server, wants a key, or wants a sign-in, in a sentence on its card. A server added by address that wants a sign-in is switched to signing in by itself, and your agent tells you when a server it added is waiting for you.
+- **Finding a server goes online.** Searching used to read a half-downloaded copy of the registry and find nothing. Until the copy is complete it also asks the registry online, and Bento's own list comes first, so searching "higgsfield" gives Higgsfield's own server.
+- **Your agent asks once how you want a kind of work done, and remembers.** When it could do a job itself or with an extension, it starts and asks in one line which you want from now on. Your answer is kept for that company (or every company) and that agent, and used without asking again. See and forget them in Settings → Companies → Your ways, or with `bento ways`.
+
 ## 0.100.79 — 2026-12-15
 
 - **A story saves as a real PowerPoint deck.** Save as PowerPoint used to give one photograph of each scene. Now each scene is built from its own data, so every slide can be edited: numbers are tiles, a chart is a PowerPoint chart with its numbers in it, a table is a table over as many slides as it needs, steps are numbered cards, a timeline is dated markers, a map comes with its places and values, and a blueprint is its numbers, a card for each part and a slide for each part with more to say. What the agent said is in the speaker notes.

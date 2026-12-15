@@ -227,28 +227,65 @@ async function mcpClaudeBring(keys){
    Install and sign-in are one gesture: a curated entry has nothing to fill in, so
    stopping to say "added — now press Sign in" would be a step that asks the user to
    confirm what they already asked for. */
+/* Signing in to an MCP server (mcp_oauth.py). Three things a first cut got wrong, each a
+   reported "connecting Higgsfield is not working":
+   - the tab is opened IN the click (about:blank), then sent to the sign-in page. Opened after
+     the awaits, Safari blocks it and nothing appears.
+   - a browser that can't follow the return address by itself (another computer, a phone)
+     is asked for the address it lands on (`returns` from the server, mcpSignInPaste).
+   - a sign-in the server starts on its own (the agent installed one, a token ran out) arrives
+     as `mcp_oauth`, and is offered as a toast with Sign in (mcpOAuthEvent). */
+var MCPSIGN={mine:{}};
+function mcpSignInTab(){try{return window.open('about:blank','_blank')}catch(e){return null}}
 async function mcpConnectCurated(regName){
+  const w=mcpSignInTab();
   const r=await fetch('/api/store/mcp/install',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({registry_name:regName})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'could not add that server');
+  if(!r.ok){if(w)w.close();return toast(d.error||'could not add that server')}
   toast(d.name+' added — opening sign-in…');
   refreshApp('mcp');
-  await mcpSignIn(d.name);
+  await mcpSignIn(d.name,w);
 }
-async function mcpSignIn(name){
+async function mcpSignIn(name,tab){
+  const w=tab||mcpSignInTab();
+  MCPSIGN.mine[name]=Date.now();
   const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/connect',{method:'POST'});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'sign-in could not be started');
+  if(!r.ok){if(w)w.close();return toast(d.error||'sign-in could not be started')}
   if(d.url){
     // Opened here rather than server-side on purpose: this page knows which machine
     // the user is actually sitting at, which a headless host cannot.
-    window.open(d.url,'_blank','noopener');
-    toast('approve the sign-in in the tab that just opened');
-  }else if(d.authorized)toast(name+' is already signed in');
-  else toast('no sign-in was requested — the server may be unreachable');
+    if(w){try{w.location=d.url}catch(e){window.open(d.url,'_blank')}}else window.open(d.url,'_blank');
+    if(d.returns===false)mcpSignInPaste(name);
+    else toast('approve the sign-in in the tab that just opened');
+  }else{
+    if(w)w.close();
+    if(d.authorized)toast(name+' is already signed in');
+    else toast(d.error?name+': '+d.error:'no sign-in was requested — the server may be unreachable');
+  }
   setTimeout(()=>refreshApp('mcp'),2500);
   setTimeout(()=>refreshApp('mcp'),8000);
+}
+/* The browser was sent back to an address only Bento's own computer can open. The page it
+   lands on won't load; its address carries the code, so it's pasted here. */
+async function mcpSignInPaste(name){
+  let msg='After you approve in the other tab, it ends on a page that won\'t load. Copy that whole address from the browser\'s bar and paste it here.';
+  for(let i=0;i<4;i++){
+    const v=await osPrompt('Finish signing in to '+name,{message:msg,placeholder:'http://127.0.0.1:…/api/mcp/oauth/callback/'+name+'?code=…',confirmText:'Finish'});
+    if(v==null)return;
+    const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/finish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:v})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){toast('signed in to '+name);setTimeout(()=>refreshApp('mcp'),1500);return}
+    msg=d.error||'That didn\'t finish the sign-in.';
+  }
+}
+/* A sign-in the server started (not from this page's button): offered, never opened unasked. */
+function mcpOAuthEvent(ev){
+  if(!ev||!ev.name)return;
+  if(Date.now()-(MCPSIGN.mine[ev.name]||0)<15000)return;      // this page's own button started it
+  refreshApp('mcp');
+  toast(ev.name+' needs you to sign in before its tools work',{kind:'warn',label:'Sign in',go:()=>mcpSignIn(ev.name)});
 }
 async function mcpSignOut(name){
   if(!await osConfirm('Sign out of '+name+'?',
