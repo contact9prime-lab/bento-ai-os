@@ -262,6 +262,8 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 .approval .areason{color:var(--dim);font-size:var(--fs-sm)}
 .approval .ameans{color:var(--txt);font-size:var(--fs-sm);line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
+.approval .ameans p{margin:0 0 4px}
+.approval .ameans p:last-child{margin-bottom:0}
 .approval .awhat{color:var(--acc);font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,24px);background:none;border:0;cursor:pointer}
 .approval .achoices{margin:2px 0 0;padding-left:18px;color:var(--dim);font-size:var(--fs-sm);line-height:1.45}
 .approval .achoices[hidden]{display:none}

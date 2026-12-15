@@ -10594,7 +10594,8 @@ async def _desk_approval(name: str, args: dict, reason: str, offer: dict | None 
     uid = usersmod.current() if usersmod.enabled() else ""
     # what the step is FOR and exactly what it does, shortened by each surface rather
     # than dumped: a long command used to push Allow off the bottom of the screen
-    card = approvalcard.card(name, args, _approval_said(), offer=offer, who=_approval_who(offer))
+    card = approvalcard.card(name, args, _approval_said(), offer=offer, who=_approval_who(offer),
+                             base=_approval_base())
     entry = {"fut": fut, "offer": offer, "ws": ws, "name": name, "uid": uid,
              "args": args, "reason": reason, "run_id": run_id, "card": card,
              "flow": flow, "asked_at": time.time(), "must_person": _approval_must_person()}
@@ -11798,6 +11799,17 @@ def _approval_mine(entry: dict, uid) -> bool:
     if uid is None or not usersmod.enabled():
         return True
     return (entry.get("uid") or "") == (uid or "")
+
+
+def _approval_base() -> str:
+    """The folder a command runs in when it names none, as run_command decides it: the sandbox's
+    root when the sandbox is on, else the account's workspace. The card reads the script there."""
+    try:
+        cfg = state["cfg"]
+        on, root = tools.sandbox_conf(cfg)
+        return os.path.expanduser(root if on and root else (cfg.get("workspace") or ""))
+    except Exception:                                                # noqa: BLE001
+        return ""
 
 
 def _approval_who(offer: dict | None) -> str:

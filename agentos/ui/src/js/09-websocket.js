@@ -239,7 +239,7 @@ function buildApprovalBox(ev,cur){
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
     // what it means for you: who wants what, a hidden script decoded, what its text does
-    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(esc).join(' ')}</div>`:'')
+    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
     +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns"><button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}</div>`;

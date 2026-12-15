@@ -162,6 +162,15 @@ would do in plain words, and then exactly what would run. A command that hides i
 is decoded first, so you read the script itself. What the card says the script does is read from its
 text, and the card says so: it's a reading, not a check.
 
+A command that runs a script of its own (`python3 trade-engine/engine.py …`) is described by that
+script: the card reads it from the folder the command runs in and says what file it is, how long, and
+the script's own first line about itself. When the command hands the script its job in base64, the
+job is decoded and shown first. A file outside that folder, a link out of it, or a security file is
+never read onto a card.
+
+![The card for an app's backtest step: the script it runs, what it says it is, and its job decoded](screenshots/approval-script-desk.png)
+![The same card on a phone, each point on its own line](screenshots/approval-script-phone.png)
+
 *What do these buttons do?* opens one line per button. *1 hour* and *Always* name exactly what they
 would let through next time: commands that start with `git status`, files in one folder, pages on one
 site, or this exact command. A line that pipes code into python, a shell or node is only ever

@@ -2422,6 +2422,12 @@ sense" when it was missing:
   covered anything after it. Writing it found a hole: `command_offer` remembered that line as
   `{echo*,base64 -d,python3}`, any script piped into python3; a code-running program reading its code from
   the line (`_OFFER_RUNS_CODE`) is now remembered as exactly itself.
+- **A command is described by the script it runs** (`approvalcard.script_of`/`decoded_args`, `card(base=)`,
+  `server._approval_base`; `tests/test_approval_card.py`). Reported over an app's `python3 trade-engine/engine.py
+  eyJpZCI6…`: "I don't know what it is trying to run". The script is read from the folder the command runs in (its
+  `cwd`, else run_command's own default) and only from there: a path out, a link out or a `protected.secret` file is
+  never read onto a card, which also goes to phones. A base64 word passed as data is decoded (JSON laid out); one the
+  command decodes and runs stays unhide's. Each `means` line is its own paragraph.
 - **A turn that MAKES something offers the door to it.** `10a-handoff.js` maps
   the creating tools (`create_app`, `create_flow`, `enable_flow`,
   `save_automation`, `schedule_task`) to the app that owns the result, and the
