@@ -181,7 +181,7 @@ function buildDeck(fresh){
     ])};
   });
   box.querySelectorAll('.deck-place').forEach(t=>{
-    t.onclick=()=>{const pl=PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
+    t.onclick=()=>{const pl=DECK_PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
   });
   const more=box.querySelector('.deck-natmore');
   if(more)more.onclick=()=>deckFull(true);   // "+N more" is the wall, one click instead of a scroll
@@ -290,7 +290,7 @@ function deckTileScore(q,t){
                   t.title?(String(t.title).toLowerCase().includes(q.toLowerCase())?1.5:0):0,
                   // the words people use for it (05b-places.js): "flow" finds Missions
                   typeof placeWordScore==='function'?placeWordScore(q,
-                    t.dataset.place?(PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
+                    t.dataset.place?(DECK_PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
 }
 /* "nothing matches" is a sentence with a way forward, not an empty screen: the
    thing you typed goes to the agent, which is the one search that can't miss. */
@@ -452,12 +452,14 @@ function deckNativeHTML(){
 }
 /* The places inside apps (05b-places.js), as tiles that only a search shows: typing
    "channel" on the wall finds Settings → Channels, "flow" finds Missions → Build. */
+var DECK_PLACES=[];      // what the wall's place tiles were drawn from, by index
 function deckPlacesHTML(){
-  if(typeof PLACES==='undefined')return '';
+  if(typeof placesAll!=='function')return '';
   const px=deckIconPx();
+  DECK_PLACES=placesAll();
   return `<div class="deck-group deck-places">
     <div class="deck-gname">In apps</div>
-    <div class="deck-tiles">${PLACES.map((pl,i)=>APPS[pl.app]?`
+    <div class="deck-tiles">${DECK_PLACES.map((pl,i)=>APPS[pl.app]?`
       <button class="deck-tile deck-place nomatch" data-place="${i}" title="${esc(pl.hint)}">
         ${appIcon(pl.app,px)}<span>${esc(pl.label)}</span><small class="dp-where">${esc(pl.hint.split(' → ')[0])}</small></button>`:'').join('')}</div>
   </div>`;

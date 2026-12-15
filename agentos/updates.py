@@ -788,7 +788,21 @@ def security_words(waiting: list[str], during: list[str]) -> dict:
     return {"held": bool(held), "waiting": waiting, "during": during, "lines": lines}
 
 
-async def apply(cfg: dict, run_tests: bool = True, log=None, switch: bool = False,
+# How much an update checks before it stands. "quick" is the default everywhere: the new code
+# starts and a few fast tests pass. "full" is the whole suite (minutes, and long on a Pi), "none"
+# only the start-up and migration every update does anyway.
+TEST_LEVELS = ("none", "quick", "full")
+QUICK_TESTS = ("tests/test_ui_build.py", "tests/test_gate_hardening.py", "tests/test_suite_home.py")
+
+
+def tests_level(run_tests) -> str:
+    """`run_tests` as a level: a level's name, or the old True (full) and False (none)."""
+    if isinstance(run_tests, str):
+        return run_tests if run_tests in TEST_LEVELS else "quick"
+    return "full" if run_tests else "none"
+
+
+async def apply(cfg: dict, run_tests: bool | str = "quick", log=None, switch: bool = False,
                 need_verified: bool = False, allow_unsigned: bool = False) -> dict:
     """`_apply` on a worker thread. Every step is a blocking subprocess (git, uv, the
     whole test suite for minutes), and run on the server's loop they froze it: the
@@ -807,7 +821,7 @@ async def apply(cfg: dict, run_tests: bool = True, log=None, switch: bool = Fals
     return await asyncio.to_thread(marked)
 
 
-def _apply(cfg: dict, run_tests: bool = True, log=None, switch: bool = False,
+def _apply(cfg: dict, run_tests: bool | str = "quick", log=None, switch: bool = False,
            need_verified: bool = False, allow_unsigned: bool = False) -> dict:
     """Pull, sync dependencies, verify, and report what to do next.
 
@@ -952,7 +966,38 @@ def _apply(cfg: dict, run_tests: bool = True, log=None, switch: bool = False,
     for line in security["lines"]:
         say(line)
 
-    if run_tests:
+    level = tests_level(run_tests)
+    if level != "none":
+        say("checking the new version starts…")
+        ok, out = _run([_python(root), "-c", "import agentos.server"], cwd=root, timeout=APPLY_TIMEOUT,
+                       env=_fresh_pyc_env())
+        if not ok:
+            return rollback(f"the new version doesn't start: {out[-300:]}")
+    if level == "quick":
+        # The few tests that say the new code can serve this machine: the page it will send
+        # parses and matches its sources, the permission gate decides as it should, and the
+        # tests run in a home of their own. Seconds, where the whole suite took minutes on a
+        # laptop and much longer on a Pi (reported as "update with the tests takes a long time").
+        here = [t for t in QUICK_TESTS if (Path(root) / t).exists()]
+        if not here:
+            say("this copy has no tests to run, so the check was that it starts")
+            ok, out = True, ""
+        else:
+            say("a quick check…")
+            ok, out = _run([_python(root), "-m", "pytest", *here, "-q", "--tb=line",
+                            "-p", "no:cacheprovider"], cwd=root, timeout=APPLY_TIMEOUT,
+                           env=_fresh_pyc_env())
+        if not ok:
+            failed = _failed_nodes(out)
+            if not failed:
+                return rollback(f"the new version could not run its quick check: {out[-300:]}")
+            regressions = _regressions_only(root, before, ref, failed, say)
+            if regressions is None:
+                return rollback("could not verify the update against the previous "
+                                "version (git state) — nothing changed")
+            if regressions:
+                return rollback("the update fails its quick check: " + ", ".join(sorted(regressions)[:8]))
+    if level == "full":
         # Code that cannot pass its own tests must not become the code answering
         # turns — but "its own tests" has to mean the tests the UPDATE affected,
         # not every test in a developer suite that also runs on this machine.

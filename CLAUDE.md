@@ -1050,6 +1050,15 @@ things rather than presenting the chart". Six rules:
   Claude Code: told "show the story, then call stage_file", it started researching the numbers again before
   saving; told an existing story is saved straight away, it called the tool first and named the path. The list
   is put in the Stage as Keep's is: as a menu inside the bar it was cut off by the bar's own scrolling.
+- **A deck is built from the scenes, never photographed** (`agentos/stagedeck.py`, called by `stagedoc.pptx` when the doc
+  has `scenes`; `tests/test_stage_deck.py`). Reported as "when we say save, it should give a proper PPT with stage and
+  tiles and everything in detail": the first deck was a picture per scene. Numbers are tiles, a chart is a `c:chart` part
+  with its numbers as literals (no workbook, so Edit Data rebuilds a sheet), a table is `a:tbl` paged by `TABLE_ROWS`,
+  steps and timelines are shapes, a map is its drawing plus a places table, a blueprint is facts, part cards and a slide
+  per part with more than its card says. The Stage's photograph goes in only for map, film, model, image, video and a
+  blueprint's look/model views. `say` goes to speaker notes (a notes master is in the package). Boxes are sized to their
+  words (`fit_h`), not the slide: cards stretched to the bottom read as empty. Check a change by rendering the deck with
+  LibreOffice (`soffice --convert-to pdf`, then `pdftoppm`) and looking at every slide.
 - **Labels never overlap and the panel holds the rest.** Labels compress, then drop their second line; the
   title block, "you are here" and the links of a tower live in the spec panel. Sized from `clientWidth`, a
   ResizeObserver dropped when the drawing leaves; on a phone the scene scrolls and a tap brings a sheet that
@@ -1593,7 +1602,25 @@ nothing SENT, and a standby answers a heartbeat every 30 s, so it stays awake.
   `healthcheck.railway.app` and wants a 2xx; the host guard answered 421, so the first real deploy pulled the
   image, started, and failed after five minutes. Admitted only for `HEALTH_PATH`, only with a `RAILWAY_*`
   service variable set: the page is open anyway, and nobody can re-point Railway's own name at us.
-Not yet seen on a real account: a whole deploy that comes up, and the bill.
+A whole deploy came up on a real account on 2026-12-12 (0.100.76). Not yet seen there: the bill.
+
+**A template is one description of the machine, and a start is a fresh copy of the image** (`railway.template_config`/
+`template_problem`/`template_for`/`_from_template`/`template_text`, `TEMPLATE_CODE`, `bento cloud railway template`, the
+Dockerfile's `UV_COMPILE_BYTECODE` and `compileall`, the entrypoint's `$PY`, `packaging/dev/railway/time_start.sh` in the
+image workflow; `docs/cloud.md`, `tests/test_railway_template.py`). Asked for as "rather than step by step in Railway,
+is there a faster way like a deployment template". Four rules:
+- **A found template is checked before the password goes with it** (`template_problem`): one service, the published
+  image, only `TEMPLATE_VARS`, a disk at `MOUNT`, an address. Anything else, or `templateDeployV2` refused before
+  anything was made (`_TemplateRefused`), is the step-by-step in the same project, said in `template_note`.
+- **`TEMPLATE_CODE` ships empty until the owner publishes** (the `BUILTIN_KEYS` argument): a code names somebody's
+  template. `AGENTOS_RAILWAY_TEMPLATE` is a fork's own. Railway has no call that makes a template from a description,
+  so `template_text` is the composer's six steps, read from `template_config`. A template is public: no password value.
+- **Values are filled as Railway's CLI fills them** (`_filled`: given, else the default), and what the template made is
+  found again (`project.services`, `domains`) before `_bring_up(connect=False)`. A lookup that never ends is the deploy
+  stopped with the project kept, never a fallback that would make a second service.
+- **The start is what's slow, so it is paid once at build**: measured, compiling took 3.5 s of a 5.2 s fresh start
+  here and the first `uv run` 5 s. Never put `uv run` back in the entrypoint's main path; the fallback is for an image
+  built before the environment lived at `/opt/agentos/.venv`.
 
 ## Sign in with Google / Microsoft: the door that asks for nothing to type
 
@@ -2521,6 +2548,24 @@ the start of a word, which keeps this a launcher. A place is a door to a pane th
 `tests/test_places.py` checks every Settings tab and app it names. The TUI's equivalent is
 `bento help --all`. The wall read a tile's ICON span as its name for a long time; the label is
 `:scope > span:not([class])`.
+
+**The index is also built from Settings, and it knows who is asking** (`05c-placeindex.js` `placesAll`/
+`placesIndexBuild`/`ADMIN_CARDS`/`placeAdmin`, `10f-placesuggest.js`; `tests/test_places_index.py`). Asked for as
+"all the keywords in Bento should be indexed … remote, jail … based on the permissions". Three rules:
+- **Read the list through `placesAll()`, never `PLACES`**: it adds the built rows and drops what this account may
+  not use. The palette, the wall, routines, Jarvis and Chat all do.
+- **The built rows are Settings drawn once, detached** (`setTab(host,true)` with `setTimeout` held so no deferred
+  paint fetches), a few seconds after load and at most every `PLACEIDX_TTL`, never on a keystroke. A card's or
+  row's title and `data-f` are its words; `SETSUBS` gives its section. A new setting needs nothing here.
+- **Admin-only is the machine's controls** (`adm` on a hand-written place, `ADMIN_CARDS` for built rows). Leaving
+  them out is honesty, not security: the route still refuses. A card that becomes the machine's needs its row
+  in `ADMIN_CARDS`.
+- **Chat's autocomplete puts the person's own line first** (`pgoQuery`/`pgoChoose`/`placeOpen` in 10f; "the first
+  text has to be what the user is typing"). Enter on it sends as before; a place below is opened only when picked
+  (↓ and Enter, Tab, a tap), in a CAPTURE keydown so the field's own send never runs, and nothing is sent.
+- **The agent opens a place through the person's page** (`open_place`, SAFE, on the team door so a CLI brain has it,
+  `shell_cmd` action `open_place` → `placeOpen`). The page finds it in `placesAll()`, so a non-admin is told an
+  admin's setting wasn't opened, never shown it. No screen open is the `_NO_SHELL` sentence.
 
 ## Telegram says when the agent goes down and comes back
 
@@ -5589,6 +5634,16 @@ while it builds is not queuing". Five rules:
   branch, flushed by `terminal()` in `run_build`); the Builder queues instead of cancelling when its
   box holds something (`studioQueueNext`). "My default model" is Claude Code when that's the brain.
 
+## What breaks in a page reaches the machine's Logs
+
+`00-pagereport.js` (`pageReport`, window `error`/`unhandledrejection`) → `POST /api/page/report` → a `page` Logs line with
+the browser, scene and page size, cleaned by `teamlink.plain`, `PAGE_REPORT_MAX` an hour per account, a few per page load.
+Reported with a photo of a dark Town in Safari on a Mac that nobody here could reproduce: a browser keeps its console to
+itself. Never send a chat's or a page's text through it, only what broke and where. The 3D office uses it too: a lost
+WebGL context (`webglcontextlost`, 4 s to come back) or three throwing frames in a row (`of3Broke`) draws the flat office
+with `OF3.why` as a toast; before, both left the scene dark with nothing said. WebKit can't be fetched in this sandbox
+(the Playwright hosts are blocked), so Safari itself is still untested here.
+
 ## Performance rules that are load-bearing
 
 - **Windows sleep.** Periodic work belongs in `winTick(w, fn, ms)`, not
@@ -5642,6 +5697,22 @@ own edits in the tree, it refuses in a sentence. A rollback of a switch checks t
 AND points `updates.branch` back at it, or the very next check offers the same switch again.
 `restore_derived` runs first (uv.lock, the UI bundle), deps are re-synced when pyproject/uv.lock
 moved, and the route is loopback-only like apply.
+
+**An update checks itself at a level, and quick is the default** (`updates.TEST_LEVELS`/`QUICK_TESTS`/`tests_level`,
+`bento update --tests none|quick|full`, Settings' select beside Update now (`updTestsPick`, per browser),
+`server._update_tests`; `tests/test_update_gate.py`). Reported as "update with the tests takes a long time": every update
+ran the whole suite. Every level but none imports `agentos.server` from the new code first; quick runs the few files in
+`QUICK_TESTS` (missing ones are skipped, and none present is said), with the same regression-only rule as full. A served
+copy that is older is asked whether its `update --help` knows `--tests` before it is told a level. Keep `QUICK_TESTS`
+seconds long and about whether the machine can serve: the page parses, the gate decides.
+
+**A chat turn the server stopped under carries on** (`agentos/turnresume.py`, `run_chat`'s mark/clear, `state["closing"]`
+set first in `shutdown`, `_turns_resume` at start, `_resumed` as a retry so the question isn't saved twice;
+`tests/test_restart_carry_on.py`, live run `packaging/dev/turn-resume/run.py` with SIGTERM and SIGKILL). Reported as
+"whenever the conversation is going on and the server restarts there's no point to start again". Once (`TRIES`), within
+`MAX_AGE`, only while the question is the chat's last message, told `NOTE` so it checks before repeating a step, a `turn`
+Logs line either way. A stopped turn (the person's stop) clears its line; only a server going down keeps it. Phone turns
+(Telegram, WhatsApp) and queued messages are not carried on yet: the docs say so.
 
 **And the NUMBER moves with the code too** (`agentos/versioning.py`). Reported as "`bento
 update` still shows the old version": VERSION had not moved since 0.4.0 while forty commits

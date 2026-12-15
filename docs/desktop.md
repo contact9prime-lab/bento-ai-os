@@ -156,6 +156,34 @@ searching, so the wall itself stays a wall of apps.
 
 ![The prompt bar with "channel" typed: Channels under "In apps", Settings → Channels](screenshots/prompt-bar-places.png)
 
+Every setting is in it, not only a list of favourites: Bento reads its own Settings and indexes each
+card and switch by its name and the words it is searched by. The tabs of System Settings and
+Oversight are in it too, so **remote** gives Remote access and **jail** gives the folder jail and
+Oversight → Exposure. Opening a setting this way scrolls to it and lights it for a moment.
+
+Chat finds them too. While you type in Chat, or in an app's agent panel, a list opens above the box
+when your words name a place. The first row is what you typed, and Enter sends it to the agent as
+always. Under it are up to five places. Press ↓ and Enter, or Tab, or tap one to open it; nothing is
+sent. Words like "open", "show me" and "where is" are read past, so **open the remote access
+settings** finds Remote access.
+
+![Chat with "open the remote access settings" typed: your line first, Remote access under it](screenshots/places-chat.png)
+
+![The same list on a phone](screenshots/places-chat-phone.png)
+
+You can also ask the agent: "open the folder jail" opens that card in Settings on your screen. It
+opens what you may use and changes nothing, and tells you when something is only for an admin. It
+works with every brain, Claude Code and the other agent CLIs included, and needs a screen of yours
+to be open.
+
+![The agent opened Settings at the folder jail after "open the folder jail"](screenshots/places-agent.png)
+
+What only an admin can change, like remote access, the folder jail, backups and the machine's
+network, isn't offered to somebody who isn't an admin on a machine with accounts. The machine still
+refuses the change itself; this keeps the list to what you can use.
+
+![The prompt bar with "jail" typed: Exposure, the machine's own limit and the folder jail](screenshots/places-jail.png)
+
 ### Fullscreen
 Press **F11** (or use the Settings button) to toggle fullscreen. Launched via `agentos app`, the
 desktop opens fullscreen automatically, hiding the host taskbar.

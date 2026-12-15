@@ -94,10 +94,16 @@ WORKDIR /opt/agentos
 # .python-version comes with them: without it uv picks the newest Python it can download,
 # and on 3.15 pydantic-core had no wheel, so the build tried to compile it with no compiler
 # and stopped. That broke the published image and Railway's build from the repo alike.
+# Compiled here, once, because a container starts from a clean copy of the image every time:
+# left to the first start, every Railway restart compiled all of Bento and its dependencies
+# again before it could answer (3.5 s of a 5.2 s start measured on a fast machine, several
+# times that on a shared cloud CPU). UV_COMPILE_BYTECODE does the dependencies; Bento itself
+# is installed editable, so it is compiled by name.
+ENV UV_COMPILE_BYTECODE=1
 COPY --from=src /src/pyproject.toml /src/uv.lock /src/.python-version ./
 RUN uv sync --frozen --no-install-project
 COPY --from=src /src ./
-RUN uv sync --frozen
+RUN uv sync --frozen && .venv/bin/python -m compileall -q -j 0 agentos
 
 # What is actually in here, answerable without running it: `docker inspect` on an
 # image built from a branch six weeks ago should not require guessing.

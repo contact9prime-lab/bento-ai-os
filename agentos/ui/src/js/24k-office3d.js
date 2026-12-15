@@ -65,7 +65,13 @@ function of3Wanted(){
   // a small machine's own screen draws it flat: three.js there took more than a core at
   // rest. A phone or laptop looking at it draws for itself and gets the 3D one.
   if(liteScreen()){OF3.why='This is a small machine, so its own screen draws the office flat. A phone or laptop that opens it shows it in 3D.';return false}
-  if(of3HQ())return of3GL();        // the Office HQ scene is this look by definition
+  if(of3HQ()){                       // the Office HQ scene is this look by definition
+    const ok=of3GL();
+    // the desktop scene has no window to say it in, so it is said once, as a toast
+    if(!ok&&!OF3.toldHQ&&typeof toast==='function'){OF3.toldHQ=1;toast(OF3.why,{kind:'warn'});
+      if(typeof pageReport==='function')pageReport('scene','no 3D graphics in this browser','office 3d probe')}
+    return ok;
+  }
   // The Office scene on the desktop is the comic: Office HQ is the 3D one, so the two scenes
   // are the two looks. Reported as "the 2D comic office I can't see any more, in the scene
   // where we had the boxes", after 3D became the office's default look.
@@ -260,6 +266,12 @@ async function of3Ensure(){
     const ui=document.createElement('div');ui.className='of3-ui';OF3.ui=ui;
     const desk=document.getElementById('desktop'),home=document.getElementById('home');
     if(of3HQ()&&desk){ui.classList.add('hq');desk.insertBefore(ui,home?home.nextSibling:null)}else host.appendChild(ui);
+    // Safari drops a WebGL context it needs back (another tab, the GPU process restarting):
+    // ask for it again, and draw flat if it doesn't come back
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(OF3.cv!==cv)return;OF3.lost=true;
+      clearTimeout(OF3.lostT);OF3.lostT=setTimeout(()=>{if(OF3.cv===cv&&OF3.lost)of3Broke(null,'lost')},4000)});
+    cv.addEventListener('webglcontextrestored',()=>{if(OF3.cv!==cv)return;OF3.lost=false;clearTimeout(OF3.lostT);
+      of3Dispose();if(OFFICE.w)try{officeLayout()}catch(x){}});
     OF3.r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
@@ -269,6 +281,7 @@ async function of3Ensure(){
     of3Size();of3Build();
   }catch(e){
     console.warn('office 3d',e);
+    if(typeof pageReport==='function')pageReport('scene',(e&&e.message)||String(e),'office 3d start');
     OF3.failed=true;OF3.why='This screen could not start 3D graphics, so the office is drawn flat.';
     of3Dispose();officeLog(OF3.why);
     if(OFFICE.w)officeLayout();
@@ -327,7 +340,7 @@ function of3Dispose(){
   clearTimeout(OF3.rebuild);
   Object.assign(OF3,{r:null,scene:null,cam:null,cv:null,ui:null,sig:'',names:'',rooms:[],screens:[],sp:{},el:{},
     view:null,target:null,fit:null,anim:null,focus:null,follow:'',followAt:0,userMoved:false,sparks:[],brain:null,papers:[],pet:null,ball:null,cardSig:'',
-    geo:{},chairs:{},table:null,texs:{},island:false});
+    geo:{},chairs:{},table:null,texs:{},island:false,lost:false,bad:0});clearTimeout(OF3.lostT);
   if(T)OF3.T=T;
 }
 /* Plan (x, y) to the floor of the world: x stays x, the plan's y is the world's z. */
@@ -1003,7 +1016,28 @@ if(typeof document!=='undefined'&&document.addEventListener){
 
 /* ---------------- every frame ---------------- */
 function of3Draw(){
-  const O=OFFICE,T=OF3.T;if(!OF3.r||!OF3.scene||!OF3.cam)return;
+  if(!OF3.r||!OF3.scene||!OF3.cam||OF3.lost)return;
+  try{of3DrawNow();OF3.bad=0}catch(e){of3Broke(e,'frame')}
+}
+/* A frame that throws every time, or a GPU that took the picture away and never gave it
+   back, used to leave the scene dark with nothing said (reported from Safari on a Mac as an
+   empty Town). Three in a row, or four seconds without the picture, and the office is drawn
+   flat with the reason on screen and in Logs. */
+function of3Broke(e,where){
+  OF3.bad=(OF3.bad||0)+1;
+  if(OF3.bad<3&&where==='frame')return;
+  const msg=(e&&e.message)||String(e||where);
+  console.warn('office 3d',where,e);
+  if(typeof pageReport==='function')pageReport('scene',msg,'office 3d '+where+(e&&e.stack?' | '+String(e.stack).split('\n')[1]:''));
+  OF3.failed=true;OF3.why=where==='lost'
+    ?'The graphics card stopped drawing the 3D office, so it is drawn flat. Reload the page to try 3D again.'
+    :'The 3D office stopped drawing ('+msg.slice(0,120)+'), so it is drawn flat. Reload the page to try again.';
+  of3Dispose();if(typeof officeLog==='function')officeLog(OF3.why);
+  if(typeof toast==='function')toast(OF3.why,{kind:'warn'});
+  if(OFFICE.w)try{officeLayout()}catch(x){}
+}
+function of3DrawNow(){
+  const O=OFFICE,T=OF3.T;
   const now=performance.now();
   if(OF3.anim){const a=OF3.anim,q=Math.min(1,(now-a.at)/a.ms),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
     of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});

@@ -17,7 +17,8 @@ on:
   # a change to the image is built (never published) before it lands: the Python pin went
   # missing and the image stayed broken on master with nothing red on the PR
   pull_request:
-    paths: [Dockerfile, .python-version, pyproject.toml, uv.lock, .github/workflows/image.yml]
+    paths: [Dockerfile, .python-version, pyproject.toml, uv.lock, .github/workflows/image.yml,
+            packaging/docker-entrypoint.sh, packaging/dev/railway/time_start.sh]
   workflow_dispatch:
 
 permissions:
@@ -54,9 +55,26 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
+          # on a pull request it is kept here instead, so the next step can start it
+          load: ${{ github.event_name == 'pull_request' }}
+          # bento:pr only on a pull request: on master every tag here is pushed
           tags: |
+            ${{ github.event_name == 'pull_request' && 'bento:pr' || '' }}
             ${{ steps.name.outputs.image }}:latest
             ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+      # How long a fresh start takes, the published image beside this one. Every Railway start is
+      # a fresh copy of the image, and the deploy waits on this before Railway calls it healthy.
+      - name: Time a fresh start
+        if: github.event_name == 'pull_request'
+        run: |
+          img="${{ steps.name.outputs.image }}:latest"
+          old="-"
+          if docker pull -q "$img" >/dev/null 2>&1; then
+            old=$(PORT=18081 sh packaging/dev/railway/time_start.sh "$img" old || echo "-")
+          fi
+          new=$(PORT=18082 sh packaging/dev/railway/time_start.sh bento:pr new)
+          echo "Fresh start to a healthy answer: published image ${old} s, this one ${new} s" | tee -a "$GITHUB_STEP_SUMMARY"

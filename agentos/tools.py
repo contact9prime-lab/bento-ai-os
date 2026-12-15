@@ -622,6 +622,9 @@ SAFE_TOOLS = {
     "usage_report",
     # the Bento Registry on the person's own screen: it opens a card, never publishes or installs
     "open_registry",
+    # a setting or a tab opened on the person's own screen, found by the page's index (05c): it
+    # opens a pane and changes nothing, and the page leaves out what this account may not use
+    "open_place",
     # the registry from a chat: looking, downloading and checking, preparing a package here.
     # Nothing leaves and nothing is installed without registry_publish / registry_install
     "registry_search", "registry_check", "registry_updates", "registry_prepare",
@@ -5824,6 +5827,22 @@ class Toolbox(usersmod.Scoped):
         body = data if isinstance(data, str) else json.dumps(data)
         return body or f"{action} done" + (f": {target}" if target else "")
 
+    async def open_place(self, words: str) -> str:
+        """Open a place inside Bento on the person's own screen: a Settings card, a tab of an app,
+        found by the same index the prompt bar and the chat's suggestions read (placesAll in the
+        page). Asked for as "I should be able to open it from the prompt": "open remote access",
+        "where do I jail the terminal". The PAGE finds and opens it, so what this account may not
+        use is never opened, and its answer says what was opened, or what came closest."""
+        words = re.sub(r"\s+", " ", str(words or "")).strip()[:80]
+        if not words:
+            return "[error] say what to open, in the person's words (for example: remote access)"
+        if self.shell is None:
+            return self._NO_SHELL
+        ok, data = await self.shell("open_place", {"target": words}, timeout=6)
+        if not ok:
+            return f"[error] {data}"
+        return data if isinstance(data, str) else json.dumps(data)
+
     async def manage_window(self, window_id: str, action: str, workspace: str = "") -> str:
         """Manage a NATIVE window by id or title fragment: focus | close | float |
         tile | move_to_workspace. Find ids with list_windows / desktop_state."""
@@ -7865,6 +7884,17 @@ DESKTOP_TOOL_SCHEMAS = [
                                 "apply_theme", "list_open_apps"]},
             "target": {"type": "string", "description": "App name, desktop name/number, or theme id — whatever the action addresses."}},
             "required": ["action"]},
+    },
+    {
+        "name": "open_place",
+        "description": "Open a place inside Bento on the person's screen: a setting (remote access, the "
+                       "folder jail, a Telegram bot, backups, the theme…) or a tab of an app (Missions → "
+                       "Schedule, Oversight → Exposure). Use it when the person asks to open, show or go to a "
+                       "setting, or asks where one is. It opens the pane and changes nothing; the answer says "
+                       "what opened, or the closest places when nothing matched. Needs a screen of theirs open.",
+        "parameters": {"type": "object", "properties": {
+            "words": {"type": "string", "description": "What to open, in the person's own words: 'remote access', 'jail', 'wake word'."}},
+            "required": ["words"]},
     },
     {
         "name": "manage_window",

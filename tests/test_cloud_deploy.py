@@ -155,3 +155,20 @@ def test_the_image_installs_its_dependencies_on_the_pinned_python():
     lock = (ROOT / "uv.lock").read_text()
     core = re.search(r'name = "pydantic-core"\nversion = "([^"]+)"', lock).group(1)
     assert f"pydantic_core-{core}-{tag}" in lock, f"no pydantic-core wheel for Python {pinned}"
+
+
+def test_the_image_starts_without_compiling_or_checking_its_environment():
+    """Every Railway start is a fresh copy of the image. Left to the first start, Bento and its
+    dependencies were compiled again each time (3.5 s of a 5.2 s start, measured), and each of
+    the entrypoint's four `uv run`s checked the lock and the environment first (5 s for the
+    first). Both are paid once, when the image is built."""
+    df = (ROOT / "Dockerfile").read_text()
+    assert df.index("ENV UV_COMPILE_BYTECODE=1") < df.index("RUN uv sync --frozen --no-install-project")
+    assert "python -m compileall" in df and " agentos" in df.split("python -m compileall", 1)[1].split("\n", 1)[0]
+    sh = (ROOT / "packaging/docker-entrypoint.sh").read_text()
+    assert 'PY=/opt/agentos/.venv/bin/python' in sh and 'exec "$PY" -m agentos serve' in sh
+    code = [ln.strip() for ln in sh.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    uv = [ln for ln in code if "uv run" in ln]
+    # only the fallback for an image built before the environment lived at that path
+    assert uv == ['bento() { uv run bento "$@"; }', 'py() { uv run python "$@"; }',
+                  'exec uv run bento serve --host "$HOST" --port "$PORT" --no-browser "$@"'], uv

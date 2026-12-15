@@ -425,3 +425,11 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .eth-ct{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
 .eth-srcs{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm)}
 .eth-srcs .mut{font-size:var(--fs-xs,12px)}
+/* places named in a chat, offered as doors (10f-placesuggest.js) */
+.pgo-head{font-size:var(--fs-sm,12px);color:var(--dim);padding:4px 10px 2px}
+.pgo .pgo-ic{background:none;border-radius:6px}
+.pgo .pgo-ic svg,.pgo .pgo-ic img{width:22px;height:22px}
+/* your own line, first: Enter sends it */
+.pgo .pgo-me .pgo-text{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-weight:500}
+.pgo .pgo-me .ats-sub{flex:none}
+.pgo .pgo-send{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--txt);font-size:14px;font-weight:700}

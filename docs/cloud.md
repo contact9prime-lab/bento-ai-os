@@ -93,6 +93,29 @@ type "remove", then signs out. `bento cloud railway logout` asks the same.
   computer, so the cloud Bento needs a model key of its own to answer by itself.
   [Models →](models.md)
 
+### A template, and a Deploy on Railway button
+
+A Railway template is the whole machine saved as one thing: the image, its password, its disk,
+its address and its health check. Once Bento's is published, two things get quicker:
+
+- **Somebody with no Bento yet** presses the Deploy on Railway button, types a password on
+  Railway's page, and gets a running Bento. It can't pair itself as a standby, because no Bento
+  set it up; pair it afterwards with a code from its own screen.
+- **Your Bento deploys it in one call**, instead of making the service, the disk, the settings
+  and the address one after another. It reads the template first and deploys it only when it is
+  Bento's: one service, Bento's published image, the password and pairing variables and nothing
+  else, a disk at `/data`, an address. Anything else, or Railway refusing it, and Bento makes the
+  parts itself as before, and the card says why.
+
+It is published once, from a Railway account, in Railway's template composer. `bento cloud
+railway template` prints the six steps with the exact values, and the button once there is a
+code. Leave the password variable empty: a template is public, and every deploy asks for its own.
+
+The template doesn't make Bento start faster; the image does. Each start on Railway is a fresh
+copy of the image, so Bento is compiled when the image is built rather than on every start, and
+the container starts Python directly instead of through `uv run`. A check on every change to the
+image times a fresh start of the published image beside the new one.
+
 ### How it works
 
 - **Your Bento signs in, and nobody else's server is involved.** Bento registers its own sign-in
@@ -122,8 +145,10 @@ https brings you back.
 **First run on a real account (0.100.73)** found three things, now fixed and replayed against the
 stand-in made to answer as that account did (`packaging/dev/railway/real_account.py`): the build
 refused because the account had no GitHub link, Remove was "Not Authorized" for a sign-in with a
-member's rights, and the browser was sent to 127.0.0.1 on another device. Not yet seen on a real
-account: a whole deploy that comes up, and the bill.
+member's rights, and the browser was sent to 127.0.0.1 on another device. Then the published
+image had never been built (0.100.75) and Railway's health check was refused by name (0.100.76).
+A whole deploy came up on a real account on 2026-12-12. Not yet seen: the bill, and the template
+road, which waits for the template to be published.
 
 ## Render: a button, and a storage bucket
 

@@ -4999,7 +4999,7 @@ def _cloud_host_cli(args):
     from . import config as cfgmod
     from . import railway as rw
     if args.where != "railway":
-        raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]\n"
+        raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout | template]\n"
                          "Other ways to get a cloud machine: bento cloud")
     cfg = cfgmod.load_config()
     port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
@@ -5121,8 +5121,16 @@ def _cloud_host_cli(args):
             ledger("cloud.signout", "cloud:railway", "signed out of Railway")
             print("✓ Signed out of Railway." + ("" if (rw.load().get("deploy") or {}).get("stage") == "removed"
                                                  or not dep.get("project_id") else " What it made is still there."))
+        elif act == "template":
+            # Bento's Railway template: how to publish it, the button once it is (railway.template_text)
+            from . import clouddeploy
+            if args.json:
+                img = rw.public_image(clouddeploy.repo(cfg)) or rw.source(cfg).get("image") or ""
+                print(json.dumps(rw.template_config(img), indent=2))
+            else:
+                print(rw.template_text(cfg))
         else:
-            raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout]")
+            raise SystemExit("bento cloud railway [status | login | deploy | retry | remove | logout | template]")
     except rw.RailwayError as e:
         raise SystemExit("✗ " + str(e))
 
@@ -11505,7 +11513,8 @@ def _update_cli(args) -> int:
     extra = {"switch": True} if sw else {}
     if getattr(args, "allow_unsigned", False):
         extra["allow_unsigned"] = True      # a person's word, for a machine with a release key pinned
-    result = asyncio.run(upd.apply(cfg, run_tests=not args.no_tests,
+    level = "none" if args.no_tests else (getattr(args, "tests", "") or "quick")
+    result = asyncio.run(upd.apply(cfg, run_tests=level,
                                    log=lambda m: print(f"  {m}"), **extra))
     if not result.get("ok"):
         print(f"✗ {result.get('error')}")
@@ -11567,8 +11576,15 @@ def _load_update(args, cfg, moved: bool) -> int:
                                       capture_output=True, text=True).stdout.strip()
         before = head()
         py = other / ".venv" / "bin" / "python"
-        cmd = [str(py if py.exists() else sys.executable), "-m", "agentos", "update", "--apply",
-               "--no-restart"] + (["--no-tests"] if args.no_tests else []) + (
+        exe = str(py if py.exists() else sys.executable)
+        level = "none" if args.no_tests else (getattr(args, "tests", "") or "quick")
+        # That copy may be older than this one and know only --no-tests; then a quick check
+        # is the start-up its own update does, rather than the whole suite.
+        knows = "--tests" in subprocess.run([exe, "-m", "agentos", "update", "--help"], cwd=str(other),
+                                            capture_output=True, text=True).stdout
+        tests = ["--tests", level] if knows else (["--no-tests"] if level != "full" else [])
+        cmd = [exe, "-m", "agentos", "update", "--apply",
+               "--no-restart"] + tests + (
                    ["--allow-unsigned"] if getattr(args, "allow_unsigned", False) else [])
         # That copy updates itself with ITS OWN code, which may be too old to fetch any way
         # but its remote's. Tried from here first: when only HTTPS gets through, the same
@@ -12503,7 +12519,7 @@ def main():
     p_cloud.add_argument("where", nargs="?", default="", metavar="HOST",
                          help="railway: sign in and deploy from here. Nothing: the list of ways")
     p_cloud.add_argument("action", nargs="?", default="status", metavar="ACTION",
-                         help="railway: status | login | deploy | remove | logout")
+                         help="railway: status | login | deploy | retry | remove | logout | template")
     p_cloud.add_argument("--json", action="store_true", help="the options as JSON")
     p_cloud.add_argument("--passphrase", default="", help="railway deploy: the new machine's password")
     p_cloud.add_argument("--no-standby", action="store_true",
@@ -12680,8 +12696,8 @@ def main():
     p_upd = verb("update",
                            help="check for a newer AgentOS, and pull it with --apply")
     p_upd.add_argument("--apply", action="store_true",
-                       help="actually install it: fast-forward, sync deps, run the "
-                            "tests, restart")
+                       help="actually install it: fast-forward, sync deps, check it "
+                            "(--tests), restart")
     p_upd.add_argument("--stash", action="store_true",
                        help="if the checkout has your own uncommitted edits, park them "
                             "with `git stash` and update anyway (answers the prompt "
@@ -12689,7 +12705,10 @@ def main():
     p_upd.add_argument("--allow-unsigned", action="store_true",
                        help="install an update that isn't signed by a key this machine trusts")
     p_upd.add_argument("--no-tests", action="store_true",
-                       help="skip the test gate (it is what rolls a bad update back)")
+                       help="skip the tests (the new code is still checked to start)")
+    p_upd.add_argument("--tests", choices=("none", "quick", "full"), default="",
+                       help="how much to test before the update stands: quick (the default, "
+                            "seconds), full (the whole suite, minutes) or none")
     p_upd.add_argument("--no-restart", action="store_true",
                        help="leave the restart to you")
     # Testing a fork: point updates at another repository and branch. Persisted,

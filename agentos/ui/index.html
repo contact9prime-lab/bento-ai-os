@@ -979,6 +979,14 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .eth-ct{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
 .eth-srcs{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm)}
 .eth-srcs .mut{font-size:var(--fs-xs,12px)}
+/* places named in a chat, offered as doors (10f-placesuggest.js) */
+.pgo-head{font-size:var(--fs-sm,12px);color:var(--dim);padding:4px 10px 2px}
+.pgo .pgo-ic{background:none;border-radius:6px}
+.pgo .pgo-ic svg,.pgo .pgo-ic img{width:22px;height:22px}
+/* your own line, first: Enter sends it */
+.pgo .pgo-me .pgo-text{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-weight:500}
+.pgo .pgo-me .ats-sub{flex:none}
+.pgo .pgo-send{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--txt);font-size:14px;font-weight:700}
 /* ===== gallery, spaces, timeline, audit =====
    Named 09a- deliberately: CSS parts are concatenated in filename order and
    16-glass.css must stay last, so anything numbered 17+ would land after it and
@@ -3524,6 +3532,10 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .sp-lab{font-size:var(--fs-sm,13px);font-weight:600}
 .sp-why{margin:0;font-size:var(--fs-sm,13px);color:var(--warn,#fbbf24)}
 .sp-note{margin:0;font-size:var(--fs-xs)}
+/* how much an update checks before it stands (11-settings.js updTestsPick) */
+.upd-tests{margin-left:8px;min-height:var(--tap,32px);max-width:190px}
+/* a setting found from the prompt bar or the chat, lit for a moment where it lives (05c-placeindex.js) */
+.place-hit{box-shadow:0 0 0 2px var(--acc) inset;border-radius:10px;transition:box-shadow .3s}
 /* ================= immersive experience (beta) =================
    One body class, `immersive`, switched from Settings → Appearance and kept
    per browser like the theme (01b-immersive.js owns the switch; this file is
@@ -3878,7 +3890,10 @@ body.immersive #omnibar{height:48px;background:color-mix(in srgb,var(--txt) 8%,t
   border-color:color-mix(in srgb,var(--txt) 18%,transparent);
   backdrop-filter:blur(44px) saturate(1.8);-webkit-backdrop-filter:blur(44px) saturate(1.8);
   box-shadow:0 20px 50px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.2)}
+/* in use, the bar is a surface you read and type on: at 8% the town and the sea showed through it
+   and the list under it (reported after Ctrl Ctrl as "the chat panel is transparent") */
 body.immersive #omnibar:focus-within,body.immersive #omnibar.pop,body.immersive #omnibar.summoned{
+  background:color-mix(in srgb,var(--bg2) 90%,transparent);
   border-color:color-mix(in srgb,var(--acc) 60%,transparent);
   box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 40px color-mix(in srgb,var(--acc) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
 body.immersive #omni-in{font-size:15px}
@@ -3980,7 +3995,7 @@ body.immersive.deck-full #deck{backdrop-filter:blur(30px) saturate(1.5);-webkit-
 /* ---- launcher, popovers, menus, dialogs, toasts: one material ---- */
 body.immersive #startmenu,body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,
 body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #palbox{
-  background:color-mix(in srgb,var(--bg2) 58%,transparent);
+  background:color-mix(in srgb,var(--bg2) 90%,transparent);
   backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
   box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
@@ -10275,6 +10290,46 @@ function toast(t,act){
 }
 const fmtBytes=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';
 
+/* What went wrong in this page goes to the server's diary (Logs, kind "page").
+   A browser keeps its console to itself: a Town that came up dark in Safari on a Mac left
+   nothing anybody could read. A handful per load, each message once, and never the text of
+   a chat or a page: only what broke, where, and which browser and scene. */
+var PAGE_REPORT={sent:{},n:0,max:8};
+function pageBrowser(){
+  const u=navigator.userAgent||'';let m;
+  if((m=u.match(/Edg\/(\d+)/)))return 'Edge '+m[1];
+  if((m=u.match(/Firefox\/(\d+)/)))return 'Firefox '+m[1];
+  if((m=u.match(/Chrome\/(\d+)/)))return 'Chrome '+m[1];
+  if((m=u.match(/Version\/([\d.]+).*Safari/)))return 'Safari '+m[1];
+  return u.slice(0,80);
+}
+function pageReport(what,message,where){
+  try{
+    message=String(message||'').slice(0,600);if(!message)return;
+    const key=what+'|'+message;
+    if(PAGE_REPORT.sent[key]||PAGE_REPORT.n>=PAGE_REPORT.max)return;
+    PAGE_REPORT.sent[key]=1;PAGE_REPORT.n++;
+    let scene='';try{scene=typeof immersiveSceneNow==='function'?immersiveSceneNow():''}catch(e){}
+    fetch('/api/page/report',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({what,message,where:String(where||'').slice(0,300),browser:pageBrowser(),scene,
+        page:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1)})}).catch(()=>{});
+  }catch(e){}
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('error',e=>{
+    // a picture or a script that didn't load is an element's error, not the page's
+    if(!e||!e.message)return;
+    const f=String(e.filename||'').replace(location.origin,'');
+    pageReport('error',e.message,f?(f+':'+(e.lineno||0)+':'+(e.colno||0)):'');
+  });
+  window.addEventListener('unhandledrejection',e=>{
+    const r=e&&e.reason;if(!r)return;
+    const msg=r&&r.message?r.message:String(r);
+    // a fetch the server refused or a connection that dropped is said where it happened
+    if(/Failed to fetch|NetworkError|Load failed|AbortError|aborted/i.test(msg))return;
+    pageReport('promise',msg,r&&r.stack?String(r.stack).split('\n').slice(0,2).join(' | '):'');
+  });
+}
 /* ================= SUI: the page, running as the session's desktop =========
 
    AgentOS has three faces and they are the same code:
@@ -19514,7 +19569,12 @@ function placeMissions(tab,sub){return ()=>{
 }}
 /* The Office's company panel (24g-company.js), opened once the window has painted. */
 function placeCompany(){return ()=>{openApp('office');setTimeout(()=>{if(typeof officeCompany==='function')officeCompany(true)},500)}}
-// [label, the app it lives in, where it is in words, words, go]
+/* System Settings on a tab (23-syssettings.js), and Oversight on a tab (27c-oversight.js). */
+function placeSys(i){return ()=>{try{SYS.tab=i}catch(e){}openApp('syssettings');refreshApp('syssettings')}}
+function placeOversight(tab){return ()=>{try{OVERSIGHT.tab=tab}catch(e){}openApp('oversight');if(typeof ovPaint==='function')ovPaint()}}
+// the hand-written places that are the machine's: hidden from somebody who isn't an admin
+var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','Devices without Bento','Community','Cloud standby'];
+// [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
@@ -19553,7 +19613,24 @@ var PLACES=[
   ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
   ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
-].map(([label,app,hint,words,go])=>({label,app,hint,words,tab:go.tab||'',
+  // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
+  ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],
+  ['Network and Wi-Fi','syssettings','System Settings → Network',['wifi','wi-fi','wireless','ethernet','ip address','dns','hotspot','internet'],placeSys(0),1],
+  ['Bluetooth','syssettings','System Settings → Bluetooth',['bluetooth','pair a device','headphones','speaker'],placeSys(2),1],
+  ['Displays','syssettings','System Settings → Displays',['display','displays','screen','resolution','monitor','scale','night light','brightness'],placeSys(3),1],
+  ['Keyboard and mouse','syssettings','System Settings → Keyboard & Mouse',['keyboard layout','mouse','trackpad','touchpad','pointer speed'],placeSys(4),1],
+  ['Sound','syssettings','System Settings → Sound',['sound','volume','audio','output','input device','speakers'],placeSys(5),1],
+  ['Power','syssettings','System Settings → Power',['power','battery','sleep','suspend','shut down','restart the machine','reboot'],placeSys(6),1],
+  ['Session','syssettings','System Settings → Session',['session','log out','lock screen','desktop session','login screen'],placeSys(7),1],
+  ['Components','syssettings','System Settings → Components',['components','install a component','extras','optional installs','licences','licenses'],placeSys(8),1],
+  ['Exposure','oversight','Oversight → Exposure',['exposure','ports','open ports','listening','firewall','strict jail','jail','jailbox','jail box','sandbox','what can reach it','sign-ins','new place'],placeOversight('exposure'),1],
+  ['Connections','oversight','Oversight → Connections',['connections','outgoing','who it talks to','network connections','net watch','allow a connection','block a connection'],placeOversight('connections'),1],
+  ['Who has access','oversight','Oversight → Access',['who has access','access','principals','what can do what'],placeOversight('access')],
+  ['Findings','oversight','Oversight → Findings',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
+  ['Pause everything','oversight','Oversight → Overview',['pause','stop everything','emergency stop','kill switch','hold'],placeOversight('overview')],
+].map(([label,app,hint,words,go,adm])=>({label,app,hint,words,tab:go.tab||'',
+  // the machine's own controls are an admin's (placeAdmin, 05c-placeindex.js)
+  adm:!!(adm||PLACE_ADMIN.includes(label)),
   // Watch me once notes a place as the step (00i-watch.js), not the app it opens
   go:()=>{if(typeof watchNote==='function')watchNote('place',label);return go()}}));
 
@@ -19572,9 +19649,117 @@ function placeWordScore(q,words){
 function placeScore(q,p){return Math.max(typeof palScore==='function'?(palScore(q,p.label)>=2?palScore(q,p.label):0):0,placeWordScore(q,p.words))}
 /* The places a query finds, best first. */
 function placesFind(q,max){
-  return PLACES.map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
+  return placesAll().map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
     .slice(0,max||5).map(x=>x.p);
 }
+/* ================= every setting, findable by its words =================
+   Asked for as "in Bento's chat and search, all the keywords in Bento should be indexed:
+   sometimes I want to say remote, or jail … based on the permissions, so an admin can jail
+   and others may not". PLACES (05b-places.js) is written by hand and had about forty
+   entries; "remote" and "jail" found nothing, though both are switches somebody uses.
+
+   So the index is also BUILT from Settings itself: every tab is drawn once into a detached
+   element (setTab with all, as Settings' own search draws them), and each row and card
+   becomes a place with its title, the words Settings already searches by (`data-f`), the
+   tab and the section (SETSUBS) it lives in. Nothing is written twice, so a new setting is
+   findable the day it is added. The drawing's deferred paints are not run (setTimeout is held
+   for the call): those fetch lists that a title does not need.
+
+   What an account can't use isn't offered: a card in ADMIN_CARDS, or a place marked `adm`
+   in PLACES, is left out for somebody who isn't an admin on a machine with accounts
+   (placeAdmin). The server still refuses the change itself; this only keeps the list honest.
+
+   Built once, a few seconds after the page is up (and again after a config change, at most
+   every PLACEIDX_TTL), never on a keystroke. `var`: the bundle is one script. */
+var PLACEIDX={rows:[],at:0,busy:null};
+var PLACEIDX_TTL=10*60*1000;
+/* [tab id, a card title or section (a RegExp over "card · section")]: the machine's, an admin's. */
+var ADMIN_CARDS=[
+  ['system',/^(People|Users|Backup|Snapshots|Put Bento in the cloud|Cloud standby|Encrypt|Machine|Factory reset|Footprint|Light mode|Copies elsewhere|Railway)/i],
+  ['network',/^(Network|Set machines up|New machines|Devices without Bento|Discovery|Community|This machine on the network|Remote|Firewall|Cloudflare|Listening for links)/i],
+  ['executors',/.*/],
+  ['permissions',/^(Folder jail|Sandbox|Ethics library|Ledger repair)/i],
+];
+function placeAdmin(){
+  try{const m=(typeof USERS!=='undefined'&&USERS)?USERS.me:null;return !(m&&m.multiuser&&!m.admin)}catch(e){return true}
+}
+function placeIsAdmin(tab,card,section){
+  const k=(card||'')+' · '+(section||'');
+  return ADMIN_CARDS.some(([t,re])=>t===tab&&(re.test(card||'')||re.test(section||'')||re.test(k)));
+}
+/* Every place this account may go to: the hand-written ones, then the built ones. */
+function placesAll(){
+  placesIndexSoon();
+  const ok=placeAdmin();
+  return PLACES.concat(PLACEIDX.rows).filter(p=>ok||!p.adm);
+}
+function placesIndexSoon(){
+  if(PLACEIDX.busy||Date.now()-PLACEIDX.at<PLACEIDX_TTL)return;
+  PLACEIDX.busy=placesIndexBuild().catch(e=>{try{console.warn('place index',e)}catch(x){}})
+    .finally(()=>{PLACEIDX.busy=null;PLACEIDX.at=Date.now()});
+}
+function placeWords(s){
+  return String(s||'').toLowerCase().replace(/[^a-z0-9'+&\s-]/g,' ').split(/\s+/).filter(w=>w.length>1);
+}
+async function placesIndexBuild(){
+  if(typeof setTab!=='function'||typeof SETTINGS_TABS==='undefined')return;
+  try{if(typeof loadConfig==='function')await loadConfig()}catch(e){}
+  if(typeof cfg==='undefined'||!cfg)return;
+  const host=document.createElement('div');host.innerHTML='<div id="prefs-main"></div>';
+  const keepTab=typeof SETTAB!=='undefined'?SETTAB:'';
+  const st=window.setTimeout;
+  window.setTimeout=function(){return 0};          // no deferred paints for a drawing nobody sees
+  try{setTab(host,true)}catch(e){}finally{window.setTimeout=st;try{SETTAB=keepTab}catch(e){}}
+  const main=host.querySelector('#prefs-main');if(!main)return;
+  const byLabel={};SETTINGS_TABS.forEach(([id,,label])=>{byLabel[String(label).toLowerCase()]=id});
+  const subs=typeof SETSUBS!=='undefined'?SETSUBS:{};
+  const rows=[],seen=new Set();
+  let tab='',tabLabel='',section='',card='';
+  const add=(label,words,el)=>{
+    label=String(label||'').replace(/\s+/g,' ').trim();if(!label||label.length>60)return;
+    const key=tab+'|'+section+'|'+card+'|'+label;if(seen.has(key))return;seen.add(key);
+    const hint='Settings → '+tabLabel+(section&&section!==card?' → '+section:'')+(card&&card!==label?' → '+card:'');
+    const t=tab,sub=section,lab=label;
+    rows.push({label,app:'settings',hint,tab:t,auto:true,adm:placeIsAdmin(t,card,section),
+      words:[...new Set([label.toLowerCase(),card.toLowerCase(),...placeWords(words),...placeWords(label)].filter(Boolean))],
+      go:()=>{if(typeof watchNote==='function')watchNote('place',lab);placeSettings(t,sub||undefined)();placeFlash(lab)}});
+  };
+  const walk=node=>{
+    for(const el of node.children){
+      if(el.tagName==='H2'){tabLabel=el.textContent.trim();tab=byLabel[tabLabel.toLowerCase()]||'';section='';card='';continue}
+      if(!tab){walk(el);continue}
+      if(el.classList.contains('pgroup')){
+        const h=el.querySelector(':scope > h3');card=h?h.textContent.trim():'';
+        const s=(subs[tab]||[]).find(([,start])=>card&&card.toLowerCase().startsWith(String(start).toLowerCase()));
+        if(s)section=s[0];
+        if(card)add(card,el.getAttribute('data-f'),el);
+        el.querySelectorAll('.prow').forEach(r=>{
+          const b=r.querySelector('.pl b');if(b)add(b.textContent,r.getAttribute('data-f'),r)});
+        continue;
+      }
+      if(el.children&&el.children.length)walk(el);
+    }
+  };
+  walk(main);
+  PLACEIDX.rows=rows;
+}
+/* Land on the row itself: open its section, scroll to it, and light it for a moment. */
+function placeFlash(label){
+  let n=0;const find=()=>{
+    const pm=document.getElementById('prefs-main');
+    const el=pm&&[...pm.querySelectorAll('.prow .pl b, .pgroup > h3')].find(b=>b.textContent.trim()===label);
+    if(!el){if(++n<12)window.setTimeout(find,150);return}
+    const row=el.closest('.prow')||el.closest('.pgroup');
+    if(typeof setSubReveal==='function')setSubReveal(row);
+    // scroll the pane, never the page: scrollIntoView moves whatever scrolls above it too
+    const a=row.getBoundingClientRect(),b=pm.getBoundingClientRect();
+    pm.scrollTop+=a.top-b.top-pm.clientHeight/3;row.classList.add('place-hit');
+    window.setTimeout(()=>row.classList.remove('place-hit'),2200);
+  };
+  window.setTimeout(find,250);
+}
+/* Built a few seconds after the page is up, so the first search has it. */
+if(typeof window!=='undefined')window.setTimeout(()=>{try{placesIndexSoon()}catch(e){}},5000);
 /* ===== icon layout engine: grid snap, multi-select, marquee, arrangements ===== */
 const GRID={ox:14,oy:14,cx:96,cy:104};
 const SEL=new Set();          // selected icon ids
@@ -20088,7 +20273,7 @@ function buildDeck(fresh){
     ])};
   });
   box.querySelectorAll('.deck-place').forEach(t=>{
-    t.onclick=()=>{const pl=PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
+    t.onclick=()=>{const pl=DECK_PLACES[+t.dataset.place];deckFull(false);if(pl)pl.go()};
   });
   const more=box.querySelector('.deck-natmore');
   if(more)more.onclick=()=>deckFull(true);   // "+N more" is the wall, one click instead of a scroll
@@ -20197,7 +20382,7 @@ function deckTileScore(q,t){
                   t.title?(String(t.title).toLowerCase().includes(q.toLowerCase())?1.5:0):0,
                   // the words people use for it (05b-places.js): "flow" finds Missions
                   typeof placeWordScore==='function'?placeWordScore(q,
-                    t.dataset.place?(PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
+                    t.dataset.place?(DECK_PLACES[+t.dataset.place]||{}).words:APP_WORDS[t.dataset.app]):0);
 }
 /* "nothing matches" is a sentence with a way forward, not an empty screen: the
    thing you typed goes to the agent, which is the one search that can't miss. */
@@ -20359,12 +20544,14 @@ function deckNativeHTML(){
 }
 /* The places inside apps (05b-places.js), as tiles that only a search shows: typing
    "channel" on the wall finds Settings → Channels, "flow" finds Missions → Build. */
+var DECK_PLACES=[];      // what the wall's place tiles were drawn from, by index
 function deckPlacesHTML(){
-  if(typeof PLACES==='undefined')return '';
+  if(typeof placesAll!=='function')return '';
   const px=deckIconPx();
+  DECK_PLACES=placesAll();
   return `<div class="deck-group deck-places">
     <div class="deck-gname">In apps</div>
-    <div class="deck-tiles">${PLACES.map((pl,i)=>APPS[pl.app]?`
+    <div class="deck-tiles">${DECK_PLACES.map((pl,i)=>APPS[pl.app]?`
       <button class="deck-tile deck-place nomatch" data-place="${i}" title="${esc(pl.hint)}">
         ${appIcon(pl.app,px)}<span>${esc(pl.label)}</span><small class="dp-where">${esc(pl.hint.split(' → ')[0])}</small></button>`:'').join('')}</div>
   </div>`;
@@ -22287,6 +22474,8 @@ async function shellCmd(ev){
           ||Object.keys(all).find(k=>k.toLowerCase().includes(q));
         if(!id)throw `no theme called "${target}" — themes: ${Object.keys(all).join(', ')}`;
         applyTheme(id);data=`theme is now ${id}`;break}
+      case 'open_place':{              // the agent's open_place: a setting or a tab, found by the index (10f)
+        data=await placeOpen(target);break}
       case 'shell_action':{            // a compositor keybinding reached the shell
         if(typeof scRun!=='function'||!scRun(String(target)))throw `unknown action "${target}"`;
         data=`ran ${target}`;break}
@@ -24805,6 +24994,137 @@ async function phoneNewSession(channel,to){
   if(typeof loadConvs==='function')await loadConvs();
   if(typeof openConv==='function')openConv(r.id);
 }
+/* ---------------- what you type, then the places it names: Chat's autocomplete ----------------
+   Asked for as "in Bento's chat and search all the keywords should be indexed: sometimes I
+   would want to say remote, or jail", and then "the first text has to be what the user is
+   typing, but it should show autocomplete based on the index".
+
+   While a line is typed in Chat's composer or an app's agent panel and it names a place (a
+   word of it, whole or its start; "open", "show me", "go to" are read past), a list opens above
+   the field. The first row is your text: Enter sends it, as it always did. Under it are up to
+   five places, with where each lives. ↓/↑ move, Enter or Tab opens the one picked, a tap opens
+   it, Esc closes the list. Opening a place sends nothing; a short line that only named the
+   place is cleared, a longer one stays. The list is placesAll(), so what this account may not
+   use is not offered. The prompt bar has its own list and is left out.
+
+   The agent opens places too: the open_place tool asks this page (shellCmd → placeOpen), which
+   finds the place with the same index and says what it opened, or why not.
+
+   Faces: GUI and SUI. TUI: `bento help --all` is the terminal's index of the same places. */
+var PGO={box:null,el:null,items:[],sel:0,t:0};
+var PGO_FIELDS='#input,.cp-in';
+var PGO_MAX=5;
+function pgoClose(){if(PGO.box){PGO.box.remove();PGO.box=null}PGO.items=[];PGO.el=null;PGO.sel=0}
+/* the part of a line that names a place: "open the remote access settings" is "remote access" */
+function pgoQuery(v){
+  v=String(v||'').trim();
+  if(v.length<2||v.length>80||/\n/.test(v)||/^[@/]/.test(v))return '';
+  let q=v.toLowerCase().replace(/[?!.]+$/,'').trim();
+  q=q.replace(/^(please\s+)?(can you\s+|could you\s+)?(open( up)?|show( me)?|go to|take me to|bring up|where( is|'s| are| do i)?|find|turn (on|off)|switch (on|off)|change|set up|setup)\s+/,'');
+  q=q.replace(/^(the|my)\s+/,'').replace(/\s+(settings?|page|tab|screen|pane|please)$/,'').trim();
+  if(q.length<2||q.split(/\s+/).length>5)return '';
+  return q;
+}
+function pgoFind(q,max,floor){
+  if(typeof placesAll!=='function'||typeof placeScore!=='function')return [];
+  const ok=typeof zeroPlaceOk==='function'?zeroPlaceOk:()=>true;
+  return placesAll().filter(p=>APPS[p.app]&&ok(p)).map(p=>({p,s:placeScore(q,p)}))
+    .filter(x=>x.s>=(floor||2.2)).sort((a,b)=>b.s-a.s||(a.p.auto?1:0)-(b.p.auto?1:0))
+    .filter((x,i,a)=>a.findIndex(y=>y.p.label===x.p.label)===i).slice(0,max||PGO_MAX).map(x=>x.p);
+}
+function pgoInput(el){
+  clearTimeout(PGO.t);
+  PGO.t=setTimeout(()=>{
+    if(typeof ATS!=='undefined'&&ATS.box){pgoClose();return}       // an @ address is being picked
+    const q=pgoQuery(el.value);
+    const items=q?pgoFind(q):[];
+    if(!items.length){pgoClose();return}
+    const same=PGO.el===el&&PGO.items.length&&PGO.items.every((p,i)=>items[i]===p);
+    PGO.el=el;PGO.items=items;if(!same)PGO.sel=0;pgoPaint();
+  },140);
+}
+function pgoChoose(i){
+  const el=PGO.el,p=PGO.items[i-1];
+  if(!p){pgoClose();return}
+  const short=el&&el.value.trim().split(/\s+/).length<=6;
+  pgoClose();
+  if(short&&el){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))}
+  p.go();
+}
+function pgoRow(cls,i){const r=document.createElement('div');r.className='ats-row '+cls;r.dataset.i=i;r.setAttribute('role','option');
+  r.id='pgo-'+i;r.setAttribute('aria-selected',String(PGO.sel===i));if(PGO.sel===i)r.classList.add('on');return r}
+function pgoPaint(){
+  const el=PGO.el;if(!el||!PGO.items.length){pgoClose();return}
+  if(!PGO.box){PGO.box=document.createElement('div');PGO.box.className='ats pgo';PGO.box.setAttribute('role','listbox');
+    PGO.box.setAttribute('aria-label','Send, or go to');document.body.appendChild(PGO.box);
+    PGO.box.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-i]');if(!r)return;
+      e.preventDefault();const i=+r.dataset.i;if(i===0){const f=PGO.el;pgoClose();if(f)f.focus();return}pgoChoose(i)})}
+  PGO.box.textContent='';
+  // your own line first: Enter sends it, as it always did
+  const me=pgoRow('pgo-me',0);
+  const mi=document.createElement('span');mi.className='ats-dot pgo-ic pgo-send';mi.textContent='↵';
+  const mn=document.createElement('span');mn.className='ats-name pgo-text';mn.textContent=el.value.trim();
+  const ms=document.createElement('span');ms.className='ats-sub';ms.textContent='Send';
+  me.append(mi,mn,ms);PGO.box.appendChild(me);
+  const head=document.createElement('div');head.className='pgo-head';head.textContent='Go to';PGO.box.appendChild(head);
+  PGO.items.forEach((p,i)=>{
+    const r=pgoRow('',i+1);
+    const ic=document.createElement('span');ic.className='ats-dot pgo-ic';
+    if(typeof appIcon==='function')ic.innerHTML=appIcon(p.app,22);     // our own drawing, never typed text
+    const n=document.createElement('span');n.className='ats-name';n.textContent=p.label;
+    const s=document.createElement('span');s.className='ats-sub';s.textContent=p.hint;
+    r.append(ic,n,s);PGO.box.appendChild(r);
+  });
+  el.setAttribute('aria-activedescendant','pgo-'+PGO.sel);
+  const b=el.getBoundingClientRect(),w=Math.min(440,innerWidth-32);
+  PGO.box.style.width=w+'px';
+  PGO.box.style.left=Math.max(16,Math.min(b.left,innerWidth-w-16))+'px';
+  const h=PGO.box.offsetHeight;
+  PGO.box.style.top=Math.max(8,b.top-h-6)+'px';
+}
+function pgoMove(d){
+  PGO.sel=Math.max(0,Math.min(PGO.items.length,PGO.sel+d));
+  if(!PGO.box)return;
+  PGO.box.querySelectorAll('[data-i]').forEach(r=>{const on=+r.dataset.i===PGO.sel;r.classList.toggle('on',on);r.setAttribute('aria-selected',String(on));
+    if(on)r.scrollIntoView({block:'nearest'})});
+  if(PGO.el)PGO.el.setAttribute('aria-activedescendant','pgo-'+PGO.sel);
+}
+document.addEventListener('input',e=>{const el=e.target;if(el&&el.matches&&el.matches(PGO_FIELDS))pgoInput(el)},true);
+/* capture, so a pick is taken before the field's own Enter sends the line */
+document.addEventListener('keydown',e=>{
+  if(!PGO.box||e.target!==PGO.el)return;
+  if(e.key==='Escape'){pgoClose();return}
+  if(e.key==='ArrowDown'){e.preventDefault();pgoMove(1);return}
+  if(e.key==='ArrowUp'&&PGO.sel>0){e.preventDefault();pgoMove(-1);return}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();pgoChoose(PGO.sel||1);return}
+  if(e.key==='Enter'&&!e.shiftKey){
+    if(PGO.sel>0){e.preventDefault();e.stopImmediatePropagation();pgoChoose(PGO.sel);return}
+    pgoClose();                                                 // your line: sent by the field as before
+  }
+},true);
+document.addEventListener('focusout',e=>{if(e.target===PGO.el)setTimeout(()=>{if(document.activeElement!==PGO.el)pgoClose()},140)},true);
+addEventListener('resize',()=>{if(PGO.box)pgoPaint()});
+
+/* The agent's open_place (tools.open_place → shellCmd): find the place in the same index and
+   open it here. What this account may not use is never opened, and is said as that. */
+async function placeOpen(words){
+  const said=String(words||'').trim();
+  const q=pgoQuery(said)||said.toLowerCase();
+  if(!q)throw 'say what to open';
+  if(typeof PLACEIDX!=='undefined'&&!PLACEIDX.rows.length){
+    if(typeof placesIndexSoon==='function')placesIndexSoon();
+    if(PLACEIDX.busy)try{await PLACEIDX.busy}catch(e){}
+  }
+  const hit=pgoFind(q,1,2)[0];
+  if(hit){hit.go();return `opened ${hit.label} (${hit.hint}) on the person's screen`}
+  if(typeof placeAdmin==='function'&&!placeAdmin()&&typeof placeScore==='function'){
+    const adm=PLACES.concat(typeof PLACEIDX!=='undefined'?PLACEIDX.rows:[]).filter(p=>p.adm)
+      .map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)[0];
+    if(adm)throw `${adm.p.label} is a setting only an admin of this machine can use, so it was not opened`;
+  }
+  const near=pgoFind(q,3,1).map(p=>p.label);
+  throw `nothing in Bento matches "${said}"`+(near.length?`. Closest: ${near.join(', ')}`:'');
+}
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
 function pGroup(title,rows,o){
@@ -25693,8 +26013,8 @@ async function paintVersion(check){
         +` <span class="mut">on ${esc(d.tracks||'')}</span>`;
     /* On another branch and nothing else in the way: offer the switch as a button,
        with what it does in the confirm, rather than a sentence about a CLI flag. */
-    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`
-      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`
+    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`+updTestsPick()
+      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`+updTestsPick()
         +`<div class="mut" style="margin-top:4px">This copy is on ${esc(d.on_branch||'another branch')}. Updating checks out ${esc(d.tracks||d.branch||'')} first.</div>`
       :`<div class="mut" style="margin-top:4px">${esc(d.blocked_reason||'')}</div>`;
     el.innerHTML=head+act+btn+ch+verRollback(d);
@@ -25732,11 +26052,20 @@ async function updateRollback(btn,to,label){
     else toast('Rolling back to '+label+'. This page comes back on its own.');
   }catch(e){/* the server restarts mid-request on success */}
 }
+/* How much an update checks before it stands (updates.TEST_LEVELS). Quick is seconds and the
+   default; the whole suite took minutes, and much longer on a Pi. Kept per browser. */
+var UPD_TESTS=[['quick','Quick check'],['none','No tests'],['full','Full tests (minutes)']];
+function updTests(){let v='';try{v=localStorage.getItem('update.tests')||''}catch(e){}
+  return UPD_TESTS.some(x=>x[0]===v)?v:'quick'}
+function updTestsSet(v){try{localStorage.setItem('update.tests',v)}catch(e){}}
+function updTestsPick(){const cur=updTests();
+  return ` <select class="upd-tests" aria-label="Tests before the update stands" title="Quick check: the new version starts and a few tests pass, in seconds. Full tests run the whole suite."
+    onchange="updTestsSet(this.value)">${UPD_TESTS.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')}</select>`}
 async function updateNow(btn,sw){
   if(sw&&!confirm('Check out the branch updates track, then update? Your own uncommitted changes would stop it, so nothing of yours is overwritten.'))return;
   btn.disabled=true;btn.textContent='Updating…';
   try{
-    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:sw?'{"switch":true}':'{}'});
+    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(sw?{switch:true}:{}),tests:updTests()})});
     const d=await r.json();
     if(!d.ok&&d.error){btn.disabled=false;btn.textContent='Try again';toast(d.error,{kind:'err'});
       // the socket's update_done carries the same refusal: said once (updateFailed)
@@ -34530,7 +34859,7 @@ function automationStepLabel(s){
 async function runAutomationStep(s,a,run){
   switch(s.kind){
     case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('automation: no app "'+s.app+'"'); break;
-    case 'place':    {const p=(typeof PLACES!=='undefined'?PLACES:[]).find(x=>x.label===s.place);
+    case 'place':    {const p=(typeof placesAll==='function'?placesAll():[]).find(x=>x.label===s.place);
                       if(p)p.go(); else toast('automation: no place "'+s.place+'"'); break}
     case 'action':   if(!scRun(s.action))toast('automation: unknown action "'+s.action+'"'); break;
     case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('automation: no theme "'+s.theme+'"'); break;
@@ -38869,7 +39198,8 @@ function runUpdate(card){
   // The card must outlive the restart it causes: the server stops answering
   // partway through, so the reply may never arrive. The websocket's update_done
   // is the real signal; this only reports a refusal we can still hear.
-  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tests:typeof updTests==='function'?updTests():'quick'})})
     .then(r=>r.json()).then(d=>{if(!d.ok&&d.error)updateFailed(d)})
     .catch(()=>{});
 }
@@ -44023,7 +44353,13 @@ function of3Wanted(){
   // a small machine's own screen draws it flat: three.js there took more than a core at
   // rest. A phone or laptop looking at it draws for itself and gets the 3D one.
   if(liteScreen()){OF3.why='This is a small machine, so its own screen draws the office flat. A phone or laptop that opens it shows it in 3D.';return false}
-  if(of3HQ())return of3GL();        // the Office HQ scene is this look by definition
+  if(of3HQ()){                       // the Office HQ scene is this look by definition
+    const ok=of3GL();
+    // the desktop scene has no window to say it in, so it is said once, as a toast
+    if(!ok&&!OF3.toldHQ&&typeof toast==='function'){OF3.toldHQ=1;toast(OF3.why,{kind:'warn'});
+      if(typeof pageReport==='function')pageReport('scene','no 3D graphics in this browser','office 3d probe')}
+    return ok;
+  }
   // The Office scene on the desktop is the comic: Office HQ is the 3D one, so the two scenes
   // are the two looks. Reported as "the 2D comic office I can't see any more, in the scene
   // where we had the boxes", after 3D became the office's default look.
@@ -44218,6 +44554,12 @@ async function of3Ensure(){
     const ui=document.createElement('div');ui.className='of3-ui';OF3.ui=ui;
     const desk=document.getElementById('desktop'),home=document.getElementById('home');
     if(of3HQ()&&desk){ui.classList.add('hq');desk.insertBefore(ui,home?home.nextSibling:null)}else host.appendChild(ui);
+    // Safari drops a WebGL context it needs back (another tab, the GPU process restarting):
+    // ask for it again, and draw flat if it doesn't come back
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(OF3.cv!==cv)return;OF3.lost=true;
+      clearTimeout(OF3.lostT);OF3.lostT=setTimeout(()=>{if(OF3.cv===cv&&OF3.lost)of3Broke(null,'lost')},4000)});
+    cv.addEventListener('webglcontextrestored',()=>{if(OF3.cv!==cv)return;OF3.lost=false;clearTimeout(OF3.lostT);
+      of3Dispose();if(OFFICE.w)try{officeLayout()}catch(x){}});
     OF3.r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
@@ -44227,6 +44569,7 @@ async function of3Ensure(){
     of3Size();of3Build();
   }catch(e){
     console.warn('office 3d',e);
+    if(typeof pageReport==='function')pageReport('scene',(e&&e.message)||String(e),'office 3d start');
     OF3.failed=true;OF3.why='This screen could not start 3D graphics, so the office is drawn flat.';
     of3Dispose();officeLog(OF3.why);
     if(OFFICE.w)officeLayout();
@@ -44285,7 +44628,7 @@ function of3Dispose(){
   clearTimeout(OF3.rebuild);
   Object.assign(OF3,{r:null,scene:null,cam:null,cv:null,ui:null,sig:'',names:'',rooms:[],screens:[],sp:{},el:{},
     view:null,target:null,fit:null,anim:null,focus:null,follow:'',followAt:0,userMoved:false,sparks:[],brain:null,papers:[],pet:null,ball:null,cardSig:'',
-    geo:{},chairs:{},table:null,texs:{},island:false});
+    geo:{},chairs:{},table:null,texs:{},island:false,lost:false,bad:0});clearTimeout(OF3.lostT);
   if(T)OF3.T=T;
 }
 /* Plan (x, y) to the floor of the world: x stays x, the plan's y is the world's z. */
@@ -44961,7 +45304,28 @@ if(typeof document!=='undefined'&&document.addEventListener){
 
 /* ---------------- every frame ---------------- */
 function of3Draw(){
-  const O=OFFICE,T=OF3.T;if(!OF3.r||!OF3.scene||!OF3.cam)return;
+  if(!OF3.r||!OF3.scene||!OF3.cam||OF3.lost)return;
+  try{of3DrawNow();OF3.bad=0}catch(e){of3Broke(e,'frame')}
+}
+/* A frame that throws every time, or a GPU that took the picture away and never gave it
+   back, used to leave the scene dark with nothing said (reported from Safari on a Mac as an
+   empty Town). Three in a row, or four seconds without the picture, and the office is drawn
+   flat with the reason on screen and in Logs. */
+function of3Broke(e,where){
+  OF3.bad=(OF3.bad||0)+1;
+  if(OF3.bad<3&&where==='frame')return;
+  const msg=(e&&e.message)||String(e||where);
+  console.warn('office 3d',where,e);
+  if(typeof pageReport==='function')pageReport('scene',msg,'office 3d '+where+(e&&e.stack?' | '+String(e.stack).split('\n')[1]:''));
+  OF3.failed=true;OF3.why=where==='lost'
+    ?'The graphics card stopped drawing the 3D office, so it is drawn flat. Reload the page to try 3D again.'
+    :'The 3D office stopped drawing ('+msg.slice(0,120)+'), so it is drawn flat. Reload the page to try again.';
+  of3Dispose();if(typeof officeLog==='function')officeLog(OF3.why);
+  if(typeof toast==='function')toast(OF3.why,{kind:'warn'});
+  if(OFFICE.w)try{officeLayout()}catch(x){}
+}
+function of3DrawNow(){
+  const O=OFFICE,T=OF3.T;
   const now=performance.now();
   if(OF3.anim){const a=OF3.anim,q=Math.min(1,(now-a.at)/a.ms),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
     of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});
@@ -57841,7 +58205,7 @@ function palActions(){
   const items=Object.keys(APPS).filter(zeroAllows).map(id=>({id,icon:APPS[id].icon,label:APPS[id].title,hint:APPS[id].desc,
     words:typeof APP_WORDS!=='undefined'?APP_WORDS[id]:null,run:()=>openApp(id)}));
   // the places inside apps (05b-places.js): "channel" finds Settings → Channels
-  (typeof PLACES!=='undefined'?PLACES:[]).forEach(pl=>{if(APPS[pl.app]&&zeroPlaceOk(pl))items.push(
+  (typeof placesAll==='function'?placesAll():[]).forEach(pl=>{if(APPS[pl.app]&&zeroPlaceOk(pl))items.push(
     {place:true,pid:pl.app,label:pl.label,hint:pl.hint,words:pl.words,run:pl.go})});
   const g=inner=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block">${inner}</svg>`;
   items.push(

@@ -63,7 +63,12 @@ function placeMissions(tab,sub){return ()=>{
 }}
 /* The Office's company panel (24g-company.js), opened once the window has painted. */
 function placeCompany(){return ()=>{openApp('office');setTimeout(()=>{if(typeof officeCompany==='function')officeCompany(true)},500)}}
-// [label, the app it lives in, where it is in words, words, go]
+/* System Settings on a tab (23-syssettings.js), and Oversight on a tab (27c-oversight.js). */
+function placeSys(i){return ()=>{try{SYS.tab=i}catch(e){}openApp('syssettings');refreshApp('syssettings')}}
+function placeOversight(tab){return ()=>{try{OVERSIGHT.tab=tab}catch(e){}openApp('oversight');if(typeof ovPaint==='function')ovPaint()}}
+// the hand-written places that are the machine's: hidden from somebody who isn't an admin
+var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','Devices without Bento','Community','Cloud standby'];
+// [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
@@ -102,7 +107,24 @@ var PLACES=[
   ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
   ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
-].map(([label,app,hint,words,go])=>({label,app,hint,words,tab:go.tab||'',
+  // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
+  ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],
+  ['Network and Wi-Fi','syssettings','System Settings → Network',['wifi','wi-fi','wireless','ethernet','ip address','dns','hotspot','internet'],placeSys(0),1],
+  ['Bluetooth','syssettings','System Settings → Bluetooth',['bluetooth','pair a device','headphones','speaker'],placeSys(2),1],
+  ['Displays','syssettings','System Settings → Displays',['display','displays','screen','resolution','monitor','scale','night light','brightness'],placeSys(3),1],
+  ['Keyboard and mouse','syssettings','System Settings → Keyboard & Mouse',['keyboard layout','mouse','trackpad','touchpad','pointer speed'],placeSys(4),1],
+  ['Sound','syssettings','System Settings → Sound',['sound','volume','audio','output','input device','speakers'],placeSys(5),1],
+  ['Power','syssettings','System Settings → Power',['power','battery','sleep','suspend','shut down','restart the machine','reboot'],placeSys(6),1],
+  ['Session','syssettings','System Settings → Session',['session','log out','lock screen','desktop session','login screen'],placeSys(7),1],
+  ['Components','syssettings','System Settings → Components',['components','install a component','extras','optional installs','licences','licenses'],placeSys(8),1],
+  ['Exposure','oversight','Oversight → Exposure',['exposure','ports','open ports','listening','firewall','strict jail','jail','jailbox','jail box','sandbox','what can reach it','sign-ins','new place'],placeOversight('exposure'),1],
+  ['Connections','oversight','Oversight → Connections',['connections','outgoing','who it talks to','network connections','net watch','allow a connection','block a connection'],placeOversight('connections'),1],
+  ['Who has access','oversight','Oversight → Access',['who has access','access','principals','what can do what'],placeOversight('access')],
+  ['Findings','oversight','Oversight → Findings',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
+  ['Pause everything','oversight','Oversight → Overview',['pause','stop everything','emergency stop','kill switch','hold'],placeOversight('overview')],
+].map(([label,app,hint,words,go,adm])=>({label,app,hint,words,tab:go.tab||'',
+  // the machine's own controls are an admin's (placeAdmin, 05c-placeindex.js)
+  adm:!!(adm||PLACE_ADMIN.includes(label)),
   // Watch me once notes a place as the step (00i-watch.js), not the app it opens
   go:()=>{if(typeof watchNote==='function')watchNote('place',label);return go()}}));
 
@@ -121,6 +143,6 @@ function placeWordScore(q,words){
 function placeScore(q,p){return Math.max(typeof palScore==='function'?(palScore(q,p.label)>=2?palScore(q,p.label):0):0,placeWordScore(q,p.words))}
 /* The places a query finds, best first. */
 function placesFind(q,max){
-  return PLACES.map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
+  return placesAll().map(p=>({p,s:placeScore(q,p)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s)
     .slice(0,max||5).map(x=>x.p);
 }

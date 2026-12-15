@@ -26,7 +26,7 @@ from agentos import __main__ as m
 
 def _args(**kw):
     return argparse.Namespace(apply=kw.get("apply", False),
-                              no_tests=kw.get("no_tests", False),
+                              no_tests=kw.get("no_tests", False), tests=kw.get("tests", ""),
                               no_restart=kw.get("no_restart", False))
 
 
@@ -134,9 +134,11 @@ def test_the_test_gate_is_on_unless_switched_off(upd):
     calls, state, *_ = upd
     state.update(latest="0.3.0", update_available=True)
     m._update_cli(_args(apply=True))
-    assert calls["run_tests"] is True, "the gate that rolls a bad update back was off"
+    assert calls["run_tests"] == "quick", "an update checks itself, in seconds, unless told otherwise"
+    m._update_cli(_args(apply=True, tests="full"))
+    assert calls["run_tests"] == "full"
     m._update_cli(_args(apply=True, no_tests=True))
-    assert calls["run_tests"] is False
+    assert calls["run_tests"] == "none"
 
 
 def test_no_restart_leaves_it_to_the_user_but_says_so(upd, capsys):
@@ -235,6 +237,8 @@ def served(upd, monkeypatch, tmp_path):
     def fake_run(cmd, **kw):
         if list(cmd[:3]) == ["git", "rev-parse", "HEAD"] and kw.get("cwd") == str(other):
             return _Ran(0, next(box["heads"], "bbb"))
+        if "agentos" in cmd and "update" in cmd and "--help" in cmd:
+            return _Ran(0, box.get("help", ""))          # which flags that copy's update knows
         if "agentos" in cmd and "update" in cmd:
             box["ran"].append((list(cmd), kw.get("cwd")))
             return _Ran(box.get("rc", 0))
@@ -261,6 +265,14 @@ def test_apply_goes_on_to_the_servers_copy_when_this_one_is_current(upd, served,
     assert cmd[1:] == ["-m", "agentos", "update", "--apply", "--no-restart", "--no-tests"] and cwd == str(other)
     assert "updating that one too" in out and "update that copy too" not in out
     assert calls["restart"] == 1 and calls["apply"] == 0, "this copy had nothing to take; the server's did, once"
+
+
+def test_a_served_copy_that_knows_the_levels_gets_the_one_asked_for(upd, served):
+    box, other = served
+    box["help"] = "  --tests {none,quick,full}"
+    assert m._update_cli(_args(apply=True)) == 0
+    (cmd, _cwd), = box["ran"]
+    assert cmd[-2:] == ["--tests", "quick"], "an old copy only knew --no-tests; this one is told the level"
 
 
 def test_apply_loads_code_the_server_never_restarted_into(upd, served, capsys):

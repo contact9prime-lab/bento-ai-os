@@ -9,6 +9,22 @@ don't call tools reliably. Switch to a **tool-capable model** — any `qwen` mod
 in the chat window's model dropdown, and retry. App builds automatically retry with a tool-capable
 model when one is available.
 
+### The server restarted while it was answering
+
+Bento carries the answer on by itself. A chat that was being answered when the server stopped (an
+update, a crash, the laptop closing) is picked up a few seconds after it starts again, in the same
+chat. The agent is told it was cut off, so it checks what it already did before doing a step again.
+It does this once, only for a question asked in the last 30 minutes, and only while that question is
+still the last thing in the chat. Logs (kind `turn`) says each time it carried one on or left one alone,
+and why. Telegram and WhatsApp turns aren't carried on yet: ask again there.
+
+### The Town or the Office is dark, or drawn flat
+
+The 3D office needs the browser's graphics. When the browser can't start it, or stops drawing it (it
+took the graphics back, or a frame keeps failing), Bento draws the flat office instead and says why in
+a message. Reload the page to try 3D again. What broke is written to Logs (kind `page`) with the
+browser's name, so it can be read on the machine even though it happened in your browser.
+
 ### "Approval needed", and I cannot find the card
 
 Press **Review** on the toast, or on the "waiting for you to approve …" line. Either one shows

@@ -36,7 +36,7 @@ WORKSPACE = {"id": "ws_standin", "name": "Ada's workspace"}
 
 class FakeRailway:
     def __init__(self, port=0, *, on_start=None, build_polls=2, fail=False, domain="", access_ttl=3600,
-                 repo_access=True, role="admin"):
+                 repo_access=True, role="admin", templates=None, template_refuses=False):
         self.on_start, self.build_polls, self.fail = on_start, build_polls, fail
         self.domain, self.access_ttl = domain, access_ttl
         # measured on a real account (2026-12-11): a sign-in with no GitHub link may not build a
@@ -44,6 +44,8 @@ class FakeRailway:
         self.repo_access, self.scopes, self.caller = repo_access, {}, ""
         # Railway caps a token at the person's role in the workspace, whatever was asked for
         self.role = role
+        # published templates by code, in Railway's serialized shape: {code: (id, config)}
+        self.templates, self.template_refuses = dict(templates or {}), template_refuses
         self.clients, self.codes, self.access, self.refresh = {}, {}, {}, {}
         self.revoked = False
         self.projects, self.log, self.deny = {}, [], False
@@ -333,7 +335,38 @@ class FakeRailway:
 
     def q_project(self, v):
         p = self._project(v["id"])               # "Project not found" once deleted
-        return {"id": p["id"], "name": p.get("name")}
+        return {"id": p["id"], "name": p.get("name"),
+                "services": {"edges": [{"node": {"id": s["id"], "name": s["name"]}} for s in p["services"].values()]}}
+
+    def q_template(self, v):
+        t = self.templates.get(v.get("code") or "")
+        if not t:
+            raise ValueError("Template not found")
+        return {"id": t[0], "code": v["code"], "serializedConfig": t[1]}
+
+    def q_templateDeployV2(self, v):
+        i = v["input"]
+        if self.template_refuses:
+            raise ValueError("Problem processing request")
+        if not any(t[0] == i.get("templateId") for t in self.templates.values()):
+            raise ValueError("Template not found")
+        p = self._project(i["projectId"])
+        for key, svc in (i["serializedConfig"].get("services") or {}).items():
+            sid = "svc_" + secrets.token_hex(4)
+            variables = {k: var["value"] for k, var in (svc.get("variables") or {}).items() if "value" in var}
+            p["services"][sid] = {"id": sid, "name": svc.get("name"), "variables": variables,
+                                  "source": dict(svc.get("source") or {}), "deployments": [],
+                                  "instance": dict(svc.get("deploy") or {}), "domain": ""}
+            for m in (svc.get("volumeMounts") or {}).values():
+                p["volumes"].append({"service": sid, "mount": m["mountPath"]})
+            if (svc.get("networking") or {}).get("serviceDomains"):
+                p["services"][sid]["domain"] = self.domain or f"bento-production-{secrets.token_hex(2)}.up.railway.app"
+            self._deploy(p["services"][sid])
+        return {"projectId": p["id"], "workflowId": "wf_" + secrets.token_hex(4)}
+
+    def q_domains(self, v):
+        _, s = self._service(v["serviceId"])
+        return {"serviceDomains": [{"domain": s["domain"]}] if s["domain"] else [], "customDomains": []}
 
     def q_variableUpsert(self, v):
         i = v["input"]

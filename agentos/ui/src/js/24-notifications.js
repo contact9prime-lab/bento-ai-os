@@ -125,7 +125,8 @@ function runUpdate(card){
   // The card must outlive the restart it causes: the server stops answering
   // partway through, so the reply may never arrive. The websocket's update_done
   // is the real signal; this only reports a refusal we can still hear.
-  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tests:typeof updTests==='function'?updTests():'quick'})})
     .then(r=>r.json()).then(d=>{if(!d.ok&&d.error)updateFailed(d)})
     .catch(()=>{});
 }

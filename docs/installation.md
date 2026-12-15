@@ -408,9 +408,17 @@ bento update --apply   # fast-forward, sync deps, run the tests, restart
 ```
 
 `--apply` refuses on a checkout with uncommitted changes to tracked files, or on the
-wrong branch, and says which. It runs the test suite before keeping the new code and
-**rolls back** if it fails — `--no-tests` skips that gate, which is also what makes a
-bad update recoverable. `--no-restart` leaves loading it to you.
+wrong branch, and says which. Before keeping the new code it checks it, and **rolls back**
+if the check fails. How much it checks is yours to choose:
+
+- `--tests quick`, the default: the new version starts, and a few fast tests pass (the page it
+  sends, the permission gate). Seconds.
+- `--tests full`: the whole test suite. Minutes on a laptop, much longer on a Pi.
+- `--tests none` (or `--no-tests`): only the start-up and the account migration every update does.
+
+Settings → System → Version has the same choice beside **Update now**. A test that was already
+failing before the update never rolls it back; only one the update turned red does.
+`--no-restart` leaves loading it to you.
 
 **Every home is brought up to date, not only yours.** After the dependencies sync, the
 update runs `bento migrate` in a fresh process: it opens the machine's database and every
