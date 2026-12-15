@@ -4074,7 +4074,7 @@ class Toolbox(usersmod.Scoped):
         # read fresh each time: a server that turns out to want a sign-in is started again as one
         while loop.time() < until:
             srv = (getattr(self.mcp, "servers", None) or {}).get(key) or srv
-            if srv.status not in ("connecting",) and not srv.wants_signin:
+            if srv.status not in ("connecting",) and not getattr(srv, "wants_signin", False):
                 break
             await asyncio.sleep(0.25)
         head = f"added MCP server '{key}'"
@@ -4085,7 +4085,7 @@ class Toolbox(usersmod.Scoped):
             return f"{head}. It is connected with {len(names)} tools: {shown}{more}."
         from . import mcp_oauth
         if srv.status == "authorizing" or mcp_oauth.pending_url(key):
-            return (f"{head}. It needs the person to sign in to the service: a Sign in card is on their "
+            return (f"{head}. It needs a sign-in by the person: a Sign in card is on their "
                     f"screen, and MCP Servers has Sign in on the '{key}' card. Tell them; its tools appear "
                     f"as mcp_{key}_* once they approve. Don't build a replacement for it meanwhile.")
         if srv.status == "error":

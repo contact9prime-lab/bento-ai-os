@@ -396,7 +396,7 @@ approve it sends you back to Bento, which keeps the tokens.
   for the address the tab ended on. Copy it from the browser's bar and paste it; the code in
   it finishes the sign-in.
 
-![The paste box on a phone](screenshots/mcp-signin-paste-phone.png)
+![On a phone, the box that takes the address the sign-in tab ended on](screenshots/mcp-signin-paste-phone.png)
 
 - **A sign-in you didn't start reaches you.** When your agent adds a server that wants a
   sign-in, or another screen started one, a toast says so with a Sign in button.
@@ -418,7 +418,7 @@ your choice first, and the agent doesn't ask again. If the server you chose isn'
 it says so and offers to connect it rather than quietly doing it another way.
 
 ![How you want things done, in Settings → Companies](screenshots/ways-settings-desk.png)
-![The same list on a phone](screenshots/ways-settings-phone.png)
+![How you want things done on a phone, with Forget beside each way](screenshots/ways-settings-phone.png)
 
 A way is a preference, not a permission: every step still passes your permissions. See and
 forget them in **Settings → Companies → Your ways**, or from a terminal:
