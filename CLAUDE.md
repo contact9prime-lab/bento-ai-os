@@ -3178,7 +3178,10 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   binding only where the program ends left "No such file or directory" at every Codex start, twin included. A link
   half-way is made again (`--symlink`); what it leads to is still `_tool_roots`'s. A hidden settings file is an empty
   regular file (`jail-blank/`), never `/dev/null`: bwrap binds without device access, so it read "Permission
-  denied" and Codex stopped on its config.toml.
+  denied" and Codex stopped on its config.toml. Codex's state folder is `private` in `CLI_STATE` (`_private_state`):
+  a fresh tmpfs per run with only `auth.json` bound in (the person's own chat also gets `keep` and its config,
+  read-only). Codex writes state_5/logs/memories sqlite files there at every start, and a read-only blank over
+  them stopped it with "failed to initialize in-process app-server client".
 - **A CLI's sign-in the jail hides is SAID, never let through** (`executors.SIGNIN_FILE_VARS`/`hidden_signin`/
   `signin_words`, the `authentication_failed` branch of `translate`, `available()`'s `signin_hidden`, the Installed
   agents card, `bento doctor`; `docs/security.md`, `tests/test_signin_hidden.py`). Found filming an ad in a cloud

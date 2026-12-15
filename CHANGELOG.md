@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.83 — 2026-12-15
+
+- **Codex starts in the jail after it has been used once.** Codex writes its working databases into `~/.codex` every time it starts. The jail laid a read-only blank over each one, so a Codex you'd already used stopped with "failed to initialize in-process app-server client". Each Codex run now gets a fresh, private `~/.codex` that's thrown away afterwards, with your sign-in brought in. Your own chat also sees your Codex sessions and settings; Bento-Codex and other specialists see none of your Codex history.
+
 ## 0.100.82 — 2026-12-15
 
 - **Codex starts when it was installed with its own installer.** Codex's installer (the one its page gives first) keeps the program inside `~/.codex` and points `~/.local/bin/codex` at it through a link. Bento's jail hides the rest of `~/.codex`, so that link was gone and every Codex run, Bento-Codex included, stopped with "No such file or directory". The jail now keeps every link on the way to a program. Installs with npm or Homebrew were not affected.

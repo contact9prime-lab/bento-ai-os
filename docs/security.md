@@ -354,8 +354,15 @@ A server installed from the public MCP registry is pinned to the version it list
 command on the approval card, and runs in a jail of its own with the network and a home of its
 own. Every stdio server gets only the environment its own settings name.
 
-Gemini CLI and Codex follow their documented forms for all of this and were not run when it was
-written. Claude Code was, on 2.1.319.
+Codex is run in a folder of its own for each run. It writes its working databases into
+`~/.codex` at every start, so the jail gives it a fresh, empty `~/.codex` that's thrown away when
+the run ends, with only its sign-in brought in. Your own chat also gets your Codex sessions and
+settings; a specialist, a mission or your agent's other self sees none of your Codex history. A
+Codex installed with its own installer keeps the program in that folder too, and the jail brings
+the program back in. Checked on Codex 0.177.4 up to its first request to OpenAI.
+
+Gemini CLI follows its documented form for all of this and was not run when it was written.
+Claude Code was, on 2.1.319.
 
 ## The watcher: if the code changes, you hear and the agents stop
 

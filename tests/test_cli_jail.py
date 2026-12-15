@@ -550,7 +550,11 @@ def test_a_store_server_runs_in_a_jail_with_a_home_of_its_own(world):
 
 
 CODEX_STANDIN = """#!/bin/sh
-cat "$HOME/.codex/config.toml" > /dev/null || exit 3
+if [ -e "$HOME/.codex/config.toml" ]; then cat "$HOME/.codex/config.toml" > /dev/null || exit 3; fi
+echo mine > "$HOME/.codex/state_5.sqlite" || exit 4
+echo mine > "$HOME/.codex/brand_new.sqlite" || exit 5
+cat "$HOME/.codex/auth.json" > /dev/null || exit 6
+ls "$HOME/.codex/sessions" 2>/dev/null | sed 's/^/sessions: /'
 echo "started from $(dirname "$0")"
 """
 
@@ -574,6 +578,9 @@ def test_codex_from_its_own_installer_starts_in_the_jail(world, monkeypatch, per
     (home / ".local" / "bin" / "codex").symlink_to(root / "current" / "bin" / "codex")
     (home / ".codex" / "config.toml").write_text('model = "theirs"\n')
     (home / ".codex" / "auth.json").write_text("{}")
+    (home / ".codex" / "state_5.sqlite").write_text("THEIRS")       # a Codex that has run before
+    (home / ".codex" / "sessions").mkdir()
+    (home / ".codex" / "sessions" / "rollout-old.jsonl").write_text("HISTORY")
     argv = ex.jail_cli([str(home / ".local" / "bin" / "codex")], engine="codex", cwd=str(world["ws"]),
                        rw=[str(world["ws"])], person=person)
     import subprocess
@@ -581,6 +588,11 @@ def test_codex_from_its_own_installer_starts_in_the_jail(world, monkeypatch, per
     assert r.returncode == 0, r.stderr
     assert "started from" in r.stdout
     assert os.path.islink(root / "current") and not (home / ".codex" / "packages" / "x").exists()
+    # it wrote its databases, and none of that reached the real folder
+    assert (home / ".codex" / "state_5.sqlite").read_text() == "THEIRS"
+    assert not (home / ".codex" / "brand_new.sqlite").exists()
+    # only the person's own chat sees their Codex history
+    assert ("sessions: rollout-old.jsonl" in r.stdout) == person
 
 
 def test_every_link_on_the_way_to_a_program_is_found(tmp_path):

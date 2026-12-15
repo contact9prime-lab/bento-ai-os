@@ -20,7 +20,7 @@ resolution-markers = [
 
 [[package]]
 name = "agentos"
-version = "0.100.82"
+version = "0.100.83"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

@@ -3880,10 +3880,16 @@ CLI_STATE = {
                                  "installation_id", "user_id"},
                         "config": {"config", "settings.json", "GEMINI.md", "AGENTS.md"},
                         "home_file": "", "project": (".agents", ".antigravity", ".gemini")},
+    # Codex writes its working databases (state_5.sqlite, logs_*, memories_*, goals_*, queue_*)
+    # into this folder at every start and stops when it can't ("failed to initialize in-process
+    # app-server client"). So its folder in the jail is PRIVATE: a fresh tmpfs per run, with only
+    # the sign-in bound in (and, on the person's own chat, the rest of `keep` and their config).
+    # Its own installer keeps the program under `packages/`, which `_relinks` brings back.
     "codex": {"dir": ".codex", "env": "CODEX_HOME",
               "keep": {"auth.json", "sessions", "log", "version.json", "tmp"},
               "config": {"config.toml", "AGENTS.md", "prompts", "skills", "rules"},
-              "home_file": "", "project": (".codex",)},
+              "home_file": "", "project": (".codex",),
+              "private": True, "signin": {"auth.json"}},
 }
 # Config that does not exist yet still gets a mount point, or a jailed shell could create it
 # for the person's next terminal session. A missing settings.json must stay valid JSON.
@@ -4165,6 +4171,8 @@ def _state_entries(engine: str, home: str, cwd: str, person: bool, scratch: str)
     spec = CLI_STATE[engine]
     state = _real(os.environ.get(spec["env"]) or os.path.join(home, spec["dir"]))
     os.makedirs(state, mode=0o700, exist_ok=True)
+    if spec.get("private"):
+        return _private_state(spec, state, person)
     out: list[tuple] = [("rw", state)]
     names = set(_listdir(state)) | set(spec["config"])
     for name in sorted(names):
@@ -4335,6 +4343,25 @@ def _bwrap(entries: list[tuple]) -> list[str]:
             out += ["--dir", path]
         elif kind == "symlink":
             out += ["--symlink", entry[1], path]
+    return out
+
+
+def _private_state(spec: dict, state: str, person: bool) -> list[tuple]:
+    """A CLI state folder the run gets as its own: a fresh tmpfs, gone when the run ends, with
+    the sign-in bound in so a refreshed token is kept. The person's own chat also keeps the
+    rest of `keep` (their sessions and logs) and reads their config; any other run (a
+    specialist, the twin, a mission) sees no history of theirs at all."""
+    out: list[tuple] = [("tmpfs", state)]
+    names = spec["keep"] if person else spec.get("signin", ())
+    for name in sorted(names):
+        path = os.path.join(state, name)
+        if os.path.exists(path):
+            out.append(("rw", path))
+    if person:
+        for name in sorted(spec["config"]):
+            path = os.path.join(state, name)
+            if os.path.exists(path):
+                out.append(("ro", path))
     return out
 
 
