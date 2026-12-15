@@ -197,9 +197,9 @@ def app_mode():
             pass
 
 
-def _run(cmd: list[str]) -> tuple[bool, str]:
+def _run(cmd: list[str], timeout: float = 30) -> tuple[bool, str]:
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return r.returncode == 0, (r.stdout + r.stderr).strip()
     except Exception as e:
         return False, str(e)
@@ -513,19 +513,38 @@ def _wait_for(pred, seconds: float = 20.0) -> bool:
     return pred()
 
 
+#: How long a stop may take before systemd kills the old server (the unit's TimeoutStopSec, and
+#: an old unit's 90 s default), plus a little: a start or restart waits that long, never 30 s.
+STOP_WAIT_S = 100
+
+
+def _not_up(port: int, did: str) -> str:
+    """Why nothing answers yet, in words: still stopping the old server, failed, or unknown."""
+    ok, st = _run(["systemctl", "--user", "is-active", f"{APP_ID}.service"])
+    st = (st or "").strip()
+    if st in ("deactivating", "activating"):
+        return (f"the service is still {st}. It can take up to {STOP_WAIT_S} s to stop an old server.\n"
+                f"  wait, then:  bento service status\n"
+                f"  or end it now:  systemctl --user kill {APP_ID}.service && bento service start")
+    return (f"systemd {did} the unit but nothing answers on port {port} ({st or 'unknown'}).\n"
+            f"  see why:  bento service logs")
+
+
 def service_start() -> tuple[bool, str]:
     port = _port()
     if _server_up(port):
         return True, f"already running — http://127.0.0.1:{port}"
     mgr = service_manager()
     if mgr == "systemd":
-        ok, out = _run(["systemctl", "--user", "start", f"{APP_ID}.service"])
+        # A start queued behind a stop still running waits inside systemctl for that stop, which
+        # took 90 s on an old server: with our 30 s limit it read as "systemd refused".
+        ok, out = _run(["systemctl", "--user", "start", f"{APP_ID}.service"], STOP_WAIT_S + 30)
         if not ok:
-            return False, f"systemd refused: {out}"
-        if _wait_for(lambda: _server_up(port)):
+            return False, (_not_up(port, "was asked to start") if "timed out" in out
+                           else f"systemd refused: {out}")
+        if _wait_for(lambda: _server_up(port), _start_wait()):
             return True, f"started — http://127.0.0.1:{port}"
-        return False, ("systemd started the unit but nothing answers on port "
-                       f"{port}.\n  see why:  bento service logs")
+        return False, _not_up(port, "started")
     if mgr == "launchagent":
         ok, out = _mac_load_agent(MAC_SERVER_PLIST)
         if not ok:
@@ -593,9 +612,10 @@ def service_restart() -> tuple[bool, str]:
     mgr = service_manager()
     if mgr == "systemd":
         was = _listening_pid(port)
-        ok, out = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
+        ok, out = _run(["systemctl", "--user", "restart", f"{APP_ID}.service"], STOP_WAIT_S + 30)
         if not ok:
-            return False, f"systemd refused: {out}"
+            return False, (_not_up(port, "was asked to restart") if "timed out" in out
+                           else f"systemd refused: {out}")
         if _wait_for(lambda: _server_up(port), _start_wait()):
             # the same process still holding the port was never the service's: it was
             # started by hand, the unit could not take the port, and the old code answers
@@ -604,7 +624,7 @@ def service_restart() -> tuple[bool, str]:
                                f"was there before (pid {was}), which the service did not start. "
                                f"Stop that one (kill {was}), then: bento restart")
             return True, f"restarted — http://127.0.0.1:{port}"
-        return False, f"systemd restarted the unit but nothing answers on port {port}"
+        return False, _not_up(port, "restarted")
     if mgr == "launchagent":
         ok, out = _run(["launchctl", "kickstart", "-k",
                         f"gui/{os.getuid()}/{MAC_SERVER_LABEL}"])
@@ -690,6 +710,7 @@ StartLimitBurst=5
 ExecStart={python} -m agentos serve --no-browser --port {port}
 Restart=on-failure
 RestartSec=10
+TimeoutStopSec=45
 
 [Install]
 WantedBy=default.target

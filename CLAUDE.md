@@ -3193,6 +3193,12 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   a fresh tmpfs per run with only `auth.json` bound in (the person's own chat also gets `keep` and its config,
   read-only). Codex writes state_5/logs/memories sqlite files there at every start, and a read-only blank over
   them stopped it with "failed to initialize in-process app-server client".
+- **Codex's own sandbox is switched off only where it can't start inside the jail** (`executors.nested_sandbox_ok`,
+  `codex_outer_only`, called at the top of `jail_cli`; `tests/test_cli_jail.py`). Ubuntu's AppArmor rule refuses a
+  bubblewrap started inside bubblewrap: every Codex shell and edit failed with "No permissions to create new namespace".
+  The probe is the same nesting, once per process. There `--sandbox` becomes `danger-full-access` and the jail keeps the
+  mode's promise (read-only: every given folder read-only). Here (no AppArmor) nesting works and nothing changes. The
+  Landlock option (`use_legacy_landlock`) is no way out: 0.177.4 still demands bubblewrap for file limits.
 - **A CLI's sign-in the jail hides is SAID, never let through** (`executors.SIGNIN_FILE_VARS`/`hidden_signin`/
   `signin_words`, the `authentication_failed` branch of `translate`, `available()`'s `signin_hidden`, the Installed
   agents card, `bento doctor`; `docs/security.md`, `tests/test_signin_hidden.py`). Found filming an ad in a cloud
@@ -5776,6 +5782,16 @@ itself. Never send a chat's or a page's text through it, only what broke and whe
 WebGL context (`webglcontextlost`, 4 s to come back) or three throwing frames in a row (`of3Broke`) draws the flat office
 with `OF3.why` as a toast; before, both left the scene dark with nothing said. WebKit can't be fetched in this sandbox
 (the Playwright hosts are blocked), so Safari itself is still untested here.
+
+## A stop always ends
+
+`serve` runs uvicorn through `__main__._server_class()`: open requests get `STOP_GRACE_S`, the first stop
+signal sets `state["closing"]` (so turnresume keeps a cut-off turn) and starts a watchdog that exits the
+process `STOP_MAX_S` later. Every await in `server.shutdown` has its own `wait_for`; `tests/test_service_stop.py`
+fails on one without. Measured on a desktop after an update: the stop took systemd's full 90 s and was
+SIGKILLed, and `bento service start` (systemctl's 30 s timeout) said "refused" behind it. `desktop._run`
+takes a timeout: start and restart wait `STOP_WAIT_S + 30`, and `_not_up` says "still deactivating" with the
+way out. New units carry `TimeoutStopSec=45`.
 
 ## Performance rules that are load-bearing
 

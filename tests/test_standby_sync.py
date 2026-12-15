@@ -241,5 +241,5 @@ def test_the_server_wiring_is_where_it_must_be():
     # a clean shutdown sends what is left, and never while a swap is staged
     flush = src[src.index("async def _standby_flush"):src.index("def _standby_split_brief")]
     assert "bk.pending()" in flush and "wait_for" in flush
-    assert src.index("await _standby_flush()") < src.index('if state.get("notifd"):\n        state["notifd"].stop()')
+    assert src.index("_standby_flush(), 10)") < src.index('if state.get("notifd"):\n        state["notifd"].stop()')
     assert '"/api/standby/peer/update"' in src

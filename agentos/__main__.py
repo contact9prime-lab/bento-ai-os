@@ -282,7 +282,6 @@ def _open_when_ready(url: str, port: int, timeout: float = 90.0) -> None:
 
 
 def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
-    import uvicorn
     from . import config as cfgmod
     from . import remote as remotemod
     cfg = remotemod.sanitize_remote(cfgmod.load_config())
@@ -399,8 +398,55 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
     # proxy_headers off: uvicorn's default rewrites the client address from X-Forwarded-For for any peer
     # on 127.0.0.1, so a visitor's "X-Forwarded-For: 127.0.0.1" through a proxy became a loopback client.
     # remote.client_addr reads the header itself and never lets it say loopback.
-    uvicorn.run("agentos.server:app", host=host, port=port, log_level="warning",
-                proxy_headers=False, forwarded_allow_ips="")
+    _run_server("agentos.server:app", host=host, port=port, log_level="warning",
+                proxy_headers=False, forwarded_allow_ips="",
+                timeout_graceful_shutdown=STOP_GRACE_S)
+
+
+#: How long open requests get to finish when the server is asked to stop (a hand-over through the
+#: MCP bridge can run for minutes), and how long the whole stop may take before it exits anyway.
+STOP_GRACE_S = 15
+STOP_MAX_S = 40
+
+
+def _server_class():
+    import uvicorn
+
+    class Server(uvicorn.Server):
+        """uvicorn's server, with a stop that always ends. Measured on a desktop after an update:
+        `systemctl --user stop` waited the full 90 s and was killed, and the start queued behind it
+        timed out. On the first stop signal the server is marked as closing (so a chat turn cut
+        off is carried on at the next start, turnresume.py), and a watchdog exits the process
+        STOP_MAX_S later if the stop has not finished by then."""
+
+        def handle_exit(self, sig, frame):
+            if not getattr(self, "_watch", None):
+                srv = sys.modules.get("agentos.server")
+                if srv is not None:
+                    try:
+                        srv.state["closing"] = True
+                    except Exception:
+                        pass
+                import threading
+
+                def _cut():
+                    time.sleep(STOP_MAX_S)
+                    print(f"agentos: the stop took over {STOP_MAX_S}s; exiting", file=sys.stderr, flush=True)
+                    os._exit(0)
+                self._watch = threading.Thread(target=_cut, daemon=True, name="stop-watchdog")
+                self._watch.start()
+            super().handle_exit(sig, frame)
+    return Server
+
+
+def _Server(config):
+    return _server_class()(config)
+
+
+def _run_server(app, **kw):
+    """Where `serve` hands the main thread to uvicorn: the one place a test stands in for it."""
+    import uvicorn
+    _Server(uvicorn.Config(app, **kw)).run()
 
 
 def ask(prompt: str, model: str | None, full: bool):

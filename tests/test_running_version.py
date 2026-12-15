@@ -133,7 +133,7 @@ def test_a_restart_that_left_the_old_server_on_the_port_is_a_failure(monkeypatch
     """The unit restarts, but a server started by hand keeps the port and the old code."""
     monkeypatch.setattr(desktop, "service_manager", lambda: "systemd")
     monkeypatch.setattr(desktop, "_port", lambda: 8321)
-    monkeypatch.setattr(desktop, "_run", lambda cmd: (True, ""))
+    monkeypatch.setattr(desktop, "_run", lambda cmd, *a: (True, ""))
     monkeypatch.setattr(desktop, "_server_up", lambda port: True)
     monkeypatch.setattr(desktop, "_start_wait", lambda: 1)
     pids = iter(["500", "500"])

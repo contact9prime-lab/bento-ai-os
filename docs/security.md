@@ -361,6 +361,15 @@ settings; a specialist, a mission or your agent's other self sees none of your C
 Codex installed with its own installer keeps the program in that folder too, and the jail brings
 the program back in. Checked on Codex 0.177.4 up to its first request to OpenAI.
 
+Codex also puts every command it runs in a sandbox of its own, made with bubblewrap. Inside
+Bento's jail that is one sandbox inside another, and some systems refuse it: on Ubuntu every
+Codex command and edit failed with "No permissions to create new namespace". Bento checks once
+whether this machine allows it. Where it doesn't, Codex runs with its own sandbox off and Bento's
+jail does the job: a read-only run gets every folder read-only, and a run that may write can
+write only in the folders it was given. One difference: Codex's sandbox would have closed the
+network for a run that writes, and Bento's jail keeps it, so those connections show in
+Oversight → Connections.
+
 Gemini CLI follows its documented form for all of this and was not run when it was written.
 Claude Code was, on 2.1.319.
 

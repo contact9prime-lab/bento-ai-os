@@ -121,12 +121,11 @@ def never_serves(monkeypatch):
     them, because `serve` falls through and really starts a server on the real port.
     A test that catches a bug by never finishing is one somebody eventually deletes.
     """
-    import uvicorn
-
     def boom(*a, **k):
-        raise AssertionError("serve reached uvicorn.run — the bind check let it past")
+        raise AssertionError("serve reached the server — the bind check let it past")
 
-    monkeypatch.setattr(uvicorn, "run", boom)
+    from agentos import __main__ as cli
+    monkeypatch.setattr(cli, "_run_server", boom)
 
 
 @pytest.mark.parametrize("kind", ["denied", "no-such-address", "other"])

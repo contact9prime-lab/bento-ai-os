@@ -2693,30 +2693,33 @@ async def shutdown():
     # A turn running now is cut off by this stop, not finished: its line stays so the next
     # start carries it on (turnresume.py).
     state["closing"] = True
+    # Every step below has its own limit, and `serve` exits anyway STOP_MAX_S after the stop
+    # signal (__main__._server_class): a stop that waited on one program closing took the full
+    # 90 s systemd allows, was killed, and `bento service start` gave up behind it.
     # Kept first: on a free host this is the only copy of the home, and the host gives a
     # stopping service about 30 seconds.
     with contextlib.suppress(Exception):
-        await _keep_flush()
+        await asyncio.wait_for(_keep_flush(), 20)
     with contextlib.suppress(Exception):
-        await _standby_flush()
+        await asyncio.wait_for(_standby_flush(), 10)
     with contextlib.suppress(Exception):
-        await _handoff.close_all()
+        await asyncio.wait_for(_handoff.close_all(), 3)
     with contextlib.suppress(Exception):
-        await _cdpb.stop_all()
+        await asyncio.wait_for(_cdpb.stop_all(), 5)
     with contextlib.suppress(Exception):
         from . import ptyhub as _ph
         _ph.end_all()
     with contextlib.suppress(Exception):
-        await _aps.stop_all()
+        await asyncio.wait_for(_aps.stop_all(), 5)
     if state.get("notifd"):
         state["notifd"].stop()
     if state.get("team_listener"):
         with contextlib.suppress(Exception):
-            await state["team_listener"].stop()
+            await asyncio.wait_for(state["team_listener"].stop(), 3)
     for k in ("provision_door", "provision_watch", "device_ear"):
         if state.get(k):
             with contextlib.suppress(Exception):
-                await state[k].stop()
+                await asyncio.wait_for(state[k].stop(), 3)
     if "scheduler" in state:
         state["scheduler"].stop()
     # Say goodbye on every Telegram that came up (the machine's and each account's), briefly:
@@ -2733,9 +2736,11 @@ async def shutdown():
         # stop(), not logout(): shutting the server down is a pause, so the next
         # start goes straight back to linked rather than asking for the QR again.
         with contextlib.suppress(Exception):
-            await state["whatsapp"].link.stop()
+            await asyncio.wait_for(state["whatsapp"].link.stop(), 4)
     if "mcp" in state:
-        await state["mcp"].stop()
+        # an MCP program that won't close held the whole stop until systemd killed it at 90 s
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(state["mcp"].stop(), 6)
     # A training that is running is left running: it is a process of its own, it may be
     # hours in, and the next start reads where it got to from its files.
     # never outlive the session that started it — an orphaned VNC server is an

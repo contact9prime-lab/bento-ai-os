@@ -384,13 +384,11 @@ def test_a_machine_that_is_not_set_up_says_so_when_the_server_starts(monkeypatch
     (`bento setup`) was named only in the last lines of the installer, minutes of log
     scroll earlier. It belongs next to the URL, on every start, until it is done.
     """
-    import uvicorn
-
     from agentos import __main__ as cli
     from agentos import config as cfgmod
 
     monkeypatch.setattr(cli, "_bind_problem", lambda h, p: ("free", ""))
-    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "_run_server", lambda *a, **k: None)
 
     monkeypatch.setattr(cfgmod, "is_first_run", lambda: True)
     cli.serve("127.0.0.1", 8399, False, "fail")
