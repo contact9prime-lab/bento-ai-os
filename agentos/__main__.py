@@ -282,7 +282,6 @@ def _open_when_ready(url: str, port: int, timeout: float = 90.0) -> None:
 
 
 def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
-    import uvicorn
     from . import config as cfgmod
     from . import remote as remotemod
     cfg = remotemod.sanitize_remote(cfgmod.load_config())
@@ -399,9 +398,9 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
     # proxy_headers off: uvicorn's default rewrites the client address from X-Forwarded-For for any peer
     # on 127.0.0.1, so a visitor's "X-Forwarded-For: 127.0.0.1" through a proxy became a loopback client.
     # remote.client_addr reads the header itself and never lets it say loopback.
-    _Server(uvicorn.Config("agentos.server:app", host=host, port=port, log_level="warning",
-                           proxy_headers=False, forwarded_allow_ips="",
-                           timeout_graceful_shutdown=STOP_GRACE_S)).run()
+    _run_server("agentos.server:app", host=host, port=port, log_level="warning",
+                proxy_headers=False, forwarded_allow_ips="",
+                timeout_graceful_shutdown=STOP_GRACE_S)
 
 
 #: How long open requests get to finish when the server is asked to stop (a hand-over through the
@@ -442,6 +441,12 @@ def _server_class():
 
 def _Server(config):
     return _server_class()(config)
+
+
+def _run_server(app, **kw):
+    """Where `serve` hands the main thread to uvicorn: the one place a test stands in for it."""
+    import uvicorn
+    _Server(uvicorn.Config(app, **kw)).run()
 
 
 def ask(prompt: str, model: str | None, full: bool):
