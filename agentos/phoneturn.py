@@ -32,8 +32,12 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
     from . import usage as _usage
     control = getattr(toolbox, "fabric", None)
     prior = store.get_messages(cid)[:-1]
+    # '@both …' (or every question, when the person chose so): the lead asks its other self
+    # the same and shows both answers (twin.py), as at the desk
+    from . import twin as _twin
+    both, text = _twin.wants_opinion(cfg, text) if control else (False, text)
     huddle = fabricmod.parse_huddle(store, text) if control else None
-    mention = fabricmod.parse_mention(store, text) if control and not huddle else None
+    mention = fabricmod.parse_mention(store, text, cfg) if control and not huddle else None
     from . import company as _company
     dept = None
     if control and not (huddle or mention):
@@ -51,7 +55,7 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
                 await tell(f"▦ {co_turn['status']}.")
             text = co_turn["rest"]
             huddle = fabricmod.parse_huddle(store, text)
-            mention = fabricmod.parse_mention(store, text) if not huddle else None
+            mention = fabricmod.parse_mention(store, text, cfg) if not huddle else None
             if not (huddle or mention):
                 dept = _company.parse_department(cfg, store, text)
     # whoever is addressed by name reads the thread they were addressed in
@@ -96,9 +100,10 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
                 if isinstance(ev, dict) and ev.get("type") == "error":
                     _errors.append(str(ev.get("message") or ""))
                 await emit(ev)
-            out = await (_on_cli(store, cfg, toolbox, engine, exec_model, cid, text, surface, sink,
+            said = (_twin.opinion_note(cfg, "mcp__bento__" if engine != "aria" else "") + text) if both else text
+            out = await (_on_cli(store, cfg, toolbox, engine, exec_model, cid, said, surface, sink,
                                  approver, prior, images, on_run, steerable) if engine != "aria"
-                         else _built_in(store, cfg, toolbox, model, cid, text, surface, sink, approver,
+                         else _built_in(store, cfg, toolbox, model, cid, said, surface, sink, approver,
                                         note, images, errors))
             nxt = fb.after(cfg, tried, engine, model, errors, out["said"])
             if not nxt:

@@ -558,7 +558,29 @@ async function studioPerms(){
           <div class="mut" style="font-size:11px">${esc(p.reason||'')}${p.required?' · required':''}</div>
         </div></div>`}).join('')
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
+  studioDbPaint(box);
   studioServicesPaint(box);
+}
+/* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
+   themselves (those are the app's). A table or column declared and not yet approved is said. */
+async function studioDbPaint(box){
+  const aid=STUDIO.sel;let d=null;
+  try{const r=await fetch('/api/apps/'+aid+'/db');if(r.ok)d=await r.json()}catch(e){}
+  if(!d||STUDIO.sel!==aid||STUDIO.tab!=='perms'||!box.isConnected)return;
+  const dec=d.declared||{},names=Object.keys(dec);
+  if(!names.length&&!d.ready)return;
+  const sec=document.createElement('div');sec.className='st-db';
+  const kb=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+  const all=[...new Set([...Object.keys(d.tables||{}),...names])];
+  sec.innerHTML=`<div class="st-db-h"><b>▦ Its own database</b>${pInfo('A file of its own on this machine, apart from Bento\'s. Only this app reads or changes its rows. Tables are added only when you approve them, and never dropped.')}
+      <span class="sp" style="flex:1"></span><span class="mut">${d.ready?esc(kb(d.bytes||0))+' of '+esc(kb((d.limits||{}).bytes||0)):'not made yet'}</span></div>`
+    +all.map(t=>{const cols=(d.tables||{})[t]||dec[t]||{};const n=(d.rows||{})[t];
+      return `<div class="st-db-r"><b>${esc(t)}</b><span class="n">${n==null?'–':esc(String(n))+' row'+(n===1?'':'s')}</span>
+        <span class="c">id, ${Object.keys(cols).map(c=>esc(c)+' '+esc(cols[c])).join(', ')}</span></div>`}).join('')
+    +((d.waiting||[]).length?`<div class="st-db-w">Waiting for your approval: ${(d.waiting||[]).map(esc).join(', ')}</div>`:'')
+    +((d.dropped||[]).length?`<div class="st-db-w">Left out: ${(d.dropped||[]).map(esc).join('; ')}</div>`:'');
+  const svc=box.querySelector('.st-svc');
+  if(svc)box.insertBefore(sec,svc);else box.appendChild(sec);
 }
 /* What the person's agent may ask this app from any chat (appServe, appservices.py), and the one
    tap that adds services to an app that has none: a build that only adds appServe declarations. */

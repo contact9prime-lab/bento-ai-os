@@ -116,7 +116,9 @@ def asks(html: str) -> set[str]:
     found = set()
     for pat in _ASKS:
         found.update(re.findall(pat, html or ""))
-    return found
+    # its database's tables and columns: a new one is asked for again, as a new tool is
+    from . import appdb
+    return found | appdb.asks(html)
 
 
 def current_version(store, aid: str) -> int:

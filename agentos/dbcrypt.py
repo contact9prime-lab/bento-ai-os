@@ -109,6 +109,11 @@ def home_of(path) -> Path:
     an account's (`users/<id>/agentos.db`) the machine home above it."""
     p = Path(os.path.abspath(str(path)))
     parent = p.parent
+    if parent.parent.name == "appdb":      # an app's own database (appdb.py): <home>/appdb/<app>/app.db
+        parent = parent.parent.parent
+        if parent.parent.name == "users":
+            return parent.parent.parent
+        return parent
     if parent.parent.name == "users":
         return parent.parent.parent
     return parent
@@ -221,6 +226,8 @@ def ours(home: Path) -> list[Path]:
     users = home / "users"
     if users.is_dir():
         out += sorted(p / "agentos.db" for p in users.iterdir() if p.is_dir())
+    # each app's own database (appdb.py), the machine's and every account's
+    out += sorted(home.glob("appdb/*/app.db")) + sorted(home.glob("users/*/appdb/*/app.db"))
     return [p for p in out if p.exists()]
 
 

@@ -91,7 +91,7 @@ STAGES = (
 _STAGE_OF_RULE = {
     "integrity-hold": "held", "paused": "paused", "hard-block": "hard", "audit-unavailable": "hard", "ethics": "ethics",
     "builtin-deny": "builtin", "reach": "reach", "company-folders": "folders", "channel-read-only": "channel",
-    "taint": "taint", "quarantined": "rate", "steered": "rate",
+    "taint": "taint", "sealed": "taint", "quarantined": "rate", "steered": "rate",
     "message-off": "team", "message-flow": "team", "department-same": "team",
     "swarm": "default", "democracy": "default", "io-gate": "rules", "device-ungranted": "default",
     "person": "person", "not-offered": "builtin",
@@ -296,8 +296,46 @@ def _and(xs: list[str]) -> str:
 
 # What a remembered command may never do unasked: a script it runs that reads as one of these
 # is asked again, whatever the remember said (approvalcard.does, the same reading the card shows).
+SEALABLE_TOOLS = ("run_command", "run_python")      # tools.SEALABLE, kept here to avoid an import cycle
 DESTRUCTIVE = ("deletes files", "installs software", "needs administrator rights",
                "touches passwords, keys or tokens", "reaches Bento's own data")
+
+
+# Auto in the sealed sandbox. The person's answer to a code card after untrusted reading: in this
+# chat, code runs without asking when it runs with no network and can change files only in its
+# sandbox folder (tools.sealed_argv). A grant row, so Permissions lists it and can remove it.
+SEALED_ACTION = "code.sealed"
+SEALED_WORDS = ("Code in this chat runs in a sealed sandbox without asking, for up to a day: no "
+                "network, and it can change files only in its sandbox folder. It still asks if a "
+                "script reads as destructive.")
+
+
+def sealed_offer(principal, ctx: dict) -> dict | None:
+    """The card's Auto button: for code steps in a conversation, by your agent or its people."""
+    from .tools import SEALABLE
+    cid = str(ctx.get("conversation_id") or "")
+    if not cid or ctx.get("tool") not in SEALABLE or \
+            getattr(principal, "kind", "") not in ("user", "subagent", "flow"):
+        return None
+    return {"principal_kind": "*", "principal_id": "*", "action": SEALED_ACTION,
+            "resource": f"conv:{cid}", "conversation_id": cid, "sealed": True,
+            # the grant is for anyone working in this chat; the card names who is asking now
+            "asker_kind": getattr(principal, "kind", ""), "asker_id": getattr(principal, "id", ""),
+            "label": "Auto in the sandbox", "note": SEALED_WORDS}
+
+
+def code_reads_as(name: str, args: dict, base: str = "") -> list[str]:
+    """What a code step reads as doing that a person must see (DESTRUCTIVE): the command and the
+    script it runs, or the Python itself. A reading, not a check."""
+    from . import approvalcard
+    args = args or {}
+    if name == "run_python":
+        text = str(args.get("code") or "")
+    else:
+        cmd = str(args.get("command") or "")
+        script = approvalcard.script_of(cmd, str(args.get("cwd") or base or ""))
+        text = cmd + "\n" + (script["text"] if script else "")
+    return [w for w in approvalcard.does(text) if w in DESTRUCTIVE]
 
 
 def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> list[str]:
@@ -703,6 +741,8 @@ def remember_scope(value) -> str:
 def write_remembered(store, offer: dict, scope: str, via: str = "an approval") -> str:
     """Write the grant an approval offered, for as long as the person chose."""
     scope = remember_scope(scope) or "always"
+    if offer.get("sealed"):
+        scope = "chat"               # Auto in the sandbox is this chat's, whatever button sent it
     conv = str(offer.get("conversation_id") or "")
     if scope == "chat" and not conv:
         scope = "hour"               # nothing to scope to (an app, a schedule): an hour
@@ -1616,6 +1656,27 @@ class PDP(usersmod.Scoped):
                     return g
         return None
 
+    def _sealed_ok(self, principal: Principal, ctx: dict) -> bool:
+        """May this code step run sealed without asking? Only when a person said Auto for this
+        chat (a code.sealed row), bubblewrap can seal it, and it doesn't read as destructive."""
+        if ctx.get("tool") not in SEALABLE_TOOLS or principal.kind not in ("user", "subagent", "flow"):
+            return False
+        cid = str(ctx.get("conversation_id") or "")
+        if not cid:
+            return False
+        rows = self._matching(principal, SEALED_ACTION, f"conv:{cid}", conversation=cid)
+        if not any(g.get("effect", "allow") == "allow" for g in rows) or \
+                any(g.get("effect") == "deny" for g in rows):
+            return False
+        from .tools import run_folder, sealed_gap
+        if sealed_gap(self.cfg):
+            return False
+        flags = code_reads_as(ctx.get("tool") or "", ctx.get("args") or {}, run_folder(self.cfg))
+        if flags:
+            ctx["_sealed_flags"] = flags
+            return False
+        return True
+
     def _standing_offer(self, principal: Principal, action: str, resource: str, taint) -> dict | None:
         """What "Always allow" on the card would write: this agent, this action, and for a
         file its FOLDER (a report is rewritten every week; allowing one exact path would
@@ -1691,6 +1752,11 @@ class PDP(usersmod.Scoped):
             # here on, the ledger row included, sees where the file really is.
             resource = _fs_real(resource, self.cfg.get("workspace", ""))
         dec = self._decide(principal, action, resource, ctx)
+        if ctx.get("_sealed") and dec.effect == "allow" and dec.rule != "sealed":
+            # past the untrusted-content step only because it runs sealed: a grant or Rule
+            # further on that allowed it must not turn it back into code with the network
+            dec = Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
+                                    "network, changing files only in its sandbox folder", rule="sealed")
         caution = ctx.get("_ethics")
         if caution is not None and dec.effect in ("allow", "ask"):
             # Ethics (ethics.py), the caution half: every later step still had its say (a deny
@@ -1896,6 +1962,11 @@ class PDP(usersmod.Scoped):
             standing = self._standing(principal, action, resource, taint)
         if standing:
             ctx["_standing"] = standing
+        elif taint and watched and mode == "ask" and self._sealed_ok(principal, ctx):
+            # the person said Auto for this chat: this code runs sealed, with no network and
+            # writes only in its sandbox (tools.sealed_argv). Later steps still decide: a deny
+            # row refuses it, the rate ceiling counts it.
+            ctx["_sealed"] = True
         elif taint and watched and mode != "off":
             where = taint_summary(taint)
             if mode == "strict":
@@ -1914,6 +1985,14 @@ class PDP(usersmod.Scoped):
                                            # LINKED TEAM is an authenticated party, so the
                                            # card may offer a standing permission for it
             dec.grant_offer = self._standing_offer(principal, action, resource, taint)
+            if dec.grant_offer is None and ctx.get("tool") in SEALABLE_TOOLS:
+                from .tools import sealed_gap
+                if not sealed_gap(self.cfg):
+                    dec.grant_offer = sealed_offer(principal, ctx)
+            if ctx.get("_sealed_flags"):
+                dec.reason += (" Auto is on in this chat, but this code reads as "
+                               + _and(ctx["_sealed_flags"]) + ", so it's shown to you.")
+                dec.grant_offer = None
             return dec
         if taint and not watched and mode != "off":
             out = carries_out(ctx.get("tool") or "", ctx.get("args") or {}, taint)
@@ -2060,6 +2139,9 @@ class PDP(usersmod.Scoped):
                             "audit": audit})
 
     def _default(self, principal: Principal, action: str, resource: str, ctx: dict) -> Decision:
+        if ctx.get("_sealed"):
+            return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
+                                     "network, changing files only in its sandbox folder", rule="sealed")
         risk = ctx.get("risk", "safe")
         reason = ctx.get("reason", "")
         offer = self._offer(principal, action, resource, ctx)

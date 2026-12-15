@@ -145,7 +145,8 @@ def agent_brain(cfg: dict, defn: dict | None, override: str = "") -> dict:
     from . import executors, providers
     cfg = cfg or {}
     pinned = str(override or (defn or {}).get("model") or "").strip()
-    own_ok = bool((cfg.get("team") or {}).get("own_brains", True))
+    # the lead's other self (twin.py) is on its own CLI by definition, whatever the team switch
+    own_ok = bool((cfg.get("team") or {}).get("own_brains", True)) or bool((defn or {}).get("twin"))
     names = {pid: name.split(" — ")[0] for pid, name, _ in executors.PROVIDER_EXECUTORS}
     names["custom"] = "Custom server"      # the catalogue's name lists three products
     # The pin, then its backups in order (the agent's own priority list, asked for as "the
@@ -4052,15 +4053,20 @@ async def company_turn(control, cfg: dict, store, text: str, surface: str, appro
             "rest": "", "company": row["name"]}
 
 
-def parse_mention(store, text: str):
+def parse_mention(store, text: str, cfg: dict | None = None):
     """'@researcher find X' → (subagent_defn, 'find X') when the name matches a
-    subagent; None otherwise. Lets any chat surface (web, Telegram, TUI) address a
-    team member directly instead of going through the main agent."""
+    subagent, or the lead's other self (twin.py) when `cfg` is given; None otherwise.
+    Lets any chat surface (web, Telegram, TUI) address a team member directly instead
+    of going through the main agent."""
     import re
     m = re.match(r"@([A-Za-z0-9_-]+)\s+(.+)", (text or "").strip(), re.S)
     if not m:
         return None
     defn = store.get_subagent(m.group(1))
+    if not defn and cfg is not None:
+        from . import twin as twinmod
+        if twinmod.is_name(cfg, m.group(1)):
+            defn = twinmod.defn(cfg, store)
     return (defn, m.group(2).strip()) if defn else None
 
 

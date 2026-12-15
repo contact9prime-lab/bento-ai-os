@@ -1943,6 +1943,22 @@ the account lacked, and setup stayed on the brain step. Measured on agy 1.5.21, 
 - The person's brain writes files in the workspace by default (`CHAT_TOOLS`, the owner's call); internal runs keep
   `DEFAULT_TOOLS`. Auto-learn asks the CLI brain when no provider model answers (off in the suite).
 
+**The lead's other self is a specialist made on the fly, never a second lead** (`agentos/twin.py`, `twin` USER_KEY,
+`/api/twin`, `paintTwin` in 11-settings.js, `bento twin`; `docs/agents.md`, `tests/test_twin.py`, live run
+`packaging/dev/twin/run.py`). Asked for as "one lead running on both Claude Code and Codex CLI"; the owner chose a second
+opinion, split work, addressed by name and takes over when down. Four rules:
+- **No stored row and no permission model of its own**: `twin.defn` builds it from the lead each time (the lead's soul,
+  `model` pinned to the CLI, `twin: True`), and it runs through `run_subagent` as `subagent/<name>`, so it can't hand work
+  on or huddle. `agent_brain` puts it on its own CLI whatever `team.own_brains` says; nothing else reads `twin`.
+- **One door each, the existing ones**: `fabric.parse_mention(store, text, cfg)` and `tools.delegate` find it by name (pass
+  `cfg`, or it isn't found), `fallback.chain` puts it first, `company.addresses` lists it, `twin.lead_note` follows
+  `team_note` in both leads' context. `/api/brain/fallbacks` keeps reading only the SAVED list, or saving it writes the twin in.
+- **A second opinion is a hand-over**: `@both` (or `opinion: always`) is stripped before routing and `opinion_note` goes in
+  front of the lead's prompt (both loops, and `phoneturn`), telling it to `delegate` the same question and show both. The
+  stored message stays as typed.
+- **Never the lead's own brain, only a CLI Bento drives, installed and switched on** (`twin.problem`); a CLI needs an admin
+  on a machine with accounts (`_agent_cli_refused`), and each change is an `agent.twin` ledger row.
+
 **A forwarded CHAT turn gets a team door, and an address beats the brain.** Reported as: a
 toolsmith on the roster, "build me a tool", and Claude Code built it with Bash and Write. The
 forwarded turn knew nothing of the team (`context_for` even says it cannot use this OS's
@@ -2543,6 +2559,32 @@ highlighter, outline, diff) + the layout in `26-studio.js` + `41-studio-ide.css`
 The phone layout is a container query on `.stide-wrap`, because a container cannot be restyled by its own
 query; and `.ide-center` pins its column (`minmax(0,1fr)`), or the tab row's width pushed Fix it off a phone.
 
+## An app's database is a file of its own, declared in its source and made on consent
+
+`agentos/appdb.py` + `/api/apps/{id}/db` (GET info, POST query/run) + `appDB` in APP_RUNTIME + `consentDbHTML`
+(20-permissions.js) + `studioDbPaint` (26-studio.js) + `bento studio db`; `docs/building-apps.md`,
+`tests/test_app_db.py`. Asked for as "if an app needs to start a database table it should be in the app's
+permissions … a safe space away from Bento's own database … from the registry, a separate sandboxed space so only
+that app can use it". Six rules:
+- **The source declares it** (`<script type="application/json" id="bento-db">`, `appdb.declared`, a closed set read
+  field by field), and `_db_into_manifest` replaces whatever a manifest or package says with this machine's
+  reading, before the consent screen. The file is made only at approval (`_app_db_setup`, after manifest approve and
+  import confirm), and a later approval only ADDS (`ensure`). A changed table or column is in `appsource.asks`.
+- **Its own file**: `<account home>/appdb/<app id>/app.db`, never ATTACHed to Bento's. `dbcrypt.home_of` knows the
+  folder (or the key would be made in the app's folder) and `dbcrypt.ours` lists them, so they are encrypted, backed
+  up and converted like the rest. `Store.delete_app` removes it.
+- **Only that app**: the POST needs the app's own token (`p.id == aid`), whatever grant names it; the desktop's GET
+  shows tables and counts, never rows. The grant (`app.db.*`, required) still decides, read with `audit: False` so a
+  search box is not a ledger row per keystroke; revoking it closes the database; a held app is refused first.
+- **Rows only, enforced by SQLite's authorizer**, not by reading the SQL: reads of the declared tables, writes in
+  `run` only, a WITH name reads (it is no real table), anything inside a trigger passes (only Bento makes triggers:
+  the standby journal's). No schema change, ATTACH, PRAGMA, transaction or extension. Autocommit, because the
+  module's implicit BEGIN is a transaction statement. One statement, `TIME_S`, `MAX_ROWS`, `MAX_BYTES`.
+- **The JSON store refuses, never cuts**: `appData.set` over `APP_DATA_MAX` is a 413 and the old data stays.
+  `json.dumps(body)[:200_000]` saved broken JSON and every load after it failed.
+- `/db` is in `_is_app_runtime` AND `app_privilege_guard`'s own-surface list: two lists, and missing the second
+  refused every call with "apps cannot change OS configuration".
+
 ## An app is held to one bar, wherever it was built
 
 `APP_UI_CSS` (the kit), `APP_RUNTIME` (appData … appToast, appConfirm, appCelebrate, appIcon,
@@ -3084,6 +3126,16 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **Auto in the sealed sandbox is the one way past the taint ceiling for code, and it is the person's**
+  (`policy.SEALED_ACTION`/`sealed_offer`/`_sealed_ok`/`code_reads_as`, rule `sealed`, `tools.sealed_run`/
+  `sealed_argv`/`sealed_root`/`sealed_gap`; `tests/test_sealed_auto.py`, live run `packaging/dev/sealed-auto/run.py`).
+  The owner's words: "if it's in the sandbox and not touching anything outside it, and only when the user says Auto".
+  A `code.sealed` grant on `conv:<cid>` for principal `*` (any agent working in that chat), written only by the
+  card's button (scope forced to chat), lifts 2c for `run_python`/`run_command` when bubblewrap runs and the code
+  doesn't read as DESTRUCTIVE. `decide()` turns EVERY allow of such a step into rule `sealed` (a remembered grant
+  further on must never make it code with the network), and the loop sets `sealed_run` from that rule: bwrap with
+  `--unshare-net` and every share read-only; a company agent keeps its company's folders with the network gone;
+  no hub offload. Never set `sealed_run` from arguments, and never offer it with no conversation.
 - **A remembered script run is read again every time** (`policy.remembered_but_destructive`/`DESTRUCTIVE`, in
   `person_rule` with `base=tools.run_folder(cfg)`; `tests/test_approval_card.py`, live run
   `packaging/dev/ways-mcp/remembered.py`). Asked for as "run python3 unless it flags something destructive", after an

@@ -96,7 +96,10 @@ class ApprovalScreen(ModalScreen):
                 yield Button("Allow once" if self._offer else "Allow", variant="success",
                              id="ap-allow")
                 yield Button("Deny", variant="error", id="ap-deny")
-                if self._offer:
+                if self._offer and self._offer.get("sealed"):
+                    # Auto in the sandbox (policy.sealed_offer): one button, this chat's
+                    yield Button("Auto in the sandbox", id="ap-chat")
+                elif self._offer:
                     if self._offer.get("conversation_id"):
                         yield Button("This chat", id="ap-chat")
                     yield Button("1 hour", id="ap-hour")

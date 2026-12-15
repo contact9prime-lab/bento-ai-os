@@ -1044,6 +1044,8 @@ class Agent:
             try:
                 from .executors import team_note
                 mem_text += team_note(store.list_subagents(), prefix="", in_departments=grouped)
+                from . import twin as _twin
+                mem_text += _twin.lead_note(self.cfg, prefix="")
             except Exception:
                 pass
             try:
@@ -1468,7 +1470,17 @@ class Agent:
                              "args": args, "detail": tool_detail(name, args),
                              "pending_approval": False})
             await self._checkpoint(name, args)
-            output = await self._execute(name, args)
+            # Auto in this chat (policy._sealed_ok): the code runs with no network and writes only
+            # in its sandbox, decided by the gate's rule, never by what the model sent
+            seal = tools_mod.sealed_run.set(True) if dec.rule == "sealed" and name in tools_mod.SEALABLE else None
+            try:
+                output = await self._execute(name, args)
+            finally:
+                if seal is not None:
+                    tools_mod.sealed_run.reset(seal)
+            if seal is not None and isinstance(output, str):
+                output += ("\n[ran in the sealed sandbox: no network, and files change only in "
+                           f"{tools_mod.sealed_root(self.cfg)}]")
         if (name == "request_capability" and isinstance(output, str) and output.startswith("[granted]")
                 and args.get("_from") and not (args.get("who") or "").strip()
                 and self.tool_filter is not None):

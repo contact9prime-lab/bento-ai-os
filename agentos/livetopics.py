@@ -49,7 +49,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/pool": ("devices",),
     "/api/users": ("users",), "/api/seal": ("users",), "/api/accounts": ("users",),
     "/api/telegram": ("channels",), "/api/whatsapp": ("channels",), "/api/channels": ("channels",),
-    "/api/models": ("models",), "/api/brain": ("models",), "/api/executors": ("models",),
+    "/api/models": ("models",), "/api/brain": ("models",), "/api/twin": ("models",), "/api/executors": ("models",),
     "/api/spaces": ("spaces",),
     "/api/themes": ("themes",),
     "/api/config$": ("settings",), "/api/speech$": ("settings",), "/api/face$": ("settings",),
@@ -61,7 +61,9 @@ SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stag
 #: a last path segment that only reads, checks, previews or drafts
 READS = frozenset("""preview draft drafts check search similar report get test look dry validate versions
 updates scan compose suggest trace render stats say hear line wants lend live board readings events
-diff compare source run-check probe""".split())
+diff compare source run-check probe db""".split())
+# `db` is an app's own database (appdb.py): its queries are POSTs, and its writes tell that app's
+# open frames themselves (`app_data`), never every window showing the list of apps
 
 #: an agent's tool -> topics, when it worked
 TOOLS: dict[str, tuple[str, ...]] = {

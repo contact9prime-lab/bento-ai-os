@@ -52,6 +52,8 @@ function pmSay(g){
     :a==='mcp.use'?(v.endsWith('/*')?'use every tool of '+v.slice(0,-2):'use '+v)
     :a==='skill.use'?'use the skill '+glob(v)
     :a==='model.use'?'use the model '+glob(v)
+    :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
+    :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
     :a==='mail.read'?'read your mail':a==='calendar.read'?'read your calendar'
     :a==='file.send'?(r==='files:made'?'get back the files made for their tasks'

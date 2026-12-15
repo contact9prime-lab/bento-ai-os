@@ -2367,6 +2367,12 @@ class Store:
         self.db.execute("DELETE FROM user_apps WHERE id=?", (aid,))
         self.db.execute("DELETE FROM app_data WHERE app_id=?", (aid,))
         self.db.execute("DELETE FROM app_versions WHERE app_id=?", (aid,))
+        # its own database goes with it (appdb.py): a file beside this one, nobody else's
+        try:
+            from . import appdb
+            appdb.drop(Path(self.path).parent, aid)
+        except Exception:
+            pass
         live = [dict(r) for r in self.db.execute(
             "SELECT * FROM grants WHERE principal_kind='app' AND principal_id=? "
             "AND revoked_at IS NULL", (aid,)).fetchall()]

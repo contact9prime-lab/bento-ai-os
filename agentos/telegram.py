@@ -985,7 +985,10 @@ class TelegramBridge(usersmod.Scoped):
         text = approvalcard.message(c, reason, limit=4000)
         row = [{"text": "✅ Allow once", "callback_data": f"ap:{aid}:1"},
                {"text": "⛔ Deny", "callback_data": f"ap:{aid}:0"}]
-        if offer:
+        if offer and offer.get("sealed"):
+            # Auto in the sandbox (policy.sealed_offer): one button, and it is this chat's
+            row.insert(1, {"text": "🔒 Auto in sandbox", "callback_data": f"ap:{aid}:2"})
+        elif offer:
             row.insert(1, {"text": "⏱ 1 hour", "callback_data": f"ap:{aid}:3"})
             row.insert(2, {"text": "♾ Always", "callback_data": f"ap:{aid}:2"})
         fut = asyncio.get_event_loop().create_future()

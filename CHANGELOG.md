@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.81 — 2026-12-15
+
+- **An app can keep its own database.** An app that keeps rows that grow declares its tables in its code, and gets a database of its own: a separate file on your machine, apart from Bento's, that only that app can read or change. The tables and their columns are on the permission screen, and the file is made only when you approve. An app from the Store or the registry gets the same, read from its own code on your machine. The app reads and changes rows with `appDB`, and can't add tables, touch another file or change a setting. A new table later asks you again. It's encrypted, goes in your backups, and is deleted with the app. `bento studio db <app>` shows its tables and row counts.
+- **Auto in the sandbox: code after web reading stops asking, without losing its guard.** When an agent has read a web page, every later code step used to come to you and couldn't be remembered. Now that card has **Auto in the sandbox**: for the rest of that chat (up to a day), its code runs without asking in a sealed sandbox with no network, able to change files only in its sandbox folder. A script that reads as deleting files, installing software or touching keys still asks. Needs bubblewrap (Linux).
+- **Your agent can have an other self on another agent CLI.** Bento on Claude Code and Bento-Codex on Codex CLI, with one soul, memory and company. Start a message with `@both` for a second opinion with both answers side by side (or choose every question), talk to it by name, let your agent hand it work, and it answers first when your agent's brain is down. Settings → Agents → Lead agent → Other self, or `bento twin`.
+- **A chat's trace includes the app it built.** An app asks for permission as itself, so ⤓ JSON of the chat that built it showed an empty ledger while you were being asked at every step. The file now carries that app's grants and every decision made for it since the chat began.
+- **An app's save that's too big is refused, not cut.** Saving more than 200 KB with `appData` used to cut the data off mid-way, which broke it and lost what the app had saved. It's now refused with a sentence, and what was saved before stays.
+
 ## 0.100.80 — 2026-12-15
 
 - **Signing in to an MCP server works from anywhere.** Higgsfield, Canva and the other sign-in servers now send you back to the address you're using Bento at, on the port it's really on. When a browser can't come back (a phone on plain http), Bento asks you to paste the address the tab ended on. The sign-in tab opens the moment you press the button, so Safari doesn't block it, and a sign-in your agent or another screen started arrives as a toast with Sign in.

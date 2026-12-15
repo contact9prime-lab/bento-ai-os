@@ -91,7 +91,7 @@ def needs(man: dict, html: str, schedules: list[dict] | None = None) -> dict:
             perms.append({"action": str(p["action"])[:60], "resource": str(p.get("resource") or "")[:120],
                           "why": str(p.get("why") or p.get("reason") or "")[:160]})
     named = {r.split(":", 1)[1] for p in perms for r in [p["resource"]] if r.startswith("tool:")}
-    tools = sorted({a for a in asked if not a.startswith("/") and a not in ("appLLM", "appChat", "appAgent", "appData")}
+    tools = sorted({a for a in asked if not a.startswith(("/", "db:")) and a not in ("appLLM", "appChat", "appAgent", "appData")}
                    | {t for t in named if "*" not in t})
     channels = {CHANNEL_TOOLS[t] for t in tools if t in CHANNEL_TOOLS}
     sched = []
@@ -109,6 +109,7 @@ def needs(man: dict, html: str, schedules: list[dict] | None = None) -> dict:
     return {"permissions": perms[:60], "tools": tools[:60],
             "ai": bool(asked & {"appLLM", "appChat", "appAgent"}),
             "data": "appData" in asked or any(p["action"].startswith("app.data") for p in perms),
+            "database": sorted(((man.get("database") or {}).get("tables") or {}).keys())[:20],
             "channels": sorted(channels), "schedules": sched[:20], "mcp_servers": mcp[:20]}
 
 
@@ -120,6 +121,10 @@ def needs_words(n: dict) -> list[str]:
         out.append("uses the AI on the machine that installs it (billed to that machine)")
     if n.get("data"):
         out.append("keeps its own data on that machine")
+    if n.get("database"):
+        t = n["database"]
+        out.append("keeps its own database there, apart from Bento's, with "
+                   + ("table " if len(t) == 1 else "tables ") + ", ".join(t))
     for ch in n.get("channels") or []:
         out.append(f"sends messages to {CHANNEL_WORDS.get(ch, ch)}")
     for s in n.get("schedules") or []:
@@ -133,6 +138,8 @@ def needs_words(n: dict) -> list[str]:
         act, res = p["action"], p["resource"] or ""
         if act.startswith("app.data") and n.get("data"):
             continue                                  # said above as "keeps its own data"
+        if act.startswith("app.db") and n.get("database"):
+            continue                                  # said above as "keeps its own database"
         tool = res.split(":", 1)[1].rstrip("*") if act == "tool.use" and res.startswith("tool:") else ""
         if tool in CHANNEL_TOOLS or tool == "schedule_task":
             continue                                  # said above as a channel or a schedule

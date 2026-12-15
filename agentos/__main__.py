@@ -2411,11 +2411,36 @@ def _studio_cli(args):
                 return
             for a in apps:
                 print(f"  {a['name'][:34]:36} v{appsource.current_version(store, a['id'])}")
-            print("\n  bento studio pull <app> [file.html]   ·   push <app> <file.html>   ·   edit <app>")
+            print("\n  bento studio pull <app> [file.html]   ·   push <app> <file.html>   ·   edit <app>   ·   db <app>")
             return
         if not name:
             print(f"which app? bento studio {act} <name>")
             sys.exit(2)
+        if act == "db":
+            # its own database (appdb.py): tables, columns and row counts, never the rows
+            from . import appdb
+            a = find(name)
+            schema, dropped = appdb.declared(a.get("html") or "")
+            have = appdb.info(appdb.home_of_store(store), a["id"])
+            if not schema["tables"] and not have["exists"]:
+                print(f"{a['name']} keeps no database of its own (no bento-db block in its source)")
+                return
+            print(f"{a['name']}: its own database, apart from Bento's" +
+                  (f" · {have['bytes'] // 1024} KB" if have["exists"] else " · not made yet: approve its "
+                   "permissions in App Studio"))
+            for t in sorted(set(have["tables"]) | set(schema["tables"])):
+                cols = have["tables"].get(t) or schema["tables"].get(t) or {}
+                n = have["rows"].get(t)
+                print(f"  {t:<24} {'' if n is None else str(n) + ' rows'}")
+                print(f"      id, " + ", ".join(f"{c} {ty}" for c, ty in cols.items()))
+            new = sorted({x[3:].rsplit(":", 1)[0] for x in appdb.asks(a.get("html") or "")
+                          if x.count(":") == 2} -
+                         {f"{t}.{c}" for t, cols in have["tables"].items() for c in cols})
+            if new and have["exists"]:
+                print("  waiting for your approval: " + ", ".join(new))
+            for d in dropped:
+                print(f"  left out: {d}")
+            return
         if act == "new":
             from .executors import _unique_app_name
             nm = _unique_app_name(store, name[:60])
@@ -4448,6 +4473,49 @@ def _sites_cli(args):
             print(f"  note: {got['warn']}")
     else:
         print(f"✓ {got.get('said') or 'signed out'}")
+
+
+def _twin_cli(args):
+    """`bento twin` — your agent's other self on another agent CLI (agentos/twin.py): who it is,
+    set it, or remove it. Read and written in the account's own config, server up or down."""
+    from . import config as cfgmod
+    from . import executors as execmod
+    from . import twin as twinmod
+    from . import users as usersmod
+    cfg, _ = _open_store(getattr(args, "user", ""))
+    uid = usersmod.current() or ""
+
+    def save():
+        if uid:
+            usersmod.save_user_cfg(uid, cfg)
+        else:
+            cfgmod.save_config(cfg)
+    if args.action == "off":
+        twinmod.set_twin(cfg, "")
+        save()
+        print("✓ No other self now. Your agent answers on one brain.")
+        return
+    if args.action == "set":
+        if not args.engine:
+            print("  bento twin set ENGINE [MODEL] [--every] [--no-fallback] [--name NAME]")
+            print("  engines: " + ", ".join(execmod.DRIVEN))
+            raise SystemExit(2)
+        try:
+            twinmod.set_twin(cfg, args.engine, args.model or "", "always" if args.every else "asked",
+                             not args.no_fallback, args.name or "")
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        save()
+        print(f"✓ {twinmod.words(cfg)}")
+        print(f"  Talk to it with @{twinmod.name(cfg)} …, or ask both with @both ….")
+        return
+    print(f"  {twinmod.words(cfg)}")
+    for e in execmod.DRIVEN:
+        why = twinmod.problem(cfg, e)
+        title = execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)
+        print(f"    {e:<16} {title:<16} {'can be its other self' if not why else why}")
+    print("\n  bento twin set codex [gpt-5]   ·   bento twin off")
 
 
 def _ways_cli(args):
@@ -13446,6 +13514,14 @@ def main():
     p_sites = verb("sites", help="websites your browser is signed in to for your agent: list, sign in, forget")
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
+    p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
+    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off"])
+    p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")
+    p_twin.add_argument("model", nargs="?", default="", help="set: that CLI's model, or leave it out for its own setting")
+    p_twin.add_argument("--every", action="store_true", help="set: a second opinion on every question, not only @both")
+    p_twin.add_argument("--no-fallback", action="store_true", help="set: don't let it answer when your agent's brain is down")
+    p_twin.add_argument("--name", default="", help="set: what it is called (default: your agent's name and the CLI)")
+    p_twin.add_argument("--user", default="", help="an account's other self (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -13522,7 +13598,7 @@ def main():
     p_studio = verb("studio", help="your apps' source: list, check, pull, push or edit one "
                                    "from a terminal")
     p_studio.add_argument("action", nargs="?", default="list",
-                          choices=["list", "check", "pull", "push", "edit", "new", "samples", "services"])
+                          choices=["list", "check", "pull", "push", "edit", "new", "samples", "services", "db"])
     p_studio.add_argument("name", nargs="?", default="",
                           help="the app's name (with samples: list, build or check)")
     p_studio.add_argument("file", nargs="?", default="",
@@ -13820,6 +13896,8 @@ def main():
         _ethics_cli(args)
     elif args.cmd == "handoff":
         _handoff_cli(args)
+    elif args.cmd == "twin":
+        _twin_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "sites":

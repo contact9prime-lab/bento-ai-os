@@ -1352,7 +1352,8 @@ def plan_task(prompt: str, co: dict, persona: str, existing: bool = False) -> st
         "  2. DESKTOP SURFACE — the sections/cards, and every user action.\n"
         "  3. WIDGET SURFACE — the ONE glanceable fact, and at most one action.\n"
         "     It must be readable at S (260x170). Say what it shows when empty.\n"
-        "  4. DATA — the exact appData shape, as a JSON sketch. Name every field.\n"
+        "  4. DATA — the exact appData shape, as a JSON sketch. Name every field. If it\n"
+        "     keeps rows that grow, the bento-db tables and their columns instead.\n"
         "  5. AI — which of appLLM.stream / appChat / appAgent this app uses and\n"
         "     for what. 'None' is not an answer; if nothing obvious fits, the app\n"
         "     is missing a feature and you should say which one you are adding.\n"
@@ -2273,6 +2274,11 @@ def _at_once() -> str:
     return HAND_OUT_AT_ONCE
 
 
+def _twin_note(cfg: dict) -> str:
+    from . import twin as twinmod
+    return twinmod.lead_note(cfg)
+
+
 def team_note(subagents: list, prefix: str = "mcp__bento__",
               in_departments=()) -> str:
     """Who the person's specialists are, for a forwarded chat turn that can reach them.
@@ -2468,7 +2474,7 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         + identity_note(cfg, store, company=False, space_id=space_id) \
         + route + "\n\n" + finish_line() + (mind_rule() if mind and "remember" in door else "") \
         + stage_note + dept_note + COMPANY_DOOR_LINE \
-        + team_note(subs, in_departments=grouped) + linked_note(cfg, store) + _zero_note(cfg) \
+        + team_note(subs, in_departments=grouped) + _twin_note(cfg) + linked_note(cfg, store) + _zero_note(cfg) \
         + _pool_note(door) \
         + workspace_note() + capability_note() + mind
     return token
