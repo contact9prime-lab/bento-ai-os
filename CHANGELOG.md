@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.100.85 — 2026-12-15
+
+- **Stopping Bento always ends, and starting it waits for that.** After an update, `systemctl --user stop` waited the full 90 seconds before systemd killed the old server, and `bento service start`, queued behind it, gave up after 30 seconds with "systemd refused". Every step of a stop now has its own time limit, open requests get 15 seconds, and the server exits by itself 40 seconds after it was asked to stop. A chat it was answering still carries on at the next start. `bento service start` and `restart` now wait out a stop that's still running, and if one is still going they say so and how to end it. A new service file stops within 45 seconds.
+
 ## 0.100.84 — 2026-12-15
 
 - **App Studio has a Map of everything an app reaches.** The app in the middle; around it the Bento tools it calls, the AI and your agent, the MCP servers it uses, its own data and database, what runs for it on a schedule, what it offers your agent, the chats it was built in (Chat, Telegram, WhatsApp or App Studio), and anything the ledger saw it do that its code no longer names. Each thing says whether it's allowed, how often it ran or was refused in the last 30 days, and has the button that changes it. `bento studio map <app>` in a terminal.

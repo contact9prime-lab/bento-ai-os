@@ -111,7 +111,7 @@ def test_a_free_port_has_no_listening_pid():
 @pytest.fixture
 def spy(monkeypatch):
     calls = []
-    monkeypatch.setattr(desktop, "_run", lambda cmd: (calls.append(cmd), (True, ""))[1])
+    monkeypatch.setattr(desktop, "_run", lambda cmd, *a: (calls.append(cmd), (True, ""))[1])
     monkeypatch.setattr(desktop, "_server_up", lambda port: False)
     monkeypatch.setattr(desktop, "_wait_for", lambda pred, seconds=20.0: True)
     return calls
@@ -184,7 +184,7 @@ def test_service_uninstall_leaves_the_launcher_and_the_data(tmp_path, monkeypatc
     monkeypatch.setattr(desktop, "ICON_FILE", icon)
     monkeypatch.setattr(desktop, "MAC_SERVER_PLIST", tmp_path / "absent.plist")
     monkeypatch.setattr(desktop, "WIN_SERVER_VBS", tmp_path / "absent.vbs")
-    monkeypatch.setattr(desktop, "_run", lambda cmd: (True, ""))
+    monkeypatch.setattr(desktop, "_run", lambda cmd, *a: (True, ""))
     monkeypatch.setattr(desktop, "_server_up", lambda port: False)
 
     if desktop.IS_MAC or desktop.IS_WIN:

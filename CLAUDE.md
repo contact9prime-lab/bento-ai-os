@@ -5777,6 +5777,16 @@ WebGL context (`webglcontextlost`, 4 s to come back) or three throwing frames in
 with `OF3.why` as a toast; before, both left the scene dark with nothing said. WebKit can't be fetched in this sandbox
 (the Playwright hosts are blocked), so Safari itself is still untested here.
 
+## A stop always ends
+
+`serve` runs uvicorn through `__main__._server_class()`: open requests get `STOP_GRACE_S`, the first stop
+signal sets `state["closing"]` (so turnresume keeps a cut-off turn) and starts a watchdog that exits the
+process `STOP_MAX_S` later. Every await in `server.shutdown` has its own `wait_for`; `tests/test_service_stop.py`
+fails on one without. Measured on a desktop after an update: the stop took systemd's full 90 s and was
+SIGKILLed, and `bento service start` (systemctl's 30 s timeout) said "refused" behind it. `desktop._run`
+takes a timeout: start and restart wait `STOP_WAIT_S + 30`, and `_not_up` says "still deactivating" with the
+way out. New units carry `TimeoutStopSec=45`.
+
 ## Performance rules that are load-bearing
 
 - **Windows sleep.** Periodic work belongs in `winTick(w, fn, ms)`, not
