@@ -259,7 +259,7 @@ def test_more_outside_words_mark_the_turn():
 def test_the_app_tool_door_passes_the_steps_risk_to_the_last_word():
     """Without `level`, "a radio's change is asked every time" was skipped at /api/tool."""
     src = (ROOT / "agentos/server.py").read_text()
-    assert 'person_rule(principal, name, args, dec, state["pdp"], level=level)' in src
+    assert re.search(r'person_rule\(principal, name, args, dec, state\["pdp"\], level=level[,)]', src)
     assert not re.search(r'person_rule\(principal, name, args, dec, state\["pdp"\]\)', src)
 
 
