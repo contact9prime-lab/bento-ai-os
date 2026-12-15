@@ -7,6 +7,8 @@
 - **A chat cut off by a restart carries on.** If the server stops while it is answering (an update, a crash), the answer is picked up in the same chat a few seconds after it starts again, once, and the agent checks what it already did first.
 - **Updates check themselves in seconds.** An update used to run the whole test suite before it kept the new code, which took minutes and much longer on a Pi. It now checks that the new version starts and runs a few fast tests. The whole suite, or no tests, are a choice beside Update now and `bento update --tests full|none`.
 - **Every setting can be found by its words.** The prompt bar, the app wall and now Chat find any setting by name or by what it does: "remote" gives Remote access, "jail" gives the folder jail and Oversight's Exposure. Bento builds this list from its own Settings, so a new setting is found the day it is added. What only an admin can change isn't offered to people who aren't admins.
+- **Chat suggests as you type, and the agent opens a setting when you ask.** The first suggestion is what you typed, and Enter sends it as before; under it are the settings your words name, opened with ↓ and Enter or a tap. "Open the folder jail" asked of the agent opens it on your screen, on every brain.
+- **The prompt bar is easy to read when you call it up.** After Ctrl twice, the bar and its list let the scene show through them; they are now solid enough to read over any scene. Menus, dialogs and answer cards got the same.
 - **A dark Town says why.** When the browser can't draw the 3D office, or stops drawing it, Bento draws the flat one with a sentence saying why, and what broke in the page is written to Logs, so a problem in Safari on a Mac can be read on the machine.
 
 ## 0.100.78 — 2026-12-13

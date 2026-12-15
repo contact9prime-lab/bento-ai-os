@@ -2559,7 +2559,13 @@ the start of a word, which keeps this a launcher. A place is a door to a pane th
   row's title and `data-f` are its words; `SETSUBS` gives its section. A new setting needs nothing here.
 - **Admin-only is the machine's controls** (`adm` on a hand-written place, `ADMIN_CARDS` for built rows). Leaving
   them out is honesty, not security: the route still refuses. A card that becomes the machine's needs its row
-  in `ADMIN_CARDS`. Chat only offers doors for a short phrase that isn't a question, and never sends.
+  in `ADMIN_CARDS`.
+- **Chat's autocomplete puts the person's own line first** (`pgoQuery`/`pgoChoose`/`placeOpen` in 10f; "the first
+  text has to be what the user is typing"). Enter on it sends as before; a place below is opened only when picked
+  (↓ and Enter, Tab, a tap), in a CAPTURE keydown so the field's own send never runs, and nothing is sent.
+- **The agent opens a place through the person's page** (`open_place`, SAFE, on the team door so a CLI brain has it,
+  `shell_cmd` action `open_place` → `placeOpen`). The page finds it in `placesAll()`, so a non-admin is told an
+  admin's setting wasn't opened, never shown it. No screen open is the `_NO_SHELL` sentence.
 
 ## Telegram says when the agent goes down and comes back
 

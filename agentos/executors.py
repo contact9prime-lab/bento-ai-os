@@ -2136,6 +2136,8 @@ STAGE_FILE_TOOLS = ("stage_file",)
 # into the CLI's own memory files, which nothing here reads (the owner's record has a reply
 # saying it "recorded these rules in memory": none of them is in this OS's memory).
 MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry",
+                   # a setting opened on the person's screen when they ask for it (tools.open_place)
+                   "open_place",
                    # a procedure that worked, kept for next time (the owner: "the kb, skills… should
                    # evolve"); safe, watched by the taint rule like remember
                    "save_skill")

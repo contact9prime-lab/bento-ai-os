@@ -60,7 +60,7 @@ GROUPS = {
     "Images & assets": ["generate_image", "generate_video", "list_assets", "get_asset", "save_asset", "delete_asset",
                         "generate_wallpaper"],
     "Desktop": ["open_app", "launch_native_app", "list_windows", "focus_window", "manage_window",
-                "desktop_state", "control_desktop", "take_screenshot", "set_wallpaper",
+                "desktop_state", "control_desktop", "open_place", "take_screenshot", "set_wallpaper",
                 "create_theme", "create_theme_shell", "list_themes", "pin_widget", "list_notifications", "system_info",
                 "system_control", "wifi", "bluetooth", "set_brightness", "audio", "power_profile",
                 "lock_screen", "power_action"],

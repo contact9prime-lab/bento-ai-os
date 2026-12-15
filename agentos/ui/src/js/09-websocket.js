@@ -86,6 +86,8 @@ async function shellCmd(ev){
           ||Object.keys(all).find(k=>k.toLowerCase().includes(q));
         if(!id)throw `no theme called "${target}" — themes: ${Object.keys(all).join(', ')}`;
         applyTheme(id);data=`theme is now ${id}`;break}
+      case 'open_place':{              // the agent's open_place: a setting or a tab, found by the index (10f)
+        data=await placeOpen(target);break}
       case 'shell_action':{            // a compositor keybinding reached the shell
         if(typeof scRun!=='function'||!scRun(String(target)))throw `unknown action "${target}"`;
         data=`ran ${target}`;break}

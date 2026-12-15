@@ -352,7 +352,10 @@ body.immersive #omnibar{height:48px;background:color-mix(in srgb,var(--txt) 8%,t
   border-color:color-mix(in srgb,var(--txt) 18%,transparent);
   backdrop-filter:blur(44px) saturate(1.8);-webkit-backdrop-filter:blur(44px) saturate(1.8);
   box-shadow:0 20px 50px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.2)}
+/* in use, the bar is a surface you read and type on: at 8% the town and the sea showed through it
+   and the list under it (reported after Ctrl Ctrl as "the chat panel is transparent") */
 body.immersive #omnibar:focus-within,body.immersive #omnibar.pop,body.immersive #omnibar.summoned{
+  background:color-mix(in srgb,var(--bg2) 90%,transparent);
   border-color:color-mix(in srgb,var(--acc) 60%,transparent);
   box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 40px color-mix(in srgb,var(--acc) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
 body.immersive #omni-in{font-size:15px}
@@ -454,7 +457,7 @@ body.immersive.deck-full #deck{backdrop-filter:blur(30px) saturate(1.5);-webkit-
 /* ---- launcher, popovers, menus, dialogs, toasts: one material ---- */
 body.immersive #startmenu,body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,
 body.immersive #omnilist,body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive #swbox,body.immersive #palbox{
-  background:color-mix(in srgb,var(--bg2) 58%,transparent);
+  background:color-mix(in srgb,var(--bg2) 90%,transparent);
   backdrop-filter:blur(50px) saturate(1.8);-webkit-backdrop-filter:blur(50px) saturate(1.8);
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);
   box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
