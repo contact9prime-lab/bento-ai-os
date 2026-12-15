@@ -3172,6 +3172,13 @@ autonomy level. The audit and its 97 fixes are in `docs/security-testing.md`; th
   ipc and uts unshared, `/run` blank). A caller that must hand a program a secret builds the env from
   `jail_env` and passes `own_env=True`, never `--setenv`. Agent CLIs run in `executors.jail_cli`, take words on
   stdin (`tests/test_cli_jail.py` scans argv), and read no folder's settings.
+- **A program in the jail is reached through every link on its way** (`executors._link_hops`/`_relinks`, `_blank`;
+  `test_codex_from_its_own_installer_starts_in_the_jail`). Codex's own installer links `~/.local/bin/codex` to
+  `~/.codex/packages/standalone/current/bin/codex`, and `current` is a link inside the state folder the jail blanks:
+  binding only where the program ends left "No such file or directory" at every Codex start, twin included. A link
+  half-way is made again (`--symlink`); what it leads to is still `_tool_roots`'s. A hidden settings file is an empty
+  regular file (`jail-blank/`), never `/dev/null`: bwrap binds without device access, so it read "Permission
+  denied" and Codex stopped on its config.toml.
 - **A CLI's sign-in the jail hides is SAID, never let through** (`executors.SIGNIN_FILE_VARS`/`hidden_signin`/
   `signin_words`, the `authentication_failed` branch of `translate`, `available()`'s `signin_hidden`, the Installed
   agents card, `bento doctor`; `docs/security.md`, `tests/test_signin_hidden.py`). Found filming an ad in a cloud

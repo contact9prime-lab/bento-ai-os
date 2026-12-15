@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.82 — 2026-12-15
+
+- **Codex starts when it was installed with its own installer.** Codex's installer (the one its page gives first) keeps the program inside `~/.codex` and points `~/.local/bin/codex` at it through a link. Bento's jail hides the rest of `~/.codex`, so that link was gone and every Codex run, Bento-Codex included, stopped with "No such file or directory". The jail now keeps every link on the way to a program. Installs with npm or Homebrew were not affected.
+- **A CLI's hidden settings read as empty instead of refusing.** On a run that isn't your own chat, the jail hides a CLI's settings files. They read as "Permission denied", which Codex treats as fatal. They now read as an empty file (`{}` for JSON).
+
 ## 0.100.81 — 2026-12-15
 
 - **An app can keep its own database.** An app that keeps rows that grow declares its tables in its code, and gets a database of its own: a separate file on your machine, apart from Bento's, that only that app can read or change. The tables and their columns are on the permission screen, and the file is made only when you approve. An app from the Store or the registry gets the same, read from its own code on your machine. The app reads and changes rows with `appDB`, and can't add tables, touch another file or change a setting. A new table later asks you again. It's encrypted, goes in your backups, and is deleted with the app. `bento studio db <app>` shows its tables and row counts.

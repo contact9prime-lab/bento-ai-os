@@ -82,7 +82,9 @@ SKIP_TOP = {"snapshots", "speech-cache", "mcp_index.json", "logs", "boot.html",
             # the kiosk browser's profile (screen.PROFILE_NAME): Chromium's own databases, held
             # locked while the screen shows. Walked, every start of a Pi with its screen on
             # waited 30 s on each of them (standbysync), about 90 s in all.
-            "screen-profile"}
+            "screen-profile",
+            # empty files the agent CLI jail lays over the settings it hides (executors._blank)
+            "jail-blank"}
 SKIP_NAMES = {"__pycache__", "node_modules", ".DS_Store",
               # a trained model's weights (slm.MODELS): hundreds of megabytes each, and made
               # again from the dataset, which is carried

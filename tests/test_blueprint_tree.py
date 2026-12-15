@@ -52,7 +52,7 @@ def test_where_a_question_was_asked_is_read_and_said_first():
                                                                               "names": ["Engine"]}})
     src = (ROOT / "agentos/server.py").read_text()
     # the brain hears the place, the kept message stays the person's words
-    assert '"content": _stage_words(data) + text' in src and "run_task(_stage_words(data) + text" in src
+    assert '"content": _stage_words(data) + text' in src and "run_task(both_note + _stage_words(data) + text" in src
     assert '{"stage_at": _stage_at(data)}' in src and '"stage_at": item.get("stage_at")' in src
 
 

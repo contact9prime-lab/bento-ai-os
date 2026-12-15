@@ -161,7 +161,7 @@ def test_an_address_wins_over_the_brain():
     for f in ("telegram.py", "whatsapp.py"):
         assert "phoneturn.answer(" in (ROOT / "agentos" / f).read_text(), f"{f} opens the door too"
     assert 'team={"toolbox": toolbox' in (ROOT / "agentos/phoneturn.py").read_text()
-    assert "fabricmod.parse_mention(store, text)" in (ROOT / "agentos/phoneturn.py").read_text()
+    assert "fabricmod.parse_mention(store, text, cfg)" in (ROOT / "agentos/phoneturn.py").read_text()
 
 
 def test_an_agents_look_is_changed_from_its_card():
