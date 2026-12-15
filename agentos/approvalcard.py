@@ -354,6 +354,8 @@ def who_of(offer: dict | None, app_name=None, agent_name: str = "") -> str:
     """Who is asking, as a person says it. `app_name(id)` looks an app's name up."""
     o = offer or {}
     kind, pid = str(o.get("principal_kind") or ""), str(o.get("principal_id") or "")
+    if kind == "*":                    # a grant for anyone in the chat (Auto): who asks now
+        kind, pid = str(o.get("asker_kind") or "user"), str(o.get("asker_id") or "")
     if kind == "app":
         name = ""
         try:

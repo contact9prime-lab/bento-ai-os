@@ -215,11 +215,14 @@ function apGoalLine(c){return c.said?'“'+c.goal+'”':c.goal}
 function buildApprovalBox(ev,cur){
   const box=document.createElement('div');box.className='approval';box.id='ap-'+ev.id;
   const card=apCard(ev);
-  const who=ev.offer?permPrincipalLabel(ev.offer.principal_kind,ev.offer.principal_id):'';
+  // Auto's offer is for anyone in the chat (principal *): the card names who is asking now
+  const pk=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_kind||'user'):ev.offer&&ev.offer.principal_kind;
+  const pid=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_id||''):ev.offer&&ev.offer.principal_id;
+  const who=ev.offer?permPrincipalLabel(pk,pid):'';
   // the face of whoever is asking: your agent, or the specialist that wants this
   // a linked team's standing offer (team.act) is about one of YOUR agents: resource "agent|action|scope"
-  const askKey=!ev.offer||ev.offer.principal_kind==='user'?'@agent'
-    :ev.offer.principal_kind==='subagent'?ev.offer.principal_id
+  const askKey=!ev.offer||pk==='user'?'@agent'
+    :pk==='subagent'?pid
     :ev.offer.action==='team.act'?String(ev.offer.resource||'').split('|')[0]:'';
   // an offer may name itself ("Always let home have analyst do this") — the words say
   // exactly what the button writes, which "Allow & remember" does not for another team

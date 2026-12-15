@@ -266,6 +266,20 @@ So AgentOS does not try to detect the attack. It bounds the blast radius:
   (`save_report`, `notify`), and a shell, a home folder, a system folder, anything confirmed
   every time and anything that changes this OS can never be standing. It sits after the
   deny rows, so an explicit deny still wins, and `strict` still refuses.
+- **A second exception, for code, and only when you say Auto: the sealed sandbox.** On a code
+  step's card (Python or a command) in a chat, **Auto in the sandbox** lets later code in that
+  chat run without asking, for up to a day. It doesn't lift the rule; it takes away what the rule
+  protects against. That code runs in bubblewrap with **no network** (so nothing it read can make
+  it send your data anywhere), and it can change files **only in its sandbox folder**: everything
+  else, your shared folders included, is read-only to it. A script that reads as deleting files,
+  installing software, needing admin rights or touching keys still asks. It's a grant row (Permissions
+  lists it as "run code in the sealed sandbox in that chat"), a deny row still wins, and it's offered
+  only where bubblewrap runs (Linux). An app, a schedule and a linked team's question have no chat to
+  scope it to, so they never get it.
+
+![The approval card for Python after reading a web page, with Auto in the sandbox](screenshots/sealed-card-desk.png)
+
+![The next turn's code ran in the sealed sandbox without a card: it computed the return and found no network](screenshots/sealed-second-turn-desk.png)
   `tests/test_team_standing.py` holds each of these; the full story is in
   [team.md](team.md#standing-permissions-saying-yes-ahead-of-time).
 - **It is judged on the tool's own risk, and it covers the writes that outlive the turn.**

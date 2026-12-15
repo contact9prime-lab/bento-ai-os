@@ -1110,8 +1110,10 @@ class WhatsAppBridge(usersmod.Scoped):
         rows = [{"type": "reply", "reply": {"id": f"ap:{aid}:0", "title": _TITLES["deny"]}},
                 {"type": "reply", "reply": {"id": f"ap:{aid}:1", "title": _TITLES["once"]}}]
         if offer:
+            # Auto in the sandbox (policy.sealed_offer) is this chat's, said as that
             rows.append({"type": "reply",
-                         "reply": {"id": f"ap:{aid}:2", "title": _TITLES["always"]}})
+                         "reply": {"id": f"ap:{aid}:2",
+                                   "title": "Auto in sandbox" if offer.get("sealed") else _TITLES["always"]}})
         fut: asyncio.Future = asyncio.get_event_loop().create_future()
         self._pending[aid] = fut
         try:

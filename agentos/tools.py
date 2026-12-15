@@ -931,6 +931,47 @@ JAILED_TOOLS = ("run_command", "run_python", "terminal_send")
 # around the call from the principal it is running as, never from the model's arguments:
 # {"name": company, "rw": [real paths], "ro": [real paths]}.
 company_jail = contextvars.ContextVar("company_jail", default=None)
+# Auto in the sealed sandbox (policy._sealed_ok): code a person let run without asking after
+# untrusted reading, in this chat, runs with NO network and can write only in its sandbox folder.
+# The agent loop sets it around a call the gate decided with rule "sealed", never from arguments.
+sealed_run = contextvars.ContextVar("sealed_run", default=False)
+SEALABLE = ("run_command", "run_python")
+
+
+def sealed_gap(cfg: dict) -> str:
+    """Why code can't run sealed here ('' when it can). Only bubblewrap can take the network
+    away from one command; without it nothing is lifted and the card asks as before."""
+    if sandbox_mechanism() != "bwrap":
+        return ("the sealed sandbox needs bubblewrap (Linux), so here code after web reading "
+                "is still shown to you")
+    return ""
+
+
+def sealed_root(cfg: dict) -> str:
+    """The one folder sealed code may change: the account's folder, else the sandbox's, else the
+    workspace (run_python writes its file there first)."""
+    enabled, root = sandbox_conf(cfg)
+    if usersmod.enabled():
+        return account_root(cfg)
+    return jail_root(root) if enabled else os.path.realpath(os.path.expanduser(cfg["workspace"]))
+
+
+def sealed_argv(cfg: dict, command: str, cwd: str = "") -> list[str] | None:
+    """The sealed jail: bwrap as usual (the whole system read-only, homes blanked, the root
+    writable), with the network gone and every shared folder READ-ONLY, so nothing outside the
+    root can change and nothing can leave. None when bubblewrap isn't here."""
+    if sealed_gap(cfg):
+        return None
+    root = sealed_root(cfg)
+    os.makedirs(root, exist_ok=True)
+    ro, rw = folder_binds(cfg)
+    workdir = os.path.realpath(os.path.expanduser(cwd)) if cwd else root
+    if not _under_any(workdir, [root, *ro, *rw]) or not os.path.isdir(workdir):
+        workdir = root
+    hide = [os.path.realpath(str(usersmod.users_root()))] if usersmod.enabled() else None
+    argv = bwrap_argv(root, ["/bin/bash", "-lc", command], chdir=workdir, hide=hide,
+                      ro_extra=[*ro, *rw])
+    return [argv[0], "--unshare-net", *argv[1:]]
 
 
 def jail_gap(cfg: dict) -> str:
@@ -1865,6 +1906,10 @@ class Toolbox(usersmod.Scoped):
                               hide=hide, extra=rw, ro_extra=ro)
         else:
             argv = sandbox_exec_argv(scratch, command, chdir=workdir, hide=hide, extra=rw, ro_extra=ro)
+        if sealed_run.get():
+            if not argv or not str(argv[0]).endswith("bwrap"):
+                return f"[denied] {sealed_gap(self.cfg) or 'the sealed sandbox needs bubblewrap'}"
+            argv = [argv[0], "--unshare-net", *argv[1:]]     # sealed: the company's folders, no network
         return await self._spawn(argv)
 
     async def _spawn(self, argv: list[str]) -> str:
@@ -1884,6 +1929,11 @@ class Toolbox(usersmod.Scoped):
 
     async def run_command(self, command: str, cwd: str = "") -> str:
         cj = company_jail.get()
+        if sealed_run.get() and cj is None:
+            argv = sealed_argv(self.cfg, command, cwd)
+            if argv is None:
+                return f"[denied] {sealed_gap(self.cfg)}"
+            return await self._spawn(argv)
         if cj is not None:
             scratch = tempfile.mkdtemp(prefix="bento-company-")
             try:
@@ -6101,18 +6151,22 @@ class Toolbox(usersmod.Scoped):
         """
         if not (code or "").strip():
             return "[error] nothing to run"
+        sealed = sealed_run.get()
         cj = company_jail.get()
         if cj is not None:
+            # a company's agent stays in its company's folders, sealed or not (_company_run
+            # takes the network away when sealed)
             return await self._company_python(cj, code, folder)
         from . import edgecode
         enabled, root = sandbox_conf(self.cfg)
-        jailed = enabled or usersmod.enabled()
-        base = account_root(self.cfg) if usersmod.enabled() else (
+        jailed = enabled or usersmod.enabled() or sealed
+        base = sealed_root(self.cfg) if sealed else account_root(self.cfg) if usersmod.enabled() else (
             jail_root(root) if enabled else os.path.expanduser(self.cfg["workspace"]))
         os.makedirs(base, exist_ok=True)
         # On a machine a hub set up, small code runs here inside the edge's limits and big
         # code goes to the hub (edgecode.py). Anywhere else nothing below changes.
-        hub = edgecode.hub_for(self.cfg)
+        # sealed code never leaves the machine: handing it to a hub is a network call
+        hub = None if sealed else edgecode.hub_for(self.cfg)
         if where == "hub":
             if not hub:
                 return "[error] this machine has no hub to hand code to; leave out where"

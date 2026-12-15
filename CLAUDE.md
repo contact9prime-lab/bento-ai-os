@@ -3110,6 +3110,16 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **Auto in the sealed sandbox is the one way past the taint ceiling for code, and it is the person's**
+  (`policy.SEALED_ACTION`/`sealed_offer`/`_sealed_ok`/`code_reads_as`, rule `sealed`, `tools.sealed_run`/
+  `sealed_argv`/`sealed_root`/`sealed_gap`; `tests/test_sealed_auto.py`, live run `packaging/dev/sealed-auto/run.py`).
+  The owner's words: "if it's in the sandbox and not touching anything outside it, and only when the user says Auto".
+  A `code.sealed` grant on `conv:<cid>` for principal `*` (any agent working in that chat), written only by the
+  card's button (scope forced to chat), lifts 2c for `run_python`/`run_command` when bubblewrap runs and the code
+  doesn't read as DESTRUCTIVE. `decide()` turns EVERY allow of such a step into rule `sealed` (a remembered grant
+  further on must never make it code with the network), and the loop sets `sealed_run` from that rule: bwrap with
+  `--unshare-net` and every share read-only; a company agent keeps its company's folders with the network gone;
+  no hub offload. Never set `sealed_run` from arguments, and never offer it with no conversation.
 - **A remembered script run is read again every time** (`policy.remembered_but_destructive`/`DESTRUCTIVE`, in
   `person_rule` with `base=tools.run_folder(cfg)`; `tests/test_approval_card.py`, live run
   `packaging/dev/ways-mcp/remembered.py`). Asked for as "run python3 unless it flags something destructive", after an
