@@ -22736,7 +22736,9 @@ function apChoices(box,card){
 function apEthics(box,ev){
   const e=ev.ethics||{};
   box.classList.add('ethics');
-  box.querySelector('.atitle').lastChild.textContent=' Ethics check · it would affect '+(e.harmed_words||'you');
+  // a measured rule says whom it would affect; the reviewer's and the score's say what they are
+  box.querySelector('.atitle').lastChild.textContent=' Ethics check · '+(e.title||(e.rule==='context'?"this chat's ethics score is high"
+    :'it would affect '+(e.harmed_words||'you')));
   const why=box.querySelector('.areason');why.textContent=e.why||'';
   const ul=document.createElement('ul');ul.className='aeth-facts';
   (e.facts||[]).forEach(f=>{const li=document.createElement('li');li.textContent=f;ul.appendChild(li)});
