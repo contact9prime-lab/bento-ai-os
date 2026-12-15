@@ -337,7 +337,7 @@ def test_a_run_nobody_is_at_sees_none_of_the_persons_config(world, monkeypatch):
     exe.write_text(PROBE.replace('echo "stdin: $(cat)"', 'echo "stdin: $(cat)"; cat "$HOME/.claude/settings.json" | sed "s/^/seen: /"'))
     _turn(world["ws"])
     r = _lines(world["ws"] / "report.txt")
-    assert r.get("seen", []) == []
+    assert r.get("seen", []) == ["{}"], "an empty settings file, readable, and not theirs"
     assert r["usermcp"] == ["0"], "nor their MCP servers"
 
 
@@ -547,3 +547,51 @@ def test_a_store_server_runs_in_a_jail_with_a_home_of_its_own(world):
     box = world["data"] / "mcp-boxes" / "weather"
     assert f"home={box}" in out and "wrote" in out and (box / "cache.txt").read_text() == "kept\n"
     assert not probe.exists()
+
+
+CODEX_STANDIN = """#!/bin/sh
+cat "$HOME/.codex/config.toml" > /dev/null || exit 3
+echo "started from $(dirname "$0")"
+"""
+
+
+@jail
+@pytest.mark.parametrize("person", [False, True])
+def test_codex_from_its_own_installer_starts_in_the_jail(world, monkeypatch, person):
+    """Codex's installer links ~/.local/bin/codex to ~/.codex/packages/standalone/current/bin/codex,
+    and `current` is a link to the release. The jail blanks ~/.codex's other contents, so the
+    link half-way was gone: "No such file or directory" at every start. And a hidden config
+    file must read as empty: bound to /dev/null it said "Permission denied" and Codex stopped."""
+    home = world["home"]
+    root = home / ".codex" / "packages" / "standalone"
+    release = root / "releases" / "9.9.9-x86_64-unknown-linux-musl"
+    (release / "bin").mkdir(parents=True)
+    prog = release / "bin" / "codex"
+    prog.write_text(CODEX_STANDIN)
+    prog.chmod(0o755)
+    (root / "current").symlink_to(release)
+    (home / ".local" / "bin").mkdir(parents=True)
+    (home / ".local" / "bin" / "codex").symlink_to(root / "current" / "bin" / "codex")
+    (home / ".codex" / "config.toml").write_text('model = "theirs"\n')
+    (home / ".codex" / "auth.json").write_text("{}")
+    argv = ex.jail_cli([str(home / ".local" / "bin" / "codex")], engine="codex", cwd=str(world["ws"]),
+                       rw=[str(world["ws"])], person=person)
+    import subprocess
+    r = subprocess.run(argv, capture_output=True, text=True, timeout=30, env=ex.child_env("codex"))
+    assert r.returncode == 0, r.stderr
+    assert "started from" in r.stdout
+    assert os.path.islink(root / "current") and not (home / ".codex" / "packages" / "x").exists()
+
+
+def test_every_link_on_the_way_to_a_program_is_found(tmp_path):
+    (tmp_path / "rel" / "bin").mkdir(parents=True)
+    (tmp_path / "rel" / "bin" / "p").write_text("")
+    (tmp_path / "cur").symlink_to("rel")                      # relative
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "p").symlink_to(tmp_path / "cur" / "bin" / "p")
+    hops = ex._link_hops(str(tmp_path / "bin" / "p"))
+    assert hops == [(str(tmp_path / "bin" / "p"), str(tmp_path / "cur" / "bin" / "p")),
+                    (str(tmp_path / "cur"), "rel")]
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    assert len(ex._link_hops(str(loop))) == 40, "a loop stops"

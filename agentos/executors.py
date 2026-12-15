@@ -4099,6 +4099,60 @@ def _tool_roots(exe: str, home: str, code: str) -> list[str]:
                   and not _under(r, code) and not _under(r, data))
 
 
+def _link_hops(path: str, limit: int = 40) -> list[tuple[str, str]]:
+    """Every link met on the way to `path`, as (where the link is, what it says), in order.
+    A link can be any part of the way, not only the end: Codex's own installer makes
+    `~/.local/bin/codex` point at `~/.codex/packages/standalone/current/bin/codex`, and
+    `current` is itself a link to the release folder."""
+    out: list[tuple[str, str]] = []
+    todo = list(Path(os.path.abspath(os.path.expanduser(path))).parts[1:])
+    cur = os.sep
+    while todo and len(out) < limit:
+        name = todo.pop(0)
+        if name in ("", "."):
+            continue
+        if name == "..":
+            cur = os.path.dirname(cur)
+            continue
+        nxt = os.path.join(cur, name)
+        try:
+            text = os.readlink(nxt)
+        except OSError:
+            cur = nxt                    # not a link, or not there: carry on as written
+            continue
+        out.append((nxt, text))
+        todo = list(Path(os.path.join(cur, text)).parts[1:]) + todo
+        cur = os.sep
+    return out
+
+
+def _shown(path: str, entries: list[tuple]) -> bool:
+    """Is `path` there as it is on the machine, given the jail's entries? The deepest entry
+    above it decides, as the mounts do."""
+    best = None
+    for e in entries:
+        if _under(path, e[-1]) and (best is None or len(Path(e[-1]).parts) >= len(Path(best[-1]).parts)):
+            best = e
+    return best is None or best[0] in ("ro", "rw")
+
+
+def _relinks(exe: str, entries: list[tuple], code: str, data: str) -> list[tuple]:
+    """The links on the way to a program that the jail would otherwise hide, made again in
+    it. Binding only where the program ends is not enough: a link half-way, inside a folder
+    the jail blanks, leaves nothing to follow ("No such file or directory", every Codex run
+    from its own installer). A link is only a name pointing elsewhere, so recreating one shows
+    nothing new; what it leads to is bound by `_tool_roots`."""
+    out: list[tuple] = []
+    for where, text in _link_hops(exe):
+        if _under(where, code) or _under(where, data) or _shown(where, entries + out):
+            continue
+        parent = os.path.dirname(where)
+        if not _shown(parent, entries + out):
+            out.append(("dir", parent))  # the folder the link sits in is blank in the jail
+        out.append(("symlink", text, where))
+    return out
+
+
 def _listdir(d: str) -> list[str]:
     try:
         return os.listdir(d)
@@ -4227,6 +4281,7 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
     entries += _state_entries(engine, home, cwd, person, scratch)
     if scratch:
         entries.append(("ro", _real(scratch)))
+    entries += _relinks(argv[0], entries, code, data)
     if engine == "antigravity-cli":         # no keyring in here: say so to it, so it reads the file
         entries_env = ["--setenv", AGY_FILE_STORAGE, "1"]
     else:
@@ -4253,6 +4308,7 @@ def jail_server(argv: list[str], name: str) -> list[str]:
         entries.append(("ro", os.path.dirname(resolv)))
     entries += [("ro", r) for r in _tool_roots(argv[0], home, code)]
     entries.append(("rw", str(box)))
+    entries += _relinks(argv[0], entries, code, data)
     return _bwrap(entries) + ["--chdir", str(box), "--setenv", "HOME", str(box), *argv]
 
 
@@ -4266,7 +4322,7 @@ def _bwrap(entries: list[tuple]) -> list[str]:
         if kind == "tmpfs":
             out += ["--tmpfs", path]
         elif kind == "mask-file":
-            out += ["--ro-bind", "/dev/null", path]
+            out += ["--ro-bind", _blank(os.path.basename(path)), path]
         elif kind == "ro" and os.path.exists(path):
             out += ["--ro-bind", path, path]
         elif kind == "rw" and os.path.exists(path):
@@ -4275,7 +4331,31 @@ def _bwrap(entries: list[tuple]) -> list[str]:
             out += ["--bind", entry[1], path]
         elif kind == "ro-as":
             out += ["--ro-bind", entry[1], path]
+        elif kind == "dir":
+            out += ["--dir", path]
+        elif kind == "symlink":
+            out += ["--symlink", entry[1], path]
     return out
+
+
+def _blank(name: str) -> str:
+    """An empty file to lay over one the jail hides, empty in the way its name expects
+    (`{}` for JSON). Not /dev/null: bwrap binds with no device access, so reading it failed
+    with "Permission denied", and Codex stopped on its own config.toml at every run."""
+    from . import config as _cfgmod
+    text = _MUST_EXIST.get(name, "{}\n" if name.endswith(".json") else "")
+    folder = Path(_cfgmod.AGENTOS_HOME) / "jail-blank"
+    path = folder / ("json" if text else "empty")
+    try:
+        if not path.is_file() or path.read_text() != text:
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            tmp = folder / f".{path.name}.{os.getpid()}"
+            tmp.write_text(text)
+            os.chmod(tmp, 0o444)
+            os.replace(tmp, path)
+        return str(path)
+    except OSError:
+        return "/dev/null"              # still hidden, only not readable
 
 
 def _someone_elses(path: str) -> bool:
