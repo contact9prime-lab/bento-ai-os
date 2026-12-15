@@ -1569,6 +1569,13 @@ reclaims idle machines. Railway has a real sign-in for other programs and a Free
   card's open box, the terminal's prompt). What is waiting is a 0600 file in `.cloud` so the server or the terminal can
   finish it, whichever the browser comes back to. The callback page says the next step and links `/?railway=signedin`,
   which toasts and opens the card.
+- **Over Tailscale on plain http, a sign-in goes through the tailnet's https name** (`tunnel.tailnet_https`,
+`/api/tunnel/https`, `tailHttpPage`/`tailHttpsGo`/`tailHttpsHTML` in 11i-clouddeploy.js, used by the Railway
+card and `mcpSignIn`; `tests/test_tailnet_signin.py`, shots `packaging/dev/ways-mcp/tailnet.py`). Reported as "I use
+Tailscale and that IP is different than the return IP": from `http://100.x.y.z:8321` the redirect was loopback, so
+the browser landed on the laptop's own 127.0.0.1. The page is moved to `https://<machine>.ts.net` (serve turned on
+when it can be, the sentence when it can't: certificates off, not Tailscale's operator), never a silent cross-origin
+redirect, because the callbacks need that origin's cookie. `tunnel.gate` takes either lock (`remote.lock_kind`).
 - **A refresh token is used once**: Railway rotates them and revokes the whole sign-in when an old one is shown, so
   `token()` refreshes under a lock and saves before it hands one out.
 - **The plan is the deploy** (`plan()` → `deploy()`), variable names shown and never values. The password goes to
@@ -1986,6 +1993,41 @@ Five rules:
   is not a connected server's tool. `capability_note` tells it not to use its own MCP
   settings, skills folder or a package install.
 
+**An MCP sign-in comes back to where the person is, and a server says what it wants** (`mcp_oauth.redirect_uri`/
+`use_origin`/`comes_back`/`finish_pasted`/`diagnose`/`_leaf`, `MCPServer.wants_signin`, `MCPManager._on_change`,
+`/api/mcp/oauth/{name}/finish`, `mcpSignIn`/`mcpSignInPaste`/`mcpOAuthEvent` in 16-mcp-telegram-logs.js,
+`mcp_store.search_any`; `tests/test_mcp_signin_return.py`, shots `packaging/dev/ways-mcp/shots.py`). Reported as
+"connecting to the catalogue's MCP services such as Higgsfield is not working, and it doesn't go online to find them".
+Measured against the real Higgsfield: the return address was always `127.0.0.1:8321` (wrong port, unreachable from
+a remote browser), Safari blocked the tab opened after awaits, nothing on the page heard `mcp_oauth`, an address-only
+server that wanted a sign-in was saved as keyless, and errors read "ExceptionGroup". Five rules:
+- **The return address is the page's https origin, else loopback on the real port** (Railway's `https_origin` rule);
+  a stored client registered for another address is registered again. A browser that can't come back pastes the
+  address it landed on, and only a callback path of that server with a code or an error is taken.
+- **The tab is opened at the tap**, before any fetch, and given its address after.
+- **A failed connect is diagnosed in words** (unreachable, not MCP, refused, wants a key, wants a sign-in), and a
+  server that answers 401 with a registration endpoint is switched to `auth: oauth` and saved.
+- **`install_mcp_server` probes for a sign-in and says it**, and `find_tools` names a server waiting for one: the
+  agent tells the person and doesn't build a replacement.
+- **Search is the catalogue first, then the local index when whole, else the registry online too**: a
+  half-downloaded index found nothing ("github": 0) and never asked online.
+
+**How the person wants a kind of work done is asked once and kept** (`agentos/ways.py`, `remember_way`,
+`/api/ways`, `coWaysPaint` in 11k-companies.js, `bento ways`; `docs/integrations.md`, `tests/test_ways.py`).
+Asked for as "if Bento can do it natively it should, but it can say: I can build this myself or look at the
+extensions, which do you want … remembered unless the user changes it … mapped to the company and the agents".
+Four rules:
+- **A way is a preference, never a permission**: `remember_way` is `memory.write` to the gate, in TAINT_WATCH, and
+  a server it names still has to be connected; every step passes the gate as before.
+- **Said first, only when the request names that kind of work** (`line`, matched on `dispatch.words`): in both
+  leads' context before the routing line, and in a specialist's persona for its own ways. `ask_note` is the
+  standing rule: start the way that fits, ask in one line, record the answer, never ask again once kept.
+- **Closer wins**: the agent's own way, then the company's space, then everywhere. One way per kind of work in one
+  place; saying it again replaces it, `ask` forgets it. A Zero refuses (its mind is on its hub).
+- **The person sees and forgets every way** (Settings → Companies → Your ways, `bento ways`), each change a
+  `ways.write`/`ways.forget` ledger row. The way names a server not connected: the line says so and forbids a
+  quiet fallback.
+
 ## What a run acts on is Bento's: no CLI brings its own connectors
 
 `--strict-mcp-config` on EVERY Claude Code run Bento starts, the person's own chat included
@@ -2380,6 +2422,12 @@ sense" when it was missing:
   covered anything after it. Writing it found a hole: `command_offer` remembered that line as
   `{echo*,base64 -d,python3}`, any script piped into python3; a code-running program reading its code from
   the line (`_OFFER_RUNS_CODE`) is now remembered as exactly itself.
+- **A command is described by the script it runs** (`approvalcard.script_of`/`decoded_args`, `card(base=)`,
+  `server._approval_base`; `tests/test_approval_card.py`). Reported over an app's `python3 trade-engine/engine.py
+  eyJpZCI6…`: "I don't know what it is trying to run". The script is read from the folder the command runs in (its
+  `cwd`, else run_command's own default) and only from there: a path out, a link out or a `protected.secret` file is
+  never read onto a card, which also goes to phones. A base64 word passed as data is decoded (JSON laid out); one the
+  command decodes and runs stays unhide's. Each `means` line is its own paragraph.
 - **A turn that MAKES something offers the door to it.** `10a-handoff.js` maps
   the creating tools (`create_app`, `create_flow`, `enable_flow`,
   `save_automation`, `schedule_task`) to the app that owns the result, and the
@@ -3036,6 +3084,11 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **A remembered script run is read again every time** (`policy.remembered_but_destructive`/`DESTRUCTIVE`, in
+  `person_rule` with `base=tools.run_folder(cfg)`; `tests/test_approval_card.py`, live run
+  `packaging/dev/ways-mcp/remembered.py`). Asked for as "run python3 unless it flags something destructive", after an
+  app's engine asked at every backtest step. A grant (12-hex rule) allowing a command whose script, or line, reads
+  (`approvalcard.does`) as one of `DESTRUCTIVE` becomes an ask with no offer. Autonomy's own allow is left alone.
 - **An app reaches the web and a few harmless tools without a grant** (`APP_FREE_*`), and
   nothing else. Paranoid asks for everything but reading (`PARANOID_FREE`). Approvals carry
   the asking account's `uid` and only that account sees or answers them

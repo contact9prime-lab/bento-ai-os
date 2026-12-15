@@ -169,7 +169,7 @@ settings** finds Remote access.
 
 ![Chat with "open the remote access settings" typed: your line first, Remote access under it](screenshots/places-chat.png)
 
-![The same list on a phone](screenshots/places-chat-phone.png)
+![The same list on a phone: your line first, Remote access under it](screenshots/places-chat-phone.png)
 
 You can also ask the agent: "open the folder jail" opens that card in Settings on your screen. It
 opens what you may use and changes nothing, and tells you when something is only for an admin. It

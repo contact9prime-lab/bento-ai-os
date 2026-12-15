@@ -279,10 +279,11 @@ class MCPServer:
         self.error = ""
         self._closed = asyncio.Event()
         self.task: asyncio.Task | None = None
+        self.wants_signin = False         # diagnose found a sign-in it can do: the manager switches it
 
     async def _run(self, on_change):
+        transport, url = self.conf.get("transport", "stdio"), ""
         try:
-            transport = self.conf.get("transport", "stdio")
             if (why := await asyncio.to_thread(refusal, self.conf)):   # may open the vault
                 raise RuntimeError(why)
             if transport == "http":
@@ -323,8 +324,25 @@ class MCPServer:
             raise
         except BaseException as e:  # anyio may raise ExceptionGroup
             self.status = "error"
-            self.error = f"{type(e).__name__}: {str(e)[:300]}"
+            from . import mcp_oauth
+            self.error = mcp_oauth._leaf(e)[:300]
             self.session = None
+            if transport == "http" and url:
+                # said as the step that failed, found by asking the server (mcp_oauth.diagnose),
+                # never "ExceptionGroup"; one that only wants a sign-in is switched to one
+                try:
+                    d = await asyncio.wait_for(mcp_oauth.diagnose(url), timeout=30)
+                except Exception:                                              # noqa: BLE001
+                    d = {}
+                keyed = any(str(k).lower() == "authorization" for k in (self.conf.get("headers") or {}))
+                if d.get("step") == "needs_key" and keyed:
+                    d["words"] = d["words"].split(" wants a key")[0] + " refused the key it was given. Check it in MCP Servers."
+                if d.get("step") == "needs_signin" and (self.conf.get("auth") or "") == "oauth":
+                    # it does sign in this way: what went wrong is the sign-in itself, said as it was
+                    d["words"] = f"Signing in didn't work ({self.error}). Press Sign in to try again."
+                if d.get("words") and d.get("step") != "answers":
+                    self.error = d["words"]
+                self.wants_signin = bool(d.get("signin")) and (self.conf.get("auth") or "") != "oauth" and not keyed
             await on_change(self)
 
     async def _serve(self, read, write, on_change):
@@ -409,6 +427,25 @@ class MCPManager(usersmod.Scoped):
         self.servers: dict[str, MCPServer] = {}
 
     async def _on_change(self, srv: MCPServer):
+        if srv.status == "error" and srv.wants_signin and self.servers.get(srv.name) is srv:
+            # a server added by its address alone (the registry, a README, the agent) that turns out
+            # to want a sign-in: saved as one and started again, so it asks the person instead of
+            # sitting in error (the rule asks_sign_in applies at the MCP app's save)
+            srv.wants_signin = False
+            conf = (self.cfg.get("mcp_servers") or {}).get(srv.name)
+            if isinstance(conf, dict) and (conf.get("auth") or "") != "oauth":
+                conf["auth"] = "oauth"
+                try:
+                    from . import config as cfgmod
+                    cfgmod.save_config(self.cfg)
+                except Exception:                                              # noqa: BLE001
+                    pass
+                if self.store:
+                    self.store.log("mcp", f"MCP '{srv.name}' asks for a sign-in: switched to signing in")
+                fresh = MCPServer(srv.name, conf)
+                self.servers[srv.name] = fresh
+                fresh.task = asyncio.create_task(fresh._run(self._on_change))
+                return
         if self.store:
             msg = (f"MCP '{srv.name}' connected ({len(srv.tools)} tools)"
                    if srv.status == "connected" else f"MCP '{srv.name}' failed: {srv.error}")

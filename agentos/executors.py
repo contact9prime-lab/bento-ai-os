@@ -2140,7 +2140,9 @@ MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_
                    "open_place",
                    # a procedure that worked, kept for next time (the owner: "the kb, skills… should
                    # evolve"); safe, watched by the taint rule like remember
-                   "save_skill")
+                   "save_skill",
+                   # how the person wants a kind of work done, once they said it (ways.py)
+                   "remember_way")
 # The Bento Registry from a chat (tools.registry_*): a forwarded lead searches, downloads and
 # checks, prepares and, on the person's card, publishes or installs, through this OS's routes.
 # The person's own apps (appservices.py): a forwarded lead asks one when the person's words touch
@@ -2245,7 +2247,13 @@ def capability_note(prefix: str = "mcp__bento__") -> str:
             f"When nobody on the team can do a step, build a specialist for it with "
             f"{prefix}create_subagent (exactly the tools it needs; temporary: true for a one-off "
             f"job), or ask the person for an ability someone lacks with "
-            f"{prefix}request_capability. Never stop at saying it could not be done.")
+            f"{prefix}request_capability. Never stop at saying it could not be done."
+            + _ways_ask(prefix))
+
+
+def _ways_ask(prefix: str) -> str:
+    from . import ways as _ways
+    return _ways.ask_note(prefix)
 
 
 def workspace_note(prefix: str = "mcp__bento__") -> str:
@@ -2439,6 +2447,9 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
             from . import users as _users
             dec = _dispatch.decide(cfg, store, text)
             route = _dispatch.line(dec, "mcp__bento__") + route
+            # what the person already chose for this kind of work goes before who does it
+            from . import ways as _ways
+            route = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + route
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI
             _dispatch.begin(_users.current() or "", conversation_id, text, dec, space_id)

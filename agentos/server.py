@@ -5480,6 +5480,16 @@ async def api_tunnel():
                 "gate": "", "error": str(exc)[:200]}
 
 
+@app.get("/api/tunnel/https")
+async def api_tunnel_https():
+    """This machine's https address on the tailnet, or whether it can have one (tunnel.tailnet_https)."""
+    from . import tunnel as tunmod
+    try:
+        return await asyncio.wait_for(tunmod.tailnet_https(state["cfg"]), timeout=30)
+    except Exception as exc:                                          # noqa: BLE001
+        return {"url": "", "can": False, "why": f"Tailscale didn't answer ({str(exc)[:120]})"}
+
+
 @app.post("/api/tunnel")
 async def api_tunnel_set(body: dict):
     """Publish this machine, or take it offline again."""
@@ -7920,6 +7930,10 @@ async def api_store_mcp_install(body: dict):
         conf, missing = mcp_store.to_conf(cand, env_values=body.get("env") or {})
     except mcp_store.PackageRefused as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    # the public registry doesn't say a server wants a sign-in; its address does when asked
+    from . import mcp_oauth
+    if mcp_oauth.needs_probe(conf) and await mcp_oauth.asks_sign_in(conf["url"]):
+        conf["auth"] = "oauth"
     state["cfg"].setdefault("mcp_servers", {})[name] = conf
     cfgmod.save_config(state["cfg"])
     mcp_store.record_install(
@@ -7932,7 +7946,7 @@ async def api_store_mcp_install(body: dict):
     await state["mcp"].reload()
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "name": name, "enabled": conf.get("enabled", False),
-            "missing_env": missing,
+            "missing_env": missing, "signin": (conf.get("auth") or "") == "oauth",
             "doc": f"mcp/{name}.md"}
 
 
@@ -8083,29 +8097,50 @@ display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 
 
 @app.post("/api/mcp/oauth/{name}/connect")
-async def api_mcp_oauth_connect(name: str):
+async def api_mcp_oauth_connect(name: str, request: Request):
     """(Re)start authorisation for one server by reconnecting it.
 
     There is no separate "log in" call: connecting IS the flow. The provider asks for
     consent only when it has no usable token, so this is also the retry path after a
-    timeout, and a no-op-shaped success when the server is already signed in."""
+    timeout, and a no-op-shaped success when the server is already signed in.
+
+    The service sends the browser back to this page's own https address when the machine
+    answers to it (`_railway_origin`, the Railway sign-in's rule), else to loopback on the port
+    this server is on. `returns` says whether that browser can follow it by itself; when it
+    can't (another computer, a phone), the page asks for the address it lands on (`/finish`)."""
     from . import mcp_oauth
     conf = (state["cfg"].get("mcp_servers") or {}).get(name)
-    if not conf:
+    if not isinstance(conf, dict):
         return JSONResponse({"error": f"no MCP server named '{name}'"}, status_code=404)
     if (conf.get("auth") or "") != "oauth":
         return JSONResponse({"error": f"'{name}' does not use OAuth"}, status_code=400)
     if not mcp_oauth.HAVE_OAUTH:
         return JSONResponse({"error": "the installed 'mcp' package is too old for OAuth"},
                             status_code=501)
+    mcp_oauth.use_origin(name, _railway_origin(request))
     await state["mcp"].reload()
     # The consent URL is produced by the connection attempt, a moment later.
     for _ in range(60):
         await asyncio.sleep(0.1)
         url = mcp_oauth.pending_url(name)
         if url:
-            return {"ok": True, "url": url, "authorized": False}
-    return {"ok": True, "url": "", "authorized": mcp_oauth.has_tokens(name, conf.get("url", ""))}
+            back = next((p.get("returns_to", "") for p in mcp_oauth.pending_status() if p["name"] == name), "")
+            return {"ok": True, "url": url, "authorized": False, "returns_to": back,
+                    "returns": mcp_oauth.comes_back(back, _at_machine(request))}
+    srv = next((s for s in state["mcp"].status() if s.get("name") == name), {})
+    return {"ok": True, "url": "", "authorized": mcp_oauth.has_tokens(name, conf.get("url", "")),
+            "error": srv.get("error") or ""}
+
+
+@app.post("/api/mcp/oauth/{name}/finish")
+async def api_mcp_oauth_finish(name: str, body: dict):
+    """The address a browser on another device landed on after signing in, pasted back here.
+    It carries the code this machine is waiting for (`mcp_oauth.finish_pasted`)."""
+    from . import mcp_oauth
+    why = mcp_oauth.finish_pasted(name, str((body or {}).get("address") or ""))
+    if why:
+        return JSONResponse({"error": why}, status_code=400)
+    return {"ok": True}
 
 
 @app.delete("/api/mcp/oauth/{name}")
@@ -10559,7 +10594,8 @@ async def _desk_approval(name: str, args: dict, reason: str, offer: dict | None 
     uid = usersmod.current() if usersmod.enabled() else ""
     # what the step is FOR and exactly what it does, shortened by each surface rather
     # than dumped: a long command used to push Allow off the bottom of the screen
-    card = approvalcard.card(name, args, _approval_said(), offer=offer, who=_approval_who(offer))
+    card = approvalcard.card(name, args, _approval_said(), offer=offer, who=_approval_who(offer),
+                             base=_approval_base())
     entry = {"fut": fut, "offer": offer, "ws": ws, "name": name, "uid": uid,
              "args": args, "reason": reason, "run_id": run_id, "card": card,
              "flow": flow, "asked_at": time.time(), "must_person": _approval_must_person()}
@@ -11765,6 +11801,12 @@ def _approval_mine(entry: dict, uid) -> bool:
     return (entry.get("uid") or "") == (uid or "")
 
 
+def _approval_base() -> str:
+    """The folder a command runs in when it names none, as run_command decides it: the sandbox's
+    root when the sandbox is on, else the account's workspace. The card reads the script there."""
+    return tools.run_folder(state["cfg"])
+
+
 def _approval_who(offer: dict | None) -> str:
     """Who is asking, in the words a card says it: an app by its name, your agent by its."""
     def app_name(aid):
@@ -12789,7 +12831,7 @@ async def api_run_tool(body: dict, request: Request):
     # with the step's own risk, as the agent loop passes it: without `level`, "a radio's
     # change is asked every time" was skipped here, so a routine's step replayed through
     # this door joined a Wi-Fi network at full autonomy with nobody asked (2026-12 audit)
-    person_rule(principal, name, args, dec, state["pdp"], level=level)
+    person_rule(principal, name, args, dec, state["pdp"], level=level, base=_approval_base())
     note_refusal(name, principal, dec)
 
     def _plog(outcome: str, approved=None):
@@ -12959,7 +13001,7 @@ async def api_policy_trace(body: dict):
                           autonomy=cfg.get("autonomy", ""), surface=surface,
                           taint=taint, audit=False)
     effect, rule, why = dec.effect, dec.rule, dec.reason
-    if person_rule(principal, tool, args, dec, pdp, level=level) and dec.rule != "taint":
+    if person_rule(principal, tool, args, dec, pdp, level=level, base=_approval_base()) and dec.rule != "taint":
         effect, rule = "ask", "person"
         why = "This is confirmed by a person every time, whatever the autonomy."
     stage = stage_of(rule, dec.action)
@@ -18712,6 +18754,47 @@ async def api_company_routes_forget(owner: str = "", word: str = ""):
     n = dispatchmod.forget(state["store"], owner, word)
     companymod.record(state["store"], f"hand-over routes forgotten: {owner or 'every owner'} / {word or 'every word'} ({n})", action="company.handoff")
     return {"ok": True, "forgot": n, "routes": dispatchmod.routes(state["store"], 40)}
+
+
+@app.get("/api/ways")
+async def api_ways():
+    """How the person wants kinds of work done (ways.py), with what a way can be here."""
+    from . import ways as waysmod
+    store, cfg = state["store"], state["cfg"]
+    here = ((cfg.get("company") or {}).get("space_id") or "")
+    return {"ok": True, "ways": waysmod.listing(store), "options": waysmod.options(cfg, store),
+            "here": waysmod.where(store, here) if here else "", "space_id": here}
+
+
+@app.post("/api/ways")
+async def api_ways_set(request: Request):
+    """A way set by the person in Settings: {topic, choice, everywhere?, agent?}."""
+    from . import ways as waysmod
+    b = await request.json()
+    store, cfg = state["store"], state["cfg"]
+    space = "" if b.get("everywhere") else ((cfg.get("company") or {}).get("space_id") or "")
+    agent = str(b.get("agent") or "").strip()
+    if agent and not store.get_subagent(agent):
+        return JSONResponse({"error": f"there is no agent called {agent}"}, 400)
+    try:
+        row = waysmod.set_way(store, str(b.get("topic") or ""), str(b.get("choice") or ""),
+                              space_id=space, agent=agent)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, 400)
+    if row:
+        waysmod.record(store, f"{row['topic']} → {row['choice']} ({waysmod.where(store, space, agent)})")
+    return {"ok": True, "way": row, "ways": waysmod.listing(store)}
+
+
+@app.delete("/api/ways")
+async def api_ways_forget(id: int | None = None):
+    """Forget one way (?id=) or, with none named, all of them."""
+    from . import ways as waysmod
+    store = state["store"]
+    gone = waysmod.get(store, id) if id is not None else {}
+    n = waysmod.forget(store, id)
+    waysmod.record(store, f"forgot {gone.get('topic') or 'every way'} ({n})", action="ways.forget")
+    return {"ok": True, "forgot": n, "ways": waysmod.listing(store)}
 
 
 @app.get("/api/companies/industries")

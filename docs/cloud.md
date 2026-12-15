@@ -52,6 +52,17 @@ address, or to `http://127.0.0.1` on the machine itself. So:
 - **Reached over plain http from another device**: Railway sends you to `http://127.0.0.1…`, which
   won't load there. The card shows a box for it: copy the whole address from the browser's bar and
   paste it in. The terminal asks for it the same way.
+- **Reached over Tailscale on plain http** (`http://100.x.y.z:8321`, or a `.ts.net` name without
+  https): the card offers **Use the https address** first. It opens Bento at the machine's
+  https name on your tailnet, turning it on with `tailscale serve` if it isn't on yet, and you
+  sign in there once; from then on Railway brings you straight back. Only your own devices on
+  the tailnet reach that name. Two one-time things Tailscale may ask for, and the card says
+  which: HTTPS certificates switched on for the tailnet (login.tailscale.com/admin/dns), and,
+  when Bento doesn't run as root, `sudo tailscale set --operator=$USER`. MCP sign-ins offer the
+  same.
+
+![The Railway card reached over Tailscale on plain http](screenshots/railway-tailnet-desk.png)
+![The same card on a phone over Tailscale, with Use the https address above Continue](screenshots/railway-tailnet-phone.png)
 
 At the machine itself, the page Railway brings you back to says what to do next and has a
 **Back to Bento** button that opens the card.

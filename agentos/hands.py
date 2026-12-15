@@ -54,7 +54,7 @@ GROUPS = {
     "Shell & code": ["run_command", "run_python", "run_tests", "run_evals"],
     "Git": ["git_status", "git_log", "git_diff", "git_init", "git_commit", "git_branch",
             "git_remote_set", "git_push", "git_pull", "git_clone", "export_app_to_git"],
-    "Memory": ["remember", "recall", "forget", "kg_add", "kg_query", "timeline"],
+    "Memory": ["remember", "remember_way", "recall", "forget", "kg_add", "kg_query", "timeline"],
     "Mail & calendar": ["mail_search", "mail_read", "mail_send", "calendar_events"],
     "Messages": ["notify", "telegram_send", "whatsapp_send", "brief_item", "show_scene", "stage_file"],
     "Images & assets": ["generate_image", "generate_video", "list_assets", "get_asset", "save_asset", "delete_asset",

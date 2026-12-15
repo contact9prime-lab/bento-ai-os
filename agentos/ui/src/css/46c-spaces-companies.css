@@ -98,3 +98,18 @@ button.spco-p:hover,button.spco-p:focus-visible{background:color-mix(in srgb,var
   padding:0;margin:0;min-height:0;width:24px;height:24px;line-height:1;display:inline-grid;place-items:center;box-shadow:none}
 body.dev-touch #co-hand .co-hand-route{padding-top:0;padding-bottom:0}
 body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(--tap,40px)}
+
+/* How you want things done (coWaysPaint, ways.py) */
+#co-ways{padding:0 16px 12px}
+.co-ways-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.co-ways-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 4%,transparent)}
+.co-ways-t{font-weight:600}
+.co-ways-c{flex:1 1 160px;min-width:0}
+.co-ways-w{font-size:var(--fs-xs,12px)}
+.co-ways-x{margin-left:auto}
+.co-ways-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.co-ways-add input[type=text],.co-ways-add #co-ways-t{flex:1 1 200px;min-width:0}
+.co-ways-add select{flex:1 1 180px;min-width:0;max-width:100%}
+.co-ways-every{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.co-ways-note{margin-top:6px;font-size:var(--fs-xs,12px)}
+@media (max-width:560px){.co-ways-add>*,.co-ways-add select,.co-ways-add #co-ways-t{flex:1 1 100%}.co-ways-add .co-ways-every{flex:0 0 auto}}

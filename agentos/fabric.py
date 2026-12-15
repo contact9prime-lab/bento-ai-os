@@ -1303,7 +1303,8 @@ class ControlPlane(usersmod.Scoped):
 
     # -- data plane execution (L0) ----------------------------------------------
 
-    def _persona(self, defn: dict, context: str, flow: str = "") -> str:
+    def _persona(self, defn: dict, context: str, flow: str = "", task: str = "",
+                 space_id: str = "") -> str:
         parts = ["=== You are a SUBAGENT ===",
                  f"You are '{defn['name']}', a specialist subagent of AgentOS. Do ONLY the task "
                  "you are given and return the result as your final message. No small talk. "
@@ -1319,6 +1320,10 @@ class ControlPlane(usersmod.Scoped):
                 parts.append(f"=== skill: {sk['name']} ===\n{sk['content'][:4000]}")
         if context:
             parts.append(f"=== context from the control plane ===\n{context[:6000]}")
+        if task:
+            # how the person wants this kind of work done, for the team or for this agent (ways.py)
+            from . import ways as _ways
+            parts.append(_ways.line(self.cfg, self.store, task, space_id, defn["name"]).strip())
         from . import company as _company
         parts.append(_company.folders_note(self.cfg, "subagent", defn["name"], flow))
         # the World scene's "agents feel it": empty unless that world is live and on
@@ -1541,7 +1546,8 @@ class ControlPlane(usersmod.Scoped):
             # message a colleague or start another vote (free talk in talk mode too)
             tools = []
         agent = Agent(child_cfg, self.toolbox, model, emit, approver or headless_approver,
-                      extra_system=self._persona(defn, context, flow or ""), tool_filter=tools,
+                      extra_system=self._persona(defn, context, flow or "", task if isinstance(task, str) else "",
+                                                space_id or ""), tool_filter=tools,
                       conversation_id=conversation_id, space_id=space_id,
                       principal=Principal("subagent", defn["name"]), flow=flow or "")
         agent.run_id = run_id            # brief_item stamps the run it was written in

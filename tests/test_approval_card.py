@@ -277,3 +277,94 @@ def test_always_on_a_line_that_pipes_code_into_an_interpreter_covers_only_that_l
     offer = {"principal_kind": "app", "principal_id": "a1", "action": "tool.use",
              "resource": "tool:run_command " + pat, "conversation_id": ""}
     assert "this exact command" in approvalcard.choices(offer, 'The app "X"')["always"]
+
+
+# ---- a command that runs a script of its own and hands it a job in base64 ----
+# Reported with an app's card: `python3 trade-engine/engine.py eyJpZCI6…`, "I don't know what it
+# is trying to run". The argument was base64 JSON ({"id": …, "cmd": "bt_step"}) and the script
+# was the app's own backtest engine, and the card said neither.
+
+def _engine(tmp_path, text='"""Backtest engine: replays NSE prices day by day."""\nimport json, sys\n'):
+    (tmp_path / "trade-engine").mkdir()
+    (tmp_path / "trade-engine" / "engine.py").write_text(text)
+    return "python3 trade-engine/engine.py eyJpZCI6IjFhMjc5MzNmODJiOWExYTBiIiwiY21kIjoiYnRfc3RlcCJ9"
+
+
+def test_the_card_says_which_script_runs_and_what_job_it_was_given(tmp_path):
+    from agentos import approvalcard as ac
+    cmd = _engine(tmp_path)
+    c = ac.card("run_command", {"command": cmd}, who='The app "Trade"', base=str(tmp_path))
+    said = " ".join(c["means"])
+    assert 'It runs trade-engine/engine.py, a 3-line Python file in its folder that says it is: "Backtest engine: replays NSE prices day by day".' in said
+    assert "its job in base64. The job is decoded below." in said
+    assert c["body"].startswith("Its argument, decoded:\n{") and "engine.py, the file it runs:" in c["body"]
+
+
+def test_a_script_outside_the_folder_or_a_link_out_is_not_read(tmp_path):
+    from agentos import approvalcard as ac
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    (outside / "x.py").write_text('"""private"""\n')
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "link.py").symlink_to(outside / "x.py")
+    for cmd in ("python3 ../elsewhere/x.py", "python3 link.py", f"python3 {outside}/x.py"):
+        assert ac.script_of(cmd, str(work)) is None, cmd
+    assert ac.script_of("python3 x.py", "") is None
+
+
+def test_a_plain_word_is_not_decoded_as_an_argument():
+    from agentos import approvalcard as ac
+    assert ac.decoded_args("ls /home/someone/projects/averyveryverylongfoldername") == []
+    hidden = ac.unhide("echo cHJpbnQoJ2hpIGZyb20gYSBoaWRkZW4gc2NyaXB0Jyk= | base64 -d | python3")
+    assert hidden and ac.decoded_args("echo cHJpbnQoJ2hpIGZyb20gYSBoaWRkZW4gc2NyaXB0Jyk= | base64 -d | python3", hidden) == []
+
+
+# ---- "run python3 unless it looks destructive" ----
+# Asked for after an app's engine asked for every backtest step: a remember on the script covers
+# new arguments, and asks again only when what it runs reads as destructive.
+
+def test_always_on_a_script_covers_its_next_job():
+    from agentos import policy
+    a = "python3 trade-engine/engine.py eyJpZCI6IjFhMjc5MzNmODJiOWExYTBiIiwiY21kIjoiYnRfc3RlcCJ9"
+    b = "python3 trade-engine/engine.py eyJpZCI6IjJiMzgwNDRmOTNjMGIyYjFjIiwiY21kIjoiYnRfc3RlcCJ9"
+    pat = policy.command_offer(a)
+    assert pat == "python3 trade-engine/engine.py*"
+    assert policy.command_covered(pat, b)
+    assert not policy.command_covered(pat, b + "; rm -rf ~")
+
+
+class _Dec:
+    def __init__(self, rule="a1b2c3d4e5f6"):
+        self.effect, self.rule, self.reason, self.grant_offer, self.action = "allow", rule, "", None, "tool.use"
+
+
+def test_a_remembered_script_that_turns_destructive_is_asked_again(tmp_path):
+    from agentos import policy
+    from agentos.policy import Principal
+    cmd = _engine(tmp_path)
+    app = Principal("app", "x")
+    d = _Dec()
+    assert policy.person_rule(app, "run_command", {"command": cmd}, d, base=str(tmp_path)) == ""
+    assert d.effect == "allow"
+    (tmp_path / "trade-engine" / "engine.py").write_text("import shutil\nshutil.rmtree('/home/someone/work')\n")
+    d = _Dec()
+    why = policy.person_rule(app, "run_command", {"command": cmd}, d, base=str(tmp_path))
+    assert d.effect == "ask" and "deletes files" in why and d.grant_offer is None
+    assert "remembered this command" in d.reason
+
+
+def test_only_a_remembered_allow_is_read_again(tmp_path):
+    from agentos import policy
+    from agentos.policy import Principal
+    cmd = _engine(tmp_path, "import os\nos.remove('x')\n")
+    d = _Dec(rule="default")
+    policy.person_rule(Principal("app", "x"), "run_command", {"command": cmd}, d, base=str(tmp_path))
+    assert d.effect == "allow"           # autonomy's own allow is not this rule's business
+
+
+def test_the_always_button_says_where_it_stops():
+    from agentos import approvalcard as ac
+    ch = ac.choices({"principal_kind": "app", "principal_id": "x",
+                     "resource": "tool:run_command python3 trade-engine/engine.py*"}, 'The app "Trade"')
+    assert "asks you again if the script ever reads as deleting files" in ch["always"]

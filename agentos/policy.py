@@ -213,6 +213,7 @@ BUILTIN_DENY = {
 # tool name -> (action, resource template); anything unlisted is plain tool.use
 _FS_READ = {"read_file", "list_dir"}
 _MEM = {"remember": ("memory.write", ""), "forget": ("memory.write", ""),
+        "remember_way": ("memory.write", ""),
         "recall": ("memory.read", ""), "kg_add": ("kg.write", ""), "kg_query": ("kg.read", "")}
 # Media is its own vocabulary rather than another `tool.use` string, because the
 # three things it can do have genuinely different consequences: reading an asset
@@ -289,7 +290,32 @@ def wrote_on_purpose(grant: dict | None) -> bool:
     return src == "user" and not str(grant.get("note") or "").lower().startswith("allowed")
 
 
-def person_rule(principal, name: str, args: dict, dec, pdp=None, level: str = "") -> str:
+def _and(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+# What a remembered command may never do unasked: a script it runs that reads as one of these
+# is asked again, whatever the remember said (approvalcard.does, the same reading the card shows).
+DESTRUCTIVE = ("deletes files", "installs software", "needs administrator rights",
+               "touches passwords, keys or tokens", "reaches Bento's own data")
+
+
+def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> list[str]:
+    """For a command a remembered grant allowed: what the script it runs (and the line itself)
+    now reads as doing that a person must see. A remember on `python3 engine.py*` covers new
+    arguments; it never covers that script starting to delete files. A reading, not a check."""
+    if name not in ("run_command", "Bash") or dec.effect != "allow" \
+            or not re.fullmatch(r"[0-9a-f]{12}", str(dec.rule or "")):
+        return []
+    from . import approvalcard
+    cmd = str((args or {}).get("command") or "")
+    script = approvalcard.script_of(cmd, str((args or {}).get("cwd") or base or ""))
+    text = cmd + "\n" + (script["text"] if script else "")
+    return [w for w in approvalcard.does(text) if w in DESTRUCTIVE]
+
+
+def person_rule(principal, name: str, args: dict, dec, pdp=None, level: str = "",
+                base: str = "") -> str:
     """The gate's last word on a tool call: why this step must be a person's ('' when it
     need not). It may turn the decision into an ask. One function, because the agent loop
     and /api/tool used to hold two copies and an app's device set skipped "every set is
@@ -335,6 +361,14 @@ def person_rule(principal, name: str, args: dict, dec, pdp=None, level: str = ""
         dec.effect = "ask"
         dec.grant_offer = None
         must = f"typed into {args['_fg']}, not the shell"
+    elif (flags := remembered_but_destructive(name, args, dec, base)):
+        # remembered for this script, and the script now reads as destructive: a person says
+        # yes again, once (a fresh remember would only cover the same thing again)
+        dec.effect = "ask"
+        dec.grant_offer = None
+        dec.reason = "You remembered this command, but what it runs now " + _and(flags) + \
+            ". That's read from its text, so it asks you again."
+        must = "a remembered command that now reads as " + _and(flags)
     if dec.effect == "ask" and dec.rule == "taint":
         must = "after untrusted content"
     elif not must and dec.effect == "ask" and dec.rule == "default" \
@@ -749,7 +783,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # After untrusted content these are held for a person like a risky step, because a web
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
-TAINT_WATCH = {"remember", "forget", "kg_add", "save_skill", "save_automation",
+TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # a routine replays steps as if you had started it: never on a page's say-so
                "run_automation",
                # history a person trusts later, and a page's words are not theirs to commit

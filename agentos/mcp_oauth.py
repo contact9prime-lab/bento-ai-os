@@ -90,10 +90,11 @@ AUTH_TIMEOUT = 300.0
 # than as a connection that is simply slow.
 
 class Pending:
-    def __init__(self, name: str, url: str, uid: str = ""):
+    def __init__(self, name: str, url: str, uid: str = "", redirect: str = ""):
         self.name = name
         self.url = url
         self.uid = uid
+        self.redirect = redirect          # where the service sends the browser back
         self.started = time.time()
         self.event = asyncio.Event()
         self.code = ""
@@ -128,7 +129,8 @@ def _me() -> str:
 def pending_status() -> list[dict]:
     """What is waiting for this account right now. The URL carries the flow's `state`."""
     me = _me()
-    return [{"name": p.name, "url": p.url, "waiting_for": int(time.time() - p.started)}
+    return [{"name": p.name, "url": p.url, "waiting_for": int(time.time() - p.started),
+             "returns_to": p.redirect}
             for (uid, _n), p in _pending.items() if uid == me]
 
 
@@ -146,6 +148,28 @@ def resolve(name: str, code: str, state: str | None, error: str = "", iss: str |
     p.code, p.state, p.error, p.iss = code, state, error, (str(iss)[:500] if iss else None)
     p.event.set()
     return True
+
+
+def finish_pasted(name: str, address: str) -> str:
+    """For a browser that can't come back here on its own (another computer, a phone, Bento on
+    Railway): it ends on an address that doesn't load, and that address carries the code this
+    machine is waiting for. Pasted here, it finishes the sign-in. '' on success, else a sentence.
+    Only this server's own return path is taken, and only by the account that started it."""
+    from urllib.parse import parse_qs, urlsplit
+    try:
+        u = urlsplit((address or "").strip())
+    except ValueError:
+        u = None
+    if not u or not u.path.rstrip("/").endswith(f"/api/mcp/oauth/callback/{name}"):
+        return ("That isn't the address the sign-in sent you to. Copy the whole address from the "
+                f"browser's bar: it ends in /api/mcp/oauth/callback/{name}?code=…")
+    q = parse_qs(u.query)
+    one = lambda k: (q.get(k) or [""])[0]                                              # noqa: E731
+    if not (one("code") or one("error")):
+        return "That address has no sign-in code in it. Sign in again and copy the address you land on."
+    if not resolve(name, one("code"), one("state") or None, error=one("error"), iss=one("iss") or None):
+        return f"Bento isn't waiting for a sign-in to '{name}' now. Press Sign in again."
+    return ""
 
 
 def cancel(name: str) -> bool:
@@ -281,8 +305,8 @@ class _Storage(TokenStorage):  # type: ignore[misc]
     """Token + client-registration storage, one JSON file per (account, server, address).
     The account is fixed when the connection starts, because the SDK calls back later."""
 
-    def __init__(self, name: str, url: str, uid: str):
-        self.name, self.url, self.uid = name, url, uid
+    def __init__(self, name: str, url: str, uid: str, redirect: str = ""):
+        self.name, self.url, self.uid, self.redirect = name, url, uid, redirect
 
     async def get_tokens(self):
         raw = _read(self.name, self.url, self.uid).get("tokens")
@@ -296,6 +320,10 @@ class _Storage(TokenStorage):  # type: ignore[misc]
 
     async def get_client_info(self):
         raw = _read(self.name, self.url, self.uid).get("client")
+        # registered for another return address (a sign-in started from another browser): the
+        # service would refuse this one, so Bento registers again for the address in use now
+        if raw and self.redirect and self.redirect not in (raw.get("redirect_uris") or [self.redirect]):
+            return None
         return OAuthClientInformationFull.model_validate(raw) if raw else None
 
     async def set_client_info(self, client_info) -> None:
@@ -317,11 +345,70 @@ def redirect_base() -> str:
     base = str((cfg.get("mcp_oauth") or {}).get("redirect_base") or "").strip()
     if base:
         return base.rstrip("/")
-    return f"http://127.0.0.1:{cfg.get('port', 8321)}"
+    return f"http://127.0.0.1:{port()}"
 
 
-def redirect_uri(name: str) -> str:
-    return f"{redirect_base()}/api/mcp/oauth/callback/{name}"
+#: (account, server) -> the https address a sign-in was started from (`use_origin`). Reported as
+#: "connecting Higgsfield is not working": the service was told to send the browser back to
+#: http://127.0.0.1:8321, which from a Mac, a phone or Bento on Railway is no address at all, so
+#: the sign-in never finished. A page on an https name the machine answers to comes back there;
+#: anything else comes back to loopback and, from another device, pastes the address it reached.
+_RETURN: dict[tuple[str, str], str] = {}
+
+
+def port() -> int:
+    """The port this server is listening on (`serve` sets AGENTOS_BOUND_PORT), not the default."""
+    try:
+        return int(os.environ.get("AGENTOS_BOUND_PORT") or cfgmod.load_config().get("port") or 8321)
+    except (TypeError, ValueError):
+        return 8321
+
+
+def use_origin(name: str, origin: str = "") -> None:
+    """The return address for the sign-in about to start: `origin` (an https address already
+    checked to be this machine's) or loopback when ''."""
+    key = (_me(), name)
+    if origin:
+        _RETURN[key] = origin.rstrip("/")
+    else:
+        _RETURN.pop(key, None)
+
+
+def _registered(name: str, url: str, uid: str) -> str:
+    """The return address this server's client was registered with, if any."""
+    raw = _read(name, url, uid)
+    if not raw.get("tokens"):
+        return ""
+    uris = (raw.get("client") or {}).get("redirect_uris") or []
+    return str(uris[0]) if uris else ""
+
+
+def redirect_uri(name: str, url: str = "", uid: str | None = None) -> str:
+    """Where the service sends the browser back. A sign-in started from a page uses that page's
+    address; a server already signed in keeps the address it was registered with, so a restart
+    never asks again; otherwise loopback on the port this server is really on."""
+    who = _me() if uid is None else uid
+    cfg = cfgmod.load_config()
+    base = str((cfg.get("mcp_oauth") or {}).get("redirect_base") or "").strip().rstrip("/")
+    chosen = _RETURN.get((who, name))
+    if not base and not chosen and url:
+        kept = _registered(name, url, who)
+        if kept:
+            return kept
+    return f"{chosen or base or f'http://127.0.0.1:{port()}'}/api/mcp/oauth/callback/{name}"
+
+
+def comes_back(redirect: str, at_machine: bool) -> bool:
+    """Whether a browser can follow this return address by itself: https (an address the
+    machine answers to), or loopback when the browser is on this machine."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(redirect)
+    except ValueError:
+        return False
+    if u.scheme == "https":
+        return True
+    return at_machine and (u.hostname or "") in ("127.0.0.1", "localhost", "::1")
 
 
 def _open_browser(url: str) -> bool:
@@ -359,6 +446,97 @@ async def asks_sign_in(url: str) -> bool:
     return r.status_code == 401 and "resource_metadata" in www
 
 
+async def diagnose(url: str) -> dict:
+    """Why a remote MCP server didn't connect, found by asking it, step by step.
+
+    Reported as "connecting Higgsfield is not working, and it isn't going online to find out
+    why": a failed connection read "ExceptionGroup: unhandled errors in a TaskGroup". This makes
+    the requests the connection makes (an `initialize`, the sign-in documents of RFC 9728 and
+    RFC 8414), through the guarded client, and says which one failed. `step` is one of
+    unreachable, not_mcp, refused, needs_key, needs_signin, no_registration, answers;
+    `signin` is True when an `auth: oauth` connection would work."""
+    from urllib.parse import urlsplit
+    from . import netguard
+    body = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                       "clientInfo": {"name": "bento", "version": "1"}}}
+    host = urlsplit(url).hostname or url
+    out = {"step": "", "words": "", "signin": False, "auth_server": ""}
+    try:
+        async with netguard.client(timeout=10.0, follow_redirects=True) as c:
+            try:
+                r = await c.post(url, json=body, headers={"Accept": "application/json, text/event-stream"})
+            except Exception as e:                                            # noqa: BLE001
+                out.update(step="unreachable", words=f"{host} didn't answer ({_leaf(e)}).")
+                return out
+            www = r.headers.get("www-authenticate", "")
+            if r.status_code in (404, 405):
+                out.update(step="not_mcp", words=f"There's no MCP server at that address on {host} "
+                                                 f"(it answered {r.status_code}). Check the address.")
+                return out
+            if r.status_code == 403:
+                text = (r.text or "")[:200].replace("\n", " ")
+                why = "it asks for a challenge only a browser can complete" if "challenge" in text.lower() \
+                    else "it refused this machine"
+                out.update(step="refused", words=f"{host} answered 403: {why}. This isn't something Bento "
+                                                 "can sign in past; the service may need a key or a different address.")
+                return out
+            if r.status_code == 401 and "resource_metadata" not in www:
+                out.update(step="needs_key", words=f"{host} wants a key. Add it as a bearer token "
+                                                   "(Authorization header) in MCP Servers.")
+                return out
+            if r.status_code != 401:
+                out.update(step="answers", words=f"{host} answers (HTTP {r.status_code}).")
+                return out
+            meta_url = www.split('resource_metadata="', 1)[-1].split('"', 1)[0]
+            try:
+                res = (await c.get(meta_url)).json()
+                issuer = str((res.get("authorization_servers") or [""])[0]).rstrip("/")
+            except Exception:                                                 # noqa: BLE001
+                out.update(step="needs_signin", words=f"{host} asks for a sign-in, but its sign-in "
+                                                     "details couldn't be read.")
+                return out
+            out["auth_server"] = issuer
+            u = urlsplit(issuer)
+            path = u.path.strip("/")
+            tries = ([f"{u.scheme}://{u.netloc}/.well-known/oauth-authorization-server/{path}",
+                      f"{issuer}/.well-known/oauth-authorization-server",
+                      f"{u.scheme}://{u.netloc}/.well-known/openid-configuration/{path}"] if path else
+                     [f"{issuer}/.well-known/oauth-authorization-server",
+                      f"{issuer}/.well-known/openid-configuration"])
+            asm = {}
+            for t in tries:
+                try:
+                    g = await c.get(t)
+                    if g.status_code == 200 and isinstance(g.json(), dict):
+                        asm = g.json()
+                        break
+                except Exception:                                             # noqa: BLE001
+                    continue
+            if asm.get("registration_endpoint"):
+                out.update(step="needs_signin", signin=True,
+                           words=f"{host} asks you to sign in, and lets Bento register itself. Press Sign in.")
+            elif asm:
+                out.update(step="no_registration",
+                           words=f"{host} asks for a sign-in, but {u.netloc} doesn't let apps register "
+                                 "themselves. It needs an app made by hand on the service's developer page, "
+                                 "and its key added in MCP Servers.")
+            else:
+                out.update(step="needs_signin", words=f"{host} asks for a sign-in at {u.netloc}, "
+                                                     "which didn't answer with its details.")
+    except Exception as e:                                                    # noqa: BLE001
+        out.update(step="unreachable", words=f"{host} couldn't be checked ({_leaf(e)}).")
+    return out
+
+
+def _leaf(e: BaseException) -> str:
+    """The first real error inside an ExceptionGroup, in a line."""
+    while hasattr(e, "exceptions") and getattr(e, "exceptions"):
+        e = e.exceptions[0]
+    msg = str(e).strip().splitlines()[0][:200] if str(e).strip() else ""
+    return f"{type(e).__name__}: {msg}" if msg else type(e).__name__
+
+
 def needs_probe(conf: dict) -> bool:
     """An http server with no way in of its own: no `auth`, no Authorization header."""
     if not isinstance(conf, dict) or conf.get("transport") != "http" or conf.get("auth"):
@@ -374,9 +552,10 @@ def provider_for(name: str, url: str, scope: str = ""):
         return None
     uid = _me()
     slot = (uid, name)
+    back = redirect_uri(name, url, uid)
 
     async def _redirect(auth_url: str) -> None:
-        p = Pending(name, auth_url, uid)
+        p = Pending(name, auth_url, uid, back)
         _pending[slot] = p
         watching = False
         try:
@@ -387,7 +566,7 @@ def provider_for(name: str, url: str, scope: str = ""):
         if _notify:
             try:
                 await _notify({"type": "mcp_oauth", "name": name, "url": auth_url,
-                               "opened": opened})
+                               "opened": opened, "returns_to": back})
             except Exception:
                 pass
 
@@ -415,7 +594,7 @@ def provider_for(name: str, url: str, scope: str = ""):
         return p.code, p.state
 
     meta = OAuthClientMetadata(
-        redirect_uris=[redirect_uri(name)],
+        redirect_uris=[back],
         client_name="AgentOS",
         grant_types=["authorization_code", "refresh_token"],
         response_types=["code"],
@@ -426,7 +605,7 @@ def provider_for(name: str, url: str, scope: str = ""):
     return OAuthClientProvider(
         server_url=url,
         client_metadata=meta,
-        storage=_Storage(name, url, uid),
+        storage=_Storage(name, url, uid, back),
         redirect_handler=_redirect,
         callback_handler=_callback,
         **kw,

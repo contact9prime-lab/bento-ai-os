@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.80 — 2026-12-15
+
+- **Signing in to an MCP server works from anywhere.** Higgsfield, Canva and the other sign-in servers now send you back to the address you're using Bento at, on the port it's really on. When a browser can't come back (a phone on plain http), Bento asks you to paste the address the tab ended on. The sign-in tab opens the moment you press the button, so Safari doesn't block it, and a sign-in your agent or another screen started arrives as a toast with Sign in.
+- **Railway and MCP sign-ins work over Tailscale.** Reached at a Tailscale address on plain http, a sign-in used to come back to 127.0.0.1 on your own laptop. The card now offers your machine's https address on the tailnet first, turns it on with `tailscale serve` when it isn't, and says the one-time Tailscale switch when one is needed. A machine that uses accounts can now publish to the tailnet too: it used to ask for a passphrase it didn't need.
+- **An approval card says what a command is for.** A command that runs a script, like an app's `python3 trade-engine/engine.py eyJpZCI6…`, used to show only that line. The card now says which file it runs and what that file says it is, decodes the job handed to it in base64, and puts each point on its own line.
+- **Always on a script stops the repeats, and still asks if the script turns destructive.** Remembering an app's `python3 engine.py …` covers its next jobs. Each run reads the script again, and when it now reads as deleting files, installing software, needing admin rights or touching keys, you're asked again.
+- **A server that won't connect says why.** Can't be reached, isn't an MCP server, wants a key, or wants a sign-in, in a sentence on its card. A server added by address that wants a sign-in is switched to signing in by itself, and your agent tells you when a server it added is waiting for you.
+- **Finding a server goes online.** Searching used to read a half-downloaded copy of the registry and find nothing. Until the copy is complete it also asks the registry online, and Bento's own list comes first, so searching "higgsfield" gives Higgsfield's own server.
+- **Your agent asks once how you want a kind of work done, and remembers.** When it could do a job itself or with an extension, it starts and asks in one line which you want from now on. Your answer is kept for that company (or every company) and that agent, and used without asking again. See and forget them in Settings → Companies → Your ways, or with `bento ways`.
+
 ## 0.100.79 — 2026-12-15
 
 - **A story saves as a real PowerPoint deck.** Save as PowerPoint used to give one photograph of each scene. Now each scene is built from its own data, so every slide can be edited: numbers are tiles, a chart is a PowerPoint chart with its numbers in it, a table is a table over as many slides as it needs, steps are numbered cards, a timeline is dated markers, a map comes with its places and values, and a blueprint is its numbers, a card for each part and a slide for each part with more to say. What the agent said is in the speaker notes.

@@ -239,7 +239,7 @@ function buildApprovalBox(ev,cur){
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
     // what it means for you: who wants what, a hidden script decoded, what its text does
-    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(esc).join(' ')}</div>`:'')
+    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
     +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns"><button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}</div>`;
@@ -757,6 +757,8 @@ function handle(ev){
       break;
     case 'wallpaper': loadWallpaper(); toast('wallpaper updated'); break;
     case 'skills': refreshApp('skills'); break;      // the agent installed one (install_skill), with your yes
+    case 'mcp_oauth': if(typeof mcpOAuthEvent==='function')mcpOAuthEvent(ev); break;
+    case 'mcp_oauth_done': if(typeof refreshApp==='function')refreshApp('mcp'); break;
     case 'shell_cmd': shellCmd(ev); break;   // the agent's hands on this desktop (contract: server shell_command())
     case 'briefing': showBriefing(ev); break;        // "while you were away" — OS-initiated
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks

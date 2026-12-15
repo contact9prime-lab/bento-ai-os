@@ -254,6 +254,76 @@ def unhide(command: str) -> list[dict]:
     return out[:3]
 
 
+def decoded_args(command: str, hidden: list[dict] | None = None) -> list[str]:
+    """Base64 words a command PASSES to a program (an app's engine taking its job as
+    `eyJpZCI6…`), decoded to read. A JSON one is laid out. unhide() covers the ones a command
+    decodes and runs itself; these are only data, so a person sees what the job is."""
+    cmd = str(command or "")
+    seen = {h["text"] for h in (hidden or [])}
+    out = []
+    for tok in _B64.findall(cmd):
+        text = _b64(tok)
+        if not text or len(text) < 8 or text in seen:
+            continue
+        try:
+            text = json.dumps(json.loads(text), indent=1, ensure_ascii=False)
+        except ValueError:
+            pass
+        out.append(text[:HIDDEN_MAX])
+    return out[:3]
+
+
+_SCRIPT = re.compile(r"(?:^|[;&|]\s*)(?:sudo\s+)?(?:\w+=\S+\s+)*(python3?|node|bash|sh|ruby|perl|php|deno|bun)"
+                     r"\s+(?:-[\w-]+\s+)*([^\s;&|<>'\"]+\.(?:py|js|mjs|cjs|ts|sh|rb|pl|php))(?=\s|$|[;&|])")
+SCRIPT_MAX = 200_000
+SCRIPT_SHOWN = 60
+_LANG = {"python": "Python", "python3": "Python", "node": "JavaScript", "deno": "JavaScript", "bun": "JavaScript",
+         "bash": "shell", "sh": "shell", "ruby": "Ruby", "perl": "Perl", "php": "PHP"}
+
+
+def _about(text: str) -> str:
+    """A script's own first line about itself: a module docstring, or the first comment."""
+    t = text.lstrip()
+    m = re.match(r'(?:#![^\n]*\n\s*)?(?:"""|\'\'\')\s*(.+?)(?:\n\s*\n|"""|\'\'\')', t, re.S)
+    if m:
+        return " ".join(m.group(1).split())[:200]
+    for ln in t.splitlines()[:15]:
+        ln = ln.strip()
+        if ln.startswith("#!"):
+            continue
+        c = re.match(r"^(?:#|//|/\*+|\*)\s*(.+?)\s*(?:\*/)?$", ln)
+        if c and len(c.group(1)) > 8 and not c.group(1).lower().startswith(("-*-", "coding", "eslint", "type:")):
+            return c.group(1)[:200]
+        if ln and not ln.startswith(("#", "//", "/*", "*", "import", "from", "'use", '"use')):
+            break
+    return ""
+
+
+def script_of(command: str, base: str = "") -> dict | None:
+    """The script file a command runs, read from the folder it runs in: {path, lang, lines,
+    about, text}. Only a regular file inside `base` (no link out of it, no security file), so
+    a card never shows a file the command's own folder doesn't hold."""
+    import os
+    m = _SCRIPT.search(str(command or ""))
+    if not m or not base:
+        return None
+    rel = m.group(2)
+    try:
+        root = os.path.realpath(os.path.expanduser(base))
+        real = os.path.realpath(os.path.join(root, os.path.expanduser(rel)))
+        if not (real == root or real.startswith(root.rstrip(os.sep) + os.sep)) or not os.path.isfile(real):
+            return None
+        from . import protected
+        if protected.secret(real) or os.path.getsize(real) > SCRIPT_MAX:
+            return None
+        with open(real, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except (OSError, ValueError):
+        return None
+    return {"path": rel, "lang": _LANG.get(m.group(1), m.group(1)), "lines": text.count("\n") + 1,
+            "about": _about(text), "text": text}
+
+
 # What a script or command line visibly does, read from its words. Each is a plain phrase.
 _DOES = (
     ("connects to the internet", r"\bcurl\b|\bwget\b|\brequests\.|urllib|http\.client|https?://|\bfetch\(|socket\."),
@@ -355,6 +425,12 @@ def choices(offer: dict | None, who: str) -> dict:
     out["hour"] = f"{who} may run {what} without asking, for the next hour."
     out["always"] = (f"{who} may run {what} without asking, until you remove it in "
                      f"Permissions → Rules.")
+    if re.search(r"^tool:run_command .*\.(?:py|js|mjs|cjs|ts|sh|rb|pl|php)\b", str(offer.get("resource") or "")):
+        # policy.remembered_but_destructive: the remember never covers the script turning destructive
+        guard = (" It asks you again if the script ever reads as deleting files, installing software, "
+                 "needing admin rights or touching keys.")
+        out["hour"] += guard
+        out["always"] += guard
     return out
 
 
@@ -362,7 +438,8 @@ def _lc(who: str) -> str:
     return who[:1].lower() + who[1:] if who.startswith(("Your", "One", "The")) else who
 
 
-def meaning(name: str, args: dict, who: str, hidden: list[dict]) -> list[str]:
+def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | None = None,
+            passed: list[str] | None = None) -> list[str]:
     """Two or three plain sentences: who wants what, and what it would do to you."""
     args = args if isinstance(args, dict) else {}
     lines = []
@@ -370,10 +447,17 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict]) -> list[str]:
         cmd = str(args.get("command") or "")
         lines.append(f"{who} wants to run a command on this computer. It runs as you, so it can "
                      f"do what you can do with your files.")
+        if script:
+            what = f"It runs {script['path']}, a {script['lines']}-line {script['lang']} file in its folder"
+            about = script["about"].rstrip(". ")
+            lines.append(what + (f' that says it is: "{about}".' if about else "."))
+        if passed:
+            lines.append("It hands the program its job in base64. The job is decoded below.")
         if hidden:
             lines.append("The command hides the script it runs in base64, which is unusual. "
                          "It is decoded below so you can read what would really run.")
-        found = does(cmd + "\n" + "\n".join(h["text"] for h in hidden))
+        found = does(cmd + "\n" + "\n".join(h["text"] for h in hidden)
+                     + "\n" + (script["text"] if script else ""))
         if found:
             lines.append("Read from its text, it " + _join(found) + ". That is a reading, not a check.")
     elif name in ("write_file", "Write", "Edit", "edit_file"):
@@ -401,7 +485,7 @@ def _join(xs: list[str]) -> str:
 
 
 def card(name: str, args: dict, said: str = "", offer: dict | None = None,
-         who: str = "") -> dict:
+         who: str = "", base: str = "") -> dict:
     """{goal, said, body, lines, chars, cut, who, means, choices, hidden}. `said` is the
     reply text that made the call; `cut` is how many characters past BODY_CAP were left
     off; `offer` is the grant a remembered yes would write, which the choices describe."""
@@ -417,7 +501,18 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
         if tgt:
             goal = f"{goal}: {tgt}"
     full = body(name, args)
-    hidden = unhide(args.get("command")) if name in ("run_command", "Bash") else []
+    shell = name in ("run_command", "Bash")
+    hidden = unhide(args.get("command")) if shell else []
+    # the folder it runs in: the call's own, else what the caller says is its workspace
+    script = script_of(args.get("command"), str(args.get("cwd") or base or "")) if shell else None
+    passed = decoded_args(args.get("command"), hidden) if shell else []
+    if script:
+        rows = script["text"].splitlines()
+        head = "\n".join(rows[:SCRIPT_SHOWN])
+        more = f"\n… ({len(rows) - SCRIPT_SHOWN} more lines)" if len(rows) > SCRIPT_SHOWN else ""
+        full = f"{full}\n\n{script['path']}, the file it runs:\n{head}{more}"
+    if passed:
+        full = "\n\n".join(f"Its argument, decoded:\n{t}" for t in passed) + f"\n\nThe command as sent:\n{full}"
     if hidden:
         # what really runs comes first, and the command as sent after it
         shown = "\n\n".join(f"Decoded, it runs this{' with ' + h['runs'] if h['runs'] else ''}:\n{h['text']}"
@@ -427,7 +522,7 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
     text = full[:BODY_CAP]
     return {"goal": goal, "said": from_agent, "body": text,
             "lines": text.count("\n") + 1 if text else 0, "chars": len(full), "cut": cut,
-            "who": who, "means": meaning(name, args, who, hidden), "hidden": bool(hidden),
+            "who": who, "means": meaning(name, args, who, hidden, script, passed), "hidden": bool(hidden),
             "choices": choices(offer, who)}
 
 

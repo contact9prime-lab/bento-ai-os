@@ -816,6 +816,8 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 .approval .areason{color:var(--dim);font-size:var(--fs-sm)}
 .approval .ameans{color:var(--txt);font-size:var(--fs-sm);line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
+.approval .ameans p{margin:0 0 4px}
+.approval .ameans p:last-child{margin-bottom:0}
 .approval .awhat{color:var(--acc);font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,24px);background:none;border:0;cursor:pointer}
 .approval .achoices{margin:2px 0 0;padding-left:18px;color:var(--dim);font-size:var(--fs-sm);line-height:1.45}
 .approval .achoices[hidden]{display:none}
@@ -9207,6 +9209,21 @@ button.spco-p:hover,button.spco-p:focus-visible{background:color-mix(in srgb,var
   padding:0;margin:0;min-height:0;width:24px;height:24px;line-height:1;display:inline-grid;place-items:center;box-shadow:none}
 body.dev-touch #co-hand .co-hand-route{padding-top:0;padding-bottom:0}
 body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(--tap,40px)}
+
+/* How you want things done (coWaysPaint, ways.py) */
+#co-ways{padding:0 16px 12px}
+.co-ways-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.co-ways-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 4%,transparent)}
+.co-ways-t{font-weight:600}
+.co-ways-c{flex:1 1 160px;min-width:0}
+.co-ways-w{font-size:var(--fs-xs,12px)}
+.co-ways-x{margin-left:auto}
+.co-ways-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.co-ways-add input[type=text],.co-ways-add #co-ways-t{flex:1 1 200px;min-width:0}
+.co-ways-add select{flex:1 1 180px;min-width:0;max-width:100%}
+.co-ways-every{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.co-ways-note{margin-top:6px;font-size:var(--fs-xs,12px)}
+@media (max-width:560px){.co-ways-add>*,.co-ways-add select,.co-ways-add #co-ways-t{flex:1 1 100%}.co-ways-add .co-ways-every{flex:0 0 auto}}
 /* Oversight (27c-oversight.js): what is working, who can reach what, what needs you.
    A rail and a pane, as in Train. Every state and level is an icon and a word; the colour
    only repeats what they say. Colours are the theme's tokens, mixed, never written out.
@@ -22627,7 +22644,7 @@ function buildApprovalBox(ev,cur){
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
     // what it means for you: who wants what, a hidden script decoded, what its text does
-    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(esc).join(' ')}</div>`:'')
+    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
     +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns"><button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}</div>`;
@@ -23145,6 +23162,8 @@ function handle(ev){
       break;
     case 'wallpaper': loadWallpaper(); toast('wallpaper updated'); break;
     case 'skills': refreshApp('skills'); break;      // the agent installed one (install_skill), with your yes
+    case 'mcp_oauth': if(typeof mcpOAuthEvent==='function')mcpOAuthEvent(ev); break;
+    case 'mcp_oauth_done': if(typeof refreshApp==='function')refreshApp('mcp'); break;
     case 'shell_cmd': shellCmd(ev); break;   // the agent's hands on this desktop (contract: server shell_command())
     case 'briefing': showBriefing(ev); break;        // "while you were away" — OS-initiated
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks
@@ -28865,7 +28884,7 @@ function cloudRailwayHTML(rw){
   // Signed out while something it made is still on Railway: Remove and Try again need a
   // sign-in, so the card offers one instead of buttons that would only be refused.
   const again=rw.signed_in?'':`<span class="mut">Sign in again to ${dep.stage==='up'?'remove it':'try again or remove what it made'} from here.</span>
-      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${cloudRailwayTail()}<div class="cd-rw-row"><button class="${tailHttpPage()?'endbtn':'save'} cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
       ${cloudRailwayBack(rw)}`;
   const board=dep.project_id&&rw.dashboard?`<button class="endbtn" onclick="cloudDeployOpen(${esc(JSON.stringify(rw.dashboard))})">Open on Railway</button>`:'';
   // working: the steps arrive as events and move this line in place (cloudRailwayStep)
@@ -28894,7 +28913,7 @@ function cloudRailwayHTML(rw){
   if(!rw.signed_in)return `${head('free, sign in and it\u2019s there')}
       <span class="mut">Sign in on Railway\u2019s page and Bento sets up a machine there. No form, no storage bucket, no card.</span>
       ${who.problem?`<span class="cd-rw-err">${esc(who.problem)}</span>`:''}
-      <div class="cd-rw-row"><button class="save cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
+      ${cloudRailwayTail()}<div class="cd-rw-row"><button class="${tailHttpPage()?'endbtn':'save'} cd-go" onclick="cloudRailwayStart(this)">Continue with Railway</button></div>
       ${cloudRailwayBack(rw)}
       ${note}`;
   // signed in, nothing made: what Deploy will do, the password, and the one choice
@@ -28917,12 +28936,47 @@ function cloudRailwayHTML(rw){
    plain-http address only on loopback, so: an https page comes back to itself; the machine's
    own browser comes back on 127.0.0.1; any other http page lands on 127.0.0.1, which doesn't
    load on that device, and the address is pasted here. The box is open from the start then. */
+/* A page reached over Tailscale on plain http (http://100.x.y.z:8321, or a .ts.net name without
+   https). A sign-in can only come back to https or to loopback, so from here it ends on 127.0.0.1
+   on this device. The fix is the machine's https name on the tailnet (tunnel.tailnet_https). */
+function tailHttpPage(){
+  if(location.protocol!=='http:')return false;
+  const h=location.hostname.toLowerCase().replace(/^\[|\]$/g,'');
+  const m=h.match(/^100\.(\d+)\./);
+  return (m&&+m[1]>=64&&+m[1]<=127)||h.startsWith('fd7a:115c:a1e0:')||h.endsWith('.ts.net');
+}
+/* Go to this machine's https address on the tailnet, at `back`; turned on first when it isn't
+   (tailscale serve, the same switch as Remote access → Publish). Says why when it can't be. */
+async function tailHttpsGo(back,b){
+  if(b)b.disabled=true;
+  try{
+    let t=await apiJSON('/api/tunnel/https');
+    if(!t.url&&t.can){
+      if(!await osConfirm('Give Bento an https address on your tailnet?',
+         'It\u2019s '+(t.host||'its Tailscale name')+'. Only your own devices on the tailnet reach it, and they still sign in.')){if(b)b.disabled=false;return}
+      const r=await fetch('/api/tunnel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start',provider:'tailscale'})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.url)throw new Error(d.message||d.error||'Tailscale couldn\u2019t publish it');
+      t={url:String(d.url).replace(/\/$/,'')};
+    }
+    if(!t.url)throw new Error(t.why||'This machine has no https address on the tailnet');
+    location.href=t.url+back;
+  }catch(e){toast(e.message||String(e),{kind:'err'});if(b)b.disabled=false}
+}
+function tailHttpsHTML(back,what){
+  return `<div class="cd-how cd-tail"><span>You\u2019re reaching Bento over Tailscale on plain http, so ${esc(what)} can\u2019t bring you back here. Open Bento at its https address on your tailnet and sign in there. ${pInfo('Over plain http a sign-in can only come back to 127.0.0.1, which is this device, not your Bento. Tailscale gives the machine an https name (machine.tailnet.ts.net) that only your devices reach.')}</span>
+      <span class="cd-pass-row"><button class="save" onclick="tailHttpsGo('${jsq(back)}',this)">Use the https address</button></span></div>`;
+}
+
+/* Said before Continue, so the better road is read first. */
+function cloudRailwayTail(){return tailHttpPage()?tailHttpsHTML('/?railway=open','Railway'):''}
+
 function cloudRailwayBack(rw){
   if(location.protocol==='https:')return rw.waiting
     ?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks, and Railway brings you back here.</span>`:'';
   if(rw.here)return rw.waiting?`<span class="mut">Waiting for you on Railway\u2019s page. Tick your workspace when it asks.</span>`:'';
   return `<div class="cd-how cd-rw-paste">
-      <span class="mut">After you sign in, Railway sends this browser to an address starting http://127.0.0.1, which won\u2019t open on this device. Copy that whole address from the address bar and paste it here. ${pInfo('Railway only returns to an https address or to the machine itself. Open Bento over https (for example its Tailscale name) and it comes straight back here.')}</span>
+      <span class="mut">${tailHttpPage()?'Or: a':'A'}fter you sign in, Railway sends this browser to an address starting http://127.0.0.1, which won\u2019t open on this device. Copy that whole address from the address bar and paste it here. ${pInfo('Railway only returns to an https address or to the machine itself. Open Bento over https (for example its Tailscale name) and it comes straight back here.')}</span>
       <span class="cd-pass-row"><input id="cd-rw-paste" placeholder="http://127.0.0.1:…" spellcheck="false" autocomplete="off">
         <button class="endbtn" onclick="cloudRailwayPaste(this)">Finish</button></span></div>`;
 }
@@ -29405,6 +29459,9 @@ function coSetDraw(){
   const hand=`<div class="pgroup" data-f="handing work over hand off handover delegate route routing lead department firm advise learned"><h3>Handing work over</h3>
       <div class="ghint">When you ask for something, Bento works out which department or agent does it and tells your agent first. Hand-overs that come back well teach it who does what.</div>
       <div id="co-hand"><p class="mut">loading…</p></div></div>`;
+  const ways=`<div class="pgroup" data-f="how you want things done ways native extension tool server mcp skill remember choice prefer"><h3>How you want things done</h3>
+      <div class="ghint">When your agent could do a job itself or with an extension, it asks you once and keeps your answer here.</div>
+      <div id="co-ways"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
       <div class="ghint">Who works in each department. You design them in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
@@ -29433,9 +29490,10 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+hand+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+talk+hand+ways+depts+folders+brief+add;
   coSetWire(box);
   coHandPaint();
+  coWaysPaint();
   if(typeof industryMount==='function')industryMount(box.querySelector('[data-ind-host="set"]'),'set',()=>coSetPaint());
   coTalkPaint();
   if(def&&typeof paintTeamLimits==='function')paintTeamLimits();
@@ -29643,6 +29701,39 @@ async function coHandPaint(){
     coHandPaint();
   });
 }
+
+
+// How the person wants kinds of work done (agentos/ways.py): what the agent asked once and keeps.
+async function coWaysPaint(){
+  const box=document.getElementById('co-ways');if(!box)return;
+  let w;
+  try{w=await apiJSON('/api/ways')}
+  catch(e){box.innerHTML=`<p class="co-bad">${esc(e.message||String(e))}</p>`;return}
+  const rows=w.ways||[];
+  box.innerHTML=`${rows.length?`<ul class="co-ways-list">${rows.map(r=>`<li><span class="co-ways-t">${esc(r.topic)}</span>
+      <span class="co-ways-c">${esc(r.label)}</span><span class="mut co-ways-w">${esc(r.where)}</span>
+      <button class="endbtn co-ways-x" data-id="${esc(String(r.id))}" aria-label="Forget ${esc(r.topic)}">Forget</button></li>`).join('')}</ul>`
+      :'<p class="mut">Nothing yet. Your agent asks the first time a job could go either way.</p>'}
+    <div class="co-ways-add"><input id="co-ways-t" maxlength="80" placeholder="Kind of work, e.g. product videos" aria-label="Kind of work">
+      <select id="co-ways-c" aria-label="How it is done">${(w.options||[]).map(o=>`<option value="${esc(o.choice)}">${esc(o.label)}</option>`).join('')}</select>
+      <label class="co-ways-every"><input type="checkbox" id="co-ways-e"${w.here?'':' checked disabled'}> Every company</label>
+      <button class="endbtn" id="co-ways-go">Keep it</button></div>
+    ${w.here?`<div class="mut co-ways-note">Without Every company it holds in ${esc(w.here)}.</div>`:''}`;
+  box.querySelectorAll('.co-ways-x').forEach(b=>b.onclick=async()=>{
+    try{await coSetCall('/api/ways?id='+encodeURIComponent(b.dataset.id),'DELETE',null,b)}catch(e){toast(e.message||String(e),{kind:'err'})}
+    coWaysPaint();
+  });
+  const go=box.querySelector('#co-ways-go'),t=box.querySelector('#co-ways-t');
+  const keep=async()=>{
+    const topic=t.value.trim();if(!topic){t.focus();return}
+    try{await coSetCall('/api/ways','POST',{topic,choice:box.querySelector('#co-ways-c').value,
+      everywhere:box.querySelector('#co-ways-e').checked},go);toast('✓ Kept: '+topic)}
+    catch(e){toast(e.message||String(e),{kind:'err'});return}
+    coWaysPaint();
+  };
+  if(go)go.onclick=keep;
+  if(t)t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();keep()}};
+}
 /* ---------------- Settings: sub-sections, and keeping your place ----------------
    Asked for as "all the confusion in the settings is so much messed up, we need sub settings
    if need be" and "when I am changing the settings it takes me to the top of the page".
@@ -29668,7 +29759,7 @@ async function coHandPaint(){
 var SETSUBS={
   ai:[['In use','In use'],['Providers','Model providers'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
-  companies:[['About','About'],['Working together','Working together'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
+  companies:[['About','About'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Ledger','The ledger']],
   channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
@@ -35529,28 +35620,70 @@ async function mcpClaudeBring(keys){
    Install and sign-in are one gesture: a curated entry has nothing to fill in, so
    stopping to say "added — now press Sign in" would be a step that asks the user to
    confirm what they already asked for. */
+/* Signing in to an MCP server (mcp_oauth.py). Three things a first cut got wrong, each a
+   reported "connecting Higgsfield is not working":
+   - the tab is opened IN the click (about:blank), then sent to the sign-in page. Opened after
+     the awaits, Safari blocks it and nothing appears.
+   - a browser that can't follow the return address by itself (another computer, a phone)
+     is asked for the address it lands on (`returns` from the server, mcpSignInPaste).
+   - a sign-in the server starts on its own (the agent installed one, a token ran out) arrives
+     as `mcp_oauth`, and is offered as a toast with Sign in (mcpOAuthEvent). */
+var MCPSIGN={mine:{}};
+function mcpSignInTab(){try{return window.open('about:blank','_blank')}catch(e){return null}}
 async function mcpConnectCurated(regName){
+  const w=mcpSignInTab();
   const r=await fetch('/api/store/mcp/install',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({registry_name:regName})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'could not add that server');
+  if(!r.ok){if(w)w.close();return toast(d.error||'could not add that server')}
   toast(d.name+' added — opening sign-in…');
   refreshApp('mcp');
-  await mcpSignIn(d.name);
+  await mcpSignIn(d.name,w);
 }
-async function mcpSignIn(name){
+async function mcpSignIn(name,tab){
+  const w=tab||mcpSignInTab();
+  MCPSIGN.mine[name]=Date.now();
   const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/connect',{method:'POST'});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'sign-in could not be started');
+  if(!r.ok){if(w)w.close();return toast(d.error||'sign-in could not be started')}
   if(d.url){
     // Opened here rather than server-side on purpose: this page knows which machine
     // the user is actually sitting at, which a headless host cannot.
-    window.open(d.url,'_blank','noopener');
-    toast('approve the sign-in in the tab that just opened');
-  }else if(d.authorized)toast(name+' is already signed in');
-  else toast('no sign-in was requested — the server may be unreachable');
+    if(w){try{w.location=d.url}catch(e){window.open(d.url,'_blank')}}else window.open(d.url,'_blank');
+    if(d.returns===false){
+      // over Tailscale on plain http the machine's https name comes straight back (11i)
+      if(typeof tailHttpPage==='function'&&tailHttpPage())
+        toast('Sign-ins come straight back over your tailnet\u2019s https address',{label:'Use it',go:()=>tailHttpsGo('/?mcp=open')});
+      mcpSignInPaste(name);
+    }
+    else toast('approve the sign-in in the tab that just opened');
+  }else{
+    if(w)w.close();
+    if(d.authorized)toast(name+' is already signed in');
+    else toast(d.error?name+': '+d.error:'no sign-in was requested — the server may be unreachable');
+  }
   setTimeout(()=>refreshApp('mcp'),2500);
   setTimeout(()=>refreshApp('mcp'),8000);
+}
+/* The browser was sent back to an address only Bento's own computer can open. The page it
+   lands on won't load; its address carries the code, so it's pasted here. */
+async function mcpSignInPaste(name){
+  let msg='After you approve in the other tab, it ends on a page that won\'t load. Copy that whole address from the browser\'s bar and paste it here.';
+  for(let i=0;i<4;i++){
+    const v=await osPrompt('Finish signing in to '+name,{message:msg,placeholder:'http://127.0.0.1:…/api/mcp/oauth/callback/'+name+'?code=…',confirmText:'Finish'});
+    if(v==null)return;
+    const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/finish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:v})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){toast('signed in to '+name);setTimeout(()=>refreshApp('mcp'),1500);return}
+    msg=d.error||'That didn\'t finish the sign-in.';
+  }
+}
+/* A sign-in the server started (not from this page's button): offered, never opened unasked. */
+function mcpOAuthEvent(ev){
+  if(!ev||!ev.name)return;
+  if(Date.now()-(MCPSIGN.mine[ev.name]||0)<15000)return;      // this page's own button started it
+  refreshApp('mcp');
+  toast(ev.name+' needs you to sign in before its tools work',{kind:'warn',label:'Sign in',go:()=>mcpSignIn(ev.name)});
 }
 async function mcpSignOut(name){
   if(!await osConfirm('Sign out of '+name+'?',
@@ -35689,6 +35822,14 @@ async function loadLogs(w){
 function logExpand(tr){const p=tr.querySelector('.log-full');if(p)p.style.display=p.style.display==='none'?'block':'none'}
 async function logsClear(){await fetch('/api/logs',{method:'DELETE'});refreshApp('logs')}
 
+
+/* Arriving at the tailnet's https address from a sign-in (tailHttpsGo): open MCP Servers. */
+addEventListener('load',()=>{
+  let got='';try{got=new URLSearchParams(location.search).get('mcp')||''}catch(e){}
+  if(got!=='open')return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>{try{openApp('mcp');toast('Press Sign in again: it comes straight back now.')}catch(e){}},1200);
+});
 /* ================= who may talk to the agent, as tables =================
    Telegram's people and groups and WhatsApp's people, drawn by one helper: who,
    whether they are answered, when that was decided and by whom, and for a group
@@ -42446,7 +42587,8 @@ function companyKitHTML(x){
 }
 function companyKitSetUp(preset,q,curated){
   if(preset){openApp('mcp');setTimeout(()=>{if(typeof mcpPreset==='function')mcpPreset(preset)},400);return}
-  if(curated){openApp('mcp');setTimeout(()=>{if(typeof mcpConnectCurated==='function')mcpConnectCurated(curated)},400);return}
+  // in the click itself: mcpConnectCurated opens the sign-in tab, and Safari blocks one opened later
+  if(curated){openApp('mcp');if(typeof mcpConnectCurated==='function')mcpConnectCurated(curated);return}
   if(typeof STORE_TAB!=='undefined')STORE_TAB='discover';
   openApp('store');refreshApp('store');
   setTimeout(()=>{const i=document.getElementById('disc-q');if(i){i.value=q;i.focus()}
@@ -52862,6 +53004,8 @@ async function storeDiscoverInstall(i){
   c.installed=true;
   storeDiscoverPaint();  // signature changed (installed flag) — one clean repaint
   toast(`✓ ${d.name} added to the MCP Registry — manual in Docs`+(d.missing_env&&d.missing_env.length?` · disabled until you set: ${d.missing_env.join(', ')}`:''));
+  // a server that wants a sign-in: offered as a tap, the gesture a new tab needs in Safari
+  if(d.signin)toast('Sign in to '+d.name+' so its tools work',{kind:'warn',label:'Sign in',go:()=>mcpSignIn(d.name)});
   setTimeout(async()=>{
     if(await osConfirm(`Build a desktop app around "${d.name}"?`,`${agentName()} will design an AI-native app that uses its tools (permissions are declared for your consent).`,{confirmText:'Build'})){
       openApp('studio');
@@ -52950,13 +53094,7 @@ let IMPORT_PREREQS={mcp:[],skills:[]};
 /* A sign-in server that came with an app (appmcp.plan): one toast, and the tap opens the
    vendor's sign-in page. The tap is the gesture a new window needs, and the person's yes. */
 function appMcpSignin(name){
-  toast('Sign in to '+name+' so the app can use it',{label:'Sign in',go:async()=>{
-    const w=window.open('about:blank','_blank');
-    try{const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/connect',{method:'POST'});
-      const d=await r.json();
-      if(d.url&&w){w.location=d.url}else{if(w)w.close();toast(d.error||(d.authorized?name+' is already signed in':'open MCP Servers to sign in to '+name))}}
-    catch(e){if(w)w.close();toast('could not start the sign-in for '+name)}
-  }});
+  toast('Sign in to '+name+' so the app can use it',{label:'Sign in',go:()=>mcpSignIn(name)});
 }
 
 /* ================= gallery — everything the agent made or was handed =================

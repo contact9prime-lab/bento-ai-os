@@ -467,12 +467,25 @@ async def search_deep(query: str, limit: int = 12,
 
 
 async def search_any(query: str, limit: int = 30, store=None) -> list[dict]:
-    """The search everything should use: local index when it has anything (instant),
-    upstream only as a first-run fallback. Always nudges the background sync."""
+    """The search everything should use: the curated catalogue first, then the local index when
+    it is whole (instant), and the registry online while it isn't. Always nudges the sync.
+
+    Measured on a fresh machine: the first search started the index's download, and the next
+    ones read the half-downloaded copy and found nothing ("github", "weather": 0) without asking
+    online; and the online fallback left the catalogue out, so "higgsfield" listed three
+    look-alikes and not Higgsfield."""
+    from . import mcp_catalog
     ensure_index(store)
-    if index_status()["count"]:
-        return search_local(query, limit=limit)
-    return await search(query, limit=min(int(limit), 50))
+    st = index_status()
+    near = search_local(query, limit=limit) if st["count"] else mcp_catalog.search(query, limit=limit)
+    if st["count"] and st["complete"]:
+        return near
+    try:
+        far = await search(query, limit=min(int(limit), 50))
+    except Exception:                                                         # noqa: BLE001
+        return near
+    taken = {c["registry_name"] for c in near}
+    return (near + [c for c in far if c["registry_name"] not in taken])[:max(1, int(limit))]
 
 
 async def lookup(registry_name: str, store=None) -> dict | None:
