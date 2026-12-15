@@ -191,11 +191,26 @@ into the workspace's `stage` folder.
 
 ![The first pages of a story saved as a PDF](screenshots/stage-story-pdf.png)
 
-The pictures are the ones a phone gets, so they are tall. One that is much taller than it is wide is
-shown over several slides or pages. The text beside a picture can be edited in PowerPoint and Word; the
-charts are pictures, not editable charts. The files need a browser on this machine to draw the
-pictures. Without one, the deck and the document carry the scenes in words and say so, and a PDF
-can't be made.
+**The PowerPoint deck is built from the story's own data**, so every slide can be edited:
+
+- numbers are tiles, with a rise in green and a fall in red;
+- a chart is a PowerPoint chart with its numbers in it (bar, line, area, pie or scatter);
+- a table is a table, over as many slides as it needs;
+- steps are numbered cards, and a timeline is dated markers on a line;
+- a map is its drawing with its places and values in a table beside it;
+- a blueprint is its headline numbers, a card for each part, a slide for each part with more to say
+  (what it is, how it works, what it's made of, its limits, its numbers and the parts inside it), how
+  the parts connect, and what nobody outside can know.
+
+What the agent said over a scene is in the speaker notes, and every slide with numbers says where they
+came from. With three scenes or more, the second slide lists them.
+
+![A story saved as a PowerPoint deck: tiles, a chart, a map's places, steps, a timeline and a blueprint part by part](screenshots/stage-deck.png)
+
+In Word and PDF each scene is a page with the Stage's picture, its words and its source. The pictures
+are the ones a phone gets, so they are tall: one that is much taller than it is wide is shown over
+several pages. They need a browser on this machine. Without one, the deck keeps its tiles, charts and
+tables, the document carries the scenes in words and says so, and a PDF can't be made.
 
 ### As a video
 

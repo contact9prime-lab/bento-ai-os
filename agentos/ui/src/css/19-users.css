@@ -151,3 +151,5 @@
 .sp-lab{font-size:var(--fs-sm,13px);font-weight:600}
 .sp-why{margin:0;font-size:var(--fs-sm,13px);color:var(--warn,#fbbf24)}
 .sp-note{margin:0;font-size:var(--fs-xs)}
+/* how much an update checks before it stands (11-settings.js updTestsPick) */
+.upd-tests{margin-left:8px;min-height:var(--tap,32px);max-width:190px}

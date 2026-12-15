@@ -886,8 +886,8 @@ async function paintVersion(check){
         +` <span class="mut">on ${esc(d.tracks||'')}</span>`;
     /* On another branch and nothing else in the way: offer the switch as a button,
        with what it does in the confirm, rather than a sentence about a CLI flag. */
-    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`
-      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`
+    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`+updTestsPick()
+      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`+updTestsPick()
         +`<div class="mut" style="margin-top:4px">This copy is on ${esc(d.on_branch||'another branch')}. Updating checks out ${esc(d.tracks||d.branch||'')} first.</div>`
       :`<div class="mut" style="margin-top:4px">${esc(d.blocked_reason||'')}</div>`;
     el.innerHTML=head+act+btn+ch+verRollback(d);
@@ -925,11 +925,20 @@ async function updateRollback(btn,to,label){
     else toast('Rolling back to '+label+'. This page comes back on its own.');
   }catch(e){/* the server restarts mid-request on success */}
 }
+/* How much an update checks before it stands (updates.TEST_LEVELS). Quick is seconds and the
+   default; the whole suite took minutes, and much longer on a Pi. Kept per browser. */
+var UPD_TESTS=[['quick','Quick check'],['none','No tests'],['full','Full tests (minutes)']];
+function updTests(){let v='';try{v=localStorage.getItem('update.tests')||''}catch(e){}
+  return UPD_TESTS.some(x=>x[0]===v)?v:'quick'}
+function updTestsSet(v){try{localStorage.setItem('update.tests',v)}catch(e){}}
+function updTestsPick(){const cur=updTests();
+  return ` <select class="upd-tests" aria-label="Tests before the update stands" title="Quick check: the new version starts and a few tests pass, in seconds. Full tests run the whole suite."
+    onchange="updTestsSet(this.value)">${UPD_TESTS.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')}</select>`}
 async function updateNow(btn,sw){
   if(sw&&!confirm('Check out the branch updates track, then update? Your own uncommitted changes would stop it, so nothing of yours is overwritten.'))return;
   btn.disabled=true;btn.textContent='Updating…';
   try{
-    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:sw?'{"switch":true}':'{}'});
+    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(sw?{switch:true}:{}),tests:updTests()})});
     const d=await r.json();
     if(!d.ok&&d.error){btn.disabled=false;btn.textContent='Try again';toast(d.error,{kind:'err'});
       // the socket's update_done carries the same refusal: said once (updateFailed)

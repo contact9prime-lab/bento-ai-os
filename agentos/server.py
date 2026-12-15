@@ -543,6 +543,8 @@ async def startup():
         asyncio.create_task(_oversight_loop())
         asyncio.create_task(_registry_updates_loop())
         state["parked_task"] = asyncio.create_task(_parked_loop(time.time()))
+        state["closing"] = False
+        asyncio.create_task(_turns_resume())
         if not hub_only:
             asyncio.create_task(mcp.start())
             asyncio.create_task(telegram.run_forever())
@@ -2688,6 +2690,9 @@ def _device_rows() -> list:
 
 @app.on_event("shutdown")
 async def shutdown():
+    # A turn running now is cut off by this stop, not finished: its line stays so the next
+    # start carries it on (turnresume.py).
+    state["closing"] = True
     # Kept first: on a free host this is the only copy of the home, and the host gives a
     # stopping service about 30 seconds.
     with contextlib.suppress(Exception):
@@ -3336,7 +3341,7 @@ async def api_update_apply(request: Request, body: dict | None = None):
 
     loop = asyncio.get_running_loop()
     res = await updmod.apply(
-        state["cfg"], run_tests=bool(body.get("run_tests", True)),
+        state["cfg"], run_tests=_update_tests(body),
         log=lambda m: loop.call_soon_threadsafe(asyncio.ensure_future, say(m)),
         allow_unsigned=bool(body.get("allow_unsigned")),
         **({"switch": True} if body.get("switch") else {}))
@@ -7687,6 +7692,43 @@ async def api_logs(kind: str = "", limit: int = 300, q: str = "", source: str = 
     rows.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
     return {"logs": rows[:limit], "source": source if source in allowed else "",
             "sources": [{"id": x, "name": LOG_SOURCES[x]} for x in allowed]}
+
+
+# What went wrong inside a page, in that person's diary. A browser keeps its console to itself,
+# so a scene that came up dark in Safari on a Mac left nothing anybody here could read (reported
+# with a photo of an empty Town). The page sends a few lines: what broke, where, which browser.
+PAGE_REPORTS: dict[str, list[float]] = {}
+PAGE_REPORT_MAX, PAGE_REPORT_SPAN = 20, 3600.0
+
+
+def _update_tests(body: dict):
+    """How much an update from the page checks: its `tests` level, else the old `run_tests`."""
+    from . import updates as updmod
+    if body.get("tests") in updmod.TEST_LEVELS:
+        return body["tests"]
+    if "run_tests" in body:
+        return bool(body["run_tests"])
+    return "quick"
+
+
+@app.post("/api/page/report")
+async def api_page_report(body: dict):
+    from . import teamlink
+    who = usersmod.current() or ""
+    now = time.time()
+    seen = [t for t in PAGE_REPORTS.get(who, []) if now - t < PAGE_REPORT_SPAN]
+    if len(seen) >= PAGE_REPORT_MAX:
+        PAGE_REPORTS[who] = seen
+        return {"ok": False, "why": "enough reports from this page for an hour"}
+    PAGE_REPORTS[who] = seen + [now]
+    what = teamlink.plain(str(body.get("what") or "error"), 40, newlines=False)
+    msg = teamlink.plain(str(body.get("message") or ""), 600, newlines=False)
+    if not msg:
+        return {"ok": False, "why": "nothing to report"}
+    meta = {k: teamlink.plain(str(body.get(k) or ""), 300, newlines=False)
+            for k in ("where", "browser", "scene", "page")}
+    state["store"].log("page", f"{what}: {msg}", {k: v for k, v in meta.items() if v})
+    return {"ok": True}
 
 
 @app.delete("/api/logs")
@@ -24471,6 +24513,12 @@ async def run_chat(cid: str, data: dict):
     # store/cfg/PDP all resolve through `users.current()`, so a turn that read them
     # first and entered the context second would act as the machine, not the user.
     with usersmod.as_user(data.get("uid", "")):
+        # written while it runs, removed when it ends or is stopped: a turn the server stopped
+        # under is carried on at the next start (turnresume.py)
+        from . import turnresume
+        home = Path(state["store"].path).parent
+        with contextlib.suppress(Exception):
+            turnresume.mark(home, cid, data)
         try:
             return await _run_chat(cid, data)
         except asyncio.CancelledError:
@@ -24491,6 +24539,55 @@ async def run_chat(cid: str, data: dict):
                        {"type": "turn_end"}):
                 with contextlib.suppress(Exception):
                     await state["broadcast_user"]({**ev, "conversation_id": cid}, owner)
+        finally:
+            # a server on its way down keeps the line, so the turn is picked up when it starts again
+            if not state.get("closing"):
+                with contextlib.suppress(Exception):
+                    turnresume.clear(home, cid)
+
+
+async def _turns_resume():
+    """Carry on the chat turns the last stop cut off, in every account (turnresume.py).
+
+    Waits a few seconds first, so the pages that were open have reconnected and see the
+    turn start, then runs each in its own chat, told that the server restarted."""
+    from . import turnresume
+    await asyncio.sleep(RESUME_AFTER_S)
+    homes = [("", None)]
+    if usersmod.enabled():
+        homes += [(u["id"], None) for u in usersmod.list_users() if u.get("id")]
+    for uid, _ in homes:
+        with usersmod.as_user(uid):
+            try:
+                store = state["store"]
+                home = Path(store.path).parent
+
+                def last_role(cid, store=store):
+                    msgs = store.get_messages(cid) if store.get_conversation(cid) else []
+                    return (msgs[-1].get("role") if msgs else "") or ""
+
+                go, skipped = turnresume.take(home, last_role)
+            except Exception as e:                       # noqa: BLE001
+                with contextlib.suppress(Exception):
+                    state["store"].log("error", f"couldn't read the turns cut off by the restart: {e}"[:300])
+                continue
+            for s in skipped:
+                with contextlib.suppress(Exception):
+                    store.log("turn", f"not carried on after the restart: {s['why']}",
+                              {"text": s["text"]}, conversation_id=s["cid"])
+            for row in go:
+                cid, data = row["cid"], row["data"]
+                if cid in state["turns"]:
+                    continue
+                data = {**data, "uid": uid, "conversation_id": cid, "_resumed": True,
+                        "context": (turnresume.NOTE + ("\n\n" + data["context"] if data.get("context") else ""))}
+                store.log("turn", "carried on after the restart", {"text": str(data.get("text") or "")[:80]},
+                          conversation_id=cid)
+                state["turns"][cid] = {"agent": None, "task": None, "model": "", "uid": uid}
+                state["turns"][cid]["task"] = asyncio.create_task(run_chat(cid, data))
+
+
+RESUME_AFTER_S = 6.0
 
 
 def _agent_cli_refused(requested: str) -> str:
@@ -24601,7 +24698,9 @@ async def _run_chat(cid: str, data: dict):
     try:
         images = _chat_images(data)
         # a turn asked again of a fallback brain: its message is already in the thread
-        retry = bool(data.get("_fallback_tried"))
+        retry = bool(data.get("_fallback_tried") or data.get("_resumed"))
+        if data.get("_resumed") and not data.get("_fallback_tried"):
+            await evsend({"type": "status", "message": "carrying on: Bento restarted while this was being answered"})
         history, hinfo = await _history_for(cid, model)
         if hinfo.get("compacted"):
             # Never silent: a thread that has been summarised behaves differently

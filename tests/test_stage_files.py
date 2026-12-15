@@ -125,14 +125,18 @@ def test_the_deck_and_the_document_are_whole_packages(tmp_path, monkeypatch):
     deck, name, doc = asyncio.run(stagedoc.make(store, {}, cid, ans, "ppt", "Aria"))
     assert name == "where-is-life-cheapest-best.pptx"
     z = _check_package(deck, "ppt/presentation.xml")
-    slides = sorted(x for x in z.namelist() if x.startswith("ppt/slides/slide"))
-    tall = len(stagedoc.bands(1080, 3000))
-    assert len(slides) == 1 + (n - 1) + tall, "a title slide, a slide a picture, the tall one over several"
-    assert len([x for x in z.namelist() if x.startswith("ppt/media/")]) == n, "a picture is stored once however many bands"
-    two = z.read("ppt/slides/slide2.xml").decode()
+    # built from the scenes (stagedeck.py): the chart is a PowerPoint chart, not a photograph of one
+    assert "In this story" in z.read("ppt/slides/slide2.xml").decode()
+    two = z.read("ppt/slides/slide3.xml").decode()
     assert "Budget by country" in two and "Vietnam is cheapest." in two and "Source: Numbeo" in two
+    assert "drawingml/2006/chart" in two and "<p:pic" not in two
+    chart = z.read("ppt/charts/chart1.xml").decode()
+    assert "<c:barChart>" in chart and "<c:v>Vietnam</c:v>" in chart and "<c:v>4250</c:v>" in chart
     assert z.read("ppt/slides/slide1.xml").decode().count("&amp; &lt;best&gt;") >= 1, "the question is escaped"
-    assert "<a:srcRect" in z.read("ppt/slides/slide3.xml").decode() and "(1 of " in z.read("ppt/slides/slide3.xml").decode()
+    # the stored pictures are only the ones a slide shows, each once
+    shown = {r for x in z.namelist() if x.startswith("ppt/slides/_rels/")
+             for r in __import__("re").findall(r'media/(image\d+\.png)', z.read(x).decode())}
+    assert shown == {x.split("/")[-1] for x in z.namelist() if x.startswith("ppt/media/")}
     word, wname, _ = asyncio.run(stagedoc.make(store, {}, cid, ans, "word", "Aria"))
     assert wname.endswith(".docx")
     w = _check_package(word, "word/document.xml")
@@ -151,7 +155,7 @@ def test_with_no_browser_the_file_carries_the_words_and_says_so(tmp_path, monkey
     assert not doc["drawn"] and all(not p["png"] for p in doc["pages"])
     z = _check_package(deck, "ppt/presentation.xml")
     assert not [x for x in z.namelist() if x.startswith("ppt/media/")]
-    text = "".join(z.read(x).decode() for x in z.namelist() if x.startswith("ppt/slides/slide"))
+    text = "".join(z.read(x).decode() for x in z.namelist() if x.startswith(("ppt/slides/slide", "ppt/charts/")))
     assert "no browser to draw the pictures" in text and "Vietnam" in text and "Fan" in text
     assert "in words only" in stagedoc.describe(doc, "pptx")
     from agentos import bpdoc

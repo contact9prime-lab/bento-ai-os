@@ -269,7 +269,7 @@ def test_office_hq_is_a_scene_of_its_own():
     assert "if(want&&OFFICE_SCENE.on&&OFFICE_SCENE.hq!==hq)officeSceneStop();" in imm
     assert "['hq','Office HQ (3D)']" in (JS / "11-settings.js").read_text()
     # always 3D there, whatever the window's look, and only when this screen can draw it
-    assert "if(of3HQ())return of3GL();" in SRC
+    assert "if(of3HQ()){" in SRC and "const ok=of3GL();" in SRC and "return ok;" in SRC
     # its words live in the desktop so they can be tapped; the prompt bar and dock are pads
     assert "desk.insertBefore(ui,home?home.nextSibling:null)" in SRC and "function of3Pads()" in SRC
     css = (ROOT / "agentos/ui/src/css/23-office.css").read_text()
@@ -342,7 +342,7 @@ def test_the_office_scene_is_the_comic_and_hq_is_3d():
     Office HQ is the 3D one."""
     root = Path(__file__).parent.parent
     o3 = (root / "agentos/ui/src/js/24k-office3d.js").read_text()
-    want = o3[o3.index("function of3Wanted(){"):][:1100]
+    want = o3[o3.index("function of3Wanted(){"):][:1600]
     assert "if(OFFICE.w&&OFFICE.w.scene)return false;" in want
     assert want.index("of3HQ()") < want.index("OFFICE.w.scene)return false")
     od = (root / "agentos/ui/src/js/24d-office.js").read_text()

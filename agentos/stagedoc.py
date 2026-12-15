@@ -130,6 +130,7 @@ async def gather(store, cfg: dict, conversation_id: str, answer_to: str, agent: 
         pngs = []
     drawn = len(pngs) == len(items)
     pages = []
+    which = {id(sc): k for k, sc in enumerate(scenes)}
     for i, (sc, view) in enumerate(items):
         title = _view_name(sc, view)
         if drawn:
@@ -143,14 +144,15 @@ async def gather(store, cfg: dict, conversation_id: str, answer_to: str, agent: 
         png = pngs[i] if drawn else b""
         w, h = png_size(png)
         pages.append({"title": title, "png": png if w else b"", "w": w, "h": h, "words": words,
-                      "source": _source(sc), "kind": sc.get("kind") or ""})
+                      "source": _source(sc), "kind": sc.get("kind") or "", "scene": which.get(id(sc), -1),
+                      "mode": (view or {}).get("mode") or "", "path": list((view or {}).get("path") or [])})
         if sc.get("kind") == "video" and sc.get("video"):
             pages[-1]["words"].append(f"https://www.youtube.com/watch?v={sc['video']}")
     title = scenes[0].get("subject") or scenes[0].get("title") or "Story"
     if len(scenes) > 1 and question:
         title = question
     return {"title": str(title)[:160], "question": str(question or "")[:400], "agent": agent or "",
-            "date": datetime.date.today().isoformat(), "pages": pages, "drawn": drawn}
+            "date": datetime.date.today().isoformat(), "pages": pages, "drawn": drawn, "scenes": scenes}
 
 
 # ---------------------------------------------------------------- the zip both formats are
@@ -255,6 +257,16 @@ def _slide(shapes: str) -> str:
 
 
 def pptx(doc: dict) -> bytes:
+    """The story as a deck. With its scenes it is built slide by slide from their data (stagedeck.py:
+    tiles, charts, tables, cards, a blueprint part by part); a doc with only pictures (an older caller)
+    gets a slide per picture."""
+    if doc.get("scenes"):
+        from . import stagedeck
+        return stagedeck.build(doc)
+    return pictures_pptx(doc)
+
+
+def pictures_pptx(doc: dict) -> bytes:
     """The story as a deck: a title slide, then a slide per picture (a tall one over several)."""
     m = EMU // 2                                             # half an inch of margin
     slides, media = [], {}

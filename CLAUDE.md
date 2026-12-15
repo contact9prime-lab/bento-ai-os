@@ -1050,6 +1050,15 @@ things rather than presenting the chart". Six rules:
   Claude Code: told "show the story, then call stage_file", it started researching the numbers again before
   saving; told an existing story is saved straight away, it called the tool first and named the path. The list
   is put in the Stage as Keep's is: as a menu inside the bar it was cut off by the bar's own scrolling.
+- **A deck is built from the scenes, never photographed** (`agentos/stagedeck.py`, called by `stagedoc.pptx` when the doc
+  has `scenes`; `tests/test_stage_deck.py`). Reported as "when we say save, it should give a proper PPT with stage and
+  tiles and everything in detail": the first deck was a picture per scene. Numbers are tiles, a chart is a `c:chart` part
+  with its numbers as literals (no workbook, so Edit Data rebuilds a sheet), a table is `a:tbl` paged by `TABLE_ROWS`,
+  steps and timelines are shapes, a map is its drawing plus a places table, a blueprint is facts, part cards and a slide
+  per part with more than its card says. The Stage's photograph goes in only for map, film, model, image, video and a
+  blueprint's look/model views. `say` goes to speaker notes (a notes master is in the package). Boxes are sized to their
+  words (`fit_h`), not the slide: cards stretched to the bottom read as empty. Check a change by rendering the deck with
+  LibreOffice (`soffice --convert-to pdf`, then `pdftoppm`) and looking at every slide.
 - **Labels never overlap and the panel holds the rest.** Labels compress, then drop their second line; the
   title block, "you are here" and the links of a tower live in the spec panel. Sized from `clientWidth`, a
   ResizeObserver dropped when the drawing leaves; on a phone the scene scrolls and a tap brings a sheet that
@@ -5607,6 +5616,16 @@ while it builds is not queuing". Five rules:
   branch, flushed by `terminal()` in `run_build`); the Builder queues instead of cancelling when its
   box holds something (`studioQueueNext`). "My default model" is Claude Code when that's the brain.
 
+## What breaks in a page reaches the machine's Logs
+
+`00-pagereport.js` (`pageReport`, window `error`/`unhandledrejection`) → `POST /api/page/report` → a `page` Logs line with
+the browser, scene and page size, cleaned by `teamlink.plain`, `PAGE_REPORT_MAX` an hour per account, a few per page load.
+Reported with a photo of a dark Town in Safari on a Mac that nobody here could reproduce: a browser keeps its console to
+itself. Never send a chat's or a page's text through it, only what broke and where. The 3D office uses it too: a lost
+WebGL context (`webglcontextlost`, 4 s to come back) or three throwing frames in a row (`of3Broke`) draws the flat office
+with `OF3.why` as a toast; before, both left the scene dark with nothing said. WebKit can't be fetched in this sandbox
+(the Playwright hosts are blocked), so Safari itself is still untested here.
+
 ## Performance rules that are load-bearing
 
 - **Windows sleep.** Periodic work belongs in `winTick(w, fn, ms)`, not
@@ -5660,6 +5679,22 @@ own edits in the tree, it refuses in a sentence. A rollback of a switch checks t
 AND points `updates.branch` back at it, or the very next check offers the same switch again.
 `restore_derived` runs first (uv.lock, the UI bundle), deps are re-synced when pyproject/uv.lock
 moved, and the route is loopback-only like apply.
+
+**An update checks itself at a level, and quick is the default** (`updates.TEST_LEVELS`/`QUICK_TESTS`/`tests_level`,
+`bento update --tests none|quick|full`, Settings' select beside Update now (`updTestsPick`, per browser),
+`server._update_tests`; `tests/test_update_gate.py`). Reported as "update with the tests takes a long time": every update
+ran the whole suite. Every level but none imports `agentos.server` from the new code first; quick runs the few files in
+`QUICK_TESTS` (missing ones are skipped, and none present is said), with the same regression-only rule as full. A served
+copy that is older is asked whether its `update --help` knows `--tests` before it is told a level. Keep `QUICK_TESTS`
+seconds long and about whether the machine can serve: the page parses, the gate decides.
+
+**A chat turn the server stopped under carries on** (`agentos/turnresume.py`, `run_chat`'s mark/clear, `state["closing"]`
+set first in `shutdown`, `_turns_resume` at start, `_resumed` as a retry so the question isn't saved twice;
+`tests/test_restart_carry_on.py`, live run `packaging/dev/turn-resume/run.py` with SIGTERM and SIGKILL). Reported as
+"whenever the conversation is going on and the server restarts there's no point to start again". Once (`TRIES`), within
+`MAX_AGE`, only while the question is the chat's last message, told `NOTE` so it checks before repeating a step, a `turn`
+Logs line either way. A stopped turn (the person's stop) clears its line; only a server going down keeps it. Phone turns
+(Telegram, WhatsApp) and queued messages are not carried on yet: the docs say so.
 
 **And the NUMBER moves with the code too** (`agentos/versioning.py`). Reported as "`bento
 update` still shows the old version": VERSION had not moved since 0.4.0 while forty commits

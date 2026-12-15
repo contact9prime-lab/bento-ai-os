@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.79 — 2026-12-15
+
+- **A story saves as a real PowerPoint deck.** Save as PowerPoint used to give one photograph of each scene. Now each scene is built from its own data, so every slide can be edited: numbers are tiles, a chart is a PowerPoint chart with its numbers in it, a table is a table over as many slides as it needs, steps are numbered cards, a timeline is dated markers, a map comes with its places and values, and a blueprint is its numbers, a card for each part and a slide for each part with more to say. What the agent said is in the speaker notes.
+- **A chat cut off by a restart carries on.** If the server stops while it is answering (an update, a crash), the answer is picked up in the same chat a few seconds after it starts again, once, and the agent checks what it already did first.
+- **Updates check themselves in seconds.** An update used to run the whole test suite before it kept the new code, which took minutes and much longer on a Pi. It now checks that the new version starts and runs a few fast tests. The whole suite, or no tests, are a choice beside Update now and `bento update --tests full|none`.
+- **A dark Town says why.** When the browser can't draw the 3D office, or stops drawing it, Bento draws the flat one with a sentence saying why, and what broke in the page is written to Logs, so a problem in Safari on a Mac can be read on the machine.
+
 ## 0.100.78 — 2026-12-13
 
 - **Bento starts faster on Railway.** Every start there is a fresh copy of the image, and Bento used to compile itself and check its environment each time before it could answer. Both now happen once, when the image is built. Measured on a fast machine, compiling alone was 3.5 s of a 5.2 s fresh start; a check on every change to the image times the published image beside the new one.

@@ -3524,6 +3524,8 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .sp-lab{font-size:var(--fs-sm,13px);font-weight:600}
 .sp-why{margin:0;font-size:var(--fs-sm,13px);color:var(--warn,#fbbf24)}
 .sp-note{margin:0;font-size:var(--fs-xs)}
+/* how much an update checks before it stands (11-settings.js updTestsPick) */
+.upd-tests{margin-left:8px;min-height:var(--tap,32px);max-width:190px}
 /* ================= immersive experience (beta) =================
    One body class, `immersive`, switched from Settings → Appearance and kept
    per browser like the theme (01b-immersive.js owns the switch; this file is
@@ -10275,6 +10277,46 @@ function toast(t,act){
 }
 const fmtBytes=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';
 
+/* What went wrong in this page goes to the server's diary (Logs, kind "page").
+   A browser keeps its console to itself: a Town that came up dark in Safari on a Mac left
+   nothing anybody could read. A handful per load, each message once, and never the text of
+   a chat or a page: only what broke, where, and which browser and scene. */
+var PAGE_REPORT={sent:{},n:0,max:8};
+function pageBrowser(){
+  const u=navigator.userAgent||'';let m;
+  if((m=u.match(/Edg\/(\d+)/)))return 'Edge '+m[1];
+  if((m=u.match(/Firefox\/(\d+)/)))return 'Firefox '+m[1];
+  if((m=u.match(/Chrome\/(\d+)/)))return 'Chrome '+m[1];
+  if((m=u.match(/Version\/([\d.]+).*Safari/)))return 'Safari '+m[1];
+  return u.slice(0,80);
+}
+function pageReport(what,message,where){
+  try{
+    message=String(message||'').slice(0,600);if(!message)return;
+    const key=what+'|'+message;
+    if(PAGE_REPORT.sent[key]||PAGE_REPORT.n>=PAGE_REPORT.max)return;
+    PAGE_REPORT.sent[key]=1;PAGE_REPORT.n++;
+    let scene='';try{scene=typeof immersiveSceneNow==='function'?immersiveSceneNow():''}catch(e){}
+    fetch('/api/page/report',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({what,message,where:String(where||'').slice(0,300),browser:pageBrowser(),scene,
+        page:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1)})}).catch(()=>{});
+  }catch(e){}
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('error',e=>{
+    // a picture or a script that didn't load is an element's error, not the page's
+    if(!e||!e.message)return;
+    const f=String(e.filename||'').replace(location.origin,'');
+    pageReport('error',e.message,f?(f+':'+(e.lineno||0)+':'+(e.colno||0)):'');
+  });
+  window.addEventListener('unhandledrejection',e=>{
+    const r=e&&e.reason;if(!r)return;
+    const msg=r&&r.message?r.message:String(r);
+    // a fetch the server refused or a connection that dropped is said where it happened
+    if(/Failed to fetch|NetworkError|Load failed|AbortError|aborted/i.test(msg))return;
+    pageReport('promise',msg,r&&r.stack?String(r.stack).split('\n').slice(0,2).join(' | '):'');
+  });
+}
 /* ================= SUI: the page, running as the session's desktop =========
 
    AgentOS has three faces and they are the same code:
@@ -25693,8 +25735,8 @@ async function paintVersion(check){
         +` <span class="mut">on ${esc(d.tracks||'')}</span>`;
     /* On another branch and nothing else in the way: offer the switch as a button,
        with what it does in the confirm, rather than a sentence about a CLI flag. */
-    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`
-      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`
+    const act=d.can_apply?` <button class="pact" style="margin-left:10px" onclick="updateNow(this)">Update now</button>`+updTestsPick()
+      :d.can_switch?` <button class="pact" style="margin-left:10px" onclick="updateNow(this,true)">Switch to ${esc(d.tracks||d.branch||'')} and update</button>`+updTestsPick()
         +`<div class="mut" style="margin-top:4px">This copy is on ${esc(d.on_branch||'another branch')}. Updating checks out ${esc(d.tracks||d.branch||'')} first.</div>`
       :`<div class="mut" style="margin-top:4px">${esc(d.blocked_reason||'')}</div>`;
     el.innerHTML=head+act+btn+ch+verRollback(d);
@@ -25732,11 +25774,20 @@ async function updateRollback(btn,to,label){
     else toast('Rolling back to '+label+'. This page comes back on its own.');
   }catch(e){/* the server restarts mid-request on success */}
 }
+/* How much an update checks before it stands (updates.TEST_LEVELS). Quick is seconds and the
+   default; the whole suite took minutes, and much longer on a Pi. Kept per browser. */
+var UPD_TESTS=[['quick','Quick check'],['none','No tests'],['full','Full tests (minutes)']];
+function updTests(){let v='';try{v=localStorage.getItem('update.tests')||''}catch(e){}
+  return UPD_TESTS.some(x=>x[0]===v)?v:'quick'}
+function updTestsSet(v){try{localStorage.setItem('update.tests',v)}catch(e){}}
+function updTestsPick(){const cur=updTests();
+  return ` <select class="upd-tests" aria-label="Tests before the update stands" title="Quick check: the new version starts and a few tests pass, in seconds. Full tests run the whole suite."
+    onchange="updTestsSet(this.value)">${UPD_TESTS.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')}</select>`}
 async function updateNow(btn,sw){
   if(sw&&!confirm('Check out the branch updates track, then update? Your own uncommitted changes would stop it, so nothing of yours is overwritten.'))return;
   btn.disabled=true;btn.textContent='Updating…';
   try{
-    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:sw?'{"switch":true}':'{}'});
+    const r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(sw?{switch:true}:{}),tests:updTests()})});
     const d=await r.json();
     if(!d.ok&&d.error){btn.disabled=false;btn.textContent='Try again';toast(d.error,{kind:'err'});
       // the socket's update_done carries the same refusal: said once (updateFailed)
@@ -38869,7 +38920,8 @@ function runUpdate(card){
   // The card must outlive the restart it causes: the server stops answering
   // partway through, so the reply may never arrive. The websocket's update_done
   // is the real signal; this only reports a refusal we can still hear.
-  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tests:typeof updTests==='function'?updTests():'quick'})})
     .then(r=>r.json()).then(d=>{if(!d.ok&&d.error)updateFailed(d)})
     .catch(()=>{});
 }
@@ -44023,7 +44075,13 @@ function of3Wanted(){
   // a small machine's own screen draws it flat: three.js there took more than a core at
   // rest. A phone or laptop looking at it draws for itself and gets the 3D one.
   if(liteScreen()){OF3.why='This is a small machine, so its own screen draws the office flat. A phone or laptop that opens it shows it in 3D.';return false}
-  if(of3HQ())return of3GL();        // the Office HQ scene is this look by definition
+  if(of3HQ()){                       // the Office HQ scene is this look by definition
+    const ok=of3GL();
+    // the desktop scene has no window to say it in, so it is said once, as a toast
+    if(!ok&&!OF3.toldHQ&&typeof toast==='function'){OF3.toldHQ=1;toast(OF3.why,{kind:'warn'});
+      if(typeof pageReport==='function')pageReport('scene','no 3D graphics in this browser','office 3d probe')}
+    return ok;
+  }
   // The Office scene on the desktop is the comic: Office HQ is the 3D one, so the two scenes
   // are the two looks. Reported as "the 2D comic office I can't see any more, in the scene
   // where we had the boxes", after 3D became the office's default look.
@@ -44218,6 +44276,12 @@ async function of3Ensure(){
     const ui=document.createElement('div');ui.className='of3-ui';OF3.ui=ui;
     const desk=document.getElementById('desktop'),home=document.getElementById('home');
     if(of3HQ()&&desk){ui.classList.add('hq');desk.insertBefore(ui,home?home.nextSibling:null)}else host.appendChild(ui);
+    // Safari drops a WebGL context it needs back (another tab, the GPU process restarting):
+    // ask for it again, and draw flat if it doesn't come back
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(OF3.cv!==cv)return;OF3.lost=true;
+      clearTimeout(OF3.lostT);OF3.lostT=setTimeout(()=>{if(OF3.cv===cv&&OF3.lost)of3Broke(null,'lost')},4000)});
+    cv.addEventListener('webglcontextrestored',()=>{if(OF3.cv!==cv)return;OF3.lost=false;clearTimeout(OF3.lostT);
+      of3Dispose();if(OFFICE.w)try{officeLayout()}catch(x){}});
     OF3.r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
@@ -44227,6 +44291,7 @@ async function of3Ensure(){
     of3Size();of3Build();
   }catch(e){
     console.warn('office 3d',e);
+    if(typeof pageReport==='function')pageReport('scene',(e&&e.message)||String(e),'office 3d start');
     OF3.failed=true;OF3.why='This screen could not start 3D graphics, so the office is drawn flat.';
     of3Dispose();officeLog(OF3.why);
     if(OFFICE.w)officeLayout();
@@ -44285,7 +44350,7 @@ function of3Dispose(){
   clearTimeout(OF3.rebuild);
   Object.assign(OF3,{r:null,scene:null,cam:null,cv:null,ui:null,sig:'',names:'',rooms:[],screens:[],sp:{},el:{},
     view:null,target:null,fit:null,anim:null,focus:null,follow:'',followAt:0,userMoved:false,sparks:[],brain:null,papers:[],pet:null,ball:null,cardSig:'',
-    geo:{},chairs:{},table:null,texs:{},island:false});
+    geo:{},chairs:{},table:null,texs:{},island:false,lost:false,bad:0});clearTimeout(OF3.lostT);
   if(T)OF3.T=T;
 }
 /* Plan (x, y) to the floor of the world: x stays x, the plan's y is the world's z. */
@@ -44961,7 +45026,28 @@ if(typeof document!=='undefined'&&document.addEventListener){
 
 /* ---------------- every frame ---------------- */
 function of3Draw(){
-  const O=OFFICE,T=OF3.T;if(!OF3.r||!OF3.scene||!OF3.cam)return;
+  if(!OF3.r||!OF3.scene||!OF3.cam||OF3.lost)return;
+  try{of3DrawNow();OF3.bad=0}catch(e){of3Broke(e,'frame')}
+}
+/* A frame that throws every time, or a GPU that took the picture away and never gave it
+   back, used to leave the scene dark with nothing said (reported from Safari on a Mac as an
+   empty Town). Three in a row, or four seconds without the picture, and the office is drawn
+   flat with the reason on screen and in Logs. */
+function of3Broke(e,where){
+  OF3.bad=(OF3.bad||0)+1;
+  if(OF3.bad<3&&where==='frame')return;
+  const msg=(e&&e.message)||String(e||where);
+  console.warn('office 3d',where,e);
+  if(typeof pageReport==='function')pageReport('scene',msg,'office 3d '+where+(e&&e.stack?' | '+String(e.stack).split('\n')[1]:''));
+  OF3.failed=true;OF3.why=where==='lost'
+    ?'The graphics card stopped drawing the 3D office, so it is drawn flat. Reload the page to try 3D again.'
+    :'The 3D office stopped drawing ('+msg.slice(0,120)+'), so it is drawn flat. Reload the page to try again.';
+  of3Dispose();if(typeof officeLog==='function')officeLog(OF3.why);
+  if(typeof toast==='function')toast(OF3.why,{kind:'warn'});
+  if(OFFICE.w)try{officeLayout()}catch(x){}
+}
+function of3DrawNow(){
+  const O=OFFICE,T=OF3.T;
   const now=performance.now();
   if(OF3.anim){const a=OF3.anim,q=Math.min(1,(now-a.at)/a.ms),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
     of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});

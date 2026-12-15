@@ -164,3 +164,36 @@ def test_the_verify_interpreter_is_found_on_every_platform(tmp_path, monkeypatch
         (tmp_path / ".venv" / "bin").mkdir(parents=True)
         (tmp_path / ".venv" / "bin" / "python").write_text("")
         assert upd._python(tmp_path).endswith("/.venv/bin/python")
+
+
+@pytest.mark.asyncio
+async def test_a_quick_check_runs_only_its_few_tests_and_refuses_a_regression_in_them(repo, monkeypatch):
+    """The default since "update with the tests takes a long time": the new code starts, and the
+    few tests in QUICK_TESTS run, in seconds. A test outside them breaking is the full level's job."""
+    remote, local = repo
+    monkeypatch.setattr(upd, "QUICK_TESTS", ("tests/test_quick.py",))
+    (remote / "tests" / "test_quick.py").write_text(PASS)
+    git(remote, "add", "."); git(remote, "commit", "-qm", "a quick test")
+    msgs = []
+    res = await upd.apply(cfg(), run_tests="quick", log=msgs.append)
+    assert res["ok"] is True, res
+    assert "a quick check…" in msgs and "verifying…" not in msgs, "the whole suite did not run"
+    write_suite(remote, FAIL)                                  # outside the quick set: not checked
+    git(remote, "add", "."); git(remote, "commit", "-qm", "breaks the slow one")
+    assert (await upd.apply(cfg(), run_tests="quick"))["ok"] is True
+    (remote / "tests" / "test_quick.py").write_text(FAIL)      # inside it: refused, put back
+    git(remote, "add", "."); git(remote, "commit", "-qm", "breaks the quick one")
+    before = head(local)
+    res = await upd.apply(cfg(), run_tests="quick")
+    assert res["ok"] is False and "quick check" in res["error"] and head(local) == before
+
+
+@pytest.mark.asyncio
+async def test_a_copy_with_none_of_the_quick_tests_is_checked_by_starting(repo, monkeypatch):
+    remote, local = repo
+    monkeypatch.setattr(upd, "QUICK_TESTS", ("tests/test_not_here.py",))
+    (remote / "feature.txt").write_text("x")
+    git(remote, "add", "."); git(remote, "commit", "-qm", "anything")
+    msgs = []
+    res = await upd.apply(cfg(), run_tests="quick", log=msgs.append)
+    assert res["ok"] is True and "the check was that it starts" in " ".join(msgs)
