@@ -189,6 +189,7 @@ DEFAULTS = {
     "engine": "aria",
     "agent_name": "Bento",        # what the agent calls itself; change it in Settings
     "default_model": "",
+    "twin": {},                   # your agent's other self on another agent CLI (twin.py)
     "brain_fallbacks": [],        # brains asked next when this one isn't available (fallback.py)          # e.g. "ollama/qwen3.5:9b" — picked automatically if empty
     "autonomy": "balanced",       # paranoid | balanced | full
     # Autonomy answers "how much may the agent do without asking". This answers a

@@ -5316,8 +5316,45 @@ async def api_brains(refresh: bool = False):
 async def api_brain_fallbacks():
     """The brains asked next when the lead's isn't available, in order (fallback.py)."""
     cfg = state["cfg"]
+    try:
+        saved = fallbackmod.clean(cfg.get("brain_fallbacks") or [], cfg)
+    except ValueError:
+        saved = []
+    # the saved list only: the lead's other self stands first in the chain (twin.py) but is
+    # its own setting, or saving this list would write it in
     return {"fallbacks": [{**fb, "words": fallbackmod.words(fb), "usable": fallbackmod.usable(cfg, fb)}
-                          for fb in fallbackmod.chain(cfg)], "max": fallbackmod.MAX}
+                          for fb in saved], "max": fallbackmod.MAX}
+
+
+@app.get("/api/twin")
+async def api_twin():
+    """The lead's other self (twin.py): the setting, its name, and each CLI it could run on."""
+    from . import executors as execmod, twin as twinmod
+    cfg = state["cfg"]
+    choices = [{"id": e, "title": execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e),
+                "models": [list(m) for m in execmod.AGENT_MODELS.get(e, (("", "default"),))],
+                "why": twinmod.problem(cfg, e)} for e in execmod.DRIVEN]
+    return {"twin": twinmod.conf(cfg), "name": twinmod.name(cfg), "words": twinmod.words(cfg),
+            "lead": execmod.resolve_engine(cfg), "choices": choices}
+
+
+@app.put("/api/twin")
+async def api_twin_set(body: dict):
+    from . import twin as twinmod
+    cfg = state["cfg"]
+    b = body or {}
+    engine = str(b.get("engine") or "")
+    if engine and _agent_cli_refused(engine):
+        return JSONResponse({"error": "only an admin can put an agent on an agent CLI on this machine"},
+                            status_code=403)
+    try:
+        twinmod.set_twin(cfg, engine, str(b.get("model") or ""), str(b.get("opinion") or "asked"),
+                         bool(b.get("fallback", True)), str(b.get("name") or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    _ledger("agent.twin", f"agent:{twinmod.name(cfg) or 'twin'}", twinmod.words(cfg))
+    return await api_twin()
 
 
 @app.put("/api/brain/fallbacks")
@@ -24975,8 +25012,15 @@ async def _run_chat(cid: str, data: dict):
         # streaming its steps like a normal turn, and still shows up in Observability
         # '@a @b question' convenes a huddle: the agents talk it through with each
         # other, each on its own brain, and every turn lands as that agent's bubble
+        # '@both …', or every question when the person chose so: the lead hands the same
+        # question to its other self and shows both answers (twin.py). Stored as typed.
+        from . import twin as twinmod
+        both, text = twinmod.wants_opinion(cfg, text)
+        both_note = twinmod.opinion_note(cfg, "mcp__bento__" if engine != "aria" else "") if both else ""
+        if both_note and history and history[-1].get("role") == "user":
+            history[-1] = {**history[-1], "content": both_note + str(history[-1].get("content") or "")}
         huddle_hit = fabricmod.parse_huddle(store, text)
-        mention = None if huddle_hit else fabricmod.parse_mention(store, text)
+        mention = None if huddle_hit else fabricmod.parse_mention(store, text, cfg)
         # Whoever is addressed by name reads the thread they were addressed in, and where
         # on the Stage it was asked: they ran with the task alone, so "@researcher
         # summarise it" had no "it" (executors.thread_note).
@@ -25033,7 +25077,7 @@ async def _run_chat(cid: str, data: dict):
                 text = co_turn["rest"]
                 history[-1] = {**history[-1], "content": place + text}
                 huddle_hit = fabricmod.parse_huddle(store, text)
-                mention = None if huddle_hit else fabricmod.parse_mention(store, text)
+                mention = None if huddle_hit else fabricmod.parse_mention(store, text, cfg)
                 if not (huddle_hit or mention):
                     with contextlib.suppress(Exception):
                         dept_hit = _companymod.parse_department(cfg, store, text)
@@ -25246,7 +25290,7 @@ async def _run_chat(cid: str, data: dict):
                         "cost_usd": run.cost_usd or None,
                         "tokens": {"input": run.tokens_in, "output": run.tokens_out}}
             try:
-                await execmod.run_task(_stage_words(data) + text, env, _relay, run)
+                await execmod.run_task(both_note + _stage_words(data) + text, env, _relay, run)
                 turn_done = True
                 await _chat_app_fix(model, env, run, (checkout, chat_app), toolbox, evsend, _relay)
             finally:

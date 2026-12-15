@@ -362,13 +362,18 @@ function setTab(body,all){
         {desc:'Backups, asked in turn when the one above can’t answer.',stack:true,
          more:'A usage limit, a lapsed sign-in or a service that is down sends the same message to the next one. A turn you stopped, or one the rules refused, is never retried.',
          f:'fallback fallbacks pool backup backups priority order if not available next model brain failover'}),
+      // its other self on another agent CLI (agentos/twin.py): one soul, two brains
+      pRow('Other self','<div id="s-twin" class="twin-set"><span class="mut">…</span></div>',
+        {desc:'Your agent again, on another agent CLI. Ask both with @both, or talk to it by name.',stack:true,
+         more:'It shares the soul, memory and company. Your agent can hand it work, and it can answer when your agent’s brain is down.',
+         f:'twin other self alter ego second opinion both codex claude code gemini antigravity cli two brains'}),
       pRow('Available','<span id="s-model-count" class="mut">…</span>',
         {desc:'What your providers can run right now.',more:'Refresh after you pull a model or add a key.',
          f:'available models count refresh providers'})]),
       pRow('Executor','<select id="s-lead-hands" onchange="setAgentHands(\'@agent\',this.value)"><option>…</option></select>',
         {desc:'What it can reach: tools, folders, web and MCP.',more:'Set up in Executors. Changes apply right away.',f:'lead agent hands executor profile reach tools folders'}),
     ],{f:'agent identity name look brain executor lead model fallback backup priority'}));
-    if(!zeroFace()){setTimeout(paintModelPicker,0);setTimeout(paintFallbacks,0)}
+    if(!zeroFace()){setTimeout(paintModelPicker,0);setTimeout(paintFallbacks,0);setTimeout(paintTwin,0)}
     /* Who it is above, how it works here: these four are about a turn, not about the
        agent, and they used to sit under its name and face as one long list, with the
        conversation setting in a group of its own further down. */
@@ -1988,6 +1993,42 @@ async function paintFallbacks(){
       .find(c=>!have.has(c.executor+'|'+c.model)&&!(typeof CUR_ENGINE!=='undefined'&&CUR_ENGINE&&c.executor===CUR_ENGINE.engine));
     if(!pick)return toast('Every brain on this machine is already on the list');
     FB.rows.push(pick);fbSave()};
+}
+/* The lead's other self (agentos/twin.py): which CLI, which model, when it gives a second opinion,
+   and whether it answers when the lead's brain is down. One write, PUT /api/twin. */
+async function paintTwin(){
+  const box=document.getElementById('s-twin');if(!box)return;
+  let d;try{d=await apiJSON('/api/twin')}catch(e){box.innerHTML=`<span class="mut">${esc(String(e.message||e))}</span>`;return}
+  const t=d.twin||{},on=!!t.engine,ch=d.choices||[];
+  const cur=ch.find(c=>c.id===t.engine);
+  box.innerHTML=`<div class="twin-row">
+      <select id="twin-engine" aria-label="Its other self runs on">
+        <option value="">None</option>
+        ${ch.map(c=>`<option value="${esc(c.id)}" ${c.id===t.engine?'selected':''} ${c.why&&c.id!==t.engine?'disabled':''}>${esc(c.title)}${c.why&&c.id!==t.engine?' (not here)':''}</option>`).join('')}
+      </select>
+      ${on?`<select id="twin-model" aria-label="Model">${((cur&&cur.models)||[]).map(([v,l])=>`<option value="${esc(v)}" ${v===(t.model||'')?'selected':''}>${esc(v?l:'Its own setting')}</option>`).join('')}</select>`:''}
+    </div>
+    ${on?`<div class="twin-row">
+      <select id="twin-opinion" aria-label="Second opinion">
+        <option value="asked" ${t.opinion!=='always'?'selected':''}>Second opinion on @both</option>
+        <option value="always" ${t.opinion==='always'?'selected':''}>Second opinion every time</option>
+      </select>
+      <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> Answers when your agent’s brain is down</label>
+    </div>
+    <p class="mut twin-words">${esc(d.words||'')} Talk to it as <b>@${esc(d.name||'')}</b>.</p>`
+    :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':esc((ch[0]||{}).why||'No agent CLI here can be its other self.')}</p>`}`;
+  const save=async()=>{
+    const engine=(box.querySelector('#twin-engine')||{}).value||'';
+    const body={engine,model:(box.querySelector('#twin-model')||{}).value||'',
+      opinion:(box.querySelector('#twin-opinion')||{}).value||'asked',
+      fallback:(box.querySelector('#twin-fallback')||{checked:true}).checked};
+    if(engine!==(t.engine||''))body.model='';
+    const r=await fetch('/api/twin',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+      .then(x=>x.json()).catch(e=>({error:String(e)}));
+    if(r.error)toast('✗ '+r.error);else toast(engine?'✓ '+(r.words||'Saved'):'Your agent answers on one brain now');
+    paintTwin();
+  };
+  box.querySelectorAll('select,input').forEach(el=>el.onchange=save);
 }
 async function fbSave(){
   const r=await fetch('/api/brain/fallbacks',{method:'PUT',headers:{'content-type':'application/json'},

@@ -149,6 +149,32 @@ stays where you were instead of jumping back to the top.
 
 ![Settings → Agents with its sections](screenshots/settings-sections.png)
 
+## Your agent's other self
+
+Your agent can have a second self on another agent CLI: Bento on Claude Code, and Bento-Codex on
+Codex CLI, with the same soul, memory and company. Set it in Settings → Agents → Lead agent →
+Other self, or with `bento twin set codex`. It's named after your agent and its CLI, and you can
+give it another name.
+
+- **A second opinion.** Start a message with `@both` and your agent hands the same question to its
+  other self, then shows both answers and where they agree and differ. Choose "every time" and every
+  question gets both.
+- **Work handed to it.** Your agent can hand it part of a job, as it would a specialist, for example
+  something it wants done by the other model or in parallel.
+- **Talk to it by name.** `@Bento-Codex …` in Chat, the terminal, Telegram or WhatsApp.
+- **It answers when your agent's brain is down.** It stands first among the fallbacks, unless you
+  untick that.
+
+It works like a specialist in every other way: each of its steps goes through the same permissions
+and ledger, and it can't hand work on or call a huddle. Only an admin can put it on an agent CLI on
+a machine with accounts, since a CLI runs on the machine's own sign-in.
+
+![Settings → Agents → Lead agent: its other self on Claude Code](screenshots/twin-settings-desk.png)
+
+![@both: your agent handed the question to its other self and answered with both side by side](screenshots/twin-both-desk.png)
+
+<img src="screenshots/twin-settings-phone.png" alt="The Other self setting on a phone" width="260">
+
 ## Making an agent
 
 ![The agent editor after "Draft it": the drafted face in the header, the persona drafted in

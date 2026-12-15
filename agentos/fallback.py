@@ -73,10 +73,17 @@ def clean(items, cfg: dict | None = None) -> list[dict]:
 
 
 def chain(cfg: dict) -> list[dict]:
+    """The brains a turn falls back to, in order: the lead's other self first (twin.py), when
+    the person let it take over, then the saved list."""
     try:
-        return clean((cfg or {}).get("brain_fallbacks") or [], cfg)
+        out = clean((cfg or {}).get("brain_fallbacks") or [], cfg)
     except ValueError:
-        return []
+        out = []
+    from . import twin as twinmod
+    tb = twinmod.brain(cfg or {})
+    if tb and not any(f["executor"] == tb["executor"] and f["model"] == tb["model"] for f in out):
+        out = [tb] + out
+    return out
 
 
 def usable(cfg: dict, fb: dict) -> bool:

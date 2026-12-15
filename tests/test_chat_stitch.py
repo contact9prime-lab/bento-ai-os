@@ -168,7 +168,7 @@ def test_an_agent_addressed_by_name_reads_the_thread(monkeypatch):
         return {"content": "A summary.", "status": "ok", "fault": "", "steps": [], "model": "m", "usage": {}}
     monkeypatch.setattr(server.fabricmod, "parse_huddle", lambda store, text: None)
     monkeypatch.setattr(server.fabricmod, "parse_mention",
-                        lambda store, text: ({"name": "researcher", "model": ""}, "summarise it")
+                        lambda store, text, cfg=None: ({"name": "researcher", "model": ""}, "summarise it")
                         if text.startswith("@researcher") else None)
 
     async def never(*a, **k):

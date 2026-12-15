@@ -4475,6 +4475,49 @@ def _sites_cli(args):
         print(f"✓ {got.get('said') or 'signed out'}")
 
 
+def _twin_cli(args):
+    """`bento twin` — your agent's other self on another agent CLI (agentos/twin.py): who it is,
+    set it, or remove it. Read and written in the account's own config, server up or down."""
+    from . import config as cfgmod
+    from . import executors as execmod
+    from . import twin as twinmod
+    from . import users as usersmod
+    cfg, _ = _open_store(getattr(args, "user", ""))
+    uid = usersmod.current() or ""
+
+    def save():
+        if uid:
+            usersmod.save_user_cfg(uid, cfg)
+        else:
+            cfgmod.save_config(cfg)
+    if args.action == "off":
+        twinmod.set_twin(cfg, "")
+        save()
+        print("✓ No other self now. Your agent answers on one brain.")
+        return
+    if args.action == "set":
+        if not args.engine:
+            print("  bento twin set ENGINE [MODEL] [--every] [--no-fallback] [--name NAME]")
+            print("  engines: " + ", ".join(execmod.DRIVEN))
+            raise SystemExit(2)
+        try:
+            twinmod.set_twin(cfg, args.engine, args.model or "", "always" if args.every else "asked",
+                             not args.no_fallback, args.name or "")
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        save()
+        print(f"✓ {twinmod.words(cfg)}")
+        print(f"  Talk to it with @{twinmod.name(cfg)} …, or ask both with @both ….")
+        return
+    print(f"  {twinmod.words(cfg)}")
+    for e in execmod.DRIVEN:
+        why = twinmod.problem(cfg, e)
+        title = execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)
+        print(f"    {e:<16} {title:<16} {'can be its other self' if not why else why}")
+    print("\n  bento twin set codex [gpt-5]   ·   bento twin off")
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -13471,6 +13514,14 @@ def main():
     p_sites = verb("sites", help="websites your browser is signed in to for your agent: list, sign in, forget")
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
+    p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
+    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off"])
+    p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")
+    p_twin.add_argument("model", nargs="?", default="", help="set: that CLI's model, or leave it out for its own setting")
+    p_twin.add_argument("--every", action="store_true", help="set: a second opinion on every question, not only @both")
+    p_twin.add_argument("--no-fallback", action="store_true", help="set: don't let it answer when your agent's brain is down")
+    p_twin.add_argument("--name", default="", help="set: what it is called (default: your agent's name and the CLI)")
+    p_twin.add_argument("--user", default="", help="an account's other self (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -13845,6 +13896,8 @@ def main():
         _ethics_cli(args)
     elif args.cmd == "handoff":
         _handoff_cli(args)
+    elif args.cmd == "twin":
+        _twin_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "sites":

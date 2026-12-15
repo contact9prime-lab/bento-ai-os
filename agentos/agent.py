@@ -1044,6 +1044,8 @@ class Agent:
             try:
                 from .executors import team_note
                 mem_text += team_note(store.list_subagents(), prefix="", in_departments=grouped)
+                from . import twin as _twin
+                mem_text += _twin.lead_note(self.cfg, prefix="")
             except Exception:
                 pass
             try:

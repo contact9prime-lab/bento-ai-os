@@ -49,7 +49,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/pool": ("devices",),
     "/api/users": ("users",), "/api/seal": ("users",), "/api/accounts": ("users",),
     "/api/telegram": ("channels",), "/api/whatsapp": ("channels",), "/api/channels": ("channels",),
-    "/api/models": ("models",), "/api/brain": ("models",), "/api/executors": ("models",),
+    "/api/models": ("models",), "/api/brain": ("models",), "/api/twin": ("models",), "/api/executors": ("models",),
     "/api/spaces": ("spaces",),
     "/api/themes": ("themes",),
     "/api/config$": ("settings",), "/api/speech$": ("settings",), "/api/face$": ("settings",),

@@ -2592,6 +2592,10 @@ class Toolbox(usersmod.Scoped):
             return out + (f"\n\n{_files_note}" if _files_note else "")
         defn = self.store.get_subagent(subagent)
         if not defn:
+            from . import twin as twinmod
+            if twinmod.is_name(self.cfg, subagent):
+                defn = twinmod.defn(self.cfg, self.store)      # the lead's other self
+        if not defn:
             names = ", ".join(s["name"] for s in self.store.list_subagents()) or "(none)"
             return f"[error] no subagent named '{subagent}'. Available: {names}"
         if files:

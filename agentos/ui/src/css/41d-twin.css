@@ -1,0 +1,6 @@
+/* the lead's other self (Settings → Agents → Lead, paintTwin) */
+.twin-set{display:flex;flex-direction:column;gap:8px;min-width:0}
+.twin-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.twin-row select{min-width:0;flex:1 1 180px;max-width:100%}
+.twin-fb{display:flex;gap:6px;align-items:center;font-size:12.5px}
+.twin-words{margin:0;font-size:12px}

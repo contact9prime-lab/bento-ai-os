@@ -1943,6 +1943,22 @@ the account lacked, and setup stayed on the brain step. Measured on agy 1.5.21, 
 - The person's brain writes files in the workspace by default (`CHAT_TOOLS`, the owner's call); internal runs keep
   `DEFAULT_TOOLS`. Auto-learn asks the CLI brain when no provider model answers (off in the suite).
 
+**The lead's other self is a specialist made on the fly, never a second lead** (`agentos/twin.py`, `twin` USER_KEY,
+`/api/twin`, `paintTwin` in 11-settings.js, `bento twin`; `docs/agents.md`, `tests/test_twin.py`, live run
+`packaging/dev/twin/run.py`). Asked for as "one lead running on both Claude Code and Codex CLI"; the owner chose a second
+opinion, split work, addressed by name and takes over when down. Four rules:
+- **No stored row and no permission model of its own**: `twin.defn` builds it from the lead each time (the lead's soul,
+  `model` pinned to the CLI, `twin: True`), and it runs through `run_subagent` as `subagent/<name>`, so it can't hand work
+  on or huddle. `agent_brain` puts it on its own CLI whatever `team.own_brains` says; nothing else reads `twin`.
+- **One door each, the existing ones**: `fabric.parse_mention(store, text, cfg)` and `tools.delegate` find it by name (pass
+  `cfg`, or it isn't found), `fallback.chain` puts it first, `company.addresses` lists it, `twin.lead_note` follows
+  `team_note` in both leads' context. `/api/brain/fallbacks` keeps reading only the SAVED list, or saving it writes the twin in.
+- **A second opinion is a hand-over**: `@both` (or `opinion: always`) is stripped before routing and `opinion_note` goes in
+  front of the lead's prompt (both loops, and `phoneturn`), telling it to `delegate` the same question and show both. The
+  stored message stays as typed.
+- **Never the lead's own brain, only a CLI Bento drives, installed and switched on** (`twin.problem`); a CLI needs an admin
+  on a machine with accounts (`_agent_cli_refused`), and each change is an `agent.twin` ledger row.
+
 **A forwarded CHAT turn gets a team door, and an address beats the brain.** Reported as: a
 toolsmith on the roster, "build me a tool", and Claude Code built it with Bash and Write. The
 forwarded turn knew nothing of the team (`context_for` even says it cannot use this OS's
