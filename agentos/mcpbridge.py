@@ -81,6 +81,7 @@ class Session:
     # reached the bridge (Claude Code also names its servers at start; Gemini CLI and
     # Codex say nothing, so the fabric reads this instead)
     listed: bool = False
+    asides: set = field(default_factory=set)      # notes from the person this run has read (asides.py)
 
 
 #: A tool on a server connected to this OS, called by name through the same gate. The
@@ -243,7 +244,24 @@ async def handle(token: str, msg: dict) -> tuple[int, dict | None]:
         s.seen.append(name)
         # `offered`: held against this run's list above, the same check the loop makes itself
         output, ok, _image, _untrusted = await s.agent.call_tool(name, args, call_id, offered=True)
-    return 200, _text(rid, str(output or ""), is_error=not ok)
+        # what the person sent into this chat while it works goes back with the answer: a CLI
+        # reads one prompt, so this is the one place its model hears anything mid-run
+        extra = await _asides_for(s)
+    return 200, _text(rid, str(output or "") + extra, is_error=not ok)
+
+
+async def _asides_for(s: Session) -> str:
+    reader = getattr(s.agent, "aside_reader", None)
+    who, lead = reader() if callable(reader) else ("", False)
+    if not who:
+        return ""
+    from . import asides
+    cid = s.agent.conversation_id
+    notes = asides.take(s.uid, cid, s.asides, lead)
+    if not notes:
+        return ""
+    await asides.told(s.uid, cid, notes, who)
+    return asides.AFTER_RESULT + asides.words(notes)
 
 
 def stats() -> dict:

@@ -220,3 +220,38 @@ def test_a_mark_left_by_a_loop_that_went_away_never_holds_updates_back():
             lt.SEND = was
     asyncio.run(go())
     assert sent == [("ada", {"type": "changed", "topics": ["skills"]})]
+
+
+def test_a_window_that_rested_through_a_burst_repaints_once_when_the_rest_ends(tmp_path):
+    """Found live: three saves in twelve seconds, the MCP Servers window stopped listening (the loop
+    guard), and it stayed on "waiting for your answer" for a server that had since been ended. News
+    that arrives during the rest is owed: one repaint when it ends, never a loop."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        import pytest
+        pytest.skip("needs node")
+    script = tmp_path / "t.js"
+    script.write_text((JS / "09c-live.js").read_text() + r"""
+;LIVE_REST_MS = 120; LIVE_SPAN_MS = 5000; LIVE_OWN_MS = 0;
+var renders = 0;
+var el = {isConnected: true, querySelector: () => body, contains: () => false, id: 'w1'};
+var body = {querySelectorAll: () => [], scrollTop: 0};
+globalThis.document = {activeElement: null, addEventListener(){}};
+var w = {el, app: {render(){ renders++ }}};
+(async () => {
+  for(let i = 0; i < 12; i++){ liveRepaint(w); await null }
+  await new Promise(r => setTimeout(r, 20));
+  const during = renders;
+  await new Promise(r => setTimeout(r, 400));
+  const after = renders;
+  await new Promise(r => setTimeout(r, 400));
+  console.log(JSON.stringify({during, after, later: renders}));
+})();
+""")
+    out = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=30)
+    got = __import__("json").loads(out.stdout.strip().splitlines()[-1])
+    assert got["during"] == 6, got                 # LIVE_MAX, then it rests
+    assert got["after"] == 7, "the news that arrived during the rest was never shown"
+    assert got["later"] == 7, "it went on repainting after the one it owed"

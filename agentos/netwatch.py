@@ -31,10 +31,12 @@ Free of HTTP and asyncio at the top level. The server binds `HOOKS` (how to ask,
 """
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import contextvars
 import ipaddress
 import os
+import re
 import signal
 import socket
 import threading
@@ -45,6 +47,8 @@ from fnmatch import fnmatchcase
 
 POLL_S = 2.0
 ASK_S = 120            # how long a stopped program waits for a person before it is ended
+AWAY_S = 12 * 3600     # ...and how long a standing program (an MCP server) waits when nobody is at a screen
+GONE_POLL_S = 1.0      # how often a stopped program is checked to still be there while a person is asked
 SEEN_MAX = 400         # connections kept for the view
 NAME_S = 2.0           # a reverse lookup gets this long
 TAG = "BENTO_NET_TAG"
@@ -87,6 +91,37 @@ SEEN: "OrderedDict[str, dict]" = OrderedDict()   # key (origin, address, port) -
 _NAMES: dict[str, tuple[str, str, float]] = {}  # ip -> (name, domain, when)
 _ASKING: set[str] = set()              # origin tokens with a question open
 _QUEUE: dict[str, list[dict]] = {}     # origin token -> connections waiting for that question
+_FWD: dict[str, tuple[frozenset, float]] = {}   # name -> (the addresses it answers at, when)
+_ENDED: dict[str, str] = {}            # origin token -> why its program was ended, in words
+_TOLD: dict[tuple, float] = {}         # (uid, kind, program, name) -> when the person was last told
+FWD_S = 300            # a name's addresses are asked again after this long (a CDN moves them)
+TOLD_S = 86400         # the same program ended for the same place is said once a day
+
+#: Where a package runner fetches from. A program started through one reaches its registry at every
+#: start, and a registry behind a CDN answers at many addresses with no reverse name: the remembered
+#: yes was for one address, the next start used another, and the question came back every time.
+#: These only NAME an address the forward lookup confirms; they allow nothing.
+REGISTRIES = {
+    "npx": ("registry.npmjs.org",), "npm": ("registry.npmjs.org",), "pnpm": ("registry.npmjs.org",),
+    "yarn": ("registry.npmjs.org", "registry.yarnpkg.com"), "bunx": ("registry.npmjs.org",),
+    "bun": ("registry.npmjs.org",), "node": ("registry.npmjs.org",),
+    "uvx": ("pypi.org", "files.pythonhosted.org"), "uv": ("pypi.org", "files.pythonhosted.org"),
+    "pipx": ("pypi.org", "files.pythonhosted.org"), "pip": ("pypi.org", "files.pythonhosted.org"),
+    "pip3": ("pypi.org", "files.pythonhosted.org"),
+    "deno": ("deno.land", "jsr.io", "registry.npmjs.org"),
+    "docker": ("registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"),
+    "podman": ("registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"),
+}
+PLACE_WORDS = {"registry.npmjs.org": "where npm packages come from",
+               "registry.yarnpkg.com": "where npm packages come from",
+               "pypi.org": "where Python packages are listed",
+               "files.pythonhosted.org": "where Python packages are downloaded from",
+               "deno.land": "where Deno modules come from", "jsr.io": "where JavaScript packages come from",
+               "registry-1.docker.io": "where Docker images come from",
+               "auth.docker.io": "Docker's sign-in for image downloads",
+               "production.cloudflare.docker.com": "where Docker images are downloaded from"}
+MAX_HOSTS = 12
+_HOST = re.compile(r"https?://([a-z0-9.-]+\.[a-z]{2,})", re.I)
 _ARMED = [False]
 
 
@@ -115,8 +150,26 @@ def clean_mode(m) -> str:
     return m if m in MODES else DEFAULT_MODE
 
 
+def hosts_for(argv, env: dict | None = None) -> list[str]:
+    """The names a program is expected to reach, read from how it is started: its package runner's
+    registry, and any address written in its own arguments or settings. Names only; each still has to
+    be confirmed by a lookup before an address is called by it."""
+    out: list[str] = []
+    words = [str(a) for a in (argv or [])][:80]
+    for w in words:
+        for h in REGISTRIES.get(os.path.basename(w).lower(), ()):
+            if h not in out:
+                out.append(h)
+    for text in words + [str(v) for v in (env or {}).values()][:40]:
+        for h in _HOST.findall(text[:2000]):
+            h = h.lower().strip(".")
+            if h not in out:
+                out.append(h)
+    return out[:MAX_HOSTS]
+
+
 def origin(kind: str, name: str = "", *, principal_kind: str = "", principal_id: str = "",
-           uid: str | None = None) -> dict:
+           uid: str | None = None, hosts=()) -> dict:
     """An origin: what started a program, and for whom. The agent part comes from ORIGIN, which the
     agent loop sets from who the agent IS, never from the model's arguments."""
     who = ORIGIN.get() or {}
@@ -136,7 +189,8 @@ def origin(kind: str, name: str = "", *, principal_kind: str = "", principal_id:
     return {"token": uuid.uuid4().hex[:16], "kind": kind, "name": _plain(name or KINDS[kind], 80),
             "principal_kind": pk, "principal_id": pid, "uid": uid or "",
             "tool": who.get("tool") or "", "conversation_id": who.get("conversation_id") or "",
-            "asks": kind in ASKS, "at": time.time()}
+            "asks": kind in ASKS, "at": time.time(),
+            "hosts": [_plain(h, 120).lower() for h in list(hosts or ())[:MAX_HOSTS]]}
 
 
 def _plain(s, n: int) -> str:
@@ -176,6 +230,18 @@ def _start_time(pid: int) -> str:
         return raw.rsplit(")", 1)[1].split()[19]
     except (OSError, IndexError):
         return ""
+
+
+def _there(pid: int, start: str) -> bool:
+    """Is the process that was stopped still that process (not gone, not a zombie, not a reused pid)?"""
+    if not pid:
+        return True             # nothing to look at: don't call it gone
+    try:
+        with open(f"/proc/{pid}/stat", "rb") as f:
+            rest = f.read().decode(errors="replace").rsplit(")", 1)[1].split()
+        return rest[0] not in ("Z", "X") and (not start or rest[19] == start)
+    except (OSError, IndexError):
+        return False
 
 
 def _ppid(pid: int) -> int:
@@ -398,6 +464,63 @@ def name_of(ip: str) -> tuple[str, str]:
     return name, dom
 
 
+def addresses_of(name: str) -> frozenset:
+    """Every address a name answers at now. Cached FWD_S; a slow lookup is given up on."""
+    hit = _FWD.get(name)
+    if hit and time.time() - hit[1] < FWD_S:
+        return hit[0]
+    got: list[frozenset] = []
+
+    def look():
+        try:
+            got.append(frozenset(_unmap(i[4][0]) for i in socket.getaddrinfo(name, None)))
+        except Exception:  # noqa: BLE001 - no answer is an answer
+            pass
+    t = threading.Thread(target=look, daemon=True)
+    t.start()
+    t.join(NAME_S)
+    out = got[0] if got else frozenset()
+    if len(_FWD) > 500:
+        _FWD.clear()
+    _FWD[name] = (out, time.time())
+    return out
+
+
+def expected_name(ip: str, hosts) -> tuple[str, str]:
+    """(name, domain) when the address is one that a name this program is expected to reach answers at
+    right now. The other way round from `name_of`: a CDN's address has no reverse name, but the
+    registry's own name lists it."""
+    for h in list(hosts or ())[:MAX_HOSTS * 2]:
+        h = str(h or "").lower().strip(".")
+        if h and "*" not in h and ip in addresses_of(h):
+            return h, domain_of(h)
+    return "", ""
+
+
+def granted_hosts(store, principal_kind: str, principal_id: str) -> list[str]:
+    """Names in the rules a person already wrote for this program, so a rule by name keeps matching
+    when the name's address changes and has no reverse name."""
+    if store is None:
+        return []
+    try:
+        rows = store.list_grants(principal_kind, principal_id)
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for g in rows:
+        res = str(g.get("resource") or "")
+        if g.get("action") != ACTION or not res.startswith("conn:"):
+            continue
+        host = res[5:].rsplit(":", 1)[0].lower()
+        if not host or "*" in host or host in out:
+            continue
+        with contextlib.suppress(ValueError):
+            ipaddress.ip_address(host)
+            continue
+        out.append(host)
+    return out[:MAX_HOSTS]
+
+
 # ---------------------------------------------------------------------------- rules
 
 def resources(c: dict) -> list[str]:
@@ -433,7 +556,10 @@ def offer_for(c: dict, scope: str = "") -> dict:
     elif scope == "domain" and c.get("domain"):
         res, words = f"conn:*.{c['domain']}:*", f"anything under {c['domain']}"
     else:
-        res, words = f"conn:{c['ip']}:{c['port']}", f"{c.get('name') or c['ip']} on port {c['port']}"
+        # what the card says is what the rule names: a confirmed name covers every address it answers
+        # at. It was written for the one address while the words said the name, and the next start
+        # of the same program reached another address of the same name and asked again.
+        res, words = f"conn:{c.get('name') or c['ip']}:{c['port']}", f"{c.get('name') or c['ip']} on port {c['port']}"
     return {"principal_kind": c["principal_kind"], "principal_id": c["principal_id"],
             "action": ACTION, "resource": res, "conn": True,
             "note": f"{c['who']} may connect to {words}"}
@@ -484,7 +610,9 @@ def port_words(port: int, proto: str = "tcp") -> str:
 def line(c: dict) -> str:
     """One sentence for a connection."""
     to = c.get("name") or c["ip"]
-    return f"{c['who']} connected to {to}, {port_words(c['port'], c['proto'])}, on {c['where']}."
+    what = PLACE_WORDS.get(c.get("name") or "")
+    return (f"{c['who']} connected to {to}" + (f" ({what})" if what else "")
+            + f", {port_words(c['port'], c['proto'])}, on {c['where']}.")
 
 
 # ---------------------------------------------------------------------------- the look
@@ -611,12 +739,19 @@ def _tick(root, cfg_mode) -> list[dict]:
         name, dom = name_of(f["ip"]) if f["where"] != "this computer" else ("", "")
         oo = o or {"token": "", "kind": "bento", "name": f["comm"] or "a program", "principal_kind": "system",
                    "principal_id": "bento", "uid": "", "asks": False, "conversation_id": ""}
+        expected = False
+        if not name and f["where"] == "the internet" and oo.get("asks"):
+            name, dom = expected_name(f["ip"], list(oo.get("hosts") or ())
+                                      + granted_hosts(_store(oo["uid"]), oo["principal_kind"], oo["principal_id"]))
+            expected = bool(name)
         c = {"id": uuid.uuid4().hex[:10], "key": key, "ip": f["ip"], "port": f["port"], "proto": f["proto"],
              "where": f["where"], "name": name, "domain": dom, "pid": f["pid"], "comm": f["comm"],
              "top": f["top"], "kind": oo["kind"], "program": oo["name"], "token": oo["token"],
              "principal_kind": oo["principal_kind"], "principal_id": oo["principal_id"], "uid": oo["uid"],
              "conversation_id": oo.get("conversation_id") or "", "who": who_words(oo),
-             "first": now, "last": now, "open": True, "state": "seen", "rule": ""}
+             "first": now, "last": now, "open": True, "state": "seen", "rule": "",
+             "named_by": "expected" if expected else ("lookup" if name else ""),
+             "place": PLACE_WORDS.get(name, "")}
         c["line"] = line(c)
         if oo["kind"] in QUIET:
             with _LOCK:
@@ -647,6 +782,7 @@ def _tick(root, cfg_mode) -> list[dict]:
             _flag(c, "net.unapproved")
             continue
         c["state"] = "asking"
+        c["top_start"] = _start_time(c["top"]) if c["top"] else ""
         _remember(key, c)
         asks.setdefault(c["token"], []).append(c)
     with _LOCK:
@@ -668,9 +804,45 @@ def _tick(root, cfg_mode) -> list[dict]:
 
 
 def _flag(c: dict, kind: str) -> None:
+    """Told once. The ledger has a row for every time; the alert is for news, and the same program
+    ended for the same place is not news the second time. A program that restarts used to raise it
+    again every five minutes."""
+    key = (c["uid"], kind, c["program"], c.get("name") or "")
+    now = time.time()
+    with _LOCK:
+        if now - _TOLD.get(key, 0) < TOLD_S:
+            return
+        if len(_TOLD) > 2000:
+            _TOLD.clear()
+        _TOLD[key] = now
     with contextlib.suppress(Exception):
         from . import secevents
         secevents.flag(kind, c["line"], source=c["program"], uid=c["uid"])
+
+
+def asking(token: str) -> dict | None:
+    """The connection a person is being asked about for this program, if one is: its program is
+    stopped until the answer, so whoever waits on it should wait too."""
+    with _LOCK:
+        if token not in _ASKING:
+            return None
+        for c in reversed(SEEN.values()):
+            if c.get("token") == token and c.get("state") == "asking":
+                return c
+    return {"name": "", "ip": "", "port": 0}
+
+
+def ended(token: str) -> str:
+    """Why this program was ended by the watcher, in words, or ''."""
+    return _ENDED.get(token, "")
+
+
+def ended_words(c: dict, answered: bool) -> str:
+    to = c.get("name") or c.get("ip") or "an address"
+    if answered:
+        return f"It was ended: connecting to {to} was not allowed."
+    return (f"It was ended: it connected to {to} and nobody answered in time. Allow that in Oversight, "
+            "Connections, and it starts again.")
 
 
 async def decide(item: dict) -> None:
@@ -679,8 +851,9 @@ async def decide(item: dict) -> None:
     tok = item["token"]
     conns = list(item["connections"])
     ok = True
+    gone = False
     try:
-        while conns and ok:
+        while conns and ok and not gone:
             c = conns.pop(0)
             if c.get("state") != "asking":
                 continue
@@ -694,15 +867,45 @@ async def decide(item: dict) -> None:
             ask = HOOKS.get("ask")
             yes = False
             if ask:
-                try:
-                    yes = bool(await ask(c))
-                except Exception:  # noqa: BLE001 - a question that broke is a no
-                    yes = False
+                # The question is about a program that is stopped and waiting. If that program goes
+                # away meanwhile (its tool server was restarted or switched off), the question goes
+                # with it: found live, a card about a program that no longer existed stayed on
+                # screen for as long as the question was allowed to wait.
+                asked = asyncio.ensure_future(ask(c))
+                while True:
+                    done, _ = await asyncio.wait({asked}, timeout=GONE_POLL_S)
+                    if done:
+                        try:
+                            yes = bool(asked.result())
+                        except BaseException:  # noqa: BLE001 - a question that broke is a no
+                            yes = False
+                        break
+                    if not _there(c.get("top") or 0, c.get("top_start") or ""):
+                        asked.cancel()
+                        with contextlib.suppress(BaseException):
+                            await asked
+                        gone = True
+                        break
+            if gone:
+                c["state"] = "gone"
+                c["answered"] = time.time()
+                break
             ok = yes
             c["state"] = "allowed" if yes else "blocked"
             c["answered"] = time.time()
+            with _LOCK:
+                if yes:
+                    # a person looked at this program: what happens to it next is news again
+                    for k in [k for k in _TOLD if k[0] == c["uid"] and k[2] == c["program"]]:
+                        _TOLD.pop(k, None)
+                else:
+                    if len(_ENDED) > 500:
+                        _ENDED.clear()
+                    _ENDED[tok] = ended_words(c, c.get("how") == "answered")
             _ledger(c, "allow" if yes else "deny", "person", "ok" if yes else "stopped",
-                    "allowed by a person" if yes else (c.get("why") or "not allowed, so the program was ended"))
+                    "allowed by a person" if yes else (
+                        c.get("why") or ("not allowed, so the program was ended" if c.get("how") == "answered"
+                                         else "nobody answered in time, so the program was ended")))
             if not yes:
                 _flag(c, "net.blocked")
             with _LOCK:
@@ -713,7 +916,11 @@ async def decide(item: dict) -> None:
             more = _QUEUE.pop(tok, [])
             _ASKING.discard(tok)
         top = item["connections"][0]["top"]
-        if ok:
+        if gone:
+            for c in [*conns, *more]:       # nothing was decided: the program left before anyone answered
+                if c.get("state") == "asking":
+                    c["state"] = "gone"
+        elif ok:
             _signal(_tree(top), signal.SIGCONT)
             for c in more:          # arrived after the last question: look again next time
                 with _LOCK:
@@ -741,6 +948,20 @@ def view(uid: str = "", every: bool = False, cfg: dict | None = None) -> dict:
     with _LOCK:
         rows = [dict(c) for c in reversed(SEEN.values()) if mine(c, uid, every) and not c.get("quiet")]
         quiet = {k: n for k, n in COUNTED.items()}
+    # the same program reaching the same place with the same outcome is one row with a count: a
+    # program that was started four times and ended four times filled the list with one fact
+    folded, first_of = [], {}
+    for r in rows:
+        k = (r.get("uid"), r.get("kind"), r.get("program"), r.get("name") or r.get("ip"), r.get("port"),
+             r.get("state"))
+        if k in first_of and not r.get("open"):
+            first_of[k]["times"] += 1
+            first_of[k]["first"] = min(first_of[k].get("first") or r.get("first") or 0, r.get("first") or 0)
+            continue
+        r["times"] = 1
+        first_of.setdefault(k, r)
+        folded.append(r)
+    rows = folded
     for r in rows:
         r.pop("key", None)
         r.pop("token", None)
@@ -754,6 +975,14 @@ def view(uid: str = "", every: bool = False, cfg: dict | None = None) -> dict:
             "counted": [{"kind": k, "words": KINDS[k], "n": n} for k, n in quiet.items()],
             "open": sum(1 for r in rows if r.get("open")),
             "waiting": sum(1 for r in rows if r.get("state") == "asking")}
+
+
+def same_place(c: dict) -> list[dict]:
+    """Every listed connection of the same program to the same place (the rows `view` folds)."""
+    with _LOCK:
+        return [x for x in SEEN.values() if not x.get("quiet") and x.get("uid") == c.get("uid")
+                and x.get("kind") == c.get("kind") and x.get("program") == c.get("program")
+                and (x.get("name") or x.get("ip")) == (c.get("name") or c.get("ip")) and x.get("port") == c.get("port")]
 
 
 def find(cid: str, uid: str = "", every: bool = False) -> dict | None:
@@ -778,8 +1007,10 @@ def explain_messages(c: dict) -> list[dict]:
         f"program: {c.get('program')} ({c.get('kind_words') or KINDS.get(c.get('kind', ''), '')})",
         f"process name: {c.get('comm')}",
         f"started for: {c.get('who')}",
-        f"address: {c.get('ip')}" + (f" (its reverse name, confirmed: {c.get('name')})" if c.get("name") else
-                                      " (no confirmed name)"),
+        f"address: {c.get('ip')}" + (
+            f" (one of the addresses {c.get('name')} answers at; the program is started in a way that "
+            f"fetches from there)" if c.get("name") and c.get("named_by") == "expected" else
+            f" (its reverse name, confirmed: {c.get('name')})" if c.get("name") else " (no confirmed name)"),
         f"port: {c.get('port')} {c.get('proto')}",
         f"where: {c.get('where')}",
         f"what the watcher did: {c.get('state')}",
@@ -797,5 +1028,8 @@ def reset_for_tests() -> None:
         _ASKING.clear()
         _QUEUE.clear()
         _NAMES.clear()
+        _FWD.clear()
+        _ENDED.clear()
+        _TOLD.clear()
         COUNTED.clear()
     _ARMED[0] = False

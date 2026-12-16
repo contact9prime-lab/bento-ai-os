@@ -232,6 +232,20 @@ def _start_account_bridges() -> list[str]:
         seen[tok] = u.get("name") or uid
         usersmod.services(uid)          # builds the bridges and starts their loops
         started.append(uid)
+    # An account with tool servers switched on gets them started with the machine too. Started on
+    # the person's first request, their first message after a restart was answered before any of
+    # them had connected: "it loses all the MCP connections once it starts".
+    for u in usersmod.list_users():
+        uid = u["id"]
+        if uid in started:
+            continue
+        try:
+            servers = usersmod.cfg_for(uid, machine=machine).get("mcp_servers") or {}
+        except Exception:
+            continue
+        if any(isinstance(c, dict) and c.get("enabled", True) for c in servers.values()):
+            usersmod.services(uid)
+            started.append(uid)
     # An account whose Zeros run here answers them with its own MCP servers. A Zero asks
     # with nobody signed in on the hub, so those start with the server too, or its first
     # question after a restart would be answered without them.
@@ -6087,9 +6101,13 @@ async def api_put_mcp(body: dict):
             if mcp_oauth.needs_probe(conf) and conf.get("url") != old.get("url") \
                     and await mcp_oauth.asks_sign_in(conf["url"]):
                 conf["auth"] = "oauth"
+        # which ones the person changed, read before the save moves a typed key into the vault (after
+        # it the setting is the same reference as before, and the server would keep the old key)
+        changed = tuple(n for n, c in servers.items() if c != before.get(n))
         state["cfg"]["mcp_servers"] = servers
         cfgmod.save_config(state["cfg"])
-        await state["mcp"].reload()
+        # only those start again; a save that changed nothing is the person asking to try again
+        await state["mcp"].reload(restart=changed, force=not changed and set(servers) == set(before))
     return {"ok": True}
 
 
@@ -8167,7 +8185,7 @@ async def api_mcp_oauth_connect(name: str, request: Request):
         return JSONResponse({"error": "the installed 'mcp' package is too old for OAuth"},
                             status_code=501)
     mcp_oauth.use_origin(name, _railway_origin(request))
-    await state["mcp"].reload()
+    await state["mcp"].reload(restart=(name,))
     # The consent URL is produced by the connection attempt, a moment later.
     for _ in range(60):
         await asyncio.sleep(0.1)
@@ -8200,7 +8218,7 @@ async def api_mcp_oauth_disconnect(name: str):
     mcp_oauth.cancel(name)
     existed = mcp_oauth.forget(name)
     state["store"].log("system", f"mcp: signed out of '{name}'")
-    await state["mcp"].reload()
+    await state["mcp"].reload(restart=(name,))
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "had_tokens": existed}
 
@@ -11593,10 +11611,27 @@ async def _netwatch_ask(c: dict) -> bool:
         args = {"program": c["program"], "address": c.get("name") or c["ip"], "ip": c["ip"],
                 "port": c["port"], "protocol": c["proto"], "where": c["where"], "process": c["comm"],
                 "by": c["who"], "connection": c["id"]}
-        # the card's first line says who, where and that it waits; the reason would only repeat it
-        return await request_approval("net_connect", args, "",
-                                      offer=netwatch.offer_for(c), timeout=netwatch.ASK_S,
-                                      conversation_id=c.get("conversation_id") or "")
+        if c.get("place"):
+            args["what"] = c["place"]
+        # how it ended (a person's answer, or nobody's) is kept on the connection: a program ended
+        # because nobody was there is told differently from one a person refused
+        from .policy import _ASKED
+        how: dict = {}
+        tok = _ASKED.set(how)
+        # A tool server that starts with the machine asks with nobody at a screen. Two minutes later
+        # it was ended, so after every restart and every update the account's tool servers were
+        # gone. It waits, stopped, for somebody to be there: the card is on their screen when they
+        # open Bento. Code inside a turn keeps the short wait: a turn must not hang for hours.
+        wait = netwatch.ASK_S if (c.get("kind") != "mcp" or _someone_here(c.get("uid") or "")) \
+            else netwatch.AWAY_S
+        try:
+            # the card's first line says who, where and that it waits; the reason would only repeat it
+            return await request_approval("net_connect", args, "",
+                                          offer=netwatch.offer_for(c), timeout=wait,
+                                          conversation_id=c.get("conversation_id") or "")
+        finally:
+            _ASKED.reset(tok)
+            c["how"] = how.get("how") or "timeout"
 
 
 _NW_MODE = {"mtime": -1.0, "mode": None}
@@ -11699,7 +11734,16 @@ async def api_oversight_connections_rule(body: dict):
         netwatch._signal(netwatch._tree(c["top"]), _sig.SIGKILL)
         c["state"] = "blocked"
     elif effect == "allow" and c.get("state") in ("unapproved", "blocked"):
+        was_ended = c.get("state") == "blocked"
+        for x in netwatch.same_place(c):          # the rows the list folds into this one
+            if x.get("state") in ("unapproved", "blocked"):
+                x["state"], x["rule"] = "allowed", o["resource"]
         c["state"] = "allowed"
+        if was_ended and c.get("kind") == "mcp" and c.get("program"):
+            # its program was ended over this connection: with the rule written it starts again,
+            # or the person allowed it and the server still sat in error
+            with usersmod.as_user(c.get("uid") or ""), contextlib.suppress(Exception):
+                await state["mcp"].reload(restart=(c["program"],))
     c["rule"] = o["resource"]
     return {"ok": True, "grant": gid, "connection": {k: v for k, v in c.items() if k not in ("key", "token")}}
 
@@ -13461,6 +13505,45 @@ def _lend_seal(resp, request, uid: str, token: str, priv: bytes | None) -> None:
     if sid:
         _set_seal_cookie(resp, request, sealmod.lend_cookie(uid, sid, priv))
         sealmod.note_sign_in(uid)
+        _mcp_retry(uid)         # its keys can be opened again: what failed at start is tried again
+
+
+_MCP_RETRIED: dict[str, float] = {}
+
+
+def _mcp_now():
+    """The tool-server manager of whoever this is running as."""
+    return state["mcp"]
+
+
+def _mcp_retry(uid: str, delay: float = 3.0) -> None:
+    """Somebody is here for this account now (they signed in, or their page connected): its tool
+    servers that failed when the server started are tried again.
+
+    Reported as "when Bento restarts it loses all the MCP connections for the user". A server whose
+    key or sign-in is kept for while you're signed in can't be opened at start, with nobody signed
+    in. It failed, and nothing tried it again when the person arrived: it sat in error until they
+    saved its settings by hand. One ended by the connection watcher is left alone (Review decides
+    that); at most once every 30 seconds per account."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+
+    async def go():
+        await asyncio.sleep(delay)          # the page that can lend the key is connecting now
+        if time.time() - _MCP_RETRIED.get(uid, 0) < 30:
+            return
+        with usersmod.as_user(uid or ""), contextlib.suppress(Exception):
+            mgr = _mcp_now()
+            failed = [n for n, srv in mgr.servers.items() if srv.status == "error" and not srv.held]
+            if not failed:
+                return
+            _MCP_RETRIED[uid] = time.time()
+            with contextlib.suppress(Exception):     # the line is for the diary; the retry is the point
+                state["store"].log("mcp", "trying again now that you're here: " + ", ".join(failed)[:300])
+            await mgr.reload()
+    loop.create_task(go())
 
 
 async def _seal_ask(uid: str, ticket: str, why: str) -> bool:
@@ -13883,6 +13966,8 @@ WS_EVENTS = {
         "build {prompt, app_id?, model?}",
         "approval {id, approved, remember?}", "abort {}",
         "queue_remove {conversation_id, id} (drop a queued message)",
+        "queue_now {conversation_id, id} (send a queued message into the run now; chat {now:true} "
+        "does it at once)",
     ],
 }
 
@@ -16359,7 +16444,9 @@ def _security_alert(alert: dict) -> None:
         # to do about it (_hold_phones), so the phone isn't told twice.
         # A new sign-in place is the account's own news, told to its own phone by the login route.
         if alert["kind"] not in ("integrity.dev", "integrity.changed", "login.new_place"):
-            await _security_phone(f"⚠ Bento security: {alert['words']}. See Settings → Permissions.")
+            where = "Oversight → Connections" if alert["kind"].startswith(("net.blocked", "net.unapproved")) \
+                else "Settings → Permissions"
+            await _security_phone(f"⚠ Bento security: {alert['words']}. See {where}.")
 
     with contextlib.suppress(RuntimeError):
         loop.call_soon_threadsafe(lambda: loop.create_task(tell()))
@@ -25263,11 +25350,16 @@ def _steer_hook(cid: str):
     """Given to the running agent: it reports each triage decision here, and the
     queue — the thing the user can see and edit — is updated to match."""
     async def hook(item: dict, mode: str, reason: str):
+        if item.get("saved"):
+            # somebody read it already (a specialist took it with Send now, then the lead reached
+            # its own step): it is filed once, and it is not put back on the waiting list
+            return
         item["reason"] = reason
         if mode == "now":
             # folded into the live turn: it is a real user message in this
             # conversation now, so persist it here (the turn it would have
             # started, and would have persisted it, never happens)
+            item["saved"] = True
             meta = {"steered": True}
             if item.get("stage_at"):
                 meta["stage_at"] = item["stage_at"]
@@ -25283,8 +25375,40 @@ def _steer_hook(cid: str):
     return hook
 
 
+def _send_now(cid: str, item: dict, owner: str) -> None:
+    """The person wants this in the run now (asides.py). The chat's built-in lead folds it in at
+    its next step without deciding whether it belongs; everyone else working for the chat, the
+    specialists a hand-over started and a lead on a CLI, reads it at their own next step."""
+    from . import asides
+    item["force"] = True
+    item["status"] = "sending"
+    item["reason"] = "goes in at the next step of whoever is working"
+    if item.get("text"):
+        asides.add(owner, cid, item["id"], item["text"], to="all")
+
+
+async def _aside_told(uid: str, cid: str, note: dict, who: str):
+    """The first agent to read a note the person sent into a running chat (asides.py): the message
+    is filed in the chat and leaves the waiting list, and the screens say who has it."""
+    with usersmod.as_user(uid or ""):
+        item = next((i for i in state["queues"].get(cid) or [] if i["id"] == note["id"]), None)
+        reason = f"{who} has it"
+        if item is not None and not item.get("saved"):
+            await _steer_hook(cid)(item, "now", reason)
+        await state["broadcast_user"]({"type": "steer", "conversation_id": cid, "id": note["id"],
+                                       "mode": "now", "text": note["text"], "reason": reason,
+                                       "who": who}, uid or "")
+
+
+from . import asides as _asides_mod  # noqa: E402
+_asides_mod.bind(told=_aside_told)
+
+
 async def _queue_flush(cid: str):
     """A turn just ended: start the next queued message as its own turn."""
+    from . import asides
+    # a note nobody read is still a queued message; it runs as its own turn, never twice
+    asides.end(cid)
     q = state["queues"].get(cid) or []
     if not q or cid in state["turns"]:
         return
@@ -27600,6 +27724,7 @@ async def ws_endpoint(ws: WebSocket):
     # its owner's sessions (see `broadcast_user`). Registered here rather than at
     # `.add()` above because the uid is not known until the cookie is resolved.
     state["client_uids"][ws] = ws_uid
+    _mcp_retry(ws_uid)      # a page of theirs is open: tool servers that failed at start try again
     # And the rest of this handler runs AS that account, as an HTTP request does
     # after `resolve_user`. The loop below reads `state["store"]` and `state["cfg"]`
     # itself before any turn starts: a new chat's conversation row (titled with the
@@ -27708,6 +27833,9 @@ async def ws_endpoint(ws: WebSocket):
                         continue
                     item = _queue_add(cid, data)
                     ag = turns[cid].get("agent")
+                    owner = str(turns[cid].get("uid", "") or "")
+                    if data.get("now"):
+                        _send_now(cid, item, owner)     # before the offer: no triage for it
                     if ag is not None:
                         ag.offer(item)   # triage starts now, not at the boundary
                     await _queue_broadcast(cid, added=item["id"])
@@ -27721,6 +27849,12 @@ async def ws_endpoint(ws: WebSocket):
                         await send({"type": "steer", "conversation_id": cid, "id": item["id"],
                                     "mode": "now", "text": item["text"],
                                     "reason": "sent to the running turn"})
+                    elif ag is None and item["text"] and not item["images"] and not data.get("now"):
+                        # A lead on a CLI that reads one prompt (Codex, Gemini CLI): it hears the
+                        # message with the answer to its next Bento tool call. It stayed queued
+                        # until the whole turn was over.
+                        from . import asides
+                        asides.add(owner, cid, item["id"], item["text"], to="lead")
                     continue
                 if not cid:
                     title = (data.get("title") or "").strip()[:60] or text[:60] or "(image)"
@@ -27776,11 +27910,33 @@ async def ws_endpoint(ws: WebSocket):
             elif t == "price":
                 await resolve_price(data.get("id", ""), str(data.get("action") or "cancel"),
                                     float(data.get("in") or 0), float(data.get("out") or 0), uid=ws_uid)
+            elif t == "queue_now":
+                # Send now on a waiting message: into the run, for whoever is working (asides.py)
+                cid = data.get("conversation_id")
+                if cid and not (_queue_mine(cid, ws_uid) and _turn_mine(turns.get(cid) or {}, ws_uid, gone=True)):
+                    secevents.flag("ws.foreign_turn", "queue_now", source="ws", uid=ws_uid)
+                    continue
+                item = next((i for i in state["queues"].get(cid or "") or []
+                             if i["id"] == str(data.get("id") or "")), None)
+                if item is None or cid not in turns:
+                    continue        # it ran, was removed, or the turn is over: nothing to send into
+                _send_now(cid, item, str(turns[cid].get("uid", "") or ""))
+                ex = turns[cid].get("executor")
+                if turns[cid].get("agent") is None and ex is not None and not item["images"] \
+                        and ex.steer(item["text"]):
+                    await _steer_hook(cid)(item, "now", "sent to the running turn")
+                    await send({"type": "steer", "conversation_id": cid, "id": item["id"], "mode": "now",
+                                "text": item["text"], "reason": "sent to the running turn"})
+                else:
+                    await _queue_broadcast(cid, sending=item["id"])
             elif t == "queue_remove":
                 cid = data.get("conversation_id")
                 if cid and not _queue_mine(cid, ws_uid):
                     secevents.flag("ws.foreign_turn", "queue_remove", source="ws", uid=ws_uid)
                     continue
+                if cid and str(data.get("id") or ""):
+                    from . import asides
+                    asides.drop(ws_uid or "", cid, str(data.get("id")))     # taken back: nobody reads it
                 if cid and _queue_drop(cid, str(data.get("id") or "")):
                     ag = (turns.get(cid) or {}).get("agent")
                     if ag is not None:   # never triage a message the user took back
@@ -27796,6 +27952,8 @@ async def ws_endpoint(ws: WebSocket):
                 elif cid:  # stop one conversation's turn
                     # stop means stop: the backlog goes with it, or the next queued
                     # message would start the instant this turn dies
+                    from . import asides
+                    asides.end(cid)          # stop means stop: nobody reads what was waiting
                     if _queue_drop(cid):
                         ag = (turns.get(cid) or {}).get("agent")
                         if ag is not None:

@@ -18,6 +18,7 @@ import re
 import shlex
 import shutil
 import socket
+import time
 from urllib.parse import urlsplit
 
 from . import config as cfgmod
@@ -45,6 +46,7 @@ except ImportError:
 
 CALL_TIMEOUT = 60
 CONNECT_TIMEOUT = 30
+WATCH_S = 2.0          # how often a connected program is checked against the connection watcher
 
 
 def _resolves_public(url: str) -> None:
@@ -268,6 +270,22 @@ def stdio_launch(conf: dict, name: str = "") -> tuple[str, list[str], dict]:
     return argv[0], argv[1:], env
 
 
+def _tell() -> None:
+    """A server's state changed: every open window of this account that shows tool servers hears it
+    (livetopics). Found by the live run: an open MCP Servers window went on reading "connecting…"
+    after its server was ended, because only a save ever told it to look again."""
+    with contextlib.suppress(Exception):
+        from . import livetopics
+        livetopics.changed(("mcp",), usersmod.current() or "")
+
+
+def _snap(conf: dict) -> str:
+    try:
+        return json.dumps(conf, sort_keys=True, default=str)
+    except Exception:  # noqa: BLE001
+        return repr(conf)
+
+
 class MCPServer:
     def __init__(self, name: str, conf: dict):
         self.name = name
@@ -280,6 +298,9 @@ class MCPServer:
         self._closed = asyncio.Event()
         self.task: asyncio.Task | None = None
         self.wants_signin = False         # diagnose found a sign-in it can do: the manager switches it
+        self.snap = _snap(conf)           # what it was started with, so a reload leaves it alone if unchanged
+        self.net = ""                     # its program's mark for the connection watcher (netwatch.py)
+        self.held = False                 # ended by the watcher: started again only when somebody says so
 
     async def _run(self, on_change):
         transport, url = self.conf.get("transport", "stdio"), ""
@@ -316,7 +337,14 @@ class MCPServer:
                 # the program's own connections are watched and asked about (netwatch.py); the mark
                 # is how its process is known, since the SDK starts it
                 from . import netwatch
-                env = netwatch.tag_env(env, netwatch.origin("mcp", self.name))
+                # the names it is expected to reach, read from how it is started (npx fetches from
+                # the npm registry at every start): the watcher's question can then say the name,
+                # and a remembered yes covers the name's other addresses too
+                o = netwatch.origin("mcp", self.name, hosts=netwatch.hosts_for(
+                    [exe, *argv], {k: v for k, v in (self.conf.get("env") or {}).items()
+                                   if not str(v).startswith("vault:")}))
+                self.net = o["token"]
+                env = netwatch.tag_env(env, o)
                 params = StdioServerParameters(command=exe, args=argv, env=env)
                 async with stdio_client(params) as (read, write):
                     await self._serve(read, write, on_change)
@@ -327,6 +355,13 @@ class MCPServer:
             from . import mcp_oauth
             self.error = mcp_oauth._leaf(e)[:300]
             self.session = None
+            if self.net:
+                from . import netwatch
+                why = netwatch.ended(self.net)
+                if why:
+                    # the watcher ended it over a connection: said as that, and not started again by
+                    # somebody else's change (each start asked again and raised the alert again)
+                    self.error, self.held = why, True
             if transport == "http" and url:
                 # said as the step that failed, found by asking the server (mcp_oauth.diagnose),
                 # never "ExceptionGroup"; one that only wants a sign-in is switched to one
@@ -347,7 +382,7 @@ class MCPServer:
 
     async def _serve(self, read, write, on_change):
         async with ClientSession(read, write) as session:
-            init = await asyncio.wait_for(session.initialize(), timeout=CONNECT_TIMEOUT)
+            init = await self._patient(session.initialize())
             self.instructions = (getattr(init, "instructions", "") or "").strip()
             resp = await asyncio.wait_for(session.list_tools(), timeout=CONNECT_TIMEOUT)
             self.tools = [
@@ -359,8 +394,63 @@ class MCPServer:
             self.status = "connected"
             self.error = ""
             await on_change(self)
-            await self._closed.wait()
+            await self._watch()
         self.session = None
+
+    async def _watch(self):
+        """Connected, until it is closed. The connection watcher may stop its program to ask a
+        person, or end it: found on a live run, a program ended after its first answer went on
+        reading "connected" for good, and every call to it hung."""
+        while not self._closed.is_set():
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(self._closed.wait(), WATCH_S)
+            if not self.net or self._closed.is_set():
+                continue
+            from . import netwatch
+            why = netwatch.ended(self.net)
+            if why:
+                raise RuntimeError(why)
+            c = netwatch.asking(self.net)
+            if c is not None:
+                if self.status != "asking":
+                    _tell()
+                self.status = "asking"
+                self.error = f"Waiting for your answer: it wants to connect to {c.get('name') or c.get('ip') or 'an address'}."
+            elif self.status == "asking":
+                self.status, self.error = "connected", ""
+                _tell()
+
+    async def _patient(self, coro):
+        """Wait for the first answer, and keep waiting while a person is being asked where the
+        program may connect: it is stopped until they answer, so "timed out after 30 s" was the
+        server giving up on a program somebody was about to allow."""
+        task = asyncio.ensure_future(coro)
+        deadline = time.monotonic() + CONNECT_TIMEOUT
+        try:
+            while True:
+                done, _ = await asyncio.wait({task}, timeout=1.0)
+                if done:
+                    return task.result()
+                c = None
+                if self.net:
+                    from . import netwatch
+                    c = netwatch.asking(self.net)
+                if c is not None:
+                    if self.status != "asking":
+                        _tell()
+                    self.status = "asking"
+                    to = c.get("name") or c.get("ip") or "an address"
+                    self.error = f"Waiting for your answer: it wants to connect to {to}."
+                    deadline = time.monotonic() + CONNECT_TIMEOUT
+                    continue
+                if self.status == "asking":
+                    self.status, self.error = "connecting", ""
+                    _tell()
+                if time.monotonic() > deadline:
+                    raise asyncio.TimeoutError(f"no answer from it in {CONNECT_TIMEOUT} seconds")
+        finally:
+            if not task.done():
+                task.cancel()
 
     def close(self):
         self._closed.set()
@@ -446,6 +536,7 @@ class MCPManager(usersmod.Scoped):
                 self.servers[srv.name] = fresh
                 fresh.task = asyncio.create_task(fresh._run(self._on_change))
                 return
+        _tell()
         if self.store:
             msg = (f"MCP '{srv.name}' connected ({len(srv.tools)} tools)"
                    if srv.status == "connected" else f"MCP '{srv.name}' failed: {srv.error}")
@@ -463,14 +554,30 @@ class MCPManager(usersmod.Scoped):
     async def start(self):
         await self.reload()
 
-    async def reload(self):
-        """(Re)connect to match the current config."""
-        for srv in list(self.servers.values()):
+    async def reload(self, restart=(), force: bool = False):
+        """Connect to match the current config. A server that is connected with the settings it was
+        started with is left running: every change to ONE server used to stop and start all of
+        them, which dropped sessions in the middle of a turn and made every program that fetches
+        from a registry at start ask where it may connect again. `restart` names servers to start
+        again whatever their settings say (a sign-in, a new key behind the same reference);
+        `force` starts everything again."""
+        want = self.cfg.get("mcp_servers") or {}
+        keep: dict[str, MCPServer] = {}
+        for name, srv in list(self.servers.items()):
+            conf = want.get(name)
+            same = isinstance(conf, dict) and _snap(conf) == srv.snap
+            if (same and not force and name not in restart and MCP_AVAILABLE
+                    and (srv.status in ("connected", "disabled") or srv.held)):
+                keep[name] = srv
+                continue
             srv.close()
         self.servers = {}
         if not MCP_AVAILABLE:
             return
-        for name, conf in (self.cfg.get("mcp_servers") or {}).items():
+        for name, conf in want.items():
+            if name in keep:
+                self.servers[name] = keep[name]
+                continue
             if not conf.get("enabled", True):
                 srv = MCPServer(name, conf)
                 srv.status = "disabled"
@@ -644,6 +751,7 @@ class MCPManager(usersmod.Scoped):
                 "auth_url": (pend or {}).get("url", ""),
                 "status": "authorizing" if pend else srv.status,
                 "error": srv.error,
+                "held": bool(srv.held),
                 "instructions": srv.instructions,
                 "tools": [{"name": t["name"],
                            "description": t["description"],

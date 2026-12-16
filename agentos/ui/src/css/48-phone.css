@@ -237,3 +237,15 @@ body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:non
 .phs-list.no li::before{background:var(--err,#e5484d)}
 .phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 body.phone .phs-btns button{min-height:48px}
+
+/* MCP Servers: a server's words take the whole width and its state and buttons go under them. In
+   one row the words had about 150px beside four controls, and "it was ended because…" ran to
+   nine lines. */
+body.phone .mcp-row{flex-wrap:wrap;row-gap:8px}
+body.phone .mcp-row>.grow{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+
+/* a waiting message's Send now and its remove button are fingertip sized, and the words wrap */
+body.phone #queue .qnow{min-height:44px;padding:0 14px}
+body.phone #queue .qx{width:44px;height:44px}
+body.phone #queue .qitem{flex-wrap:wrap}
+body.phone #queue .qt{flex:1 0 100%;white-space:normal}

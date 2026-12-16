@@ -75,6 +75,7 @@ const RUNNING=new Set();   // conversation_ids with a live turn (several may run
 const STREAMS={};          // conversation_id -> {html, text}: buffered stream for chats not on screen
 const QUEUES={};           // conversation_id -> [{id,text,status,reason}]: typed while a turn ran.
                            // The server owns it; this is the mirror the composer renders as "Up next".
+var STEER_SEEN={};           // ids of mid-run messages already drawn as taken in (several agents may read one)
 let APPS_READY=false;   // APPS (const) is in the temporal dead zone until its definition — gate on this
 let curBody=null, curThink=null, curText='';
 let feed=null, chatEl=null, input=null, sendBtn=null;   // bound when the Chat window is open

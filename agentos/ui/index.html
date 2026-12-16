@@ -859,6 +859,10 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #queue .qitem{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--line);
   border-radius:var(--r-md);padding:6px 6px 6px 11px;font-size:var(--fs-sm)}
 #queue .qitem.deferred{border-style:dashed}
+#queue .qitem.sending{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+#queue .qnow{flex:none;min-height:26px;padding:0 10px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
+  background:var(--acc-grad);color:var(--on-acc);white-space:nowrap}
+#queue .qnow:disabled{opacity:.55}
 #queue .qt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 #queue .qs{flex:none;font-size:var(--fs-xs);color:var(--dim2);opacity:.8}
 #queue .qx{flex:none;width:22px;height:22px;border-radius:var(--r-md);color:var(--dim2);
@@ -10072,6 +10076,18 @@ body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:non
 .phs-list.no li::before{background:var(--err,#e5484d)}
 .phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 body.phone .phs-btns button{min-height:48px}
+
+/* MCP Servers: a server's words take the whole width and its state and buttons go under them. In
+   one row the words had about 150px beside four controls, and "it was ended because…" ran to
+   nine lines. */
+body.phone .mcp-row{flex-wrap:wrap;row-gap:8px}
+body.phone .mcp-row>.grow{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+
+/* a waiting message's Send now and its remove button are fingertip sized, and the words wrap */
+body.phone #queue .qnow{min-height:44px;padding:0 14px}
+body.phone #queue .qx{width:44px;height:44px}
+body.phone #queue .qitem{flex-wrap:wrap}
+body.phone #queue .qt{flex:1 0 100%;white-space:normal}
 </style>
 </head>
 <body>
@@ -10315,6 +10331,7 @@ const RUNNING=new Set();   // conversation_ids with a live turn (several may run
 const STREAMS={};          // conversation_id -> {html, text}: buffered stream for chats not on screen
 const QUEUES={};           // conversation_id -> [{id,text,status,reason}]: typed while a turn ran.
                            // The server owns it; this is the mirror the composer renders as "Up next".
+var STEER_SEEN={};           // ids of mid-run messages already drawn as taken in (several agents may read one)
 let APPS_READY=false;   // APPS (const) is in the temporal dead zone until its definition — gate on this
 let curBody=null, curThink=null, curText='';
 let feed=null, chatEl=null, input=null, sendBtn=null;   // bound when the Chat window is open
@@ -23560,9 +23577,14 @@ function handle(ev){
       if(ev.added&&!_cur)toast('queued in another chat');
       break;}
     case 'steer':{ // the running turn decided what to do with a queued message
+      // one message may be read by several agents (Send now); it is drawn once
+      if(ev.mode==='now'&&ev.id){
+        if(STEER_SEEN[ev.id]){if(ev.who&&_cur)toast(ev.who+' has it too');break}
+        STEER_SEEN[ev.id]=1;const ks=Object.keys(STEER_SEEN);if(ks.length>200)ks.slice(0,100).forEach(k=>delete STEER_SEEN[k]);
+      }
       if(_sk&&_sk.steer)_sk.steer(ev);
       if(ev.mode==='now'){
-        const line='took in: '+ev.text;
+        const line=(ev.who?ev.who+' took in: ':'took in: ')+ev.text;
         if(_s){if(_s.text.trim()){_s.html+='<div class="body">'+md(_s.text)+'</div>';_s.text=''}
           _s.html+='<div class="steer">'+esc(line)+'</div>';}
         if(_cur){
@@ -23571,7 +23593,7 @@ function handle(ev){
             const d=document.createElement('div');d.className='steer';d.textContent=line;
             d.title=ev.reason||'';curBody.parentNode.insertBefore(d,curBody);scrollDown()}
         }
-        toast('folded into the running turn');
+        toast(ev.who?ev.who+' has it':'folded into the running turn');
       }else if(_cur)toast('queued for after this turn');
       break;}
     case 'task_started': toast('background task running…'); break;
@@ -23678,7 +23700,12 @@ function handle(ev){
     // already on screen changes in place, and the Crew stage re-reads its sheets
     // the server noticed something: its own sentence, and what it was given shown as text by toast
     case 'security_alert':{
-      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
+      // a program ended over a connection is decided in Oversight → Connections: Review opened
+      // Settings → Permissions, where nothing about it could be allowed
+      const netAlert=/^net\.(blocked|unapproved)/.test(ev.kind||'');
+      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{
+        if(netAlert&&typeof ovGo==='function')return ovGo('oversight:connections');
+        if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
     case 'security_hold':{
@@ -24025,17 +24052,27 @@ function liveFlush(){
 }
 
 /* Too many repaints too fast is a loop, not news: stop for LIVE_REST_MS and say so in the console. */
-function liveGuard(w){
-  const now = Date.now();
-  if((LIVE.rest.get(w) || 0) > now) return false;
+function liveGuard(w, redo){
+  const now = Date.now(), rest = LIVE.rest.get(w) || 0;
+  if(rest > now){ liveOwed(w, rest - now, redo); return false }
   const times = (LIVE.seen.get(w) || []).filter(t => now - t < LIVE_SPAN_MS);
   times.push(now); LIVE.seen.set(w, times);
   if(times.length > LIVE_MAX){
     LIVE.rest.set(w, now + LIVE_REST_MS);
     console.warn('live refresh: '+(w.id||'a window')+' repainted '+times.length+' times in '+(LIVE_SPAN_MS/1000)+' s; resting');
+    liveOwed(w, LIVE_REST_MS, redo);
     return false;
   }
   return true;
+}
+/* News that arrived while a window rested is owed to it: ONE repaint when the rest ends. Without it a
+   window that stopped listening during a burst stayed on whatever the burst's middle looked like
+   (found live: MCP Servers read "waiting for your answer" for a server that had been ended). */
+function liveOwed(w, ms, redo){
+  if(typeof redo !== 'function') return;
+  LIVE.owed = LIVE.owed || new WeakMap();
+  if(LIVE.owed.get(w)) return;
+  LIVE.owed.set(w, setTimeout(() => { LIVE.owed.delete(w); LIVE.seen.set(w, []); redo() }, ms + 60));
 }
 
 function liveRepaint(w){
@@ -24048,7 +24085,7 @@ function liveRepaint(w){
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;
   }
-  if(!liveGuard(el)) return;
+  if(!liveGuard(el, () => liveRepaint(w))) return;
   const back = liveKeepScroll(body);
   Promise.resolve().then(() => w.app.render(body, w)).then(back, back);
 }
@@ -24138,7 +24175,8 @@ function renderChat(body){
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
   sendBtn.onclick=send;
-  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+  // Enter sends. While a turn runs, Ctrl+Enter (⌘ on a Mac) sends it INTO the run: whoever is working reads it at their next step
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(running&&(e.ctrlKey||e.metaKey))sendNow();else send()}});
   input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';syncSend();
     draftSave(currentConv,input.value)});   // a half-typed message is work too
   // paste, drop, or the ▣ button — the same three doors every agent surface has
@@ -24191,7 +24229,7 @@ function syncSend(){
   const stop=running&&!has;
   sendBtn.classList.toggle('stop',stop);
   sendBtn.textContent=stop?'◼':'➤';
-  sendBtn.title=stop?'Stop the agent':(running?'Queue this — it runs next, or gets folded into what\'s running':'Send');
+  sendBtn.title=stop?'Stop the agent':(running?'Send it. It joins this run or waits its turn. '+(/Mac|iP/.test(navigator.platform||'')?'⌘':'Ctrl')+'+Enter sends it into the run now, to whoever is working':'Send');
   sendBtn.disabled=!(has||stop);
 }
 /* the queue strip above the composer: this conversation's visible to-do list */
@@ -24204,11 +24242,19 @@ function renderQueue(){
   const h=document.createElement('div');h.className='qhead';
   h.textContent='Up next · '+q.length;box.appendChild(h);
   q.forEach(i=>{
-    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'');
-    el.innerHTML='<span class="qt"></span><span class="qs"></span><button class="qx" title="remove">✕</button>';
+    const sending=i.status==='sending';
+    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'')+(sending?' sending':'');
+    // Send now: into the run, for whoever is working (the lead, and the people it handed work to).
+    // Only while a turn runs and the message has words; a picture waits for its own turn.
+    el.innerHTML='<span class="qt"></span><span class="qs"></span>'+(running&&!sending&&i.text?'<button class="qnow" title="Send it into the run now. Whoever is working on this chat reads it at their next step.">Send now</button>':'')+'<button class="qx" title="remove" aria-label="Remove">✕</button>';
     el.querySelector('.qt').textContent=i.text||'(image)';
-    el.querySelector('.qs').textContent=i.status==='deferred'?'after this turn':'queued';
+    el.querySelector('.qs').textContent=sending?'going in at the next step':i.status==='deferred'?'after this turn':'queued';
     if(i.reason)el.title=i.reason;
+    const nb=el.querySelector('.qnow');
+    if(nb)nb.onclick=()=>{
+      if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_now',conversation_id:currentConv,id:i.id}));
+      nb.disabled=true;
+    };
     el.querySelector('.qx').onclick=()=>{
       if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_remove',conversation_id:currentConv,id:i.id}));
     };
@@ -24246,6 +24292,9 @@ function chatBuildHere(){
   if(!input.value.trim()&&!pics){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
   return false;
 }
+/* Send it INTO the run (Ctrl+Enter while a turn works): whoever is working reads it at their next step. */
+var SEND_NOW=false;
+function sendNow(){SEND_NOW=true;try{send()}finally{SEND_NOW=false}}
 function send(){
   if(chatBuildHere())return;
   const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
@@ -24257,7 +24306,7 @@ function send(){
   // agent triages it at its next step boundary — folded into the live run, or kept
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
   if(!wasRunning)userBubble(text,imgs);
-  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:''}));
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:'',now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
@@ -35973,15 +36022,17 @@ async function renderMCP(body){
   const badge=s=>s.status==='authorizing'?`<span class="badge run">waiting for sign-in</span>`
     :s.status==='connected'?`<span class="badge ok">● connected</span>`
     :s.status==='connecting'?`<span class="badge run">connecting…</span>`
+    :s.status==='asking'?`<span class="badge run">waiting for your answer</span>`
+    :s.held?`<span class="badge err">ended</span>`
     :s.status==='disabled'?`<span class="badge">disabled</span>`
     :`<span class="badge err">error</span>`;
   const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
   const items=d.servers.map(s=>{
     const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
-    return `<div class="item" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
+    return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
     <div class="grow">
       <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
-      ${s.error?`<div class="sub" style="color:var(--err)">${esc(s.error)}</div>`:''}
+      ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
       ${tools.length?`<details class="mtools"><summary>${tools.length} tools — what each one does</summary>
         ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
         ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span></div>`).join('')}
@@ -35990,6 +36041,7 @@ async function renderMCP(body){
     ${s.auth==='oauth'?(s.authorized
         ?`<button title="sign out and forget the tokens" ${doAttrs('mcpSignOut',s.name)}>Sign out</button>`
         :`<button class="pact" title="sign in with your browser" ${doAttrs('mcpSignIn',s.name)}>Sign in</button>`):''}
+    ${s.held||s.status==='asking'?`<button class="pact" title="see where it connected and allow or refuse it" onclick="ovGo('oversight:connections')">Review</button>`:''}
     ${REG[s.name]&&REG[s.name].doc_file?`<button title="open this server's generated manual in Docs" onclick="docsCur='${jsq(REG[s.name].doc_file)}';openApp('docs');refreshApp('docs')">📖</button>`:''}
     <button title="enable/disable" ${doAttrs('mcpToggle',s.name)}>${s.enabled?'⏸':'▶'}</button>
     <button title="remove" ${doAttrs('mcpDel',s.name)}>✕</button></div>`}).join('');
@@ -58653,7 +58705,7 @@ async function ovChange(e){                 /* the schedule saves itself */
    decides, and the answer is drawn with text nodes because it is a model's words. */
 OV_IC.connections='<path d="M4 12h4l2-5 4 10 2-5h4"/>';
 var NW_STATE={asking:['warn','Waiting for you'],allowed:['ok','Allowed'],blocked:['bad','Ended'],
-  unapproved:['warn','Nobody allowed it'],shown:['note','Shown']};
+  unapproved:['warn','Nobody allowed it'],shown:['note','Shown'],gone:['note','Closed before an answer']};
 var NW={ex:{},open:{}};
 
 function nwChip(st){const [k,w]=NW_STATE[st]||['unknown','Seen'];return `<span class="ov-st ov-st-${k}">${ovIc(k)}<b>${w}</b></span>`}
@@ -58718,7 +58770,7 @@ function nwRow(c){
     <span class="ov-stc">${nwChip(c.state)}</span>
     <div class="grow"><b>${esc(to)}${c.name&&c.name!==c.ip?` <span class="mut">${esc(c.ip)}</span>`:''}</b>
       <span>${esc(c.who||'')} · ${esc(nwPort(c.port,c.proto))} · ${esc(c.where||'')}</span>
-      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
+      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.times>1?` · ${c.times|0} times`:''}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
       ${open?nwMore(c,asks):''}</div>
     <button class="endbtn nw-tog" data-ov="nw-open" data-id="${esc(c.id)}" aria-expanded="${open?'true':'false'}">${open?'Less':'More'}</button></div>`;
 }

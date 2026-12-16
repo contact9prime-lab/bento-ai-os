@@ -95,14 +95,45 @@ go, Bento pauses that program and asks the account it runs for. The question com
 tool's approval, on your screens and your phones:
 
 - **Allow once** lets it carry on. The next program that connects there asks again.
-- **1 hour** or **Always** writes a rule for that agent or MCP program and that address and port. You'll find
-  it in Permissions → Rules.
+- **1 hour** or **Always** writes a rule for that agent or MCP program and the place the card names. You'll
+  find it in Permissions → Rules.
 - **Deny**, or no answer in two minutes, ends the program.
 - **Ask AI what it means** has your AI explain the connection in a few sentences: what the address and port
   probably are, whether that fits the program, and what allowing it would let it do. It explains and decides
   nothing.
 
 ![The card for a code run paused on 1.1.1.1 port 443, with the AI's explanation and Allow once, Deny, 1 hour and Always, beside the Connections tab showing it waiting](screenshots/oversight-connection-card.png)
+
+### Tool servers that fetch something every time they start
+
+A tool server started with `npx` or `uvx` fetches its package list from a registry at every start. A
+registry sits behind many addresses, and none of them has a name of its own, so the card used to show a
+bare address and Always remembered only that one. The next start used another address and asked again.
+
+Bento now reads how a program is started and checks whether the address is one its registry answers at.
+When it is, the card names it ("registry.npmjs.org, where npm packages come from") and Always covers the
+name, whichever address it answers at next time. A name is only shown when a lookup confirms it. It
+allows nothing by itself: you still say yes once.
+
+A tool server is a standing program, so it's treated differently from code inside a task:
+
+- **With nobody at a screen it waits.** After a restart or an update a tool server asks before anyone has
+  opened Bento. It stays paused, for up to twelve hours, and the card is on your screen when you arrive.
+  It used to be ended after two minutes, so every restart lost the account's tool servers.
+- **Ended is said on the server itself.** In MCP Servers it reads *ended* with the reason and a **Review**
+  button that opens Connections. Allow the connection there and the server starts again.
+- **It isn't started again behind your back.** Saving another server's settings used to stop and start
+  every server, so each one asked again. Now only the server you changed starts again.
+- **A question leaves with its program.** If the server is restarted or switched off while its card is open,
+  the card goes away. Nothing was decided, so nothing is recorded as refused.
+- **One alert.** The same program ended for the same place is said once a day. The ledger still has a row
+  for each time, and Connections shows them as one row with a count.
+
+<img src="screenshots/netwatch-mcp-asking-desk.png" alt="MCP Servers with two servers reading waiting for your answer, each with a Review button, beside the card that asks about the connection" width="66%"> <img src="screenshots/netwatch-mcp-ended-phone.png" alt="An ended tool server on a 390px phone, with its reason and Review" width="28%">
+
+Tool servers whose key or sign-in only works while you're signed in can't start with the machine. They are
+tried again when you sign in or open Bento, and every account's tool servers now start with the machine
+instead of with that person's first request.
 
 The **Connections** tab lists every place a program went, what Bento did about it, and whether it's still
 open. Open a row to write a rule for next time: for that address, for anything under its confirmed domain,

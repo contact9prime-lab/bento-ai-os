@@ -24,15 +24,17 @@ async function renderMCP(body){
   const badge=s=>s.status==='authorizing'?`<span class="badge run">waiting for sign-in</span>`
     :s.status==='connected'?`<span class="badge ok">● connected</span>`
     :s.status==='connecting'?`<span class="badge run">connecting…</span>`
+    :s.status==='asking'?`<span class="badge run">waiting for your answer</span>`
+    :s.held?`<span class="badge err">ended</span>`
     :s.status==='disabled'?`<span class="badge">disabled</span>`
     :`<span class="badge err">error</span>`;
   const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
   const items=d.servers.map(s=>{
     const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
-    return `<div class="item" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
+    return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
     <div class="grow">
       <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
-      ${s.error?`<div class="sub" style="color:var(--err)">${esc(s.error)}</div>`:''}
+      ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
       ${tools.length?`<details class="mtools"><summary>${tools.length} tools — what each one does</summary>
         ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
         ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span></div>`).join('')}
@@ -41,6 +43,7 @@ async function renderMCP(body){
     ${s.auth==='oauth'?(s.authorized
         ?`<button title="sign out and forget the tokens" ${doAttrs('mcpSignOut',s.name)}>Sign out</button>`
         :`<button class="pact" title="sign in with your browser" ${doAttrs('mcpSignIn',s.name)}>Sign in</button>`):''}
+    ${s.held||s.status==='asking'?`<button class="pact" title="see where it connected and allow or refuse it" onclick="ovGo('oversight:connections')">Review</button>`:''}
     ${REG[s.name]&&REG[s.name].doc_file?`<button title="open this server's generated manual in Docs" onclick="docsCur='${jsq(REG[s.name].doc_file)}';openApp('docs');refreshApp('docs')">📖</button>`:''}
     <button title="enable/disable" ${doAttrs('mcpToggle',s.name)}>${s.enabled?'⏸':'▶'}</button>
     <button title="remove" ${doAttrs('mcpDel',s.name)}>✕</button></div>`}).join('');

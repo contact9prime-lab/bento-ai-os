@@ -3480,6 +3480,59 @@ Six rules:
   for up to two seconds; addresses, not packets; no root. Measured: 0.04 ms a look with nothing running, 6.6 ms with five
   programs and 25 connections.
 
+**A tool server is a standing program, and the watcher treats it as one** (`netwatch.hosts_for`/`REGISTRIES`/
+`expected_name`/`granted_hosts`/`asking`/`ended`/`_TOLD`/`AWAY_S`/`same_place`, `MCPServer._patient`/`_watch`/`held`/
+`snap`, `MCPManager.reload(restart=, force=)`, `server._mcp_retry`/`_netwatch_ask`; `docs/oversight.md`,
+`tests/test_netwatch.py`, live run `packaging/dev/netwatch-mcp/run.py`). Reported with a screenshot of "A program Bento
+started was ended for connecting somewhere nobody allowed (filesystem)": "I don't know why the bottom popup comes in
+time and again", then "when Bento restarts why does it lose all the MCP connections". Measured on a copy of master with
+two stand-in servers: both were ended 15 s after a start with nobody there, saving one server's settings three times
+started the other three times too, and a server ended after it connected went on reading "connected". Nine rules:
+- **An address is named by what the program is expected to reach**, when a forward lookup confirms it: its package
+  runner's registry (`npx` → registry.npmjs.org), an address in its own settings, a name in a rule already written for
+  it. A CDN's address has no reverse name. A name allows nothing; it is what the card and the rule say.
+- **The rule names what the card says** (`offer_for`: the name when there is one). It was written for the one address
+  while the words said the name, so the next start at another address of the same name asked again.
+- **With nobody at a screen an MCP program waits** (`AWAY_S`, 12 h), stopped, and the card is there when somebody
+  arrives. Code inside a turn keeps `ASK_S`: a turn must not hang for hours.
+- **Whoever waits on a stopped program waits too.** `_patient` holds the first answer while `netwatch.asking`, and
+  `_watch` notices a connected program being asked about or ended. Found by the live run: the unit tests passed while a
+  program ended after its handshake read "connected" for good.
+- **An ended server is held**: its error is `netwatch.ended`'s sentence, and no reload starts it again unless it is
+  named (`restart=`), forced, or its settings changed. Allowing its connection in Oversight restarts it.
+- **`reload()` restarts only what changed** (a snapshot of the settings each server started with). A caller that
+  changes something the settings don't show (a sign-in, a key behind the same vault reference) passes `restart=`.
+  A save that changed nothing is the person asking to try again (`force`).
+- **One alert per program and place a day** (`_TOLD`, cleared when a person answers about that program); the ledger
+  keeps every row, and the list folds them into one with a count. A new writer of an MCP start must go through
+  `stdio_launch` so the program carries its mark and its hosts.
+- **A question goes with its program** (`decide` polls `_there`; state `gone`, no alert, no ledger row). Found live: a
+  server restarted while its question was open left a card about a program that no longer existed, for as long as the
+  question could wait, which is now twelve hours.
+- **A server's state change is news** (`mcp_client._tell` → `livetopics.changed(("mcp",))`), and a window that rested
+  through a burst repaints once when the rest ends (`liveOwed` in 09c-live.js). Before, only a save told MCP Servers to
+  look again, and three saves in twelve seconds left it on the burst's middle for good.
+
+**What the person adds mid-run reaches whoever is working** (`agentos/asides.py`, `Agent._take_asides`/`aside_reader`,
+`mcpbridge._asides_for`, `server._send_now`/`_aside_told`, ws `queue_now` and `chat {now}`, Send now in `renderQueue`;
+`docs/agent.md`, `tests/test_send_now.py`, live run `packaging/dev/send-now/run.py`). Reported with the lead on Codex
+inside a department hand-over and "use INDmoney for the datasource" queued: "I should also be able to immediately send
+my message to the agent loop". Measured: before, the specialist heard nothing and the message ran as its own turn
+afterwards; after, it followed the note at its next step, 1 s after it was sent. Six rules:
+- **A note is the chat owner's own message**, written only by the server (`asides.add` appears nowhere else; the test
+  greps). It is not outside content and taints nothing. No tool writes one.
+- **`to` says who reads it**: "lead" is the person's own agent (a CLI lead that reads one prompt gets an ordinary
+  message this way, with the answer to its next Bento tool call); "all" is Send now, and only then do specialists
+  read it. Never push an ordinary message onto a specialist: an unrelated question derails half-done work.
+- **Between steps, never inside one**: the built-in loop reads at its step boundary and before it finishes; a CLI
+  hears it after a tool's result. The chat's own built-in lead reads its inbox, never the notes (`on_steer_decision`),
+  and a forced item skips the triage call.
+- **Filed once** (`item["saved"]` in `_steer_hook`): several agents may read one message, and the lead reaching its own
+  step afterwards must not save it again or put it back on the list. The page draws it once (`STEER_SEEN`).
+- **Unread at the turn's end it is a queued message again** (`asides.end` in `_queue_flush` and at Stop).
+- The first live run "passed" with the lead doing the specialist's work: the lead's prompt quotes each specialist's
+  soul, so a stand-in model must tell them apart by their tools, never by the soul.
+
 **The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
 perimeter. What it changed, for whoever touches these next:
 - **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never

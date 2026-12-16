@@ -5,7 +5,7 @@
    decides, and the answer is drawn with text nodes because it is a model's words. */
 OV_IC.connections='<path d="M4 12h4l2-5 4 10 2-5h4"/>';
 var NW_STATE={asking:['warn','Waiting for you'],allowed:['ok','Allowed'],blocked:['bad','Ended'],
-  unapproved:['warn','Nobody allowed it'],shown:['note','Shown']};
+  unapproved:['warn','Nobody allowed it'],shown:['note','Shown'],gone:['note','Closed before an answer']};
 var NW={ex:{},open:{}};
 
 function nwChip(st){const [k,w]=NW_STATE[st]||['unknown','Seen'];return `<span class="ov-st ov-st-${k}">${ovIc(k)}<b>${w}</b></span>`}
@@ -70,7 +70,7 @@ function nwRow(c){
     <span class="ov-stc">${nwChip(c.state)}</span>
     <div class="grow"><b>${esc(to)}${c.name&&c.name!==c.ip?` <span class="mut">${esc(c.ip)}</span>`:''}</b>
       <span>${esc(c.who||'')} · ${esc(nwPort(c.port,c.proto))} · ${esc(c.where||'')}</span>
-      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
+      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.times>1?` · ${c.times|0} times`:''}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
       ${open?nwMore(c,asks):''}</div>
     <button class="endbtn nw-tog" data-ov="nw-open" data-id="${esc(c.id)}" aria-expanded="${open?'true':'false'}">${open?'Less':'More'}</button></div>`;
 }

@@ -712,6 +712,8 @@ class Agent:
         # from and is told each decision through on_steer_decision(item, mode, reason).
         self.inbox: list[dict] = []
         self.on_steer_decision: Callable[[dict, str, str], Awaitable[None]] | None = None
+        # notes the person sent into this chat while it works, read once each (asides.py)
+        self._aside_seen: set = set()
         self._task_text = ""      # what this turn was asked to do — context for triage
         self._dispatch: dict | None = None   # who does this request (dispatch.py), the lead's turns only
         self._needs: dict | None = None      # the kind of work, when it needs an account (needs.py)
@@ -933,10 +935,16 @@ class Agent:
         while self.inbox and not self.aborted:
             item = self.inbox.pop(0)
             pending = item.pop("_triage", None)
-            # already decided (or deciding) since it arrived — it is bounded by its
-            # own timeout, so awaiting it here cannot hang the turn
-            mode, why = await (pending if pending is not None
-                               else self._triage_steer(item, task, steps))
+            if item.get("force"):
+                # the person pressed Send now: it belongs to this run because they said so
+                if pending is not None:
+                    pending.cancel()
+                mode, why = "now", "you sent it into the run"
+            else:
+                # already decided (or deciding) since it arrived — it is bounded by its
+                # own timeout, so awaiting it here cannot hang the turn
+                mode, why = await (pending if pending is not None
+                                   else self._triage_steer(item, task, steps))
             if mode == "now":
                 folded = True
                 msg = {"role": "user", "content": _STEER_PREFACE + str(item.get("text") or "")}
@@ -950,6 +958,33 @@ class Agent:
                 with contextlib.suppress(Exception):
                     await self.on_steer_decision(item, mode, why)
         return folded
+
+    def aside_reader(self) -> tuple[str, bool]:
+        """(what this agent is called to the person, is it the person's own agent). The chat's
+        own built-in lead has its inbox for this and reads no notes ('' means none)."""
+        if not self.conversation_id or self.on_steer_decision is not None:
+            return "", False
+        lead = self.principal is MAIN
+        return ("your agent" if lead else "@" + str(self.principal.id or "an agent")), lead
+
+    async def _take_asides(self, messages: list, steps: list) -> bool:
+        """Step boundary: what the person sent into this chat while it works (asides.py). A
+        specialist reads only what they sent with Send now; the person's own agent on a CLI reads
+        it through its door instead (mcpbridge.handle)."""
+        who, lead = self.aside_reader()
+        if not who:
+            return False
+        from . import asides
+        from . import users as usersmod
+        uid = usersmod.current() or ""
+        notes = asides.take(uid, self.conversation_id, self._aside_seen, lead)
+        if not notes:
+            return False
+        for n in notes:
+            messages.append({"role": "user", "content": asides.PREFACE + n["text"]})
+            steps.append({"type": "steer", "text": n["text"], "reason": "sent into the run by the person"})
+        await asides.told(uid, self.conversation_id, notes, who)
+        return True
 
     def _tools(self) -> list:
         schemas = self.toolbox.schemas()
@@ -1868,6 +1903,7 @@ class Agent:
                 await self._drain_inbox(messages, steps, last_user)
                 if self.aborted:
                     break
+            await self._take_asides(messages, steps)
             text_parts: list[str] = []
             self._text_buf = text_parts  # live buffer for partial_text
             tool_calls: list[dict] = []
@@ -2036,6 +2072,12 @@ class Agent:
                 if self.inbox and not self.aborted:
                     messages.append({"role": "assistant", "content": text})
                     if await self._drain_inbox(messages, steps, last_user):
+                        continue
+                elif not self.aborted and self.aside_reader()[0]:
+                    # the same for a note sent into the run: read it before closing the job
+                    held = [{"role": "assistant", "content": text}]
+                    if await self._take_asides(held, steps):
+                        messages.extend(held)
                         continue
                 break
 

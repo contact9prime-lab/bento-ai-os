@@ -162,7 +162,8 @@ def body(name: str, args: dict) -> str:
         # where it went, then which program: the connection id and the raw fields are the page's
         to = str(args.get("address") or args.get("ip") or "")
         ip = str(args.get("ip") or "")
-        lines = [f"{to}{' (' + ip + ')' if ip and ip != to else ''} · port {args.get('port')}"
+        what = str(args.get("what") or "")
+        lines = [f"{to}{' (' + ip + ')' if ip and ip != to else ''}{', ' + what if what else ''} · port {args.get('port')}"
                  f"{' over UDP' if args.get('protocol') == 'udp' else ''} · {args.get('where') or ''}",
                  f"program: {args.get('program') or ''}"]
         if args.get("process"):
@@ -467,8 +468,10 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         lines.append(f"{who} wants to change {path} on this computer.")
     elif name == "net_connect":
         to = args.get("address") or args.get("ip") or "an address"
-        lines.append(f"{args.get('by') or who} opened a connection to {to} on port {args.get('port')}, on "
-                     f"{args.get('where') or 'the internet'}. It is paused until you answer.")
+        what = str(args.get("what") or "")
+        lines.append(f"{args.get('by') or who} opened a connection to {to}{' (' + what + ')' if what else ''} "
+                     f"on port {args.get('port')}, on {args.get('where') or 'the internet'}. It is paused "
+                     "until you answer.")
         lines.append("A connection can carry anything the program has, so allow it only if you expect "
                      "this program to talk to that place. Ask AI what it means if you're not sure.")
     elif name == "run_python":

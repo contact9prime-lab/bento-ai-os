@@ -1,6 +1,18 @@
 # Changelog
 
 
+## 0.100.89 — 2026-12-16
+
+- **The "a program was ended" security popup no longer keeps coming back.** A tool server started with `npx` or `uvx` fetches from a registry at every start, and a registry answers at many addresses. Always remembered one address, so the next start asked again, nobody saw the card for two minutes, the program was ended and the alert was raised. The card now names the registry ("registry.npmjs.org, where npm packages come from") and Always covers the name. The same program ended for the same place is said once a day, and Review on the alert opens Oversight → Connections, where it can be allowed.
+- **Tool servers survive a restart and an update.** After a start with nobody at a screen, a tool server that asks where it may connect now waits for you, paused, with the card on your screen when you open Bento. It used to be ended after two minutes, so every restart lost them. Every account's tool servers start with the machine, and one whose key only opens while you're signed in is tried again when you sign in.
+- **Changing one tool server no longer restarts all of them.** Only the one you changed starts again. A save used to drop every server's session, mid-task included.
+- **A tool server says what happened to it.** In MCP Servers it reads *waiting for your answer* while it's paused, and *ended* with the reason and a Review button when it was stopped. One that was ended after it had connected used to go on reading "connected" while every call to it hung.
+- **Send now: a message you add reaches whoever is working.** When your agent has handed work to a department, press Send now on the waiting message (or Ctrl+Enter, ⌘+Enter on a Mac) and the specialists read it at their next step. The chat says who took it in. Measured on a real server: a specialist followed it 1 second after it was sent, at its next step; before, it heard nothing and the message ran as a separate turn afterwards.
+- With Codex or Gemini CLI as the brain, a message sent while it works reaches your agent with the answer to its next Bento tool call. It used to wait until the whole turn was over.
+- A question about a program that has since gone (its tool server was restarted or switched off) leaves the screen at once. It used to stay until its time ran out.
+- An open MCP Servers window follows a server's state by itself. It used to change only when something was saved.
+- Oversight → Connections shows the same program reaching the same place as one row with a count.
+
 ## 0.100.88 — 2026-12-16
 
 - **Your agent searches for the services a job needs, then asks which you have.** Some work needs an account somewhere: trading needs a broker, a video needs a video model, invoices need your accounting software. Asked "I would like to trade in the stock with AI", it named one broker. It now names the services people in your country use, searches for each one in Bento's checked list, the public MCP registry, npm and GitHub, and asks which you have an account with, saying for each whether it is ready to connect, written by somebody else, or not found. Chat shows a button for each. Measured with the real Claude Code in India: it searched for ten brokers in one step and listed Kite, INDmoney and Upstox as ready, Angel One, Dhan, Groww, Fyers, ICICI Direct and Kotak Neo as written by others, and 5paisa as not found, in 9 seconds. Connecting INDmoney then took 5 seconds and one card, where it had taken 40 seconds, eleven tool calls and four cards.
