@@ -39,6 +39,11 @@ APP_MAX_OUTPUT = 400_000  # a user-built app parses output in JS — no context 
 # reading a JSON API through /api/tool) has no such budget, and cutting its
 # response at 12k shreds the JSON it came for.
 output_limit = contextvars.ContextVar("output_limit", default=MAX_OUTPUT)
+# The door a recording's steps go through while `replay_recording` runs: set by the agent
+# loop around that one call (Agent._replay_door), each step decided by the gate for the
+# agent that asked. With none set there is no replay: a tool call from anywhere else
+# (an app's /api/tool, a test) has no gate to hand the steps to.
+REPLAY_STEP: contextvars.ContextVar = contextvars.ContextVar("bento_replay_step", default=None)
 
 # Read-only commands that may run without asking, each with the flags it may run with
 # (_SAFE_FLAGS below). Anything not named there, a flag not listed for it, or a line this
@@ -672,6 +677,8 @@ SAFE_TOOLS = {
     # are risky (risk_of): in a signed-in browser a click can buy, post or delete
     "browser_open", "browser_read", "browser_scroll", "browser_screenshot", "browser_tabs",
     "browser_wait_for_person", "browser_sign_in", "browser_sites",
+    # the person's recordings, by name and step count: nothing a page wrote is in the list
+    "list_recordings",
     # the shared terminal: listing and reading it. Typing into it is judged in risk_of
     "terminal_sessions", "terminal_read",
     # projected app windows: listing and looking. Opening one and acting in it are risky
@@ -5192,6 +5199,22 @@ class Toolbox(usersmod.Scoped):
             if level == "safe" and args.get("enter", True) is not False:
                 return "safe", ""
             return "risky", f"Types `{text[:120]}` into {where} and runs it."
+        if name == "replay_recording":
+            from . import recordings
+            from . import users as _users     # `usersmod` is a local of this function further up
+            rec = None
+            with contextlib.suppress(Exception):
+                rec = recordings.get(_users.home_for(_users.current() or ""),
+                                     str(args.get("_rec") or args.get("name") or ""))
+            if not rec:
+                return "risky", f"Replays a recording called “{str(args.get('name') or '?')[:60]}” in your browser."
+            sm = recordings.summary(rec)
+            return "risky", (f"Replays your recording “{sm['name']}” in your signed-in browser: {sm['count']} steps"
+                             + (f" on {', '.join(sm['sites'][:3])}" if sm["sites"] else "")
+                             + (f". It presses {', '.join(sm['commits'][:3])}" if sm["commits"] else "") + ".")
+        if name == "save_recording":
+            return "risky", (f"Keeps the browser steps of this task as a recording called "
+                             f"“{str(args.get('name') or '?')[:60]}”, to replay later with no AI.")
         if name == "browser_upload":
             return "risky", (f"Gives your file {Path(str(args.get('path') or '?')).name} to "
                              f"{args.get('_site') or 'the page'}, in your signed-in browser.")
@@ -6609,7 +6632,9 @@ class Toolbox(usersmod.Scoped):
         # browser's (docs/live-windows.md). The LAN stays open here, as for a person.
         from . import cdpbrowser
         try:
-            if (u := cdpbrowser.normalise(url)).startswith(("http://", "https://")):
+            if (u := cdpbrowser.normalise(url)) == cdpbrowser.OWN_ADDRESS.get():
+                pass                # the person typed this address when they recorded it (recordings.py)
+            elif u.startswith(("http://", "https://")):
                 await netguard.check_url(u, local_ok=True)
                 netguard.refuse_loopback(u)
         except netguard.Refused as e:
@@ -6632,11 +6657,94 @@ class Toolbox(usersmod.Scoped):
                                                                who=self.cfg.get("agent_name") or "agent"))
 
     async def browser_key(self, key: str) -> str:
-        async def go(m, b):
-            await b.agent_key(str(key or ""), who=self.cfg.get("agent_name") or "agent")
-            await b.settle(4)
-            return f"pressed {key}.\n" + m._page_words(await b.read())
-        return await self._browser_do(go)
+        return await self._browser_do(lambda m, b: m.tool_key(b, key, who=self.cfg.get("agent_name") or "agent"))
+
+    # ---- recordings (recordings.py): a browser task kept, and replayed with no model ----
+    async def list_recordings(self) -> str:
+        """The person's recordings by name. Step labels are a page's words, so they stay out."""
+        from . import recordings
+        rows = recordings.all_(usersmod.home_for(usersmod.current() or ""))
+        if not rows:
+            return ("no recordings yet. After a browser task the person may want again, keep it with "
+                    "save_recording; they can also press Record in the Web window and do it themselves.")
+        out = []
+        for r in rows:
+            sm = recordings.summary(r)
+            bits = [f"{sm['count']} steps"] + ([f"on {', '.join(sm['sites'][:3])}"] if sm["sites"] else [])
+            if sm["values"]:
+                bits.append("needs values: " + ", ".join(sm["values"]))
+            if sm["secret"]:
+                bits.append("stops for the person to type something it doesn't keep")
+            if sm["commits"]:
+                bits.append("posts or sends")
+            last = sm["last"]
+            if last:
+                bits.append(f"last run {'worked' if last.get('ok') else 'stopped'} in {int(last.get('ms') or 0)} ms")
+            out.append(f"- {sm['name']}: " + "; ".join(bits))
+        return "\n".join(out)
+
+    async def replay_recording(self, name: str, values: dict | None = None, _rec: str = "") -> str:
+        """Replay a kept browser task. No model is called for its steps: each is found on the
+        page and done through the gate (`REPLAY_STEP`, set by the agent loop)."""
+        from . import cdpbrowser, recordings
+        home = usersmod.home_for(usersmod.current() or "")
+        rec = recordings.get(home, _rec) if _rec else None
+        if not rec:
+            kept = ", ".join(r["name"] for r in recordings.all_(home)) or "none yet"
+            return f"[error] no recording called {str(name)[:80]!r}. Kept: {kept}"
+        steps, why = recordings.fill(rec, values if isinstance(values, dict) else {})
+        if why:
+            return f"[error] {why}. Pass them as values, like values={{\"name\": \"…\"}}."
+        door = REPLAY_STEP.get()
+        if door is None:
+            return "[error] a recording is replayed by an agent in a turn, or from the Web window"
+        try:
+            _mod, b = await self._browser()
+        except cdpbrowser.CDPError as e:
+            return f"[error] {e}"
+        res = await cdpbrowser.replay(b, rec["name"], steps, door)
+        recordings.note_run(home, rec["id"], res)
+        self.store.log("browser", recordings.result_words(rec["name"], res)[:300],
+                       {"recording": rec["id"], "ok": res["ok"], "ms": res["ms"], "done": res["done"]})
+        if getattr(self, "broadcast_user", None):
+            with contextlib.suppress(Exception):
+                await self.broadcast_user({"type": "recordings"}, usersmod.current())
+        out = recordings.result_words(rec["name"], res)
+        if res["ok"]:
+            return out + f"\nNow on: {res.get('title') or '(untitled)'} — {res.get('url', '')}"
+        st = res.get("stopped") or {}
+        left = [recordings.step_words(s) for s in steps[int(st.get("step") or 0):]]
+        tail = ""
+        with contextlib.suppress(Exception):
+            tail = "\n" + cdpbrowser._page_words(await b.read())
+        return (out + "\nNot done: " + "; ".join(left)[:600]
+                + "\nYou can carry on from here with the browser tools." + tail)
+
+    async def save_recording(self, name: str, ask: dict | None = None) -> str:
+        """Keep what this turn did in the browser as a recording."""
+        from . import cdpbrowser, recordings
+        uid = usersmod.current() or ""
+        steps = cdpbrowser.trail_steps(uid)
+        if sum(1 for s in steps if s.get("kind") in ("click", "type", "key")) < 1:
+            return ("[error] there are no browser steps from this task to keep. Do the task with the "
+                    "browser tools first, then call this.")
+        # a value to ask for each time: {"what to call it": "what was typed"}
+        for var, val in (ask if isinstance(ask, dict) else {}).items():
+            for st in steps:
+                if st.get("kind") == "type" and not st.get("secret") and str(st.get("value") or "") == str(val):
+                    st["var"] = str(var).strip().lower().replace(" ", "_")
+        rec, dropped, why = recordings.save(usersmod.home_for(uid), {"name": name, "steps": steps, "by": "agent"})
+        if not rec:
+            return f"[error] {why}"
+        self.store.log("browser", f"recording kept: {rec['name']} ({len(rec['steps'])} steps)", {"recording": rec["id"]})
+        if getattr(self, "broadcast_user", None):
+            with contextlib.suppress(Exception):
+                await self.broadcast_user({"type": "recordings"}, uid)
+        sm = recordings.summary(rec)
+        return (f"kept “{rec['name']}”: {sm['count']} steps"
+                + (f", asks for {', '.join(sm['values'])} each time" if sm["values"] else "")
+                + (f". Left out: {'; '.join(dropped)}" if dropped else "")
+                + ". Replay it with replay_recording; the person can from the Web window or by saying its name.")
 
     async def browser_scroll(self, direction: str = "down") -> str:
         return await self._browser_do(lambda m, b: m.tool_scroll(b, direction))
@@ -6846,7 +6954,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -8393,6 +8501,35 @@ WORKSPACE_TOOL_SCHEMAS = [
         "description": "Press one key in the shared browser: Enter, Tab, Escape, Backspace, an arrow, "
                        "PageDown, Home, End.",
         "parameters": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]},
+    },
+    {
+        "name": "list_recordings",
+        "description": "The person's recordings: browser tasks done once and kept, each replayed with "
+                       "replay_recording in a second or two with no AI steps. Look here before doing a "
+                       "browser task step by step: if one fits, replay it.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "replay_recording",
+        "description": "Replay a recording in the shared browser. Much faster than doing the steps "
+                       "yourself: nothing is read or decided along the way, each step is found on the page "
+                       "and done. Give `values` for the ones it asks for each time. If it stops, the answer "
+                       "says at which step and shows the page, and you carry on with the browser tools.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "the recording's name, as list_recordings shows it"},
+            "values": {"type": "object", "description": "what to type for each value it asks for, by name"}},
+            "required": ["name"]},
+    },
+    {
+        "name": "save_recording",
+        "description": "Keep the browser steps you took in this task as a recording, so next time it is "
+                       "replayed in a second or two with no AI. Call it after a browser task worked and the "
+                       "person may want it again (a report they download, a form they fill, a check they "
+                       "make). The person sees the steps and says yes. Passwords and codes are never kept.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "a short name the person would say, like “Download the March invoices”"},
+            "ask": {"type": "object", "description": "values to ask for each time: {\"what to call it\": \"what you typed\"}"}},
+            "required": ["name"]},
     },
     {
         "name": "browser_scroll",

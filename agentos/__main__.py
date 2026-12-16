@@ -4794,6 +4794,86 @@ def _services_cli(args):
     print(servicefind.report(res))
 
 
+def _recordings_cli(args):
+    """`bento recordings` — browser tasks done once and kept (agentos/recordings.py). Listing,
+    showing and removing read the account's own files, so they work with the server down. A
+    replay needs the server, because the browser is its: `run` asks it and waits."""
+    import json as _json
+    import urllib.error
+    import urllib.request
+    from pathlib import Path
+    from . import recordings as recs
+    cfg, store = _open_store(getattr(args, "user", ""))
+    home = Path(store.path).parent
+    act, name = args.action, " ".join(args.name or []).strip()
+    rows = recs.all_(home)
+    if act == "list":
+        if not rows:
+            print("  No recordings yet. In the Web window press Record, do the task, then Stop and keep.")
+            print("  Your agent can also keep what it just did in the browser (it offers after the turn).")
+            return
+        for r in rows:
+            sm = recs.summary(r)
+            last = sm["last"]
+            ran = (f"last run {'worked' if last.get('ok') else 'stopped'} in {int(last.get('ms') or 0)} ms"
+                   if last else "not run yet")
+            print(f"  {sm['name']}")
+            print(f"      {sm['count']} steps" + (f" on {', '.join(sm['sites'][:3])}" if sm["sites"] else "")
+                  + f" · {ran}" + (f" · needs {', '.join(sm['values'])}" if sm["values"] else "")
+                  + (" · posts or sends" if sm["commits"] else ""))
+        print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
+        return
+    rec = recs.get(home, name) if name else None
+    if not rec:
+        print(f"✗ There is no recording called {name!r}." if name else "  Which one? bento recordings list")
+        raise SystemExit(1)
+    if act == "show":
+        print(recs.card_text(rec))
+        need = recs.needs(rec)["values"]
+        if need:
+            print("Asked for each time: " + ", ".join(f"{k} (recorded with “{v}”)" for k, v in need.items()))
+        return
+    if act == "remove":
+        if not args.yes and input(f"  Remove “{rec['name']}”? [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+        recs.delete(home, rec["id"])
+        store.audit_add(uid=getattr(args, "user", "") or "", principal_kind="user", principal_id="", surface="cli",
+                        action="recording.delete", resource=f"recording:{rec['id']}", effect="allow",
+                        rule="person", reason=f"removed “{rec['name']}” from the terminal", outcome="ok")
+        print(f"✓ Removed “{rec['name']}”.")
+        return
+    # run
+    values = dict(v.split("=", 1) for v in (args.value or []) if "=" in v)
+    press = recs.commits(rec)
+    if press and not rec.get("trusted") and not args.yes:
+        print(f"  “{rec['name']}” presses {', '.join(press)}, which may post, send, pay or delete as you.")
+        if input("  Replay it? [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+    import os
+    base = f"http://127.0.0.1:{int(os.environ.get('AGENTOS_PORT') or cfg.get('port') or 8321)}"
+    req = urllib.request.Request(f"{base}/api/recordings/{rec['id']}/run", method="POST",
+                                 data=_json.dumps({"values": values, "confirm": True, "wait": True}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            out = _json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            why = _json.loads(e.read() or b"{}").get("error") or str(e)
+        except ValueError:
+            why = str(e)
+        if e.code == 401:
+            why = "this machine has accounts, so replay it from the Web window or ask your agent to"
+        print(f"✗ {why}")
+        raise SystemExit(1)
+    except OSError:
+        print("✗ Bento isn't running here. A replay needs it: the browser is the server's. Start it with `bento serve`.")
+        raise SystemExit(1)
+    print(("✓ " if out.get("ok") else "✗ ") + (out.get("words") or "it ended"))
+    if not out.get("ok"):
+        raise SystemExit(1)
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -13814,6 +13894,12 @@ def main():
     p_svc.add_argument("words", nargs="*", help="the kind of work in your own words")
     p_svc.add_argument("--names", default="", help="services to look for, comma separated")
     p_svc.add_argument("--user", default="", help="an account's (admins)")
+    p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove"])
+    p_recs.add_argument("name", nargs="*", help="the recording's name")
+    p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
+    p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")
+    p_recs.add_argument("--user", default="", help="an account's recordings (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14196,6 +14282,8 @@ def main():
         _self_cli(args)
     elif args.cmd == "suggest":
         _suggest_cli(args)
+    elif args.cmd == "recordings":
+        _recordings_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "services":

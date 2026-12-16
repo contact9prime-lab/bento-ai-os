@@ -5721,6 +5721,46 @@ per mission" for publishing and "browser first" for Instagram (the Graph API roa
 - **Upload only from `outputs.roots`** (`browser_upload`, `DOM.setFileInputFiles`); it is `browser.act`, so a commit
   after it still asks. The approval card names the label (`approvalcard.body`), never a bare ref.
 
+**A browser task done once is kept and replayed with no model** (`agentos/recordings.py`, the recorder and
+`replay`/`_find`/`LOCATE_JS`/`DESCRIBE_JS`/`FAST`/`OWN_ADDRESS` in cdpbrowser.py, `Agent._replay_door`,
+`tools.REPLAY_STEP`, `list_recordings`/`replay_recording`/`save_recording`, `/api/recordings*`, `04h-recordings.js`,
+`30b-recordings.css`, `bento recordings`; `docs/recordings.md`, `tests/test_recordings.py`, live run
+`packaging/dev/recordings/run.py`). Asked for as "it tracks the set of the flow what the user did and basically
+creates workflow … a headful flow for the user or headless if the user is not logged in. The response has to be
+super quick", after OpenAI's Skydive. A browser agent is slow because every click is a model call. Measured with a
+stand-in site and a model that answers at once: six steps one at a time 3.3 s and 7 model calls, replayed 0.8 s and
+2, replayed by the person or by saying its name 0.7 to 0.8 s and none. Ten rules:
+- **A step names its target in words** (tag, role, type, the label a person reads, a short selector as a hint),
+  never a point. `LOCATE_JS` scores candidates and needs a name, selector, attribute or link match before what the
+  thing IS breaks a tie. A field's name never comes from what is typed in it. A redesigned page replays; a missing
+  button stops at that step in a sentence.
+- **A replayed step is the agent's own browser step through the gate.** The engine only finds and waits; `call` is
+  `Agent.call_tool` on `browser_click`/`browser_type`/`browser_key`/`browser_open`, with the target marked
+  `data-bento-ref="replay"` and put in `b.seen`, so `commit_of` reads the same label. Never click from the engine.
+- **The replay's yes covers its ordinary steps, and nothing a person must decide** (`_replay_door`'s `covered`,
+  the same in `_recording_replay`): a step the gate would merely ask about was on the card; one with
+  `needs_person()` goes to the real approver with no remember. Each step is decided under the taint the caller had
+  when the replay began, because no model reads a step's answer; the replay's own answer is UNTRUSTED.
+- **WHICH recording is the loop's** (`_rec`, from the name) and the door is a contextvar set by `call_tool`, never
+  an argument: with no door (`/api/tool`, a test) nothing replays.
+- **A secret is never kept** (`secret_field`: the field's type, autocomplete and own names). The step says "you
+  type this" and a replay stops on `browser_wait_for_person`. `safe_url` drops sign-in parts of an address.
+- **Steps never come from a caller.** The save route takes a draft the server holds (the recorder's, or the agent's
+  trail after a turn); `save_recording` keeps the trail; no route or tool accepts steps, and none marks a recording
+  trusted but the person's PUT.
+- **`mine` on an open step is the recorder's** (the person typed that address): only then may a replay open an app
+  on this machine, as their own typing could (`OWN_ADDRESS`). An agent's trail never has it.
+- **A replay never sleeps a fixed time**: `after_act` waits for a page only when the step led to one when recorded
+  (`nav`, from `Page.frameNavigated` counts) or one starts anyway; `FAST` makes the browser tools skip settle and read.
+- **Quick actions match whole names** (`quickFind`, Python's `match`): a recording's name or phrase, "open" plus an
+  app or place, three window actions. Jarvis acts on interim words once they stop changing (`quickHear`, 320 ms).
+  An action that wipes something is never run by voice.
+- Found by the live run: the gate fences a browser tool's answer (`_inner` reads past it); `risk_of` has a local
+  `usersmod` further up, so a branch above it must import its own; the agent's click by words landed on a button
+  inside a hidden panel (`FIND_JS` filters on visible now, and finds a div that acts as a button).
+Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
+speech-to-text on the server, a schedule button for a recording, following a second tab.
+
 ## Several tasks at once: a desktop per running task, and Telegram side by side
 
 `24m-taskdesks.js` (TASKDESK, `taskDeskLeaving`/`Done`/`Close`), the Task app (`initCopilot` pinned by

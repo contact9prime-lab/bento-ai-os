@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.90 — 2026-12-16
+
+- **Recordings: do a browser task once and replay it in a second, with no AI steps.** In the Web window press Record, do the task, and name it. A replay finds each step on the page and does it, so it survives a page whose layout moved and stops with a sentence when a button is gone. Six steps across three pages replayed in 0.7 to 0.8 s here; an agent doing the same steps one at a time took 3.3 s and seven model calls before any model time. See [Recordings](docs/recordings.md).
+- **Your agent's browser work is offered as a recording.** After a turn in which it worked in the browser, the chat offers to keep the steps. Next time it replays them (two model calls where there were seven), and you can replay them yourself with none.
+- **Say or type a name and it starts.** A recording's name, "open" plus an app or a place, and a few window actions are matched on your desktop before anything goes to a model. In Jarvis this happens as soon as the name has been said.
+- **Passwords and codes are never kept.** A replay stops at that field and the Web window asks you. An address is kept without its sign-in parts.
+- **A replayed step is decided like any browser step.** Each one is in the ledger. A replay that posts, sends or pays asks first, and at the default autonomy your agent's replay is one card listing every step.
+- **Your agent's click by words now only lands on what can be seen.** It used to click a button inside a hidden panel and report that it had. It also finds a plain element that acts as a button.
+- `bento recordings` lists, shows, replays and removes them.
+
 ## 0.100.89 — 2026-12-16
 
 - **The "a program was ended" security popup no longer keeps coming back.** A tool server started with `npx` or `uvx` fetches from a registry at every start, and a registry answers at many addresses. Always remembered one address, so the next start asked again, nobody saw the card for two minutes, the program was ended and the alert was raised. The card now names the registry ("registry.npmjs.org, where npm packages come from") and Always covers the name. The same program ended for the same place is said once a day, and Review on the alert opens Oversight → Connections, where it can be allowed.

@@ -180,10 +180,14 @@ _NO_MESSAGE = [("agent.message", "*")]
 # person's agent and their team may ask for it; an app, a peer, a linked team or a machine
 # of the community never: none of them is somebody this machine's GPU works for.
 _NO_TRAIN = [("model.train", "*")]
+# Replaying or keeping a recording (recordings.py) acts in the person's signed-in browser
+# with steps nobody is reading as they go: the person's own agent, their specialists and a
+# mission may, each step still decided. An app, a peer, a linked team or a pool never.
+_NO_RECORDING = [("recording.replay", "*"), ("recording.write", "*")]
 BUILTIN_DENY = {
-    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN,
+    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
     "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY,
-    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN,
+    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
     # A flow's master orchestrator is the one principal in the OS that exists to invoke
     # other agents, so the blanket agent.invoke deny above would defeat its purpose. It
     # is still barred from rewriting the OS, and delegation is not free: `_default` gives
@@ -197,17 +201,17 @@ BUILTIN_DENY = {
     # when its key is minted, revoked with it — and `_default` denies a peer
     # everything ungranted, so these rows are belt on top of braces: even a
     # hand-written grant must never let a peer near the OS or another agent.
-    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN,
+    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
     # A linked team's agent (another machine over mTLS, or another account here). Its
     # whole legitimate reach is asking one of YOUR agents a question — agent.message,
     # granted cell by cell — and `_default` refuses everything else before any model
     # default. These rows are belt on top of braces, as for a peer.
-    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN,
+    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
     # A machine of this machine's community (pool.py): on a leader, a member that thinks
     # with the leader's brain (model.use, granted at admission); on a member, the
     # community handing it work (pool.work, granted at joining). `_default` refuses a
     # pool principal everything else; these rows are the belt on top, as for a peer.
-    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN,
+    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
 }
 
 # tool name -> (action, resource template); anything unlisted is plain tool.use
@@ -532,6 +536,11 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     # The shared browser. Two actions: looking at pages, and acting on one in the person's
     # signed-in browser. "May read pages" and "may click on my bank's site" are not the
     # same consent, and the resource is the SITE so a grant can name one.
+    if name == "replay_recording":
+        # the recording that will run, found by the loop from the name (never the model's id)
+        return "recording.replay", f"recording:{args.get('_rec') or '*'}"
+    if name == "save_recording":
+        return "recording.write", "recording:*"
     if name in ("browser_click", "browser_type", "browser_key", "browser_upload"):
         # one that can't be taken back (post, send, pay, delete: cdpbrowser.commit_of, read off
         # the page by the loop) is its own action, so a mission can act on a site and still ask
@@ -824,6 +833,8 @@ TAINT_MODES = ("off", "ask", "strict")
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
 TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
+               # steps kept to be replayed later, and steps replayed now: never on a page's say-so
+               "save_recording", "replay_recording",
                # a routine replays steps as if you had started it: never on a page's say-so
                "run_automation",
                # history a person trusts later, and a page's words are not theirs to commit

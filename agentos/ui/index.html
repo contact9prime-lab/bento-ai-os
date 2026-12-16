@@ -6046,6 +6046,52 @@ body.zero-face .of-co{display:none}
 /* the launcher's "In a window" tick: box and words on one line. .apptop input stretches every input to 90px+, so the box is pinned here */
 .na-inwin{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:var(--tap,34px);font-size:13px;cursor:pointer}
 .apptop .na-inwin input{margin:0;width:18px;min-width:0;height:18px;flex:0 0 auto}
+/* recordings in the Web window (04h-recordings.js): the Record button, the strip that says
+   what is being recorded or replayed, and the panel over the page */
+.bw-rec.on{color:#ef4444;background:color-mix(in srgb,#ef4444 14%,transparent)}
+.bw-recbar{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;flex-wrap:wrap;
+  background:color-mix(in srgb,#ef4444 12%,var(--bg2));border-bottom:1px solid color-mix(in srgb,#ef4444 40%,transparent)}
+.bw-recbar.replay{background:color-mix(in srgb,var(--acc) 14%,var(--bg2));border-bottom-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.bw-recbar[hidden]{display:none}
+.rcd-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none;animation:rcdPulse 1.2s ease-in-out 3}
+.rcd-dot.play{width:auto;height:auto;background:none;color:var(--acc);animation:none}
+@keyframes rcdPulse{50%{opacity:.35}}
+.rcd-say{flex:1;min-width:140px;display:flex;flex-direction:column;gap:1px}
+.rcd-say span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bw-recbar button{min-height:var(--tap,34px)}
+.bw-view{position:relative}
+.bw-panel{position:absolute;top:0;right:0;bottom:0;width:min(360px,100%);overflow:hidden;z-index:3;padding:12px 14px 14px;
+  background:var(--bg2);border-left:1px solid var(--bdr,rgba(128,128,128,.25));box-shadow:-10px 0 28px rgba(0,0,0,.18);
+  display:flex;flex-direction:column;gap:10px;font-size:13px}
+.bw-panel[hidden]{display:none}
+.rcd-h{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.rcd-p{margin:0;color:var(--dim);line-height:1.45}
+.rcd-warn{color:var(--txt)}
+.rcd-list{display:flex;flex-direction:column;gap:8px}
+.rcd-none{padding:14px;border:1px dashed var(--bdr,rgba(128,128,128,.35));border-radius:12px;color:var(--dim);line-height:1.45}
+.rcd-row{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.rcd-top{display:flex;gap:10px;align-items:center}
+.rcd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-nm b{overflow-wrap:anywhere}.rcd-nm span{color:var(--dim);font-size:12px}
+.rcd-row .pact,.rcd-row .endbtn,.bw-panel .pact,.bw-panel .endbtn{min-height:var(--tap,34px)}
+.rcd-acts{display:flex;gap:8px}
+.rcd-vals{display:flex;flex-direction:column;gap:6px}.rcd-vals:empty{display:none}
+.rcd-vals label,.rcd-f{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:12px}
+.rcd-vals input,.rcd-f input{min-height:var(--tap,34px);font-size:14px}
+.rcd-more ol,.rcd-items{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
+.rcd-items li label{display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
+.rcd-items input[type=checkbox],.rcd-trust input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.rcd-ask{color:var(--dim);font-size:12px;flex-wrap:wrap;align-items:center!important;margin-top:2px}
+.rcd-ask input:not([type=checkbox]){min-height:30px;flex:1;min-width:120px}
+.rcd-trust{display:flex;gap:6px;margin-top:8px;color:var(--dim)}
+.rcd-btns{display:flex;gap:8px}
+body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
+/* the panel's middle scrolls; its title and its Keep / Discard stay where they are */
+.rcd-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.rcd-ic{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ef4444;vertical-align:-1px}
+.bw-rec.on .rcd-ic{border-radius:3px}
+.pact .rcd-ic{background:currentColor;margin-right:4px}
+.bw-recs{font-size:14px}
 /* The Stage (24l-stage.js): answers shown as scenes. Every colour comes from the theme's
    tokens, so it holds on Nova and on a light theme alike. Motion is CSS only and stops
    under reduced motion (`.still`). */
@@ -10088,6 +10134,14 @@ body.phone #queue .qnow{min-height:44px;padding:0 14px}
 body.phone #queue .qx{width:44px;height:44px}
 body.phone #queue .qitem{flex-wrap:wrap}
 body.phone #queue .qt{flex:1 0 100%;white-space:normal}
+
+/* recordings in the Web window: every control a fingertip's size (04h-recordings.js) */
+body.phone .bw-bar .bw-b,body.phone .bw-panel button,body.phone .bw-recbar button{min-width:44px;min-height:44px}
+body.phone .bw-panel input:not([type=checkbox]){min-height:44px}
+body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22px;height:22px}
+/* seven controls do not fit beside an address on a phone: the address takes its own row */
+body.phone .bw-bar{flex-wrap:wrap}
+body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -10295,15 +10349,22 @@ function jarvisListen(){
   rec.lang=(VOICE&&VOICE.lang)||'en-IN';rec.interimResults=true;rec.continuous=false;
   let finalText='';
   jarvisSetPhase('listening','listening…');
+  let acted=false;
   rec.onresult=e=>{
     let interim='';finalText='';
     for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalText+=r[0].transcript;else interim+=r[0].transcript}
-    $('#j-transcript').textContent=(finalText||interim).trim();
+    const heard=(finalText||interim).trim();
+    $('#j-transcript').textContent=heard;
+    // a name this desktop can act on by itself (04h-recordings.js): done as soon as it has
+    // been said, without the pause that ends a sentence and without a model
+    if(!acted&&typeof quickHear==='function')quickHear(heard,!!finalText,hit=>{
+      acted=true;$('#j-reply').textContent='↯ '+hit.label;try{rec.abort()}catch(err){}});
   };
   rec.onerror=ev=>{if(ev.error==='no-speech'&&JARVIS.on){jarvisListen()}};
   rec.onend=()=>{
     const t=$('#j-transcript').textContent.trim();
     if(!JARVIS.on)return;
+    if(acted){setTimeout(jarvisListen,500);return}   // done here, nothing to ask the agent
     if(t){jarvisAsk(t)}else{jarvisListen()}   // nothing heard → keep listening
   };
   try{rec.start()}catch(e){setTimeout(jarvisListen,400)}
@@ -19210,11 +19271,14 @@ async function renderBrowser(body,w){
       <button class="bw-b" data-op="forward" title="Forward" aria-label="Forward">›</button>
       <button class="bw-b" data-op="reload" title="Reload" aria-label="Reload">⟳</button>
       <input class="bw-url" placeholder="Search or type an address" aria-label="Address" autocapitalize="off" spellcheck="false">
+      <button class="bw-b bw-rec" title="Record what you do here" aria-label="Record what you do here" aria-pressed="false"><i class="rcd-ic" aria-hidden="true"></i></button>
+      <button class="bw-b bw-recs" title="Recordings: replay something you did before" aria-label="Recordings">▶</button>
       <button class="bw-b bw-kb" title="Keyboard" aria-label="Open the keyboard">⌨</button>
       <button class="bw-b bw-ext" title="Open this page in your own browser" aria-label="Open in your own browser">↗</button>
     </div>
     <div class="bw-tabs" role="tablist"></div>
     <div class="bw-ask" hidden></div>
+    <div class="bw-recbar" hidden></div>
     <div class="bw-view"></div>
     <div class="bw-foot mut"><span class="bw-who"></span></div>
   </div>`;
@@ -19224,6 +19288,11 @@ async function renderBrowser(body,w){
     onMessage:m=>{if(m.type==='state')browserPaint(w,m)},
     onError:t=>{view.innerHTML=emptyBox('The browser could not start',esc(t))}});
   w.sv=sv;
+  // recordings (04h-recordings.js): the panel sits over the page, inside the view
+  const pn=document.createElement('div');pn.className='bw-panel';pn.hidden=true;view.appendChild(pn);
+  q('.bw-rec').onclick=()=>{q('.bw-rec').classList.contains('on')?rcdStop(w,true):rcdStart(w)};
+  q('.bw-recs').onclick=()=>rcdPanel(w,RCD.panel[w.id]==='list'?null:'list');
+  if(RCD.draft)setTimeout(()=>{if(RCD.draft)rcdPanel(w,'save',RCD.draft)},200);
   body.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>sv.send({type:b.dataset.op}));
   url.addEventListener('keydown',e=>{if(e.key==='Enter'){sv.send({type:'navigate',url:url.value});view.querySelector('.sv-cv')?.focus()}});
   q('.bw-kb').onclick=()=>sv.keyboard();
@@ -19260,6 +19329,7 @@ function browserPaint(w,m){
       <button class="endbtn bw-hand-x">Close it</button></div>`);
   }
   winNeedsYou('browser',!!a,a&&(a.site||''));
+  rcdPaint(w,m);
   const who=q('.bw-who');if(who)who.textContent=m.title?m.title:'';
 }
 /* What a chat's step row says while the agent waits for the person in the browser.
@@ -19417,6 +19487,237 @@ function menubarFitSoon(){if(!MBFIT.raf)MBFIT.raf=requestAnimationFrame(menubarF
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(menubarFitSoon);
   menubarFitSoon();
 })();
+/* ---------------- recordings: do it once in the Web window, replay it with no AI ----------------
+   agentos/recordings.py. A thing done in the shared browser (by you, by your agent, or by
+   both) is kept as named steps and replayed in a second or two: nothing is read or decided
+   along the way, each step is found on the page and done. This file is the Web window's
+   Record button, the list, the card that names a new one, the offer in a chat after your
+   agent worked in the browser, and the quick matching that lets a spoken or typed name
+   start one without a model in between.
+
+   State lives here (`RCD`), created once: the palette and the voice ask for the list before
+   the Web window was ever opened.
+
+   Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
+   `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{}};
+function rcdLoad(force){
+  if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
+  if(RCD.loading)return RCD.loading;
+  RCD.loading=apiJSON('/api/recordings').then(r=>{RCD.list=r.recordings||[];RCD.can=r.can!==false;RCD.at=Date.now();return RCD.list})
+    .catch(()=>RCD.list).finally(()=>{RCD.loading=null});
+  return RCD.loading;
+}
+function rcdTook(ms){ms=ms|0;return ms>=1000?(ms/1000).toFixed(1)+' s':ms+' ms'}
+function rcdBrowserWin(){const ws=typeof winsOf==='function'?winsOf('browser'):[];return ws[0]||null}
+
+/* The strip under the address bar: what is being recorded, or what is replaying. */
+function rcdPaint(w,m){
+  const body=w.el.querySelector('.wbody');if(!body)return;
+  const bar=body.querySelector('.bw-recbar'),btn=body.querySelector('.bw-rec');if(!bar)return;
+  const rec=m.rec,rp=m.replay;
+  if(btn){btn.classList.toggle('on',!!rec);btn.setAttribute('aria-pressed',rec?'true':'false');
+    btn.title=rec?'Stop recording':'Record what you do here'}
+  bar.hidden=!(rec||rp);
+  bar.className='bw-recbar'+(rp?' replay':'');
+  if(rp){
+    bar.innerHTML=`<span class="rcd-dot play" aria-hidden="true">▶</span><div class="rcd-say"><b></b><span></span></div>
+      <button class="endbtn rcd-stop">Stop</button>`;
+    bar.querySelector('b').textContent=`Replaying “${rp.name||''}”`;
+    bar.querySelector('.rcd-say span').textContent=`Step ${(rp.i|0)+1} of ${rp.n|0}${rp.words?': '+rp.words:''}`;
+    bar.querySelector('.rcd-stop').onclick=()=>fetch('/api/recordings/stop',{method:'POST'});
+  }else if(rec){
+    bar.innerHTML=`<span class="rcd-dot" aria-hidden="true"></span><div class="rcd-say"><b></b><span></span></div>
+      <button class="pact rcd-keep">Stop and keep</button><button class="endbtn rcd-drop">Discard</button>`;
+    bar.querySelector('b').textContent=`Recording · ${rec.count|0} step${rec.count===1?'':'s'}`;
+    bar.querySelector('.rcd-say span').textContent=rec.last||'Do the task in the page. Passwords and codes are never kept.';
+    bar.querySelector('.rcd-keep').onclick=()=>rcdStop(w,true);
+    bar.querySelector('.rcd-drop').onclick=()=>rcdStop(w,false);
+  }
+}
+async function rcdStart(w){
+  try{await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});
+    rcdPanel(w,null)}
+  catch(e){toast('Could not start recording: '+e.message,{kind:'err'})}
+}
+async function rcdStop(w,keep){
+  let r;
+  try{r=await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})})}
+  catch(e){return toast('Could not stop recording: '+e.message,{kind:'err'})}
+  if(!keep){if(r.draft)fetch('/api/recordings/draft/'+encodeURIComponent(r.draft)+'/discard',{method:'POST'});return}
+  if(r.empty||!r.draft)return toast('Nothing was recorded. Press, type or open something in the page first.',{kind:'warn'});
+  rcdPanel(w,'save',r);
+}
+/* The panel over the page: the list, or the card that names a new recording. */
+function rcdPanel(w,mode,data){
+  const body=w.el.querySelector('.wbody'),pn=body&&body.querySelector('.bw-panel');if(!pn)return;
+  RCD.panel[w.id]=mode||'';
+  if(!mode){pn.hidden=true;pn.innerHTML='';return}
+  pn.hidden=false;
+  if(mode==='save')return rcdSaveCard(w,pn,data);
+  pn.innerHTML=`<div class="rcd-h"><b>Recordings</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><p class="rcd-p">Do something here once and replay it in a second or two, with no AI in between.</p>
+    <button class="pact rcd-new"><i class="rcd-ic" aria-hidden="true"></i> Record what I do</button><div class="rcd-list" role="list"></div></div>`;
+  pn.querySelector('.rcd-x').onclick=()=>rcdPanel(w,null);
+  pn.querySelector('.rcd-new').onclick=()=>rcdStart(w);
+  const paint=list=>{
+    const box=pn.querySelector('.rcd-list');if(!box)return;
+    if(!list.length){box.innerHTML=`<div class="rcd-none">Nothing kept yet. Press Record, do the task in the page, then Stop and keep.</div>`;return}
+    box.innerHTML='';list.forEach(r=>box.appendChild(rcdRow(w,r)));
+  };
+  paint(RCD.list);rcdLoad(true).then(l=>{if(RCD.panel[w.id]==='list')paint(l)});
+}
+function rcdRow(w,r){
+  const el=document.createElement('div');el.className='rcd-row';el.setAttribute('role','listitem');
+  const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
+  el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
+    <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-del">Remove</button></div>`;
+  el.querySelector('b').textContent=r.name;
+  el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
+    r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
+  const vals=el.querySelector('.rcd-vals');
+  Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
+    const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
+    lab.appendChild(inp);vals.appendChild(lab)});
+  el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
+  el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+      if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
+        cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}}};
+  el.querySelector('.rcd-del').onclick=async()=>{
+    if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
+  return el;
+}
+function rcdSaveCard(w,pn,d){
+  pn.innerHTML=`<div class="rcd-h"><b>Keep these steps?</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><label class="rcd-f">Name<input class="rcd-name" maxlength="80" placeholder="What you’d call it, like “Download the invoices”"></label>
+    <ol class="rcd-items"></ol>
+    <p class="rcd-p rcd-warn" hidden></p>
+    <p class="rcd-p">Passwords and codes are never kept: a replay stops there for you to type them.</p></div>
+    <div class="rcd-btns"><button class="pact rcd-save">Keep</button><button class="endbtn rcd-cancel">Discard</button></div>`;
+  const ol=pn.querySelector('.rcd-items');
+  (d.items||[]).forEach((it,i)=>{
+    const li=document.createElement('li');
+    const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.dataset.i=i;cb.className='rcd-keepstep';
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+it.words));li.appendChild(lab);
+    if(it.can_ask){const a=document.createElement('label');a.className='rcd-ask';const ac=document.createElement('input');ac.type='checkbox';ac.dataset.ask=i;
+      const nm=document.createElement('input');nm.placeholder='what to call it';nm.hidden=true;nm.maxLength=24;nm.dataset.askname=i;nm.setAttribute('aria-label','what to call this value');
+      ac.onchange=()=>{nm.hidden=!ac.checked;if(ac.checked)nm.focus()};
+      a.appendChild(ac);a.appendChild(document.createTextNode(' ask me each time '));a.appendChild(nm);li.appendChild(a)}
+    ol.appendChild(li)});
+  const warn=pn.querySelector('.rcd-warn');
+  if((d.commits||[]).length){warn.hidden=false;warn.textContent='It presses '+d.commits.join(', ')+', which may post, send, pay or delete as you. A replay asks you first.'}
+  const done=()=>{RCD.draft=null;rcdPanel(w,'list')};
+  pn.querySelector('.rcd-x').onclick=pn.querySelector('.rcd-cancel').onclick=()=>{
+    fetch('/api/recordings/draft/'+encodeURIComponent(d.draft)+'/discard',{method:'POST'});RCD.draft=null;rcdPanel(w,null)};
+  pn.querySelector('.rcd-save').onclick=async()=>{
+    const name=pn.querySelector('.rcd-name').value.trim();
+    if(!name){pn.querySelector('.rcd-name').focus();return toast('Give it a name first')}
+    const drop=[],ask={};
+    pn.querySelectorAll('.rcd-keepstep').forEach(c=>{if(!c.checked)drop.push(+c.dataset.i)});
+    pn.querySelectorAll('[data-ask]').forEach(c=>{if(c.checked){const n=pn.querySelector(`[data-askname="${c.dataset.ask}"]`);ask[c.dataset.ask]=(n&&n.value.trim())||'value'}});
+    try{const r=await apiJSON('/api/recordings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:d.draft,name,drop,ask})});
+      toast(`Kept “${r.recording.name}”. Replay it from here, the prompt bar, or by saying its name.`,{kind:'ok'});done()}
+    catch(e){toast(e.message,{kind:'err'})}
+  };
+  setTimeout(()=>{const n=pn.querySelector('.rcd-name');n&&n.focus()},60);
+}
+/* Replay one. Opens the Web window so the replay is seen; a recording that posts or sends
+   asks first unless you said it needn't. */
+async function rcdRun(id,values,confirm){
+  const r=(RCD.list||[]).find(x=>x.id===id);
+  const need=r?Object.keys(r.values||{}).filter(k=>!(values||{})[k]):[];
+  if(need.length){openApp('browser');const w=rcdBrowserWin();if(w)setTimeout(()=>rcdPanel(w,'list'),150);
+    return toast('“'+r.name+'” needs '+need.join(', ')+'. Fill it in and press Replay.',{kind:'warn'})}
+  let res;
+  try{res=await fetch('/api/recordings/'+encodeURIComponent(id)+'/run',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({values:values||{},confirm:!!confirm})});}
+  catch(e){return toast('Could not start the replay: '+e.message,{kind:'err'})}
+  let j={};try{j=await res.json()}catch(e){}
+  if(res.status===409&&j.confirm){
+    if(await osDialog({title:'Replay “'+j.confirm.name+'”?',message:'It presses '+j.confirm.presses.join(', ')+', which may post, send, pay or delete as you.',confirmText:'Replay'}))
+      return rcdRun(id,values,true);
+    return;
+  }
+  if(!res.ok)return toast(j.error||'The replay could not start',{kind:'err'});
+  if(!rcdBrowserWin())openApp('browser');
+}
+/* What the socket says: the list changed, a replay moved on or ended, the agent's steps are on offer. */
+function rcdEvent(ev){
+  if(ev.type==='recordings'){
+    rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')})});
+  }else if(ev.type==='recording_run'&&ev.phase==='end'){
+    toast(ev.words||'The replay ended',ev.ok?{kind:'ok'}:{kind:'warn',label:'Show',go:()=>openApp('browser')});
+  }else if(ev.type==='recording_offer'){
+    RCD.draft=ev;
+    const n=(ev.items||[]).length,what=`Keep those ${n} browser steps?`;
+    const note='Next time they replay in a second or two, with no AI.';
+    const here=typeof currentConv!=='undefined'&&ev.conversation_id&&currentConv===ev.conversation_id&&typeof feed!=='undefined'&&feed;
+    if(here){
+      const el=document.createElement('div');el.className='handoff rcd-offer';
+      el.innerHTML=`<span class="ho-what"></span><span class="ho-note"></span><button class="ho-go">Keep as a recording</button>`;
+      el.querySelector('.ho-what').textContent=what;el.querySelector('.ho-note').textContent=note;
+      el.querySelector('.ho-go').onclick=()=>rcdOfferOpen(ev);
+      feed.appendChild(el);
+      // under the answer and in view: the feed's own follow only moves for a message
+      // the chat's own follow (its scroller is not the feed), and never scrollIntoView,
+      // which moves every ancestor: it shifted the whole window
+      if(typeof scrollDown==='function'){scrollDown();setTimeout(scrollDown,80)}
+    }else toast(what+' '+note,{label:'Keep',go:()=>rcdOfferOpen(ev)});
+  }
+}
+function rcdOfferOpen(ev){
+  openApp('browser');
+  let n=0;const go=()=>{const w=rcdBrowserWin();if(w&&w.el.querySelector('.bw-panel'))rcdPanel(w,'save',ev);else if(n++<30)setTimeout(go,100)};
+  go();
+}
+
+/* ---------------- quick actions: a name that is said or typed starts the thing, no model ----------------
+   Asked for as "live audio transcription and quick actions … the response has to be super
+   quick". A turn through a model is seconds. So before words go to the agent they are
+   matched HERE, against what this desktop can already do by name: your recordings, the apps
+   and places the prompt bar opens, and a few window actions. Whole names only, as the
+   prompt bar's launcher: half a name starts nothing. Anything else goes to the agent as
+   before. Jarvis calls this on the words as they arrive, so a match acts when the name has
+   been said, without waiting for the pause that ends a sentence. */
+var QUICK_OPEN=/^(?:please )?(?:open|show|go to|launch|bring up) (?:the |my )?(.+?)(?: app| settings| please)?$/;
+var QUICK_ACTS=/^(minimi[sz]e all windows|bring the windows back|new chat|toggle voice)$/i;
+function quickNorm(s){
+  let t=String(s||'').toLowerCase();
+  try{t=t.replace(/[^\p{L}\p{N}\s]/gu,' ')}catch(e){t=t.replace(/[^\w\s]/g,' ')}
+  return t.replace(/\s+/g,' ').trim();
+}
+function quickFind(text){
+  const said=quickNorm(text);
+  if(!said||said.split(' ').length>9)return null;
+  let bare=said;
+  for(let i=0;i<2;i++)bare=bare.replace(/^(please )?(replay|run|do|start|play) (the |my )?/,'').replace(/ (recording|again|please|now)$/,'').trim();
+  for(const r of (RCD.list||[])){
+    const names=[r.name].concat(r.say||[]).map(quickNorm).filter(Boolean);
+    if(names.includes(said)||names.includes(bare))return {kind:'recording',label:'Replay “'+r.name+'”',run:()=>rcdRun(r.id)};
+  }
+  const items=typeof palActions==='function'?palActions():[];
+  const named=(it,want)=>quickNorm(it.label)===want||(it.words||[]).some(x=>quickNorm(x)===want);
+  const m=said.match(QUICK_OPEN);
+  if(m){const it=items.find(it=>!it.nat&&(it.id||it.place)&&named(it,m[1]));if(it)return {kind:'open',label:'Open '+it.label,run:it.run}}
+  const act=items.find(it=>!it.nat&&!it.id&&!it.place&&QUICK_ACTS.test(it.label)&&named(it,said));
+  if(act)return {kind:'action',label:act.label,run:act.run};
+  return null;
+}
+/* Jarvis's ear: act on a name the moment it has been said and has stopped changing. */
+var QUICK={t:0,last:'',hold:320};
+function quickHear(text,isFinal,onAct){
+  const hit=quickFind(text);
+  clearTimeout(QUICK.t);
+  if(!hit)return false;
+  const fire=()=>{QUICK.last=quickNorm(text);try{hit.run()}catch(e){};onAct&&onAct(hit)};
+  if(isFinal){fire();return true}
+  QUICK.t=setTimeout(fire,QUICK.hold);
+  return false;
+}
 /* ================= apps ================= */
 const APPS={
   chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
@@ -23854,6 +24155,7 @@ function handle(ev){
     case 'timetravel': if(TT.w)refreshApp('timetravel'); break;
     case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
+    case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
     case 'appstream': if(typeof showAppWindow==='function')showAppWindow(ev.id,ev.title); break;
     case 'snapshots': refreshApp('snapshots'); break;
     case 'toast': toast(ev.text||''); break;   // the server has something short to say
@@ -59489,6 +59791,9 @@ function palActions(){
     hint:a.steps.map(automationStepLabel).join(' → ').slice(0,90)||'automation',
     run:()=>runAutomation(a),
   }));
+  // recordings (04h-recordings.js): a browser task kept, replayed by typing or saying its name
+  if(typeof RCD!=='undefined'){rcdLoad();(RCD.list||[]).forEach(r=>items.push({rcd:r.id,icon:'▶',label:r.name,
+    hint:'replay · '+r.count+' steps'+((r.sites||[]).length?' · '+r.sites[0]:''),words:(r.say||[]).concat(['replay '+r.name]),run:()=>rcdRun(r.id)}))}
   NATIVEAPPS.forEach(a=>items.push({nat:a,label:a.name,hint:(a.comment||'')+(a.comment?' · ':'')+'system app',run:()=>launchNative(a.id,a.name)}));
   return items;
 }

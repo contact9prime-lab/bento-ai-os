@@ -249,3 +249,11 @@ body.phone #queue .qnow{min-height:44px;padding:0 14px}
 body.phone #queue .qx{width:44px;height:44px}
 body.phone #queue .qitem{flex-wrap:wrap}
 body.phone #queue .qt{flex:1 0 100%;white-space:normal}
+
+/* recordings in the Web window: every control a fingertip's size (04h-recordings.js) */
+body.phone .bw-bar .bw-b,body.phone .bw-panel button,body.phone .bw-recbar button{min-width:44px;min-height:44px}
+body.phone .bw-panel input:not([type=checkbox]){min-height:44px}
+body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22px;height:22px}
+/* seven controls do not fit beside an address on a phone: the address takes its own row */
+body.phone .bw-bar{flex-wrap:wrap}
+body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}

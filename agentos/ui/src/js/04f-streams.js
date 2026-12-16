@@ -105,11 +105,14 @@ async function renderBrowser(body,w){
       <button class="bw-b" data-op="forward" title="Forward" aria-label="Forward">›</button>
       <button class="bw-b" data-op="reload" title="Reload" aria-label="Reload">⟳</button>
       <input class="bw-url" placeholder="Search or type an address" aria-label="Address" autocapitalize="off" spellcheck="false">
+      <button class="bw-b bw-rec" title="Record what you do here" aria-label="Record what you do here" aria-pressed="false"><i class="rcd-ic" aria-hidden="true"></i></button>
+      <button class="bw-b bw-recs" title="Recordings: replay something you did before" aria-label="Recordings">▶</button>
       <button class="bw-b bw-kb" title="Keyboard" aria-label="Open the keyboard">⌨</button>
       <button class="bw-b bw-ext" title="Open this page in your own browser" aria-label="Open in your own browser">↗</button>
     </div>
     <div class="bw-tabs" role="tablist"></div>
     <div class="bw-ask" hidden></div>
+    <div class="bw-recbar" hidden></div>
     <div class="bw-view"></div>
     <div class="bw-foot mut"><span class="bw-who"></span></div>
   </div>`;
@@ -119,6 +122,11 @@ async function renderBrowser(body,w){
     onMessage:m=>{if(m.type==='state')browserPaint(w,m)},
     onError:t=>{view.innerHTML=emptyBox('The browser could not start',esc(t))}});
   w.sv=sv;
+  // recordings (04h-recordings.js): the panel sits over the page, inside the view
+  const pn=document.createElement('div');pn.className='bw-panel';pn.hidden=true;view.appendChild(pn);
+  q('.bw-rec').onclick=()=>{q('.bw-rec').classList.contains('on')?rcdStop(w,true):rcdStart(w)};
+  q('.bw-recs').onclick=()=>rcdPanel(w,RCD.panel[w.id]==='list'?null:'list');
+  if(RCD.draft)setTimeout(()=>{if(RCD.draft)rcdPanel(w,'save',RCD.draft)},200);
   body.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>sv.send({type:b.dataset.op}));
   url.addEventListener('keydown',e=>{if(e.key==='Enter'){sv.send({type:'navigate',url:url.value});view.querySelector('.sv-cv')?.focus()}});
   q('.bw-kb').onclick=()=>sv.keyboard();
@@ -155,6 +163,7 @@ function browserPaint(w,m){
       <button class="endbtn bw-hand-x">Close it</button></div>`);
   }
   winNeedsYou('browser',!!a,a&&(a.site||''));
+  rcdPaint(w,m);
   const who=q('.bw-who');if(who)who.textContent=m.title?m.title:'';
 }
 /* What a chat's step row says while the agent waits for the person in the browser.

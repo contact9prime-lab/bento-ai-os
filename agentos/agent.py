@@ -65,6 +65,8 @@ UNTRUSTED_TOOLS = {
     "browser_open", "browser_read", "browser_click", "browser_type", "browser_key",
     "browser_scroll", "browser_screenshot", "browser_tabs", "browser_wait_for_person", "browser_sign_in",
     "browser_upload",
+    # a replay ends on a page and says where: its title and what it shows are that page's words
+    "replay_recording",
     "pool_task",          # what another machine's worker wrote
     "linked_teams",       # names another machine chose
     # found by the 2026-12 audit: each hands back words nobody here wrote
@@ -1125,6 +1127,15 @@ class Agent:
             # shows when asked. A turn with no chat has nowhere to show anything.
             from . import stage as _stage
             mem_text += "\n\n" + _stage.note(self.cfg)
+        if self.principal is MAIN and self.tool_filter is None:
+            # the person's recordings, by name (recordings.py): replayed instead of redone
+            with contextlib.suppress(Exception):
+                from . import recordings as _recs
+                from . import users as _users
+                _note = _recs.lead_note(_users.home_for(_users.current() or ""))
+                if _note:
+                    mem_text += _note
+                    self._pinned_tools |= {"replay_recording", "list_recordings"}
         if self.principal is MAIN:
             # The World scene's "agents feel it" (experimental): empty unless this
             # person's world is live AND they turned it on. world.py says why.
@@ -1255,11 +1266,55 @@ class Agent:
         # Each call keeps the words it was made with: calls run side by side (PARALLEL_TOOLS),
         # and the first to finish clears `_said`, which left the next one's card with none.
         tok_said = _CALL_SAID.set(self._said or "")
+        # a recording's steps are this agent's own browser steps, one at a time through the
+        # gate (recordings.py): the tool gets the door, never a way round it
+        tok_step = tools_mod.REPLAY_STEP.set(self._replay_door()) if name == "replay_recording" else None
         try:
             return await self._call_tool(name, args, call_id, offered)
         finally:
+            if tok_step is not None:
+                tools_mod.REPLAY_STEP.reset(tok_step)
             _CALL_SAID.reset(tok_said)
             ethicsctx.leave(tok)
+
+    def _replay_door(self):
+        """`step(tool, args) -> (output, done)` for a recording being replayed for this agent.
+
+        Each step is a `browser_click`, `browser_type`, `browser_key` or `browser_open` decided
+        for this agent's principal, on its surface, in its flow: the site's rules, the hands'
+        web list, a deny row, the pause, ethics and the ledger all see it as they see the
+        agent's own click. Two things differ, and both are stated:
+
+        - The yes to the replay covers its ordinary steps. A step the gate would only ASK
+          about at this autonomy was shown on the replay's card, so it is not asked again.
+          A step the gate says must be a PERSON's (a post or a payment by anyone but the
+          person's own agent, anything after untrusted content, an ethics caution) still
+          goes to a person, through this agent's own approver.
+        - What a step returns is read by no model, so it taints nothing: each step is
+          decided under the taint this agent had when the replay began. The replay's own
+          answer is untrusted like any page (UNTRUSTED_TOOLS)."""
+        real, base = self.approver, list(self.taint)
+
+        async def covered(n, a, reason, offer=None):
+            from .policy import needs_person
+            if needs_person():
+                return await real(n, a, reason, None)
+            return True
+        ag = Agent(self.cfg, self.toolbox, self.model_id, self.emit, covered,
+                   conversation_id=self.conversation_id, principal=self.principal,
+                   surface=self.surface, space_id=self.space_id, flow=self.flow)
+        ag.root_run, ag.chain = self.root_run, list(getattr(self, "chain", []) or [])
+        if hasattr(self, "run_id"):
+            ag.run_id = self.run_id
+        ag._task_text = self._task_text
+
+        async def step(n: str, a: dict):
+            ag.taint = list(base)
+            out, ok, _img, _unt = await ag.call_tool(n, dict(a or {}), offered=True)
+            out = str(out or "")
+            from .cdpbrowser import _inner
+            return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))
+        return step
 
     async def _call_tool(self, name: str, args: dict, call_id: str = "", offered: bool = False) -> tuple:
         """ONE tool call through the whole gate: scope injection, risk, the PDP
@@ -1301,6 +1356,18 @@ class Agent:
             # which surface moves and which chat goes with it: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if not str(k).startswith("_")},
                     "_surface": self.surface or "gui", "_conv": self.conversation_id or ""}
+        if name == "replay_recording":
+            # WHICH recording: looked up here from the name, so the gate decides the one that
+            # runs and the card shows its real steps (a model that could name an id could have
+            # one recording approved and another replayed)
+            from . import recordings as _rec
+            from . import users as _um
+            args = {k: v for k, v in args.items() if k != "_rec"}
+            try:
+                got = _rec.get(_um.home_for(_um.current() or ""), str(args.get("name") or ""))
+            except Exception:
+                got = None
+            args["_rec"] = got["id"] if got else ""
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}

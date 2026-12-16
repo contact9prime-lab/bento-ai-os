@@ -43,6 +43,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import contextvars
 import json
 import os
 import re
@@ -452,13 +453,121 @@ BOX_JS = r"""(ref => { const e = document.querySelector('[data-bento-ref="' + re
   const r = e.getBoundingClientRect();
   return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
 
-FIND_JS = r"""(want => { want = want.toLowerCase();
-  const all = [...document.querySelectorAll('a[href],button,input,select,textarea,[role=button],[role=link],summary,label')];
-  const e = all.find(e => ((e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().toLowerCase()) === want)
-        || all.find(e => ((e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').toLowerCase()).includes(want));
+FIND_JS = r"""(want => { want = want.trim().replace(/\s+/g, ' ').toLowerCase();
+  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity !== 0; };
+  const say = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  // only what can be seen: a button inside a hidden panel has no place to click
+  const all = [...document.querySelectorAll('a[href],button,input,select,textarea,[role=button],[role=link],[role=tab],[role=menuitem],summary,label')].filter(vis);
+  let e = all.find(e => say(e) === want) || all.find(e => say(e).includes(want));
+  if (!e) {
+    // a thing with a click handler and no role (a div that acts as a tab): the smallest
+    // visible one that says exactly these words and shows a hand
+    const hit = [...document.querySelectorAll('div,span,li,td,p,h1,h2,h3,h4,img,svg')].slice(0, 6000)
+      .filter(x => getComputedStyle(x).cursor === 'pointer' && vis(x) && say(x) === want);
+    e = hit.sort((p, q) => p.querySelectorAll('*').length - q.querySelectorAll('*').length)[0];
+  }
   if (!e) return null; e.scrollIntoView({block: 'center', inline: 'center'});
   const r = e.getBoundingClientRect();
   return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
+
+# ---- recordings (recordings.py): what a step's target IS, and finding it again ------------
+# A recorded step names its target the way a person would: what it is and what it says.
+# `DESCRIBE_JS` reads that off the element under a point, under a ref, or holding the caret;
+# `LOCATE_JS` finds the best match on a live page and marks it `data-bento-ref`, so the click
+# that follows goes through the same door as an agent's click by ref (and the gate reads the
+# same label). A field's name never comes from what is typed in it: that changes.
+_REC_JS = r"""
+  const SEL = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=link],' +
+              '[role=checkbox],[role=tab],[role=menuitem],[role=option],[role=switch],[role=radio],' +
+              '[contenteditable=true],summary,label';
+  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity !== 0; };
+  const field = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && !/^(submit|button|reset|image|checkbox|radio|file)$/i.test(e.type || '');
+  const editable = e => field(e) || e.isContentEditable;
+  const nameOf = e => (e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].innerText) ||
+      (field(e) ? '' : e.innerText) || (/^(submit|button|reset)$/i.test(e.type || '') ? e.value : '') ||
+      e.placeholder || e.title || e.alt || e.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+"""
+
+DESCRIBE_JS = r"""((how, a, b) => {""" + _REC_JS + r"""
+  let e = how === 'point' ? document.elementFromPoint(a, b)
+        : how === 'ref' ? document.querySelector('[data-bento-ref="' + a + '"]') : document.activeElement;
+  if (!e || e === document.body || e === document.documentElement) return null;
+  let hit = e.closest ? e.closest(SEL) : null;
+  if (hit && hit.tagName === 'LABEL' && hit.control && how !== 'active') hit = hit.control.type === 'checkbox' || hit.control.type === 'radio' ? hit : hit.control;
+  if (!hit && how === 'point') {
+    // something with a click handler and no role: the outermost thing under the pointer
+    // that still shows a hand is the thing that was pressed, and what it says is its name
+    for (let p = e, i = 0; p && p !== document.body && i < 5; p = p.parentElement, i++)
+      if (getComputedStyle(p).cursor === 'pointer') hit = p;
+    if (hit && !(hit.innerText || '').trim()) hit = null;
+  }
+  if (!hit) return null;
+  if (how === 'active' && !editable(hit)) return null;
+  const tag = hit.tagName.toLowerCase(), plain = s => s && s.length < 40 && !/\d{4,}/.test(s) && !/^[\d:]/.test(s);
+  let css = '';
+  if (plain(hit.id)) css = '#' + CSS.escape(hit.id);
+  else if (hit.getAttribute('data-testid')) css = '[data-testid="' + hit.getAttribute('data-testid').replace(/["\\]/g, '') + '"]';
+  else if (plain(hit.getAttribute('name') || '')) css = tag + '[name="' + hit.getAttribute('name').replace(/["\\]/g, '') + '"]';
+  let href = '';
+  if (tag === 'a') { try { href = new URL(hit.href).pathname; } catch (x) {} }
+  if (how === 'active' && a) hit.setAttribute('data-bento-rec', a);
+  return {tag, type: (hit.getAttribute('type') || '').toLowerCase(), role: hit.getAttribute('role') || '',
+          name: nameOf(hit), attr: hit.getAttribute('name') || '', id: plain(hit.id) ? hit.id : '',
+          placeholder: hit.placeholder || '', autocomplete: (hit.getAttribute('autocomplete') || '').toLowerCase(),
+          href, css, editable: editable(hit)};
+})"""
+
+LOCATE_JS = r"""(t => {""" + _REC_JS + r"""
+  const low = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const pool = new Set();
+  if (t.css) { try { document.querySelectorAll(t.css).forEach(e => pool.add(e)); } catch (x) {} }
+  document.querySelectorAll(SEL).forEach(e => pool.add(e));
+  if (t.tag && !/^(a|button|input|select|textarea|summary|label)$/.test(t.tag) && !t.role)
+    [...document.querySelectorAll(t.tag)].slice(0, 3000).forEach(e => pool.add(e));
+  let best = null, bs = 0, ties = 0;
+  const want = low(t.name);
+  for (const e of pool) {
+    if (!vis(e) || e.disabled) continue;
+    let s = 0; const nm = low(nameOf(e));
+    if (t.css) { try { if (e.matches(t.css)) s += 5; } catch (x) {} }
+    if (want) { if (nm === want) s += 6; else if (nm && Math.min(nm.length, want.length) >= 4 && (nm.includes(want) || want.includes(nm))) s += 2; }
+    if (t.attr && e.getAttribute('name') === t.attr) s += 4;
+    if (t.id && e.id === t.id) s += 4;
+    if (t.placeholder && low(e.placeholder) === low(t.placeholder)) s += 3;
+    if (t.href && e.tagName === 'A') { try { if (new URL(e.href).pathname === t.href) s += 4; } catch (x) {} }
+    if (s < 4) continue;                       // what it is only breaks a tie between things that match
+    if (t.tag && e.tagName.toLowerCase() === t.tag) s += 1;
+    if (t.type && (e.getAttribute('type') || '').toLowerCase() === t.type) s += 1;
+    if (t.role && (e.getAttribute('role') || '') === t.role) s += 1;
+    if (s > bs) { best = e; bs = s; ties = 0; } else if (s === bs) ties++;
+  }
+  if (!best || bs < 5) return null;
+  document.querySelectorAll('[data-bento-ref="replay"]').forEach(e => e.removeAttribute('data-bento-ref'));
+  best.scrollIntoView({block: 'center', inline: 'center'});
+  const r = best.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  const covered = !!top && top !== best && !best.contains(top) && !top.contains(best) &&
+                  !(best.labels && [...best.labels].some(l => l.contains(top)));
+  best.setAttribute('data-bento-ref', 'replay');
+  return {x, y, covered, ties, score: bs, name: nameOf(best), tag: best.tagName.toLowerCase(),
+          type: (best.getAttribute('type') || '').toLowerCase(), role: best.getAttribute('role') || ''};
+})"""
+
+# How long a replay looks for a step's target, waits for a page a step leads to, and lets
+# something sit in front of a target before it stops. A replay never sleeps a fixed time:
+# it goes on the moment the next target is on the page.
+FIND_S, NAV_S, DOM_S, COVER_S = 8.0, 4.0, 15.0, 2.0
+TRAIL_MAX, TRAIL_IDLE_S = 60, 600
+WALL_AFTER = 1.2
+# Set while a replay runs: the browser tools then do the act and return, with no settle and
+# no page read, because no model is waiting to read the page (recordings.py).
+FAST: contextvars.ContextVar = contextvars.ContextVar("bento_replay", default=False)
+# The address a replay is opening that the PERSON typed when they recorded it (a step marked
+# `mine`): `browser_open` then treats it as their own navigation, which may be an app on this
+# machine or the LAN. Any other address a replay opens is the agent's kind, as before.
+OWN_ADDRESS: contextvars.ContextVar = contextvars.ContextVar("bento_replay_own", default="")
 
 # Keys a person (or the agent) can press by name. Everything else arrives as text.
 KEYS = {"Enter": ("Enter", "Enter", 13, "\r"), "Tab": ("Tab", "Tab", 9, ""),
@@ -496,6 +605,14 @@ class Browser:
         self._watch = None
         self.run_dir: Path | None = None       # a sealed profile, opened in RAM while running
         self.sealed_at = 0.0
+        # a recording being made (recordings.py): {"steps": [...], "who": set, "since": t}
+        self.rec: dict | None = None
+        # a replay in progress: {"name", "i", "n", "words", "stop"}
+        self.replaying: dict | None = None
+        # what the agent did here lately, kept so a task done once can be offered as a
+        # recording (`trail_steps`): the agent's steps only, and never while replaying
+        self.trail: list[dict] = []
+        self.trail_at = 0.0
 
     # -- life --
     @property
@@ -537,6 +654,8 @@ class Browser:
         self.cdp.on("Target.targetInfoChanged", self._on_target)
         self.cdp.on("Target.targetCreated", self._on_target_created)
         self.cdp.on("Target.targetDestroyed", self._on_target_gone)
+        self.cdp.on("Page.frameNavigated", self._on_doc)
+        self.cdp.on("Page.domContentEventFired", self._on_dom)
         await self.cdp.send("Target.setDiscoverTargets", {"discover": True})
         down = Path(str(self.cfg.get("workspace") or self.home)) / "Downloads"
         with contextlib.suppress(Exception):
@@ -682,6 +801,21 @@ class Browser:
                     await self.switch(info["targetId"])
             return go()
 
+    def _on_doc(self, p, s):
+        """A tab loaded another document: counted, so a recording knows which step led to a
+        page and a replay knows when that page is there to act on."""
+        if (p.get("frame") or {}).get("parentId"):
+            return
+        for tab in self.tabs.values():
+            if tab["session"] == s:
+                tab["doc_n"] = tab.get("doc_n", 0) + 1
+                tab["dom_ok"] = False
+
+    def _on_dom(self, _p, s):
+        for tab in self.tabs.values():
+            if tab["session"] == s:
+                tab["dom_ok"] = True
+
     def _on_target(self, p, _s):
         info = p.get("targetInfo") or {}
         tab = self.tabs.get(info.get("targetId") or "")
@@ -769,7 +903,11 @@ class Browser:
                 "tabs": [{"id": k, "title": v.get("title") or site_of(v.get("url")) or "New tab",
                           "url": v.get("url", ""), "active": k == self.active}
                          for k, v in self.tabs.items()],
-                "attention": self.attention, "handoff": self._handoff()}
+                "attention": self.attention, "handoff": self._handoff(),
+                "rec": ({"count": len(self.rec["steps"]), "last": self.rec.get("last", "")}
+                        if self.rec is not None else None),
+                "replay": ({k: self.replaying.get(k) for k in ("name", "i", "n", "words")}
+                           if self.replaying else None)}
 
     def _handoff(self) -> dict | None:
         """The sign-in link this page is open through on a phone, if any (handoff.py)."""
@@ -822,6 +960,8 @@ class Browser:
         s = self.tab().get("session")
         if not s and k not in ("tab_new",):
             return
+        if self.rec is not None and not self.replaying:
+            await self._rec_person(op)
         if k == "mouse":
             ev = {"mousePressed": "mousePressed", "mouseReleased": "mouseReleased",
                   "mouseMoved": "mouseMoved"}.get(op.get("kind"))
@@ -896,6 +1036,169 @@ class Browser:
             else:
                 await self.cdp.send("Input.insertText", {"text": key}, s)
 
+    # -- a recording being made (recordings.py) --
+    def rec_start(self) -> None:
+        self.rec = {"steps": [], "who": set(), "since": time.time(), "last": ""}
+
+    async def rec_stop(self) -> dict:
+        """End the recording and hand back what it holds: {"steps", "by"}."""
+        rec, self.rec = self.rec, None
+        if rec is None:
+            return {"steps": [], "by": "you"}
+        self.rec = rec
+        with contextlib.suppress(Exception):
+            await self._rec_close()
+        self._rec_led()
+        self.rec = None
+        who = rec["who"]
+        steps = [{k: v for k, v in st.items() if not k.startswith("_")} for st in rec["steps"]]
+        return {"steps": steps, "by": "both" if len(who) > 1 else next(iter(who), "you")}
+
+    def _rec_led(self) -> None:
+        """Did the last step lead to another page? Known only once the next thing happens."""
+        steps = self.rec["steps"] if self.rec else []
+        if steps and "_n0" in steps[-1] and self.tab().get("doc_n", 0) > steps[-1]["_n0"]:
+            steps[-1]["nav"] = True
+
+    async def _rec_note(self, step: dict, who: str = "you") -> None:
+        from . import recordings
+        if self.rec is None or self.replaying:
+            return
+        await self._rec_close()
+        self._rec_led()
+        steps = self.rec["steps"]
+        if len(steps) >= recordings.MAX_STEPS:
+            return
+        t, last = step.get("target") or {}, steps[-1] if steps else None
+        if step["kind"] == "type" and last and last["kind"] == "click" and \
+                all((last.get("target") or {}).get(k) == t.get(k) for k in ("tag", "name", "css", "attr")):
+            steps.pop()                # the click that put the caret there: typing does it too
+        step["_n0"] = self.tab().get("doc_n", 0)
+        steps.append(step)
+        self.rec["who"].add("agent" if who != "you" else "you")
+        self.rec["last"] = recordings.step_words(step)
+        await self._state()
+
+    async def _agent_note(self, step: dict) -> None:
+        """A step the agent took: onto its trail, and into the recording if one is being made."""
+        now = time.time()
+        if now - self.trail_at > TRAIL_IDLE_S:
+            self.trail = []
+        if self.trail and "_n0" in self.trail[-1] and self.tab().get("doc_n", 0) > self.trail[-1]["_n0"]:
+            self.trail[-1]["nav"] = True
+        if len(self.trail) < TRAIL_MAX:
+            self.trail.append({**step, "_n0": self.tab().get("doc_n", 0)})
+        self.trail_at = now
+        if self.rec is not None:
+            await self._rec_note(dict(step), who="agent")
+
+    def trail_steps(self) -> list[dict]:
+        if self.trail and "_n0" in self.trail[-1] and self.tab().get("doc_n", 0) > self.trail[-1]["_n0"]:
+            self.trail[-1]["nav"] = True
+        return [{k: v for k, v in st.items() if not k.startswith("_")} for st in self.trail]
+
+    async def _describe(self, how: str, a=None, b=None) -> dict | None:
+        with contextlib.suppress(Exception):
+            return await self._eval(f"({DESCRIBE_JS})({json.dumps(how)}, {json.dumps(a)}, {json.dumps(b)})")
+        return None
+
+    async def _rec_close(self) -> None:
+        """The field being typed into is done with: what it HOLDS is the step's value, so
+        corrections, pastes and select-all are in it. A secret field's is never read."""
+        steps = self.rec["steps"] if self.rec else []
+        st = steps[-1] if steps else None
+        if not st or not st.get("_open"):
+            return
+        tok = st.pop("_open")
+        buf = st.pop("_buf", "")
+        if st.get("secret"):
+            return
+        val = None
+        with contextlib.suppress(Exception):
+            val = await self._eval(
+                "(t => { const e = document.querySelector('[data-bento-rec=\"' + t + '\"]'); if (!e) return null;"
+                " e.removeAttribute('data-bento-rec'); return 'value' in e ? String(e.value) : e.innerText; })"
+                f"({json.dumps(tok)})")
+        st["value"] = (val if isinstance(val, str) else buf)[:2000]
+
+    async def _rec_person(self, op: dict) -> None:
+        """One thing the person did, written down before it happens (afterwards the thing
+        that was pressed may be gone). Pointer moves, scrolls and shortcuts are not steps:
+        a replay finds its target wherever it is."""
+        from . import recordings
+        k = op.get("type")
+        steps = self.rec["steps"]
+        cur = steps[-1] if steps and steps[-1].get("_open") else None
+        if k == "mouse" and op.get("kind") == "mousePressed" and (op.get("button") or "left") == "left":
+            d = await self._describe("point", float(op.get("x", 0)), float(op.get("y", 0)))
+            if d:
+                await self._rec_note({"kind": "click", "target": d})
+            else:
+                await self._rec_close()
+        elif k == "text":
+            txt = str(op.get("text") or "")[:2000]
+            if not txt:
+                return
+            if cur is None:
+                tok = f"t{len(steps)}{int(time.time() * 1000) % 100000}"
+                d = await self._describe("active", tok)
+                if not d:
+                    return                      # typed at the page, not into a field
+                step = {"kind": "type", "target": d}
+                if recordings.secret_field(d):
+                    step["secret"] = True
+                await self._rec_note(step)
+                if not self.rec["steps"] or self.rec["steps"][-1] is not step:
+                    return                      # the recording is full
+                cur = step
+                cur["_open"], cur["_buf"] = tok, ""
+            if not cur.get("secret"):
+                cur["_buf"] = (cur.get("_buf", "") + txt)[:2000]
+        elif k == "key":
+            key, mods = str(op.get("key") or ""), int(op.get("mods") or 0)
+            if mods & 6:
+                return                          # a shortcut: what the field holds at the end is read
+            if cur is not None and key == "Enter":
+                await self._rec_close()
+                cur["submit"] = True
+                cur["_n0"] = self.tab().get("doc_n", 0)
+                self.rec["last"] = recordings.step_words(cur)
+            elif cur is not None and key in ("Backspace", "Delete", "ArrowLeft", "ArrowRight", "Home", "End", " "):
+                if key == "Backspace":
+                    cur["_buf"] = cur.get("_buf", "")[:-1]
+                elif key == " " and not cur.get("secret"):
+                    cur["_buf"] = cur.get("_buf", "") + " "
+            elif cur is not None and key == "Tab":
+                await self._rec_close()         # on to the next field: typing there names it
+            elif key in recordings.KEYS:
+                await self._rec_note({"kind": "key", "key": key})
+        elif k == "navigate":
+            url = normalise(op.get("url"))
+            if not allowed(url):
+                await self._rec_note({"kind": "open", "url": url, "mine": True})
+        elif k in ("back", "forward", "reload"):
+            await self._rec_note({"kind": "nav", "to": k})
+
+    # -- where a replay waits, and for how long --
+    async def after_act(self, n0: int, expect: bool = False) -> None:
+        """After a step: if it led to another page (or was recorded as leading to one), wait
+        for that page to be there. Otherwise go straight on."""
+        end = time.time() + (NAV_S if expect else 0.06)
+        while time.time() < end and self.tab().get("doc_n", 0) <= n0:
+            await asyncio.sleep(0.02)
+        if self.tab().get("doc_n", 0) > n0:
+            end = time.time() + DOM_S
+            while time.time() < end and not self.tab().get("dom_ok", True):
+                await asyncio.sleep(0.02)
+
+    async def goto(self, url: str) -> None:
+        """Open an address and wait for its page to be there, no longer."""
+        s, n0 = self.tab().get("session"), self.tab().get("doc_n", 0)
+        r = await self.cdp.send("Page.navigate", {"url": url}, s)
+        if r.get("errorText") and "ERR_ABORTED" not in str(r.get("errorText")):
+            raise CDPError(f"the page did not open ({r['errorText']})")
+        await self.after_act(n0, True)
+
     # -- the agent's hand --
     async def _eval(self, expr: str, s: str | None = None):
         s = s or self.tab().get("session")
@@ -940,12 +1243,16 @@ class Browser:
             return await self._eval(f"({FIND_JS})({json.dumps(str(text))})")
         return None
 
-    async def agent_click(self, ref=None, text: str = "", who: str = "agent") -> dict:
+    async def agent_click(self, ref=None, text: str = "", who: str = "agent", note: bool = True) -> dict:
         s = self.tab().get("session")
         box = await self.point(ref, text)
         if not box:
             raise CDPError("nothing on the page matches that; call browser_read for the current refs")
         x, y = float(box["x"]), float(box["y"])
+        if note and not self.replaying:
+            d = await self._describe("point", x, y)
+            if d:
+                await self._agent_note({"kind": "click", "target": d})
         await self._tell({"type": "agent", "kind": "click", "x": x, "y": y, "label": box.get("name", ""), "who": who})
         for ev in ("mouseMoved", "mousePressed", "mouseReleased"):
             await self.cdp.send("Input.dispatchMouseEvent",
@@ -958,10 +1265,20 @@ class Browser:
         box = None
         if ref not in (None, ""):
             self.typed_ref = str(ref)
-            box = await self.agent_click(ref=ref, who=who)
+            box = await self.agent_click(ref=ref, who=who, note=False)
             # replace what was there, as a person selecting the field's text would
             await self._eval(f"(r => {{ const e = document.querySelector('[data-bento-ref=\"' + r + '\"]');"
                              f" if (e && 'select' in e) e.select(); }})({json.dumps(str(ref))})")
+        if not self.replaying:
+            from . import recordings
+            d = await (self._describe("ref", str(ref)) if ref not in (None, "") else self._describe("active"))
+            if d:
+                step = {"kind": "type", "target": d, **({"submit": True} if submit else {})}
+                if recordings.secret_field(d):
+                    step["secret"] = True
+                else:
+                    step["value"] = text[:2000]
+                await self._agent_note(step)
         await self._tell({"type": "agent", "kind": "type", "text": text[:40], "who": who,
                           "x": box["x"] if box else None, "y": box["y"] if box else None})
         if text:
@@ -1013,6 +1330,8 @@ class Browser:
         return os.path.basename(path)
 
     async def agent_key(self, key: str, who: str = "agent"):
+        if not self.replaying and key in KEYS:
+            await self._agent_note({"kind": "key", "key": key})
         await self._tell({"type": "agent", "kind": "key", "text": key, "who": who})
         await self._key(self.tab().get("session"), key)
 
@@ -1437,6 +1756,19 @@ async def stop_all():
     _BROWSERS.clear()
 
 
+def trail_begin(uid: str) -> None:
+    """A new turn: what the agent did in the browser before it is not this turn's."""
+    b = _BROWSERS.get(uid or "")
+    if b:
+        b.trail, b.trail_at = [], 0.0
+
+
+def trail_steps(uid: str) -> list[dict]:
+    """What the agent did in this person's browser since the turn began, as recording steps."""
+    b = _BROWSERS.get(uid or "")
+    return b.trail_steps() if b else []
+
+
 def site_now(uid: str) -> str:
     """The site this person's browser is showing, for the gate (cheap: kept from CDP events)."""
     b = _BROWSERS.get(uid or "")
@@ -1478,6 +1810,11 @@ async def tool_open(b: Browser, url: str, new_tab: bool = False) -> str:
     if bad:
         return f"[refused] {bad}"
     b.touch()
+    if not b.replaying:
+        await b._agent_note({"kind": "open", "url": url})
+    if FAST.get():
+        await b.goto(url)
+        return f"opened {url}"
     if new_tab:
         await b.new_tab(url)
     else:
@@ -1498,6 +1835,8 @@ async def tool_read(b: Browser) -> str:
 async def tool_click(b: Browser, ref=None, text: str = "", who: str = "agent") -> str:
     b.touch()
     box = await b.agent_click(ref=ref, text=text, who=who)
+    if FAST.get():
+        return f"clicked “{box.get('name', '')}”."
     await b.settle()
     snap = await b.read()
     await _hit_wall(b, snap)
@@ -1507,6 +1846,8 @@ async def tool_click(b: Browser, ref=None, text: str = "", who: str = "agent") -
 async def tool_type(b: Browser, text: str, ref=None, submit: bool = False, who: str = "agent") -> str:
     b.touch()
     box = await b.agent_type(str(text or ""), ref=ref, submit=submit, who=who)
+    if FAST.get():
+        return f"typed {len(str(text or ''))} characters."
     if submit:
         await b.settle()
     snap = await b.read()
@@ -1514,6 +1855,15 @@ async def tool_type(b: Browser, text: str, ref=None, submit: bool = False, who: 
     where = f" into “{box.get('name', '')}”" if box else ""
     return f"typed {len(str(text or ''))} characters{where}{' and pressed Enter' if submit else ''}.\n" + \
         _page_words(snap)
+
+
+async def tool_key(b: Browser, key: str, who: str = "agent") -> str:
+    b.touch()
+    await b.agent_key(str(key or ""), who=who)
+    if FAST.get():
+        return f"pressed {key}."
+    await b.settle(4)
+    return f"pressed {key}.\n" + _page_words(await b.read())
 
 
 async def tool_scroll(b: Browser, direction: str = "down") -> str:
@@ -1630,3 +1980,165 @@ async def tool_sign_in(b: Browser, site: str, home: Path) -> str:
 async def tool_tabs(b: Browser) -> str:
     st = b.snapshot_state()
     return "\n".join(f"{'*' if t['active'] else ' '} {t['title']} — {t['url']}" for t in st["tabs"]) or "(no tabs)"
+
+
+# ---- replaying a recording (recordings.py) -----------------------------------------------
+# No model is called. Each step is found on the live page and done through `call`, which
+# is the gate: the same `browser_click` and `browser_type` an agent's own steps are, decided
+# for whoever replays (agent.Agent.call_tool). The engine only finds, waits and reports.
+
+def _inner(out) -> str:
+    """A tool's answer without the fence the agent loop puts round a page's words."""
+    s = str(out or "").lstrip()
+    if s.startswith("<untrusted source="):
+        s = s.split("\n", 1)[1] if "\n" in s else ""
+        s = s.split("</untrusted>", 1)[0]
+    return s.strip()
+
+
+def _why(out) -> str:
+    """A refused or failed step's reason, as one line."""
+    line = next((ln for ln in _inner(out).splitlines() if ln.strip()), "it was not allowed")
+    return re.sub(r"^\[[a-z ]+\]\s*", "", line.strip())[:220]
+
+
+async def _find(b: Browser, target: dict, call) -> tuple[dict | None, str]:
+    """The step's target on the page as it is now: (where it is, '') or (None, why not).
+    Waits for it to appear; a sign-in wall met while waiting is handed to the person."""
+    from . import recordings
+    name = recordings.target_words(target)
+    t0 = time.time()
+    end, covered_at, walled = t0 + FIND_S, 0.0, False
+    while True:
+        box = None
+        with contextlib.suppress(CDPError, asyncio.TimeoutError):   # a page mid-load has no context yet
+            box = await b._eval(f"({LOCATE_JS})({json.dumps(target)})")
+        now = time.time()
+        if box and not box.get("covered"):
+            b.seen["replay"] = {k: box.get(k) or "" for k in ("name", "tag", "type", "role")}
+            return box, ""
+        if box:
+            covered_at = covered_at or now
+            if now - covered_at > COVER_S:
+                return None, f"“{name}” is on the page, but something is in front of it"
+        elif not walled and now - t0 > WALL_AFTER:
+            walled = True
+            snap = {}
+            with contextlib.suppress(Exception):
+                snap = await b.read()
+            w = snap.get("wall")
+            if w:
+                out, _ok = await call("browser_wait_for_person",
+                                      {"reason": f"This page wants {w.get('why') or 'you'} before the replay can go on"})
+                if not _inner(out).startswith("[carry on]"):
+                    return None, _why(out)
+                t0 = time.time()
+                end, covered_at = t0 + FIND_S, 0.0
+                continue
+        if now >= end:
+            return None, f"it could not find “{name}” on {site_of(b.tab().get('url', '')) or 'the page'}"
+        await asyncio.sleep(0.08)
+
+
+async def _replay_step(b: Browser, st: dict, call, who: str) -> str:
+    """Do one step. '' when it was done, else why it stopped."""
+    from . import recordings
+    k = st.get("kind")
+    n0 = b.tab().get("doc_n", 0)
+    if k == "wait":
+        await asyncio.sleep(max(0, int(st.get("ms") or 0)) / 1000)
+        return ""
+    if k == "open":
+        tok = OWN_ADDRESS.set(normalise(st.get("url", ""))) if st.get("mine") else None
+        try:
+            out, ok = await call("browser_open", {"url": st.get("url", "")})
+        finally:
+            if tok is not None:
+                OWN_ADDRESS.reset(tok)
+        return "" if ok and not _inner(out).startswith(("[refused", "[error", "[denied")) else _why(out)
+    if k == "nav":
+        s = b.tab().get("session")
+        url = b.tab().get("url", "")
+        if st.get("to") != "reload":
+            h = await b.cdp.send("Page.getNavigationHistory", {}, s)
+            i = h.get("currentIndex", 0) + (-1 if st.get("to") == "back" else 1)
+            ent = h.get("entries") or []
+            if not 0 <= i < len(ent):
+                return "there is no page to go " + ("back to" if st.get("to") == "back" else "forward to")
+            url = ent[i].get("url") or ""
+        out, ok = await call("browser_open", {"url": url})
+        return "" if ok and not _inner(out).startswith(("[refused", "[error", "[denied")) else _why(out)
+    if k == "key":
+        out, ok = await call("browser_key", {"key": st.get("key", "")})
+        if not ok:
+            return _why(out)
+        await b.after_act(n0, bool(st.get("nav")))
+        return ""
+    target = st.get("target") or {}
+    box, why = await _find(b, target, call)
+    if not box:
+        return why
+    n0 = b.tab().get("doc_n", 0)
+    if k == "type" and st.get("secret"):
+        # never kept, so never typed for them: the caret goes there and the person types
+        out, ok = await call("browser_click", {"ref": "replay"})
+        if not ok:
+            return _why(out)
+        out, _ok = await call("browser_wait_for_person", {
+            "reason": f"Type into “{recordings.target_words(target)}” yourself and carry on as you would "
+                      f"(Bento doesn't keep it), then press Done"})
+        return "" if _inner(out).startswith("[carry on]") else _why(out)
+    if k == "type":
+        out, ok = await call("browser_type", {"text": str(st.get("value") or ""), "ref": "replay",
+                                              "submit": bool(st.get("submit"))})
+    else:
+        out, ok = await call("browser_click", {"ref": "replay"})
+    if not ok or _inner(out).startswith("[error"):
+        return _why(out)
+    await b.after_act(n0, bool(st.get("nav")))
+    return ""
+
+
+async def replay(b: Browser, name: str, steps: list[dict], call, on_step=None) -> dict:
+    """Replay `steps` in this person's browser. `call(tool, args) -> (output, ok)` is the
+    gate's door. Returns {"ok", "done", "total", "ms", "stopped": {"step", "words", "why"} | None,
+    "url", "title"}. One replay at a time per browser."""
+    from . import recordings
+    total = len(steps)
+    if b.replaying:
+        return {"ok": False, "done": 0, "total": total, "ms": 0, "url": "", "title": "",
+                "stopped": {"step": 0, "words": "", "why": f"“{b.replaying.get('name')}” is still replaying"}}
+    t0, done, stopped = time.time(), 0, None
+    b.replaying = {"name": name, "i": 0, "n": total, "words": "", "stop": False}
+    tok = FAST.set(True)
+    try:
+        for i, st in enumerate(steps):
+            words = recordings.step_words(st)
+            b.replaying.update(i=i, words=words)
+            b.touch()
+            await b._state()
+            if on_step:
+                with contextlib.suppress(Exception):
+                    await on_step(i, total, words)
+            if b.replaying.get("stop"):
+                stopped = {"step": i, "words": words, "why": "you stopped it"}
+                break
+            try:
+                why = await _replay_step(b, st, call, name)
+            except (CDPError, asyncio.TimeoutError) as e:
+                why = str(e) or "the browser did not answer"
+            if why:
+                stopped = {"step": i, "words": words, "why": why}
+                break
+            done += 1
+    finally:
+        FAST.reset(tok)
+        b.replaying = None
+        with contextlib.suppress(Exception):
+            await b._eval("document.querySelectorAll('[data-bento-ref=\"replay\"]').forEach(e => e.removeAttribute('data-bento-ref'))")
+        b.seen.pop("replay", None)
+        with contextlib.suppress(Exception):
+            await b._state()
+    t = b.tab()
+    return {"ok": stopped is None, "done": done, "total": total, "ms": int((time.time() - t0) * 1000),
+            "stopped": stopped, "url": t.get("url", ""), "title": t.get("title", "")}

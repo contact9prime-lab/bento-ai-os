@@ -24926,6 +24926,261 @@ async def api_browser():
     return {**st, "running": bool(b), **({"state": b.snapshot_state()} if b else {})}
 
 
+# ---------------------------------------------------------------------------
+# Recordings (recordings.py): a browser task done once, kept, and replayed with no model.
+# The person records in the Web window, or keeps what their agent just did (an offer in the
+# chat after a turn that used the browser). Replaying from here is the PERSON's act: every
+# step still goes through the gate as their own agent's step (one Agent per replay, so the
+# ledger, the site rules, a deny row and the pause all see it), and what the gate says must
+# be a person's is asked on their screens. No route here is reachable by an agent's tool.
+# ---------------------------------------------------------------------------
+from . import recordings as _recs  # noqa: E402
+
+_REC_DRAFTS: dict[str, dict] = {}       # token -> {"uid", "steps", "by", "at"}: steps not yet named
+_REC_RUNS: dict[str, asyncio.Task] = {}  # uid -> the replay running for that person
+REC_DRAFT_TTL = 30 * 60
+
+
+def _rec_home() -> Path:
+    return usersmod.home_for(usersmod.current() or "")
+
+
+def _rec_draft(uid: str, steps: list, by: str) -> dict | None:
+    """Steps that were just made, held until the person names them (or doesn't)."""
+    rec, dropped = _recs.clean({"steps": steps, "by": by})
+    if not rec["steps"]:
+        return None
+    now = time.time()
+    for k in [k for k, d in _REC_DRAFTS.items() if now - d["at"] > REC_DRAFT_TTL]:
+        _REC_DRAFTS.pop(k, None)
+    tok = secrets.token_urlsafe(12)
+    _REC_DRAFTS[tok] = {"uid": uid, "steps": rec["steps"], "by": rec["by"], "at": now}
+    return {"draft": tok, "by": rec["by"], "dropped": dropped, "sites": _recs.sites_of(rec),
+            "commits": _recs.commits(rec),
+            "items": [{"words": _recs.step_words(st), "kind": st["kind"], "secret": bool(st.get("secret")),
+                       "can_ask": st["kind"] == "type" and not st.get("secret")} for st in rec["steps"]]}
+
+
+async def _recordings_changed(uid: str):
+    with contextlib.suppress(Exception):
+        await state["broadcast_user"]({"type": "recordings"}, uid)
+
+
+@app.get("/api/recordings")
+async def api_recordings():
+    """This person's recordings, whether one is being made, and whether one is replaying."""
+    uid = usersmod.current() or ""
+    b = _cdpb.current(uid)
+    st = _cdpb.status(state["cfg"])
+    return {"recordings": [_recs.summary(r) for r in _recs.all_(_rec_home())],
+            "recording": bool(b and b.rec is not None),
+            "replaying": ({k: b.replaying.get(k) for k in ("name", "i", "n", "words")} if b and b.replaying else None),
+            "can": bool(st.get("ok")), "why": st.get("why", "")}
+
+
+@app.post("/api/recordings/record")
+async def api_recordings_record(body: dict):
+    """Start writing down what happens in this person's browser, or stop and hand back the
+    steps to name. Nothing is kept until they are named (`POST /api/recordings`)."""
+    uid = usersmod.current() or ""
+    on = bool((body or {}).get("on"))
+    try:
+        b = await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
+    except Exception as e:
+        return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
+    if on:
+        if b.replaying:
+            return JSONResponse({"error": "a recording is replaying; wait for it to end"}, status_code=409)
+        b.rec_start()
+        url = b.tab().get("url", "")
+        if url and url != "about:blank" and not _cdpb.allowed(url):
+            # the page it starts on is its first step, so a replay begins in the same place
+            await b._rec_note({"kind": "open", "url": url, "mine": True})
+        await b._state()
+        return {"ok": True, "recording": True}
+    got = await b.rec_stop()
+    await b._state()
+    draft = _rec_draft(uid, got["steps"], got["by"])
+    return {"ok": True, "recording": False, **(draft or {"empty": True})}
+
+
+@app.post("/api/recordings")
+async def api_recordings_save(body: dict):
+    """Name the steps of a draft and keep them. `ask` maps a step's number to the name of a
+    value asked for each time; `drop` leaves steps out."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    d = _REC_DRAFTS.get(str(body.get("draft") or ""))
+    if not d or d["uid"] != uid:
+        return JSONResponse({"error": "those steps are no longer here; record them again"}, status_code=404)
+    drop = {int(i) for i in (body.get("drop") or []) if str(i).isdigit()}
+    ask = {int(k): str(v) for k, v in (body.get("ask") or {}).items() if str(k).isdigit() and str(v).strip()}
+    steps = []
+    for i, st in enumerate(d["steps"]):
+        if i in drop:
+            continue
+        st = dict(st)
+        if i in ask and st.get("kind") == "type" and not st.get("secret"):
+            st["var"] = re.sub(r"[^a-z0-9_]", "_", ask[i].strip().lower())[:24].strip("_") or "value"
+        steps.append(st)
+    rec, dropped, why = _recs.save(_rec_home(), {"name": body.get("name"), "steps": steps, "by": d["by"],
+                                                 "say": body.get("say") or []})
+    if not rec:
+        return JSONResponse({"error": why}, status_code=400)
+    _REC_DRAFTS.pop(str(body.get("draft")), None)
+    _ledger("recording.save", f"recording:{rec['id']}", f"kept “{rec['name']}” ({len(rec['steps'])} steps)")
+    state["store"].log("browser", f"recording kept: {rec['name']} ({len(rec['steps'])} steps)", {"recording": rec["id"]})
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(rec), "dropped": dropped}
+
+
+@app.put("/api/recordings/{rid}")
+async def api_recordings_edit(rid: str, body: dict):
+    """Rename it, change the phrases it answers to, or say it may run without asking first."""
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    body = body or {}
+    for k in ("name", "say"):
+        if k in body:
+            rec[k] = body[k]
+    if "trusted" in body:
+        rec["trusted"] = bool(body["trusted"])
+    got, _dropped, why = _recs.save(_rec_home(), rec)
+    if not got:
+        return JSONResponse({"error": why}, status_code=400)
+    _ledger("recording.save", f"recording:{got['id']}",
+            f"“{got['name']}”" + (" may run without asking first" if got["trusted"] else " asks before it posts or sends"))
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.delete("/api/recordings/{rid}")
+async def api_recordings_delete(rid: str):
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec or not _recs.delete(_rec_home(), rec["id"]):
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    _ledger("recording.delete", f"recording:{rec['id']}", f"removed “{rec['name']}”")
+    await _recordings_changed(uid)
+    return {"ok": True}
+
+
+async def _recording_replay(uid: str, rec: dict, steps: list, surface: str = "gui") -> dict:
+    """Replay for the person who pressed it. Their own agent's principal, a fresh Agent, and
+    an approver that says yes to the steps they asked for and asks them about anything the
+    gate says must be a person's."""
+    from .policy import needs_person
+    with usersmod.as_user(uid):
+        home = usersmod.home_for(uid)
+        b = await _cdpb.get(uid, state["cfg"], home)
+
+        async def quiet(_ev):
+            return None
+
+        async def approver(name, args, reason, offer=None):
+            if not needs_person():
+                return True             # they pressed Replay on these very steps
+            return await request_approval(name, args, reason, offer=None)
+        agent = Agent(state["cfg"], state["toolbox"], "", quiet, approver, principal=MAIN, surface=surface)
+
+        async def door(n, a):
+            agent.taint = []            # no model reads a step's answer, so nothing carries over
+            out, ok, _img, _unt = await agent.call_tool(n, dict(a or {}), offered=True)
+            out = str(out or "")
+            from .cdpbrowser import _inner
+            return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))
+
+        async def on_step(i, n, words):
+            await state["broadcast_user"]({"type": "recording_run", "phase": "step", "id": rec["id"],
+                                           "name": rec["name"], "i": i, "n": n, "words": words}, uid)
+        await state["broadcast_user"]({"type": "recording_run", "phase": "start", "id": rec["id"],
+                                       "name": rec["name"], "n": len(steps)}, uid)
+        try:
+            res = await _cdpb.replay(b, rec["name"], steps, door, on_step=on_step)
+        except Exception as e:      # the browser went away mid-replay
+            res = {"ok": False, "done": 0, "total": len(steps), "ms": 0, "url": "", "title": "",
+                   "stopped": {"step": 0, "words": "", "why": str(e) or type(e).__name__}}
+        _recs.note_run(home, rec["id"], res)
+        words = _recs.result_words(rec["name"], res)
+        with contextlib.suppress(Exception):
+            state["store"].audit_add(uid=uid, principal_kind="user", principal_id="", surface=surface,
+                                     action="recording.replay", resource=f"recording:{rec['id']}",
+                                     effect="allow", rule="person", reason=words[:400],
+                                     outcome="ok" if res["ok"] else "stopped")
+            state["store"].log("browser", words[:300], {"recording": rec["id"], "ok": res["ok"], "ms": res["ms"]})
+        await state["broadcast_user"]({"type": "recording_run", "phase": "end", "id": rec["id"], "name": rec["name"],
+                                       "ok": res["ok"], "ms": res["ms"], "done": res["done"], "n": res["total"],
+                                       "words": words, "stopped": res.get("stopped")}, uid)
+        await _recordings_changed(uid)
+        return res
+
+
+@app.post("/api/recordings/{rid}/run")
+async def api_recordings_run(rid: str, body: dict):
+    """Replay one. A recording that posts, sends or pays answers 409 with what it presses
+    until the person confirms (or has said it may run without asking). `wait` holds the
+    answer until it ends (the terminal); otherwise it returns at once and says so over the
+    socket as it goes."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    steps, why = _recs.fill(rec, body.get("values") if isinstance(body.get("values"), dict) else {})
+    if why:
+        return JSONResponse({"error": why, "values": _recs.needs(rec)["values"]}, status_code=400)
+    press = _recs.commits(rec)
+    if press and not rec.get("trusted") and not body.get("confirm"):
+        return JSONResponse({"error": "it presses " + ", ".join(press) + "; say yes first",
+                             "confirm": {"presses": press, "name": rec["name"]}}, status_code=409)
+    t = _REC_RUNS.get(uid)
+    if t and not t.done():
+        return JSONResponse({"error": "a recording is already replaying"}, status_code=409)
+    try:
+        # started here, where this request can lend a sealed profile its key
+        await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
+    except Exception as e:
+        return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
+    task = _REC_RUNS[uid] = asyncio.create_task(_recording_replay(uid, rec, steps))
+    if body.get("wait"):
+        res = await task
+        return {"ok": res["ok"], "result": res, "words": _recs.result_words(rec["name"], res)}
+    return {"ok": True, "started": True, "steps": len(steps)}
+
+
+@app.post("/api/recordings/stop")
+async def api_recordings_stop():
+    """Stop the replay after the step it is on."""
+    b = _cdpb.current(usersmod.current() or "")
+    if b and b.replaying:
+        b.replaying["stop"] = True
+        return {"ok": True}
+    return {"ok": True, "idle": True}
+
+
+@app.post("/api/recordings/draft/{tok}/discard")
+async def api_recordings_discard(tok: str):
+    d = _REC_DRAFTS.get(tok)
+    if d and d["uid"] == (usersmod.current() or ""):
+        _REC_DRAFTS.pop(tok, None)
+    return {"ok": True}
+
+
+async def _recording_offer(uid: str, cid: str):
+    """After a chat turn in which the agent worked in the browser: offer to keep what it
+    did, so the next time is a replay. The steps wait as a draft; the chat shows the offer."""
+    steps = _cdpb.trail_steps(uid)
+    acts = sum(1 for st in steps if st.get("kind") in ("click", "type", "key"))
+    if acts < 2:
+        return
+    _cdpb.trail_begin(uid)
+    draft = _rec_draft(uid, steps, "agent")
+    if draft:
+        await state["broadcast_user"]({"type": "recording_offer", "conversation_id": cid, **draft}, uid)
+
+
 @app.get("/api/sites")
 async def api_sites():
     """The sites this person is signed in to in their shared browser, with each site's own
@@ -25490,8 +25745,14 @@ async def run_chat(cid: str, data: dict):
         home = Path(state["store"].path).parent
         with contextlib.suppress(Exception):
             turnresume.mark(home, cid, data)
+        with contextlib.suppress(Exception):
+            _cdpb.trail_begin(str(data.get("uid", "") or ""))
         try:
-            return await _run_chat(cid, data)
+            out = await _run_chat(cid, data)
+            # the agent worked in the browser: offer to keep the steps (recordings.py)
+            with contextlib.suppress(Exception):
+                await _recording_offer(str(data.get("uid", "") or ""), cid)
+            return out
         except asyncio.CancelledError:
             raise
         except Exception as e:

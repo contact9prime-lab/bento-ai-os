@@ -39,15 +39,22 @@ function jarvisListen(){
   rec.lang=(VOICE&&VOICE.lang)||'en-IN';rec.interimResults=true;rec.continuous=false;
   let finalText='';
   jarvisSetPhase('listening','listening…');
+  let acted=false;
   rec.onresult=e=>{
     let interim='';finalText='';
     for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalText+=r[0].transcript;else interim+=r[0].transcript}
-    $('#j-transcript').textContent=(finalText||interim).trim();
+    const heard=(finalText||interim).trim();
+    $('#j-transcript').textContent=heard;
+    // a name this desktop can act on by itself (04h-recordings.js): done as soon as it has
+    // been said, without the pause that ends a sentence and without a model
+    if(!acted&&typeof quickHear==='function')quickHear(heard,!!finalText,hit=>{
+      acted=true;$('#j-reply').textContent='↯ '+hit.label;try{rec.abort()}catch(err){}});
   };
   rec.onerror=ev=>{if(ev.error==='no-speech'&&JARVIS.on){jarvisListen()}};
   rec.onend=()=>{
     const t=$('#j-transcript').textContent.trim();
     if(!JARVIS.on)return;
+    if(acted){setTimeout(jarvisListen,500);return}   // done here, nothing to ask the agent
     if(t){jarvisAsk(t)}else{jarvisListen()}   // nothing heard → keep listening
   };
   try{rec.start()}catch(e){setTimeout(jarvisListen,400)}
