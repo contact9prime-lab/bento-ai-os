@@ -245,6 +245,42 @@ def test_a_sign_in_wall_hands_the_window_over_and_the_agent_carries_on(tmp_path)
     srv.shutdown()
 
 
+@pytest.mark.skipif(not cdpbrowser.binary({}), reason="no Chromium here")
+def test_a_tab_is_named_by_its_page_and_never_goes_back_to_the_address(tmp_path):
+    """Every tab in the Web window read as an address: a headless Chrome names a target by its
+    address and doesn't say when the document's title arrives, so the page is asked."""
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    async def go():
+        b = await cdpbrowser.get("", {}, tmp_path)
+        try:
+            await cdpbrowser.tool_open(b, base + "/home")
+            for _ in range(40):
+                if b.snapshot_state()["title"] == "Orders":
+                    break
+                await asyncio.sleep(0.1)
+            st = b.snapshot_state()
+            assert st["title"] == "Orders" and st["tabs"][0]["title"] == "Orders"
+            # the browser saying the address again doesn't take the page's title away
+            tid = st["tabs"][0]["id"]
+            await b._on_target({"targetInfo": {"targetId": tid, "url": base + "/home",
+                                               "title": base.split("://")[1] + "/home"}}, "")
+            assert b.snapshot_state()["title"] == "Orders"
+            # another page starts with whatever the browser says, then its own
+            await cdpbrowser.tool_open(b, base + "/pw")
+            for _ in range(40):
+                if b.snapshot_state()["title"] == "Sign in":
+                    break
+                await asyncio.sleep(0.1)
+            assert b.snapshot_state()["title"] == "Sign in"
+        finally:
+            await cdpbrowser.stop_all()
+    asyncio.run(go())
+    srv.shutdown()
+
+
 def _jpeg_size(b: bytes):
     i = 2
     while i < len(b):

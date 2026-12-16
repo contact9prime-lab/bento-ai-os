@@ -42,6 +42,9 @@ MACHINE_ONLY: tuple[tuple[frozenset, str], ...] = (
     (WRITE, "/api/audit/repair"),
     # the ethics library's overlay is the machine's (ethicslib.py): it only adds, and only an admin adds
     (WRITE, "/api/ethics/library/*"),
+    # Bento's own browser (ownbrowser.py): one copy for the machine, fetched from outside
+    (WRITE, "/api/browser/own"),
+    (WRITE, "/api/browser/own/*"),
     # native apps run outside every account's jail
     (WRITE, "/api/native/launch"),
     (WRITE, "/api/native/store"),

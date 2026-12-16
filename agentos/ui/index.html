@@ -6092,6 +6092,17 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .bw-rec.on .rcd-ic{border-radius:3px}
 .pact .rcd-ic{background:currentColor;margin-right:4px}
 .bw-recs{font-size:14px}
+/* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
+.ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
+.ownb-line{margin:0;line-height:1.45}
+.ownb-small{margin:0;color:var(--dim);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ownb-err{color:var(--txt);border-left:3px solid var(--warn,#b45309);padding-left:8px}
+.ownb-auto{display:flex;align-items:center;gap:8px;min-height:var(--tap,28px)}
+.ownb-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ownb-btns button{min-height:var(--tap,34px)}
+.ownb-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--txt) 12%,transparent);overflow:hidden}
+.ownb-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.ownb-web{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;background:var(--bg2);text-align:left}
 /* The Stage (24l-stage.js): answers shown as scenes. Every colour comes from the theme's
    tokens, so it holds on Nova and on a light theme alike. Motion is CSS only and stops
    under reduced motion (`.still`). */
@@ -10142,6 +10153,7 @@ body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22p
 /* seven controls do not fit beside an address on a phone: the address takes its own row */
 body.phone .bw-bar{flex-wrap:wrap}
 body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
+body.phone .ownb-btns button{min-height:44px}
 </style>
 </head>
 <body>
@@ -19718,6 +19730,74 @@ function quickHear(text,isFinal,onAct){
   QUICK.t=setTimeout(fire,QUICK.hold);
   return false;
 }
+/* ---------------- Bento's own browser (agentos/ownbrowser.py) ----------------
+   A Chromium that this machine fetches for Bento on an admin's yes and keeps in Bento's own
+   folder, so the Web window, recordings and pictures of pages work on a machine that has no
+   browser. One card, drawn wherever it is needed: the Web window when it can't open, and
+   Settings → System. Built with text nodes: a library's name or an error is not ours.
+
+   Faces: GUI and SUI are this card. TUI: `bento browser`, and the installer asks once. */
+var OWNB={st:null};
+async function ownbLoad(){
+  try{OWNB.st=await apiJSON('/api/browser/own')}catch(e){OWNB.st={line:e.message||'could not read it',can_install:false}}
+  return OWNB.st;
+}
+function ownbPaintAll(){document.querySelectorAll('.ownb-box').forEach(ownbPaint)}
+function ownbMB(n){return Math.round((n||0)/1048576)}
+function ownbPaint(el){
+  const s=OWNB.st||{},own=s.own||null;
+  const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+  // in the Web window the sentence above the card already says there is none: once is enough
+  const said=el.classList.contains('ownb-web')&&!own&&!s.busy&&s.can_install;
+  const kids=said?[]:[mk('p','ownb-line',s.busy?(own?'Getting the newer browser. The one Bento has keeps working until it is here.':'Getting Bento’s browser.'):(s.line||''))];
+  if(s.busy){
+    const pct=s.total?Math.min(100,Math.round(100*s.got/s.total)):0;
+    const bar=mk('div','ownb-bar');const fill=mk('i');fill.style.width=pct+'%';bar.append(fill);
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',pct);
+    kids.push(bar,mk('p','ownb-small',s.total?`Downloading: ${ownbMB(s.got)} of ${ownbMB(s.total)} MB`:'Starting the download…'));
+  }else{
+    const row=mk('div','ownb-btns');
+    if(own&&(own.missing||[]).length){
+      const b=mk('button','pact','Check again');b.onclick=async()=>{b.disabled=true;
+        try{OWNB.st=await apiJSON('/api/browser/own/recheck',{method:'POST'})}catch(e){toast(e.message,{kind:'err'})}
+        ownbPaintAll();if(typeof BROWSER_STATE!=='undefined'){BROWSER_STATE.status=null;refreshApp('browser')}};
+      row.append(b);
+    }else if(s.can_install){
+      const b=mk('button',own&&!s.stale?'endbtn':'pact',own?'Update it':`Download Bento’s browser (${s.size||'about 170 MB'})`);
+      b.onclick=()=>ownbGo(!!own);row.append(b);
+    }
+    if(own){const r=mk('button','endbtn','Remove');r.onclick=ownbRemove;row.append(r)}
+    if(row.children.length)kids.push(row);
+    if(s.can_install&&!own)kids.push(mk('p','ownb-small',`${s.source||''}. ${s.licence||''}. It goes into Bento’s own folder and needs no admin password.`));
+    if(s.can_install&&!el.classList.contains('ownb-web')){
+      // the machine's switch: may a start fetch it by itself (ownbrowser.auto_due)
+      const lab=mk('label','ownb-small ownb-auto');const cb=document.createElement('input');cb.type='checkbox';cb.checked=s.auto!==false;
+      cb.onchange=async()=>{try{OWNB.st=await apiJSON('/api/browser/own/auto',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:cb.checked})})}
+        catch(e){toast(e.message,{kind:'err'});cb.checked=!cb.checked}};
+      lab.append(cb,document.createTextNode(' Get it by itself when Bento has none'));kids.push(lab);
+    }
+    if(s.last&&!s.last.ok&&s.last.words){const w=String(s.last.words);
+      kids.push(mk('p','ownb-small ownb-err','Last try: '+w+(/[.!?]$/.test(w)?'':'.')))}
+  }
+  el.replaceChildren(...kids);
+}
+async function ownbGo(force){
+  try{await apiJSON('/api/browser/own/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({force:!!force})})}
+  catch(e){return toast(e.message||'It could not start',{kind:'err'})}
+  if(OWNB.st)Object.assign(OWNB.st,{busy:true,got:0,total:0});
+  ownbPaintAll();
+}
+async function ownbRemove(){
+  if(!await osDialog({title:'Remove Bento’s browser?',message:'Bento goes back to the browser installed on this machine, if there is one. Your sign-ins are kept.',confirmText:'Remove',danger:true}))return;
+  try{OWNB.st=await apiJSON('/api/browser/own',{method:'DELETE'})}catch(e){return toast(e.message,{kind:'err'})}
+  ownbPaintAll();if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
+}
+function ownbEvent(ev){
+  if(ev.phase==='progress'){if(OWNB.st){Object.assign(OWNB.st,{busy:true,got:ev.got,total:ev.total});ownbPaintAll()}return}
+  toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
+  if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
+  ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
+}
 /* ================= apps ================= */
 const APPS={
   chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
@@ -24156,6 +24236,7 @@ function handle(ev){
     case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
     case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
+    case 'browser_own': ownbEvent(ev); break;
     case 'appstream': if(typeof showAppWindow==='function')showAppWindow(ev.id,ev.title); break;
     case 'snapshots': refreshApp('snapshots'); break;
     case 'toast': toast(ev.text||''); break;   // the server has something short to say
@@ -26737,6 +26818,12 @@ function setTab(body,all){
       '<div id="ar-box" class="ar-box"><span class="mut">…</span></div>',
     ],{f:'encrypted encryption at rest database disk luks filevault bitlocker sqlcipher key stolen'}));
     setTimeout(paintAtRest,0);
+    /* Bento's own browser (ownbrowser.py): which browser it drives, and one of its own on a yes.
+       Terminal: bento browser. */
+    P.push(pGroup('Bento’s browser',[
+      '<div class="ownb-box"><span class="mut">…</span></div>',
+    ],{f:'browser chromium chrome web window recordings download own install update pictures screenshots'}));
+    setTimeout(()=>ownbLoad().then(ownbPaintAll),0);
     P.push(pGroup('Machine',[
       pRow('System Settings','<button class="endbtn" onclick="openApp(\'syssettings\')">Open</button>',
         {desc:'Network, Bluetooth, displays, sound, power, session and optional components.',f:'system settings network displays'}),
@@ -30654,7 +30741,7 @@ var SETSUBS={
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
   voice:[['Speech','Speech'],['Listening','Listening']],
   look:[['Look','Look'],['Characters','Characters'],['Office','Office'],['This screen','On this screen']],
-  system:[['Version','Version'],['People','People'],['Setup','Footprint'],['Backup & cloud','Backup'],['Encryption','Encrypted at rest'],['Machine','Machine']],
+  system:[['Version','Version'],['People','People'],['Setup','Footprint'],['Backup & cloud','Backup'],['Encryption','Encrypted at rest'],['Browser','Bento’s browser'],['Machine','Machine']],
 };
 function setSubKey(tab){return 'setsub.'+tab}
 function setSubGet(tab){try{return localStorage.getItem(setSubKey(tab))||''}catch(e){return ''}}
@@ -38540,6 +38627,7 @@ function renderWebLauncher(body,w,why){
       <p class="mut" style="margin-top:4px">Opens pages in your real system browser (Chrome/Firefox): full sites, logins, extensions.</p>
       ${why?`<p class="mut" style="margin-top:6px">The shared browser, which your agent can use with you, is not available here. ${esc(why)}</p>`:''}
     </div>
+    ${why?'<div class="ownb-box ownb-web"><span class="mut">…</span></div>':''}
     <div class="apptop" style="border:none;padding:0">
       <input id="wb-url" placeholder="Search or type a URL, then Enter…" style="flex:1">
       <button class="save" style="margin:0;flex:0 0 90px" id="wb-go">Open ↗</button>
@@ -38549,6 +38637,7 @@ function renderWebLauncher(body,w,why){
       ${links.map(([n,u])=>`<button class="catcard" data-u="${esc(u)}"><span class="cn">${esc(n)}</span><span class="cd">${esc(u.replace(/^https?:\/\//,''))}</span></button>`).join('')}
     </div>
   </div>`;
+  if(why)ownbLoad().then(ownbPaintAll);   // Bento can fetch a browser of its own (04i-ownbrowser.js)
   const norm=u=>{u=u.trim();if(!u)return'';
     if(/^https?:\/\//i.test(u))return u;
     if(/^[\w-]+(\.[\w-]+)+(\/|$|:)/.test(u))return'https://'+u;

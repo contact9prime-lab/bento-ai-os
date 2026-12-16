@@ -746,6 +746,12 @@ function setTab(body,all){
       '<div id="ar-box" class="ar-box"><span class="mut">…</span></div>',
     ],{f:'encrypted encryption at rest database disk luks filevault bitlocker sqlcipher key stolen'}));
     setTimeout(paintAtRest,0);
+    /* Bento's own browser (ownbrowser.py): which browser it drives, and one of its own on a yes.
+       Terminal: bento browser. */
+    P.push(pGroup('Bento’s browser',[
+      '<div class="ownb-box"><span class="mut">…</span></div>',
+    ],{f:'browser chromium chrome web window recordings download own install update pictures screenshots'}));
+    setTimeout(()=>ownbLoad().then(ownbPaintAll),0);
     P.push(pGroup('Machine',[
       pRow('System Settings','<button class="endbtn" onclick="openApp(\'syssettings\')">Open</button>',
         {desc:'Network, Bluetooth, displays, sound, power, session and optional components.',f:'system settings network displays'}),

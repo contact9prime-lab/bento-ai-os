@@ -257,3 +257,4 @@ body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22p
 /* seven controls do not fit beside an address on a phone: the address takes its own row */
 body.phone .bw-bar{flex-wrap:wrap}
 body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
+body.phone .ownb-btns button{min-height:44px}

@@ -1,6 +1,17 @@
 # Changelog
 
 
+## 0.100.91 — 2026-12-16
+
+- **Chromium comes with Bento.** The Web window, recordings, Stage pictures, app screenshots and printed pages need a Chromium browser, and a server, a container or a fresh machine often has none, so the Web window fell back to a page that only opened links somewhere else. Now the installer downloads Bento's own browser as one of its steps, the cloud image is built with it, and an install that has none gets it at its next start. It is Google's Chrome for Testing build of Chromium (about 170 MB), fetched from Google into `~/.local/share/bento/browser` with no admin password, and Bento uses it ahead of any other browser on the machine.
+- **You can leave it out:** `--no-browser` for the installer, `--build-arg BROWSER=0` for the image, and Settings → System → Browser or `bento browser auto off` for the fetch at a start.
+- `bento browser` shows which browser Bento uses and has `install`, `update`, `check`, `remove` and `auto`. The Web window offers the download when Bento has none.
+- **A new build is tried before it replaces the one that works.** One that won't start is thrown away and said in a sentence. On a bare server Bento reads which system libraries are missing and prints the command that installs them.
+- **It says when it's old.** After 45 days Settings → System → Browser and `bento doctor` offer the update.
+- On a Raspberry Pi there is no such build, so Bento points to the system's `chromium` package.
+- **A tab in the Web window is named by its page.** Every tab used to show its address.
+- Not run yet: the download from Google itself (this was tested against a stand-in) and the macOS build.
+
 ## 0.100.90 — 2026-12-16
 
 - **Recordings: do a browser task once and replay it in a second, with no AI steps.** In the Web window press Record, do the task, and name it. A replay finds each step on the page and does it, so it survives a page whose layout moved and stops with a sentence when a button is gone. Six steps across three pages replayed in 0.7 to 0.8 s here; an agent doing the same steps one at a time took 3.3 s and seven model calls before any model time. See [Recordings](docs/recordings.md).

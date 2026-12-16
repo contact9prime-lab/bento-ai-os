@@ -292,6 +292,7 @@ async def startup():
     from . import netwatch as _netwatch
     if _netwatch.armed():       # serve() only, like the watcher: the suite's children are not Bento's work
         asyncio.create_task(_netwatch_loop())
+        asyncio.create_task(_ownb_auto())      # and never a 170 MB download from a test run
     _running_build()        # pinned now: the build that is answering, not the one on disk later
     _pin_page()             # and the page that matches it (see index())
     # every home on the machine brought up to this code — the machine's and each
@@ -24915,6 +24916,115 @@ async def api_handoff_switch(body: dict, request: Request):
 async def api_handoff_close():
     """Close the link this person has open. Theirs only."""
     return {"ok": True, "closed": await _handoff.close(usersmod.current() or "")}
+
+
+# ---------------------------------------------------------------------------
+# Bento's own browser (ownbrowser.py): a Chromium this machine fetches for Bento on an
+# admin's yes and keeps in Bento's own folder. The machine's (machineroutes.py), and no
+# agent tool reaches it. The download runs off the loop and says how far it is.
+# ---------------------------------------------------------------------------
+from . import ownbrowser as _ownb  # noqa: E402
+
+_OWNB = {"task": None, "got": 0, "total": 0, "last": None}
+
+
+def _ownb_status() -> dict:
+    st = _ownb.status(system=_cdpb.system_binary(), setting=_cdpb._named(state.machine_cfg()))
+    busy = bool(_OWNB["task"] and not _OWNB["task"].done())
+    st["auto"] = _ownb.auto_wanted(state.machine_cfg())
+    return {**st, "busy": busy, "got": _OWNB["got"] if busy else 0, "total": _OWNB["total"] if busy else 0,
+            "last": _OWNB["last"]}
+
+
+@app.get("/api/browser/own")
+async def api_browser_own():
+    """Which browser Bento uses, whether it has its own, and whether one is coming down."""
+    return _ownb_status()
+
+
+async def _ownb_install(uid: str, force: bool):
+    loop = asyncio.get_running_loop()
+    told = {"at": 0.0}
+
+    def progress(got, total):
+        _OWNB["got"], _OWNB["total"] = got, total
+        if time.time() - told["at"] > 1.0:
+            told["at"] = time.time()
+            asyncio.run_coroutine_threadsafe(
+                state["broadcast_user"]({"type": "browser_own", "phase": "progress", "got": got, "total": total}, uid), loop)
+    try:
+        res = await asyncio.to_thread(_ownb.install, progress, force)
+    except Exception as e:      # a sentence from ownbrowser, or the network's own
+        res = {"ok": False, "words": str(e) or type(e).__name__, "version": "", "missing": []}
+    _OWNB["last"] = {"ok": bool(res.get("ok")), "words": res.get("words", ""), "at": time.time()}
+    with usersmod.as_user(uid):
+        _ledger("browser.own", "browser:own", ("fetched " + str(res.get("version") or "")) if res.get("ok")
+                else "not fetched: " + str(res.get("words") or "")[:300])
+        with contextlib.suppress(Exception):
+            state["store"].log("browser", f"Bento's own browser: {res.get('words')}"[:300])
+    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")),
+                                   "words": res.get("words", "")}, uid)
+
+
+async def _ownb_auto():
+    """Chromium ships with Bento: a machine that has none of its own fetches it once, a
+    little after it starts (ownbrowser.auto_due). Said in Logs and to the admins' screens."""
+    await asyncio.sleep(25)         # the start comes first
+    try:
+        if not _ownb.auto_due(state.machine_cfg()) or (_OWNB["task"] and not _OWNB["task"].done()):
+            return
+        _ownb.note_try()
+        _OWNB["got"] = _OWNB["total"] = 0
+        _OWNB["task"] = asyncio.create_task(_ownb_install("", False))
+    except Exception as e:      # noqa: BLE001  a start never fails on this
+        with contextlib.suppress(Exception):
+            state["store"].log("browser", f"Bento's own browser was not fetched: {e}"[:300])
+
+
+@app.put("/api/browser/own/auto")
+async def api_browser_own_auto(body: dict):
+    """Whether a start may fetch Bento's browser by itself. The machine's setting."""
+    on = bool((body or {}).get("on"))
+    mcfg = state.machine_cfg()
+    mcfg.setdefault("browser", {})["auto"] = on
+    await asyncio.to_thread(cfgmod.save_config, mcfg)
+    _ledger("browser.own", "browser:own", "fetch at start: " + ("on" if on else "off"))
+    return _ownb_status()
+
+
+@app.post("/api/browser/own/install")
+async def api_browser_own_install(body: dict | None = None):
+    """Fetch Bento's own browser, or a newer one. Answers at once; progress and the end
+    come over the socket (`browser_own`)."""
+    st = _ownb.status()
+    if not st["can_install"]:
+        return JSONResponse({"error": st["why_not"]}, status_code=409)
+    if _OWNB["task"] and not _OWNB["task"].done():
+        return {"ok": True, "busy": True}
+    _OWNB["got"] = _OWNB["total"] = 0
+    _OWNB["task"] = asyncio.create_task(_ownb_install(usersmod.current() or "", bool((body or {}).get("force"))))
+    return {"ok": True, "started": True}
+
+
+@app.post("/api/browser/own/recheck")
+async def api_browser_own_recheck():
+    """After its libraries were installed: does it start now?"""
+    await asyncio.to_thread(_ownb.recheck)
+    return _ownb_status()
+
+
+@app.delete("/api/browser/own")
+async def api_browser_own_remove():
+    """Remove Bento's own browser. Each account's profile (its sign-ins) is left alone."""
+    if _OWNB["task"] and not _OWNB["task"].done():
+        return JSONResponse({"error": "it is still coming down"}, status_code=409)
+    for b in list(_cdpb._BROWSERS.values()):
+        with contextlib.suppress(Exception):
+            if b.running:
+                await b.stop()
+    had = await asyncio.to_thread(_ownb.remove)
+    _ledger("browser.own", "browser:own", "removed" if had else "nothing to remove")
+    return _ownb_status()
 
 
 @app.get("/api/browser")

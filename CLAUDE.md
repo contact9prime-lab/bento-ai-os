@@ -5761,6 +5761,37 @@ stand-in site and a model that answers at once: six steps one at a time 3.3 s an
 Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
 speech-to-text on the server, a schedule button for a recording, following a second tab.
 
+**Chromium ships with Bento as a browser of its own** (`agentos/ownbrowser.py`, `cdpbrowser.binary`/`system_binary`/
+`status`, `/api/browser/own*` in `machineroutes`, `04i-ownbrowser.js`, `30c-ownbrowser.css`, Settings → System → Browser,
+`bento browser`, install.sh's question, the Dockerfile's `BROWSER=1`; `docs/live-windows.md#bentos-own-browser`,
+`tests/test_own_browser.py`, stand-in `packaging/dev/own-browser/standin.py`, live run `packaging/dev/own-browser/run.py`).
+Asked for as "we would need chromium inside the bento": a server, a container and a fresh machine have no browser, so the
+Web window, recordings, Stage pictures, app screenshots and printed pages all said so. Eight rules:
+- **It ships with Bento, fetched and never in the repository** (the owner's call after the first cut asked before
+  every download: "the browser in the bento must be chromium and should be shipped with it"). install.sh gets it as a
+  step (`--no-browser`), the image is built with it and its build fails if it can't start (`BROWSER=0`), and a machine
+  with none fetches it 25 s after a start (`auto_due`/`_ownb_auto`, at most every `AUTO_EVERY`, only under
+  `bento serve`; `browser.auto: false`, `bento browser auto off`). Google's Chrome for Testing build, into
+  `~/.local/share/bento/browser` (`AGENTOS_BROWSER_DIR`), no root. Chromium's source is BSD; the build comes under
+  Google's terms, every face says both, and an image published with it passes Google's build on.
+- **Order is one function** (`cdpbrowser.binary`): a browser named in settings, Bento's own, then the system's.
+- **Two hosts, named in `HOSTS`.** An address from the list of builds is taken only when it is https on one of them
+  and ends `.zip`; a version is digits and dots. `AGENTOS_BROWSER_INDEX`/`AGENTOS_BROWSER_HOSTS` stand a test's server in.
+- **Unpacked as somebody else's archive** (no absolute path, no `..`, no link out, ceilings), into `<version>.new`,
+  tried THERE (`--version`), and only then swapped in. The first cut removed the working build before trying the new one.
+- **A build that won't start names the missing libraries** (`missing_libs` reads the loader) and the one command
+  (`deps`: t64 names by release). `status()` says when it is older than `STALE_DAYS`.
+- **The machine's, admin only, no agent tool.** One copy per OS user, every account's profile still its own.
+- **Linux on ARM has no such build**: the answer there is the system's `chromium`, in a sentence. Windows isn't driven.
+- `AGENTOS_NO_SYSTEM_BROWSER=1` stands a machine with no browser in for this one (the live run's pictures).
+- **No test fetches it**: `tests/conftest.py` points the list of builds at an address nothing answers and the folder at
+  the suite's own. A test that forgot its stand-in reached for Google's host.
+Not run: the real download (this session's network refuses Google's host) and the macOS build.
+
+**A tab is named by asking the page** (`Browser._title`, from `_on_dom`; `_on_target` never lets the address replace
+a title the page gave). Measured with a raw CDP probe on headless Chrome 153: the only `targetInfoChanged` after a load
+carried the address, so every tab in the Web window read as one.
+
 ## Several tasks at once: a desktop per running task, and Telegram side by side
 
 `24m-taskdesks.js` (TASKDESK, `taskDeskLeaving`/`Done`/`Close`), the Task app (`initCopilot` pinned by

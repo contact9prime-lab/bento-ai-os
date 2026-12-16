@@ -105,6 +105,24 @@ RUN uv sync --frozen --no-install-project
 COPY --from=src /src ./
 RUN uv sync --frozen && .venv/bin/python -m compileall -q -j 0 agentos
 
+# Bento's own browser (agentos/ownbrowser.py). The Web window, recordings, Stage pictures and
+# app screenshots need a browser and a container has none, so the image is built with one
+# (the owner's call, 2026-12: Chromium ships with Bento). It is Google's Chrome for Testing
+# build, downloaded here from Google, so whoever publishes this image is passing that build
+# on under Google's terms. --build-arg BROWSER=0 leaves it out. It adds a few hundred MB to
+# the image and lives outside /data, so the volume and a backup never carry it. The last
+# step starts it once: an image whose browser can't start is a failed build, never a
+# surprise in somebody's Web window.
+ARG BROWSER=1
+ENV AGENTOS_BROWSER_DIR=/opt/bento-browser
+RUN if [ "$BROWSER" = "1" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends $(.venv/bin/python -m agentos browser deps) \
+      && rm -rf /var/lib/apt/lists/* \
+      && .venv/bin/python -m agentos browser install --yes \
+      && .venv/bin/python -m agentos browser check; \
+    fi
+
 # What is actually in here, answerable without running it: `docker inspect` on an
 # image built from a branch six weeks ago should not require guessing.
 ARG SOURCE

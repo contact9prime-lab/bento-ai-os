@@ -250,12 +250,17 @@ async def started(cdp, wait: float = START_S) -> float:
     return time.monotonic() - t0
 
 
-def binary(cfg: dict | None = None) -> str:
-    """The Chromium-family browser to drive: an explicit setting, then the usual names on
-    PATH, then the macOS app bundles. '' when there is none."""
-    want = os.environ.get("AGENTOS_CHROMIUM") or str(((cfg or {}).get("browser") or {}).get("binary") or "")
-    if want:
-        return want if (os.path.isfile(want) or shutil.which(want)) else ""
+def _named(cfg: dict | None = None) -> str:
+    """A browser somebody named: the environment's, or the setting."""
+    return os.environ.get("AGENTOS_CHROMIUM") or str(((cfg or {}).get("browser") or {}).get("binary") or "")
+
+
+def system_binary() -> str:
+    """A Chromium-family browser installed on this machine: the usual names on PATH, then
+    the macOS app bundles. '' when there is none. `AGENTOS_NO_SYSTEM_BROWSER=1` stands a
+    machine that has none in for this one, for a test or a picture."""
+    if os.environ.get("AGENTOS_NO_SYSTEM_BROWSER") == "1":
+        return ""
     for name in CANDIDATES:
         p = shutil.which(name)
         if p:
@@ -267,6 +272,21 @@ def binary(cfg: dict | None = None) -> str:
     return ""
 
 
+def binary(cfg: dict | None = None) -> str:
+    """The Chromium-family browser to drive: one somebody named, then Bento's own
+    (ownbrowser.py: the same build on every machine, in Bento's own folder), then whatever
+    the machine has. '' when there is none."""
+    want = _named(cfg)
+    if want:
+        return want if (os.path.isfile(want) or shutil.which(want)) else ""
+    with contextlib.suppress(Exception):
+        from . import ownbrowser
+        own = ownbrowser.binary()
+        if own:
+            return own
+    return system_binary()
+
+
 def status(cfg: dict | None = None) -> dict:
     """Can the shared browser run here, and if not, the sentence and the component."""
     if os.name == "nt":
@@ -275,6 +295,16 @@ def status(cfg: dict | None = None) -> dict:
                 "install": ""}
     b = binary(cfg)
     if not b:
+        own = {}
+        with contextlib.suppress(Exception):
+            from . import ownbrowser
+            own = ownbrowser.status()
+        if (own.get("own") or {}).get("missing"):
+            return {"ok": False, "why": own["line"], "install": "bento-browser", "own": own}
+        if own.get("can_install"):
+            return {"ok": False, "why": "There is no browser here for Bento to use. It can fetch its own "
+                                        f"({own['size']}), or you can install Chrome, Edge or Brave.",
+                    "install": "bento-browser", "own": own}
         return {"ok": False, "why": "No Chromium-family browser was found. Install Chromium (or "
                                     "Chrome, Edge or Brave) and the browser window can open.",
                 "install": "chromium"}
@@ -817,12 +847,31 @@ class Browser:
         for tab in self.tabs.values():
             if tab["session"] == s:
                 tab["dom_ok"] = True
+                return self._title(tab)
+
+    async def _title(self, tab):
+        """The page's own title, asked of the page. A headless Chrome names a target by its
+        address and never says when the document's title arrives (measured on 153: the only
+        targetInfoChanged after a load carried '127.0.0.1:18897'), so every tab read as an
+        address."""
+        with contextlib.suppress(Exception):
+            said = await asyncio.wait_for(self._eval("document.title", tab["session"]), 3)
+            said = " ".join(str(said or "").split())[:200]
+            if said and said != tab.get("title"):
+                tab["title"], tab["own_title"] = said, True
+                await self._state()
 
     def _on_target(self, p, _s):
         info = p.get("targetInfo") or {}
         tab = self.tabs.get(info.get("targetId") or "")
         if tab:
-            tab["url"], tab["title"] = info.get("url") or tab["url"], info.get("title") or ""
+            url, said = info.get("url") or tab["url"], info.get("title") or ""
+            moved = url != tab["url"]
+            placeholder = said in ("", url, url.split("://", 1)[-1], url.split("://", 1)[-1].rstrip("/"))
+            if moved or not (placeholder and tab.get("own_title")):
+                # the address standing in for a title never replaces the one the page gave
+                tab["title"], tab["own_title"] = said, not placeholder
+            tab["url"] = url
             return self._state()
 
     def _on_target_gone(self, p, _s):

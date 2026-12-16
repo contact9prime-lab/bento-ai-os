@@ -1015,6 +1015,7 @@ function handle(ev){
     case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
     case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
+    case 'browser_own': ownbEvent(ev); break;
     case 'appstream': if(typeof showAppWindow==='function')showAppWindow(ev.id,ev.title); break;
     case 'snapshots': refreshApp('snapshots'); break;
     case 'toast': toast(ev.text||''); break;   // the server has something short to say

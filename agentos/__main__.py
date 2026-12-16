@@ -1513,6 +1513,16 @@ def doctor(fix: bool = False, session: bool = False):
                        f" · keeping {ret.get('logs_days', 30)}d of logs"))
     except Exception as e:
         bad(f"db check failed: {e}")
+    # the browser Bento drives (ownbrowser.py): none, the machine's, or its own and how old
+    try:
+        from . import cdpbrowser as _cb
+        from . import ownbrowser as _ob
+        _b = _ob.status(system=_cb.system_binary(), setting=_cb._named(cfg))
+        _lvl = bad if (_b["own"] or {}).get("missing") else warn if (_b["using"] == "none" or _b["stale"]) else ok
+        _lvl("browser: " + _b["line"] + ("  (bento browser install)" if _b["using"] == "none" and _b["can_install"]
+                                         else "  (bento browser update)" if _b["stale"] else ""))
+    except Exception as e:
+        warn(f"browser: could not check ({type(e).__name__})")
     # a copy somewhere else (offsite.py): a backup on this disk is lost with the disk
     try:
         from . import offsite as _offsite
@@ -4792,6 +4802,90 @@ def _services_cli(args):
         return
     res = asyncio.run(servicefind.search(cfg, store, words, names))
     print(servicefind.report(res))
+
+
+def _browser_cli(args):
+    """`bento browser` — the browser Bento drives, and one of its own (agentos/ownbrowser.py).
+    Fetching, checking and removing work with Bento stopped: the browser is a folder of this
+    OS user's, not something the server holds."""
+    from . import cdpbrowser
+    from . import config as cfgmod
+    from . import ownbrowser as own
+    act = args.action
+    cfg = cfgmod.load_config()
+    if act == "deps":
+        print(" ".join(own.deps()))
+        return
+    if act == "auto":
+        # whether a start may fetch the browser by itself (the machine's setting)
+        want = (args.value or "").strip().lower()
+        if want in ("on", "off"):
+            cfg.setdefault("browser", {})["auto"] = want == "on"
+            cfgmod.save_config(cfg)
+        on = own.auto_wanted(cfg)
+        print("  When Bento has no browser of its own it fetches one at a start: " + ("on" if on else "off")
+              + ("" if want in ("on", "off") else "   (bento browser auto on|off)"))
+        return
+    if act == "status":
+        st = own.status(system=cdpbrowser.system_binary(), setting=cdpbrowser._named(cfg))
+        print("  " + st["line"])
+        using = cdpbrowser.binary(cfg)
+        if using:
+            print(f"  it runs: {using}")
+        if st["using"] in ("system", "none") and st["can_install"]:
+            print(f"  get Bento its own ({st['size']}): bento browser install")
+        elif st["stale"]:
+            print("  update it: bento browser update")
+        return
+    if act == "check":
+        got = own.recheck()
+        if not got:
+            print("✗ Bento has no browser of its own. bento browser install")
+            raise SystemExit(1)
+        print("✓ It starts." if not got["missing"] else "✗ " + own.deps_words(got["missing"]))
+        if got["missing"]:
+            raise SystemExit(1)
+        return
+    if act == "remove":
+        if not own.installed():
+            print("  Bento has no browser of its own to remove.")
+            return
+        if not args.yes and input("  Remove Bento's own browser? Your sign-ins are kept. [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+        own.remove()
+        print("✓ Removed. Restart Bento if its Web window is open.")
+        return
+    # install / update
+    key, why = own.platform_key()
+    if not key:
+        print(f"✗ {why}")
+        raise SystemExit(1)
+    if not args.yes:
+        print("  Bento's own browser is Google's Chrome for Testing build of Chromium.")
+        print(f"  {own.LICENCE}.")
+        print(f"  This machine downloads it from Google ({own.SIZE_WORDS}) into {own.home()}. No admin password is needed.")
+        if input("  Download it? [Y/n] ").strip().lower() in ("n", "no"):
+            return
+    last = {"pct": -1}
+
+    def progress(got, total):
+        pct = int(100 * got / total) if total else 0
+        if pct >= last["pct"] + 5:
+            last["pct"] = pct
+            print(f"\r  {got // 1048576} of {total // 1048576} MB", end="", flush=True)
+    try:
+        res = own.install(progress, force=(act == "update" and args.force))
+    except Exception as e:      # ownbrowser's sentence, or the network's own
+        print(f"\n✗ {e}")
+        raise SystemExit(1)
+    if last["pct"] >= 0:
+        print()
+    print(("✓ " if res["ok"] else "✗ ") + res["words"])
+    if res["ok"]:
+        print("  Restart Bento if it is running and its Web window was open.")
+    else:
+        print("  Then run: bento browser check")
+        raise SystemExit(1)
 
 
 def _recordings_cli(args):
@@ -13894,6 +13988,12 @@ def main():
     p_svc.add_argument("words", nargs="*", help="the kind of work in your own words")
     p_svc.add_argument("--names", default="", help="services to look for, comma separated")
     p_svc.add_argument("--user", default="", help="an account's (admins)")
+    p_brw = verb("browser", help="the browser Bento drives, and getting it one of its own")
+    p_brw.add_argument("action", nargs="?", default="status",
+                       choices=["status", "install", "update", "check", "remove", "deps", "auto"])
+    p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
+    p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
+    p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
     p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
     p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
@@ -14282,6 +14382,8 @@ def main():
         _self_cli(args)
     elif args.cmd == "suggest":
         _suggest_cli(args)
+    elif args.cmd == "browser":
+        _browser_cli(args)
     elif args.cmd == "recordings":
         _recordings_cli(args)
     elif args.cmd == "ways":
