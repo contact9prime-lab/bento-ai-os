@@ -8054,16 +8054,6 @@ DESKTOP_TOOL_SCHEMAS = [
             "required": ["action"]},
     },
     {
-        "name": "about_me",
-        "description": "What you are on this machine and what you can do here right now: which AI answers, "
-                       "missions, your team, mail, calendar, Telegram and WhatsApp, the browser, tool servers, "
-                       "voice, what isn't working and the setup step that fixes it, how the last two weeks of "
-                       "answers went, and the last self-check. Read from the machine when you call it. Call it "
-                       "when the person asks what you can do or why something doesn't work, and before you "
-                       "tell them you can't do something. It reads and changes nothing.",
-        "parameters": {"type": "object", "properties": {}, "required": []},
-    },
-    {
         "name": "open_place",
         "description": "Open a place inside Bento on the person's screen: a setting (remote access, the "
                        "folder jail, a Telegram bot, backups, the theme…) or a tab of an app (Missions → "
@@ -8773,6 +8763,22 @@ BRIEF_TOOL_SCHEMAS = [
     },
 ]
 TOOL_SCHEMAS.extend(BRIEF_TOOL_SCHEMAS)
+
+# What this Bento is and can do here (selfmodel.py). Not a desktop tool: it answers on a headless
+# machine and over a phone too, and it reads and changes nothing.
+SELF_TOOL_SCHEMAS = [
+    {
+        "name": "about_me",
+        "description": "What you are on this machine and what you can do here right now: which AI answers, "
+                       "missions, your team, mail, calendar, Telegram and WhatsApp, the browser, tool servers, "
+                       "voice, what isn't working and the setup step that fixes it, how the last two weeks of "
+                       "answers went, and the last self-check. Read from the machine when you call it. Call it "
+                       "when the person asks what you can do or why something doesn't work, and before you "
+                       "tell them you can't do something. It reads and changes nothing.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+]
+TOOL_SCHEMAS.extend(SELF_TOOL_SCHEMAS)
 
 # The Stage (agentos/stage.py): an answer shown on the person's screen while it is
 # written. One tool, a closed set of kinds; the page draws them and the chat keeps them.
