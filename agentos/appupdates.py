@@ -190,18 +190,26 @@ def notes_since(store, app_id: str, app_v: int) -> list[str]:
     return out[-20:]
 
 
-def record_installed(store, app_id: str, slug: str, version: str, publisher: str = "") -> dict | None:
+def record_installed(store, app_id: str, slug: str, version: str, publisher: str = "",
+                     app_v: int = 0) -> dict | None:
     """After an app was installed from the registry: which listing and version it came from,
     who published it, and which of the app's saved versions that install was. A change made
     here afterwards is then offered as a new version: of the listing when it is this person's
-    own, as their own listing when it is somebody else's."""
+    own, as their own listing when it is somebody else's.
+
+    `app_v` names the saved version that IS the registry's file, when an update was merged
+    with the person's changes (appmerge.py): the merged app is a change made here, and the
+    next update's base is the registry's file, never the merge."""
     a = store.get_app(app_id) if app_id else None
     if not a:
         return None
     vs = store.app_versions(app_id)
+    at = store.get_app_version(app_id, int(app_v)) if app_v else None
+    base_v = int(app_v) if at else (int(vs[0]["version"]) if vs else 0)
+    base_html = (at or {}).get("html") if at else (a.get("html") or "")
     rec = {"kind": "app", "slug": slug, "version": version, "name": a["name"],
            "publisher": str(publisher or "")[:40],
-           "app_v": int(vs[0]["version"]) if vs else 0, "sha": sha(a.get("html") or ""), "at": time.time()}
+           "app_v": base_v, "sha": sha(base_html or ""), "at": time.time()}
     st = _read()
     st.setdefault("installed", {})[app_id] = rec
     _write(st)

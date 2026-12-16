@@ -291,7 +291,8 @@ function consentDbHTML(db){
     +names.map(n=>`<div class="consent-db-t"><b>${esc(n)}</b><span>${['id',...Object.keys(t[n]||{})].map(c=>esc(c)+(c==='id'?'':' <i>'+esc(t[n][c])+'</i>')).join(', ')}</span></div>`).join('')+'</div>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
-  document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{const s=f.src;f.src=s});
+  // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)
+  document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{f.setAttribute('src',f.getAttribute('src'))});
 }
 
 

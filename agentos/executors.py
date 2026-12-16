@@ -1175,7 +1175,18 @@ def panel_app_note(co: dict) -> str:
     return (f"\n\nThe person has the app \"{co['name']}\" open beside this chat, and this chat "
             f"is about that app. A change they ask for is a change to {co['path']} and "
             f"nothing else; do not build a different app or edit another one."
-            + _brief_line(co))
+            + PANEL_DOES + _brief_line(co))
+
+
+#: Reported with a trading app's panel: asked to connect a service the app said wasn't
+#: connected, the agent tested the service with its own tools, reported success, and the app
+#: still said "connect and test INDmoney". In an app's panel the result is the APP working.
+PANEL_DOES = (" What they ask for here is something the app should do or show: do it by changing "
+              "the app, so it is still true when this chat is closed. Checking a service or a "
+              "fact with your own tools is fine, but it doesn't change the app; if the app shows "
+              "an error, a missing connection or a stale value, find why in its code and fix it "
+              "there (an app reaches this machine's tools and MCP servers with appTool). Say what "
+              "you changed. If nothing in the app needed to change, say so plainly.")
 
 
 def panel_app_builtin_note(app: dict, limit: int = 60000) -> str:
@@ -1188,7 +1199,7 @@ def panel_app_builtin_note(app: dict, limit: int = 60000) -> str:
             f"person has open beside it. A change they ask for is a change to THIS app: call "
             f"create_app with name exactly \"{name}\" and the COMPLETE updated HTML, keeping "
             f"every existing feature. Do not build or edit any other app unless they ask for "
-            f"a new one by name.\nIts current HTML:\n```html\n{src}\n```")
+            f"a new one by name." + PANEL_DOES + f"\nIts current HTML:\n```html\n{src}\n```")
 
 
 def _title_of(html: str) -> str:
@@ -1252,6 +1263,11 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
     if not finished and "</html>" not in after.lower():
         return False, (f"the turn stopped before the app was finished, so it was not "
                        f"installed. What was written is in {co['path']}")
+    from . import appmerge
+    if appmerge.has_markers(after):
+        # a merge left half-done (appmerge.py) is not an app: the conflicts would show on screen
+        return False, (f"the app still has merge conflicts marked, so it was not saved. "
+                       f"Ask again to finish the merge; your current version is unchanged")
     name = co["name"]
     if not co.get("app_id"):
         name = _unique_app_name(store, _title_of(after) or name)
@@ -1263,6 +1279,8 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
                              note or "edited by Claude Code", **kw)
     except Exception as exc:
         return False, f"could not save the app: {exc}"
+    if co.get("merging"):
+        appmerge.drop(co["merging"])          # the merge it waited for is this version
     if not co.get("app_id") and aid and co.get("dir"):
         # The folder it was built in now belongs to this app (chatapp.build_of). A CLI that
         # resumes its session remembers THIS file, so the chat's next turn is handed it again.

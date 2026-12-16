@@ -3725,10 +3725,18 @@ class Toolbox(usersmod.Scoped):
         app needs at runtime — it becomes the manifest the user consents to."""
         if len(html.strip()) < 20:
             return "[error] html too short — pass the full app markup (HTML/CSS/JS)"
+        from . import appmerge
+        if appmerge.has_markers(html):
+            return ("[error] the html still has merge conflicts marked (<<<<<<<, =======, >>>>>>>). "
+                    "Resolve every one and call create_app again with the whole app")
         # `_conv` is the conversation this ran in, injected by the agent loop (never the
         # model's), so App Studio can show the chat that built the app
+        was = next((a for a in self.store.list_apps() if a["name"].lower() == (name or "").strip().lower()), None)
+        before = (self.store.get_app(was["id"]) or {}).get("html") or "" if was else None
         aid = self.store.save_app(name, icon or "", description, html, note="agent build",
                                   conversation_id=_conv or "")
+        if appmerge.pending(aid):
+            appmerge.drop(aid)            # the merge it waited for is this version (appmerge.py)
         perms = []
         if permissions:
             try:
@@ -3737,15 +3745,27 @@ class Toolbox(usersmod.Scoped):
                 perms = []
         perms = [p for p in perms if isinstance(p, dict) and p.get("action")] \
             if isinstance(perms, list) else []
+        review = False
         if perms:
             man = {"format": 1, "name": name, "description": description,
                    "permissions": perms, "prerequisites": {}}
             self.store.set_app_manifest(aid, json.dumps(man), "proposed")
+        elif before is not None:
+            # a change that asks for something new goes to the person again (appsource.asks)
+            try:
+                from .server import _review_after_agent_save
+                review = _review_after_agent_save(aid, before)
+            except Exception:                                     # noqa: BLE001
+                review = False
         self.store.log("system", f"app created by agent: {name}")
         if self.broadcast:
             await self.broadcast({"type": "apps"})
         done = (f"app '{name}' ({icon}) saved with id {aid} — it now has a desktop icon and opens in a window. "
                 f"It can call the AgentOS REST API (e.g. GET /api/tasks, /api/system, POST /api/chat).")
+        if review:
+            done += ("\nThis version asks for something it didn't before (a tool or an MCP server), so its "
+                     "permissions wait for the person in App Studio → Permissions. Tell them; the new calls "
+                     "are refused until they approve.")
         # The same checker App Studio's builds pass (appcheck.py), on every save: a chat
         # build was the one way to make an app that nothing looked at, and it is where a
         # confirm() that never confirms or a script that does not parse shipped from.

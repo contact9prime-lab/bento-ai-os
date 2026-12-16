@@ -81,7 +81,8 @@ function agentTurn(o){
   if(o.sink&&o.sink.start)o.sink.start({conversation_id:o.cid||''});
   ws.send(JSON.stringify({type:'chat',text:o.text,conversation_id:o.cid||null,
     images:o.images||[],model:'',surface:'gui',origin:o.origin||'user',title:o.title||'',
-    context:o.context||'',...(o.stageAt?{stage_at:o.stageAt}:{}),...(o.automation?{automation:o.automation.name,automation_run:o.automation.run||''}:{})}));
+    context:o.context||'',...(o.stageAt?{stage_at:o.stageAt}:{}),...(o.automation?{automation:o.automation.name,automation_run:o.automation.run||''}:{}),
+    ...(o.extra&&o.extra.merge?{merge:1}:{})}));
   return true;
 }
 
@@ -551,7 +552,9 @@ async function initCopilot(w,panel){
       return;
     }
     const key=panel._key||w.id;
-    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
+    // a request the page made for the person (Merge now): what the server needs to know about it
+    const extra=panel._extra||null;panel._extra=null;
+    agentTurn({text:text||'What do you see here?',images:imgs,extra,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
       title:'✦ '+copilotAbout(w),context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
       onCid:id=>{COPILOT.cids[key]=id;if(panel._key===key)panel.dataset.thread=id}});
   }

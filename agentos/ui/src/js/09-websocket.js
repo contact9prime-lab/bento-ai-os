@@ -974,7 +974,9 @@ function handle(ev){
     // hours, so repaint the things that go stale rather than sit there wrong
     case 'wake': onWake(); break;
     case 'switcher': sessionSwitcher(ev); break;   // Alt-Tab overlay, driven by sway
-    case 'apps': loadUserApps(); refreshApp('studio'); if(typeof regPubLists==='function')regPubLists(); toast('app library updated');
+    case 'apps': loadUserApps(); refreshApp('studio');
+      // a version saved anywhere reaches the window that shows the app (05d-appver.js)
+      if(typeof appVerCheckAll==='function'){clearTimeout(APPVER.ct);APPVER.ct=setTimeout(appVerCheckAll,300)} if(typeof regPubLists==='function')regPubLists(); toast('app library updated');
       // a saved version may put a published app ahead of the registry (25c-regupdates.js)
       if(typeof regUpdLoad==='function'){clearTimeout(REGUPD.t);REGUPD.t=setTimeout(()=>{REGUPD.loaded=false;regUpdLoad().then(regUpdNews)},1500)}
       break;

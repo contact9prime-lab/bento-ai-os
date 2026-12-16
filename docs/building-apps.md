@@ -272,6 +272,62 @@ In the panel under the editor:
 
 <img src="screenshots/studio-map-phone.png" alt="The Map on a phone, inside Bento tools" width="260">
 
+### The app's window knows its version
+
+An app's title bar shows its version (`v7`). Tap it for the version menu:
+
+- **Publish this version** sends it to the Bento Registry, checked and reviewed first as from the Store.
+- **Roll back to** lists the last versions with when and why each was saved. Rolling back saves the
+  old version as a new one, so you can come back the same way. Its data stays.
+- **Pull and merge** appears when the registry has a newer version of an app you installed from it.
+
+When a version is saved anywhere (the app's side panel, a build in App Studio, a roll back, a merge),
+an open window loads it and a line under the title says **Now version 8**, with **Undo** and **Publish**.
+
+![An app's version menu: pull and merge, publish, roll back](screenshots/app-version-menu.png)
+
+The side panel beside an app changes the app. Ask it to connect a service, fix an error the app shows
+or add something, and it edits the app and says what it changed; checking something with its own tools
+is not the same as the app working, and it's told so.
+
+### Pull a new version and keep your changes
+
+An app you installed from the registry and then changed (in its side panel, in App Studio or by hand)
+can still take the registry's new versions. **Pull and merge** downloads the new version through the
+registry's checked door and shows its consent screen, like any update. Then:
+
+- If you hadn't changed anything, it's a plain update.
+- If your changes and the registry's touch different lines, they're merged straight away and the
+  window says so. Roll back is one tap.
+- If both changed the same lines, your version stays as it is and the app's side panel is asked to
+  finish the merge: the AI gets the merge with the conflicts marked and all three versions beside it,
+  keeps what you changed, brings in what's new, and saves the result as the next version. A file that
+  still has conflicts in it is never saved as the app.
+
+![The registry has a new version: Pull and merge keeps your changes](screenshots/app-update-offered.png)
+
+![A clash finished by the AI in the app's side panel, the window on the merged version](screenshots/app-merge-in-panel.png)
+
+<img src="screenshots/app-update-phone.png" alt="The same offer on a phone" width="260">
+
+The registry's own file is kept as a version too, so the next update is measured against it, not
+against the merge. `bento studio versions <app>` and `bento studio rollback <app> <n>` do the same
+from a terminal.
+
+### What it's waiting on
+
+An app that uses a service through an MCP server needs three things here: the server added, connected
+and signed in, and the app allowed to use it. App Studio's **Permissions** tab starts with **Waiting
+on** when any of those is missing, one row per server with the button that fixes it (Sign in, Find it
+in MCP Servers, Review permissions). The app's window says the same in one line, and an import says it
+once. `bento studio needs <app>` lists it in a terminal.
+
+![App Studio's Permissions starting with what the app is waiting on](screenshots/studio-waiting-on.png)
+
+The scan reads every MCP tool the app names in its code, not only `appTool('mcp_…')` calls written in
+place, so a tool kept in a setting is still asked for. When an agent's edit makes the app ask for
+something new, its permissions go back to you for review, as after a hand save.
+
 > Build quality tracks the model. A tool-capable model (a `qwen` model, or a cloud model) produces
 > noticeably better apps. If a build produces nothing, AgentOS automatically retries with a
 > tool-capable model when one is available.
@@ -312,6 +368,10 @@ installs it, the consent screen says what each server needs on their machine:
 
 If the app runs before its server is connected, its call is answered with the server it needs and
 where to add it, and the agent can find and connect it from chat (it always asks first).
+
+The registry's package carries the same list as the file export, including a server the app's code
+names that wasn't set up where it was made. That one travels by name only: the import says to find it
+and connect it, and it stays on the app's **Waiting on** list until it's connected and granted.
 
 ---
 
