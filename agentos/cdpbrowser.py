@@ -613,6 +613,8 @@ class Browser:
         # recording (`trail_steps`): the agent's steps only, and never while replaying
         self.trail: list[dict] = []
         self.trail_at = 0.0
+        # the trail of the turn before, for "keep that" said in the next turn: (steps, when)
+        self.kept_trail: tuple[list, float] = ([], 0.0)
 
     # -- life --
     @property
@@ -1760,13 +1762,25 @@ def trail_begin(uid: str) -> None:
     """A new turn: what the agent did in the browser before it is not this turn's."""
     b = _BROWSERS.get(uid or "")
     if b:
+        steps = b.trail_steps()
+        if any(st.get("kind") in ("click", "type", "key") for st in steps):
+            b.kept_trail = (steps, time.time())
         b.trail, b.trail_at = [], 0.0
 
 
 def trail_steps(uid: str) -> list[dict]:
-    """What the agent did in this person's browser since the turn began, as recording steps."""
+    """What the agent did in this person's browser since the turn began, as recording steps.
+    When this turn did nothing there, what the turn before did, for a while: "keep that as a
+    recording" is usually said in the turn after the work."""
     b = _BROWSERS.get(uid or "")
-    return b.trail_steps() if b else []
+    if not b:
+        return []
+    steps = b.trail_steps()
+    if not any(st.get("kind") in ("click", "type", "key") for st in steps):
+        kept, at = b.kept_trail
+        if kept and time.time() - at < TRAIL_IDLE_S * 3:
+            return [dict(st) for st in kept]
+    return steps
 
 
 def site_now(uid: str) -> str:

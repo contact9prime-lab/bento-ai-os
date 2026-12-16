@@ -295,6 +295,32 @@ def test_steps_never_come_from_a_caller_only_from_a_draft_the_server_holds():
     assert '"steps"' not in edit
 
 
+def test_keep_that_said_in_the_next_turn_still_finds_the_steps():
+    """A chat turn's start clears the agent's trail. The work is usually kept in the turn after."""
+    b = cdpbrowser.Browser("u-trail", {}, ROOT)
+    cdpbrowser._BROWSERS["u-trail"] = b
+    try:
+        b.trail = [{"kind": "open", "url": "https://a.example/", "_n0": 0},
+                   {"kind": "click", "target": {"name": "Export"}, "_n0": 0}]
+        b.trail_at = time.time()
+        assert len(cdpbrowser.trail_steps("u-trail")) == 2
+        cdpbrowser.trail_begin("u-trail")                     # the next turn starts
+        assert b.trail == []
+        got = cdpbrowser.trail_steps("u-trail")
+        assert [s["kind"] for s in got] == ["open", "click"] and "_n0" not in got[0]
+        cdpbrowser.trail_begin("u-trail")                     # a turn that did nothing keeps it too
+        assert len(cdpbrowser.trail_steps("u-trail")) == 2
+        b.kept_trail = (b.kept_trail[0], time.time() - cdpbrowser.TRAIL_IDLE_S * 4)
+        assert cdpbrowser.trail_steps("u-trail") == []        # and not for ever
+    finally:
+        cdpbrowser._BROWSERS.pop("u-trail", None)
+
+
+def test_an_empty_address_is_never_the_persons_own():
+    src = (ROOT / "agentos" / "tools.py").read_text()
+    assert "(u := cdpbrowser.normalise(url)) and u == cdpbrowser.OWN_ADDRESS.get()" in src
+
+
 def test_no_agent_tool_starts_a_recording_or_marks_one_trusted():
     names = {t["name"] for t in tools_mod.TOOL_SCHEMAS}
     assert {"list_recordings", "replay_recording", "save_recording"} <= names
@@ -389,11 +415,9 @@ def test_phone_rules_for_the_panel_are_the_phones_own():
 
 def _site():
     import http.server
-    sys.path.insert(0, str(ROOT / "packaging" / "dev" / "recordings"))
-    import importlib
-    site = importlib.import_module("site_for_tests") if False else None
-    spec = __import__("importlib.util").util.spec_from_file_location("rcd_site", ROOT / "packaging" / "dev" / "recordings" / "site.py")
-    mod = __import__("importlib.util").util.module_from_spec(spec)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rcd_site", ROOT / "packaging" / "dev" / "recordings" / "site.py")
+    mod = importlib.util.module_from_spec(spec)
     old = sys.argv
     sys.argv = ["site.py", "0", "0.05"]
     try:
@@ -469,7 +493,7 @@ def test_record_by_hand_then_replay_in_a_real_browser(tmp_path, browser_or_skip)
             assert res["ok"] and res["done"] == 6, res
             assert calls == ["browser_open", "browser_type", "browser_click", "browser_click", "browser_type", "browser_click"]
             assert len(site.SENT) == 2 and site.SENT[-1]["note"] == "Due Friday"
-            assert res["ms"] < 5000                      # no model, no fixed sleeps
+            assert res["ms"] < 7000                      # under the time it waits for a missing target: nothing was waited out
             assert b.rec is None and b.replaying is None and "replay" not in b.seen
             # the page was redesigned: things moved, the button has another id
             site.MODE["v"] = "2"

@@ -844,7 +844,8 @@ TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "sa
 # exactly like balanced, under a label that said "asks before every action".
 PARANOID_FREE = {
     "browser_open", "browser_read", "browser_scroll", "browser_screenshot", "browser_tabs",
-    "browser_wait_for_person", "browser_sign_in", "browser_sites", "terminal_sessions", "terminal_read",
+    "browser_wait_for_person", "browser_sign_in", "browser_sites",
+    "list_recordings", "replay_recording", "save_recording", "terminal_sessions", "terminal_read",
     "app_windows", "app_window_look",
     "read_file", "list_dir", "search_files", "list_folders", "read_source", "search_docs",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows", "list_assets",

@@ -6632,7 +6632,7 @@ class Toolbox(usersmod.Scoped):
         # browser's (docs/live-windows.md). The LAN stays open here, as for a person.
         from . import cdpbrowser
         try:
-            if (u := cdpbrowser.normalise(url)) == cdpbrowser.OWN_ADDRESS.get():
+            if (u := cdpbrowser.normalise(url)) and u == cdpbrowser.OWN_ADDRESS.get():
                 pass                # the person typed this address when they recorded it (recordings.py)
             elif u.startswith(("http://", "https://")):
                 await netguard.check_url(u, local_ok=True)
