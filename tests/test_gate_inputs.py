@@ -625,6 +625,8 @@ def test_the_route_and_the_loop_share_the_rule():
 
 # Every tool is placed. A new one fails this until somebody decides which list it is on.
 NOT_MACHINE = {
+    # recordings (recordings.py): the person's own browser tasks, in their own shared browser
+    "list_recordings", "replay_recording", "save_recording",
     "usage_report",       # reads the account's own usage rows; an admin's everyone view is its own check
     "open_place",         # opens a pane on the account's own pages through shell_command; changes nothing
     "about_me",           # reads what this Bento can do here, in words (selfmodel.py); no key, changes nothing

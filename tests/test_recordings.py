@@ -163,6 +163,9 @@ def test_replaying_and_keeping_are_their_own_actions_and_risky():
     assert "list_recordings" in tools_mod.SAFE_TOOLS
     assert "replay_recording" not in tools_mod.SAFE_TOOLS and "save_recording" not in tools_mod.SAFE_TOOLS
     assert {"replay_recording", "save_recording"} <= policy.TAINT_WATCH
+    # reading the list is free in paranoid mode; replaying or keeping one never is
+    assert "list_recordings" in policy.PARANOID_FREE
+    assert not ({"replay_recording", "save_recording"} & set(policy.PARANOID_FREE))
 
 
 @pytest.mark.parametrize("kind", ["app", "workflow", "peer", "team", "pool"])
