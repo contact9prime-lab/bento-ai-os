@@ -2921,6 +2921,12 @@ def _hub_cli(args):
                 item = ""                 # the open company, which may have no id of its own yet
         if kind in ("skill", "tool") and not item:
             raise hub.HubError(f"name the {kind}: bento registry push {kind} NAME")
+        if kind == "scene" and not item:
+            from . import scenepack
+            mine = scenepack.publishable(store)
+            raise hub.HubError("name the world to publish as a scene: bento registry push scene WORLD"
+                               + ("\n  yours: " + ", ".join(w["id"] for w in mine) if mine else
+                                  "\n  you have none of your own yet: build one in the World scene"))
         pkg = hub.package(kind, store, cfg, name=item)
         return pkg, pkg.get("name") or item or kind
 
@@ -3010,9 +3016,12 @@ def _hub_cli(args):
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "MCP Servers in the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
-                    "company": ""}[kind]
+                    "company": "", "scene": ""}[kind]
             if kind == "company":
                 _company_get_cli(hub, got, cfg, args)
+                return
+            if kind == "scene":
+                _scene_get_cli(hub, got, cfg, args)
                 return
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
@@ -3020,8 +3029,8 @@ def _hub_cli(args):
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
-                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company "
-                      "[NAME, FILE, DATASET ID or COMPANY]")
+                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company|scene "
+                      "[NAME, FILE, DATASET ID, COMPANY or WORLD]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
             if (act == "push" or args.licence) and kind != "dataset":
@@ -3044,6 +3053,8 @@ def _hub_cli(args):
             text = hub.text_of(pkg)
             rep = hub.report(kind, text, pkg)
             show_report(rep)
+            for w in rep.get("scene_words") or []:
+                print(f"  {w}")
             if act == "report" or not rep["ok"]:
                 return
             version = args.version or "1.0.0"
@@ -3079,6 +3090,36 @@ def _hub_cli(args):
         if leaks:
             print("  found: " + ", ".join(map(str, leaks)))
         sys.exit(1)
+
+
+def _scene_get_cli(hub, got: dict, cfg: dict, args) -> None:
+    """After `bento registry get scene/…`: what it is, then added to the World's list on a typed yes."""
+    from . import config as cfgmod, memory, scenepack
+    store = memory.Store()
+    try:
+        pv = scenepack.preview(store, got["package"])
+    except ValueError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    print("\n" + scenepack.text(pv))
+    if not pv["fits"]:
+        sys.exit(1)
+    if getattr(args, "yes", False) is not True:
+        try:
+            ok = input("\ntype add to put this scene in your World's list (yours are kept): ").strip() == "add"
+        except EOFError:
+            ok = False
+        if not ok:
+            print("nothing was added. The file is saved above.")
+            return
+    try:
+        out = hub.install_checked(got, store, cfg)
+    except hub.HubError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    cfgmod.save_config(cfg)
+    print(f"✓ added {out['world']['name']} ({out['world']['id']}). Open the World scene and pick it, or give it "
+          f"to a company: bento company look scene world world {out['world']['id']}")
 
 
 def _company_get_cli(hub, got: dict, cfg: dict, args) -> None:
@@ -6490,19 +6531,30 @@ def _company_cli(args):
         if a == "look":
             words = [w.lower() for w in rest]
             fields = {}
-            for key in ("scene", "theme"):
-                if key in words and words.index(key) + 1 < len(rest):
-                    fields[key] = rest[words.index(key) + 1]
+            i = 0
+            while i + 1 < len(rest):
+                # read as pairs, so "scene world world night-bakery" is the World scene on that world
+                if words[i] in ("scene", "theme", "world"):
+                    fields[words[i]] = rest[i + 1]
+                    i += 2
+                else:
+                    i += 1
             if not fields:
                 for c in co.companies(cfg):
-                    print(f"  {c['name']:<24} scene: {co.SCENE_NAMES.get(c['scene'], 'the desktop’s own'):<18} "
+                    scene = co.SCENE_NAMES.get(c["scene"], "the desktop’s own") + (f" ({c['world']})" if c.get("world") else "")
+                    print(f"  {c['name']:<24} scene: {scene:<18} "
                           f"theme: {c['theme'] or 'the desktop’s own'}" + ("   (open)" if c["active"] else ""))
                 print("\n  bento company look scene NAME [theme NAME] [--company NAME]     desktop = none of its own")
+                print("  bento company look scene world world ID      the World scene, on one of your worlds")
                 print("  scenes: " + ", ".join(co.SCENE_NAMES[k] for k in co.SCENES))
                 return
             d = _api_call(port, "/api/companies/desktop", "PUT", {"id": cid, **fields}) if up else None
             if d is None:
                 try:
+                    if fields.get("world"):
+                        from . import world as _worldmod
+                        if not _worldmod.world(store, fields["world"].lower()):
+                            raise ValueError("you have no world by that id")
                     got = co.set_desktop(cfg, cid, fields)
                 except (KeyError, ValueError) as e:
                     print(f"✗ {e}")
@@ -6515,6 +6567,7 @@ def _company_cli(args):
                 sys.exit(1)
             g = d["company"]
             print(f"✓ {g.get('name') or 'Your company'} opens on {co.SCENE_NAMES.get(g['scene'], 'whatever the desktop shows')}"
+                  + (f" ({g['world']})" if g.get("world") else "")
                   + (f", in the {g['theme']} theme" if g["theme"] else "") + ".")
             return
         if a == "leave":
@@ -13624,7 +13677,7 @@ def main():
     p_reg.add_argument("item", nargs="?", default="",
                        help="with `report`/`push`: the skill, tool or agent name, or an "
                             ".agentapp.json file for an app")
-    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool, dataset or company")
+    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool, dataset, company or scene")
     p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0; with `dismiss`: the version to skip")
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")

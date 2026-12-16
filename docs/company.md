@@ -186,10 +186,17 @@ that has neither shows whatever the desktop shows, as before.
 - **In Settings → Companies → Its desktop:** a Scene and a Theme for any company, open or not.
 - While a company has a scene or a theme of its own, picking another one changes the company's.
   Your browser's own choice is left as it was.
+- **Which World.** A company on the World scene can name the world it opens: one you built, or a
+  scene you got from the [registry](registry.md#scenes). Settings → Companies → Its desktop shows a
+  World row once the scene is World, and **Keep this scene** keeps the world showing at that moment.
+  Two companies on the World scene each open their own.
 - A phone's layout and a small machine's own screen still draw only what they can.
 
 From a terminal: `bento company look` lists them, and
 `bento company look scene Mind theme nova --company NAME` sets them (`scene desktop` for none).
+`bento company look scene world world night-bakery` is the World scene on that world.
+
+![Settings, Companies, Its desktop for Brightdesk: Scene is World and World is Snow Lanterns](screenshots/scene-company-desktop-desk.png)
 
 ![The desktop's menu with Mind picked and Keep this scene for Brightdesk ticked, over the Mind scene](screenshots/company-scene-menu-desk.png)
 

@@ -184,8 +184,8 @@ def test_a_scene_is_a_closed_set_and_a_stored_wrong_one_reads_as_none(two):
         company.set_desktop(cfg, forge, {"theme": "<script>"})
     with pytest.raises(KeyError):
         company.set_desktop(cfg, "c_nope0000", {"scene": "mind"})
-    assert company.desktop_of({"desktop": {"scene": "volcano", "theme": "x" * 80}}) == {"scene": "", "theme": ""}
-    assert company.desktop_of({"desktop": "mind"}) == {"scene": "", "theme": ""}
+    assert company.desktop_of({"desktop": {"scene": "volcano", "theme": "x" * 80}}) == {"scene": "", "theme": "", "world": ""}
+    assert company.desktop_of({"desktop": "mind"}) == {"scene": "", "theme": "", "world": ""}
 
 
 def test_the_scenes_are_the_pages_own_list():
@@ -266,7 +266,7 @@ def test_the_faces_are_there_and_names_are_drawn_as_text():
     co = (SRC / "js" / "11k-companies.js").read_text()
     assert 'id="co-s-scene"' in co and 'id="co-s-theme"' in co and "/api/companies/desktop" in co
     dk = (SRC / "js" / "03-virtual-desktops.js").read_text()
-    assert "Keep this scene for" in dk and "companyDesktopPut({scene:cb.checked?now:''})" in dk
+    assert "Keep this scene for" in dk and "const keep={scene:cb.checked?now:''}" in dk and "companyDesktopPut(keep)" in dk
     ws = (SRC / "js" / "09-websocket.js").read_text()
     assert ws.count("companyLookLoad()") >= 2
 

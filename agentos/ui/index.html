@@ -5232,7 +5232,10 @@ body.has-win #world-ui *{pointer-events:none!important}
 .wd-why{margin:6px 0;color:var(--txt2);font-size:12px}
 .wd-h{margin:12px 0 6px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--txt2)}
 .wd-worlds{display:grid;gap:6px}
-.wd-wrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}
+.wd-wrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:stretch}
+.wd-wrow>.wd-w:only-child{grid-column:1/-1}
+/* Publish this world as a scene (regPublishFrom): the row's second button, same box as delete */
+.wd-wdel.wd-wpub:hover,.wd-wdel.wd-wpub:focus-visible{color:var(--acc);border-color:var(--acc)}
 .wd-wdel{width:var(--tap,36px);min-height:var(--tap,32px);border-radius:12px;cursor:pointer;font:inherit;color:var(--txt2);
   border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .wd-wdel:hover,.wd-wdel:focus-visible{color:var(--err,#f87171);border-color:var(--err,#f87171)}
@@ -9098,6 +9101,21 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* A push the registry's own review is holding for a person (registryhub.review_words) */
 .reg-held{border-color:color-mix(in srgb,var(--warn,#e0a000) 55%,var(--line));background:color-mix(in srgb,var(--warn,#e0a000) 8%,var(--bg2))}
 .reg-held > b{display:block;margin-bottom:4px}
+/* A scene from the registry (regSceneGet): a strip of its own colours, then what it is in words.
+   The strip is the closed set's choices (sky, lights, water, hour), never a picture from the package. */
+.reg-scene{display:grid;gap:10px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--bg2)}
+.reg-scene-strip{position:relative;height:96px;border-radius:10px;overflow:hidden;background:var(--sky)}
+.reg-scene-strip i{position:absolute;display:block}
+.reg-scene-strip .rs-sky{inset:0;background:linear-gradient(180deg,rgba(8,10,28,var(--dark)),rgba(8,10,28,calc(var(--dark)*.55)))}
+.reg-scene-strip .rs-ground{left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,var(--water),color-mix(in srgb,var(--water) 70%,#0b1020))}
+.reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
+.reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
+.reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-scene-t{display:grid;gap:3px}
+.reg-scene-t>b{font-size:var(--fs-lg,17px)}
+.reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
+.reg-scene-e{display:flex;flex-wrap:wrap;gap:6px}
+.reg-scene-e span{padding:3px 9px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.25));font-size:var(--fs-sm,13px);white-space:nowrap}
 /* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
 .reg-upd{display:flex;flex-direction:column;gap:12px}
 .reg-upd:empty{display:none}
@@ -10201,6 +10219,9 @@ body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .
 body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
 body.phone #deskmenu .dkm-own{min-height:44px}
 body.phone #deskmenu .dkm-own input{width:22px;height:22px}
+/* Store → Registry on a phone: the button that adds what you just read (a scene, a skill, a tool)
+   measured 40px in the live run. */
+body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}
 </style>
 </head>
 <body>
@@ -12473,6 +12494,9 @@ function deviceHub(){
    `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
 var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
 function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+/* Which World the open company opens, when its scene is the World and it named one (a world
+   the person built, or a scene from the registry). '' means this browser's own choice. */
+function companyWorld(){return companyScene()==='world'&&COLOOK&&COLOOK.world?String(COLOOK.world):''}
 function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
 /* Show the theme this desktop should be in: the open company's when it has one and this
    browser knows it, else the browser's own. Never written down as the person's choice. */
@@ -12485,13 +12509,16 @@ function companyThemeApply(){
 }
 /* What the server says the open company's desktop is. Redraws only what changed. */
 function companyLookSet(co){
-  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||''}:{};
-  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'';
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||''}:{};
+  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'',worldWas=companyWorld();
   COLOOK=next;
   try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
   if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
     if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
   if((next.theme||'')!==themeWas)companyThemeApply();
+  // both companies show the World, each its own: the scene stays and the world changes
+  try{if(IMMERSIVE.on&&immersiveSceneNow()==='world'&&was==='world'&&companyWorld()&&companyWorld()!==worldWas
+      &&typeof WORLD!=='undefined'&&WORLD.on&&WORLD.id!==companyWorld())worldGo(companyWorld())}catch(e){}
   if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
 }
 var COLOOK_T=0;
@@ -13659,8 +13686,20 @@ if(typeof IMMERSIVE!=='undefined'&&IMMERSIVE.on&&immersiveSceneNow()==='crew')cr
 var WORLD={on:false,id:'',v:null,T:null,r:null,scene:null,cam:null,kit:null,chars:{},host:null,ui:null,
   raf:0,last:0,beatT:0,fetchT:0,snooze:0,flat:false,still:false,t0:0,moods:{},bubbles:{},open:'',menu:false,
   busyAsk:false,fx:[],waterT:0,why:''};
-function worldId(){try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
-function worldSetId(id){try{localStorage.setItem('immersive.world',id)}catch(e){}}
+/* Which world this desktop opens: the open company's, when its scene is the World and it named
+   one (companyWorld in 01b), else this browser's own. A world picked while the company owns
+   the scene is the company's pick, as a scene picked then is (setImmersiveScene). */
+function worldId(){
+  try{const co=typeof companyWorld==='function'?companyWorld():'';if(co)return co}catch(e){}
+  try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
+function worldSetId(id){
+  let owns=false;try{owns=typeof companyScene==='function'&&companyScene()==='world'}catch(e){}
+  if(owns){
+    if((COLOOK.world||'')!==id){COLOOK={...COLOOK,world:id};
+      try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+      companyDesktopPut({world:id})}
+    return}
+  try{localStorage.setItem('immersive.world',id)}catch(e){}}
 
 async function worldStart(){
   if(WORLD.on)return;
@@ -14169,7 +14208,9 @@ function worldMenuHTML(){
     <div class="wd-h">Worlds</div>
     <div class="wd-worlds">${list.map(w=>`<div class="wd-wrow"><button class="wd-w${w.id===WORLD.id?' on':''}" onclick="worldGo('${jsq(w.id)}')">
         <b>${esc(w.name)}</b><span>${esc(w.emotions.slice(0,6).map(e=>e.emoji).join(' '))}</span>
-        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin?'':
+        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin&&!w.scene_custom?'':
+        /* a world you built, or a built-in one you redesigned, can go to the registry as a scene */
+        `<button class="wd-wdel wd-wpub" title="Publish ${esc(w.name)} as a scene" aria-label="Publish ${esc(w.name)} as a scene" data-id="${esc(w.id)}" onclick="worldPublish(this.dataset.id)">⇪</button>`}${w.builtin?'':
         /* your own worlds are deleted from their row: at the bottom of a long menu the
            button was below the fold, and reported as "I am not able to delete the world" */
         `<button class="wd-wdel" title="Delete ${esc(w.name)}" aria-label="Delete ${esc(w.name)}" data-id="${esc(w.id)}" data-name="${esc(w.name)}" onclick="worldDelete(this.dataset.id,this.dataset.name)">✕</button>`}</div>`).join('')||'<small>loading…</small>'}</div>
@@ -14194,6 +14235,11 @@ function worldMenuHTML(){
       <button class="endbtn" onclick="setImmersiveScene('aurora')">Leave the world</button></div>
     <p class="wd-note">Feelings here come from what your agents really did. Leave this scene and all of it sleeps until you come back.</p>
   </div>`;
+}
+/* A world goes to the registry through the Publish window, like anything else (scenepack.py). */
+function worldPublish(id){
+  WORLD.menu=false;worldChip();
+  if(typeof regPublishFrom==='function')regPublishFrom('scene',id);
 }
 function pInfoSafe(t){return typeof pInfo==='function'?pInfo(t):''}
 async function worldGo(id){
@@ -17319,7 +17365,10 @@ function deskMenu(){
       if(co){
         const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
         cb.onchange=async()=>{cb.disabled=true;
-          const j=await companyDesktopPut({scene:cb.checked?now:''});
+          // the World scene is kept with the world it shows now
+          const keep={scene:cb.checked?now:''};
+          if(cb.checked&&now==='world'){try{if(typeof WORLD!=='undefined'&&WORLD.id)keep.world=WORLD.id}catch(e){}}
+          const j=await companyDesktopPut(keep);
           if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
           paint()};
         lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
@@ -30545,6 +30594,7 @@ async function coSetPaint(){
   const box=document.getElementById('co-set');if(!box)return;
   try{
     const [l,b]=await Promise.all([apiJSON('/api/companies'),apiJSON('/api/brief').catch(()=>({}))]);
+    COSET.worlds=l.worlds||[];      // names only, from the companies route: the World's routes are the scene's
     COSET.list=l.companies||[];COSET.max=l.max||8;COSET.brief=b.companies||[];
     COSET.briefOn=!(b.schedule&&b.schedule.on===false);
     if(COSET.sel!==CO_DEFAULT){
@@ -30623,10 +30673,13 @@ function coSetDraw(){
   const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
   let themes={};try{themes=allThemes()}catch(e){}
   const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const coWorld=d?(d.world||((COSET.list||[]).find(c=>c.id===d.id)||{}).world||''):'';
   const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
       <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
       ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
         {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${d.scene==='world'&&(COSET.worlds||[]).length?pRow('World',`<select id="co-s-world" aria-label="World for ${esc(d.name)}">${opt('','Whichever this browser last opened',coWorld)}${COSET.worlds.map(w=>opt(w.id,w.name+(w.builtin?'':' (yours)'),coWorld)).join('')}</select>`,
+        {desc:coWorld?'It opens this world.':'It opens the world this browser showed last.',more:'A world you built, or a scene you got from the registry, shows here once it is in the World’s list.',f:'company world scene registry lantern canal'}):''}
       ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
         {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
@@ -30741,7 +30794,7 @@ function coSetWire(box){
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
   ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
   const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
-  look('co-s-scene','scene');look('co-s-theme','theme');
+  look('co-s-scene','scene');look('co-s-theme','theme');look('co-s-world','world');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
   const dg=box.querySelector('#co-d-go');if(dg)dg.onclick=()=>coSetDesign(dg);
   box.querySelectorAll('[data-co-brief]').forEach(c=>c.onchange=()=>coSetBrief(c.dataset.coBrief,c.checked,c));
@@ -54926,17 +54979,17 @@ function galPick(){
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, whole companies, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, whole companies, scenes, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -54952,7 +55005,7 @@ async function renderStoreRegistry(box){
     <div id="ags-fork"></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -55215,7 +55268,7 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regSceneShownHTML(rep)}${regDocsShownHTML(rep)}`;
 }
 function regClaimsShownHTML(rep){
   if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
@@ -55337,6 +55390,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
@@ -55424,7 +55478,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -55928,6 +55982,71 @@ function regCoDonePaint(){
     <div class="prow"><button class="pact" id="reg-co-office">Open its Office</button></div></div>`;
   out.querySelector('#reg-co-office').onclick = ()=>{ REG.coDone = null; openApp('office') };
 }
+
+/* ---- scenes: a World somebody designed, as data ----
+   Asked for as "I should be able to create scenes and publish the scenes to registry" (scenepack.py).
+   A scene is one World: a setting, its look, the feelings it names. Every part is a choice from
+   lists Bento already draws, so nothing in a scene runs. Getting one adds it to the World's list
+   as a new world; it never replaces one of yours and never opens by itself. Drawn with the
+   server's own sentences and a strip of the scene's colours, read from the closed set. */
+var REG_SCENE_SKY = {natural:'#7fb2d9', rose:'#e79ab0', violet:'#8f7fd6', teal:'#3fb7b0', gold:'#e4b454', storm:'#5b6472'};
+var REG_SCENE_ACC = {red:'#d8483f', amber:'#e59a2e', gold:'#e2c044', blue:'#4a86e0', violet:'#8a63d2', green:'#4aa66a', white:'#f1efe8'};
+var REG_SCENE_WATER = {teal:'#2f9c98', blue:'#3d78c9', jade:'#3f9a78', violet:'#6d58b8', amber:'#c98b3a', ink:'#2a3246'};
+var REG_SCENE_NIGHT = {dawn:.25, day:0, dusk:.4, night:.7, live:.15};
+function regSceneStripHTML(pv){
+  const sc = pv.scene||{}, dark = REG_SCENE_NIGHT[sc.time]||0;
+  const sky = REG_SCENE_SKY[sc.sky]||REG_SCENE_SKY.natural, acc = REG_SCENE_ACC[sc.accent]||REG_SCENE_ACC.amber,
+        water = REG_SCENE_WATER[sc.water]||REG_SCENE_WATER.teal;
+  return `<div class="reg-scene-strip" aria-hidden="true" style="--sky:${sky};--acc2:${acc};--water:${water};--dark:${dark}">
+    <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
+}
+function regSceneShownHTML(rep){
+  if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
+  return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+    <p class="sub mut">Only the scene travels. What happened in it here stays here.</p></div>`;
+}
+function regSceneGet(d, it, out, head){
+  const pv = d.preview||{};
+  const can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene">${regSceneStripHTML(pv)}
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b><span class="mut">${esc(pv.kit_name||'')}</span>
+        ${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).filter(w=>!/^Feelings:/.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+      <div class="reg-scene-e">${(pv.emotions||[]).map(e=>`<span>${esc(e.emoji)} ${esc(e.name)}</span>`).join('')}</div>
+      ${pv.question?`<p class="sub">It asks you: ${esc(pv.question)}</p>`:''}
+    </div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a world by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the scene you got from this listing. What happened in that world is kept.'
+      :'It joins the World’s list as a new world. Yours are kept, and nothing opens by itself.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update the scene':'Add the scene'}</button>`
+      :`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const w = r.world||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(w.name||'the scene')}</b>
+      <p class="sub">It’s in the World’s list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-scene-open">Open it on this desktop</button></div></div>`;
+    const o = out.querySelector('#reg-scene-open');
+    if(o) o.onclick = ()=>regSceneOpen(w.id);
+  };
+}
+/* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
+function regSceneOpen(id){
+  if(!id) return;
+  try{ worldSetId(id) }catch(e){}
+  try{
+    if(typeof immersiveSceneNow==='function' && immersiveSceneNow()==='world' && typeof WORLD!=='undefined' && WORLD.on) worldGo(id);
+    else setImmersiveScene('world');
+  }catch(e){}
+  if(typeof minimiseAll==='function') try{ minimiseAll() }catch(e){}
+}
 /* New versions on the Bento Registry, from both ends (appupdates.py, /api/store/registry/updates).
 
    The publisher: an app published from here that has changed since is offered as its next
@@ -55942,7 +56061,7 @@ function regCoDonePaint(){
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
 var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
-var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent'};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene'};
 
 /* Update starts the checked download for that one thing. Update all puts every waiting update
    in a queue and opens them one after another: each still shows its own consent screen or

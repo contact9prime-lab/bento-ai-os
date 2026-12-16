@@ -7866,10 +7866,10 @@ TOOL_SCHEMAS = [
     {
         "name": "registry_search",
         "description": "Search the Bento Registry (bentoboxos.com) for apps, agents, skills, souls, tools, "
-                       "datasets and whole companies other people published, or a registry the person added (source). Lists only.",
+                       "datasets, scenes and whole companies other people published, or a registry the person added (source). Lists only.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string", "description": "words to look for; empty lists the most downloaded"},
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset or company"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company or scene"},
             "source": {"type": "string", "description": "a registry the person added, by its id; empty is Bento's"}}},
     },
     {
@@ -7890,13 +7890,13 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "registry_prepare",
-        "description": "Build one of the person's apps, skills, tools, souls, agents, datasets or companies as the package it "
+        "description": "Build one of the person's apps, skills, tools, souls, agents, datasets, companies or scenes (a World they designed) as the package it "
                        "would be published as, and check it: credentials refused, personal details listed, an app "
                        "also reviewed by the AI, its licence. Sends nothing. Then registry_publish with its ack.",
         "parameters": {"type": "object", "properties": {
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset or company"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company or scene"},
             "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name, the "
-                                                      "dataset's id or the company's id; empty for this agent, its "
+                                                      "dataset's id, the company's id or the world's id or name; empty for this agent, its "
                                                       "soul or the open company"},
             "licence": {"type": "string", "description": "an id from `bento registry licences`, like MIT; empty "
                                                          "keeps the one it went out under, else MIT is suggested"}},
@@ -7915,7 +7915,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "registry_install",
-        "description": "Install what registry_check downloaded and checked: a skill, tool, soul or dataset here, "
+        "description": "Install what registry_check downloaded and checked: a skill, tool, soul, dataset or scene here, "
                        "or update one installed from the same listing (update=true). An app or an agent opens its "
                        "own consent screen on the person's desktop. The person confirms on a card.",
         "parameters": {"type": "object", "properties": {

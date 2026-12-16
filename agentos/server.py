@@ -9739,6 +9739,8 @@ async def api_hub_publishables():
         "tool": [{"id": n, "name": n} for n in sorted((state["cfg"].get("mcp_servers") or {}))],
         "dataset": _hub_datasets(),
         "company": _hub_companies(),
+        # the worlds this person designed (scenepack.py): their own, and a built-in one redesigned
+        "scene": _hub_scenes(),
     }
     for kind, rows in out.items():
         for r in rows:
@@ -9756,6 +9758,14 @@ async def api_hub_publishables():
     out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
     out["licence_note"] = licences.NOT_ADVICE
     return out
+
+
+def _hub_scenes() -> list[dict]:
+    from . import scenepack
+    try:
+        return scenepack.publishable(state["store"])
+    except Exception:                                             # noqa: BLE001
+        return []
 
 
 def _hub_companies() -> list[dict]:
@@ -10175,6 +10185,12 @@ async def api_hub_get(body: dict):
         try:
             out["preview"] = companypack.preview(state["cfg"], state["store"], got["package"],
                                                  _company_accounts(state["cfg"]), _company_tools())
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    elif kind == "scene":
+        from . import scenepack
+        try:
+            out["preview"] = scenepack.preview(state["store"], got["package"])
         except ValueError as e:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     elif kind == "dataset":
@@ -18430,6 +18446,7 @@ def _world_cast(store) -> list[str]:
 async def api_worlds():
     store = state["store"]
     return {"worlds": [{k: w.get(k) for k in ("id", "name", "kit", "blurb", "builtin")}
+                       | {"scene_custom": bool(w.get("scene_custom"))}
                        | {"emotions": [{k: e[k] for k in ("name", "emoji", "valence")}
                                        for e in w["emotions"]],
                           "ladder": [s["name"] for s in w["growth"]["ladder"]]}
@@ -19517,8 +19534,15 @@ async def api_company_todo_drop(tid: str):
 @app.get("/api/companies")
 async def api_companies():
     from . import company as companymod
+    # the worlds a company on the World scene may open, by name only. The World's own routes
+    # stay the scene's alone (test_world: nothing else on the page reads /api/world).
+    try:
+        worlds = [{"id": w["id"], "name": w["name"], "builtin": bool(w.get("builtin"))}
+                  for w in worldmod.worlds(state["store"])]
+    except Exception:                                             # noqa: BLE001
+        worlds = []
     return {"companies": companymod.companies(state["cfg"]),
-            "max": companymod.MAX_COMPANIES}
+            "max": companymod.MAX_COMPANIES, "worlds": worlds}
 
 
 @app.get("/api/companies/people")
@@ -19763,14 +19787,17 @@ async def api_companies_person_remove(body: dict):
 
 @app.put("/api/companies/desktop")
 async def api_companies_desktop(body: dict):
-    """A company's own scene and theme (company.set_desktop): `{id, scene?, theme?}`, '' or
-    "desktop" to hand either back to the desktop. The page shows the open company's as soon
+    """A company's own scene and theme (company.set_desktop): `{id, scene?, theme?, world?}`, ''
+    or "desktop" to hand either back to the desktop. `world` is which World it opens when its
+    scene is the World: one of the person's own worlds, checked here. The page shows the open company's as soon
     as it hears. A person's door: no agent tool sets it."""
     from . import company as companymod, teamlink
     cfg, b = state["cfg"], body or {}
-    fields = {k: teamlink.plain(b.get(k), 40, newlines=False) for k in ("scene", "theme") if k in b}
+    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world") if k in b}
     if not fields:
-        return JSONResponse({"error": "say what to change: scene or theme"}, status_code=400)
+        return JSONResponse({"error": "say what to change: scene, theme or world"}, status_code=400)
+    if fields.get("world") and not worldmod.world(state["store"], fields["world"].lower()):
+        return JSONResponse({"error": "you have no world by that id"}, status_code=404)
     try:
         got = companymod.set_desktop(cfg, str(b.get("id") or "")[:16], fields)
     except KeyError:

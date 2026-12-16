@@ -27,6 +27,7 @@ async function coSetPaint(){
   const box=document.getElementById('co-set');if(!box)return;
   try{
     const [l,b]=await Promise.all([apiJSON('/api/companies'),apiJSON('/api/brief').catch(()=>({}))]);
+    COSET.worlds=l.worlds||[];      // names only, from the companies route: the World's routes are the scene's
     COSET.list=l.companies||[];COSET.max=l.max||8;COSET.brief=b.companies||[];
     COSET.briefOn=!(b.schedule&&b.schedule.on===false);
     if(COSET.sel!==CO_DEFAULT){
@@ -105,10 +106,13 @@ function coSetDraw(){
   const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
   let themes={};try{themes=allThemes()}catch(e){}
   const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const coWorld=d?(d.world||((COSET.list||[]).find(c=>c.id===d.id)||{}).world||''):'';
   const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
       <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
       ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
         {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${d.scene==='world'&&(COSET.worlds||[]).length?pRow('World',`<select id="co-s-world" aria-label="World for ${esc(d.name)}">${opt('','Whichever this browser last opened',coWorld)}${COSET.worlds.map(w=>opt(w.id,w.name+(w.builtin?'':' (yours)'),coWorld)).join('')}</select>`,
+        {desc:coWorld?'It opens this world.':'It opens the world this browser showed last.',more:'A world you built, or a scene you got from the registry, shows here once it is in the World’s list.',f:'company world scene registry lantern canal'}):''}
       ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
         {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
@@ -223,7 +227,7 @@ function coSetWire(box){
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
   ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
   const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
-  look('co-s-scene','scene');look('co-s-theme','theme');
+  look('co-s-scene','scene');look('co-s-theme','theme');look('co-s-world','world');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
   const dg=box.querySelector('#co-d-go');if(dg)dg.onclick=()=>coSetDesign(dg);
   box.querySelectorAll('[data-co-brief]').forEach(c=>c.onchange=()=>coSetBrief(c.dataset.coBrief,c.checked,c));

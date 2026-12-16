@@ -138,6 +138,10 @@ be in it.
 
 ![A world built from "a night bakery where the bread rises at 3am": The Proving Hour, drawn in the garden setting, with feelings like Vigil, Rising and Warmth](screenshots/world-built.png)
 
+A world you built has a **⇪** on its row too. It publishes the world to the registry as a
+scene, for other people to add to their own list: see [Scenes](registry.md#scenes). A scene
+somebody else published joins your list the same way, as a new world.
+
 ### Design how it looks
 
 Any world can be given a new look, the built-in ones included. Open the menu, say how you

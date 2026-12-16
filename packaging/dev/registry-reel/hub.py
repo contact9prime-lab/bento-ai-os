@@ -111,6 +111,16 @@ def seed():
     pkg = companypack.with_licences(pkg, "MIT", {heads["Marketing"]: "CC-BY-4.0", heads["Finance"]: "CC-BY-NC-4.0"})
     put("company", "sunrise-bakery", pkg, "Sunrise Bakery",
         "A bakery run by ten agents in sales, marketing and finance, with its cosy canal-town office")
+    # a scene (scenepack.py): one World, as data. The canal town on a snowy night, lit in blue.
+    from agentos import licences, scenepack, world as worldmod
+    base = next(w for w in worldmod.BUILTIN if w["kit"] == "canal")
+    d, _ = worldmod.validate({**{k: base[k] for k in scenepack.FIELDS}, "name": "Snow Lanterns",
+                              "blurb": "The canal town on a snowy night, lit in blue.",
+                              "scene": {"time": "night", "weather": "snow", "sky": "violet", "water": "ink",
+                                        "accent": "blue", "props": ["houses", "bridge", "lanterns", "trees"]}})
+    put("scene", "snow-lanterns", {"format": hub.KINDS["scene"], "name": d["name"], "description": d["blurb"],
+                                   "world": {k: d[k] for k in scenepack.FIELDS}, "licence": licences.stamp("MIT")},
+        "Snow Lanterns", "A canal town on a snowy night with blue lanterns, for the World scene")
     for e in mcp_catalog.CATALOG:
         if e["key"] in ("notion", "linear"):
             conf = {"transport": "http", "url": e["remote_url"]}
@@ -162,8 +172,14 @@ class H(BaseHTTPRequestHandler):
                 words = ""
                 if q.get("or"):
                     words = q["or"].split("ilike.*", 1)[1].split("*", 1)[0].lower()
+                # slug=eq.x (whose address is it) and slug=in.(a,b) (is there a newer version)
+                want = q.get("slug", "")
+                slugs = ({want[3:]} if want.startswith("eq.") else
+                         set(want[4:-1].split(",")) if want.startswith("in.(") else None)
                 for ls in LISTINGS.values():
                     if kind and ls["kind"] != kind:
+                        continue
+                    if slugs is not None and ls["slug"] not in slugs:
                         continue
                     if words and words not in (ls["name"] + " " + ls["summary"] + " " + ls["slug"]).lower():
                         continue
@@ -171,7 +187,7 @@ class H(BaseHTTPRequestHandler):
                                                      "publisher", "updated_at")}
                                 | {"latest": ls["versions"][0]["version"], "verdict": "pass",
                                    "version_count": len(ls["versions"])})
-                order = {"app": 0, "company": 1, "skill": 2, "tool": 3, "soul": 4, "agent": 5}
+                order = {"app": 0, "company": 1, "scene": 2, "skill": 3, "tool": 4, "soul": 5, "agent": 6}
                 rows.sort(key=lambda r: (-r["downloads"], order.get(r["kind"], 9)))
                 return self._send(rows[: int(q.get("limit") or 50)])
             if path == "/rest/v1/listings":

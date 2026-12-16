@@ -5816,6 +5816,33 @@ Found by looking at the pictures: the department picker drew 300px tall, because
 column label is a height. A harness trap: the terminal's company verbs find the server by the CONFIGURED port, so a
 throwaway server on another port needs `"port"` in its config or the verb writes the files under it.
 
+**A scene is a registry kind, and it is one World as data** (`agentos/scenepack.py`, kind `scene` / `bento-scene/1` in
+`registryhub.KINDS`, `package`/`report`/`install_checked`'s scene branches, `_hub_scenes`, `regSceneGet`/
+`regSceneStripHTML`/`regSceneOpen` in 25b-registry.js, `worldPublish` in 01e, `bento registry push scene WORLD`,
+`get scene/…`; the company's `desktop.world`, `companyWorld` in 01b, `co-s-world` in 11k; `docs/registry.md#scenes`,
+`tests/test_scenepack.py`, live run `packaging/dev/scenes/run.py`). Asked for as "I should be able to create scenes and
+publish the scenes to registry". A scene a person creates is a World (world.py), so nothing new is drawn or stored.
+Measured live against the stand-in registry: publish 0.3 s, a company switch moves the World in about a second. Seven rules:
+- **One reader.** `scenepack.read` is `world.validate`, the reader a world built here goes through, on the publisher's
+  machine and again where it lands. A package's own `id` is never taken. The publish check BLOCKS a field the reader
+  would drop (a hand-made file can't promise more than arrives).
+- **Only the definition travels** (`FIELDS`): never the `worlds.state` column, so no feelings, growth or answers.
+- **A built-in world is Bento's**: published only once the person redesigned its look, under another name.
+- **Preview and install are one computation** (`_plan`). A new world, a taken name gets a number, never opened by
+  itself, `MAX_WORLDS` refused in a sentence in both. An update replaces only the world the pin's `local` names and
+  keeps its state and the name the person sees.
+- **The card's colours are looked up, never taken**: the strip reads sky, accent and water through the page's own
+  tables with a fallback, and every word from a package is escaped.
+- **A company names its world only with the World scene** (`desktop_of` drops it otherwise; `_WORLD_ID`; the route
+  checks the world is the account's). `worldId()` asks `companyWorld()` first, and a world picked while the company
+  owns the scene is the company's pick, as a scene picked then is.
+- **The registry's own server is not in this repo**: it needs the `scene` kind and `bento-scene/1` before a publish
+  there works. A registry the person adds carries it already (regsources reads `KINDS`), and the stand-in hub lists
+  Snow Lanterns. The stand-in now answers `slug=eq.`/`in.()`: unfiltered, `own_address` read every address as taken
+  and published scene/night-bakery as night-bakery-ada, found by the live run.
+A harness trap: Playwright's `wait_for_function` with a bare expression is an eval the page's CSP refuses; pass an
+arrow function. The phone's 44px floor is a literal: `--tap` is 40px on a touch screen.
+
 **A recording runs as a mission, and its password can be the vault's to type** (`flows.clean_recordings`/
 `recording_words`/`RECORDINGS_MAX`, `recordings.digest`/`keep_secret`/`drop_secret`/`kept_name`, the `_pin` the loop
 injects for `replay_recording`, `cdpbrowser.KEPT`, `browser_type(from_vault=)`, jobs recipe `replay-recording` and the

@@ -158,7 +158,10 @@ function deskMenu(){
       if(co){
         const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
         cb.onchange=async()=>{cb.disabled=true;
-          const j=await companyDesktopPut({scene:cb.checked?now:''});
+          // the World scene is kept with the world it shows now
+          const keep={scene:cb.checked?now:''};
+          if(cb.checked&&now==='world'){try{if(typeof WORLD!=='undefined'&&WORLD.id)keep.world=WORLD.id}catch(e){}}
+          const j=await companyDesktopPut(keep);
           if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
           paint()};
         lab.append(cb,el('span','',`Keep this scene for ${co.name}`));

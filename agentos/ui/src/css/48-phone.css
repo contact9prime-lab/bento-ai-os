@@ -267,3 +267,6 @@ body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .
 body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
 body.phone #deskmenu .dkm-own{min-height:44px}
 body.phone #deskmenu .dkm-own input{width:22px;height:22px}
+/* Store → Registry on a phone: the button that adds what you just read (a scene, a skill, a tool)
+   measured 40px in the live run. */
+body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}

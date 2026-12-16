@@ -71,6 +71,9 @@ function deviceHub(){
    `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
 var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
 function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+/* Which World the open company opens, when its scene is the World and it named one (a world
+   the person built, or a scene from the registry). '' means this browser's own choice. */
+function companyWorld(){return companyScene()==='world'&&COLOOK&&COLOOK.world?String(COLOOK.world):''}
 function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
 /* Show the theme this desktop should be in: the open company's when it has one and this
    browser knows it, else the browser's own. Never written down as the person's choice. */
@@ -83,13 +86,16 @@ function companyThemeApply(){
 }
 /* What the server says the open company's desktop is. Redraws only what changed. */
 function companyLookSet(co){
-  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||''}:{};
-  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'';
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||''}:{};
+  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'',worldWas=companyWorld();
   COLOOK=next;
   try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
   if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
     if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
   if((next.theme||'')!==themeWas)companyThemeApply();
+  // both companies show the World, each its own: the scene stays and the world changes
+  try{if(IMMERSIVE.on&&immersiveSceneNow()==='world'&&was==='world'&&companyWorld()&&companyWorld()!==worldWas
+      &&typeof WORLD!=='undefined'&&WORLD.on&&WORLD.id!==companyWorld())worldGo(companyWorld())}catch(e){}
   if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
 }
 var COLOOK_T=0;

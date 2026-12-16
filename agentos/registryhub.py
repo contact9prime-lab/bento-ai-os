@@ -56,9 +56,10 @@ KINDS = {
     "tool": "bento-tool/1",
     "dataset": "bento-dataset/1",       # datapublish.py: rows, tags and the publisher's claims
     "company": "bento-company/1",       # companypack.py: departments, people, their looks and licences
+    "scene": "bento-scene/1",           # scenepack.py: one World (setting, look, feelings), closed sets only
 }
 KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset",
-              "company": "Company"}
+              "company": "Company", "scene": "Scene"}
 MAX_BYTES = 2 * 1024 * 1024
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 HANDLE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
@@ -467,9 +468,15 @@ def _next_step(have: bool, st: dict) -> str:
 # ---------------------------------------------------------------------------
 
 def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
-    """Build the package for an agent, a skill, a soul, a tool or a company. An app comes
-    from the server's export, which owns its manifest."""
+    """Build the package for an agent, a skill, a soul, a tool, a company or a scene. An app
+    comes from the server's export, which owns its manifest."""
     from . import agentbundle
+    if kind == "scene":
+        from . import scenepack
+        try:
+            return scenepack.export(store, name or "")
+        except ValueError as e:
+            raise HubError(str(e)) from None
     if kind == "company":
         from . import companypack
         try:
@@ -628,6 +635,15 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
         claims = datapublish.clean_claims(pkg.get("claims") or {})
         for p in datapublish.problems(claims, rows):
             blocking.append({"what": "the claims aren't complete: " + p, "line": 0, "excerpt": ""})
+    elif kind == "scene":
+        # read by the reader that will read it on the other machine; what it would drop is said
+        from . import scenepack
+        try:
+            _world, left = scenepack.read(pkg)
+            for w in left[:8]:
+                blocking.append({"what": "a scene can't carry " + w, "line": 0, "excerpt": ""})
+        except ValueError as e:
+            blocking.append({"what": str(e), "line": 0, "excerpt": ""})
     elif kind == "tool":
         mcp = pkg.get("mcp") or {}
         if mcp.get("command"):
@@ -654,9 +670,20 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             **(_dataset_fields(pkg) if kind == "dataset" else {}),
             # a company's people, each with the licence they carry, and how those sit together
             **(_company_fields(pkg) if kind == "company" else {}),
+            # a scene, in sentences: the setting, the look, the feelings it names
+            **(_scene_fields(pkg) if kind == "scene" else {}),
             # Bento's own clause, beside the publisher's words on every kind, never inside them
             "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
+
+
+def _scene_fields(pkg: dict) -> dict:
+    from . import scenepack
+    try:
+        d, _left = scenepack.read(pkg)
+    except ValueError:
+        return {"scene_words": []}
+    return {"scene_words": scenepack.words(d), "scene_kit": d["kit"]}
 
 
 def _dataset_fields(pkg: dict) -> dict:
@@ -774,7 +801,8 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                       if kind == "dataset" else {}),
                    # a company: each person's licence and its departments, for the registry's pages
                    **({k: rep.get(k) for k in ("people_licences", "departments", "look")}
-                      if kind == "company" else {})},
+                      if kind == "company" else {}),
+                   **({k: rep.get(k) for k in ("scene_words", "scene_kit")} if kind == "scene" else {})},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -932,7 +960,7 @@ def own_address(kind: str, slug: str, handle: str) -> tuple[str, str]:
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()
-    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
+    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company|scene)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
     if not m:
         raise HubError("name it as kind/name, like app/hello-notes or skill/pdf-tables@1.2")
     return m.group(1), m.group(2), m.group(3) or ""
@@ -1003,7 +1031,7 @@ def pin(cfg: dict, got: dict, app_id: str = "", local: str = "") -> dict:
 
 
 def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Path | None = None) -> dict:
-    """Install a checked skill, soul or tool (a `fetch()` result). A skill never replaces one by
+    """Install a checked skill, soul, tool or scene (a `fetch()` result). A skill never replaces one by
     the same name, a soul is saved beside the agent's and never adopted, and a tool lands
     switched off with its keys to fill in. The caller saves `cfg`.
 
@@ -1055,6 +1083,22 @@ def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Pa
         conf["enabled"] = False
         servers[nm] = conf
         where = f"tool '{nm}', switched off" + (" with your keys kept" if update else "")
+    elif kind == "scene":
+        # a World (scenepack.py): a new one beside yours, never opened for you; an update
+        # replaces only the world this listing made here and keeps what happened in it
+        from . import scenepack
+        try:
+            if update:
+                made = scenepack.update(store, mine, p)
+            else:
+                made = scenepack.install(store, p)
+        except ValueError as e:
+            raise HubError(str(e), 409) from None
+        nm = made["world"]["id"]
+        where = f"scene '{made['world']['name']}', in the World's list"
+        pin(cfg, got, local=nm)
+        return {"ok": True, "installed": where, "updated": bool(update), "world": made["world"],
+                "dropped": made["dropped"]}
     else:
         raise HubError("apps, agents and companies install through their own screens", 400)
     pin(cfg, got, local=nm)

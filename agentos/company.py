@@ -2690,16 +2690,22 @@ SCENE_NAMES = {"aurora": "Aurora", "movement": "Movement", "crew": "Crew", "offi
                "hq": "Office HQ", "world": "World", "mind": "Mind", "island": "Town",
                "devices": "Devices", "apps": "App Hub"}
 _THEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
+_WORLD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")      # a World's id (world._slug)
 
 
 def desktop_of(co: dict) -> dict:
-    """What a company's desktop shows: {"scene", "theme"}, each '' when it is the desktop's own."""
+    """What a company's desktop shows: {"scene", "theme", "world"}, each '' when it is the
+    desktop's own. `world` is which World it opens when its scene is the World (one the person
+    built or got from the registry); it means nothing with any other scene."""
     d = (co or {}).get("desktop")
     d = d if isinstance(d, dict) else {}
     scene = str(d.get("scene") or "").lower()
     theme = str(d.get("theme") or "")
-    return {"scene": scene if scene in SCENES else "",
-            "theme": theme if _THEME_NAME.match(theme) else ""}
+    world = str(d.get("world") or "")
+    scene = scene if scene in SCENES else ""
+    return {"scene": scene,
+            "theme": theme if _THEME_NAME.match(theme) else "",
+            "world": world if scene == "world" and _WORLD_ID.match(world) else ""}
 
 
 def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
@@ -2730,8 +2736,15 @@ def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
             d["theme"] = want
         else:
             raise ValueError("a theme is named by its name in Themes, like nova or porcelain")
+    if "world" in fields:
+        want = str(fields.get("world") or "").strip().lower()
+        if want and not _WORLD_ID.match(want):
+            raise ValueError("a world is named by its id, like lantern-canal")
+        d["world"] = want
+    if d["scene"] != "world":
+        d["world"] = ""
     if d["scene"] or d["theme"]:
-        co["desktop"] = d
+        co["desktop"] = {k: v for k, v in d.items() if v or k != "world"}
     else:
         co.pop("desktop", None)
     _put_company(cfg, cid, co)

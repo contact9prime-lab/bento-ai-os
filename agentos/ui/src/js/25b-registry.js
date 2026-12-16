@@ -10,17 +10,17 @@
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, whole companies, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, whole companies, scenes, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -36,7 +36,7 @@ async function renderStoreRegistry(box){
     <div id="ags-fork"></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -299,7 +299,7 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regSceneShownHTML(rep)}${regDocsShownHTML(rep)}`;
 }
 function regClaimsShownHTML(rep){
   if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
@@ -421,6 +421,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
@@ -508,7 +509,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -1011,4 +1012,69 @@ function regCoDonePaint(){
   out.innerHTML = `<div class="ghint reg-done">✓ Added ${esc(r.installed)}.${r.try?` <span class="sub">${esc(r.try)}</span>`:''}
     <div class="prow"><button class="pact" id="reg-co-office">Open its Office</button></div></div>`;
   out.querySelector('#reg-co-office').onclick = ()=>{ REG.coDone = null; openApp('office') };
+}
+
+/* ---- scenes: a World somebody designed, as data ----
+   Asked for as "I should be able to create scenes and publish the scenes to registry" (scenepack.py).
+   A scene is one World: a setting, its look, the feelings it names. Every part is a choice from
+   lists Bento already draws, so nothing in a scene runs. Getting one adds it to the World's list
+   as a new world; it never replaces one of yours and never opens by itself. Drawn with the
+   server's own sentences and a strip of the scene's colours, read from the closed set. */
+var REG_SCENE_SKY = {natural:'#7fb2d9', rose:'#e79ab0', violet:'#8f7fd6', teal:'#3fb7b0', gold:'#e4b454', storm:'#5b6472'};
+var REG_SCENE_ACC = {red:'#d8483f', amber:'#e59a2e', gold:'#e2c044', blue:'#4a86e0', violet:'#8a63d2', green:'#4aa66a', white:'#f1efe8'};
+var REG_SCENE_WATER = {teal:'#2f9c98', blue:'#3d78c9', jade:'#3f9a78', violet:'#6d58b8', amber:'#c98b3a', ink:'#2a3246'};
+var REG_SCENE_NIGHT = {dawn:.25, day:0, dusk:.4, night:.7, live:.15};
+function regSceneStripHTML(pv){
+  const sc = pv.scene||{}, dark = REG_SCENE_NIGHT[sc.time]||0;
+  const sky = REG_SCENE_SKY[sc.sky]||REG_SCENE_SKY.natural, acc = REG_SCENE_ACC[sc.accent]||REG_SCENE_ACC.amber,
+        water = REG_SCENE_WATER[sc.water]||REG_SCENE_WATER.teal;
+  return `<div class="reg-scene-strip" aria-hidden="true" style="--sky:${sky};--acc2:${acc};--water:${water};--dark:${dark}">
+    <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
+}
+function regSceneShownHTML(rep){
+  if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
+  return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+    <p class="sub mut">Only the scene travels. What happened in it here stays here.</p></div>`;
+}
+function regSceneGet(d, it, out, head){
+  const pv = d.preview||{};
+  const can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene">${regSceneStripHTML(pv)}
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b><span class="mut">${esc(pv.kit_name||'')}</span>
+        ${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).filter(w=>!/^Feelings:/.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+      <div class="reg-scene-e">${(pv.emotions||[]).map(e=>`<span>${esc(e.emoji)} ${esc(e.name)}</span>`).join('')}</div>
+      ${pv.question?`<p class="sub">It asks you: ${esc(pv.question)}</p>`:''}
+    </div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a world by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the scene you got from this listing. What happened in that world is kept.'
+      :'It joins the World’s list as a new world. Yours are kept, and nothing opens by itself.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update the scene':'Add the scene'}</button>`
+      :`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const w = r.world||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(w.name||'the scene')}</b>
+      <p class="sub">It’s in the World’s list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-scene-open">Open it on this desktop</button></div></div>`;
+    const o = out.querySelector('#reg-scene-open');
+    if(o) o.onclick = ()=>regSceneOpen(w.id);
+  };
+}
+/* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
+function regSceneOpen(id){
+  if(!id) return;
+  try{ worldSetId(id) }catch(e){}
+  try{
+    if(typeof immersiveSceneNow==='function' && immersiveSceneNow()==='world' && typeof WORLD!=='undefined' && WORLD.on) worldGo(id);
+    else setImmersiveScene('world');
+  }catch(e){}
+  if(typeof minimiseAll==='function') try{ minimiseAll() }catch(e){}
 }

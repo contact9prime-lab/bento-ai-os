@@ -483,6 +483,53 @@ The registry itself needs its update for companies (the `company` kind in its li
 `bento-company/1` in its publish function's format check) before it can take one. The stand-in registry in `packaging/dev/registry-reel/hub.py` already
 lists Sunrise Bakery and takes a company publish.
 
+## Scenes
+
+A scene is a World you designed: the setting, how it looks (the hour, the weather, the colours,
+what it shows, what your team wears), the feelings it has names for, how agents grow in it and the
+question it asks you. Every part is a choice from lists Bento already draws, so a scene is data.
+Nothing in it runs.
+
+**Publishing one.** In the World's menu, each world you built has a **⇪** on its row. It opens the
+publish card on Scene with that world chosen. Or choose **Scene** on the card yourself, or at a
+terminal:
+
+    bento registry push scene night-bakery --licence MIT
+
+A built-in world is Bento's and can't be published as it is. Design its scene first (it then goes
+out as "Lantern Canal, redesigned"), or build a world of your own. Only the scene travels. What
+happened in it on your machine (feelings, growth, what you answered) stays there.
+
+![The World's list with Night Bakery, a world of your own, and its publish and delete buttons](screenshots/scene-world-menu-desk.png)
+
+![The check of a scene before publishing: the setting, the look and the feelings it names, in words](screenshots/scene-publish-report-desk.png)
+
+**Getting one** shows what it is in words, with a strip of its own colours:
+
+![Getting the scene Snow Lanterns: a canal town at night in snow with blue lights, and the feelings it names](screenshots/scene-get-desk.png)
+
+Adding it:
+
+- puts it in the World's list as a **new world**. A world of yours with the same name is kept, and
+  the new one arrives as "Snow Lanterns 2";
+- opens nothing by itself. **Open it on this desktop** switches the desktop to the World scene on
+  that world;
+- reads every field through the checks a world built here goes through. A setting, a prop, an
+  expression or a field this Bento can't draw is left out and named on the screen;
+- an update replaces only the world that listing made here, and keeps what happened in it.
+
+![The desktop on the World scene showing Snow Lanterns after pressing Open it on this desktop](screenshots/scene-opened-desk.png)
+
+`bento registry get scene/snow-lanterns` shows the same thing at a terminal and asks you to type
+`add`. A company can open on it: see [A scene and a theme of its own](company.md#a-scene-and-a-theme-of-its-own).
+
+![On a 390px phone, the scene's card in Store, Registry with Add the scene](screenshots/scene-get-phone.png)
+
+The registry itself needs its update for scenes (the `scene` kind in its listings, and
+`bento-scene/1` in its publish function's format check) before it can take one. Until then a
+scene travels through a registry you add (`bento registry index` reads the kind), and the stand-in
+registry in `packaging/dev/registry-reel/hub.py` lists Snow Lanterns and takes a scene publish.
+
 ## Datasets
 
 A Train dataset can be published like an app, with up to eight tags (training, stage, reports,

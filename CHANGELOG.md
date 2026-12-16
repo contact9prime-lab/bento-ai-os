@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.100.95 — 2026-12-16
+
+- **A scene can go to the registry.** A World you built has a ⇪ on its row in the World's menu: it opens the publish card on Scene with that world chosen. A scene is the setting, its look, the feelings it names and its growth ladder, all choices from lists Bento already draws, so nothing in one runs. What happened in the world on your machine never goes with it. `bento registry push scene WORLD` from a terminal.
+- **Get somebody else's scene.** Store → Registry → Scenes shows what each is in words. Adding one puts it in the World's list as a new world; yours are kept and nothing opens by itself. `bento registry get scene/NAME` at a terminal.
+- **A company can open on a World of its own.** With World as a company's scene, Settings → Companies → Its desktop has a World row, and Keep this scene keeps the world showing. Two companies on the World scene each open their own. `bento company look scene world world ID`.
+- The Bento Registry's own server needs its update before it lists scenes. Until then a scene travels through a registry you add.
+
 ## 0.100.94 — 2026-12-16
 
 - **A mission can keep a database of its own.** Declare its tables in the mission (Missions → Build → Tables it keeps between runs, or `bento flow add … --table`), and each run reads what earlier runs left and records what it did. So a daily mission carries on from yesterday instead of starting again.

@@ -28,8 +28,20 @@
 var WORLD={on:false,id:'',v:null,T:null,r:null,scene:null,cam:null,kit:null,chars:{},host:null,ui:null,
   raf:0,last:0,beatT:0,fetchT:0,snooze:0,flat:false,still:false,t0:0,moods:{},bubbles:{},open:'',menu:false,
   busyAsk:false,fx:[],waterT:0,why:''};
-function worldId(){try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
-function worldSetId(id){try{localStorage.setItem('immersive.world',id)}catch(e){}}
+/* Which world this desktop opens: the open company's, when its scene is the World and it named
+   one (companyWorld in 01b), else this browser's own. A world picked while the company owns
+   the scene is the company's pick, as a scene picked then is (setImmersiveScene). */
+function worldId(){
+  try{const co=typeof companyWorld==='function'?companyWorld():'';if(co)return co}catch(e){}
+  try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
+function worldSetId(id){
+  let owns=false;try{owns=typeof companyScene==='function'&&companyScene()==='world'}catch(e){}
+  if(owns){
+    if((COLOOK.world||'')!==id){COLOOK={...COLOOK,world:id};
+      try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+      companyDesktopPut({world:id})}
+    return}
+  try{localStorage.setItem('immersive.world',id)}catch(e){}}
 
 async function worldStart(){
   if(WORLD.on)return;
@@ -538,7 +550,9 @@ function worldMenuHTML(){
     <div class="wd-h">Worlds</div>
     <div class="wd-worlds">${list.map(w=>`<div class="wd-wrow"><button class="wd-w${w.id===WORLD.id?' on':''}" onclick="worldGo('${jsq(w.id)}')">
         <b>${esc(w.name)}</b><span>${esc(w.emotions.slice(0,6).map(e=>e.emoji).join(' '))}</span>
-        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin?'':
+        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin&&!w.scene_custom?'':
+        /* a world you built, or a built-in one you redesigned, can go to the registry as a scene */
+        `<button class="wd-wdel wd-wpub" title="Publish ${esc(w.name)} as a scene" aria-label="Publish ${esc(w.name)} as a scene" data-id="${esc(w.id)}" onclick="worldPublish(this.dataset.id)">⇪</button>`}${w.builtin?'':
         /* your own worlds are deleted from their row: at the bottom of a long menu the
            button was below the fold, and reported as "I am not able to delete the world" */
         `<button class="wd-wdel" title="Delete ${esc(w.name)}" aria-label="Delete ${esc(w.name)}" data-id="${esc(w.id)}" data-name="${esc(w.name)}" onclick="worldDelete(this.dataset.id,this.dataset.name)">✕</button>`}</div>`).join('')||'<small>loading…</small>'}</div>
@@ -563,6 +577,11 @@ function worldMenuHTML(){
       <button class="endbtn" onclick="setImmersiveScene('aurora')">Leave the world</button></div>
     <p class="wd-note">Feelings here come from what your agents really did. Leave this scene and all of it sleeps until you come back.</p>
   </div>`;
+}
+/* A world goes to the registry through the Publish window, like anything else (scenepack.py). */
+function worldPublish(id){
+  WORLD.menu=false;worldChip();
+  if(typeof regPublishFrom==='function')regPublishFrom('scene',id);
 }
 function pInfoSafe(t){return typeof pInfo==='function'?pInfo(t):''}
 async function worldGo(id){
