@@ -1002,6 +1002,9 @@ class Agent:
             # ask_agent is a specialist's way to reach a colleague; your agent has
             # delegate and huddle, and offering it a third door would only confuse it
             schemas = [t for t in schemas if t["name"] != "ask_agent"]
+        if not self.flow:
+            # a mission's own database exists only inside that mission's run
+            schemas = [t for t in schemas if t["name"] not in ("mission_db_query", "mission_db_run")]
         if self._withheld:
             # firm hand-over (dispatch.py): a department clearly owns this request, so the
             # lead's own work tools are off for the turn and handing over is the way to do it
@@ -1466,6 +1469,10 @@ class Agent:
             args = {**gate_fields(name, args, self.principal.id or self.cfg.get("agent_name") or "your agent",
                                   self._said_now()),
                     **({"space_id": self.space_id} if self.space_id else {})}
+        elif name in ("mission_db_query", "mission_db_run"):
+            # WHICH mission's database: the run's own, injected here and never an argument,
+            # so a model cannot read or write another mission's tables by naming it
+            args = {**{k: v for k, v in args.items() if k != "_flow"}, "_flow": self.flow or ""}
         elif name == "brief_item":
             # which mission and run wrote it: injected from the agent, never an
             # argument — a model must not be able to write into another mission's items

@@ -1327,6 +1327,13 @@ class ControlPlane(usersmod.Scoped):
             parts.append(_ways.line(self.cfg, self.store, task, space_id, defn["name"]).strip())
         from . import company as _company
         parts.append(_company.folders_note(self.cfg, "subagent", defn["name"], flow))
+        if flow:
+            # the mission's own database, when it keeps one (flows.db_note)
+            try:
+                from . import flows as _flowsmod
+                parts.append(_flowsmod.db_note(self.store.get_flow(flow) or {}))
+            except Exception:
+                pass
         # the World scene's "agents feel it": empty unless that world is live and on
         from . import users as _users, world as _world
         parts.append(_world.inner_note(_users.current() or "", defn["name"]))
@@ -1522,6 +1529,15 @@ class ControlPlane(usersmod.Scoped):
         for t in ("use_skill", "recall", "kg_query", "remember", "brief_item", "request_capability"):
             if t not in tools:
                 tools.append(t)
+        # a mission that keeps a database of its own: every agent working in it can read
+        # what earlier runs left and record what this one did (flows.db_note)
+        if flow:
+            try:
+                from . import flows as _flowsmod
+                if _flowsmod.db_note(self.store.get_flow(flow) or {}):
+                    tools = tools + [t for t in ("mission_db_query", "mission_db_run") if t not in tools]
+            except Exception:
+                pass
         # ...and may ask a colleague, when the team talks at all: inside a mission only if
         # the mission declared "specialists may consult each other" (the gate counts only
         # that mission's grants there), and never inside a huddle turn, which is already
@@ -3169,6 +3185,12 @@ class ControlPlane(usersmod.Scoped):
             from . import company as _company
             return _company.folders_note(cfg, "flow", name, name)
 
+        def _db_note(f):
+            from . import flows as _flowsmod
+            note = _flowsmod.db_note(f)
+            return note and (note + " The specialists you hand work to can read and write it too; "
+                                    "tell them in the task text which table a step reads or fills.")
+
         roster = flow.get("roster") or []
         lines = []
         for r in roster:
@@ -3219,6 +3241,7 @@ class ControlPlane(usersmod.Scoped):
             "A denied or failed step is information, not the end: route around it if you can, "
             "and report it plainly if you cannot.",
             _folders_note(self.cfg, flow["name"]),
+            _db_note(flow),
         ] if p)
 
     def _salvage(self, run_id: str, status: str, fault: str) -> str:
@@ -3389,8 +3412,12 @@ class ControlPlane(usersmod.Scoped):
                                                      can_park=can_park)
         schemas, impls = self._master_tools(flow, run_id, state, origin, space_id,
                                             conversation_id, approver, taint)
-        toolbox = _RunToolbox(self.toolbox, schemas, impls, MASTER_READONLY)
-        tool_names = MASTER_READONLY + [s["name"] for s in schemas]
+        # a mission with a database of its own: its master reads and writes it too, so it can
+        # decide from what earlier runs left before handing anything out
+        from . import flows as _flowsmod
+        readonly = MASTER_READONLY + (["mission_db_query", "mission_db_run"] if _flowsmod.db_note(flow) else [])
+        toolbox = _RunToolbox(self.toolbox, schemas, impls, readonly)
+        tool_names = readonly + [s["name"] for s in schemas]
 
         usage = {"in": int((resume or {}).get("tokens", {}).get("in", 0)),
                  "out": int((resume or {}).get("tokens", {}).get("out", 0))}

@@ -3784,10 +3784,30 @@ def _flow_cli(args):
         print(f"    read it in Missions → Build, then: agentos flow enable {flow['name']}")
         return
 
-    if act in ("add", "trigger", "rotate", "enable", "disable"):
+    if act in ("add", "trigger", "rotate", "enable", "disable", "db"):
         if not args.name:
             print(f"which flow? `agentos flow {act} <name>`")
             sys.exit(1)
+
+    if act == "db":
+        # a mission's own database: the tables it declares, how many rows each holds and
+        # the file's size. Never the rows: they are the mission's working notes, and the
+        # mission says what matters in its answer. Works with the server stopped.
+        if not store.get_flow(args.name):
+            print(f"no flow '{args.name}'")
+            sys.exit(1)
+        info = flowsmod.db_info(store, args.name)
+        if not info["declared"]:
+            print(f"'{args.name}' keeps no database of its own.")
+            print(f"  Its tables are set in the mission: Missions → Build, or bento flow add … --table \"songs: day date, title text\"")
+            return
+        print(f"'{args.name}' {info['words']}")
+        for t, cols in sorted(info["declared"].items()):
+            n = (info.get("rows") or {}).get(t)
+            print(f"  {t:<18} {('not used yet' if n is None else str(n) + (' row' if n == 1 else ' rows')):<14} "
+                  + ", ".join(f"{c} {ty}" for c, ty in cols.items()))
+        print(f"  {('%.1f kB' % (info['bytes'] / 1024)) if info.get('exists') else 'the file is made the first time the mission uses it'}")
+        return
 
     if act == "add":
         # Straight through flows.save — the SAME door the editor uses, so a flow
@@ -3815,6 +3835,8 @@ def _flow_cli(args):
                 "mission": args.mission or f"Standing mission: {args.name}",
                 "roster": roster,
                 "new_agents": missing,
+                # tables of its own, kept between runs: --table "songs: day date, title text"
+                **({"permissions": {"db": "\n".join(args.table)}} if getattr(args, "table", None) else {}),
                 # Disabled on purpose: enabling is the act of granting, so a flow
                 # created from a script never silently acquires permissions.
                 "enabled": 0,
@@ -3824,6 +3846,8 @@ def _flow_cli(args):
             sys.exit(1)
         print(f"✓ created '{flow['name']}' — disabled, so it holds no permissions yet")
         print(f"    roster: {', '.join(r['subagent'] for r in flow['roster'])}")
+        if (flow.get("permissions") or {}).get("db"):
+            print(f"    {flowsmod.db_words(flow['permissions']['db'])}")
         if report.get("created"):
             print(f"    new agents: {', '.join(report['created'])}")
         print(f"    next:   agentos flow trigger {flow['name']} --kind cron --at 08:00")
@@ -13692,7 +13716,7 @@ def main():
     p_flow.add_argument("action", nargs="?", default="list",
                         choices=["list", "run", "show", "approvals", "allow", "deny", "hooks",
                                  "add", "trigger", "rotate", "enable", "disable",
-                                 "runs", "events", "doctor"])
+                                 "runs", "events", "doctor", "db"])
     p_flow.add_argument("name", nargs="?", default="",
                         help="flow name, or a run id for `show`, or an approval id")
     p_flow.add_argument("--input", default="", help="what to hand the flow")
@@ -13705,6 +13729,9 @@ def main():
                         help="with `allow`: the words an ethics check asks you to type")
     # authoring, so a headless machine can create what it can already run
     p_flow.add_argument("--mission", default="", help="with `add`: what the flow is for")
+    p_flow.add_argument("--table", action="append", default=[],
+                        help="with `add`: a table of the mission's own, kept between runs, e.g. "
+                             "\"songs: day date, title text, plays integer\" (repeat for more)")
     p_flow.add_argument("--agents", default="",
                         help="with `add`: comma-separated roster, e.g. researcher,writer")
     p_flow.add_argument("--kind", default="",

@@ -855,6 +855,8 @@ PARANOID_FREE = {
     "discover_mcp_servers", "list_openclaw_plugins", "openclaw_report",
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
     "notify", "brief_item", "finish", "note", "read_handle", "show_scene",
+    # reading a mission's own tables, in its own file (writing them is asked for in paranoid mode)
+    "mission_db_query",
 }
 
 # What an app may do without a grant. An app is somebody's JavaScript, often a stranger's

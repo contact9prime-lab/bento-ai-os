@@ -58,12 +58,27 @@ def _reply(body):
     if "MASTER ORCHESTRATOR" in system:
         every = " ".join(_text(m.get("content")) for m in msgs)
         name = (re.search(r"recording “([^”]+)”", every) or [None, ""])[1]
+        if "delegate" not in called and not name:
+            # a mission with no recording: hand its whole job to the first one on its roster
+            first = (re.findall(r"^\s+- ([\w.@-]+):", system.split("Your roster")[1], re.M) or ["writer"])[0] \
+                if "Your roster" in system else "writer"
+            return "", ("delegate", {"subagent": first, "task": "Add today's entry to the mission's database and say which run this is."})
         if "delegate" not in called:
             return "", ("delegate", {"subagent": "runner", "task": f"Replay the recording “{name}” once, then read "
                                      "the page it ended on and say what it shows."})
         if "finish" not in called:
             return "", ("finish", {"summary": (back[-1] if back else "nothing came back")[:600]})
         return "Mission complete.", None
+    # a specialist in a mission that keeps its own database: read what earlier runs left,
+    # add this run's row, and say which run this is
+    if "mission_db_run" in tools and "database" in ask.lower():
+        if "mission_db_query" not in called:
+            return "", ("mission_db_query", {"sql": "SELECT COUNT(*) AS n FROM entries"})
+        n = int((re.search(r'"n":\s*(\d+)', back[0]) or [0, 0])[1])
+        if "mission_db_run" not in called:
+            return "", ("mission_db_run", {"sql": "INSERT INTO entries(day, note, n) VALUES(date('now'), ?, ?)",
+                                           "params": [f"entry {n + 1}", n + 1]})
+        return f"This is run number {n + 1}: {n} earlier entries were on record, and today's is added.", None
     # the runner: replay it, read where it ended, say so
     named = re.search(r"recording “([^”]+)”", ask)
     if named and "replay_recording" in tools:

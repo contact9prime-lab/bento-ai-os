@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.94 — 2026-12-16
+
+- **A mission can keep a database of its own.** Declare its tables in the mission (Missions → Build → Tables it keeps between runs, or `bento flow add … --table`), and each run reads what earlier runs left and records what it did. So a daily mission carries on from yesterday instead of starting again.
+- It is the mission's own file, apart from Bento's and every other mission's, encrypted and backed up like the rest. It holds rows only, and only that mission's own run reaches it. `bento flow db NAME` shows its tables and row counts.
+
 ## 0.100.93 — 2026-12-16
 
 - **A company can open on a scene and a theme of its own.** One company on the Mind, another on the Office in a dark theme. Open the company and the desktop follows, on every screen of yours. Set it from the desktop's own menu (Keep this scene for the company), in Settings → Companies → Its desktop, or with `bento company look`. A company that never chose shows what the desktop shows, as before.

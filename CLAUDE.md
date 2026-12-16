@@ -5761,6 +5761,30 @@ stand-in site and a model that answers at once: six steps one at a time 3.3 s an
 Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
 speech-to-text on the server, a schedule button for a recording, following a second tab.
 
+**A mission keeps a database of its own, and it is appdb's sandbox again** (`flows.clean_db`/`db_from_lines`/
+`db_id`/`db_words`/`db_note`/`db_info`, `permissions.db`, tools `mission_db_query`/`mission_db_run`
+(`MISSION_DB_TOOL_SCHEMAS`, `Toolbox._mission_db`), the loop's `_flow` injection, `GET /api/flows/{name}/db`,
+`#flw-db` in 13-fabric.js, `bento flow add --table`, `bento flow db`; `docs/missions.md`, `tests/test_mission_db.py`,
+live run `packaging/dev/mission-db/run.py`). Asked for as "the flow … is like an app with permissions so to say and may
+have a db and may look into the db to innerself and execution and may come back with result and work on it like a
+loop". Measured live: three runs, each reading the rows the last one left, 0.5 s each with a stand-in model. Seven rules:
+- **No second database engine.** The file is `<home>/appdb/mission-<flow>/app.db` through appdb.py: its authorizer
+  (rows only, declared tables), its ceilings, and dbcrypt already knows the folder, so it is encrypted and backed up.
+- **The tables are the mission's declaration**, read by `appdb.clean` at the save; anything it would drop is a
+  ValueError there. Lines (`songs: day date, title text`) and a dict are both taken.
+- **WHICH mission is the loop's** (`_flow` from `Agent.flow`, kept by `Toolbox.execute` for these two tools only). A
+  forged name is dropped; the test sends one and checks no file was made for it.
+- **Offered only inside a mission that declares one**: `_tools()` hides them when there is no flow, `run_subagent`
+  adds them for the roster and `run_flow` for the master, and both are told the tables and to read before deciding
+  (`db_note`). That reading is the loop.
+- **Safe to the gate** (the `update_app_data` argument: as risky, a mission that had read a page could not record
+  what it found without a person). Reading is free in paranoid mode; writing is asked there.
+- **Made on first use, added to and never dropped by a save**; `flows.delete` drops the file.
+- **A person sees tables and counts, never rows** (`db_info`, the route, the CLI).
+Easy to get wrong: the set in policy.py that holds `brief_item`, `finish` and `note` is PARANOID_FREE, never a list of
+safe tools. Putting a writing tool there was made twice in this work and caught by a test each time.
+Not built: an app or a person reading a mission's rows, and a mission's tables travelling in a shared agent bundle.
+
 **A company owns a scene and a theme, and people are added to it from anywhere** (`company.SCENES`/`desktop_of`/
 `set_desktop`/`_put_company`, `add_person`/`remove_person`/`where_is`/`WorksElsewhere`/`_desk_roster`,
 `/api/companies/desktop`, `/api/companies/person`, `/api/companies/person/remove`, `COLOOK`/`companyScene`/

@@ -24049,6 +24049,15 @@ async def api_delete_flow(name: str):
     return {**res, "linked": await _announce_linked(None, before, deleted=True)}
 
 
+@app.get("/api/flows/{name}/db")
+async def api_flow_db(name: str):
+    """A mission's own database as a person may see it: the tables it declares, how many
+    rows each holds and the file's size. Never the rows (flows.db_info)."""
+    if not state["store"].get_flow(name):
+        return JSONResponse({"error": f"no flow '{name}'"}, status_code=404)
+    return await asyncio.to_thread(flowsmod.db_info, state["store"], name)
+
+
 @app.post("/api/flows/{name}/run")
 async def api_run_flow(name: str, body: dict, request: Request):
     """Start a flow and return its run id.

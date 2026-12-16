@@ -662,6 +662,10 @@ SAFE_TOOLS = {
     # how the person wants a kind of work done (ways.py): a preference they said, kept with memory
     "remember_way",
     "brief_item", "notify", "save_report", "create_space", "snapshot_os",
+    # a mission's own database (appdb's sandbox, bound to the run's mission by the loop): rows
+    # in its own file and nothing of Bento's. Safe for update_app_data's reason: as risky, a
+    # mission that had read a page could not record what it found without a person.
+    "mission_db_query", "mission_db_run",
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
     "show_scene", "stage_file",
@@ -2154,6 +2158,53 @@ class Toolbox(usersmod.Scoped):
         for n in out.get("notes") or []:
             lines.append(f"note: {n}")
         return "\n".join(lines)
+
+    # ---- a mission's own database (flows.py "a mission's own database", appdb.py) ----
+    def _mission_db(self, flow_name: str):
+        """(home, id, schema) for the mission this run belongs to, or a sentence saying why not.
+        The file is made, and a newly declared table or column added, the first time it is used."""
+        from . import appdb
+        from . import flows as flowsmod
+        if not flow_name:
+            return "[error] only a mission's own run has a database: this tool works inside a mission"
+        flow = self.store.get_flow(flow_name) or {}
+        schema = ((flow.get("permissions") or {}).get("db") or {})
+        if not schema.get("tables"):
+            return (f"[error] the mission '{flow_name}' declares no database. Its tables are set in the "
+                    "mission itself (permissions.db), by the person who set it up")
+        home, aid = appdb.home_of_store(self.store), flowsmod.db_id(flow_name)
+        if (appdb.applied(home, aid).get("tables") or {}) != schema["tables"]:
+            appdb.ensure(home, aid, schema)
+        return home, aid, schema
+
+    async def mission_db_query(self, sql: str = "", params: list | None = None, _flow: str = "") -> str:
+        """Read rows from this mission's own tables (a SELECT)."""
+        from . import appdb
+        got = await asyncio.to_thread(self._mission_db, _flow)
+        if isinstance(got, str):
+            return got
+        home, aid, _schema = got
+        try:
+            res = await asyncio.to_thread(appdb.query, home, aid, str(sql or ""), params)
+        except appdb.DBError as e:
+            return f"[error] {e}"
+        rows = res.get("rows") or []
+        return json.dumps({"rows": rows, "count": len(rows), **({"more": True} if res.get("more") else {})},
+                          ensure_ascii=False, default=str)[:60_000]
+
+    async def mission_db_run(self, sql: str = "", params: list | None = None, _flow: str = "") -> str:
+        """Insert, change or delete rows in this mission's own tables."""
+        from . import appdb
+        got = await asyncio.to_thread(self._mission_db, _flow)
+        if isinstance(got, str):
+            return got
+        home, aid, _schema = got
+        try:
+            res = await asyncio.to_thread(appdb.run, home, aid, str(sql or ""), params)
+        except appdb.DBError as e:
+            return f"[error] {e}"
+        return json.dumps({k: res.get(k) for k in ("changes", "id", "rows") if res.get(k) not in (None, [])},
+                          ensure_ascii=False, default=str)[:20_000]
 
     async def brief_item(self, kind: str, title: str, body: str = "", who: str = "",
                          due: str = "", draft: str = "", source_type: str = "",
@@ -6975,7 +7026,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -8964,6 +9015,32 @@ TOOL_SCHEMAS.extend(ACCOUNT_TOOL_SCHEMAS)
 # The Brief: how a mission delivers (agentos/brief.py). Items, not prose — each
 # one a thing the person can act on, on the desktop, the phone, Telegram or by
 # voice. Every specialist has it; the flow's `finish` stays the long form.
+# A mission's own database: offered only to the agents of a mission that declares one
+# (fabric.run_subagent and the master's read-only list add them), never in the general list.
+MISSION_DB_TOOL_SCHEMAS = [
+    {
+        "name": "mission_db_query",
+        "description": "Read rows from THIS mission's own tables with one SELECT. The tables are the "
+                       "ones the mission declares (they are in your instructions); every table also has "
+                       "an `id`. Use ? for values and pass them in params. Read what earlier runs left "
+                       "before deciding what to do.",
+        "parameters": {"type": "object", "properties": {
+            "sql": {"type": "string", "description": "One SELECT over the mission's own tables."},
+            "params": {"type": "array", "items": {}, "description": "Values for the ? marks, in order."}},
+            "required": ["sql"]},
+    },
+    {
+        "name": "mission_db_run",
+        "description": "Insert, update or delete rows in THIS mission's own tables with one statement "
+                       "(INSERT, UPDATE or DELETE). Use ? for values and pass them in params. Rows only: "
+                       "no CREATE, ALTER or DROP. Record what this run did before you finish.",
+        "parameters": {"type": "object", "properties": {
+            "sql": {"type": "string", "description": "One INSERT, UPDATE or DELETE."},
+            "params": {"type": "array", "items": {}, "description": "Values for the ? marks, in order."}},
+            "required": ["sql"]},
+    },
+]
+
 BRIEF_TOOL_SCHEMAS = [
     {
         "name": "brief_item",
@@ -8990,6 +9067,7 @@ BRIEF_TOOL_SCHEMAS = [
     },
 ]
 TOOL_SCHEMAS.extend(BRIEF_TOOL_SCHEMAS)
+TOOL_SCHEMAS.extend(MISSION_DB_TOOL_SCHEMAS)
 
 # What this Bento is and can do here (selfmodel.py). Not a desktop tool: it answers on a headless
 # machine and over a phone too, and it reads and changes nothing.

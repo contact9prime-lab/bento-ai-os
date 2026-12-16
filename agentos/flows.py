@@ -152,6 +152,10 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
         perms["sites"] = clean_sites(perms["sites"])
     if perms.get("recordings"):
         perms["recordings"] = clean_recordings(perms["recordings"])
+    if perms.get("db"):
+        perms["db"] = clean_db(perms["db"])
+        if not perms["db"]:
+            perms.pop("db")
     out = {
         "name": name,
         "description": (body.get("description") or "").strip()[:500],
@@ -373,6 +377,96 @@ def clean_sites(items) -> list[dict]:
 RECORDINGS_MAX = 8
 
 
+# ---- a mission's own database ----------------------------------------------------------------
+# Asked for as "the flow … is like an app with permissions so to say and may have a db and may
+# look into the db to innerself and execution and may come back with result and work on it like
+# a loop". An app has had a database of its own for a while (appdb.py): a file apart from
+# Bento's, tables declared up front, rows only. A mission gets the same thing, through the same
+# module, so there is one authorizer and one set of ceilings:
+#  - the tables are declared in the mission (`permissions.db`), a closed set read field by
+#    field; a wrong table or column is refused at the save in a sentence;
+#  - the file is `<home>/appdb/mission-<flow>/app.db`, made the first time the mission uses
+#    it, encrypted and backed up with every other Bento database (dbcrypt knows the folder);
+#  - only that mission's own run reaches it, through `mission_db_query` / `mission_db_run`,
+#    and WHICH mission is the agent loop's (`_flow`), never the model's;
+#  - what the mission leaves there is what its next run reads first: that is the loop.
+# What it is not: a way into Bento's own database, or another mission's. Schema changes are
+# made by changing the mission (a new table or column is added on the next use; nothing is
+# dropped by a save).
+DB_PREFIX = "mission-"
+
+
+def db_id(flow_name: str) -> str:
+    """The id a mission's database is kept under (appdb's folder name)."""
+    return (DB_PREFIX + re.sub(r"[^A-Za-z0-9_-]", "-", str(flow_name or "")))[:64]
+
+
+def db_from_lines(text: str) -> dict:
+    """Tables written the way a person writes them, one a line: `runs: day text, title text,
+    views integer`. The terminal's `--table` and anybody typing by hand."""
+    tables: dict = {}
+    for line in str(text or "").splitlines():
+        name, _, cols = line.partition(":")
+        name = name.strip().lower()
+        if not name:
+            continue
+        out = {}
+        for c in cols.split(","):
+            bits = c.split()
+            if bits:
+                out[bits[0].lower()] = (bits[1] if len(bits) > 1 else "text").lower()
+        tables[name] = out
+    return {"tables": tables}
+
+
+def clean_db(raw) -> dict:
+    """A mission's declared tables through appdb's own reader: {"tables": {name: {column:
+    type}}}, or {} for none. Anything it would drop is a ValueError naming it: a mission
+    saved with a table it silently lost would fail at its first run instead."""
+    from . import appdb
+    if isinstance(raw, str):
+        raw = db_from_lines(raw)
+    if isinstance(raw, dict) and "tables" not in raw and raw:
+        raw = {"tables": raw}            # {"runs": {...}} said without the wrapper
+    schema, dropped = appdb.clean(raw or {})
+    if dropped:
+        raise ValueError("the mission's database: " + "; ".join(dropped[:4]))
+    return schema if schema.get("tables") else {}
+
+
+def db_words(schema: dict) -> str:
+    """What a mission's database is, in the consent's words."""
+    t = (schema or {}).get("tables") or {}
+    if not t:
+        return ""
+    return ("keeps a database of its own, apart from Bento's, to remember its work between runs: "
+            + "; ".join(f"{n} ({', '.join(cols) or 'no columns yet'})" for n, cols in sorted(t.items())))
+
+
+def db_note(flow: dict) -> str:
+    """What a mission's agents are told about its database: the tables, and to read what
+    earlier runs left before deciding and to record what this one did."""
+    t = (((flow or {}).get("permissions") or {}).get("db") or {}).get("tables") or {}
+    if not t:
+        return ""
+    return ("This mission keeps a database of its own between runs. Tables (each also has an `id`): "
+            + "; ".join(f"{n}({', '.join(f'{c} {ty}' for c, ty in cols.items())})" for n, cols in sorted(t.items()))
+            + ". Read what earlier runs left with `mission_db_query` (a SELECT) before you decide what "
+              "to do, so you carry on from there and never repeat finished work. Record what this run "
+              "did with `mission_db_run` (INSERT, UPDATE or DELETE, with ? parameters) before you "
+              "finish. It holds rows only: no other tables, and nothing of Bento's.")
+
+
+def db_info(store, flow_name: str) -> dict:
+    """What a person may see of a mission's database without reading its rows."""
+    from . import appdb
+    flow = store.get_flow(flow_name) or {}
+    schema = ((flow.get("permissions") or {}).get("db") or {})
+    home = appdb.home_of_store(store)
+    info = appdb.info(home, db_id(flow_name))
+    return {"declared": schema.get("tables") or {}, "words": db_words(schema), **info}
+
+
 def clean_recordings(items) -> list[dict]:
     """The person's recordings (recordings.py) a mission's roster may replay, read field by
     field: which one (its name or id) and `publish` ("ask": a step that posts, sends, pays
@@ -563,6 +657,10 @@ def declared_grants(flow: dict) -> list[dict]:
                     add("subagent", sub, "browser.commit", f"site:{host}",
                         note=f"may post, send or submit on {host} on its own when replaying "
                              f"“{r['name']}” for flow '{name}'")
+        # its own database: the two tools that reach it, for this mission's runs only
+        if (perms.get("db") or {}).get("tables"):
+            for t in ("mission_db_query", "mission_db_run"):
+                add("subagent", sub, "tool.use", f"tool:{t}", note=f"{db_words(perms['db'])} (flow '{name}')")
         for m in (perms.get("models_deny") or []):
             add("subagent", sub, "model.use", f"model:{m}", effect="deny",
                 note=f"denied by flow '{name}'")
@@ -916,6 +1014,12 @@ def delete(store, flow_name: str) -> dict:
     n_g = revoke_definition_grants(store, flow_name)
     store.delete_flow(flow["id"])
     try:
+        # its own database goes with it, as an app's does
+        from . import appdb
+        appdb.drop(appdb.home_of_store(store), db_id(flow_name))
+    except Exception:
+        pass
+    try:
         store.log("policy", f"flow '{flow_name}' deleted: {n_g} grants revoked, "
                             f"{n_t} triggers removed", {"flow": flow_name})
     except Exception:
@@ -1020,6 +1124,10 @@ RULES
   `publish` "ask" (the default) makes every post, send, submit, payment or delete a person's
   yes, "auto" only when the user clearly said it may post on its own. The roster's agents need
   the browser_* tools in their own `tools` and in permissions.tools. Sites signed in here: {sites}
+- `permissions.db`: tables of the mission's OWN, kept between runs, as {{"tables": {{"name": {{"column":
+  "text|integer|real"}}}}}}. Declare one when the mission has to remember what it already did (what
+  it published, which items it has seen, how each one did) so the next run carries on from
+  there. Names are lower-case words; every table has an `id` already. Leave it empty otherwise.
 - Sinks: origin (answer wherever it was triggered from — the usual choice), telegram, gui,
   notify, report.
 - If the request is vague, choose the smallest thing that is unmistakably useful and say what
@@ -1050,7 +1158,8 @@ NOW ANSWER. JSON only, exactly this shape:
                  "max_seconds": 300}}],
  "roster": [{{"subagent": "name", "why": "what it is for here"}}],
  "permissions": {{"tools": ["..."], "skills": [], "net": [], "fs_read": [], "fs_write": [],
-                 "sites": [], "memory": "read-space"}},
+                 "sites": [], "memory": "read-space",
+                 "db": {{"tables": {{}}}}}},
  "sinks": [{{"kind": "origin"}}],
  "triggers": [],
  "suggested_mcp": [{{"key": "a key from the list above", "why": "one line"}}],
