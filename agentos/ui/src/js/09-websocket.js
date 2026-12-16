@@ -1016,6 +1016,7 @@ function handle(ev){
     // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
     // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
     case 'oversight': if(typeof oversightPulse==='function')oversightPulse(ev); break;
+    case 'self': if(typeof selfPulse==='function')selfPulse(ev); break;   // a suggestion, a self-check (24bb)
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;

@@ -3306,6 +3306,43 @@ Five rules:
 - **Deleted rows and a lost key have no way back here**, and the dialog says so instead of offering a button.
 - **Only a person repairs**: an admin, `repair` typed, a `ledger.repair` row; a SECURITY_MODULE; no agent tool.
 
+## Bento knows itself: the self-model, the gap record, the self-check and suggestions
+
+`agentos/selfmodel.py`, `gaps.py`, `selfcheck.py`, `suggest.py` + `/api/self*` + the Brief's Suggested and How I'm
+doing tabs (`24bb-selfloop.js`, `47d-selfloop.css`) + `about_me` (tools.py) + `bento self`, `bento suggest` +
+`_self_loop`; `docs/self-aware.md`, `tests/test_self_aware.py`, live run `packaging/dev/self-loop/run.py`. Asked for
+after Duet and Grok Bot as "my tool is better but it is not self aware and intuitive … a gap in expectation vs the
+reality … able to take up things that the user should want, but nothing without the approval", and "the self
+evaluation may use more token, but it is important". Ten rules:
+- **The self-model stores nothing.** `capabilities` reads each thing from the module that owns it (jobs.readiness,
+  accounts.readiness, cdpbrowser.status, Oversight's live rows), one reader each in a try, so one that breaks is a
+  row saying so. What isn't working is `oversight.systems`, never decided twice.
+- **A turn never waits on it.** Both leads hear `selfmodel.lead_line` (Agent._system, `_self_note` in the team door),
+  built by `light()`: no ledger check, no ports, no scan of the chats, cached a minute per account. Only the person's
+  lead (`principal is MAIN and tool_filter is None`; a door with `about_me`), never a linked team's or a Zero's task.
+- **A gap is read from the chats, never written during a turn** (`gaps.scan` over `messages`): a closed set of kinds.
+  `corrected`, `retried` and `cant` are read from words and every face says so. A stopped reply carries
+  `meta.stopped` (run_chat), because a stop that kept some text looked like an answer.
+- **`same_ask` counts numbers.** Found by the live run: nine questions that differed only by a number were one
+  "repeat". Any change to `_words` moves both the retried gap and the repeat suggestion.
+- **The self-check's tool proof is the gate's row for that run** (`audit` where `run_id` is the run and the action
+  isn't `model.use`; a recall is `memory.read`), never the model's "DONE". The first cut looked for `%recall%` in the
+  resource and failed a run that had worked.
+- **It files and clears, and fixes nothing**: bad → a `needs_you` Brief item keyed `selfcheck-<id>` with
+  `source.place`; passing again → done. `brief.EXPECT` has its row, so the skills are rebuilt with brief.py.
+- **A suggestion's action is a closed set** (`suggest.ACTIONS`, `clean_action`), observers are plain code (`find`),
+  and the route reads the action from the STORED row, never the page. Enabling a mission and adding a schedule are
+  the server's (`NEEDS_SERVER`); `open` and `chat` are the page's and change nothing.
+- **A model only proposes**: the weekly reading (`read_review`, field by field, a security word drops the proposal)
+  and attention's idea arrive through `offer` as source `review`/`idea`, drawn "proposed by the AI". `show=True`
+  only for a reading the person pressed the button for.
+- **Quiet by rule**: `per_day`, `PER_KIND_OPEN`, Not now sleeps `LATER_S`, an opened place comes back after
+  `DOOR_LATER_S` if still true, two Nevers of a kind mute it (`quiet`, `unmute`). No agent tool approves, files or
+  reads a suggestion; `selfcheck` and `suggest` are USER_KEYS and not in CONFIG_SAFE_KEYS.
+- **A button in a `data-do` attribute must be in `DO_FNS`** (00-core.js). Found by the live run: every button on both
+  tabs did nothing while 27 unit tests passed. `test_every_button_on_the_tabs_can_be_pressed` reads it now.
+Not built: suggestions on Telegram and WhatsApp, and the self-check walking a whole chat turn on a throwaway home.
+
 ## Oversight: one place for what works, who reaches what, and the two stops
 
 `agentos/oversight.py` + `/api/oversight*` + the Oversight app (`27c-oversight.js`, `47-oversight.css`) + `bento oversight`

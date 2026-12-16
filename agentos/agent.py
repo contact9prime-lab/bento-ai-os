@@ -1064,6 +1064,15 @@ class Agent:
                 mem_text += linked_note(self.cfg, store, prefix="") + _zero.note(self.cfg, prefix="")
             except Exception:
                 pass
+            try:
+                # what it is and can reach here and now, read from the machine a moment ago
+                # (selfmodel.py): so "I can't do that" is said only when it is true
+                from . import selfmodel as _selfmodel
+                from . import users as _users
+                _uid = _users.current() or ""
+                mem_text += _selfmodel.lead_line(self.cfg, store, _uid, _users.home_for(_uid))
+            except Exception:
+                pass
         if self.principal is MAIN and self.conversation_id:
             # The Stage (stage.py): with Answer BIG on, the lead shows what it can; off, it
             # shows when asked. A turn with no chat has nowhere to show anything.

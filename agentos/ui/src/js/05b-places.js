@@ -54,6 +54,8 @@ function placeSettings(tab,sub){const go=()=>{
   // an open Settings window is already painted on another pane: move it
   setTimeout(()=>{if(typeof settingsGo==='function')settingsGo(tab)},60);
 };go.tab=tab;return go}
+/* A tab of the Brief (24bb-selfloop.js): Suggested, or How I'm doing. */
+function placeBrief(tab){const go=()=>{if(typeof BRIEF==='object'&&BRIEF)BRIEF.tab=tab;openApp('brief');refreshApp('brief')};go.tab=tab;return go}
 /* A folded app's tab (APP_FOLD in 04-wm.js): opening the old id picks the tab. */
 function placeFold(id){return ()=>openApp(id)}
 function placeMissions(tab,sub){return ()=>{
@@ -93,6 +95,8 @@ var PLACES=[
   ['On this screen','settings','Settings → Appearance → On this screen',['kiosk','one agent','buddy','wake word','small screen'],placeSettings('look','This screen')],
   ['Listening','settings','Settings → Voice → Listening',['listen','listening','speech to text','whisper','hear','hearing','transcribe','mic language','dictation'],placeSettings('voice','Listening')],
   ['Cloud standby','settings','Settings → System → Cloud standby',['cloud','standby','failover','offload','take over','hand back','move to the cloud','vps','always on'],placeSettings('system','Backup & cloud')],
+  ['Suggested','brief','Brief → Suggested',['suggestion','suggestions','suggested','ideas','proposal','proposals','what should i do','recommend','recommendations','proactive'],placeBrief('suggested')],
+  ['How I’m doing','brief','Brief → How I’m doing',['self check','self-check','selfcheck','health','what can you do','capabilities','what is not working','not working','gaps','fell short','mistakes','self aware','self evaluation','evaluate','status'],placeBrief('self')],
   ['Run missions','jobs','Missions → Run',['mission','missions','job','jobs','recipe','recipes','daily','describe a mission','catalogue'],placeMissions('run')],
   ['Flows','jobs','Missions → Build → Flows',['flow','flows','workflow','workflows','trigger','triggers','webhook','cron','schedule','orchestrator','fabric','automation'],placeMissions('build','flows')],
   ['Mission agents','jobs','Missions → Build → Agents',['roster','specialist','specialists','subagent','subagents','new agent'],placeMissions('build','agents')],

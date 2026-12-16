@@ -4630,6 +4630,140 @@ def _twin_cli(args):
     print("\n  bento twin set codex [gpt-5]   ·   bento twin off")
 
 
+def _self_save(cfg):
+    from . import config as cfgmod
+    from . import users as usersmod
+    uid = usersmod.current() or ""
+    if uid:
+        usersmod.save_user_cfg(uid, cfg)
+    else:
+        cfgmod.save_config(cfg)
+
+
+def _self_cli(args):
+    """`bento self` — what this Bento is and can do here, where it fell short lately, and the
+    self-check (agentos/selfmodel.py, gaps.py, selfcheck.py). Read from the account's own
+    database, so it works with the server down. From a terminal the check runs the plain half;
+    the two checks that ask the AI run with the night's check, or from the Brief."""
+    from . import gaps as gapsmod
+    from . import selfcheck as checkmod
+    from . import selfmodel
+    from . import users as usersmod
+    cfg, store = _open_store(getattr(args, "user", ""))
+    uid = usersmod.current() or ""
+    home = usersmod.home_for(uid)
+    act, rest = args.action, list(args.rest or [])
+    if act == "show":
+        print(selfmodel.text(selfmodel.snapshot(cfg, store, None, uid, home)))
+        s = checkmod.settings(cfg)
+        print("\nSelf-check: " + (f"every night at {s['at']}" if s["on"] else "off")
+              + (", with the two AI checks" if s["on"] and s["model"] else "") + ".")
+        return
+    if act == "gaps":
+        if rest[:1] in (["dismiss"], ["keep"]):
+            if len(rest) < 2:
+                print("  bento self gaps dismiss ID   (or: keep ID, to count it again)")
+                return
+            try:
+                gapsmod.dismiss(store, rest[1], rest[0] == "dismiss")
+            except ValueError as e:
+                print(f"✗ {e}")
+                raise SystemExit(1)
+            print("✓ Not counted any more." if rest[0] == "dismiss" else "✓ Counted again.")
+            return
+        print(gapsmod.text(gapsmod.scan(store, days=max(1, min(60, int(args.days or gapsmod.DAYS))))))
+        rv = gapsmod.last_review(store)
+        if rv and rv.get("reading"):
+            when = time.strftime("%d %b", time.localtime(rv["at"]))
+            print(f"\nThe weekly reading ({when}, by {rv.get('by') or 'the AI'}; its reading, not a measurement):")
+            print("  " + rv["reading"])
+        return
+    if act == "check":
+        res = checkmod.plain_checks(cfg, store, None, uid, home)
+        run = checkmod.record(store, res, "terminal")
+        filed = checkmod.file_to_brief(store, res)
+        print(checkmod.text(run))
+        print("\nThe two checks that ask the AI run with the night's check, or from the Brief.")
+        if filed["filed"]:
+            print(f"{len(filed['filed'])} filed in the Brief: bento brief")
+        return
+    if act in ("on", "off", "at", "ai", "review"):
+        try:
+            if act in ("on", "off"):
+                s = checkmod.set_settings(cfg, {"on": act == "on"})
+            elif act == "at":
+                s = checkmod.set_settings(cfg, {"at": rest[0] if rest else ""})
+            else:
+                if rest[:1] not in (["on"], ["off"]):
+                    print(f"  bento self {act} on|off")
+                    return
+                s = checkmod.set_settings(cfg, {"model" if act == "ai" else "review": rest[0] == "on"})
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        _self_save(cfg)
+        print("✓ Self-check " + (f"every night at {s['at']}" if s["on"] else "off")
+              + f". AI checks {'on' if s['model'] else 'off'}, weekly reading {'on' if s['review'] else 'off'}.")
+        print("  " + checkmod.COST_WORDS)
+
+
+def _suggest_cli(args):
+    """`bento suggest` — what Bento proposes, and your answer (agentos/suggest.py). The same
+    rows the Brief's Suggested tab shows. `yes` does what the card says for a way, a skill or a
+    note; a mission, a schedule or a screen is answered in the Brief, where Bento is running."""
+    from . import gaps as gapsmod
+    from . import selfmodel
+    from . import suggest as sg
+    from . import users as usersmod
+    cfg, store = _open_store(getattr(args, "user", ""))
+    uid = usersmod.current() or ""
+    act, rest = args.action, list(args.rest or [])
+    if act == "list":
+        snap = selfmodel.snapshot(cfg, store, None, uid, usersmod.home_for(uid))
+        admin = (not usersmod.enabled()) or usersmod.is_admin(uid)
+        sg.refresh(cfg, store, sg.find(cfg, store, snap["can"], snap["not_working"], gapsmod.scan(store), admin))
+        print(sg.text(sg.view(cfg, store)))
+        if not sg.settings(cfg)["on"]:
+            print("\nSuggestions are off: bento suggest on")
+        return
+    if act in ("on", "off"):
+        sg.set_settings(cfg, {"on": act == "on"})
+        _self_save(cfg)
+        print("✓ Suggestions " + ("on." if act == "on" else "off. Nothing new will be suggested."))
+        return
+    if act == "again":
+        try:
+            sg.unmute(store, rest[0] if rest else "")
+        except ValueError:
+            print("  bento suggest again KIND   one of: " + ", ".join(sg.KINDS))
+            raise SystemExit(1)
+        print("✓ You'll be suggested those again.")
+        return
+    if not rest:
+        print(f"  bento suggest {act} KEY   (bento suggest lists them)")
+        return
+    row = sg.get(store, rest[0])
+    if not row:
+        print("✗ That suggestion isn't on the list any more.")
+        raise SystemExit(1)
+    choice = {"yes": "approve", "later": "later", "never": "never"}[act]
+    done = ""
+    if choice == "approve":
+        t = row["action"].get("type")
+        if t in sg.NEEDS_SERVER or t in sg.PAGE_DOES:
+            print("  This one opens a screen or needs Bento running. Say yes to it in the Brief, under Suggested.")
+            return
+        try:
+            done = sg.carry_out(store, row, (cfg.get("company") or {}).get("space_id") or "")["done"]
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+    row = sg.decide(store, rest[0], choice)
+    sg.ledger(store, uid, choice, row, surface="cli")
+    print("✓ " + (done or {"later": "It will come back in a week if it still holds.",
+                           "never": "It won't be suggested again.", "approve": "Noted."}[choice]))
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -13634,6 +13768,17 @@ def main():
     p_twin.add_argument("--no-fallback", action="store_true", help="set: don't let it answer when your agent's brain is down")
     p_twin.add_argument("--name", default="", help="set: what it is called (default: your agent's name and the CLI)")
     p_twin.add_argument("--user", default="", help="an account's other self (admins)")
+    p_self = verb("self", help="what this Bento can do here, where it fell short lately, and its self-check")
+    p_self.add_argument("action", nargs="?", default="show",
+                        choices=["show", "gaps", "check", "on", "off", "at", "ai", "review"])
+    p_self.add_argument("rest", nargs="*")
+    p_self.add_argument("--days", type=int, default=14, help="gaps: how far back to read")
+    p_self.add_argument("--user", default="", help="an account's (admins)")
+    p_sugg = verb("suggest", help="what Bento proposes, and your answer: yes, later or never")
+    p_sugg.add_argument("action", nargs="?", default="list",
+                        choices=["list", "yes", "later", "never", "again", "on", "off"])
+    p_sugg.add_argument("rest", nargs="*")
+    p_sugg.add_argument("--user", default="", help="an account's (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14012,6 +14157,10 @@ def main():
         _handoff_cli(args)
     elif args.cmd == "twin":
         _twin_cli(args)
+    elif args.cmd == "self":
+        _self_cli(args)
+    elif args.cmd == "suggest":
+        _suggest_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "sites":

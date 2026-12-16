@@ -635,6 +635,8 @@ SAFE_TOOLS = {
     # a setting or a tab opened on the person's own screen, found by the page's index (05c): it
     # opens a pane and changes nothing, and the page leaves out what this account may not use
     "open_place",
+    # what this Bento is and can do here, read from the machine (selfmodel.py): words, never a secret
+    "about_me",
     # the registry from a chat: looking, downloading and checking, preparing a package here.
     # Nothing leaves and nothing is installed without registry_publish / registry_install
     "registry_search", "registry_check", "registry_updates", "registry_prepare",
@@ -5974,6 +5976,23 @@ class Toolbox(usersmod.Scoped):
             return f"[error] {data}"
         return data if isinstance(data, str) else json.dumps(data)
 
+    async def about_me(self) -> str:
+        """What this Bento is, what it can do on this machine right now, what isn't working,
+        how the last two weeks went and what the last self-check found (selfmodel.py). Read from
+        the machine when asked, so it is the answer to "what can you do?" and the thing to check
+        before saying "I can't". It reads and changes nothing, and carries no key or password."""
+        from . import selfmodel
+        from . import users as usersmod
+        uid = usersmod.current() or ""
+
+        def look():
+            return selfmodel.text(selfmodel.snapshot(self.cfg, self.store, selfmodel.live_now(False),
+                                                     uid, usersmod.home_for(uid)))
+        try:
+            return await asyncio.to_thread(look)
+        except Exception as e:                                       # noqa: BLE001
+            return f"[error] couldn't read it: {type(e).__name__}: {e}"
+
     async def manage_window(self, window_id: str, action: str, workspace: str = "") -> str:
         """Manage a NATIVE window by id or title fragment: focus | close | float |
         tile | move_to_workspace. Find ids with list_windows / desktop_state."""
@@ -8033,6 +8052,16 @@ DESKTOP_TOOL_SCHEMAS = [
                                 "apply_theme", "list_open_apps"]},
             "target": {"type": "string", "description": "App name, desktop name/number, or theme id — whatever the action addresses."}},
             "required": ["action"]},
+    },
+    {
+        "name": "about_me",
+        "description": "What you are on this machine and what you can do here right now: which AI answers, "
+                       "missions, your team, mail, calendar, Telegram and WhatsApp, the browser, tool servers, "
+                       "voice, what isn't working and the setup step that fixes it, how the last two weeks of "
+                       "answers went, and the last self-check. Read from the machine when you call it. Call it "
+                       "when the person asks what you can do or why something doesn't work, and before you "
+                       "tell them you can't do something. It reads and changes nothing.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "open_place",

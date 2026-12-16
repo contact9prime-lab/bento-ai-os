@@ -306,6 +306,15 @@ async def maybe_suggest(cfg: dict, store, broadcast=None) -> dict | None:
     if not text or not action:
         return None
     sid = store.add_proactive("suggestion", text, {"action_prompt": action})
+    try:
+        # and it waits in the Brief's Suggested list too (suggest.py), so closing the card on the
+        # desktop doesn't lose it; a yes there opens a chat with the prompt typed, never sent
+        from . import suggest
+        suggest.offer(store, suggest.cand(f"idea:{sid}", "idea", text, "It came up in your recent chats.",
+                                          "Opens a new chat with this typed in. Nothing is sent until you send it.",
+                                          {"type": "chat", "conversation_id": "", "text": action}, "idea"))
+    except Exception:                                                # noqa: BLE001
+        pass
     store.log("system", f"suggestion floated: {text[:120]}", {"id": sid})
     if broadcast:
         await broadcast({"type": "suggestion", "id": sid, "text": text,

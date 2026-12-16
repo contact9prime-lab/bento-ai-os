@@ -992,6 +992,10 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # when MY oversight report is kept and what I'm told about (oversight.py). Mine
              # by the same test: it reads my own records and spends nothing.
              "oversight",
+             # when Bento checks itself and whether it suggests things to me (selfcheck.py,
+             # suggest.py). Mine: they read my own chats and missions, and what they spend is
+             # two short AI calls a night on whatever brain I already use.
+             "selfcheck", "suggest",
              # who I am, as the Missions catalogue asks it (founder / coder /
              # consultant). A filter over which standing jobs are offered first —
              # personal by the same test: it costs nothing and reconfigures nothing.

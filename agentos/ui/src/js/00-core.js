@@ -94,7 +94,9 @@ var DO_FNS=new Set(['briefAct','briefOpenMail','tlPassHuddle','tlStandRemove','t
   'ocpReview','ocpInstall','ocpEnable','ocpUpdate','ocpNative','ocpVerify','ocpReport','ocpHold','ocpUninstall','ocpSendBrief',
   'teamLinkAnswer','teamLinkWithdraw','openTeamChat','teamLinkRemove',
   'mcpSignOut','mcpSignIn','mcpToggle','mcpDel','mcpConnectCurated','modelSetDefault','modelDelete','chanSave',
-  'wifiJoin','wifiAct','btRemove','speechSet']);
+  'wifiJoin','wifiAct','btRemove','speechSet',
+  // the Brief's Suggested and How I'm doing tabs (24bb-selfloop.js)
+  'selfTab','selfGo','sugAct','sugAgain','selfGapDismiss']);
 function doAttrs(fn,...args){return ` data-do="${esc(fn)}" data-do-args="${esc(JSON.stringify(args))}"`}
 document.addEventListener('click',e=>{
   const b=e.target&&e.target.closest&&e.target.closest('[data-do]');if(!b||b.disabled)return;
