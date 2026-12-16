@@ -15765,6 +15765,27 @@ async def api_seal_status():
     return out
 
 
+@app.get("/api/vault")
+async def api_vault_list():
+    """What this person's vault keeps: names, what each is for, when it was put away and
+    whether it is revoked. Never a value: nothing here can read one."""
+    return {"items": await asyncio.to_thread(vaultmod.listing), "status": await asyncio.to_thread(vaultmod.status)}
+
+
+@app.put("/api/vault/item")
+async def api_vault_switch(body: dict):
+    """Revoke one secret (kept, and used by nothing) or reinstate it. The person's own act
+    on their own vault; no agent tool reaches this."""
+    name = str((body or {}).get("name") or "")
+    on = bool((body or {}).get("on"))
+    ok = await asyncio.to_thread(vaultmod.reinstate if on else vaultmod.revoke, name)
+    if not ok:
+        return JSONResponse({"error": f"there is no secret called {name!r}"}, status_code=404)
+    _ledger("vault.reinstate" if on else "vault.revoke", f"vault:{name}",
+            f"{vaultmod.label(name)}: " + ("in use again" if on else "revoked, kept and used by nothing"))
+    return {"ok": True, "items": await asyncio.to_thread(vaultmod.listing)}
+
+
 @app.put("/api/seal/away")
 async def api_seal_away(body: dict):
     """The person's choice for one secret: only while signed in, until revoked, for some days,
@@ -23665,7 +23686,13 @@ async def api_jobs(request: Request):
     wizard that renders in three waves is a wizard that flickers."""
     cfg = state["cfg"]
     persona = jobsmod.persona_of(cfg)
-    return {"recipes": [r.as_dict() for r in jobsmod.recipes_for(persona)],
+    recipes = [r.as_dict() for r in jobsmod.recipes_for(persona)]
+    kept = jobsmod.recording_choices()      # this person's recordings, for the recipe that replays one
+    for r in recipes:
+        for n in r["needs"]:
+            if n["key"] == "recording":
+                n["choices"] = kept
+    return {"recipes": recipes,
             "personas": jobsmod.PERSONAS,
             "persona": persona,
             "deliveries": jobsmod.deliveries(cfg),
@@ -25162,6 +25189,38 @@ async def api_recordings_edit(rid: str, body: dict):
         return JSONResponse({"error": why}, status_code=400)
     _ledger("recording.save", f"recording:{got['id']}",
             f"“{got['name']}”" + (" may run without asking first" if got["trusted"] else " asks before it posts or sends"))
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.put("/api/recordings/{rid}/secret")
+async def api_recordings_keep(rid: str, body: dict):
+    """Keep what goes into one password or code step in this person's vault, so a replay
+    types it for them. The value arrives here once, goes straight to the vault and is in no
+    answer, log line or ledger row. No agent tool reaches this."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    try:
+        step = int(body.get("step"))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "which step?"}, status_code=400)
+    got, why = await asyncio.to_thread(_recs.keep_secret, _rec_home(), rid, step, str(body.get("value") or ""))
+    if not got:
+        return JSONResponse({"error": why}, status_code=404 if why == "no such recording" else 400)
+    _ledger("recording.secret", f"recording:{got['id']}",
+            f"“{got['name']}”: step {step + 1} is kept in the vault and typed on a replay")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.delete("/api/recordings/{rid}/secret/{step}")
+async def api_recordings_unkeep(rid: str, step: int):
+    uid = usersmod.current() or ""
+    got, why = await asyncio.to_thread(_recs.drop_secret, _rec_home(), rid, step)
+    if not got:
+        return JSONResponse({"error": why}, status_code=404 if why == "no such recording" else 400)
+    _ledger("recording.secret", f"recording:{got['id']}",
+            f"“{got['name']}”: step {step + 1} is no longer kept; a replay asks you")
     await _recordings_changed(uid)
     return {"ok": True, "recording": _recs.summary(got)}
 

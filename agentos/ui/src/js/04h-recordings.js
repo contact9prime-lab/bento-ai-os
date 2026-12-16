@@ -11,7 +11,7 @@
 
    Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
    `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
-var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{}};
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:''};
 function rcdLoad(force){
   if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
   if(RCD.loading)return RCD.loading;
@@ -83,7 +83,7 @@ function rcdRow(w,r){
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
     <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
@@ -96,11 +96,58 @@ function rcdRow(w,r){
     if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
-        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}}};
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
+      (r.secrets||[]).forEach(x=>m.appendChild(rcdSecretRow(r,x)))}
+    RCD.steps=m.hidden?'':r.id};
+  if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
+  el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
   el.querySelector('.rcd-del').onclick=async()=>{
     if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
+}
+/* One password or code step: kept in your vault and typed for you on a replay, or typed by
+   you each time. The value goes from this field to the vault and nowhere else; the box is
+   text drawn as dots (secretField), never a password field, or the browser's own password
+   manager offers to fill and save it. */
+function rcdSecretRow(r,x){
+  const el=document.createElement('div');el.className='rcd-sec';
+  const say=document.createElement('div');say.className='rcd-secsay';
+  const b=document.createElement('b');b.textContent=`Step ${x.step+1}: ${x.field||'a password or a code'}`;
+  const sm=document.createElement('small');
+  sm.textContent=x.kept?'Your vault keeps it and a replay types it for you.':'A replay stops here for you to type it.';
+  say.append(b,sm);el.appendChild(say);
+  const acts=document.createElement('div');acts.className='rcd-secacts';
+  const url='/api/recordings/'+encodeURIComponent(r.id)+'/secret';
+  if(x.kept){
+    const f=document.createElement('button');f.className='endbtn';f.textContent='Forget it';
+    f.onclick=async()=>{f.disabled=true;
+      try{await apiJSON(url+'/'+x.step,{method:'DELETE'});toast('Forgotten. A replay asks you again.')}
+      catch(e){toast(e.message,{kind:'err'});f.disabled=false}};
+    acts.appendChild(f);
+  }else{
+    const id='rcd-sec-'+r.id+'-'+x.step;
+    acts.innerHTML=secretField(id,'Type it once to keep it','rcd-secin');
+    const inp=acts.querySelector('input');inp.setAttribute('aria-label','What goes into '+(x.field||'this step'));
+    const k=document.createElement('button');k.className='pact';k.textContent='Keep in my vault';
+    k.onclick=async()=>{
+      if(!inp.value){inp.focus();return}
+      k.disabled=true;
+      try{await apiJSON(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:x.step,value:inp.value})});
+        inp.value='';toast('✓ Kept in your vault. A replay types it for you.',{kind:'ok'})}
+      catch(e){toast(e.message,{kind:'err'});k.disabled=false}};
+    inp.onkeydown=e=>{if(e.key==='Enter')k.click()};
+    acts.appendChild(k);
+  }
+  el.appendChild(acts);
+  return el;
+}
+/* A recording as a mission: Missions opens on the recipe that replays one on a schedule,
+   with this recording chosen (jobPickable reads JOBS.want). The consent there lists the
+   recording's steps, the sites and who presses what it posts; nothing is saved here. */
+function rcdSchedule(r){
+  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.pick='';
+  openApp('jobs');refreshApp('jobs');
 }
 function rcdSaveCard(w,pn,d){
   pn.innerHTML=`<div class="rcd-h"><b>Keep these steps?</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>

@@ -63,6 +63,7 @@ SECRET_AUTOCOMPLETE = {"current-password", "new-password", "one-time-code", "cc-
 _CONTROLS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩]")
 _ID = re.compile(r"^r_[0-9a-f]{10}$")
 _VAR = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+_KEPT = re.compile(r"^rec\.r_[0-9a-f]{10}\.\d{1,3}$")       # a secret step's place in the vault
 
 
 def _plain(s, n: int) -> str:
@@ -156,6 +157,10 @@ def clean_step(s) -> tuple[dict | None, str]:
         var = str(s.get("var") or "").strip().lower()
         if secret_field(target) or s.get("secret"):
             step["secret"] = True              # never a value, whatever the caller sent
+            # where the person chose to keep what goes here: a NAME in their vault, written
+            # only by keep_secret (the name's shape is checked, so nothing else fits)
+            if _KEPT.match(str(s.get("kept") or "")):
+                step["kept"] = str(s["kept"])
         elif var:
             if not _VAR.match(var):
                 return None, "a value's name that isn't a plain word"
@@ -200,6 +205,19 @@ def clean(rec) -> tuple[dict, list[str]]:
 
 # ---- what a recording reaches, in words --------------------------------------------------
 
+def digest(rec: dict) -> str:
+    """What a recording DOES, as sixteen hex: its steps and nothing else (a rename is the
+    same recording). A mission that may replay a recording keeps this from the day it was
+    set up (flows.clean_recordings), and a replay inside that mission is refused when it
+    no longer matches: the consent listed those steps, and a recording changed afterwards
+    would run steps nobody was shown."""
+    import hashlib
+    # `kept` (a secret step whose value is in the person's vault) is where a value comes
+    # from, never what the step does: keeping a password later must not unpin a mission
+    steps = [{k: v for k, v in s.items() if k != "kept"} for s in (rec.get("steps") or [])]
+    return hashlib.sha256(json.dumps(steps, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
 def site_of(url: str) -> str:
     from urllib.parse import urlparse
     try:
@@ -224,7 +242,7 @@ def needs(rec: dict) -> dict:
         if st.get("kind") != "type":
             continue
         if st.get("secret"):
-            secret += 1
+            secret += 0 if st.get("kept") else 1      # one kept in the vault is typed for them
         elif st.get("var"):
             values.setdefault(st["var"], st.get("value") or "")
     return {"values": values, "secret": secret}
@@ -268,6 +286,8 @@ def step_words(st: dict) -> str:
     if k == "click":
         return f"Click “{name}”"
     tail = ", then Enter" if st.get("submit") else ""
+    if st.get("secret") and st.get("kept"):
+        return f"Type what your vault keeps into “{name}”{tail}"
     if st.get("secret"):
         return f"You type into “{name}”{tail}"
     if st.get("var"):
@@ -281,6 +301,9 @@ def summary(rec: dict) -> dict:
     n = needs(rec)
     return {"id": rec.get("id", ""), "name": rec.get("name", ""), "steps": [step_words(s) for s in rec.get("steps") or []],
             "count": len(rec.get("steps") or []), "sites": sites_of(rec), "values": n["values"], "secret": n["secret"],
+            # each secret step: which field, and whether the person keeps it in their vault
+            "secrets": [{"step": i, "field": target_words(s.get("target") or {}), "kept": bool(s.get("kept"))}
+                        for i, s in enumerate(rec.get("steps") or []) if s.get("kind") == "type" and s.get("secret")],
             "commits": commits(rec), "say": rec.get("say") or [], "by": rec.get("by", "you"),
             "trusted": bool(rec.get("trusted")), "runs": rec.get("runs", 0), "last": rec.get("last") or {},
             "created": rec.get("created", 0), "updated": rec.get("updated", 0)}
@@ -423,10 +446,67 @@ def save(home, rec: dict) -> tuple[dict | None, list[str], str]:
     return rec, dropped, ""
 
 
+def kept_name(rid: str, index: int) -> str:
+    return f"rec.{rid}.{int(index)}"
+
+
+def keep_secret(home, rid: str, index: int, value: str) -> tuple[dict | None, str]:
+    """Keep what goes into one secret step in the person's own vault, so a replay types it
+    for them. (recording, '') or (None, why not).
+
+    The recorder never read what was typed there and still doesn't: the person types it
+    once more, into Bento's own field, and it goes straight to the vault. The recording
+    keeps only the vault's NAME for it. Whoever replays never sees the value: the browser
+    tool fetches it at the moment of typing (tools.browser_type), so it is in no argument,
+    card, ledger row, log line or model's context. Call this as the account whose vault it is."""
+    from . import vault
+    rec = get(home, rid)
+    if not rec:
+        return None, "no such recording"
+    steps = rec.get("steps") or []
+    if not (0 <= int(index) < len(steps)) or steps[int(index)].get("kind") != "type" \
+            or not steps[int(index)].get("secret"):
+        return None, "that step is not one you type a password or a code into"
+    value = str(value or "")
+    if not value or len(value) > MAX_VALUE:
+        return None, "there is nothing to keep" if not value else "that is too long to keep"
+    name = kept_name(rec["id"], int(index))
+    try:
+        vault.put(name, value)
+        vault.note(name, f"Recording “{rec['name']}”: {target_words(steps[int(index)].get('target') or {})}")
+    except Exception as e:      # noqa: BLE001  a locked vault says why
+        return None, str(e) or "the vault could not keep it"
+    steps[int(index)]["kept"] = name
+    got, _dropped, why = save(home, rec)
+    return (got, "") if got else (None, why)
+
+
+def drop_secret(home, rid: str, index: int) -> tuple[dict | None, str]:
+    """Stop keeping one: the vault forgets it and the replay asks the person again."""
+    from . import vault
+    rec = get(home, rid)
+    if not rec:
+        return None, "no such recording"
+    steps = rec.get("steps") or []
+    if not (0 <= int(index) < len(steps)) or not steps[int(index)].get("kept"):
+        return None, "nothing is kept for that step"
+    with contextlib.suppress(Exception):
+        vault.forget(steps[int(index)]["kept"])
+    steps[int(index)].pop("kept", None)
+    got, _dropped, why = save(home, rec)
+    return (got, "") if got else (None, why)
+
+
 def delete(home, key: str) -> bool:
     rec = get(home, key)
     if not rec:
         return False
+    # what it kept in the vault goes with it: a secret nothing can use is only a risk
+    with contextlib.suppress(Exception):
+        from . import vault
+        for st in rec.get("steps") or []:
+            if st.get("kept"):
+                vault.forget(st["kept"])
     with contextlib.suppress(OSError):
         _path(home, rec["id"]).unlink()
         return True

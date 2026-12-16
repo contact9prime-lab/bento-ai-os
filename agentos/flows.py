@@ -150,6 +150,8 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
         perms["devices"] = clean_devices(perms["devices"])
     if perms.get("sites"):
         perms["sites"] = clean_sites(perms["sites"])
+    if perms.get("recordings"):
+        perms["recordings"] = clean_recordings(perms["recordings"])
     out = {
         "name": name,
         "description": (body.get("description") or "").strip()[:500],
@@ -368,6 +370,65 @@ def clean_sites(items) -> list[dict]:
     return out
 
 
+RECORDINGS_MAX = 8
+
+
+def clean_recordings(items) -> list[dict]:
+    """The person's recordings (recordings.py) a mission's roster may replay, read field by
+    field: which one (its name or id) and `publish` ("ask": a step that posts, sends, pays
+    or deletes is a person's yes each time; "auto": the roster may press it). Each is looked
+    up in THIS account and kept with what the consent was given for: its id, its name, the
+    sites it works on, whether it posts, what it still asks a person for, and `pin`
+    (recordings.digest). A replay inside the mission is refused once the recording's steps
+    no longer match the pin, so re-recording it can't run steps nobody was shown.
+
+    Raises ValueError for one that isn't kept here: a mission that names a recording it
+    can never replay would fail at its first run, and it should fail at Save instead."""
+    from . import recordings as recmod
+    from . import users as usersmod
+    home = usersmod.home_for(usersmod.current() or "")
+    out, seen = [], set()
+    for it in (items or [])[:RECORDINGS_MAX]:
+        if isinstance(it, str):
+            it = {"name": it}
+        if not isinstance(it, dict):
+            continue
+        key = str(it.get("id") or it.get("name") or "").strip()
+        rec = recmod.get(home, key) if key else None
+        if not rec:
+            kept = ", ".join(r["name"] for r in recmod.all_(home)[:12]) or "none yet"
+            raise ValueError(f"there is no recording called '{key[:80]}'. Kept here: {kept}")
+        if rec["id"] in seen:
+            continue
+        seen.add(rec["id"])
+        posts = recmod.commits(rec)
+        pub = str(it.get("publish") or "ask").lower()
+        need = recmod.needs(rec)
+        out.append({"id": rec["id"], "name": rec["name"], "pin": recmod.digest(rec),
+                    "sites": recmod.sites_of(rec), "steps": len(rec.get("steps") or []),
+                    "posts": [str(p)[:80] for p in posts][:6],
+                    "asks": int(need.get("secret") or 0), "values": sorted(need.get("values") or {})[:12],
+                    # what it types from the person's vault with nobody there: said in the consent
+                    "kept": sum(1 for st in (rec.get("steps") or []) if st.get("secret") and st.get("kept")),
+                    "publish": pub if (posts and pub in PUBLISH) else "ask"})
+    return out
+
+
+def recording_words(r: dict) -> str:
+    """What a mission may do with one recording, in a sentence (the consent and the CLI)."""
+    where = " and ".join(r.get("sites") or []) or "your browser"
+    s = f"replays your recording “{r['name']}” ({r.get('steps', 0)} steps on {where}) as you"
+    if r.get("posts"):
+        s += (", and presses " + ", ".join(r["posts"][:3]) + " on its own" if r.get("publish") == "auto"
+              else ", and asks you before it presses " + ", ".join(r["posts"][:3]))
+    if r.get("kept"):
+        s += (f". It types {r['kept']} password{'s' if r['kept'] != 1 else ''} or code{'s' if r['kept'] != 1 else ''} "
+              "your vault keeps for it, with nobody there")
+    if r.get("asks"):
+        s += f". It stops {r['asks']} time{'s' if r['asks'] != 1 else ''} for something only you type"
+    return s
+
+
 def site_words(site: dict) -> str:
     """What a mission may do on one site, in a sentence (the consent screen and the CLI)."""
     s = site["site"]
@@ -490,6 +551,18 @@ def declared_grants(flow: dict) -> list[dict]:
             if site["act"] and site["publish"] == "auto":
                 add("subagent", sub, "browser.commit", f"site:{site['site']}",
                     note=f"may post, send or submit on {site['site']} on its own for flow '{name}'")
+        # the person's recordings: replaying one, and acting on the sites it works on. A
+        # step that can't be taken back is the roster's only when the mission says "auto".
+        for r in (perms.get("recordings") or []):
+            add("subagent", sub, "recording.replay", f"recording:{r['id']}",
+                note=f"{recording_words(r)} for flow '{name}'")
+            for host in r.get("sites") or []:
+                add("subagent", sub, "browser.read", f"site:{host}", note=f"granted by flow '{name}'")
+                add("subagent", sub, "browser.act", f"site:{host}", note=f"granted by flow '{name}'")
+                if r.get("publish") == "auto":
+                    add("subagent", sub, "browser.commit", f"site:{host}",
+                        note=f"may post, send or submit on {host} on its own when replaying "
+                             f"“{r['name']}” for flow '{name}'")
         for m in (perms.get("models_deny") or []):
             add("subagent", sub, "model.use", f"model:{m}", effect="deny",
                 note=f"denied by flow '{name}'")

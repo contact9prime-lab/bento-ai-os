@@ -4238,7 +4238,8 @@ def _job_cli(args):
                     ("urls", args.urls), ("names", args.names), ("client", args.client),
                     ("day", args.day), ("at", args.at), ("minutes", args.minutes),
                     ("deliver", args.deliver), ("site", args.site), ("about", args.about),
-                    ("publish", args.publish), ("what", args.what), ("page", args.page))
+                    ("publish", args.publish), ("what", args.what), ("page", args.page),
+                    ("recording", getattr(args, "recording", "")), ("then", getattr(args, "then", "")))
                    if v}
         try:
             res = jobsmod.install(cfg, store, args.name, answers)
@@ -4257,6 +4258,14 @@ def _job_cli(args):
                   f"  ·  not signed in yet: bento sites signin {sv['site']}"))
             if sv.get("warn"):
                 print(f"  ⚠ {sv['warn']}")
+        # a recording it replays: what it may do with it, and the sites it needs you signed in on
+        for rv in jobsmod.recordings_view(((res["flow"].get("permissions") or {}).get("recordings")) or []):
+            print(f"  recording: {rv['words']}")
+            for host, ok in (rv.get("signed_in") or {}).items():
+                if not ok:
+                    print(f"    not signed in on {host} yet: bento sites signin {host}")
+            if rv.get("warn"):
+                print(f"  ⚠ {rv['warn']}")
         # The clock lives in the running server's scheduler; a job added while it is
         # down is still a real row, it just starts ticking at the next start.
         print(f"\n  bento job run {res['flow']['name']}     try it now")
@@ -5157,6 +5166,23 @@ def _vault_cli(args):
                 sys.exit(2)
             print("forgotten" if vault.forget(args.name) else f"no secret called '{args.name}'")
             return
+        if args.action in ("revoke", "reinstate"):
+            # stop one being used without throwing it away, and put it back
+            if not args.name:
+                print(f"bento vault {args.action} <name>   (names: bento vault list)")
+                sys.exit(2)
+            ok = (vault.revoke if args.action == "revoke" else vault.reinstate)(args.name)
+            if not ok:
+                print(f"no secret called '{args.name}'")
+                sys.exit(1)
+            with contextlib.suppress(Exception):
+                usersmod.store_for(uid).audit_add(
+                    uid=uid or "", principal_kind="user", principal_id="", surface="cli",
+                    action="vault." + args.action, resource=f"vault:{args.name}", effect="allow", rule="user",
+                    reason="revoked, kept and used by nothing" if args.action == "revoke" else "in use again")
+            print("revoked: it is kept, and nothing can use it until you reinstate it" if args.action == "revoke"
+                  else "reinstated: it is in use again")
+            return
         if args.action == "away":
             _vault_away(args, uid)
             return
@@ -5171,9 +5197,13 @@ def _vault_cli(args):
             print(f"  file: {st['path']}")
         away = {x["name"]: x for x in (st.get("away") or [])}
         if args.action == "list" or st["count"]:
+            rows = {r["name"]: r for r in vault.listing()}
             for n in st["names"]:
                 x = away.get(n)
-                print(f"  {n:<32} {x['words']}" if x else f"  {n}")
+                r = rows.get(n) or {}
+                tail = "   REVOKED (bento vault reinstate " + n + ")" if r.get("revoked") else ""
+                what = f"  ({r['label']})" if r.get("label") and r["label"] != n else ""
+                print((f"  {n:<32} {x['words']}" if x else f"  {n}") + what + tail)
             if "browser" in away:
                 print(f"  {'browser':<32} {away['browser']['words']}  (websites you're signed in to)")
         if not st["count"]:
@@ -13645,6 +13675,8 @@ def main():
     p_job.add_argument("--publish", default="", help="social-account: ask (show me each post first) | auto")
     p_job.add_argument("--what", default="", help="portal-fetch: what to bring back")
     p_job.add_argument("--page", default="", help="login-watch: the page on the site to watch")
+    p_job.add_argument("--recording", default="", help="replay-recording: the recording's name (bento recordings)")
+    p_job.add_argument("--then", default="", help="replay-recording: what to do with the result, in a sentence")
 
     p_user = verb("user", help="accounts — several people on one machine, "
                                          "each with their own home")
@@ -14022,7 +14054,7 @@ def main():
     p_vault = verb("vault", help="the secrets this machine keeps for you — where, how protected, "
                                   "and which; never their values")
     p_vault.add_argument("action", nargs="?", default="status",
-                         choices=["status", "list", "forget", "away", "code", "at-rest"])
+                         choices=["status", "list", "forget", "revoke", "reinstate", "away", "code", "at-rest"])
     p_vault.add_argument("name", nargs="?", default="", help="forget/away: the secret's name")
     p_vault.add_argument("mode", nargs="?", default="",
                          help="away: off (only while signed in) | always (until revoked) | until | once")

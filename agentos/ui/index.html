@@ -6092,6 +6092,13 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .bw-rec.on .rcd-ic{border-radius:3px}
 .pact .rcd-ic{background:currentColor;margin-right:4px}
 .bw-recs{font-size:14px}
+
+/* a password or code step: kept in the vault, or typed each time */
+.rcd-sec{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rcd-secsay{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
+.rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
+.rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}
 /* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
 .ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
 .ownb-line{margin:0;line-height:1.45}
@@ -8426,6 +8433,10 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .seal-awayh{display:flex;align-items:center;gap:6px;margin:14px 16px 0;font-size:13px}
 .seal-away{max-width:100%;padding:8px 10px;font:inherit;font-size:13px;border-radius:9px;
   border:1px solid var(--line,var(--bg3));background:var(--bg2);color:var(--txt);min-height:var(--tap,32px)}
+
+/* what the vault keeps: one row per secret, revoked ones dimmed */
+.seal-item .pc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.seal-item.off .pl b{color:var(--dim);text-decoration:line-through}
 /* Token Analytics: by LLM, everyone, and the shared LLMs with their daily quotas (19-tokens…js). */
 .usg-llm{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md,10px);margin-bottom:8px;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
 .usg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -10154,6 +10165,10 @@ body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22p
 body.phone .bw-bar{flex-wrap:wrap}
 body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
 body.phone .ownb-btns button{min-height:44px}
+
+/* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
+body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
+body.phone #seal-card .seal-item .pc{justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -19512,7 +19527,7 @@ function menubarFitSoon(){if(!MBFIT.raf)MBFIT.raf=requestAnimationFrame(menubarF
 
    Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
    `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
-var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{}};
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:''};
 function rcdLoad(force){
   if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
   if(RCD.loading)return RCD.loading;
@@ -19584,7 +19599,7 @@ function rcdRow(w,r){
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
     <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
@@ -19597,11 +19612,58 @@ function rcdRow(w,r){
     if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
-        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}}};
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
+      (r.secrets||[]).forEach(x=>m.appendChild(rcdSecretRow(r,x)))}
+    RCD.steps=m.hidden?'':r.id};
+  if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
+  el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
   el.querySelector('.rcd-del').onclick=async()=>{
     if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
+}
+/* One password or code step: kept in your vault and typed for you on a replay, or typed by
+   you each time. The value goes from this field to the vault and nowhere else; the box is
+   text drawn as dots (secretField), never a password field, or the browser's own password
+   manager offers to fill and save it. */
+function rcdSecretRow(r,x){
+  const el=document.createElement('div');el.className='rcd-sec';
+  const say=document.createElement('div');say.className='rcd-secsay';
+  const b=document.createElement('b');b.textContent=`Step ${x.step+1}: ${x.field||'a password or a code'}`;
+  const sm=document.createElement('small');
+  sm.textContent=x.kept?'Your vault keeps it and a replay types it for you.':'A replay stops here for you to type it.';
+  say.append(b,sm);el.appendChild(say);
+  const acts=document.createElement('div');acts.className='rcd-secacts';
+  const url='/api/recordings/'+encodeURIComponent(r.id)+'/secret';
+  if(x.kept){
+    const f=document.createElement('button');f.className='endbtn';f.textContent='Forget it';
+    f.onclick=async()=>{f.disabled=true;
+      try{await apiJSON(url+'/'+x.step,{method:'DELETE'});toast('Forgotten. A replay asks you again.')}
+      catch(e){toast(e.message,{kind:'err'});f.disabled=false}};
+    acts.appendChild(f);
+  }else{
+    const id='rcd-sec-'+r.id+'-'+x.step;
+    acts.innerHTML=secretField(id,'Type it once to keep it','rcd-secin');
+    const inp=acts.querySelector('input');inp.setAttribute('aria-label','What goes into '+(x.field||'this step'));
+    const k=document.createElement('button');k.className='pact';k.textContent='Keep in my vault';
+    k.onclick=async()=>{
+      if(!inp.value){inp.focus();return}
+      k.disabled=true;
+      try{await apiJSON(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:x.step,value:inp.value})});
+        inp.value='';toast('✓ Kept in your vault. A replay types it for you.',{kind:'ok'})}
+      catch(e){toast(e.message,{kind:'err'});k.disabled=false}};
+    inp.onkeydown=e=>{if(e.key==='Enter')k.click()};
+    acts.appendChild(k);
+  }
+  el.appendChild(acts);
+  return el;
+}
+/* A recording as a mission: Missions opens on the recipe that replays one on a schedule,
+   with this recording chosen (jobPickable reads JOBS.want). The consent there lists the
+   recording's steps, the sites and who presses what it posts; nothing is saved here. */
+function rcdSchedule(r){
+  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.pick='';
+  openApp('jobs');refreshApp('jobs');
 }
 function rcdSaveCard(w,pn,d){
   pn.innerHTML=`<div class="rcd-h"><b>Keep these steps?</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
@@ -31303,12 +31365,31 @@ async function sitesForget(site){
    Faces: GUI and SUI, this card and the sign-in page (login.html). TUI: `bento vault`, which
    says the vault is sealed and that it opens from a signed-in browser.
    `var`, not `let`: the bundle's TDZ trap. */
-var SEAL={st:null,told:false};
+var SEAL={st:null,told:false,items:[]};
 
 async function sealLoad(){
   try{SEAL.st=await apiJSON('/api/seal')}catch(e){SEAL.st=null}
+  // what the vault keeps, by name (never a value): on a machine with no accounts too
+  try{SEAL.items=(await apiJSON('/api/vault')).items||[]}catch(e){SEAL.items=[]}
   return SEAL.st;
 }
+
+/* Revoke one secret (kept, and used by nothing) or put it back in use. */
+function sealSwitch(x){
+  const b=document.createElement('button');b.className='endbtn seal-sw';b.textContent=x.revoked?'Reinstate':'Revoke';
+  b.setAttribute('aria-label',(x.revoked?'Reinstate ':'Revoke ')+x.label);
+  b.onclick=async()=>{
+    if(!x.revoked&&!await osDialog({title:'Revoke “'+x.label+'”?',
+      message:'Nothing can use it until you reinstate it. It stays in your vault, so you won’t have to type it in again.',confirmText:'Revoke'}))return;
+    b.disabled=true;
+    try{await apiJSON('/api/vault/item',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:x.name,on:!!x.revoked})});
+      toast(x.revoked?'✓ '+x.label+' is in use again':'✓ '+x.label+' is revoked. Nothing uses it until you reinstate it.')}
+    catch(e){toast(e.message||'could not change it',{kind:'err'})}
+    renderSeal();
+  };
+  return b;
+}
+function sealWhen(t){return t?new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}
 
 /* One step of a mission needs the key and this page is the person's: lend this browser's half
    (the cookie goes with the request; script never reads it). Said in a quiet toast. */
@@ -31354,9 +31435,9 @@ async function renderSeal(){
   const g=mk('div','pgroup chan');g.dataset.f='secrets sealed vault password recovery code encrypted';
   g.append(mk('h3','','Your secrets'));
   const hint=mk('div','ghint',st.detail||'');g.append(hint);
+  const row=(title,sub,ctl,cls)=>{const r=mk('div','prow'+(cls?' '+cls:''));const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
+    const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
   if(st.sealed){
-    const row=(title,sub,ctl)=>{const r=mk('div','prow');const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
-      const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
     if(!st.open){
       const pw=document.createElement('input');pw.type='password';pw.placeholder='Your password';pw.autocomplete='current-password';
       const b=mk('button','endbtn','Open');
@@ -31378,12 +31459,26 @@ async function renderSeal(){
         await sealShowCode(d.recovery_code,'This replaces your old recovery code. If you forget your password, it is the only way back to your saved passwords and website sign-ins.');
         renderSeal()}catch(e){toast(e.message||'could not make a new code',{kind:'err'})}};
     g.append(row('Recovery code',when?'Made '+when+'. Shown once, never kept on this machine.':'Shown once, never kept on this machine.',[nb]));
-    if((st.secrets||[]).length){
-      const h=mk('div','seal-awayh');h.append(mk('b','','While you’re away'));
-      h.append(pInfoEl(st.away_cost||''));
-      g.append(h,mk('div','ghint','Missions, schedules and your phone bots use these with nobody signed in. Pick how long each one may.'));
-      st.secrets.forEach(x=>g.append(row(x.label,x.words,[sealAwaySelect(x)])));
-    }
+  }
+  // What the vault keeps: names and what each is for, never a value. A sealed account also
+  // picks how long each works with nobody signed in. Revoked is kept and used by nothing.
+  const away={};(st.secrets||[]).forEach(x=>{away[x.name]=x});
+  const items=SEAL.items||[];
+  if(items.length){
+    const h=mk('div','seal-awayh');h.append(mk('b','','What your vault keeps'));
+    h.append(pInfoEl('Names only. Nothing here, and nothing in Bento, can show you or an agent what one holds.'
+      +(st.sealed&&st.away_cost?' '+st.away_cost:'')));
+    g.append(h,mk('div','ghint',st.sealed
+      ?'Pick how long each one works with nobody signed in. Revoke one and nothing uses it until you reinstate it.'
+      :'Revoke one and nothing uses it until you reinstate it.'));
+    items.forEach(x=>{
+      const a=away[x.name];
+      const sub=x.revoked?'Revoked '+sealWhen(x.revoked_at)+'. Kept, and used by nothing.'
+        :(a?a.words:(x.at?'Put away '+sealWhen(x.at)+'.':''));
+      g.append(row(x.label,sub,(a&&!x.revoked?[sealAwaySelect(a)]:[]).concat([sealSwitch(x)]),'seal-item'+(x.revoked?' off':'')));
+    });
+  }else if(!st.sealed){
+    g.append(mk('div','ghint','Nothing is kept yet. A password or a key you give Bento is put here, and config keeps only its name.'));
   }
   box.replaceChildren(g);
 }
@@ -34132,7 +34227,11 @@ async function jobConsent(r){
     const sites=(d.sites||[]).map(s=>`<li>${esc(s.words)}${s.signed_in?' · <span class="job-ok">signed in</span>'
       :` · <span class="job-warn">not signed in yet</span> <button class="endbtn job-signin" data-site="${esc(s.site)}">Sign in</button>`}
       ${s.warn?`<div class="job-warn">${esc(s.warn)}</div>`:''}</li>`).join('');
-    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}
+    // a recording it replays: what it may press, where, and whether you are signed in there
+    const recs=(d.recordings||[]).map(r=>{const out=Object.keys(r.signed_in||{}).filter(h=>!r.signed_in[h]);
+      return `<li>${esc(r.words)}${out.map(h=>` · <span class="job-warn">not signed in on ${esc(h)} yet</span> <button class="endbtn job-signin" data-site="${esc(h)}">Sign in</button>`).join('')}
+      ${r.warn?`<div class="job-warn">${esc(r.warn)}</div>`:''}</li>`}).join('');
+    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}${recs}
       <li>delivers by: ${esc((d.delivery||{}).label||'report')}</li>
       <li>${d.grants.length} permission${d.grants.length===1?'':'s'}, all revocable in Permissions</li></ul>`;
     box.querySelectorAll('.job-signin').forEach(b=>b.onclick=e=>{e.preventDefault();sitesSignIn(b.dataset.site)});
@@ -34180,6 +34279,16 @@ function jobPickable(box,after){
     jobWire(slot,r,res=>after(slot,res));
     slot.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
+  // somebody came here to set one up with an answer already given (a recording's Schedule
+  // button: rcdSchedule in 04h-recordings.js): open that recipe with it filled in, once
+  // Kept for a few seconds, never used once and dropped: opening Missions paints it twice
+  // (the window opening, then its refresh), and the second paint emptied the form the
+  // first had just opened. Found by the live run: Schedule… landed on a bare catalogue.
+  if(JOBS.want&&JOBS.want.at&&Date.now()-JOBS.want.at>4000)JOBS.want=null;
+  if(JOBS.want){const wnt=JOBS.want,b=box.querySelector('.job-card[data-job="'+wnt.recipe+'"]');
+    if(b&&!b.dataset.needs){wnt.at=wnt.at||Date.now();b.click();
+      Object.keys(wnt.answers||{}).forEach(k=>{const el=document.getElementById('jf-'+k);
+        if(el){el.value=wnt.answers[k];el.dispatchEvent(new Event('change'))}})}}
 }
 function jobRedrawCards(box){
   const cards=box.querySelector('.job-catalogue');if(!cards)return;

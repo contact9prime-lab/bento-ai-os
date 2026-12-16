@@ -186,7 +186,11 @@ async function jobConsent(r){
     const sites=(d.sites||[]).map(s=>`<li>${esc(s.words)}${s.signed_in?' · <span class="job-ok">signed in</span>'
       :` · <span class="job-warn">not signed in yet</span> <button class="endbtn job-signin" data-site="${esc(s.site)}">Sign in</button>`}
       ${s.warn?`<div class="job-warn">${esc(s.warn)}</div>`:''}</li>`).join('');
-    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}
+    // a recording it replays: what it may press, where, and whether you are signed in there
+    const recs=(d.recordings||[]).map(r=>{const out=Object.keys(r.signed_in||{}).filter(h=>!r.signed_in[h]);
+      return `<li>${esc(r.words)}${out.map(h=>` · <span class="job-warn">not signed in on ${esc(h)} yet</span> <button class="endbtn job-signin" data-site="${esc(h)}">Sign in</button>`).join('')}
+      ${r.warn?`<div class="job-warn">${esc(r.warn)}</div>`:''}</li>`}).join('');
+    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}${recs}
       <li>delivers by: ${esc((d.delivery||{}).label||'report')}</li>
       <li>${d.grants.length} permission${d.grants.length===1?'':'s'}, all revocable in Permissions</li></ul>`;
     box.querySelectorAll('.job-signin').forEach(b=>b.onclick=e=>{e.preventDefault();sitesSignIn(b.dataset.site)});
@@ -234,6 +238,16 @@ function jobPickable(box,after){
     jobWire(slot,r,res=>after(slot,res));
     slot.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
+  // somebody came here to set one up with an answer already given (a recording's Schedule
+  // button: rcdSchedule in 04h-recordings.js): open that recipe with it filled in, once
+  // Kept for a few seconds, never used once and dropped: opening Missions paints it twice
+  // (the window opening, then its refresh), and the second paint emptied the form the
+  // first had just opened. Found by the live run: Schedule… landed on a bare catalogue.
+  if(JOBS.want&&JOBS.want.at&&Date.now()-JOBS.want.at>4000)JOBS.want=null;
+  if(JOBS.want){const wnt=JOBS.want,b=box.querySelector('.job-card[data-job="'+wnt.recipe+'"]');
+    if(b&&!b.dataset.needs){wnt.at=wnt.at||Date.now();b.click();
+      Object.keys(wnt.answers||{}).forEach(k=>{const el=document.getElementById('jf-'+k);
+        if(el){el.value=wnt.answers[k];el.dispatchEvent(new Event('change'))}})}}
 }
 function jobRedrawCards(box){
   const cards=box.querySelector('.job-catalogue');if(!cards)return;

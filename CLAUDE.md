@@ -5761,6 +5761,39 @@ stand-in site and a model that answers at once: six steps one at a time 3.3 s an
 Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
 speech-to-text on the server, a schedule button for a recording, following a second tab.
 
+**A recording runs as a mission, and its password can be the vault's to type** (`flows.clean_recordings`/
+`recording_words`/`RECORDINGS_MAX`, `recordings.digest`/`keep_secret`/`drop_secret`/`kept_name`, the `_pin` the loop
+injects for `replay_recording`, `cdpbrowser.KEPT`, `browser_type(from_vault=)`, jobs recipe `replay-recording` and the
+`runner` specialist, `vault.revoke`/`reinstate`/`note`/`listing`, `/api/recordings/{rid}/secret`, `/api/vault`,
+`/api/vault/item`, `rcdSecretRow`/`rcdSchedule` in 04h, `sealSwitch` in 11o-seal.js, `bento vault revoke|reinstate`,
+`bento job add replay-recording`; `docs/recordings.md`, `docs/vault.md`, `tests/test_recording_missions.py`, live run
+`packaging/dev/recordings/mission.py`). Asked for as "play the flow as a mission or standalone … the password storage
+for repeat can be stored in the vault. User vault should be manageable … not read the tokens but revoke and reinstate".
+Measured live: a sign-in with a password and a token typed from the vault replays in about 0.6 s, the mission around it
+answers in 1.3 s. Nine rules:
+- **A mission names its recordings** (`permissions.recordings`), looked up in the account at the save and refused
+  there when not kept. What the consent shows (sites, steps, what it presses, what the vault types) is read off the
+  recording, never the caller.
+- **The consent is for the steps** (`pin` = `recordings.digest`). The loop injects `_pin` from the flow's definition
+  and the tool refuses a mismatch. A rename or a kept password is the same recording (`digest` leaves `kept` out).
+- **Grants are the recording, its sites and no posting** (`recording.replay`, `browser.read`/`act`); `browser.commit`
+  only for `publish: auto` on a recording that presses something.
+- **A kept secret is a vault item named by the recording** (`rec.<rid>.<step>`, `_KEPT`): `clean_step` drops any
+  other name, and the mark only on a secret step. Deleting the recording or Forget empties the vault.
+- **WHICH item is typed is a contextvar set by the replay** (`KEPT`), never an argument: a model that sends
+  `from_vault` gets an error, and the schema doesn't mention it. The value is read after the gate decided the step.
+- **Nobody is shown it**: the tool answers "typed what the vault keeps", viewers get dots, the field is marked
+  `data-bento-kept` and drawn as dots, and `SNAPSHOT_JS`/`BOX_JS`/`FIND_JS` never use a held field's value as its
+  name or value. That last one was a leak before this work: a password field with no label was NAMED by its contents.
+- **Revoked is kept and answers nobody** (`off` on the item, checked first in `vault.get`); a replay that finds it
+  revoked asks the person. `put` keeps the item's `note` (what it is for). The listing has no field for a value.
+- **No agent tool** keeps a password, revokes or reinstates; each is a ledger row (`recording.secret`,
+  `vault.revoke`, `vault.reinstate`), and `/api/vault` is the account's own route.
+- Found by the live run: Stop didn't end a replay waiting for the person (the wait never read the flag); `_why` of a
+  bare tag was '' and the replay carried on past a step nobody did; Missions paints twice as it opens, so
+  `JOBS.want` is kept four seconds, never used once and dropped.
+Not run: a real site with a real model, and a sealed account's vault typing while its owner is away.
+
 **Chromium ships with Bento as a browser of its own** (`agentos/ownbrowser.py`, `cdpbrowser.binary`/`system_binary`/
 `status`, `/api/browser/own*` in `machineroutes`, `04i-ownbrowser.js`, `30c-ownbrowser.css`, Settings → System → Browser,
 `bento browser`, install.sh's question, the Dockerfile's `BROWSER=1`; `docs/live-windows.md#bentos-own-browser`,

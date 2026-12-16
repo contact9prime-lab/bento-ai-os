@@ -44,9 +44,10 @@ Each step names its target the way you would: what it is and what it says, like 
 says Export. It never keeps a position on the screen. So a page whose layout moved still replays,
 and a page whose button is gone stops at that step and says which.
 
-- **Passwords and codes are never kept.** A field for a password, a one-time code or a card number
-  is recorded as "you type this". A replay stops there, the Web window asks you, and it carries on
-  when you're done.
+- **Passwords and codes are never kept in a recording.** A field for a password, a one-time code or
+  a card number is recorded as "you type this". A replay stops there, the Web window asks you, and
+  it carries on when you're done. You can have your vault type one for you instead: see
+  [A password your vault types](#a-password-your-vault-types).
 - **A value can be asked each time.** When you name a recording, tick **ask me each time** beside a
   typed value and give it a name, like `customer`. A replay asks for it. Your agent fills it in
   from what you said.
@@ -56,6 +57,56 @@ and a page whose button is gone stops at that step and says which.
 
 A recording holds at most 60 steps. It records opening a page, clicks, typing and keys. Scrolling,
 drags, right-clicks and drop-down lists drawn by the browser itself aren't recorded.
+
+## A password your vault types
+
+A replay that stops for a password can't run while you're away. So a password step can be kept in
+your [vault](vault.md):
+
+1. In the Web window press **▶**, then **Steps** on the recording.
+2. Under the steps, each password or code step has a box. Type it once and press **Keep in my
+   vault**.
+
+From then on a replay types it for you. **Forget it** takes it out again and the replay goes back
+to asking.
+
+- It is in your vault and nowhere else. The recording keeps only the vault's name for it.
+- Nobody is shown it: your agent gets "typed what the vault keeps", the Web window shows dots, and a
+  page read leaves that field out. The site you type it into gets it, as it does when you type.
+- Revoke it in Settings → Accounts → Your secrets and a replay asks you again, as if it had never
+  been kept.
+- A one-time code changes every time, so keeping one doesn't help. Leave those to be asked.
+- On a machine with accounts your vault is sealed with your password. Each secret there has its
+  own choice for [while you're away](vault.md#on-a-machine-with-accounts-sealed-with-your-password).
+
+![A recording's steps in the Web window, with a box under them to type the password once and a Keep in my vault button](screenshots/recordings-vault-ask-desk.png)
+
+![The same recording after both were kept: each step says your vault keeps it and a replay types it for you, with Forget it](screenshots/recordings-vault-kept-desk.png)
+
+![The recording's steps on a 390px phone, with the kept password and token and their Forget it buttons](screenshots/recordings-vault-phone.png)
+
+## As a mission, on a schedule
+
+**Schedule…** on a recording opens Missions on *Run one of my recordings on a schedule* with that
+recording chosen. You say what should happen with the result ("tell me what changed since
+yesterday"), when it runs and where the answer goes. The mission replays the recording, reads the
+page it ended on, and does what you said.
+
+- The consent lists the recording, how many steps it has, the sites it works on, what it presses
+  that posts or sends, and how many passwords your vault types for it.
+- **The consent is for those steps.** If the recording is changed afterwards, the mission refuses
+  to replay it and says to save the mission again. Renaming it or keeping a password is not a
+  change.
+- A step that posts, sends, pays or deletes asks you each time, unless you chose "on its own" for
+  that mission.
+- A password that isn't kept, or is revoked, stops the run. With nobody at the desktop the
+  question goes to your paired phone, or to the Brief.
+- Any mission can use a recording. In Missions → Build, a mission's permissions can list
+  recordings, and its agents can then replay them between their other steps.
+
+From a terminal: `bento job add replay-recording --recording "NAME" --then "what to do with it"`.
+
+![The mission form for a recording: the consent says it replays Get my statement, 6 steps on one site, and types 2 passwords from the vault with nobody there](screenshots/recordings-mission-desk.png)
 
 ## Permissions
 
@@ -93,6 +144,9 @@ On a throwaway server with a stand-in site whose two page loads take 0.3 s toget
 | Your agent replays the recording | 0.8 s plus the model's own time | 2 |
 | You replay it from the list, or say its name | 0.7 to 0.8 s | 0 |
 
+A sign-in with a password and a token typed from the vault replayed in about 0.6 s (six steps),
+and the mission that replays it took 1.3 s from start to answer.
+
 The stand-in model answers at once, so these are the browser's and the gate's own time. A real
 model adds its thinking to each call, which is where most of an agent's browser time goes.
 
@@ -102,8 +156,8 @@ model adds its thinking to each call, which is where most of an agent's browser 
 - It listens through the browser's own speech recognition in Jarvis. On a machine whose browser
   has none, type the name instead.
 - A recording runs in the tab that is showing. One that opens a second tab isn't followed.
-- Not tested yet: a replay from a scheduled task or inside a mission, with nobody at the screen. A
-  step that needs your yes would wait for you there, as any mission's does.
+- A mission's replay was run live with a stand-in site and model. It hasn't been run against a
+  real site with a real model yet.
 - A site's terms may forbid automation. See [Websites you're signed in to](sites.md).
 
 ## From a terminal

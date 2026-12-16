@@ -396,7 +396,7 @@ def test_ensure_roster_creates_the_catalogue_s_specialists_once_and_never_overwr
     run for a year would never get `engineer` from it. And an engineer somebody
     designed must survive — a catalogue must not rewrite a person's agent."""
     made = jobs.ensure_roster({}, store)
-    assert set(made) == {"engineer", "analyst", "watcher", "assistant", "operator"}
+    assert set(made) == {"engineer", "analyst", "watcher", "assistant", "operator", "runner"}
     assert jobs.ensure_roster({}, store) == []
     store.save_subagent({"name": "engineer", "soul": "MINE", "tools": ["read_file"]})
     jobs.ensure_roster({}, store)
@@ -424,6 +424,15 @@ def _answers_for(r, store, tmp=None):
     import tempfile
     folder = tmp or tempfile.mkdtemp(prefix="agentos-job-")
     a = {"deliver": "report"}
+    if any(n.key == "recording" for n in r.needs):
+        # a mission that replays a recording names one that is kept on this machine
+        from agentos import recordings, users
+        home = users.home_for(users.current())
+        if not recordings.get(home, "Fetch the statement"):
+            recordings.save(home, {"name": "Fetch the statement", "steps": [
+                {"kind": "open", "url": "https://portal.example.com/"},
+                {"kind": "click", "target": {"tag": "a", "name": "Statements", "href": "/statements"}, "nav": True}]})
+        a["recording"] = "Fetch the statement"
     for n in r.needs:
         a.setdefault(n.key, {"folder": folder, "url": "https://example.com/p",
                              "urls": "https://a.example/x\nhttps://b.example/y",

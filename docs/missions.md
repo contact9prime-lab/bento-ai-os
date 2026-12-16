@@ -203,6 +203,14 @@ while you're away goes to your phone. The whole story is in [Websites you're sig
 
 ![The mission's consent: what it may do on the site, that it isn't signed in yet, and the site's warning](screenshots/missions-site-consent.png)
 
+## Missions that replay something you recorded
+
+A task you did once in the Web window can be kept as a [recording](recordings.md) and replayed by
+a mission every day: *Run one of my recordings on a schedule*, or **Schedule…** on the recording
+itself. The replay takes a second or two and no model is called for its steps. The mission's
+agent then reads the page it ended on and does what you asked with it. The consent is for the
+recording's steps as they were when you set the mission up.
+
 ## Missions that read your mail and calendar
 
 Four missions need an account (`docs/accounts.md`): triage my inbox, brief me

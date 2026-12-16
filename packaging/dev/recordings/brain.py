@@ -21,6 +21,7 @@ app = FastAPI()
 SITE = sys.argv[2]
 THINK = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
 CALLS = {"n": 0}
+SEEN: list = []          # every request body, so a run can check what the model was sent
 
 
 def _text(c):
@@ -53,6 +54,26 @@ def _reply(body):
     called = [tc["function"]["name"] for m in turn if m.get("role") == "assistant" for tc in (m.get("tool_calls") or [])]
     back = [_text(m.get("content")) for m in turn if m.get("role") == "tool"]
     ask = users[-1] if users else ""
+    # a mission's master: hand the whole thing to the one on its roster, then finish with what came back
+    if "MASTER ORCHESTRATOR" in system:
+        every = " ".join(_text(m.get("content")) for m in msgs)
+        name = (re.search(r"recording “([^”]+)”", every) or [None, ""])[1]
+        if "delegate" not in called:
+            return "", ("delegate", {"subagent": "runner", "task": f"Replay the recording “{name}” once, then read "
+                                     "the page it ended on and say what it shows."})
+        if "finish" not in called:
+            return "", ("finish", {"summary": (back[-1] if back else "nothing came back")[:600]})
+        return "Mission complete.", None
+    # the runner: replay it, read where it ended, say so
+    named = re.search(r"recording “([^”]+)”", ask)
+    if named and "replay_recording" in tools:
+        if "replay_recording" not in called:
+            return "", ("replay_recording", {"name": named[1]})
+        if "browser_read" not in called and "browser_read" in tools and back and "stopped" not in back[-1].lower():
+            return "", ("browser_read", {})
+        said = next((b for b in back if "Replayed" in b or "stopped" in b.lower()), back[0] if back else "")
+        page = " ".join((back[-1] if back else "").split())[:160]
+        return f"{' '.join(said.split())[:200]} The page it ended on says: {page}", None
     who = (re.search(r"remind (\w+)", ask, re.I) or [None, "Acme"])[1]
     if re.search(r"\bagain\b|replay", ask, re.I):
         if "replay_recording" not in called:
@@ -86,9 +107,16 @@ async def calls():
     return CALLS
 
 
+@app.get("/seen")
+async def seen():
+    return SEEN
+
+
 @app.post("/v1/chat/completions")
 async def chat(req: Request):
     body = await req.json()
+    SEEN.append(body.get("messages"))
+    del SEEN[:-400]
     text, call = _reply(body)
     if body.get("tools"):
         CALLS["n"] += 1

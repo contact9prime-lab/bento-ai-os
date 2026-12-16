@@ -5,7 +5,8 @@ run can press them through the Web window's picture.
     python site.py PORT [SECONDS_PER_PAGE]
 
 GET /mode?v=2 moves and renames things (a redesign); v=3 takes the Send button away.
-GET /sent is what was sent, as JSON."""
+GET /sent is what was sent, as JSON. /portal is a sign-in that POSTs (an email, a password
+and an access token in a plain text box); TOOK is what it was given."""
 import http.server
 import json
 import sys
@@ -14,6 +15,7 @@ import urllib.parse
 
 DELAY = float(sys.argv[2]) if len(sys.argv) > 2 else 0.15
 SENT: list = []
+TOOK: list = []
 MODE = {"v": "1"}
 CSS = ("<style>body{font:16px system-ui;margin:0}h1{position:absolute;left:40px;top:30px;margin:0}"
        ".at{position:absolute}a.at,div.tab{display:block;width:300px;height:30px;line-height:30px}"
@@ -59,6 +61,12 @@ def page(path: str, q: dict) -> str:
         SENT.append({"signed_in": (q.get("email") or [""])[0], "pw_len": len((q.get("pw") or [""])[0])})
         return ("<title>Welcome</title><h1>Welcome back</h1>"
                 "<a class='at' style='left:40px;top:120px' href='/statement'>Download statement</a>")
+    if path == "/portal":
+        return ("<title>Portal</title><h1>Portal sign-in</h1><form method='post' action='/portal'>"
+                "<input class='at' style='left:40px;top:120px;width:300px;height:36px' name='email' aria-label='Email'>"
+                "<input class='at' style='left:40px;top:180px;width:300px;height:36px' type='password' name='pw' aria-label='Password'>"
+                "<input class='at' style='left:40px;top:240px;width:300px;height:36px' name='token' aria-label='Access token'>"
+                "<button class='at' style='left:40px;top:300px;height:40px'>Log in</button></form>")
     if path == "/statement":
         return "<title>Statement</title><h1>Statement for March</h1>"
     return "<title>404</title>not here"
@@ -74,6 +82,8 @@ class H(http.server.BaseHTTPRequestHandler):
         kind = "text/html; charset=utf-8"
         if u.path == "/sent":
             body, kind = json.dumps(SENT), "application/json"
+        elif u.path == "/took":
+            body, kind = json.dumps(TOOK), "application/json"
         elif u.path == "/mode":
             MODE["v"] = (q.get("v") or ["1"])[0]
             body, kind = json.dumps(MODE), "application/json"
@@ -85,6 +95,20 @@ class H(http.server.BaseHTTPRequestHandler):
         b = body.encode()
         self.send_response(200)
         self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        q = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
+        TOOK.append({k: (v or [""])[0] for k, v in q.items()})
+        time.sleep(DELAY)
+        b = ("<!doctype html><meta charset=utf-8>" + CSS + "<title>Welcome</title><h1>Welcome back</h1>"
+             "<a class='at' style='left:40px;top:120px' href='/statement'>Download statement</a>").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)

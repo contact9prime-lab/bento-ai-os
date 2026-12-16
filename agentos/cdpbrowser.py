@@ -448,7 +448,10 @@ class CDP:
 SNAPSHOT_JS = r"""(() => {
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity !== 0; };
-  const nameOf = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder ||
+  // what a password field holds, or one a replay typed from the vault, is never its name
+  // or its value here: this text is what a model reads
+  const held = e => /password/i.test(e.type || '') || e.hasAttribute('data-bento-kept');
+  const nameOf = e => (e.getAttribute('aria-label') || e.innerText || (held(e) ? '' : e.value) || e.placeholder ||
                        e.title || e.alt || e.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   const sel = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=link],' +
               '[role=checkbox],[role=tab],[role=menuitem],[contenteditable=true],summary';
@@ -460,7 +463,7 @@ SNAPSHOT_JS = r"""(() => {
     e.setAttribute('data-bento-ref', String(n));
     els.push({ref: n, tag: e.tagName.toLowerCase(), role: e.getAttribute('role') || '',
               type: (e.getAttribute('type') || '').toLowerCase(), name: nameOf(e),
-              value: (e.tagName === 'INPUT' && !/password/i.test(e.type) && e.value) ? String(e.value).slice(0, 60) : ''});
+              value: (e.tagName === 'INPUT' && !held(e) && e.value) ? String(e.value).slice(0, 60) : ''});
   }
   const text = (document.body ? document.body.innerText : '').replace(/\n{3,}/g, '\n\n');
   const t = (text || '').slice(0, 20000);
@@ -481,12 +484,12 @@ SNAPSHOT_JS = r"""(() => {
 BOX_JS = r"""(ref => { const e = document.querySelector('[data-bento-ref="' + ref + '"]');
   if (!e) return null; e.scrollIntoView({block: 'center', inline: 'center'});
   const r = e.getBoundingClientRect();
-  return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
+  return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || (/password/i.test(e.type || '') || e.hasAttribute('data-bento-kept') ? '' : e.value) || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
 
 FIND_JS = r"""(want => { want = want.trim().replace(/\s+/g, ' ').toLowerCase();
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity !== 0; };
-  const say = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const say = e => (e.getAttribute('aria-label') || e.innerText || (/password/i.test(e.type || '') || e.hasAttribute('data-bento-kept') ? '' : e.value) || e.placeholder || '').trim().replace(/\s+/g, ' ').toLowerCase();
   // only what can be seen: a button inside a hidden panel has no place to click
   const all = [...document.querySelectorAll('a[href],button,input,select,textarea,[role=button],[role=link],[role=tab],[role=menuitem],summary,label')].filter(vis);
   let e = all.find(e => say(e) === want) || all.find(e => say(e).includes(want));
@@ -499,7 +502,7 @@ FIND_JS = r"""(want => { want = want.trim().replace(/\s+/g, ' ').toLowerCase();
   }
   if (!e) return null; e.scrollIntoView({block: 'center', inline: 'center'});
   const r = e.getBoundingClientRect();
-  return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
+  return {x: r.left + r.width / 2, y: r.top + r.height / 2, name: (e.getAttribute('aria-label') || e.innerText || (/password/i.test(e.type || '') || e.hasAttribute('data-bento-kept') ? '' : e.value) || e.placeholder || e.tagName).trim().slice(0, 60)}; })"""
 
 # ---- recordings (recordings.py): what a step's target IS, and finding it again ------------
 # A recorded step names its target the way a person would: what it is and what it says.
@@ -594,6 +597,10 @@ WALL_AFTER = 1.2
 # Set while a replay runs: the browser tools then do the act and return, with no settle and
 # no page read, because no model is waiting to read the page (recordings.py).
 FAST: contextvars.ContextVar = contextvars.ContextVar("bento_replay", default=False)
+# The vault item a replay is typing from (a secret step the person chose to keep:
+# recordings.keep_secret). Set around that one `browser_type` call and read by the tool, so
+# the item's name is never an argument a model could send and the value is never one at all.
+KEPT: contextvars.ContextVar = contextvars.ContextVar("bento_replay_kept", default="")
 # The address a replay is opening that the PERSON typed when they recorded it (a step marked
 # `mine`): `browser_open` then treats it as their own navigation, which may be an app on this
 # machine or the LAN. Any other address a replay opens is the agent's kind, as before.
@@ -1311,7 +1318,8 @@ class Browser:
                                  "clickCount": 0 if ev == "mouseMoved" else 1}, s)
         return box
 
-    async def agent_type(self, text: str, ref=None, submit: bool = False, who: str = "agent") -> dict | None:
+    async def agent_type(self, text: str, ref=None, submit: bool = False, who: str = "agent",
+                         hidden: bool = False) -> dict | None:
         s = self.tab().get("session")
         box = None
         if ref not in (None, ""):
@@ -1330,8 +1338,17 @@ class Browser:
                 else:
                     step["value"] = text[:2000]
                 await self._agent_note(step)
-        await self._tell({"type": "agent", "kind": "type", "text": text[:40], "who": who,
+        # `hidden`: a value from the person's vault. The windows watching are told that
+        # something was typed, never what.
+        await self._tell({"type": "agent", "kind": "type", "text": "••••••" if hidden else text[:40], "who": who,
                           "x": box["x"] if box else None, "y": box["y"] if box else None})
+        if hidden:
+            # the field is marked before anything goes into it: a page read then leaves its
+            # contents out (SNAPSHOT_JS), and it is drawn as dots, so a picture of the page
+            # (a screenshot, the Web window, a phone) shows that something is there, never what
+            await self._eval("(() => { const e = document.activeElement; if (!e || e === document.body) return;"
+                             " e.setAttribute('data-bento-kept', '1');"
+                             " try { e.style.setProperty('-webkit-text-security', 'disc', 'important'); } catch (x) {} })()")
         if text:
             await self.cdp.send("Input.insertText", {"text": text}, s)
         if submit:
@@ -1906,9 +1923,16 @@ async def tool_click(b: Browser, ref=None, text: str = "", who: str = "agent") -
     return f"clicked “{box.get('name', '')}”.\n" + _page_words(snap)
 
 
-async def tool_type(b: Browser, text: str, ref=None, submit: bool = False, who: str = "agent") -> str:
+async def tool_type(b: Browser, text: str, ref=None, submit: bool = False, who: str = "agent",
+                    hidden: bool = False) -> str:
     b.touch()
-    box = await b.agent_type(str(text or ""), ref=ref, submit=submit, who=who)
+    box = await b.agent_type(str(text or ""), ref=ref, submit=submit, who=who, hidden=hidden)
+    if hidden:
+        # from the vault: not even its length is said, and the page is not read back to
+        # whoever asked (a field that echoes what was typed would hand it over)
+        if submit:
+            await b.settle()
+        return "typed what the vault keeps" + (" and pressed Enter." if submit else ".")
     if FAST.get():
         return f"typed {len(str(text or ''))} characters."
     if submit:
@@ -1987,6 +2011,13 @@ async def _wait_for_person(b: Browser, reason: str, timeout: int, phones: dict) 
             break                                   # they pressed "Done, carry on"
         except asyncio.TimeoutError:
             pass
+        if (getattr(b, "replaying", None) or {}).get("stop"):
+            # Stop was pressed on a replay that is waiting here: the wait ends too. It only
+            # looked at Done and the wall, so a stopped replay sat asking for five minutes.
+            b.attention = None
+            b.resumed.clear()
+            await b._state()
+            return "[stopped] The replay was stopped while it waited for you."
         if had_wall:
             # or the wall went away on its own: they signed in and the page moved on
             with contextlib.suppress(Exception):
@@ -2062,7 +2093,9 @@ def _inner(out) -> str:
 def _why(out) -> str:
     """A refused or failed step's reason, as one line."""
     line = next((ln for ln in _inner(out).splitlines() if ln.strip()), "it was not allowed")
-    return re.sub(r"^\[[a-z ]+\]\s*", "", line.strip())[:220]
+    # an answer that is only its tag ("[nobody here]") is still a reason: an empty one would
+    # read as "done" to the replay, and it would carry on past a step nobody did
+    return (re.sub(r"^\[[a-z ]+\]\s*", "", line.strip()) or line.strip().strip("[]") or "it stopped")[:220]
 
 
 async def _find(b: Browser, target: dict, call) -> tuple[dict | None, str]:
@@ -2142,6 +2175,22 @@ async def _replay_step(b: Browser, st: dict, call, who: str) -> str:
     if not box:
         return why
     n0 = b.tab().get("doc_n", 0)
+    if k == "type" and st.get("secret") and st.get("kept"):
+        # the person keeps this one in their vault (recordings.keep_secret): typed for them.
+        # WHICH vault item is said here, in a contextvar the typing tool reads, never in the
+        # call's arguments: those are what a card, the ledger and the log show.
+        tok = KEPT.set(str(st["kept"]))
+        try:
+            out, ok = await call("browser_type", {"text": "", "ref": "replay", "from_vault": True,
+                                                  "submit": bool(st.get("submit"))})
+        finally:
+            KEPT.reset(tok)
+        if ok and _inner(out).startswith("typed what the vault keeps"):
+            await b.after_act(n0, bool(st.get("nav")))
+            return ""
+        if not _inner(out).startswith("[no secret"):
+            return _why(out)
+        # revoked, forgotten or locked: the person types it, as if it had never been kept
     if k == "type" and st.get("secret"):
         # never kept, so never typed for them: the caret goes there and the person types
         out, ok = await call("browser_click", {"ref": "replay"})

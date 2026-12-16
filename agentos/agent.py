@@ -1368,6 +1368,19 @@ class Agent:
             except Exception:
                 got = None
             args["_rec"] = got["id"] if got else ""
+            # inside a mission: what its consent was given for (flows.clean_recordings). The
+            # tool refuses a recording whose steps changed since, so the grant can't be spent
+            # on steps nobody was shown.
+            args.pop("_pin", None)
+            if got and self.flow:
+                try:
+                    fdef = self.toolbox.store.get_flow(self.flow) or {}
+                    listed = next((r for r in ((fdef.get("permissions") or {}).get("recordings") or [])
+                                   if r.get("id") == got["id"]), None)
+                    if listed:
+                        args["_pin"] = str(listed.get("pin") or "?")
+                except Exception:
+                    args["_pin"] = "?"
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}

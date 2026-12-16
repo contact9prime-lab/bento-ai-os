@@ -11,3 +11,7 @@
 .seal-awayh{display:flex;align-items:center;gap:6px;margin:14px 16px 0;font-size:13px}
 .seal-away{max-width:100%;padding:8px 10px;font:inherit;font-size:13px;border-radius:9px;
   border:1px solid var(--line,var(--bg3));background:var(--bg2);color:var(--txt);min-height:var(--tap,32px)}
+
+/* what the vault keeps: one row per secret, revoked ones dimmed */
+.seal-item .pc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.seal-item.off .pl b{color:var(--dim);text-decoration:line-through}

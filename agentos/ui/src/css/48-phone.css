@@ -258,3 +258,7 @@ body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22p
 body.phone .bw-bar{flex-wrap:wrap}
 body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
 body.phone .ownb-btns button{min-height:44px}
+
+/* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
+body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
+body.phone #seal-card .seal-item .pc{justify-content:flex-start}

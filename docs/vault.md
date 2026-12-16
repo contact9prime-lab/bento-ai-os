@@ -157,6 +157,22 @@ encrypted.
 
 ![The same on a 390px phone: the databases encrypted with this machine's key, the disk not](screenshots/at-rest-phone.png)
 
+## See what it keeps, revoke and reinstate
+
+Settings → Accounts → **Your secrets** lists everything your vault keeps: what each one is for and
+when it was put away. It never shows a value, and nothing else in Bento does either.
+
+- **Revoke** stops one being used. It stays in the vault, so a mission, a bot or a recording that
+  needs it stops and says so, and you don't have to type it in again later.
+- **Reinstate** puts it back in use.
+- On a machine with accounts each row also has its choice for while you're away.
+
+Every revoke and reinstate is a row in the ledger. No agent can do either.
+
+![Your secrets in Settings: two secrets a recording keeps, one revoked with a Reinstate button and one with Revoke](screenshots/vault-revoked-desk.png)
+
+![The same list on a 390px phone, each secret with what it is for, when it was put away and a Revoke button](screenshots/vault-list-phone.png)
+
 ## Your recovery code, again
 
 Settings → Accounts → Your secrets → Recovery code → **New code** makes a new one and shows it
@@ -173,6 +189,8 @@ bento vault at-rest      # are the databases and the disk encrypted
 bento vault --user ada   # an account's vault: says it's sealed, names only
 bento vault away --user ada mail.password once   # how long one works while you're away
 bento vault list
+bento vault revoke mail.password      # kept, and used by nothing
+bento vault reinstate mail.password   # in use again
 bento vault forget oauth.google
 ```
 

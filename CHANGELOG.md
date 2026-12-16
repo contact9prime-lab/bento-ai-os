@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.92 — 2026-12-16
+
+- **A recording can run as a mission.** Schedule… on a recording opens Missions with it chosen: say what to do with the result, when, and where the answer goes. The mission replays it, reads the page it ended on and does what you said. Any mission can list recordings its agents may replay. `bento job add replay-recording --recording NAME --then "…"` from a terminal.
+- **The consent is for the recording's steps.** A recording changed after the mission was set up is refused until the mission is saved again. A step that posts, sends, pays or deletes asks you each time unless you chose otherwise for that mission.
+- **Your vault can type a recording's password.** Under a recording's Steps, type a password once and press Keep in my vault. A replay then types it for you, so it can run while you're away. Your agent, the Web window, a page read and a picture of the page never show it.
+- **Your secrets lists what the vault keeps.** Settings → Accounts → Your secrets shows each secret by what it is for and when it was put away, never its value. Revoke stops one being used without throwing it away, and Reinstate puts it back. `bento vault revoke|reinstate NAME` from a terminal.
+- **Stop ends a replay that is waiting for you.** It kept asking for five minutes after Stop was pressed.
+- **A password field's contents are never read back as its name.** A sign-in field with no label could show what was typed in it to an agent reading the page.
+- A replay whose step was refused with nothing but a tag carried on as if the step had been done. It stops now.
+
 ## 0.100.91 — 2026-12-16
 
 - **Chromium comes with Bento.** The Web window, recordings, Stage pictures, app screenshots and printed pages need a Chromium browser, and a server, a container or a fresh machine often has none, so the Web window fell back to a page that only opened links somewhere else. Now the installer downloads Bento's own browser as one of its steps, the cloud image is built with it, and an install that has none gets it at its next start. It is Google's Chrome for Testing build of Chromium (about 170 MB), fetched from Google into `~/.local/share/bento/browser` with no admin password, and Bento uses it ahead of any other browser on the machine.

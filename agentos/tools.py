@@ -6652,7 +6652,23 @@ class Toolbox(usersmod.Scoped):
         return await self._browser_do(lambda m, b: m.tool_click(b, ref=ref, text=text,
                                                                 who=self.cfg.get("agent_name") or "agent"))
 
-    async def browser_type(self, text: str, ref: int | str | None = None, submit: bool = False) -> str:
+    async def browser_type(self, text: str = "", ref: int | str | None = None, submit: bool = False,
+                           from_vault: bool = False) -> str:
+        if from_vault:
+            # a replay typing what the person keeps in their vault for this field. WHICH item
+            # is the replay's (cdpbrowser.KEPT, a contextvar), never this call's: a model that
+            # sets from_vault gets nothing, because nothing is named. The value is read here,
+            # after the gate decided the step, and goes to the page and nowhere else.
+            from . import cdpbrowser, vault
+            name = cdpbrowser.KEPT.get()
+            if not name:
+                return "[error] only a replay types from the vault"
+            value = await asyncio.to_thread(vault.get, name, "recording")
+            if not value:
+                return "[no secret] the vault has nothing usable for this field (revoked, forgotten or locked)"
+            return await self._browser_do(lambda m, b: m.tool_type(b, value, ref=ref, submit=bool(submit),
+                                                                   who=self.cfg.get("agent_name") or "agent",
+                                                                   hidden=True))
         return await self._browser_do(lambda m, b: m.tool_type(b, text, ref=ref, submit=bool(submit),
                                                                who=self.cfg.get("agent_name") or "agent"))
 
@@ -6683,7 +6699,7 @@ class Toolbox(usersmod.Scoped):
             out.append(f"- {sm['name']}: " + "; ".join(bits))
         return "\n".join(out)
 
-    async def replay_recording(self, name: str, values: dict | None = None, _rec: str = "") -> str:
+    async def replay_recording(self, name: str, values: dict | None = None, _rec: str = "", _pin: str = "") -> str:
         """Replay a kept browser task. No model is called for its steps: each is found on the
         page and done through the gate (`REPLAY_STEP`, set by the agent loop)."""
         from . import cdpbrowser, recordings
@@ -6692,6 +6708,11 @@ class Toolbox(usersmod.Scoped):
         if not rec:
             kept = ", ".join(r["name"] for r in recordings.all_(home)) or "none yet"
             return f"[error] no recording called {str(name)[:80]!r}. Kept: {kept}"
+        if _pin and _pin != recordings.digest(rec):
+            # a mission's consent listed this recording's steps; they have changed since
+            return (f"[refused] the recording “{rec['name']}” was changed after this mission was set up, so "
+                    "its steps are no longer the ones that were agreed to. Tell the person to open the "
+                    "mission and save it again (Missions → Build, or bento job add …), and stop here.")
         steps, why = recordings.fill(rec, values if isinstance(values, dict) else {})
         if why:
             return f"[error] {why}. Pass them as values, like values={{\"name\": \"…\"}}."
@@ -6954,7 +6975,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
