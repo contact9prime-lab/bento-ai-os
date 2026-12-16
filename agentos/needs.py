@@ -1,31 +1,30 @@
-"""Kinds of work that need an account somewhere, and the services people use for each.
+"""Kinds of work that need an account somewhere: the agent searches, then asks.
 
 Asked for as "if I say I would like to trade in the stock with AI, the AI needs the tool to
 trade, the tool may not be there, hence it may need MCP, so find the list of MCP and ask: do
 you have these accounts, Kite, INDmoney or Dhan, because you are in India. That
 intuitiveness should be there. Similarly make a video using a character, so it gives the
-option of Runway, Higgsfield".
+option of Runway, Higgsfield". The first cut answered from a table of services typed in
+here, and the owner's answer was "the idea is not to say these are a fixed catalogue which
+are there, but they should be able to search". So:
 
-`find_tools` already found servers by a word match, and the lead was told to offer both ways.
-What was missing is the step a person would take: knowing that this KIND of work needs an
-account with a service, which services people in this country use, and asking which one the
-person has before doing anything. So that is worked out in plain code and said first, the way
-who-does-the-work is (dispatch.py):
-
-- **A kind is a row** (`KINDS`): the words that name it, what it needs, the services, and the
-  tool Bento has of its own when it has one. Add a kind by adding a row, never a special case.
-- **A service names a catalogue entry or says it has none.** `key` is a server in
-  mcp_catalog.py, which was probed before it went in. A service with no `key` is named and
-  then LOOKED for (`discover_mcp_servers`), and the line says so: Bento never invents an
-  address for one.
+- **The list of services comes from a search** (servicefind.py, the `find_services` tool):
+  the agent names the services people in the person's country use, and each is looked for in
+  Bento's checked list, the public MCP registry, npm and GitHub. Nothing here is the list.
+- **This file is the head start.** `KINDS` are the kinds of work recognised by plain code, so
+  the search is asked for FIRST, before the lead improvises (the way who-does-the-work is
+  said first, dispatch.py). `CATALOG_KINDS` and each kind's `others` are names Bento already
+  knows for a country: they go into the search so a checked connector is never left out,
+  and they are never the whole answer. Any other kind of work is covered by `general_note`.
 - **Where the person is comes from the machine** (`localeinfo.effective`), and the line says
   which it was: their own region setting, or the clock's time zone.
-- **It only reads.** `decide` connects nothing. Connecting is `install_mcp_server`, which a
-  person confirms on a card every time, and every step after it passes the gate as before.
+- **It only reads.** Nothing here connects anything. Connecting is `install_mcp_server` or
+  `add_mcp_server`, which a person confirms on a card every time.
 - **Nothing is asked twice**: a way recorded for the request (ways.py) speaks first, and a
   service of the kind that is already set up is simply used.
 
-Kept free of HTTP and asyncio: `bento services` reads the same table with the server down.
+Kept free of HTTP and asyncio: `bento services` reads the same head start with the server
+down, and `bento services find …` is the search.
 """
 
 from __future__ import annotations
@@ -129,7 +128,8 @@ CATALOG_KINDS: dict[str, dict] = {
 }
 
 #: Tools the line names, pinned so a narrowed tool list still offers them.
-OFFER = frozenset({"find_tools", "install_mcp_server", "discover_mcp_servers", "remember_way"})
+OFFER = frozenset({"find_services", "find_tools", "install_mcp_server", "add_mcp_server",
+                   "discover_mcp_servers", "remember_way"})
 
 MAX_NAMED = 6
 
@@ -234,19 +234,70 @@ def where(cfg: dict) -> dict:
         return {"country": "", "name": "", "how": ""}
 
 
-def was_asked(store, conversation_id: str) -> str:
-    """The kind this chat's last reply asked about ('' when it asked nothing): the reply that
-    named the services carries `needs` in its meta (the server writes it)."""
+#: What a search found, per (account, chat), for a few minutes: the chat's buttons and the
+#: reading of the person's answer both come from it. Memory only; a restart forgets it and
+#: the reply's own `needs` (in the message) still carries the options.
+_FOUND: dict = {}
+FOUND_TTL = 900.0
+FOUND_MAX = 200
+
+
+def remember_found(uid: str, conversation_id: str, res: dict, now: float | None = None) -> None:
+    import time
+    if not conversation_id:
+        return
+    from . import servicefind
+    now = now if now is not None else time.time()
+    if len(_FOUND) >= FOUND_MAX:
+        for k in sorted(_FOUND, key=lambda k: _FOUND[k]["at"])[:FOUND_MAX // 4]:
+            _FOUND.pop(k, None)
+    _FOUND[(uid or "", conversation_id)] = {"at": now, "kind": res.get("kind") or "", "label": res.get("label") or "",
+                                            "country": (res.get("where") or {}).get("name") or "",
+                                            "options": servicefind.options(res)}
+
+
+def found(uid: str, conversation_id: str, since: float = 0.0, now: float | None = None) -> dict | None:
+    import time
+    now = now if now is not None else time.time()
+    rec = _FOUND.get((uid or "", conversation_id or ""))
+    if not rec or now - rec["at"] > FOUND_TTL or rec["at"] < since:
+        return None
+    return rec
+
+
+def was_asked(store, conversation_id: str) -> dict:
+    """What this chat's last reply asked about ({} when it asked nothing): the reply that
+    named the services carries `needs` in its meta (the server writes it), with each option
+    and how it is connected."""
     if store is None or not conversation_id:
-        return ""
+        return {}
     try:
         row = store.db.execute("SELECT meta FROM messages WHERE conversation_id=? AND role='assistant' "
                                "ORDER BY created_at DESC LIMIT 1", (conversation_id,)).fetchone()
         import json as _json
         meta = _json.loads((row["meta"] if row else "") or "{}")
-        return str((meta.get("needs") or {}).get("kind") or "")
+        got = meta.get("needs")
+        return got if isinstance(got, dict) and got.get("options") else {}
     except Exception:                                                # noqa: BLE001
-        return ""
+        return {}
+
+
+def _answer(low: str, asked: dict, cfg: dict, live: dict | None) -> dict | None:
+    """The option the person's words name, as a service: from the search that was shown."""
+    for o in asked.get("options") or []:
+        name = str(o.get("name") or "")
+        al = [name.lower()] + [w for w in re.findall(r"[a-z0-9]+", name.lower()) if len(w) >= 4]
+        row = next((r for r in CATALOG_KINDS.values() if name.lower() in [a.lower() for a in r["aliases"]]), None)
+        if row:
+            al += row["aliases"]
+        if not _alias_hit(low, al):
+            continue
+        how, kind = str(o.get("how") or ""), str(o.get("kind") or "none")
+        key = how.split("/")[-1] if kind in ("checked", "connected", "setup", "waiting") else ""
+        return {"name": name, "key": key, "registry_name": how, "found": kind, "aliases": al,
+                "note": str(o.get("note") or ""), "local": False,
+                "state": _state(cfg, key, live) if key else ""}
+    return None
 
 
 def decide(cfg: dict, store, text: str, space_id: str = "", live: dict | None = None,
@@ -264,20 +315,17 @@ def decide(cfg: dict, store, text: str, space_id: str = "", live: dict | None = 
     k = kind_of(low)
     named = None
     if k is None:
-        asked = _BY_ID.get(was_asked(store, conversation_id))
-        if not asked:
-            return None
-        named = next((s for s in services(asked["id"], at["country"]) if _alias_hit(low, s["aliases"])), None)
+        asked = was_asked(store, conversation_id)
+        named = _answer(low, asked, cfg, live) if asked else None
         if named is None:
             return None
-        k = asked
-    svcs = services(k["id"], at["country"])
+        k = _BY_ID.get(str(asked.get("kind") or "")) or {"id": "", "label": str(asked.get("label") or "this work"),
+                                                          "needs": "an account with a service"}
+    svcs = services(k["id"], at["country"]) if k.get("id") else []
     for s in svcs:
         s["state"] = _state(cfg, s["key"], live) if s["key"] else ""
         if named is None and _alias_hit(low, s["aliases"]):
-            named = s
-    if named is not None:
-        named = next((s for s in svcs if s["name"] == named["name"]), named)
+            named = {**s, "found": "checked" if s["key"] else ""}
     try:
         from . import ways
         if store is not None and ways.match(store, text, space_id or ""):
@@ -311,28 +359,23 @@ def _listed(names: list[str]) -> str:
     return ", ".join(names[:-1]) + " or " + names[-1]
 
 
-def _how(s: dict, prefix: str) -> str:
-    return _steps([s], prefix)
-
-
-def _steps(svcs: list[dict], prefix: str) -> str:
-    """How each named service is connected, grouped so the line stays short."""
-    waiting = [s["name"] for s in svcs if s.get("state") == "waiting"]
-    cat = [s for s in svcs if s["key"] and s.get("state") != "waiting"]
-    look = [s["name"] for s in svcs if not s["key"]]
-    out = []
-    if waiting:
-        out.append(f"{_listed(waiting)} is set up here and waiting for the person (a sign-in or a "
-                   f"switch): tell them to finish it on its card in MCP Servers")
-    if cat:
-        names = ", ".join(f"{s['name']} \"{s['registry_name']}\"" for s in cat)
-        out.append(f"Connect with {prefix}install_mcp_server and the registry_name ({names}); they "
-                   f"confirm on a card and sign in to it in their browser")
-    if look:
-        out.append(f"For {_listed(look)} Bento has no checked connector: look with "
-                   f"{prefix}discover_mcp_servers, say what you found and what it needs, and connect "
-                   f"it only on their yes")
-    return ". ".join(out)
+def _connect(s: dict, prefix: str) -> str:
+    """How the service the person named is connected, from what the search found for it."""
+    f = s.get("found") or ("checked" if s.get("key") else "")
+    if s.get("state") == "waiting" or f == "waiting":
+        return (f"{s['name']} is set up here and waiting for the person (a sign-in or a switch): tell them "
+                f"to finish it on its card in MCP Servers")
+    rn = s.get("registry_name") or ""
+    if f == "github" and rn:
+        return (f"What was found for it is a GitHub repository ({rn}): read its README with {prefix}fetch_url, "
+                f"tell the person what it runs and what it needs, then {prefix}add_mcp_server on their yes")
+    if rn and f in ("checked", "vendor", "registry", "npm"):
+        whose = {"checked": "Bento checked this one", "vendor": "it is published under the service's own name",
+                 "registry": "somebody else wrote this one: say so", "npm": "somebody else wrote this one and it "
+                 "runs on this machine: say so"}[f]
+        return (f"{prefix}install_mcp_server with registry_name \"{rn}\" ({whose}); they confirm on a card")
+    return (f"No connector is known for it yet: look with {prefix}find_services (services=\"{s['name']}\"), "
+            f"say what you found and what it needs, and connect it only on their yes")
 
 
 def line(d: dict | None, prefix: str = "") -> str:
@@ -343,58 +386,62 @@ def line(d: dict | None, prefix: str = "") -> str:
     caution = (" " + d["caution"]) if d["caution"] else ""
     if d["named"] is not None:
         s = d["named"]
-        if s.get("state") == "connected":
+        if s.get("state") in ("connected", "setup") or s.get("found") == "connected":
             return (f"\n\nTHIS KIND OF WORK. The person named {s['name']} for {d['label']}, and it is "
-                    f"connected here: use its tools (mcp_{s['key']}_*)." + caution)
+                    f"set up here: use its tools (mcp_{s['key']}_*)." + caution)
         return (f"\n\nTHIS KIND OF WORK. The person named {s['name']} for {d['label']}. Connect it now, "
-                f"before anything else. {_how(s, prefix)}. Then carry on with what they asked, and "
+                f"before anything else. {_connect(s, prefix)}. Then carry on with what they asked, and "
                 f"record it with {prefix}remember_way so nobody asks again." + caution)
     if d["connected"]:
         s = next(x for x in svcs if x["name"] == d["connected"][0])
         more = (f" {_listed(d['connected'][1:])} too." if len(d["connected"]) > 1 else "")
         return (f"\n\nTHIS KIND OF WORK. This is {d['label']}, and {s['name']} is connected here: use "
                 f"its tools (mcp_{s['key']}_*).{more} Don't ask which service to use." + caution)
-    local = [s["name"] for s in svcs if s["local"]][:MAX_NAMED]
-    rest = [s["name"] for s in svcs if not s["local"]][:max(0, MAX_NAMED - len(local))]
-    notes = "; ".join(f"{s['name']}: {s['note']}" for s in svcs if s["note"]
-                      and s["name"] in local + rest)
-    steps = _steps([s for s in svcs if s["name"] in local + rest], prefix)
+    checked = [s["name"] for s in svcs if s["key"]][:MAX_NAMED]
+    known = [s["name"] for s in svcs if not s["key"] and s["local"]][:MAX_NAMED]
+    place = (f"people in {at['name']} (where they are, by {at['how']})" if at["name"]
+             else "people where they live (this machine doesn't know their country: ask that too)")
+    head = ""
+    if checked:
+        head = f" Bento has a checked connector for {_listed(checked).replace(' or ', ' and ')}; include them"
+        if known:
+            head += f", and {_listed(known).replace(' or ', ' and ')}, which {place.split(' (')[0]} also use"
+        head += ", and add the others you know."
     native = d["native"]
     if native and native["ready"]:
         # Bento can do it itself: start, and say the services exist (ways.ask_note's rule)
-        names = _listed(local + rest)
+        names = _listed(checked)
         if not names:
             return ""
         return (f"\n\nTHIS KIND OF WORK. This is {d['label']}. You can do it here with "
-                f"{prefix}{native['tool']}; {names} also do it, for people who have an account with "
-                f"one ({notes}). Start it here, and say in one line that those exist and ask which "
-                f"they want for this kind of work from now on. To connect one they name: {steps}.")
-    if not local and not rest:
-        return (f"\n\nTHIS KIND OF WORK NEEDS AN ACCOUNT. This is {d['label']}, which needs {d['needs']}, "
-                f"and nothing connected here does it. Ask the person which service they use for it, "
-                f"then look for its connector with {prefix}discover_mcp_servers and connect it on "
-                f"their yes ({prefix}install_mcp_server). Don't build a replacement." + caution)
-    who = ""
-    if local:
-        who = (f"{_listed(local)}" + (f" (they are in {at['name']}, by {at['how']})" if at["name"] else ""))
-        if rest:
-            who += f", or {_listed(rest)}, which work{'s' if len(rest) == 1 else ''} anywhere"
-    else:
-        who = _listed(rest)
-        if not at["country"] and any(x.get("regional") for x in svcs):
-            who += (" (this machine doesn't know which country they are in: ask that too, since some "
-                    "of these are for one country)")
+                f"{prefix}{native['tool']}: start it here. Services also do it for people who have an account "
+                f"({names} have a checked connector; {prefix}find_services looks for others). Say in one "
+                f"line that they exist and ask which they want for this kind of work from now on.")
     own = ""
     if native and not native["ready"]:
-        own = (f" Bento's own {native['tool']} isn't set up ({native['why']}); say that is a way too." )
+        own = f" Bento's own {native['tool']} isn't set up ({native['why']}); say that is a way too."
     return (f"\n\nTHIS KIND OF WORK NEEDS AN ACCOUNT. This is {d['label']}, which needs {d['needs']}, and "
-            f"nothing connected here does it. Before anything else, ask the person in this reply which "
-            f"of these they have an account with: {who}. Name them, in that order, with a few words on "
-            f"what each can do ({notes}).{own} Don't pick for them, don't build a replacement, and don't "
-            f"start the work until they answer. When they name one, connect it. {steps}. If they have "
-            f"none of them, say what you can still do without an account ({d['without']}) and offer "
-            f"that. Once one works, record it with {prefix}remember_way so nobody asks again. A general "
-            f"question about the subject that needs no account is just answered." + caution)
+            f"nothing connected here does it. Don't start the work and don't answer from memory. First call "
+            f"{prefix}find_services with work=\"{d['label']}\" and services= the names of the services "
+            f"{place} use for it, up to ten.{head} It searches Bento's checked list, the public MCP "
+            f"registry, npm and GitHub and says what exists for each name. Then, in this reply, ask the person "
+            f"which of them they have an account with: name each one with what was found for it, the ready "
+            f"ones first, and say when a connector was written by somebody else or when nothing was found."
+            f"{own} Don't pick for them and don't build a replacement. When they name one, connect it the way "
+            f"the search said; they confirm it on a card. If they have none of them, say what you can still do "
+            f"without an account ({d['without']}) and offer that. Once one works, record it with "
+            f"{prefix}remember_way so nobody asks again. A general question about the subject that needs no "
+            f"account is just answered." + caution)
+
+
+def general_note(prefix: str = "") -> str:
+    """The standing rule, for every kind of work this file has no row for."""
+    return (f"\n\nA SERVICE THE PERSON HAS AN ACCOUNT WITH. When a job needs one (a bank, a broker, a "
+            f"shop, an accounting or booking tool, an ad or social account, a media model) and nothing "
+            f"connected here does it, don't guess and don't build a replacement: call {prefix}find_services "
+            f"with the kind of work and the names of the services people in their country use for it. It "
+            f"searches Bento's checked list, the public MCP registry, npm and GitHub. Then ask which of them "
+            f"they have an account with, saying what was found for each, and connect only the one they name.")
 
 
 def tool_text(d: dict | None) -> str:
@@ -423,21 +470,35 @@ def tool_text(d: dict | None) -> str:
     return "\n".join(out)
 
 
-def asked_in(reply: str, d: dict | None) -> list[dict]:
+def asked_in(reply: str, d: dict | None, searched: dict | None = None) -> list[dict]:
     """The services a reply actually named, for the chat's buttons: buttons are drawn only
-    for a question that was asked, never because a request matched a word."""
-    if not d or not d.get("ask") or not reply:
+    for a question that was asked, never because a request matched a word. `searched` is what
+    find_services found in this turn (`found`): its services come first, since they are the
+    ones the agent was shown; without a search, the head start's names are read."""
+    if not reply:
         return []
     low = " ".join(reply.lower().split())
-    hit = [s for s in d["services"] if _alias_hit(low, [s["name"].lower()] + s["aliases"])]
-    return hit if len(hit) >= 2 else []
+    out = []
+    if searched:
+        for o in searched.get("options") or []:
+            words = [w for w in re.findall(r"[a-z0-9]+", o["name"].lower()) if len(w) >= 4]
+            if o.get("kind") not in ("connected", "setup") and _alias_hit(low, [o["name"].lower()] + words):
+                out.append(o)
+    elif d and d.get("ask"):
+        for s in d["services"]:
+            if _alias_hit(low, [s["name"].lower()] + s["aliases"]):
+                out.append({"name": s["name"], "catalog": bool(s["key"]), "kind": "checked" if s["key"] else "none",
+                            "how": s.get("registry_name") or "", "note": s["note"][:120]})
+    return out if len(out) >= 2 else []
 
 
-def public(d: dict, options: list[dict]) -> dict:
-    """What the page gets: names and whether each is one step to connect. No addresses."""
-    return {"kind": d["kind"], "label": d["label"], "country": d["where"].get("name") or "",
-            "options": [{"name": s["name"], "catalog": bool(s["key"]), "note": s["note"][:120]}
-                        for s in options[:MAX_NAMED]]}
+def public(kind: str, label: str, country: str, options: list[dict]) -> dict:
+    """What the reply's message and the page get: each service by name, whether it is one
+    step to connect, and the registry name it was found under. Never an address."""
+    return {"kind": kind or "", "label": label or "", "country": country or "",
+            "options": [{"name": str(o["name"])[:40], "catalog": bool(o.get("catalog")),
+                         "kind": str(o.get("kind") or "none"), "how": str(o.get("how") or "")[:120],
+                         "note": str(o.get("note") or "")[:120]} for o in options[:MAX_NAMED + 2]]}
 
 
 def text(cfg: dict, kind_id: str = "") -> str:

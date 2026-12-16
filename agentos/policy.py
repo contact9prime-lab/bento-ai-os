@@ -839,7 +839,7 @@ PARANOID_FREE = {
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows", "list_assets",
     "get_asset", "list_automations", "read_app_data", "system_info", "desktop_state",
     "list_windows", "list_themes", "list_notifications", "git_status", "git_log", "git_diff",
-    "mail_search", "mail_read", "calendar_events", "find_tools", "use_skill",
+    "mail_search", "mail_read", "calendar_events", "find_tools", "find_services", "use_skill",
     "discover_mcp_servers", "list_openclaw_plugins", "openclaw_report",
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
     "notify", "brief_item", "finish", "note", "read_handle", "show_scene",

@@ -25578,9 +25578,10 @@ async function placeOpen(words){
 }
 /* ================= which service do you use: buttons under the question =================
    Asked for as "find the list of MCP and ask: do you have these accounts, Kite, INDmoney or
-   Dhan, because you are in India". The lead asks in words (agentos/needs.py puts the list in
-   front of it); when its reply named the services, the server says which (`needs` on the
-   message and as a `needs` event) and the chat draws one button for each.
+   Dhan, because you are in India". The lead searches for the services (find_services:
+   Bento's checked list, the public registry, npm and GitHub) and asks in words; when its
+   reply named them, the server says which (`needs` on the message and as a `needs` event)
+   and the chat draws one button for each.
 
    A button only types the answer and sends it, as the person would have: the lead then
    connects that service through install_mcp_server, which asks on a card. So nothing here
@@ -25596,10 +25597,12 @@ function needsRow(d,cid){
   (d.options||[]).forEach(o=>{
     const b=document.createElement('button');b.className='endbtn needs-opt';b.type='button';
     b.textContent=o.name;
-    b.title=(o.note?o.note+'. ':'')+(o.catalog?'Bento can connect it in one step; you sign in to it yourself.'
-      :'Bento will look for its connector and ask before connecting.');
-    b.onclick=()=>needsPick(cid,o.catalog?'I have an account with '+o.name+'. Connect it.'
-      :'I have an account with '+o.name+'. Find its connector.');
+    const none=o.kind==='none'||(!o.kind&&!o.catalog);
+    b.title=(o.note?o.note+'. ':'')+(o.catalog?'One step to connect; you sign in to it yourself.'
+      :none?'No connector was found for it. Bento will look again and ask before connecting anything.'
+      :'Bento will say what it found and ask before connecting it.');
+    b.onclick=()=>needsPick(cid,none?'I have an account with '+o.name+'. Find its connector.'
+      :'I have an account with '+o.name+'. Connect it.');
     row.appendChild(b);
   });
   const none=document.createElement('button');none.className='endbtn needs-opt needs-none';none.type='button';

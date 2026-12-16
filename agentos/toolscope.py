@@ -66,7 +66,7 @@ CORE = {
     # say things
     "save_report", "llm_generate", "show_scene", "stage_file",
     # find the other eighty
-    "find_tools", "use_skill",
+    "find_tools", "find_services", "use_skill",
     # hand it to the team: the prompt names the specialists (executors.team_note), and a
     # narrowed set that dropped `delegate` would name people the lead cannot reach
     "delegate", "huddle", "department_task", "linked_teams",

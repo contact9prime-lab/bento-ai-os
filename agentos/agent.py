@@ -80,7 +80,7 @@ UNTRUSTED_TOOLS = {
 # read something from outside, and this turn inherits the ceiling: a `delegate` used to drop
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
-                  "find_tools"}     # when its answer lists a server from the open registry
+                  "find_tools", "find_services"}   # when its answer lists a server from the open registry
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
 
@@ -1048,7 +1048,8 @@ class Agent:
                 from . import ways as _ways
                 from . import needs as _needs
                 lead = _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
-                    + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note()
+                    + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note() \
+                    + _needs.general_note()
                 mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
             except Exception:
                 pass
@@ -1267,6 +1268,9 @@ class Agent:
                     "_surface": self.surface or "gui", "_conv": self.conversation_id or ""}
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
+            args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
+        if name == "find_services":
+            # the chat whose buttons and next answer read what was found: the agent's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "stage_file":
             # the chat whose story is saved as a file: the agent's, never the model's

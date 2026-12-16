@@ -3343,32 +3343,50 @@ evaluation may use more token, but it is important". Ten rules:
   tabs did nothing while 27 unit tests passed. `test_every_button_on_the_tabs_can_be_pressed` reads it now.
 Not built: suggestions on Telegram and WhatsApp, and the self-check walking a whole chat turn on a throwaway home.
 
-**A kind of work that needs an account is asked about first, by name and by country** (`agentos/needs.py`,
-`Agent._route`/`_system`, the top of `open_team_door`, `find_tools`, `meta.needs` + the `needs` event, `10g-needs.js`,
-`47e-needs.css`, `bento services`; `docs/integrations.md#which-service-do-you-use`, `tests/test_needs.py`, measured with
+**For work that needs an account somewhere, the agent searches for the services and then asks which the person has**
+(`agentos/servicefind.py`, the `find_services` tool, `agentos/needs.py`, `Agent._route`/`_system`, the top of
+`open_team_door`, `meta.needs` + the `needs` event, `10g-needs.js`, `47e-needs.css`, `bento services`;
+`docs/integrations.md#which-service-do-you-use`, `tests/test_needs.py`, measured with
 `packaging/dev/needs-measure/run.py`, live run `packaging/dev/soul-needs/run.py`). Asked for as "I would like to trade in
 the stock with AI … find the list of MCP and ask do you have these accounts Kite, INDmoney or Dhan because you are in
-India … make a video using a character, so it gives the option of Runway, Higgsfield". Measured with real Claude Code,
-before and after: the trade question 15.3 s and three tool calls naming only Kite → 4.3 s, none, all five named and
-asked; "I have INDmoney, connect it" 39.5 s, eleven tool calls and four cards → 5.5 s and one card; video said its own
-tool was ready (it had no key) and named no service → the four services and the key it lacks. Seven rules:
-- **A kind is a row in `KINDS`**: `strong` regexes or a verb set AND a thing set, whole words. "share this file",
-  "is it in stock" and "give me the options" are in the test as controls: add a control with every new word.
-- **A service is a probed catalogue entry (`CATALOG_KINDS`) or says it has none** (`others`): Dhan, Groww, Alpaca and
-  Interactive Brokers are named and then LOOKED for (`discover_mcp_servers`). Never write an address for one here.
-  INDmoney, Upstox and Runway went into `mcp_catalog.py` on 2026-12-16 after `initialize` answered 401 with DCR and
-  S256. Groww's server redirected and its sign-in host couldn't be read; Dhan has no hosted server.
-- **The country is the machine's** (`localeinfo.effective`), and the line says which it was (region setting or time
-  zone). Another country's broker is not offered; with no country the line says to ask that too.
-- **It only reads, and it goes first** (before the routing line, after a recorded way). Connecting is still
-  `install_mcp_server`, ALWAYS_ASK. A recorded way, a connected service or Bento's own ready tool each end the asking.
-- **A bare service name is the answer only in the chat that asked** (`was_asked` reads the last reply's `meta.needs`):
-  "kite", "runway" and "replicate" are ordinary words everywhere else.
-- **Buttons are for a question that was asked** (`asked_in`: two or more of the services named in the reply), drawn
-  with text nodes, and a button only types the answer and sends it. Chat only; phones and the terminal answer in words.
+India … make a video using a character, so it gives the option of Runway, Higgsfield". The first cut answered from a
+table typed into needs.py, and the owner's answer was "the idea is not to say these are a fixed catalogue which are
+there, but they should be able to search". Measured with real Claude Code, region India: before, the trade question
+took 15.3 s and three tool calls and named only Kite; now 9.2 s and ONE call that searched ten brokers the lead named
+(three checked, six written by others, 5paisa not found). "I have INDmoney, connect it": 39.5 s, eleven calls and
+four cards → 5.1 s and one card. "Send invoices from my accounting software", which no table knows, searched ten
+accounting tools. Nine rules:
+- **The list is a search, every time.** The lead names the services people in the person's country use; each is
+  looked for in the checked catalogue, the registry (local index or online), then npm and GitHub, in parallel
+  (`PER_NAME_S`, `ALL_S`, `MAX_NAMES`), and the work itself is searched for what nobody named. Never answer from
+  `needs.KINDS` alone: its services are a head start that goes INTO the search (so a checked connector is never left
+  out, at no network cost), and `general_note` covers every kind it has no row for.
+- **A hit has to name the service** (`_names_it`: the whole name as a phrase, the name run together, or an alias
+  Bento knows). The registry matches substrings: "dhan" returned "dhanvrit", "angel one" a token audit under a
+  sub-domain called angel, "zoho books" a shop bookkeeper. One word of a two-word name is not enough.
+- **Whose it is is read from the namespace, exactly** (`_owner`, `_theirs`): com.upstox is upstox.com, io.github.x
+  is x, com.example-design.angel is example-design. "startswith" called tallybyoutpost Tally's own. A hit is checked,
+  the service's own, somebody else's, an npm package (it runs here), or a GitHub repository (README first,
+  `add_mcp_server`). The lead is told to say which.
+- **It reads; it never connects.** `find_services` is SAFE and in `PARANOID_FREE`, `toolscope.CORE` and
+  `CAPABILITY_DOOR_TOOLS`; connecting is still `install_mcp_server`/`add_mcp_server`, ALWAYS_ASK. Anything from the
+  registry, npm or GitHub is its publisher's words: the answer starts `TAINTED_REPLY` (it is a `TAINT_CARRIER`).
+- **A kind in `KINDS` is `strong` regexes or a verb set AND a thing set, whole words**, and its line goes first
+  (before the routing line, after a recorded way) telling the lead to search before it improvises. "share this file",
+  "is it in stock" and "give me the options" are controls in the test: add a control with every new word.
+- **The country is the machine's** (`localeinfo.effective`), and the line says which it was. Another country's
+  seeded broker is not added; with no country the line says to ask that too.
+- **What a search found is kept per (account, chat)** (`needs.remember_found`/`found`, memory, `FOUND_TTL`; the tool
+  gets `_conv` from the loop). The buttons are the found services the reply named (`asked_in`, two or more), only
+  for a search made in THIS turn (`since=_turn_t0`), and they go into the reply's `meta.needs` with each one's
+  registry name. A registry name, never an address.
+- **A bare service name is the answer only in the chat that asked** (`was_asked` reads the last reply's
+  `meta.needs`; `_answer` → `_connect` says how, from what was found): "kite", "runway" and "replicate" are ordinary
+  words everywhere else.
 - **A terminal can't know a server is connected** (`_state` gives `setup` with no live status), and says "set up here".
-The card for a curated server no longer says it "downloads and runs external code" (`risk_of`). `probe-catalog.sh`
-strips an issuer's trailing slash (INDmoney's), or it reads a working server as having no registration.
+INDmoney, Upstox and Runway went into `mcp_catalog.py` on 2026-12-16 after `initialize` answered 401 with DCR and
+S256. The card for a curated server no longer says it "downloads and runs external code" (`risk_of`).
+`probe-catalog.sh` strips an issuer's trailing slash (INDmoney's), or it reads a working server as having none.
 
 **The weekly reading may propose ONE line of the soul** (`suggest.SOUL_*`/`soul_line`/`soul_change`/`soul_apply`/
 `soul_undo`/`soul_preview`, gaps `PROPOSALS`/`read_review(text, soul)`, the `soul` action and the `undo` choice,

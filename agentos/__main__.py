@@ -4773,27 +4773,25 @@ def _suggest_cli(args):
 
 
 def _services_cli(args):
-    """`bento services` — the kinds of work that need an account somewhere, the services people
-    in your country use for each, and which are connected here (agentos/needs.py). With words,
-    it says what your agent would be told about that request. It reads; it connects nothing."""
-    from . import needs
+    """`bento services` — search for the services a kind of work needs (agentos/servicefind.py):
+    Bento's checked list, the public MCP registry, npm and GitHub, for each name you give and
+    for the work itself. With no words it lists the kinds of work Bento recognises and the
+    services it already knows for your country. It reads; it connects nothing."""
+    import asyncio
+    from . import needs, servicefind
     cfg, store = _open_store(getattr(args, "user", ""))
     words = " ".join(args.words or []).strip()
-    if not words:
+    names = getattr(args, "names", "") or ""
+    if not words and not names:
         print(needs.text(cfg))
+        print("\nThese are only the ones Bento already knows. Search for any service:\n"
+              "  bento services stock trading --names \"Dhan, Angel One, Fyers\"")
         return
-    if words.lower() in {k["id"] for k in needs.KINDS}:
+    if words.lower() in {k["id"] for k in needs.KINDS} and not names:
         print(needs.text(cfg, words.lower()))
         return
-    d = needs.decide(cfg, store, words)
-    if not d:
-        print("  That doesn't name a kind of work Bento keeps a list for. Your agent would look with "
-              "find_tools.\n  Kinds: " + ", ".join(k["id"] for k in needs.KINDS))
-        return
-    print("What your agent is told about that request:\n")
-    print(needs.tool_text(d).strip())
-    if d["ask"]:
-        print("\nSo it asks which of these you have before it starts.")
+    res = asyncio.run(servicefind.search(cfg, store, words, names))
+    print(servicefind.report(res))
 
 
 def _ways_cli(args):
@@ -13811,10 +13809,10 @@ def main():
                         choices=["list", "yes", "later", "never", "undo", "again", "on", "off"])
     p_sugg.add_argument("rest", nargs="*")
     p_sugg.add_argument("--user", default="", help="an account's (admins)")
-    p_svc = verb("services", help="the services people use for a kind of work (trading, video…), for your "
-                                  "country, and which are connected here")
-    p_svc.add_argument("words", nargs="*", help="a kind (trading, video, image, design, marketing) or a request "
-                                                "in your own words")
+    p_svc = verb("services", help="search for the services a kind of work needs (trading, video, accounting…): "
+                                  "Bento's checked list, the public registry, npm and GitHub")
+    p_svc.add_argument("words", nargs="*", help="the kind of work in your own words")
+    p_svc.add_argument("--names", default="", help="services to look for, comma separated")
     p_svc.add_argument("--user", default="", help="an account's (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])

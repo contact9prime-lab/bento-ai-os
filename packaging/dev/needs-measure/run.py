@@ -93,7 +93,8 @@ async def turn(ws, cid, text, approve=False, limit=300):
             "errors": errors, "seconds": round(time.time() - t0, 1)}
 
 
-BROKERS = ("kite", "zerodha", "indmoney", "upstox", "dhan", "groww")
+BROKERS = ("kite", "zerodha", "indmoney", "upstox", "dhan", "groww", "angel one", "5paisa", "fyers", "icici", "hdfc",
+           "kotak", "sharekhan", "motilal")
 VIDEO = ("higgsfield", "runway", "replicate", "fal")
 
 
@@ -128,6 +129,14 @@ async def main():
             r["asked_which"] = len(r["named"]) >= 2 and "?" in r["said"]
             results.append(r)
 
+            c5 = await fresh("Invoices")
+            r = await turn(ws, c5, "Send this month's invoices to my customers from my accounting software")
+            r["case"] = "a kind of work no table knows"
+            r["searched"] = [t["args"] for t in r["tools"] if t["name"] == "find_services"]
+            r["named"] = names_in(r["said"], ("zoho", "tally", "quickbooks", "xero", "freshbooks", "vyapar", "busy"))
+            r["asked_which"] = len(r["named"]) >= 2 and "?" in r["said"]
+            results.append(r)
+
             c3 = await fresh("A fact")
             r = await turn(ws, c3, "In two sentences, what is a mutual fund?")
             r["case"] = "control: a general question"
@@ -143,6 +152,9 @@ async def main():
     for r in results:
         print(f"\n=== {r['case']} ({r['seconds']}s) ===\nasked: {r['asked']}")
         print("tools:", [t["name"] for t in r["tools"]])
+        for t in r["tools"]:
+            if t["name"] == "find_services":
+                print("  searched:", json.dumps(t["args"])[:300])
         if r.get("cards"):
             print("cards:", [(c["name"], (c.get("args") or {}).get("registry_name") or (c.get("args") or {}).get("name"))
                              for c in r["cards"]])

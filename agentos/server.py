@@ -25491,6 +25491,7 @@ async def _run_chat(cid: str, data: dict):
     owner = str(data.get("uid", "") or "")
 
     turn_errors: list[str] = []      # what the turn said went wrong (fallback.unavailable reads it)
+    _turn_t0 = time.time()           # a search for services made in this turn (needs.found)
     # Listed at the top from the first second: the message is saved only after the price card and the
     # history rebuild, either of which can wait for minutes, and a stuck turn was in no list.
     with contextlib.suppress(Exception):
@@ -26078,9 +26079,15 @@ async def _run_chat(cid: str, data: dict):
             if not (result.get("speaker") or result.get("department") or result.get("huddle")):
                 from . import needs as _needsmod
                 _nd = _needsmod.decide(cfg, store, text if isinstance(text, str) else "")
-                _opts = _needsmod.asked_in(result.get("content") or "", _nd)
+                # what find_services found in THIS turn decides the buttons; with no
+                # search, the names Bento already knew are read from the reply
+                _fd = _needsmod.found(owner, cid, since=_turn_t0)
+                _opts = _needsmod.asked_in(result.get("content") or "", _nd, _fd)
                 if _opts:
-                    needs_pub = _needsmod.public(_nd, _opts)
+                    needs_pub = _needsmod.public(
+                        (_fd or {}).get("kind") or (_nd or {}).get("kind") or "",
+                        (_fd or {}).get("label") or (_nd or {}).get("label") or "",
+                        (_fd or {}).get("country") or ((_nd or {}).get("where") or {}).get("name") or "", _opts)
         try:
             if fb_next:
                 raise _FallingBack()

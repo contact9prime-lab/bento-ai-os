@@ -435,47 +435,55 @@ bento ways forget 3                              # or: bento ways forget all
 
 ### Which service do you use?
 
-Some work needs an account somewhere: trading needs a broker, a video needs a video model. When
-you ask for that kind of work and nothing connected can do it, your agent asks which service you
-have an account with before it starts, and names the ones people in your country use.
+Some work needs an account somewhere: trading needs a broker, a video needs a video model, invoices
+need your accounting software. When you ask for that kind of work and nothing connected can do it,
+your agent searches for the services people in your country use, then asks which one you have.
 
-![The agent asks which broker you have an account with, and the chat shows a button for each](screenshots/needs-which-broker.png)
+![The agent searched for brokers and asks which you have an account with, with a button for each](screenshots/needs-which-broker.png)
 ![The same question on a 390px phone, with a button for each broker](screenshots/needs-phone-which-broker.png)
 
-Pick one and it connects it. You confirm on a card, then sign in to the service in your own
-browser, so Bento never sees your password.
+**The list comes from a search, every time.** Your agent names the services it knows for that work
+and your country. Each name is then looked for in four places: Bento's checked list, the public
+MCP registry, npm and GitHub. The kind of work is searched as well, in case there is a service
+nobody named. Nothing is limited to a list written into Bento, so it works for any kind of work:
+brokers, video tools, accounting, cabs, shops.
+
+For each service it tells you what was found:
+
+| What it says | What it means |
+|---|---|
+| Ready to connect, checked by Bento | One step. You sign in to the service in your own browser. |
+| Published by the service itself | In the public registry under the service's own name. |
+| Written by somebody else | A connector a third party wrote. If it is a package, it runs a program on this machine. |
+| A GitHub repository | Not ready to install. The agent reads its README and tells you what it runs and needs first. |
+| Nothing found | No connector anywhere. It says so. |
+
+Pick one and it connects it. You confirm on a card every time, whoever wrote the connector.
 
 ![One card to connect INDmoney: it says the address it connects to and that nothing runs on this machine](screenshots/needs-connect-card.png)
 
-| Kind of work | Services it names |
-|---|---|
-| Trading and investing | In India: Zerodha Kite, INDmoney, Upstox, Dhan, Groww. In the US: Alpaca. Anywhere: Interactive Brokers |
-| Making video | Higgsfield, Runway, Replicate, fal, and Bento's own video tool when it has a Google key |
-| Making images | Bento's own image tool first; Higgsfield, Runway, Replicate, fal and Canva are mentioned |
-| Design work | Canva, Figma |
-| Ad and social numbers | Supermetrics |
-
-- A service in the catalogue above is one step to connect. For the others (Dhan, Groww, Alpaca,
-  Interactive Brokers) Bento has no checked connector, so the agent looks for one, tells you what it
-  found and what it needs, and connects it only when you say yes.
+- A match has to name the service. The registry matches letters, so a search for "Dhan" also
+  returns "Dhanvrit"; that is left out.
 - Your country comes from **Settings → Language & region**, or from the computer's time zone when
   you haven't set it. The agent says which it used.
 - It doesn't ask twice. Once a service of that kind is connected it is used, and a
   [way](#native-or-an-extension-your-ways) you recorded is followed without the question.
-- A general question ("what is a mutual fund?") is just answered.
+- A general question ("what is a mutual fund?") is just answered, with no search.
 - For trading, the agent is told never to place, change or cancel an order you didn't ask for in so
   many words. Kite's and INDmoney's hosted connectors can't place orders at all.
+- What a search returns from the registry, npm or GitHub is somebody else's text. The turn is
+  treated like any other read from outside: a risky step after it asks you.
 
 The buttons are in Chat. On Telegram, WhatsApp and in a terminal the agent asks the same question
 in words and you answer by name.
 
 ```
-bento services                  # every kind of work, the services for your country, what is connected
-bento services trading          # one kind
-bento services make a video     # what your agent would be told for this request
+bento services                                       # the kinds of work Bento recognises, and what it already knows
+bento services stock trading --names "Dhan, Fyers"   # search for these, and for the work itself
+bento services book a cab --names "Uber, Ola"        # any kind of work
 ```
 
-![A terminal: bento services trading lists the brokers for India, and bento suggest shows the soul line before and after](screenshots/needs-terminal.png)
+![A terminal: bento services searching for brokers, and bento suggest showing the soul line before and after](screenshots/needs-terminal.png)
 
 - **Older OAuth presets** (Sentry, Atlassian, Vercel) still run through the
   [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge: the first connection opens a
