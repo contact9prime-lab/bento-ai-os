@@ -2162,6 +2162,8 @@ STAGE_FILE_TOOLS = ("stage_file",)
 MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry",
                    # a setting opened on the person's screen when they ask for it (tools.open_place)
                    "open_place",
+                   # what this Bento is and can do here, read from the machine (selfmodel.py)
+                   "about_me",
                    # a procedure that worked, kept for next time (the owner: "the kb, skills… should
                    # evolve"); safe, watched by the taint rule like remember
                    "save_skill",
@@ -2295,6 +2297,20 @@ def workspace_note(prefix: str = "mcp__bento__") -> str:
 def _at_once() -> str:
     from .agent import HAND_OUT_AT_ONCE   # agent imports this module
     return HAND_OUT_AT_ONCE
+
+
+def _self_note(cfg: dict, store, door: tuple) -> str:
+    """What this Bento is and can reach here and now (selfmodel.py), for a forwarded lead whose
+    door has about_me. A CLI knows its own tools and nothing of Bento's state: it told the
+    owner the Stage couldn't do what it does."""
+    if "about_me" not in door:
+        return ""
+    try:
+        from . import selfmodel, users
+        uid = users.current() or ""
+        return selfmodel.lead_line(cfg, store, uid, users.home_for(uid), tool="mcp__bento__about_me")
+    except Exception:                                                # noqa: BLE001
+        return ""
 
 
 def _twin_note(cfg: dict) -> str:
@@ -2497,7 +2513,8 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         + identity_note(cfg, store, company=False, space_id=space_id) \
         + route + "\n\n" + finish_line() + (mind_rule() if mind and "remember" in door else "") \
         + stage_note + dept_note + COMPANY_DOOR_LINE \
-        + team_note(subs, in_departments=grouped) + _twin_note(cfg) + linked_note(cfg, store) + _zero_note(cfg) \
+        + team_note(subs, in_departments=grouped) + _twin_note(cfg) + _self_note(cfg, store, door) \
+        + linked_note(cfg, store) + _zero_note(cfg) \
         + _pool_note(door) \
         + workspace_note() + capability_note() + mind
     return token

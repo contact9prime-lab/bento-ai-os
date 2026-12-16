@@ -33,7 +33,7 @@ ACCOUNT_ROUTES = (
     "/api/grants", "/api/handoff", "/api/hands", "/api/hooks", "/api/intent", "/api/jobs", "/api/kg", "/api/knowledge",
     "/api/logs", "/api/mcp", "/api/memories", "/api/office", "/api/onboarding", "/api/oversight", "/api/page", "/api/phone", "/api/plane/llm",
     "/api/policy/trace", "/api/provision/zero", "/api/quarantine", "/api/remote/login",
-    "/api/remote/logout", "/api/session", "/api/setup/say", "/api/shared", "/api/shell/result",
+    "/api/remote/logout", "/api/self", "/api/session", "/api/setup/say", "/api/shared", "/api/shell/result",
     "/api/shell/sui", "/api/skills", "/api/spaces", "/api/speech", "/api/stage", "/api/standby/peer",
     "/api/store", "/api/subagents", "/api/suggestions", "/api/tasks", "/api/team", "/api/telegram",
     "/api/terminal", "/api/themes", "/api/train", "/api/timetravel", "/api/tool", "/api/users/login",

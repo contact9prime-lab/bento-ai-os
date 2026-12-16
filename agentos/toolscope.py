@@ -55,6 +55,8 @@ import re
 CORE = {
     # know things
     "remember", "recall", "forget", "kg_add", "kg_query",
+    # know itself: what it can do here and what isn't working (selfmodel.py)
+    "about_me",
     # the person's own apps, asked when their words touch what one is for (appservices.py)
     "ask_app",
     # see things

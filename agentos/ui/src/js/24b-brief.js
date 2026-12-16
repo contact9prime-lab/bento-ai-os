@@ -41,6 +41,8 @@ function briefItemHTML(it,idx){
   }
   if(it.draft&&open)hands+=`<button class="endbtn" onclick="briefSend('${jsq(it.id)}')" title="Send the draft as you — it will ask first">Send draft…</button>`;
   if(src.type==='mail'&&src.ref)hands+=`<button class="endbtn" ${doAttrs('briefOpenMail',src.ref)}>Open mail</button>`;
+  // an item Bento filed about itself (selfcheck.py) carries the place that fixes it
+  if(src.place&&open&&typeof selfGo==='function')hands+=`<button class="endbtn" ${doAttrs('selfGo',src.place)}>Open it</button>`;
   if(src.type==='report'&&src.ref)hands+=`<button class="endbtn" onclick="openApp('files')">Open report</button>`;
   if(it.answer_cid)hands+=`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(it.answer_cid)}'),500)">The reply</button>`;
   return `<div class="br-item k-${esc(it.kind)} s-${esc(it.state)}" data-id="${esc(it.id)}">
@@ -54,6 +56,8 @@ function briefItemHTML(it,idx){
 }
 
 async function renderBrief(body){
+  // Suggested and How I'm doing are tabs of this app (24bb-selfloop.js)
+  if(BRIEF.tab&&BRIEF.tab!=='today'&&typeof selfRender==='function')return selfRender(body);
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await briefLoad();
   const pg=BRIEF.page;
@@ -88,7 +92,9 @@ async function renderBrief(body){
     .map(([k,l])=>`<button class="br-tile k-${k}" onclick="briefJump('${jsq(k)}')" ${c[k]?'':'disabled'}><b>${c[k]||0}</b><span>${l}</span></button>`).join('');
   const h=new Date().getHours(),greet=(h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening')
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
+  if(BRIEF.tab&&BRIEF.tab!=='today')return;        // a tab was chosen while this was being read
   body.innerHTML=`<div class="pad br-app">
+    ${typeof selfTabs==='function'?selfTabs('today'):''}
     <div class="br-hero"><div class="br-glow"></div>
       <div class="br-day">${esc(day)}</div>
       <h2 class="br-hl">${esc(greet)}. ${pg.open?esc(pg.headline):'Nothing is waiting for you.'}</h2>
@@ -102,6 +108,7 @@ async function renderBrief(body){
       <div class="br-sched">${briefSchedLine(pg.schedule)}</div>
     </div>
     ${main}</div>`;
+  if(typeof selfCount==='function')selfCount();
 }
 function briefJump(k){const h=[...document.querySelectorAll('.br-app h3')].find(x=>x.dataset.k===k);if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}
 function briefWhen(ts){if(!ts)return '';const d=new Date(ts*1000),t=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});

@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.87 — 2026-12-16
+
+- **Bento knows what it can do here.** Your agent now reads, on every turn, which AI answers, whether missions can run, and whether your team, mail, calendar, Telegram, WhatsApp, the browser, tool servers and voice are working, waiting on a step or not set up. It read none of this before, so it told people it couldn't do things it could. A new `about_me` tool gives it the full picture, and it is told to check before saying "I can't".
+- **How I'm doing**, a new tab in the Brief. It counts your answers in the last 14 days and how many fell short: stopped by you, corrected by you, asked again, ended in an error, claimed a step that never ran, or said it couldn't. Each one is listed with what you asked and what happened. **Not a problem** takes one off the count.
+- **A self-check every night.** Bento checks its database, disk space, missions and what Oversight calls broken. It also asks the AI one short question, and asks it to call one harmless tool through the permission gate, where the proof is the ledger row. What is broken goes into your Brief under Needs you with a button to the place that fixes it, and is marked done when the next check passes. The two AI checks cost two short calls a night and can be switched off.
+- **Suggested**, a new tab in the Brief. Bento proposes things it thinks you'd want: turning on a mission you left off, a daily schedule for a question you asked on three mornings, picking up an offer left open in a chat, using mail or a calendar you connected. Each card says why and what a yes would touch, with **Not now** and **Never**. Nothing happens until you say yes, no agent can say it for you, and every answer is a ledger row. At most three new cards a day; saying Never twice to one kind stops that kind.
+- **A weekly reading.** When a few answers fell short, the AI reads them and writes what keeps going wrong. It may propose a way of working, a skill or a note, which wait under Suggested marked as the AI's. It can't propose a change to a permission, a security setting or a password.
+- `bento self` and `bento suggest` show and answer the same things in a terminal.
+- Two questions that differ only by a number are no longer treated as the same question.
+
 ## 0.100.86 — 2026-12-16
 
 - **An app's side panel changes the app, and the window shows it.** A version the panel saved never reached the open window, so you kept seeing the old app. The window now loads every new version, from the panel, App Studio, a roll back or a merge, and says **Now version 8** with Undo and Publish. The panel is also told that in an app's panel the result is the app working: asked to connect a service the app said wasn't connected, it had tested the service itself and left the app as it was.

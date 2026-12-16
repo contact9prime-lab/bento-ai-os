@@ -46,6 +46,10 @@ from . import remote as remotemod
 from . import mcpbridge
 from . import accounts as accountsmod
 from . import brief as briefmod
+from . import gaps as gapsmod
+from . import selfcheck as selfcheckmod
+from . import selfmodel as selfmodelmod
+from . import suggest as suggestmod
 from . import avatars as avatarsmod
 from . import playground as playgroundmod
 from . import phonelive
@@ -542,6 +546,8 @@ async def startup():
         asyncio.create_task(scheduler.run_forever())
         asyncio.create_task(_stage_loop())
         asyncio.create_task(_oversight_loop())
+        if not hub_only:                 # a Zero's mind, chats and suggestions live on its hub
+            asyncio.create_task(_self_loop())
         asyncio.create_task(_registry_updates_loop())
         state["parked_task"] = asyncio.create_task(_parked_loop(time.time()))
         state["closing"] = False
@@ -11274,9 +11280,10 @@ async def api_quarantine_release(qid: str, body: dict):
 # the two stops: a hold on one principal, and the pause on every agent. No agent tool
 # reaches any of it, and `oversight` is not in CONFIG_SAFE_KEYS.
 
-def _oversight_live() -> dict:
+def _oversight_live(light: bool = False) -> dict:
     """What only a running server knows, as rows for oversight.systems. Each reader is on
-    its own: one that breaks says so and the rest still answer."""
+    its own: one that breaks says so and the rest still answer. `light` stops before the
+    readers that walk /proc: it is what a lead's own context reads (selfmodel.lead_line)."""
     rows = []
 
     def row(sid, name, state_, line, door=""):
@@ -11343,6 +11350,8 @@ def _oversight_live() -> dict:
                 + ", ".join(str(s.get("name"))[:30] for s in bad[:5]) + ".", "app:mcp")
         else:
             row("mcp", "Tool servers", "ok", f"{len(servers)} connected.", "app:mcp")
+    if light:
+        return {"services": rows, "ports": {"known": False, "ports": [], "why": "Not read."}}
     with contextlib.suppress(Exception):
         held = state["store"].quarantine_list()
         if held:
@@ -11804,6 +11813,315 @@ async def _oversight_loop() -> None:
                 from . import standby as _sb
                 if _sb.may_act():
                     await _oversight_sweep(uid)
+        await asyncio.sleep(600)
+
+
+# ---- Bento knows itself: the self-model, the gap record, the self-check, suggestions -------
+#
+# Asked for as "my tool is better but it is not self aware and intuitive … able to take up
+# things that the user should want, but nothing without the approval". Four modules, one face
+# (the Brief's Suggested and How I'm doing tabs, `bento self`, `bento suggest`):
+#   selfmodel.py  what this Bento can do here and what isn't working, read from the machine
+#   gaps.py       where it fell short, read from the chats
+#   selfcheck.py  the nightly check, two of whose checks spend an AI call each
+#   suggest.py    what it proposes; a yes is always the person's
+# No agent tool approves, files or changes any of it. `about_me` only reads.
+
+def _self_home():
+    return usersmod.home_for(usersmod.current() or "")
+
+
+def _self_admin() -> bool:
+    return (not usersmod.enabled()) or usersmod.is_admin(usersmod.current() or "")
+
+
+selfmodelmod.bind_live(lambda light=True: _oversight_live(light=light))
+
+
+def _self_snapshot() -> dict:
+    """Runs in a worker thread: it reads databases and each protection's own status."""
+    uid = usersmod.current() or ""
+    return selfmodelmod.snapshot(state["cfg"], state["store"], _oversight_live(), uid, _self_home())
+
+
+def _self_find(snap: dict | None = None) -> dict:
+    """Look for things worth suggesting and surface a few. Worker thread."""
+    cfg, store = state["cfg"], state["store"]
+    snap = snap or _self_snapshot()
+    res = gapsmod.scan(store)
+    cands = suggestmod.find(cfg, store, snap.get("can"), snap.get("not_working"), res, _self_admin())
+    return suggestmod.refresh(cfg, store, cands)
+
+
+def _self_grants_words(row: dict) -> list:
+    """For "Turn it on": exactly what enabling that mission would grant (flows.declared_grants)."""
+    act = row.get("action") or {}
+    if act.get("type") != "enable_flow":
+        return []
+    f = state["store"].get_flow(act.get("name") or "")
+    return [g for g in flowsmod.declared_grants(f) if g.get("effect") == "allow"][:40] if f else []
+
+
+@app.get("/api/self")
+async def api_self():
+    """Everything Bento knows about itself here: what it can do, what isn't working, how the
+    last days went, the last self-check, and its settings."""
+    snap = await asyncio.to_thread(_self_snapshot)
+    store, cfg = state["store"], state["cfg"]
+    return {**snap, "settings": selfcheckmod.settings(cfg), "cost": selfcheckmod.COST_WORDS,
+            "history": selfcheckmod.history(store, 14), "review": gapsmod.last_review(store),
+            "running": bool(_SELF_BUSY.get(usersmod.current() or ""))}
+
+
+@app.get("/api/self/gaps")
+async def api_self_gaps(days: int = gapsmod.DAYS):
+    res = await asyncio.to_thread(gapsmod.scan, state["store"], max(1, min(60, int(days))))
+    return {**res, "summary": gapsmod.summary(res), "words": gapsmod.WORDS,
+            "review": gapsmod.last_review(state["store"])}
+
+
+@app.post("/api/self/gaps/{gid}/dismiss")
+async def api_self_gap_dismiss(gid: str, body: dict | None = None):
+    """"This one wasn't a problem": it stops counting, and the weekly reading no longer sees it."""
+    try:
+        on = gapsmod.dismiss(state["store"], gid, bool((body or {}).get("on", True)))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    selfmodelmod.forget_cache()
+    return {"ok": True, "dismissed": on}
+
+
+@app.put("/api/self/settings")
+async def api_self_settings(body: dict):
+    """When Bento checks itself, whether those checks may use the AI, and whether it
+    suggests things. The account's own (`selfcheck` and `suggest` are USER_KEYS)."""
+    cfg = state["cfg"]
+    try:
+        chk = selfcheckmod.set_settings(cfg, body.get("selfcheck") or {}) if "selfcheck" in body \
+            else selfcheckmod.settings(cfg)
+        sug = suggestmod.set_settings(cfg, body.get("suggest") or {}) if "suggest" in body \
+            else suggestmod.settings(cfg)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    _ledger("self.settings", "self:settings",
+            f"self-check {'on at ' + chk['at'] if chk['on'] else 'off'}, AI checks {'on' if chk['model'] else 'off'}, "
+            f"suggestions {'on, ' + str(sug['per_day']) + ' a day' if sug['on'] else 'off'}")
+    return {"selfcheck": chk, "suggest": sug}
+
+
+_SELF_BUSY: dict[str, bool] = {}
+SELFCHECK_DEFN = {"name": "self-check", "builtin": False, "skills": [], "max_steps": 4,
+                  "memory_scope": "inherit", "tools": ["recall"],
+                  "soul": "You are Bento checking that its own tools work. Do exactly what the task "
+                          "says and nothing else."}
+SELFCHECK_TASK = (f"Call the recall tool once with the query '{selfcheckmod.NONCE}'. "
+                  "Then reply with the single word DONE.")
+
+
+async def _self_check(how: str = "asked") -> dict:
+    """One self-check for the current account: the plain checks, and (when the person left
+    them on) the two that ask the AI. Files what is broken in the Brief."""
+    uid = usersmod.current() or ""
+    if _SELF_BUSY.get(uid):
+        return selfcheckmod.last(state["store"]) or {}
+    _SELF_BUSY[uid] = True
+    cfg, store = state["cfg"], state["store"]
+    try:
+        live = _oversight_live()
+        results = await asyncio.to_thread(selfcheckmod.plain_checks, cfg, store, live, uid, _self_home())
+        if selfcheckmod.settings(cfg)["model"]:
+            from . import executors as _ex
+
+            async def ask(system, prompt):
+                with usagemod.caller(kind="background", principal="system:selfcheck", surface="task"):
+                    return await _ex.ask_brain(cfg, system, prompt, timeout=120)
+
+            async def use_tool():
+                t0 = time.time()
+                with usagemod.caller(kind="background", principal="system:selfcheck", surface="task"):
+                    res = await asyncio.wait_for(
+                        state["fabric"].run_subagent(dict(SELFCHECK_DEFN), SELFCHECK_TASK, kind="selfcheck"),
+                        timeout=240)
+                rid = res.get("run_id") or ""
+                # the proof is the gate's own row for that run: a tool step it allowed (recall is
+                # recorded as memory.read), never the model saying it did
+                if rid:
+                    row = store.db.execute("SELECT 1 FROM audit WHERE run_id=? AND effect='allow' "
+                                           "AND action!='model.use' LIMIT 1", (rid,)).fetchone()
+                else:
+                    row = store.db.execute("SELECT 1 FROM audit WHERE ts>=? AND principal_id='self-check' "
+                                           "AND effect='allow' AND action!='model.use' LIMIT 1", (t0,)).fetchone()
+                return {"called": bool(row), "said": res.get("content") or "",
+                        "why": res.get("fault") or ("" if res.get("status") == "ok" else
+                                                    f"The run ended as {res.get('status')}.")}
+            brain = await selfcheckmod.brain_check(ask)
+            results.append(brain)
+            if brain["state"] != "bad":
+                results.append(await selfcheckmod.tool_check(use_tool))
+            else:
+                results.append({"id": "tools", "name": "The AI can use Bento's tools", "state": "skip",
+                                "line": "Not checked, because the AI didn't answer.", "place": "", "secs": 0})
+        run = selfcheckmod.record(store, results, how)
+        filed = selfcheckmod.file_to_brief(store, results)
+        store.log("system", "self-check: " + run["words"], {"kind": "selfcheck", "how": how,
+                                                             "bad": run["bad"], "warn": run["warn"]})
+        selfmodelmod.forget_cache()
+        with contextlib.suppress(Exception):
+            await state["broadcast_user"]({"type": "self", "check": {"bad": run["bad"], "warn": run["warn"],
+                                                                     "words": run["words"]}}, uid)
+            if filed["filed"] or filed["cleared"]:
+                await state["broadcast_user"]({"type": "brief", "action": "changed"}, uid)
+        return run
+    finally:
+        _SELF_BUSY.pop(uid, None)
+
+
+@app.post("/api/self/check")
+async def api_self_check():
+    """Check now. The same checks the night's run makes."""
+    return await _self_check("asked")
+
+
+async def _self_review(force: bool = False) -> dict:
+    """The weekly reading of where Bento fell short. A model reads the gaps and may propose,
+    from a closed set, things that then wait in the Brief for a yes."""
+    cfg, store, uid = state["cfg"], state["store"], usersmod.current() or ""
+    res = await asyncio.to_thread(gapsmod.scan, store)
+    if not force and not gapsmod.review_due(store, res):
+        return gapsmod.last_review(store) or {}
+    live = [g for g in res["gaps"] if not g.get("dismissed")]
+    if not live:
+        return gapsmod.keep_review(store, {"reading": "Nothing fell short in the last two weeks.",
+                                           "proposals": [], "read": True}, "", "")
+    snap = await asyncio.to_thread(_self_snapshot)
+    system, prompt = gapsmod.review_prompt(res, selfmodelmod.text(snap))
+    from . import executors as _ex
+    with usagemod.caller(kind="background", principal="system:selfcheck", surface="task"):
+        text, who, why = await _ex.ask_brain(cfg, system, prompt, timeout=240)
+    got = gapsmod.read_review(text) if not why else {"reading": "", "proposals": [], "dropped": [], "read": False}
+    rec = gapsmod.keep_review(store, got, who, why)
+    stamp = time.strftime("%Y%m%d")
+    for i, p in enumerate(got.get("proposals") or []):
+        if p["kind"] == "way":
+            c = suggestmod.cand(f"review:{stamp}:{i}", "review", f"Remember how you want {p['work']} done?",
+                                p["how"], "Keeps this as your way for that kind of work. You can forget it in "
+                                "Settings, Companies, Your ways.", {"type": "way", "work": p["work"], "how": p["how"]},
+                                "review")
+        elif p["kind"] == "skill":
+            c = suggestmod.cand(f"review:{stamp}:{i}", "review", f"Save a skill called {p['name']}?",
+                                p["text"][:380], "Saves this procedure so the agent follows it next time. "
+                                "Skills are in Profile.", {"type": "skill", "name": p["name"], "text": p["text"]},
+                                "review")
+        else:
+            c = suggestmod.cand(f"review:{stamp}:{i}", "review", p["title"], p["text"],
+                                "Nothing changes. It is a note for you.", {"type": "note"}, "review")
+        suggestmod.offer(store, c, show=force)
+    store.log("system", f"weekly self-review by {who or 'nobody'}: {len(got.get('proposals') or [])} proposals"
+              + (f" ({why})" if why else ""), {"kind": "selfreview"})
+    with contextlib.suppress(Exception):
+        await state["broadcast_user"]({"type": "self", "review": True}, uid)
+    return rec
+
+
+@app.post("/api/self/review")
+async def api_self_review():
+    """Read the gaps now. One AI call."""
+    return await _self_review(force=True)
+
+
+@app.get("/api/self/suggestions")
+async def api_self_suggestions(look: int = 0):
+    """What is suggested, what sleeps, and what was decided. `look=1` looks for new ones first
+    (the tab does it when it opens)."""
+    store, cfg = state["store"], state["cfg"]
+    if look:
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(_self_find)
+    v = suggestmod.view(cfg, store)
+    for r in v["open"]:
+        r["grants"] = _self_grants_words(r)
+    return v
+
+
+@app.post("/api/self/suggestions/again")
+async def api_self_suggestions_again(body: dict):
+    """Bring back a kind of suggestion the person had silenced."""
+    try:
+        suggestmod.unmute(state["store"], str(body.get("kind") or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    _ledger("suggest.again", f"suggest:kind:{body.get('kind')}", "asked to be suggested these again")
+    return {"ok": True}
+
+
+@app.post("/api/self/suggestions/{key}/act")
+async def api_self_suggestion_act(key: str, body: dict):
+    """The person's answer to one suggestion. A yes does what the card said, and only that:
+    the action is read back from the stored row, never from the page."""
+    store, cfg, uid = state["store"], state["cfg"], usersmod.current() or ""
+    choice = str(body.get("choice") or "")
+    row = suggestmod.get(store, key)
+    if not row or choice not in suggestmod.CHOICES:
+        return JSONResponse({"error": "that suggestion isn't on the list any more"}, status_code=404)
+    done = ""
+    if choice == "approve":
+        act = row["action"]
+        try:
+            if act["type"] == "enable_flow":
+                flow, _report = flowsmod.set_enabled(store, act["name"], True)
+                await state["broadcast"]({"type": "fabric_defs"})
+                await state["broadcast"]({"type": "grants"})
+                with contextlib.suppress(Exception):
+                    await _announce_linked(flow)
+                done = f"{act['name']} is on."
+            elif act["type"] == "schedule":
+                msg = state["scheduler"].create_task(act["prompt"], "daily", at_time=act["at"])
+                if str(msg).startswith("[error]"):
+                    raise ValueError(str(msg)[8:].strip())
+                done = f"Scheduled for {act['at']} every day."
+            else:
+                from . import spaces as _spacemod
+                done = suggestmod.carry_out(store, row, _spacemod.active_for(cfg, "gui", store, ""))["done"]
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+    row = suggestmod.decide(store, key, choice)
+    suggestmod.ledger(store, uid, choice, row)
+    selfmodelmod.forget_cache()
+    return {"ok": True, "row": row, "done": done, "action": row["action"] if choice == "approve" else None}
+
+
+async def _self_sweep(uid: str) -> None:
+    """One account's look, every ten minutes: anything new worth suggesting (told once), the
+    night's self-check when it is due, and the weekly reading."""
+    with usersmod.as_user(uid):
+        cfg, store = state["cfg"], state["store"]
+        if suggestmod.settings(cfg)["on"]:
+            got = await asyncio.to_thread(_self_find)
+            if got["shown"]:
+                await state["broadcast_user"]({"type": "self", "suggested": [
+                    {"key": r["key"], "title": r["title"]} for r in got["shown"]]}, uid)
+        chk = selfcheckmod.settings(cfg)
+        if selfcheckmod.due(cfg, store):
+            run = await _self_check("nightly")
+            if run.get("bad"):
+                with contextlib.suppress(Exception):
+                    await state["toolbox"].notify("Bento checked itself", run["words"][:180])
+        if chk["on"] and chk["review"] and chk["model"]:
+            with contextlib.suppress(Exception):
+                await _self_review()
+
+
+async def _self_loop() -> None:
+    """Every account, every ten minutes. Skipped while this machine is standing by."""
+    await asyncio.sleep(150)                     # after start-up, and after Oversight's first look
+    while True:
+        uids = [u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]
+        for uid in uids:
+            with contextlib.suppress(Exception):
+                from . import standby as _sb
+                if _sb.may_act():
+                    await _self_sweep(uid)
         await asyncio.sleep(600)
 
 
@@ -25659,6 +25977,7 @@ async def _run_chat(cid: str, data: dict):
         if agent is not None:
             result = {"content": agent.partial_text, "steps": agent.partial_steps,
                       "tokens": result["tokens"]}
+        result["stopped"] = True          # kept on the message: gaps.py counts a stopped reply
         if not (result.get("content") or "").strip():
             # stopped before a word: a line, so a reloaded chat does not show a blank reply
             result["content"] = "(stopped before it answered)"
@@ -25708,6 +26027,7 @@ async def _run_chat(cid: str, data: dict):
                               {"steps": result["steps"],
                                # a reloaded conversation must still say who answered
                                **({"engine": result["engine"]} if result.get("engine") else {}),
+                               **({"stopped": True} if result.get("stopped") else {}),
                                # the session that saw this reply: what the next turn
                                # resumes, and where it knows it must start telling
                                **({"exec_session": exec_sid} if exec_sid else {}),

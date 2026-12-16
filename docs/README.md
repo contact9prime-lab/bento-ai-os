@@ -78,6 +78,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Security](security.md) | Threat model, trust boundaries, `agentos doctor`, incident recovery |
 | [How security is tested](security-testing.md) | What protects the machine, the tests that hold each part, and what is not proved yet |
 | [Security audit, December 2026](security-audit-2026-12.md) | What five reviews found from the outside, what each fix is, and what held |
+| [Bento knows itself](self-aware.md) | What it can do on this machine, the answers that fell short, a nightly self-check, and suggestions that wait for your yes |
 | [Oversight](oversight.md) | What is working, who can reach what, findings, a hold for one thing, a pause for everything, and reports |
 | [Integrations](integrations.md) | Telegram, MCP tool servers, native desktop apps, system control, files & reports |
 | [OpenClaw plugins](openclaw-plugins.md) | Extending OpenClaw from AgentOS — the scan, the consent screen, real permissions, and quarantine |
