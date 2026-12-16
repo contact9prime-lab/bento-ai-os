@@ -416,6 +416,7 @@ async function openConv(cid){
       const b=document.createElement('div');b.className='body';b.innerHTML=md(body);m.appendChild(b);}
     feed.appendChild(m);
   });
+  if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();

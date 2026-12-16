@@ -3343,6 +3343,53 @@ evaluation may use more token, but it is important". Ten rules:
   tabs did nothing while 27 unit tests passed. `test_every_button_on_the_tabs_can_be_pressed` reads it now.
 Not built: suggestions on Telegram and WhatsApp, and the self-check walking a whole chat turn on a throwaway home.
 
+**A kind of work that needs an account is asked about first, by name and by country** (`agentos/needs.py`,
+`Agent._route`/`_system`, the top of `open_team_door`, `find_tools`, `meta.needs` + the `needs` event, `10g-needs.js`,
+`47e-needs.css`, `bento services`; `docs/integrations.md#which-service-do-you-use`, `tests/test_needs.py`, measured with
+`packaging/dev/needs-measure/run.py`, live run `packaging/dev/soul-needs/run.py`). Asked for as "I would like to trade in
+the stock with AI … find the list of MCP and ask do you have these accounts Kite, INDmoney or Dhan because you are in
+India … make a video using a character, so it gives the option of Runway, Higgsfield". Measured with real Claude Code,
+before and after: the trade question 15.3 s and three tool calls naming only Kite → 4.3 s, none, all five named and
+asked; "I have INDmoney, connect it" 39.5 s, eleven tool calls and four cards → 5.5 s and one card; video said its own
+tool was ready (it had no key) and named no service → the four services and the key it lacks. Seven rules:
+- **A kind is a row in `KINDS`**: `strong` regexes or a verb set AND a thing set, whole words. "share this file",
+  "is it in stock" and "give me the options" are in the test as controls: add a control with every new word.
+- **A service is a probed catalogue entry (`CATALOG_KINDS`) or says it has none** (`others`): Dhan, Groww, Alpaca and
+  Interactive Brokers are named and then LOOKED for (`discover_mcp_servers`). Never write an address for one here.
+  INDmoney, Upstox and Runway went into `mcp_catalog.py` on 2026-12-16 after `initialize` answered 401 with DCR and
+  S256. Groww's server redirected and its sign-in host couldn't be read; Dhan has no hosted server.
+- **The country is the machine's** (`localeinfo.effective`), and the line says which it was (region setting or time
+  zone). Another country's broker is not offered; with no country the line says to ask that too.
+- **It only reads, and it goes first** (before the routing line, after a recorded way). Connecting is still
+  `install_mcp_server`, ALWAYS_ASK. A recorded way, a connected service or Bento's own ready tool each end the asking.
+- **A bare service name is the answer only in the chat that asked** (`was_asked` reads the last reply's `meta.needs`):
+  "kite", "runway" and "replicate" are ordinary words everywhere else.
+- **Buttons are for a question that was asked** (`asked_in`: two or more of the services named in the reply), drawn
+  with text nodes, and a button only types the answer and sends it. Chat only; phones and the terminal answer in words.
+- **A terminal can't know a server is connected** (`_state` gives `setup` with no live status), and says "set up here".
+The card for a curated server no longer says it "downloads and runs external code" (`risk_of`). `probe-catalog.sh`
+strips an issuer's trailing slash (INDmoney's), or it reads a working server as having no registration.
+
+**The weekly reading may propose ONE line of the soul** (`suggest.SOUL_*`/`soul_line`/`soul_change`/`soul_apply`/
+`soul_undo`/`soul_preview`, gaps `PROPOSALS`/`read_review(text, soul)`, the `soul` action and the `undo` choice,
+`.sg-soul`, `bento suggest undo`; `docs/self-aware.md`, `tests/test_self_aware.py`). Asked as "does this self learning
+also update the soul by checking with the user for approval". Five rules:
+- **One line, never a rewrite**: add (under `## Learned with you`, at most `SOUL_LEARNED_MAX`) or reword exactly one
+  existing line; refused when the line is gone, already there, or the soul would pass `SOUL_READ`.
+- **Manner only** (`_SOUL_NO`): a line about asking, approval, permissions or any rule is dropped and named.
+- **Checked against the soul twice**: when the reading is read, and again at the yes (the soul may have changed).
+- **Undo restores only an untouched soul**: kept in `self_notes` (`soul_undo:<key>`) for `SOUL_UNDO_S`; a later edit
+  by hand is never thrown away. Each change and undo is a `soul.write` ledger row. A Zero's soul is its hub's.
+- **No agent tool reaches it.** `update_soul` is still the agent's own door and still asks on a card.
+
+**An app's panel is told how the app is running** (`appmap.runtime`/`runtime_note`, both panel branches of `_run_chat`,
+`services=_app_pending(aid)`; `docs/building-apps.md`, `tests/test_app_runtime.py`). Asked for as "it needs to hold the
+memory of chat session and app runtime too so it gives a precise answer". The version, stored data (short, secrets
+masked by `trace.mask`, controls stripped, called data), table row counts, schedules' last runs, services not ready
+and what the gate refused. It reads the records and never opens the app. Measured live: "why does the app show
+nothing" was answered "INDmoney isn't signed in, refused 6 times" in 7.4 s with nothing changed. 0.3 ms warm.
+`docs/agent.md` has the table of where soul, memory, session notes and the graph reach, read from the code.
+
 ## Oversight: one place for what works, who reaches what, and the two stops
 
 `agentos/oversight.py` + `/api/oversight*` + the Oversight app (`27c-oversight.js`, `47-oversight.css`) + `bento oversight`

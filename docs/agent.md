@@ -248,6 +248,30 @@ restarts.
 Clearing a conversation (the button, or "clear session") wipes just that conversation; your
 user memory, graph, and soul persist. Deleting a conversation also deletes its session memories.
 
+### Where each of them reaches
+
+The same reading is used everywhere your own agent answers, whichever AI is behind it.
+
+| Where you talk | Soul | Your memory | This chat's notes | Knowledge graph | Earlier turns |
+|---|---|---|---|---|---|
+| Chat, the prompt bar, the Office's chat | yes | yes | yes | yes | yes |
+| The same, when the brain is an agent CLI (Claude Code, Gemini CLI, Codex) | yes | yes | yes | yes | its own session, plus any turn it didn't see |
+| Telegram and WhatsApp | yes | yes | yes | yes | yes, per phone session |
+| An app's side panel | yes | yes | yes | yes | yes, one thread per app, plus the app's code and how it is running |
+| A schedule | yes | yes, read only | no | yes | no, each run starts fresh |
+| A specialist handed a piece of work | its own | yes | the thread it was called from | on request | the task it was given |
+| A linked team's or a Zero's task | no | no | no | no | no |
+| An app's own AI (`appLLM`, `appChat`) | no | no | no | no | only what the app sends |
+
+- Memory is searched for what fits your message. When there are more than fifteen memories, pinned
+  ones always go in and the rest are the closest matches.
+- After each turn a small pass keeps what was worth keeping: facts about you, facts about the
+  project you're in, this chat's working notes, and links for the graph. It also corrects a memory
+  you contradicted.
+- In a company, what is about that business stays with it, and what is about you goes with you
+  into every company.
+- A linked team's task gets none of it on purpose: it is somebody else's question.
+
 ---
 
 ## Skills

@@ -2494,6 +2494,11 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
             route = _dispatch.line(dec, "mcp__bento__") + route
             # what the person already chose for this kind of work goes before who does it
             from . import ways as _ways
+            # and the kind of work, when it needs an account somewhere: which services people
+            # here use for it and whether to ask first (needs.py), after a way they recorded
+            from . import needs as _needs
+            route = _needs.line(_needs.decide(cfg, store, text, space_id, _needs.live_of(toolbox),
+                                              conversation_id), "mcp__bento__") + route
             route = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + route
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI

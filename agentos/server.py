@@ -10880,6 +10880,19 @@ def _turn_app(store, cid: str, data: dict) -> tuple[str, dict | None]:
     return origin, app
 
 
+def _panel_runtime(aid: str, toolbox) -> str:
+    """How an app is running, for the agent in its side panel (appmap.runtime_note): what it
+    stored, its tables, its schedules, the services it waits for and what was refused. The
+    panel knew the app's code and nothing about its state. '' when it can't be read."""
+    try:
+        from . import appmap as _appmap
+        return _appmap.runtime_note(state["store"], aid, state["cfg"], getattr(toolbox, "mcp", None),
+                                    usersmod.home_for(usersmod.current() or ""),
+                                    services=_app_pending(aid))
+    except Exception:
+        return ""
+
+
 def _merge_asked(app: dict | None, data: dict, text: str) -> bool:
     """Is this panel turn the person asking for the waiting merge (appmerge.py)? The page's
     Merge button says so; a person who types "merge" in the app's panel means it too."""
@@ -11995,16 +12008,26 @@ async def _self_review(force: bool = False) -> dict:
         return gapsmod.keep_review(store, {"reading": "Nothing fell short in the last two weeks.",
                                            "proposals": [], "read": True}, "", "")
     snap = await asyncio.to_thread(_self_snapshot)
-    system, prompt = gapsmod.review_prompt(res, selfmodelmod.text(snap))
+    # the soul as it is, so a proposal can reword one of its lines (never on a Zero: its
+    # soul is its hub's)
+    soul_now = None
+    with contextlib.suppress(Exception):
+        from . import zeromind as _zm
+        if not _zm.on_hub(cfg):
+            soul_now = cfgmod.load_soul()
+    system, prompt = gapsmod.review_prompt(res, selfmodelmod.text(snap), soul_now or "")
     from . import executors as _ex
     with usagemod.caller(kind="background", principal="system:selfcheck", surface="task"):
         text, who, why = await _ex.ask_brain(cfg, system, prompt, timeout=240)
-    got = gapsmod.read_review(text) if not why else {"reading": "", "proposals": [], "dropped": [], "read": False}
+    got = gapsmod.read_review(text, soul_now) if not why else {"reading": "", "proposals": [], "dropped": [], "read": False}
+    if soul_now is None:
+        got["proposals"] = [p for p in got.get("proposals") or [] if p["kind"] != "soul"]
     rec = gapsmod.keep_review(store, got, who, why)
     stamp = time.strftime("%Y%m%d")
     for i, p in enumerate(got.get("proposals") or []):
         if p["kind"] == "way":
-            c = suggestmod.cand(f"review:{stamp}:{i}", "review", f"Remember how you want {p['work']} done?",
+            _w = p["work"] if p["work"][:2].isupper() else p["work"][:1].lower() + p["work"][1:]
+            c = suggestmod.cand(f"review:{stamp}:{i}", "review", f"Remember how you want {_w} done?",
                                 p["how"], "Keeps this as your way for that kind of work. You can forget it in "
                                 "Settings, Companies, Your ways.", {"type": "way", "work": p["work"], "how": p["how"]},
                                 "review")
@@ -12012,6 +12035,15 @@ async def _self_review(force: bool = False) -> dict:
             c = suggestmod.cand(f"review:{stamp}:{i}", "review", f"Save a skill called {p['name']}?",
                                 p["text"][:380], "Saves this procedure so the agent follows it next time. "
                                 "Skills are in Profile.", {"type": "skill", "name": p["name"], "text": p["text"]},
+                                "review")
+        elif p["kind"] == "soul":
+            c = suggestmod.cand(f"review:{stamp}:{i}", "review",
+                                ("Say one line of my soul better?" if p["change"] == "reword"
+                                 else "Add one line to my soul?"),
+                                p.get("why") or "You corrected how I work more than once.",
+                                "Changes one line of your agent's soul, which it reads at the start of "
+                                "every answer. Nothing else in the soul changes, and you can undo it.",
+                                {"type": "soul", "change": p["change"], "old": p["old"], "new": p["new"]},
                                 "review")
         else:
             c = suggestmod.cand(f"review:{stamp}:{i}", "review", p["title"], p["text"],
@@ -12082,9 +12114,26 @@ async def api_self_suggestion_act(key: str, body: dict):
                 done = f"Scheduled for {act['at']} every day."
             else:
                 from . import spaces as _spacemod
-                done = suggestmod.carry_out(store, row, _spacemod.active_for(cfg, "gui", store, ""))["done"]
+                done = suggestmod.carry_out(store, row, _spacemod.active_for(cfg, "gui", store, ""), cfg)["done"]
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
+        if act["type"] == "soul":
+            # the soul is the most personal thing here: its own row, beside the answer's
+            with contextlib.suppress(Exception):
+                store.audit_add(uid=uid, principal_kind="user", principal_id="", surface="gui",
+                                action="soul.write", resource="soul", effect="allow", rule="person",
+                                reason=f"one line, from a suggestion: {act.get('new', '')}"[:300], outcome="ok")
+    elif choice == "undo":
+        try:
+            if row["action"].get("type") != "soul" or row["state"] != "approved":
+                raise ValueError("there is nothing to undo for this one")
+            done = suggestmod.soul_undo(store, row)["done"]
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        with contextlib.suppress(Exception):
+            store.audit_add(uid=uid, principal_kind="user", principal_id="", surface="gui",
+                            action="soul.write", resource="soul", effect="allow", rule="person",
+                            reason="undid a suggested line", outcome="ok")
     row = suggestmod.decide(store, key, choice)
     suggestmod.ledger(store, uid, choice, row)
     selfmodelmod.forget_cache()
@@ -25702,6 +25751,7 @@ async def _run_chat(cid: str, data: dict):
                         checkout["brief"] = write_app_brief(checkout["dir"])
                     env.context += execmod.app_checkout_note(checkout, env.tools)
                     env.context += execmod.panel_app_note(checkout)
+                    env.context += _panel_runtime(panel_app["id"], toolbox)
                     # a registry update waiting to be merged with the person's changes
                     if _merge_asked(panel_app, data, text):
                         with contextlib.suppress(Exception):
@@ -25951,6 +26001,7 @@ async def _run_chat(cid: str, data: dict):
             _o, _papp = _turn_app(store, cid, data)
             if _papp:
                 extra = (extra + "\n\n" + execmod.panel_app_builtin_note(_papp)).strip()
+                extra = (extra + _panel_runtime(_papp["id"], toolbox)).strip()
                 if _merge_asked(_papp, data, text):
                     with contextlib.suppress(Exception):
                         extra = (extra + _appmerge.builtin_note(_papp["id"])).strip()
@@ -26020,11 +26071,22 @@ async def _run_chat(cid: str, data: dict):
         # bookkeeping, and bookkeeping that throws must not be able to eat the
         # answer — which is exactly what happened when an UnboundLocalError below
         # skipped this call and left the bubble empty.
+        # The lead asked which service the person has an account with (needs.py): the chat
+        # draws a button per service it named. Only for a question that was asked.
+        needs_pub = None
+        with contextlib.suppress(Exception):
+            if not (result.get("speaker") or result.get("department") or result.get("huddle")):
+                from . import needs as _needsmod
+                _nd = _needsmod.decide(cfg, store, text if isinstance(text, str) else "")
+                _opts = _needsmod.asked_in(result.get("content") or "", _nd)
+                if _opts:
+                    needs_pub = _needsmod.public(_nd, _opts)
         try:
             if fb_next:
                 raise _FallingBack()
             store.add_message(cid, "assistant", header + result["content"],
                               {"steps": result["steps"],
+                               **({"needs": needs_pub} if needs_pub else {}),
                                # a reloaded conversation must still say who answered
                                **({"engine": result["engine"]} if result.get("engine") else {}),
                                **({"stopped": True} if result.get("stopped") else {}),
@@ -26078,6 +26140,9 @@ async def _run_chat(cid: str, data: dict):
             return await _run_chat(cid, {**data, "model": fallbackmod.request(fb_next),
                                          "_exec_model": fb_next.get("model") if fb_next["executor"] != "aria" else "",
                                          "_fallback_tried": fb_tried})
+        if needs_pub:
+            with contextlib.suppress(Exception):
+                await evsend({"type": "needs", **needs_pub})
         with contextlib.suppress(Exception):
             await evsend({"type": "turn_end"})
         # the slot is free: whatever the user queued and the agent left for later

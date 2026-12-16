@@ -76,18 +76,25 @@ function sugCardHTML(r,state){
     ?`<details class="sg-more" open><summary>What it would be allowed</summary><ul>${r.grants.map(g=>`<li>${esc(jobGrantWords(g))}</li>`).join('')}</ul></details>`:'';
   const skill=a.type==='skill'?`<details class="sg-more"><summary>The skill, in full</summary><pre>${esc(a.text||'')}</pre></details>`:'';
   const sched=a.type==='schedule'?`<div class="sg-what">“${esc(a.prompt||'')}” · every day at ${esc(a.at||'')}</div>`:'';
+  /* one line of the soul: what is there now and what it would say, and the reason when the
+     soul has changed since and the line can no longer be made as proposed */
+  const sp=r.soul,soul=a.type==='soul'&&sp?`<div class="sg-soul">
+      ${sp.before?`<div class="sg-was"><span>Now</span><q>${esc(sp.before)}</q></div>`:''}
+      <div class="sg-new"><span>${sp.before?'After':'New line'}</span><q>${esc(sp.after)}</q></div>
+      ${sp.problem&&open?`<div class="sg-prob">This can’t be made as proposed: ${esc(sp.problem)}.</div>`:''}</div>`:'';
   let hands;
   if(open)hands=`<button class="pact" ${doAttrs('sugAct',r.key,'approve')}>${esc(r.button||'Yes')}</button>
       <button class="endbtn" ${doAttrs('sugAct',r.key,'later')}>Not now</button>
       <button class="endbtn" ${doAttrs('sugAct',r.key,'never')} title="Don’t suggest this again">Never</button>`;
   else hands=`<span class="br-state">${state==='later'?'sleeping':state==='approved'?'you said yes':'you said never'}</span>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`;
+      ${r.can_undo?`<button class="endbtn" ${doAttrs('sugAct',r.key,'undo')} title="Put the soul back as it was before this line">Undo</button>`
+        :a.type==='soul'&&state==='approved'?'':`<button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`}`;
   return `<div class="sg-card s-${esc(state)}" data-key="${esc(r.key)}">
     <div class="sg-kind">${esc(r.kind_words||'')}${r.from_model?` <span class="sg-ai" title="A model proposed this from your chats. It is its reading, and nothing happens unless you say yes.">proposed by the AI</span>`:''}</div>
     <b class="sg-title">${esc(r.title)}</b>
     <div class="sg-why"><span>Why</span> ${esc(r.why||'')}</div>
     <div class="sg-why"><span>A yes would</span> ${esc(r.touches||'')}</div>
-    ${sched}${grants}${skill}
+    ${sched}${soul}${grants}${skill}
     <div class="br-hands">${hands}</div></div>`;
 }
 async function sugPaint(body,look){
@@ -123,7 +130,8 @@ async function sugAct(key,choice){
       if(a.type==='open')selfGo(a.door,a.recipe);
       else if(a.type==='chat')selfChat(a.conversation_id,a.text);
       else if(j.done)toast(j.done);
-    }else if(choice==='never')toast('I won’t suggest that again.');
+    }else if(choice==='undo')toast(j.done||'The soul is back as it was.');
+    else if(choice==='never')toast('I won’t suggest that again.');
     else if(choice==='later')toast('I’ll bring it back in a week if it still holds.');
   }finally{
     SELFLOOP.busy=false;
@@ -184,7 +192,7 @@ async function selfPaint(body){
     ${rv&&rv.reading?`<div class="sl-read"><p>${esc(rv.reading)}</p>
         <div class="sl-by">${esc(new Date(rv.at*1000).toLocaleDateString())}${rv.by?' · read by '+esc(rv.by):''} · the AI’s reading of the list above, not a measurement${rv.proposals?' · '+rv.proposals+' proposal'+(rv.proposals===1?'':'s')+' under Suggested':''}</div></div>`
       :`<p class="sl-note">${rv&&rv.why?esc(rv.why):'Once a week, when a few answers fell short, the AI reads them and may propose something under Suggested.'}</p>`}
-    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill or a note, and each waits for your yes.')}</div>
+    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill, a note or one line of my soul, and each waits for your yes.')}</div>
     <h3>Self-check</h3>
     <p class="sl-note">${ck?esc(ck.words):'I check myself once a night and file what isn’t working here in your Brief.'}</p>
     ${hist?`<div class="sl-hist" aria-label="The last self-checks">${hist}</div>`:''}

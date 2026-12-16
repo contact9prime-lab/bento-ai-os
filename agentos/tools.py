@@ -4478,6 +4478,16 @@ class Toolbox(usersmod.Scoped):
         by_name = {t["name"]: t for t in schemas}
         names = [n for n in toolscope.match_names(schemas, need, limit=11) if n != "find_tools"][:10]
         out = [f"What this machine has for '{need.strip()[:120]}':"]
+        # a kind of work that needs an account somewhere: the services people here use for
+        # it, what each needs, and the order to ask in (needs.py), before the word matches
+        kind = None
+        try:
+            from . import needs as _needs
+            kind = _needs.decide(self.cfg, self.store, need, "", _needs.live_of(self))
+            if kind:
+                out.append(_needs.tool_text(kind))
+        except Exception:
+            kind = None
         if names:
             out.append("\nReady now (they are offered to you from your next step):")
             out += [f"- {n}: {(by_name[n].get('description') or '')[:200]}" for n in names]
@@ -4550,7 +4560,8 @@ class Toolbox(usersmod.Scoped):
 
         cands: list[dict] = []
         if not mcp_ready and not off:
-            cands = self._mcp_candidates(want)
+            # a kind of work this machine has a list for was answered above, in its own order
+            cands = [] if kind else self._mcp_candidates(want)
             if cands:
                 have = set(servers)
                 out.append("\nNot installed, could be connected. Ask the person first, "
@@ -5301,6 +5312,15 @@ class Toolbox(usersmod.Scoped):
         if name == "discover_mcp_servers":
             return "safe", ""
         if name == "install_mcp_server":
+            # one of Bento's own checked servers is an address to sign in to: the old sentence
+            # said it "downloads and runs external code", under a card that said nothing runs
+            try:
+                from . import mcp_catalog
+                if mcp_catalog.is_curated(str((args or {}).get("registry_name") or "").strip()):
+                    return "risky", ("Connects a service from Bento's checked list. You sign in to it "
+                                     "yourself in your browser, and nothing is downloaded to this machine.")
+            except Exception:
+                pass
             return "risky", ("Installs an MCP server discovered in the public registry "
                              "(downloads and runs external code when it connects).")
         if name == "install_skill":

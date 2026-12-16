@@ -76,13 +76,35 @@ count. Chats nobody typed into, like a schedule's run, aren't read.
 ![The weekly reading: a paragraph on what kept going wrong, marked as the AI's reading, with two proposals waiting under Suggested](screenshots/self-weekly-reading.png)
 
 Once a week, when at least four answers fell short, the AI reads them and writes a short paragraph on what
-keeps going wrong. It may propose up to three things: a way you want a kind of work done, a skill, or a note.
+keeps going wrong. It may propose up to three things: a way you want a kind of work done, a skill, a note, or one line of
+its soul.
 Each waits under Suggested, marked **proposed by the AI**, for your yes.
 
 ![Two cards marked "proposed by the AI": save a skill, and remember how sales reports should be done](screenshots/self-proposed-by-ai.png)
 
 It can't propose a change to a permission, a security setting or a password. Anything like that is dropped
 before you see it. **Read them now** runs the reading when you ask, with one AI call.
+
+### One line of the soul
+
+When you corrected how your agent behaves more than once (how it answers, what it checks first), the
+weekly reading may propose one line for its soul: a new line, or one existing line said better.
+
+![A card from the weekly review: the soul line as it is now, struck through, and the line it would become](screenshots/self-soul-card.png)
+![The same card on a 390px phone](screenshots/self-phone-soul-card.png)
+
+- The card shows the line as it is now and the line it would become. Nothing else in the soul changes.
+- **Change the soul** writes that one line. A new line goes under a heading called *Learned with you*.
+- **Undo** is on the card for 30 days. It puts the soul back exactly as it was. If you edited the soul by
+  hand after the change, Undo leaves your edit alone and tells you to edit it in Profile.
+- At most one soul line per reading, and at most twelve learned lines in all.
+- A line about what the agent may do, or about skipping a question to you, is dropped before you see it.
+- On a Zero, the soul is kept on its hub, so the change is made there.
+
+![After a yes: the card under "answered" with an Undo button](screenshots/self-soul-undo.png)
+
+Your agent can still ask to rewrite its soul in a chat (`update_soul`). That asks you on a card every
+time, as before.
 
 ## The self-check
 
@@ -135,6 +157,7 @@ it is in the Brief that is delivered to your phone.
 | `bento self ai off`, `review off` | Stop the checks that use the AI, or the weekly reading. |
 | `bento suggest` | What is suggested. |
 | `bento suggest yes KEY`, `later KEY`, `never KEY` | Your answer. |
+| `bento suggest undo KEY` | Put the soul back as it was before a line you said yes to. |
 | `bento suggest again KIND` | Bring back a kind you silenced. |
 | `bento suggest off` | Stop suggestions. |
 

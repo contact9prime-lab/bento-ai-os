@@ -291,11 +291,15 @@ Servers app. Every entry was probed live before being added, and
 | Notion | Productivity | pages and databases |
 | Linear | Productivity | issues, projects, cycles |
 | Supermetrics | Marketing & analytics | social and ad numbers (Instagram, Facebook, Google Ads, GA4 and more), and posting to social accounts |
+| Zerodha Kite | Finance & markets | your Zerodha account, quotes and price history; its hosted server can't place orders |
+| INDmoney | Finance & markets | net worth, holdings, mutual funds and SIPs, prices and option chains; it reads and can't place orders |
+| Upstox | Finance & markets | holdings, positions, funds, orders, quotes; asks you to sign in again about once a day |
+| Runway | Media & creative | video and images from text, a picture or a character reference |
 
 ![Supermetrics in the MCP Servers app](screenshots/mcp-supermetrics.png)
 ![Supermetrics in the MCP Servers app on a 390px phone](screenshots/mcp-supermetrics-phone.png)
 
-All eight sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
+All twelve sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
 the list honest, and both are enforced by review rather than by hope:
 
 - **Nothing goes in unprobed.** The endpoint must answer an MCP `initialize`.
@@ -428,6 +432,50 @@ bento ways                                       # what is kept
 bento ways set "product videos" mcp:higgsfield   # for the open company (--everywhere, --agent NAME)
 bento ways forget 3                              # or: bento ways forget all
 ```
+
+### Which service do you use?
+
+Some work needs an account somewhere: trading needs a broker, a video needs a video model. When
+you ask for that kind of work and nothing connected can do it, your agent asks which service you
+have an account with before it starts, and names the ones people in your country use.
+
+![The agent asks which broker you have an account with, and the chat shows a button for each](screenshots/needs-which-broker.png)
+![The same question on a 390px phone, with a button for each broker](screenshots/needs-phone-which-broker.png)
+
+Pick one and it connects it. You confirm on a card, then sign in to the service in your own
+browser, so Bento never sees your password.
+
+![One card to connect INDmoney: it says the address it connects to and that nothing runs on this machine](screenshots/needs-connect-card.png)
+
+| Kind of work | Services it names |
+|---|---|
+| Trading and investing | In India: Zerodha Kite, INDmoney, Upstox, Dhan, Groww. In the US: Alpaca. Anywhere: Interactive Brokers |
+| Making video | Higgsfield, Runway, Replicate, fal, and Bento's own video tool when it has a Google key |
+| Making images | Bento's own image tool first; Higgsfield, Runway, Replicate, fal and Canva are mentioned |
+| Design work | Canva, Figma |
+| Ad and social numbers | Supermetrics |
+
+- A service in the catalogue above is one step to connect. For the others (Dhan, Groww, Alpaca,
+  Interactive Brokers) Bento has no checked connector, so the agent looks for one, tells you what it
+  found and what it needs, and connects it only when you say yes.
+- Your country comes from **Settings → Language & region**, or from the computer's time zone when
+  you haven't set it. The agent says which it used.
+- It doesn't ask twice. Once a service of that kind is connected it is used, and a
+  [way](#native-or-an-extension-your-ways) you recorded is followed without the question.
+- A general question ("what is a mutual fund?") is just answered.
+- For trading, the agent is told never to place, change or cancel an order you didn't ask for in so
+  many words. Kite's and INDmoney's hosted connectors can't place orders at all.
+
+The buttons are in Chat. On Telegram, WhatsApp and in a terminal the agent asks the same question
+in words and you answer by name.
+
+```
+bento services                  # every kind of work, the services for your country, what is connected
+bento services trading          # one kind
+bento services make a video     # what your agent would be told for this request
+```
+
+![A terminal: bento services trading lists the brokers for India, and bento suggest shows the soul line before and after](screenshots/needs-terminal.png)
 
 - **Older OAuth presets** (Sentry, Atlassian, Vercel) still run through the
   [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge: the first connection opens a

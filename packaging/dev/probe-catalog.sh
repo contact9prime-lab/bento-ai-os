@@ -44,6 +44,7 @@ for row in "${ROWS[@]}"; do
   as=$(curl -s -m 20 "$origin/.well-known/oauth-protected-resource/mcp" 2>/dev/null \
        | "$PY" -c 'import json,sys;print((json.load(sys.stdin).get("authorization_servers") or [""])[0])' 2>/dev/null)
   [ -z "$as" ] && as="$origin"
+  as=${as%/}     # an issuer written with a trailing slash (INDmoney's) is the same server
   reg=$(curl -s -m 20 "$as/.well-known/oauth-authorization-server" 2>/dev/null \
         | "$PY" -c 'import json,sys;print(json.load(sys.stdin).get("registration_endpoint") or "")' 2>/dev/null)
   [ -z "$reg" ] && reg=$(curl -s -m 20 "$as/.well-known/openid-configuration" 2>/dev/null \

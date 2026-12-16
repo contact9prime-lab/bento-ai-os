@@ -9816,6 +9816,23 @@ body.dev-mobile .sl-lead{flex-direction:column;align-items:flex-start}
 body.dev-mobile .sl-lead p{flex:0 0 auto}
 body.dev-mobile .sl-lead .tlk-chk{min-height:var(--tap,44px)}
 body.dev-mobile .sl-set .tlk-chk{min-height:var(--tap,44px);display:flex;align-items:center}
+
+/* one line of the soul, before and after */
+.sg-soul{display:grid;gap:6px;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:var(--r-md);background:color-mix(in srgb,var(--txt) 3%,var(--bg2))}
+.sg-soul>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline}
+.sg-soul span{color:var(--dim);font-size:var(--fs-sm)}
+.sg-soul q{quotes:none;font-size:var(--fs-md);line-height:1.45}
+.sg-soul .sg-was q{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--txt) 35%,transparent)}
+.sg-soul .sg-new q{font-weight:600}
+.sg-soul .sg-prob{grid-template-columns:1fr;color:var(--warn);font-size:var(--fs-sm)}
+body.dev-mobile .sg-soul>div{grid-template-columns:1fr;gap:2px}
+/* Which service do you use: buttons under the lead's question (10g-needs.js). */
+.needs-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px}
+.needs-row .needs-lab{color:var(--dim);font-size:var(--fs-sm);margin-right:2px}
+.needs-row .needs-opt{min-height:var(--tap,32px);padding:6px 14px;font-size:var(--fs-md);white-space:nowrap}
+.needs-row .needs-none{color:var(--dim)}
+body.dev-mobile .needs-row .needs-lab{flex-basis:100%}
 /* ================= the phone layout (06c-phone.js) =================
    `body.phone` is a phone that hasn't asked for the desktop layout (00a-device.js). The
    menu bar, the dock, the deck and the scene's own home stand down; a tab bar, a Home, an
@@ -23511,6 +23528,8 @@ function handle(ev){
       if(!curBody){toast('error: '+ev.message);break}
       flushText();
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
+    case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
+      if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
     case 'turn_end':{
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
@@ -24466,6 +24485,7 @@ async function openConv(cid){
       const b=document.createElement('div');b.className='body';b.innerHTML=md(body);m.appendChild(b);}
     feed.appendChild(m);
   });
+  if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();
@@ -25555,6 +25575,65 @@ async function placeOpen(words){
   }
   const near=pgoFind(q,3,1).map(p=>p.label);
   throw `nothing in Bento matches "${said}"`+(near.length?`. Closest: ${near.join(', ')}`:'');
+}
+/* ================= which service do you use: buttons under the question =================
+   Asked for as "find the list of MCP and ask: do you have these accounts, Kite, INDmoney or
+   Dhan, because you are in India". The lead asks in words (agentos/needs.py puts the list in
+   front of it); when its reply named the services, the server says which (`needs` on the
+   message and as a `needs` event) and the chat draws one button for each.
+
+   A button only types the answer and sends it, as the person would have: the lead then
+   connects that service through install_mcp_server, which asks on a card. So nothing here
+   connects anything, and a phone or a terminal, which have no buttons, lose nothing.
+
+   Chat only. An agent panel and the prompt bar show the same question in words. */
+
+function needsRow(d,cid){
+  const row=document.createElement('div');
+  row.className='needs-row';row.dataset.cid=cid||'';
+  const lab=document.createElement('span');lab.className='needs-lab';
+  lab.textContent='I have an account with';row.appendChild(lab);
+  (d.options||[]).forEach(o=>{
+    const b=document.createElement('button');b.className='endbtn needs-opt';b.type='button';
+    b.textContent=o.name;
+    b.title=(o.note?o.note+'. ':'')+(o.catalog?'Bento can connect it in one step; you sign in to it yourself.'
+      :'Bento will look for its connector and ask before connecting.');
+    b.onclick=()=>needsPick(cid,o.catalog?'I have an account with '+o.name+'. Connect it.'
+      :'I have an account with '+o.name+'. Find its connector.');
+    row.appendChild(b);
+  });
+  const none=document.createElement('button');none.className='endbtn needs-opt needs-none';none.type='button';
+  none.textContent='None of these';
+  none.onclick=()=>needsPick(cid,"I don't have an account with any of these.");
+  row.appendChild(none);
+  return row;
+}
+/* The answer goes into the chat it was asked in, through the ordinary send. */
+function needsPick(cid,text){
+  if(typeof currentConv==='undefined'||currentConv!==cid||typeof input==='undefined'||!input)return;
+  if(typeof running!=='undefined'&&running){toast('It is still answering. Try again in a moment.');return}
+  document.querySelectorAll('.needs-row').forEach(r=>r.remove());
+  input.value=text;send();
+}
+function needsPut(msgEl,d,cid){
+  if(!msgEl||!d||!(d.options||[]).length)return;
+  msgEl.querySelectorAll('.needs-row').forEach(r=>r.remove());
+  msgEl.appendChild(needsRow(d,cid));
+}
+/* Live: the reply that asked is the one being drawn. */
+function needsLive(ev,cid,inChat){
+  if(!inChat||typeof feed==='undefined'||!feed)return;
+  const msgs=feed.querySelectorAll('.msg.assistant');
+  needsPut(msgs[msgs.length-1],ev,cid);
+  if(typeof scrollDown==='function')scrollDown();
+}
+/* A reopened chat: only when the question is still the last thing said. */
+function needsRestore(cid,messages){
+  if(typeof feed==='undefined'||!feed||!messages||!messages.length)return;
+  const last=messages[messages.length-1];
+  if(!last||last.role!=='assistant'||!last.meta||!last.meta.needs)return;
+  const msgs=feed.querySelectorAll('.msg.assistant');
+  needsPut(msgs[msgs.length-1],last.meta.needs,cid);
 }
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
@@ -40579,18 +40658,25 @@ function sugCardHTML(r,state){
     ?`<details class="sg-more" open><summary>What it would be allowed</summary><ul>${r.grants.map(g=>`<li>${esc(jobGrantWords(g))}</li>`).join('')}</ul></details>`:'';
   const skill=a.type==='skill'?`<details class="sg-more"><summary>The skill, in full</summary><pre>${esc(a.text||'')}</pre></details>`:'';
   const sched=a.type==='schedule'?`<div class="sg-what">“${esc(a.prompt||'')}” · every day at ${esc(a.at||'')}</div>`:'';
+  /* one line of the soul: what is there now and what it would say, and the reason when the
+     soul has changed since and the line can no longer be made as proposed */
+  const sp=r.soul,soul=a.type==='soul'&&sp?`<div class="sg-soul">
+      ${sp.before?`<div class="sg-was"><span>Now</span><q>${esc(sp.before)}</q></div>`:''}
+      <div class="sg-new"><span>${sp.before?'After':'New line'}</span><q>${esc(sp.after)}</q></div>
+      ${sp.problem&&open?`<div class="sg-prob">This can’t be made as proposed: ${esc(sp.problem)}.</div>`:''}</div>`:'';
   let hands;
   if(open)hands=`<button class="pact" ${doAttrs('sugAct',r.key,'approve')}>${esc(r.button||'Yes')}</button>
       <button class="endbtn" ${doAttrs('sugAct',r.key,'later')}>Not now</button>
       <button class="endbtn" ${doAttrs('sugAct',r.key,'never')} title="Don’t suggest this again">Never</button>`;
   else hands=`<span class="br-state">${state==='later'?'sleeping':state==='approved'?'you said yes':'you said never'}</span>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`;
+      ${r.can_undo?`<button class="endbtn" ${doAttrs('sugAct',r.key,'undo')} title="Put the soul back as it was before this line">Undo</button>`
+        :a.type==='soul'&&state==='approved'?'':`<button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`}`;
   return `<div class="sg-card s-${esc(state)}" data-key="${esc(r.key)}">
     <div class="sg-kind">${esc(r.kind_words||'')}${r.from_model?` <span class="sg-ai" title="A model proposed this from your chats. It is its reading, and nothing happens unless you say yes.">proposed by the AI</span>`:''}</div>
     <b class="sg-title">${esc(r.title)}</b>
     <div class="sg-why"><span>Why</span> ${esc(r.why||'')}</div>
     <div class="sg-why"><span>A yes would</span> ${esc(r.touches||'')}</div>
-    ${sched}${grants}${skill}
+    ${sched}${soul}${grants}${skill}
     <div class="br-hands">${hands}</div></div>`;
 }
 async function sugPaint(body,look){
@@ -40626,7 +40712,8 @@ async function sugAct(key,choice){
       if(a.type==='open')selfGo(a.door,a.recipe);
       else if(a.type==='chat')selfChat(a.conversation_id,a.text);
       else if(j.done)toast(j.done);
-    }else if(choice==='never')toast('I won’t suggest that again.');
+    }else if(choice==='undo')toast(j.done||'The soul is back as it was.');
+    else if(choice==='never')toast('I won’t suggest that again.');
     else if(choice==='later')toast('I’ll bring it back in a week if it still holds.');
   }finally{
     SELFLOOP.busy=false;
@@ -40687,7 +40774,7 @@ async function selfPaint(body){
     ${rv&&rv.reading?`<div class="sl-read"><p>${esc(rv.reading)}</p>
         <div class="sl-by">${esc(new Date(rv.at*1000).toLocaleDateString())}${rv.by?' · read by '+esc(rv.by):''} · the AI’s reading of the list above, not a measurement${rv.proposals?' · '+rv.proposals+' proposal'+(rv.proposals===1?'':'s')+' under Suggested':''}</div></div>`
       :`<p class="sl-note">${rv&&rv.why?esc(rv.why):'Once a week, when a few answers fell short, the AI reads them and may propose something under Suggested.'}</p>`}
-    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill or a note, and each waits for your yes.')}</div>
+    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill, a note or one line of my soul, and each waits for your yes.')}</div>
     <h3>Self-check</h3>
     <p class="sl-note">${ck?esc(ck.words):'I check myself once a night and file what isn’t working here in your Brief.'}</p>
     ${hist?`<div class="sl-hist" aria-label="The last self-checks">${hist}</div>`:''}

@@ -66,3 +66,14 @@ body.dev-mobile .sl-lead{flex-direction:column;align-items:flex-start}
 body.dev-mobile .sl-lead p{flex:0 0 auto}
 body.dev-mobile .sl-lead .tlk-chk{min-height:var(--tap,44px)}
 body.dev-mobile .sl-set .tlk-chk{min-height:var(--tap,44px);display:flex;align-items:center}
+
+/* one line of the soul, before and after */
+.sg-soul{display:grid;gap:6px;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:var(--r-md);background:color-mix(in srgb,var(--txt) 3%,var(--bg2))}
+.sg-soul>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline}
+.sg-soul span{color:var(--dim);font-size:var(--fs-sm)}
+.sg-soul q{quotes:none;font-size:var(--fs-md);line-height:1.45}
+.sg-soul .sg-was q{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--txt) 35%,transparent)}
+.sg-soul .sg-new q{font-weight:600}
+.sg-soul .sg-prob{grid-template-columns:1fr;color:var(--warn);font-size:var(--fs-sm)}
+body.dev-mobile .sg-soul>div{grid-template-columns:1fr;gap:2px}

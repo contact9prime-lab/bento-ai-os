@@ -714,6 +714,7 @@ class Agent:
         self.on_steer_decision: Callable[[dict, str, str], Awaitable[None]] | None = None
         self._task_text = ""      # what this turn was asked to do — context for triage
         self._dispatch: dict | None = None   # who does this request (dispatch.py), the lead's turns only
+        self._needs: dict | None = None      # the kind of work, when it needs an account (needs.py)
         self._withheld: frozenset = frozenset()
         # live partial results: if this turn is force-cancelled (user stop, shutdown),
         # the caller can still persist whatever streamed so far
@@ -994,7 +995,7 @@ class Agent:
         is at. Said first in the prompt; in firm mode the lead's own work tools are withheld
         when a department clearly owns it. A schedule, an app or a specialist is never routed:
         nobody is there to see a hand-over through, or it is already somebody's work."""
-        self._dispatch, self._withheld = None, frozenset()
+        self._dispatch, self._withheld, self._needs = None, frozenset(), None
         if not isinstance(text, str):      # a message with pictures: its words only
             text = " ".join(str(p.get("text") or "") for p in (text or []) if isinstance(p, dict))
         if (self.principal is not MAIN or self.tool_filter is not None or not self.conversation_id
@@ -1011,6 +1012,15 @@ class Agent:
             dispatch.begin(_users.current() or "", self.conversation_id, text, d, self.space_id or "")
         except Exception:                                            # noqa: BLE001
             self._dispatch, self._withheld = None, frozenset()
+        try:
+            # the kind of work, when it is one that needs an account somewhere (needs.py):
+            # which services people here use for it, and whether to ask before starting
+            from . import needs as _needs
+            self._needs = _needs.decide(self.cfg, self.toolbox.store, text, self.space_id or "",
+                                        _needs.live_of(self.toolbox), self.conversation_id or "")
+            self._pinned_tools |= _needs.offer(self._needs)
+        except Exception:                                            # noqa: BLE001
+            self._needs = None
 
     async def _system(self, query: str = "") -> str:
         store = self.toolbox.store
@@ -1036,8 +1046,9 @@ class Agent:
                     lead = _dispatch.line(self._dispatch)
                 # what the person already chose for this kind of work, then how to ask (ways.py)
                 from . import ways as _ways
+                from . import needs as _needs
                 lead = _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
-                    + lead + _ways.ask_note()
+                    + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note()
                 mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
             except Exception:
                 pass

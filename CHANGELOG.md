@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.100.88 — 2026-12-16
+
+- **Your agent asks which service you have an account with.** Some work needs an account somewhere: trading needs a broker, a video needs a video model. Asked "I would like to trade in the stock with AI", it named one broker and went looking with three tool calls. It now asks, before anything else, which of Zerodha Kite, INDmoney, Upstox, Dhan or Groww you have, because the machine's region is India, and Chat shows a button for each. Pick one and it connects it with one card; you sign in to the service in your own browser. Measured with the real Claude Code: the question went from 15 seconds and three tool calls to 4 seconds and none, and connecting INDmoney from 40 seconds, eleven tool calls and four cards to 5.5 seconds and one card.
+- **The same for video, images, design and ad numbers.** "Make a video of my character" now offers Higgsfield, Runway, Replicate and fal, and says Bento's own video tool needs a Google key. Before, it said the video tool was ready when it wasn't. Images start with Bento's own tool and mention the services. `bento services` lists every kind of work, the services for your country and what is connected.
+- **INDmoney, Upstox and Runway are in the catalogue.** Each was checked before it went in: its server answers and supports one-step sign-in. INDmoney's connector reads and can't place orders. Dhan has no hosted connector and Groww's couldn't be checked, so the agent looks for those when you name them and asks before connecting.
+- **The weekly reading can propose one line for the soul.** When you corrected how your agent behaves more than once, it may propose one new line, or one existing line said better. The card shows the line as it is now and the line it would become. A yes changes that one line, and **Undo** puts the soul back for 30 days. A line about what the agent may do, or about skipping a question to you, is dropped before you see it. `bento suggest undo KEY` does the same in a terminal.
+- **An app's side panel knows how the app is running.** It knew the app's code and nothing else. It is now told the version, what the app has stored, how many rows its tables hold, when its schedules last ran, the services it needs that aren't ready and what it was refused. Asked why an app showed nothing, it answered "INDmoney isn't signed in, and the call was refused 6 times" in 7 seconds without changing anything.
+- The card for connecting a service from Bento's checked list no longer says it "downloads and runs external code". It says you sign in to it yourself and nothing is downloaded.
+- The guide for the agent now has a table of where the soul, your memory, a chat's notes and the knowledge graph reach: every chat surface, phones, an app's panel, schedules, specialists and apps.
+
 ## 0.100.87 — 2026-12-16
 
 - **Bento knows what it can do here.** Your agent now reads, on every turn, which AI answers, whether missions can run, and whether your team, mail, calendar, Telegram, WhatsApp, the browser, tool servers and voice are working, waiting on a step or not set up. It read none of this before, so it told people it couldn't do things it could. A new `about_me` tool gives it the full picture, and it is told to check before saying "I can't".
