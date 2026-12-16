@@ -9068,6 +9068,60 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
   .reg-upd-acts .pact{flex:1 1 auto}
   .reg-upd-acts .reg-ghost{flex:1 1 auto}
 }
+/* An app's window knows its version (05d-appver.js): the title bar's version button, the
+   line above the app that says what changed, and the version menu. Theme tokens only. */
+.win .ver-btn{height:22px;min-width:30px;padding:0 8px;margin-right:4px;border-radius:var(--r-full);
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim2);
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:transparent;
+  display:inline-flex;align-items:center;justify-content:center;opacity:.75;
+  transition:background var(--d-fast) var(--ease-out),color var(--d-fast) var(--ease-out),opacity var(--d-fast)}
+.win:hover .ver-btn,.win.active .ver-btn{opacity:1}
+.win .ver-btn:hover{color:var(--txt);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.win .ver-btn.ver-news{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));opacity:1}
+.win .ver-btn.ver-news::after{content:'';width:6px;height:6px;margin-left:5px;border-radius:50%;background:var(--acc)}
+
+.win .wbody .ua-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;
+  padding:7px 10px 7px 14px;font-size:var(--fs-sm,13px);color:var(--txt);
+  border-bottom:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));
+  background:color-mix(in srgb,var(--acc) 9%,var(--bg2))}
+.win .wbody .ua-bar[hidden]{display:none}
+.ua-bar-t{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.ua-bar-t span{color:var(--dim2)}
+.ua-bar-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ua-bar-a .pact,.ua-bar-a .reg-ghost{min-height:30px;padding:0 12px;margin:0;white-space:nowrap}
+.ua-bar-x{width:28px;height:28px;border-radius:var(--r-full);color:var(--dim2);background:transparent}
+.ua-bar-x:hover{background:color-mix(in srgb,var(--txt) 8%,transparent);color:var(--txt)}
+.ua-get{flex:1 1 100%;max-height:40vh;overflow:auto}
+
+.appver-pop{position:fixed;z-index:99000;width:300px;max-height:min(70vh,560px);overflow:auto;display:none;
+  flex-direction:column;padding:6px;border-radius:var(--r-lg,14px);border:1px solid var(--line);
+  background:var(--bg2);box-shadow:var(--el-4,0 12px 36px rgba(0,0,0,.25));color:var(--txt)}
+.appver-pop.show{display:flex}
+.appver-h{padding:8px 10px 6px;font-weight:700;font-size:var(--fs-md,14px)}
+.appver-h span{font-weight:400;color:var(--dim2);font-size:var(--fs-sm,13px)}
+.appver-sub{padding:10px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--dim2)}
+.appver-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;
+  min-height:36px;padding:7px 10px;border-radius:var(--r-md,10px);background:transparent;color:var(--txt);font-size:var(--fs-sm,13px)}
+.appver-i small{color:var(--dim2);font-size:12px;overflow-wrap:anywhere}
+.appver-i:hover,.appver-i:focus-visible{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.appver-i.appver-news span{color:var(--acc);font-weight:600}
+body.phone .appver-pop,body.dev-mobile .appver-pop{left:8px !important;right:8px;width:auto}
+body.phone .appver-i,body.dev-mobile .appver-i{min-height:var(--tap,44px)}
+body.phone .win .ver-btn,body.dev-mobile .win .ver-btn{height:32px;min-width:44px}
+
+/* App Studio → Permissions: what the app is still waiting on (26f-studio-deps.js) */
+.st-deps{margin:4px 0 12px;padding:8px 10px;border-radius:var(--r-md,10px);
+  border:1px solid color-mix(in srgb,var(--warn,#e8b04b) 45%,var(--line));
+  background:color-mix(in srgb,var(--warn,#e8b04b) 8%,var(--bg2))}
+.st-deps-h{font-size:12px;margin-bottom:4px}
+.st-dep{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.st-deps-h+.st-dep{border-top:0}
+.st-dep-ic{flex:0 0 14px;color:var(--dim2)}
+.st-dep-ok .st-dep-ic{color:var(--ok)}
+.st-dep-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.st-dep-t .mut{font-size:11px}
+.st-dep .endbtn{flex:none;font-size:11px;padding:3px 10px;min-height:28px}
+body.phone .st-dep .endbtn,body.dev-mobile .st-dep .endbtn{min-height:var(--tap,44px)}
 /* ================= the Shortcuts app (29b-shortcuts-app.js) ================= */
 .scapp{display:flex;flex-direction:column;height:100%;min-height:0}
 .sca-top{flex:none;gap:10px}
@@ -17343,7 +17397,7 @@ function createWin(app){
   el.innerHTML=`<div class="ttl">
     <div class="tbtns"><button class="cls" title="close">✕</button><button class="mn" title="minimize">–</button><button class="mx" title="maximize">＋</button></div>
     <div class="tmid"><span class="ticon">${appIcon(app.id,17)}</span><span class="tname">${esc(app.title)}</span></div>
-    <span class="tright"><button class="cp-btn" data-ic="sparkles" title="${esc('Ask '+((typeof agentName==='function'&&agentName())||'the agent')+' about this app')}">✦</button></span></div>
+    <span class="tright">${String(app.id).startsWith('ua_')?'<button class="ver-btn" title="Versions">v…</button>':''}<button class="cp-btn" data-ic="sparkles" title="${esc('Ask '+((typeof agentName==='function'&&agentName())||'the agent')+' about this app')}">✦</button></span></div>
     <div class="wmain"><div class="wbody"></div><div class="copanel"></div></div>
     ${['n','s','e','w','ne','nw','se','sw'].map(d=>`<div class="rz rz-${d}" data-d="${d}"></div>`).join('')}`;
   desk.appendChild(el);
@@ -17377,6 +17431,8 @@ function createWin(app){
   resizify(w);
   // the agent inside this app: ✦ toggles the copilot panel (remembered per app)
   el.querySelector('.cp-btn').onclick=e=>{e.stopPropagation();toggleCopilot(w)};
+  // a user app's versions: publish this one, roll back, pull a registry update (05d-appver.js)
+  const vb=el.querySelector('.ver-btn');if(vb)vb.onclick=e=>{e.stopPropagation();appVerMenu(w,vb)};
   // the panel never opens by itself — a window is a window until you ask for the
   // agent (✦ on the title bar, or the copilot shortcut, which also works in
   // full screen). Until then it sits quietly out of the way.
@@ -17753,7 +17809,7 @@ function emptyBox(title,hint,action,askApp,askPrompt){
   return `<div class="empty">${SVG_EMPTY}<div class="et">${esc(title)}</div>${hint?`<div class="eh">${hint}</div>`:''}${action||''}${ask}</div>`;
 }
 /* open (if needed) an app + its copilot panel, prefill and send */
-function copilotAsk(appId,prompt){
+function copilotAsk(appId,prompt,extra){
   const w=winsOf(appId)[0]||openApp(appId);
   if(!w)return;
   const panel=w.el.querySelector('.copanel');
@@ -17763,6 +17819,7 @@ function copilotAsk(appId,prompt){
     const i=w.el.querySelector('.cp-in');
     if(!i){if(++tries<20)setTimeout(t,120);return}
     i.value=prompt||'';
+    const pn=w.el.querySelector('.copanel');if(pn)pn._extra=extra||null;
     if(prompt)i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
     else i.focus();
   };
@@ -17872,7 +17929,8 @@ function agentTurn(o){
   if(o.sink&&o.sink.start)o.sink.start({conversation_id:o.cid||''});
   ws.send(JSON.stringify({type:'chat',text:o.text,conversation_id:o.cid||null,
     images:o.images||[],model:'',surface:'gui',origin:o.origin||'user',title:o.title||'',
-    context:o.context||'',...(o.stageAt?{stage_at:o.stageAt}:{}),...(o.automation?{automation:o.automation.name,automation_run:o.automation.run||''}:{})}));
+    context:o.context||'',...(o.stageAt?{stage_at:o.stageAt}:{}),...(o.automation?{automation:o.automation.name,automation_run:o.automation.run||''}:{}),
+    ...(o.extra&&o.extra.merge?{merge:1}:{})}));
   return true;
 }
 
@@ -18342,7 +18400,9 @@ async function initCopilot(w,panel){
       return;
     }
     const key=panel._key||w.id;
-    agentTurn({text:text||'What do you see here?',images:imgs,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
+    // a request the page made for the person (Merge now): what the server needs to know about it
+    const extra=panel._extra||null;panel._extra=null;
+    agentTurn({text:text||'What do you see here?',images:imgs,extra,cid:COPILOT.cids[key]||null,origin:'copilot:'+key,
       title:'✦ '+copilotAbout(w),context:copilotContext(w)+'\n'+copilotVisionNote(),sink,
       onCid:id=>{COPILOT.cids[key]=id;if(panel._key===key)panel.dataset.thread=id}});
   }
@@ -19406,13 +19466,15 @@ Object.keys(APP_CTX).forEach(id=>{if(APPS[id])APPS[id].context=APP_CTX[id]});
 const DESKTOP_APPS=['chat','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
 let USERAPPS=[];
 async function loadUserApps(){
-  try{const r=await fetch('/api/apps');const d=await r.json();USERAPPS=d.apps||[]}catch(e){USERAPPS=[]}
+  // a failed read keeps what was known: emptying the list here closed every open app window
+  try{const r=await fetch('/api/apps');if(!r.ok)return;const d=await r.json();if(!Array.isArray(d.apps))return;USERAPPS=d.apps}catch(e){return}
   Object.keys(APPS).filter(k=>k.startsWith('ua_')).forEach(k=>{
     if(!USERAPPS.find(a=>'ua_'+a.id===k)){const w=WM.wins.get(k);if(w)closeWin(w);delete APPS[k]}
   });
   USERAPPS.forEach(a=>{
     APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:640,h:520,desc:a.description||'user app',
-      render(body){body.innerHTML=`<iframe src="/api/apps/${a.id}/page" style="flex:1;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`}};
+      render(body,w){body.innerHTML=`<iframe src="/api/apps/${a.id}/page" style="flex:1;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
+        if(typeof appVerMount==='function')appVerMount(body,w)}};
   });
   rebuildLaunchers();
   renderWidgets();
@@ -19814,6 +19876,234 @@ function placeFlash(label){
 }
 /* Built a few seconds after the page is up, so the first search has it. */
 if(typeof window!=='undefined')window.setTimeout(()=>{try{placesIndexSoon()}catch(e){}},5000);
+/* ================= an app's window knows its version =================
+   Asked for with a trading app's side panel: "it needs to edit the application with the
+   newer version", "an option to publish this version to the registry", "if a new version
+   is in the registry ask for pulling and merging, the merging taken care of by AI, or an
+   option of rolling back".
+
+   - A saved version reaches the window that shows the app: the panel's own edit, a build in
+     App Studio, a roll back or a merge. The frame loads the new version and a line under the
+     title says which it is, with Undo (the version before) and Publish.
+   - The title bar's version button opens the menu: publish this version, roll back to any of
+     the last twelve, open App Studio. A registry update for the app and a merge waiting in its
+     panel are at the top of it, and the registry update is also a line in the window.
+   - Pull and merge is the registry's checked download and the Import consent screen, like any
+     update, with `merge` on: the server keeps the person's changes (appmerge.py). A clean
+     merge is saved at once; one with conflicts is asked of the app's side panel, which is the
+     AI that merges it. Every step is a saved version, so roll back is one tap.
+
+   TUI: `bento studio versions|rollback APP`, `bento registry updates`. SUI: identical, a page.
+   State is var (loadUserApps, earlier in the bundle, calls into it). */
+var APPVER = APPVER || {v:{}, rel:{}, t:{}};
+
+function appVerAid(w){ return w && String(w.id||'').startsWith('ua_') ? w.id.slice(3) : '' }
+
+/* The frame's surroundings: a line for what changed, drawn above the app. */
+function appVerMount(body, w){
+  const aid = appVerAid(w); if(!aid || !body) return;
+  if(!body.querySelector('.ua-bar')){
+    const bar = document.createElement('div'); bar.className = 'ua-bar'; bar.hidden = true;
+    bar.setAttribute('role','status');
+    body.insertBefore(bar, body.firstChild);
+  }
+  appVerLoad(aid);
+}
+
+async function appVerLoad(aid){
+  let d; try{ const r = await fetch('/api/apps/'+aid+'/release'); if(!r.ok) return; d = await r.json() }catch(e){ return }
+  APPVER.rel[aid] = d;
+  const top = (d.versions||[])[0];
+  if(top && APPVER.v[aid] === undefined) APPVER.v[aid] = top.version;
+  appVerPaint(aid);
+}
+
+/* After `apps` (a version saved anywhere): an open window whose app moved on loads it. */
+async function appVerCheckAll(){
+  const ids = new Set(); WM.wins.forEach(w=>{ const a = appVerAid(w); if(a) ids.add(a) });
+  for(const aid of ids){
+    let d; try{ const r = await fetch('/api/apps/'+aid+'/release'); if(!r.ok) continue; d = await r.json() }catch(e){ continue }
+    const had = APPVER.v[aid], top = (d.versions||[])[0];
+    APPVER.rel[aid] = d;
+    if(top) APPVER.v[aid] = top.version;
+    if(top && had !== undefined && top.version !== had) appVerReload(aid, top, (d.versions||[])[1]);
+    else appVerPaint(aid);
+  }
+}
+
+function appVerFrames(aid){
+  return [...document.querySelectorAll(`.win iframe[src^="/api/apps/${CSS.escape(aid)}/page"]`)];
+}
+
+function appVerReload(aid, top, prev){
+  // the attribute as written: `f.src = f.src` wrote the absolute address back, and every lookup of an
+  // app's frame by "/api/apps/<id>/page" (this one, app_data's) stopped finding it after one reload
+  appVerFrames(aid).forEach(f=>{ f.setAttribute('src', f.getAttribute('src')) });
+  appVerSay(aid, {kind:'saved', top, prev});
+  appVerPaint(aid);
+}
+
+function appVerNote(v){
+  const n = String((v && v.note) || '').replace(/^in Chat: /,'');
+  return n.length > 90 ? n.slice(0, 88).replace(/\s+\S*$/,'') + '…' : n;
+}
+
+/* The line in the window. One message at a time: a new version, or a registry update. */
+function appVerSay(aid, msg){
+  APPVER.msg = APPVER.msg || {};
+  APPVER.msg[aid] = msg;
+  clearTimeout(APPVER.t[aid]);
+  if(msg && msg.kind === 'saved') APPVER.t[aid] = setTimeout(()=>{ if(APPVER.msg[aid] === msg){ APPVER.msg[aid] = null; appVerPaint(aid) } }, 15000);
+  appVerPaint(aid);
+}
+
+function appVerPaint(aid){
+  const d = APPVER.rel[aid] || {};
+  const top = (d.versions||[])[0];
+  winsOf('ua_'+aid).forEach(w=>{
+    const btn = w.el.querySelector('.ver-btn');
+    if(btn){
+      btn.textContent = top ? 'v'+top.version : 'v…';
+      const waits = !!(d.update || d.merge);
+      btn.classList.toggle('ver-news', waits);
+      btn.title = top ? `Version ${top.version}${waits?' · a registry update is waiting':''}. Publish, roll back or update`
+                      : 'Versions';
+    }
+    const bar = w.el.querySelector('.ua-bar'); if(!bar) return;
+    const msg = (APPVER.msg||{})[aid];
+    bar.textContent = '';
+    if(msg && msg.kind === 'saved'){
+      appVerLine(bar, `Now version ${msg.top.version}`, appVerNote(msg.top), [
+        msg.prev ? ['Undo', ()=>appVerRollback(aid, msg.prev.version, true)] : null,
+        ['Publish', ()=>regPublishFrom('app', aid)],
+      ], ()=>{ APPVER.msg[aid] = null; appVerPaint(aid) });
+    } else if(d.merge){
+      appVerLine(bar, `Registry ${d.merge.version} is waiting to be merged`, 'with your changes, in the side panel', [
+        ['Merge now', ()=>appVerMergeAsk(aid)]], null);
+    } else if((d.pending||[]).some(p=>p.state!=='ok'||!p.granted) && !appVerHidden(aid, 'deps')){
+      const p = d.pending.find(x=>x.state!=='ok'||!x.granted);
+      const fix = typeof studioDepFix==='function' ? studioDepFix(aid, p) : null;
+      appVerLine(bar, `Waiting on ${p.name}`, p.words, [
+        fix ? [fix[0], fix[1], true] : null,
+        ['See what it needs', ()=>{ STUDIO.sel = aid; STUDIO.tab = 'perms'; openApp('studio'); refreshApp('studio') }],
+      ], ()=>{ appVerHide(aid, 'deps'); appVerPaint(aid) });
+    } else if(d.review){
+      appVerLine(bar, 'This version asks for something new', 'its permissions wait for you', [
+        ['Review', ()=>studioDepGrant(aid), true]], null);
+    } else if(d.update && !appVerHidden(aid, d.update.latest)){
+      const changed = !!d.outdated;
+      appVerLine(bar, `${d.update.name||'This app'} ${d.update.latest} is on the registry`,
+        changed ? 'Your changes are kept: the AI merges them in' : (d.update.first||''), [
+        ['What changed', ()=>regUpdOpen(d.update.ref)],
+        ['Not now', ()=>{ appVerHide(aid, d.update.latest); appVerPaint(aid) }],
+        [changed ? 'Pull and merge' : 'Update', ()=>appVerPull(aid), true],
+      ], null);
+    }
+    bar.hidden = !bar.firstChild;
+  });
+}
+
+function appVerLine(bar, strong, sub, acts, close){
+  const t = document.createElement('span'); t.className = 'ua-bar-t';
+  const b = document.createElement('b'); b.textContent = strong; t.appendChild(b);
+  if(sub){ const s = document.createElement('span'); s.textContent = ' · ' + sub; t.appendChild(s) }
+  bar.appendChild(t);
+  const a = document.createElement('span'); a.className = 'ua-bar-a';
+  (acts||[]).filter(Boolean).forEach(([label, go, main])=>{
+    const x = document.createElement('button'); x.className = main ? 'pact' : 'reg-ghost'; x.textContent = label;
+    x.onclick = e=>{ e.stopPropagation(); go() }; a.appendChild(x);
+  });
+  if(close){ const x = document.createElement('button'); x.className = 'ua-bar-x'; x.textContent = '✕';
+    x.title = 'Hide'; x.setAttribute('aria-label','Hide'); x.onclick = close; a.appendChild(x) }
+  bar.appendChild(a);
+}
+
+/* "Not now" for an update is per version and per browser; the Store's own Not now is the server's. */
+function appVerHidden(aid, v){ try{ return localStorage.getItem('appver.no.'+aid) === String(v) }catch(e){ return false } }
+function appVerHide(aid, v){ try{ localStorage.setItem('appver.no.'+aid, String(v)) }catch(e){} }
+
+async function appVerRollback(aid, version, quiet){
+  if(!quiet){
+    const a = (USERAPPS||[]).find(x=>x.id===aid);
+    if(!await osConfirm(`Roll ${a?a.name:'this app'} back to version ${version}?`,
+      'It is saved as a new version, so you can come back to this one the same way. Its data stays.',
+      {confirmText:'Roll back'})) return;
+  }
+  let r; try{ r = await fetch(`/api/apps/${aid}/versions/${version}/restore`, {method:'POST'}) }catch(e){}
+  const d = r ? await r.json().catch(()=>({})) : {};
+  if(!d.ok) return toast('could not roll it back', {kind:'err'});
+  toast(`back to what version ${version} was`);
+}
+
+/* The registry's newer version, through the checked download and the consent screen, merged
+   with the person's changes on the server. */
+async function appVerPull(aid){
+  const d = APPVER.rel[aid] || {}, u = d.update; if(!u) return;
+  const w = winsOf('ua_'+aid)[0];
+  const bar = w && w.el.querySelector('.ua-bar');
+  const out = document.createElement('div'); out.className = 'ua-get';
+  if(bar){ bar.textContent = ''; bar.appendChild(out); bar.hidden = false }
+  await regGet({kind:'app', slug:u.slug, name:u.name, update:true, ref:u.ref, source:u.source||''}, u.latest,
+    u.app_name, {out, merge:true, done:dd=>appVerPulled(aid, dd)});
+}
+
+function appVerPulled(aid, dd){
+  const m = (dd && dd.merge) || null;
+  if(!m){ toast('updated'); appVerLoad(aid); return }
+  if(m.state === 'merged'){
+    toast(`Merged registry ${m.version} with your changes`, {label:'Roll back', go:()=>appVerRollback(aid, m.yours_v), ms:10000});
+    appVerLoad(aid); return;
+  }
+  // both changed the same lines: the app's side panel finishes it, and says what it kept
+  appVerLoad(aid);
+  copilotAsk('ua_'+aid, m.prompt, {merge:1});
+}
+
+async function appVerMergeAsk(aid){
+  const d = APPVER.rel[aid] || {}, a = (USERAPPS||[]).find(x=>x.id===aid);
+  const v = (d.merge && d.merge.version) || 'the new version';
+  copilotAsk('ua_'+aid, `Merge ${a?a.name:'this app'} ${v} from the registry with my changes. Keep what I changed and bring in what's new, then save the app.`, {merge:1});
+}
+
+/* The title bar's version button: everything about this app's versions in one place. */
+function appVerMenu(w, btn){
+  const aid = appVerAid(w); if(!aid) return;
+  let m = document.getElementById('appver-pop');
+  if(!m){ m = document.createElement('div'); m.id = 'appver-pop'; m.className = 'appver-pop'; m.setAttribute('role','menu'); document.body.appendChild(m) }
+  if(m.classList.contains('show') && m.dataset.aid === aid){ popClose(m); return }
+  m.dataset.aid = aid;
+  const d = APPVER.rel[aid] || {}, vs = d.versions || [], top = vs[0];
+  const when = t=>new Date(t*1000).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  m.textContent = '';
+  const head = document.createElement('div'); head.className = 'appver-h';
+  head.textContent = top ? `Version ${top.version}` : 'Versions';
+  if(d.listing){ const s = document.createElement('span');
+    s.textContent = d.listing.installed ? ` · from the registry, ${d.listing.version}${d.listing.publisher?' by '+d.listing.publisher:''}`
+                                        : ` · published as ${d.listing.version}`; head.appendChild(s) }
+  m.appendChild(head);
+  const item = (label, sub, go, cls)=>{ const b = document.createElement('button'); b.className = 'appver-i'+(cls?' '+cls:'');
+    b.setAttribute('role','menuitem');
+    const t = document.createElement('span'); t.textContent = label; b.appendChild(t);
+    if(sub){ const s = document.createElement('small'); s.textContent = sub; b.appendChild(s) }
+    b.onclick = ()=>{ popClose(m); go() }; m.appendChild(b); return b };
+  if(d.merge) item(`Merge registry ${d.merge.version} with your changes`, 'The AI finishes it in the side panel', ()=>appVerMergeAsk(aid), 'appver-news');
+  else if(d.update) item(`${d.outdated?'Pull and merge':'Update to'} ${d.update.latest}`,
+    d.outdated ? 'Your changes are kept. You see what it may do first' : 'You see what it may do first', ()=>appVerPull(aid), 'appver-news');
+  item(d.outdated && !d.outdated.fork ? `Publish this version as ${d.outdated.suggest}` : (d.outdated && d.outdated.fork ? 'Publish your version' : 'Publish this version'),
+    d.listing && !d.outdated ? 'This version is the one on the registry' : 'To the Bento Registry. It is checked first',
+    ()=>regPublishFrom('app', aid));
+  if(vs.length > 1){
+    const h = document.createElement('div'); h.className = 'appver-sub'; h.textContent = 'Roll back to'; m.appendChild(h);
+    vs.slice(1, 12).forEach(v=>item(`Version ${v.version}`, `${when(v.created_at)}${appVerNote(v)?' · '+appVerNote(v):''}`,
+      ()=>appVerRollback(aid, v.version)));
+  }
+  item('Open in App Studio', '', ()=>{ STUDIO.sel = aid; openApp('studio'); refreshApp('studio') });
+  const r = btn.getBoundingClientRect();
+  m.style.top = Math.round(r.bottom + 6) + 'px';
+  m.style.left = Math.round(Math.max(8, Math.min(r.right - 300, innerWidth - 308))) + 'px';
+  popOpen(m, {anchor:btn});
+  appVerLoad(aid);     // fresh for next time: a check may have found an update meanwhile
+}
 /* ===== icon layout engine: grid snap, multi-select, marquee, arrangements ===== */
 const GRID={ox:14,oy:14,cx:96,cy:104};
 const SEL=new Set();          // selected icon ids
@@ -23416,7 +23706,9 @@ function handle(ev){
     // hours, so repaint the things that go stale rather than sit there wrong
     case 'wake': onWake(); break;
     case 'switcher': sessionSwitcher(ev); break;   // Alt-Tab overlay, driven by sway
-    case 'apps': loadUserApps(); refreshApp('studio'); if(typeof regPubLists==='function')regPubLists(); toast('app library updated');
+    case 'apps': loadUserApps(); refreshApp('studio');
+      // a version saved anywhere reaches the window that shows the app (05d-appver.js)
+      if(typeof appVerCheckAll==='function'){clearTimeout(APPVER.ct);APPVER.ct=setTimeout(appVerCheckAll,300)} if(typeof regPubLists==='function')regPubLists(); toast('app library updated');
       // a saved version may put a published app ahead of the registry (25c-regupdates.js)
       if(typeof regUpdLoad==='function'){clearTimeout(REGUPD.t);REGUPD.t=setTimeout(()=>{REGUPD.loaded=false;regUpdLoad().then(regUpdNews)},1500)}
       break;
@@ -37159,7 +37451,8 @@ function consentDbHTML(db){
     +names.map(n=>`<div class="consent-db-t"><b>${esc(n)}</b><span>${['id',...Object.keys(t[n]||{})].map(c=>esc(c)+(c==='id'?'':' <i>'+esc(t[n][c])+'</i>')).join(', ')}</span></div>`).join('')+'</div>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
-  document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{const s=f.src;f.src=s});
+  // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)
+  document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{f.setAttribute('src',f.getAttribute('src'))});
 }
 
 
@@ -53295,10 +53588,12 @@ async function storeImportStage(body,onInstalled,opts){
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
-        ...(opts.into?{name:opts.into}:{})})});
+        ...(opts.into?{name:opts.into}:{}),...(opts.merge?{merge:true,version:opts.version||''}:{})})});
     const dd=await rr.json();
     toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
     if(rr.ok)((dd.installed||{}).signin||[]).forEach(appMcpSignin);
+    // what it still waits on here is said once, with the door to App Studio's list (26f-studio-deps.js)
+    if(rr.ok&&(dd.pending||[]).length&&typeof studioDepsToast==='function')studioDepsToast(dd.id,opts.into||d.manifest.name,dd.pending);
     if(rr.ok&&onInstalled)try{await onInstalled(dd)}catch(e){}
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,
@@ -53843,9 +54138,13 @@ async function regGet(it, version, into, opts){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it);
-        if(opts.done) opts.done(dd||{}) },
-      {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
+    // an update keeps the person's own changes: the server merges them in (appmerge.py), and
+    // the registry's file, not the merge, is what the next update is measured against
+    const merge = !!(it.update && into && opts.merge !== false);
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||'',
+          app_v:(dd&&dd.merge&&dd.merge.registry_v)||0}); regUpdDone(it);
+        if(opts.done) opts.done(dd||{}); else if(dd&&dd.merge&&typeof appVerPulled==='function') appVerPulled(dd.id, dd) },
+      {into, merge, version:d.version, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
   if(d.kind==='agent'){
@@ -55201,6 +55500,7 @@ async function studioPerms(){
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
   studioDbPaint(box);
   studioServicesPaint(box);
+  studioDepsPaint(box);      // what it still waits on: a server not added, signed in or granted (26f)
 }
 /* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
    themselves (those are the app's). A table or column declared and not yet approved is said. */
@@ -56484,6 +56784,76 @@ async function studioMap(){
   if(box.dataset.app!==aid){box.innerHTML='';delete box.dataset.zm;box.dataset.app=aid}
   if(!(d.groups||[]).length){box.innerHTML='<p class="mut st-mapempty">This app reaches nothing outside itself. It only draws its own page.</p>';delete box.dataset.zm;return}
   zmMount(box,stmapTree(d),{label:'What '+(d.app&&d.app.name||'this app')+' reaches'});
+}
+/* ================= what an app is still waiting on =================
+   Asked for as "show it as a pending dependency in the app builder", after a trading app said
+   "connect and test INDmoney" while nothing said what was missing. The server's one answer
+   (appmcp.pending, on /api/apps/{id}/release): each MCP server the app needs, whether it is
+   added here, switched on, signed in and answering, and whether the app may use it. Drawn at
+   the top of App Studio's Permissions tab, as a line in the app's window (05d-appver.js) and
+   said once after an import. Each row's button is the fix: sign in, open MCP Servers on it,
+   or review the app's permissions. Nothing here connects or grants by itself.
+
+   TUI: `bento studio needs APP`. SUI: identical, a page. */
+
+function studioDepFix(aid, p){
+  if(p.state === 'signin' && typeof mcpSignIn === 'function') return ['Sign in', ()=>mcpSignIn(p.name, typeof mcpSignInTab==='function'?mcpSignInTab():null)];
+  if(p.state !== 'ok') return [p.state==='missing'?'Find it':'Open MCP Servers', ()=>studioDepFind(p.name)];
+  if(!p.granted) return ['Review permissions', ()=>studioDepGrant(aid)];
+  return null;
+}
+
+/* MCP Servers, with its list filtered to the server's name, or its search when it isn't added. */
+function studioDepFind(name){
+  openApp('mcp');
+  let n = 0;
+  const t = ()=>{
+    const w = winsOf('mcp')[0], i = w && w.el.querySelector('input[type=search],.psearch input,input[placeholder*="earch"]');
+    if(!i){ if(++n < 20) setTimeout(t, 150); return }
+    i.value = name; i.dispatchEvent(new Event('input', {bubbles:true})); i.focus();
+  };
+  t();
+}
+
+function studioDepGrant(aid){
+  STUDIO.sel = aid; STUDIO.tab = 'perms'; openApp('studio'); refreshApp('studio');
+  setTimeout(()=>{ if(typeof studioReviewPerms==='function') studioReviewPerms() }, 600);
+}
+
+async function studioDepsPaint(box){
+  const aid = STUDIO.sel; let d = null;
+  try{ const r = await fetch('/api/apps/'+aid+'/release'); if(r.ok) d = await r.json() }catch(e){}
+  if(!d || STUDIO.sel !== aid || STUDIO.tab !== 'perms' || !box.isConnected) return;
+  const rows = d.pending || [];
+  box.querySelector('.st-deps')?.remove();
+  if(!rows.length) return;
+  const sec = document.createElement('div'); sec.className = 'st-deps';
+  const waiting = rows.filter(p=>p.state!=='ok' || !p.granted);
+  const h = document.createElement('div'); h.className = 'st-deps-h';
+  const b = document.createElement('b');
+  b.textContent = waiting.length ? `Waiting on ${waiting.length} service${waiting.length>1?'s':''}` : 'Services it uses';
+  h.appendChild(b); sec.appendChild(h);
+  rows.forEach(p=>{
+    const row = document.createElement('div'); row.className = 'st-dep st-dep-'+(p.state==='ok'&&p.granted?'ok':'wait');
+    const ic = document.createElement('span'); ic.className = 'st-dep-ic'; ic.textContent = p.state==='ok'&&p.granted ? '✓' : '○';
+    const t = document.createElement('div'); t.className = 'st-dep-t';
+    const n = document.createElement('div'); n.className = 'mono'; n.textContent = p.name; t.appendChild(n);
+    const w = document.createElement('div'); w.className = 'mut'; w.textContent = p.words + (p.tools&&p.tools.length?` · uses ${p.tools.slice(0,4).join(', ')}${p.tools.length>4?'…':''}`:'');
+    t.appendChild(w);
+    row.append(ic, t);
+    const fix = studioDepFix(aid, p);
+    if(fix){ const x = document.createElement('button'); x.className = 'endbtn'; x.textContent = fix[0]; x.onclick = fix[1]; row.appendChild(x) }
+    sec.appendChild(row);
+  });
+  box.insertBefore(sec, box.children[1] || null);
+}
+
+/* After an import: once, with the door to the list. */
+function studioDepsToast(aid, name, pend){
+  const names = (pend||[]).map(p=>p.name);
+  if(!names.length) return;
+  toast(`${name} is waiting on ${names.join(', ')}`, {label:'See what it needs', ms:12000, go:()=>{
+    STUDIO.sel = aid; STUDIO.tab = 'perms'; openApp('studio'); refreshApp('studio') }});
 }
 /* ================= mission control (lifecycle) ================= */
 async function renderMission(body,w){

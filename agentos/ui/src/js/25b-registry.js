@@ -404,9 +404,13 @@ async function regGet(it, version, into, opts){
     out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}</div>`;
     // what the registry's signature check found goes on the consent screen too: the package's own
     // signature is a different thing (an app export is usually unsigned), and "Unverified" alone misled
-    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||''}); regUpdDone(it);
-        if(opts.done) opts.done(dd||{}) },
-      {into, registry:{publisher:d.publisher, revoked:!!d.revoked}});
+    // an update keeps the person's own changes: the server merges them in (appmerge.py), and
+    // the registry's file, not the merge, is what the next update is measured against
+    const merge = !!(it.update && into && opts.merge !== false);
+    await storeImportStage({package:d.package}, async dd=>{ await regCall('pin',{sha256:d.sha256, app_id:(dd&&dd.id)||'',
+          app_v:(dd&&dd.merge&&dd.merge.registry_v)||0}); regUpdDone(it);
+        if(opts.done) opts.done(dd||{}); else if(dd&&dd.merge&&typeof appVerPulled==='function') appVerPulled(dd.id, dd) },
+      {into, merge, version:d.version, registry:{publisher:d.publisher, revoked:!!d.revoked}});
     return;
   }
   if(d.kind==='agent'){

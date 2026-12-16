@@ -1,0 +1,54 @@
+/* An app's window knows its version (05d-appver.js): the title bar's version button, the
+   line above the app that says what changed, and the version menu. Theme tokens only. */
+.win .ver-btn{height:22px;min-width:30px;padding:0 8px;margin-right:4px;border-radius:var(--r-full);
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim2);
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:transparent;
+  display:inline-flex;align-items:center;justify-content:center;opacity:.75;
+  transition:background var(--d-fast) var(--ease-out),color var(--d-fast) var(--ease-out),opacity var(--d-fast)}
+.win:hover .ver-btn,.win.active .ver-btn{opacity:1}
+.win .ver-btn:hover{color:var(--txt);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.win .ver-btn.ver-news{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));opacity:1}
+.win .ver-btn.ver-news::after{content:'';width:6px;height:6px;margin-left:5px;border-radius:50%;background:var(--acc)}
+
+.win .wbody .ua-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;
+  padding:7px 10px 7px 14px;font-size:var(--fs-sm,13px);color:var(--txt);
+  border-bottom:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));
+  background:color-mix(in srgb,var(--acc) 9%,var(--bg2))}
+.win .wbody .ua-bar[hidden]{display:none}
+.ua-bar-t{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.ua-bar-t span{color:var(--dim2)}
+.ua-bar-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ua-bar-a .pact,.ua-bar-a .reg-ghost{min-height:30px;padding:0 12px;margin:0;white-space:nowrap}
+.ua-bar-x{width:28px;height:28px;border-radius:var(--r-full);color:var(--dim2);background:transparent}
+.ua-bar-x:hover{background:color-mix(in srgb,var(--txt) 8%,transparent);color:var(--txt)}
+.ua-get{flex:1 1 100%;max-height:40vh;overflow:auto}
+
+.appver-pop{position:fixed;z-index:99000;width:300px;max-height:min(70vh,560px);overflow:auto;display:none;
+  flex-direction:column;padding:6px;border-radius:var(--r-lg,14px);border:1px solid var(--line);
+  background:var(--bg2);box-shadow:var(--el-4,0 12px 36px rgba(0,0,0,.25));color:var(--txt)}
+.appver-pop.show{display:flex}
+.appver-h{padding:8px 10px 6px;font-weight:700;font-size:var(--fs-md,14px)}
+.appver-h span{font-weight:400;color:var(--dim2);font-size:var(--fs-sm,13px)}
+.appver-sub{padding:10px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--dim2)}
+.appver-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;
+  min-height:36px;padding:7px 10px;border-radius:var(--r-md,10px);background:transparent;color:var(--txt);font-size:var(--fs-sm,13px)}
+.appver-i small{color:var(--dim2);font-size:12px;overflow-wrap:anywhere}
+.appver-i:hover,.appver-i:focus-visible{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.appver-i.appver-news span{color:var(--acc);font-weight:600}
+body.phone .appver-pop,body.dev-mobile .appver-pop{left:8px !important;right:8px;width:auto}
+body.phone .appver-i,body.dev-mobile .appver-i{min-height:var(--tap,44px)}
+body.phone .win .ver-btn,body.dev-mobile .win .ver-btn{height:32px;min-width:44px}
+
+/* App Studio → Permissions: what the app is still waiting on (26f-studio-deps.js) */
+.st-deps{margin:4px 0 12px;padding:8px 10px;border-radius:var(--r-md,10px);
+  border:1px solid color-mix(in srgb,var(--warn,#e8b04b) 45%,var(--line));
+  background:color-mix(in srgb,var(--warn,#e8b04b) 8%,var(--bg2))}
+.st-deps-h{font-size:12px;margin-bottom:4px}
+.st-dep{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.st-deps-h+.st-dep{border-top:0}
+.st-dep-ic{flex:0 0 14px;color:var(--dim2)}
+.st-dep-ok .st-dep-ic{color:var(--ok)}
+.st-dep-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.st-dep-t .mut{font-size:11px}
+.st-dep .endbtn{flex:none;font-size:11px;padding:3px 10px;min-height:28px}
+body.phone .st-dep .endbtn,body.dev-mobile .st-dep .endbtn{min-height:var(--tap,44px)}

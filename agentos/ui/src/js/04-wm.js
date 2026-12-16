@@ -127,7 +127,7 @@ function createWin(app){
   el.innerHTML=`<div class="ttl">
     <div class="tbtns"><button class="cls" title="close">✕</button><button class="mn" title="minimize">–</button><button class="mx" title="maximize">＋</button></div>
     <div class="tmid"><span class="ticon">${appIcon(app.id,17)}</span><span class="tname">${esc(app.title)}</span></div>
-    <span class="tright"><button class="cp-btn" data-ic="sparkles" title="${esc('Ask '+((typeof agentName==='function'&&agentName())||'the agent')+' about this app')}">✦</button></span></div>
+    <span class="tright">${String(app.id).startsWith('ua_')?'<button class="ver-btn" title="Versions">v…</button>':''}<button class="cp-btn" data-ic="sparkles" title="${esc('Ask '+((typeof agentName==='function'&&agentName())||'the agent')+' about this app')}">✦</button></span></div>
     <div class="wmain"><div class="wbody"></div><div class="copanel"></div></div>
     ${['n','s','e','w','ne','nw','se','sw'].map(d=>`<div class="rz rz-${d}" data-d="${d}"></div>`).join('')}`;
   desk.appendChild(el);
@@ -161,6 +161,8 @@ function createWin(app){
   resizify(w);
   // the agent inside this app: ✦ toggles the copilot panel (remembered per app)
   el.querySelector('.cp-btn').onclick=e=>{e.stopPropagation();toggleCopilot(w)};
+  // a user app's versions: publish this one, roll back, pull a registry update (05d-appver.js)
+  const vb=el.querySelector('.ver-btn');if(vb)vb.onclick=e=>{e.stopPropagation();appVerMenu(w,vb)};
   // the panel never opens by itself — a window is a window until you ask for the
   // agent (✦ on the title bar, or the copilot shortcut, which also works in
   // full screen). Until then it sits quietly out of the way.
@@ -537,7 +539,7 @@ function emptyBox(title,hint,action,askApp,askPrompt){
   return `<div class="empty">${SVG_EMPTY}<div class="et">${esc(title)}</div>${hint?`<div class="eh">${hint}</div>`:''}${action||''}${ask}</div>`;
 }
 /* open (if needed) an app + its copilot panel, prefill and send */
-function copilotAsk(appId,prompt){
+function copilotAsk(appId,prompt,extra){
   const w=winsOf(appId)[0]||openApp(appId);
   if(!w)return;
   const panel=w.el.querySelector('.copanel');
@@ -547,6 +549,7 @@ function copilotAsk(appId,prompt){
     const i=w.el.querySelector('.cp-in');
     if(!i){if(++tries<20)setTimeout(t,120);return}
     i.value=prompt||'';
+    const pn=w.el.querySelector('.copanel');if(pn)pn._extra=extra||null;
     if(prompt)i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
     else i.focus();
   };

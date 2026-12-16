@@ -351,10 +351,12 @@ async function storeImportStage(body,onInstalled,opts){
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
-        ...(opts.into?{name:opts.into}:{})})});
+        ...(opts.into?{name:opts.into}:{}),...(opts.merge?{merge:true,version:opts.version||''}:{})})});
     const dd=await rr.json();
     toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
     if(rr.ok)((dd.installed||{}).signin||[]).forEach(appMcpSignin);
+    // what it still waits on here is said once, with the door to App Studio's list (26f-studio-deps.js)
+    if(rr.ok&&(dd.pending||[]).length&&typeof studioDepsToast==='function')studioDepsToast(dd.id,opts.into||d.manifest.name,dd.pending);
     if(rr.ok&&onInstalled)try{await onInstalled(dd)}catch(e){}
     refreshApp('store');refreshApp('permissions');
   },{status:d.signature_status,note:d.signature_note,security:d.security,

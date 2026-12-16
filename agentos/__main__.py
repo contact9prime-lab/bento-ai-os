@@ -2463,6 +2463,66 @@ def _studio_cli(args):
         if not name:
             print(f"which app? bento studio {act} <name>")
             sys.exit(2)
+        if act == "needs":
+            # the services it needs and whether each is ready here (the Studio's Waiting on list).
+            # With the server down nobody can say whether a server answers, so this says what the
+            # config and the grants say, and the Studio says the rest.
+            import json as _json
+            from . import appmcp, appsource
+            from .mcp_client import _safe
+            a = store.get_app(find(name)["id"])
+            try:
+                man = _json.loads(a.get("manifest") or "{}") or {}
+            except ValueError:
+                man = {}
+            perms = [p for p in man.get("permissions") or [] if str(p.get("resource") or "").startswith("mcp:")]
+            have = scfg.get("mcp_servers") or {}
+            for t in appsource.mcp_names(a.get("html") or ""):
+                srv = next((s for s in have if t[4:].startswith(_safe(s) + "_") or t[4:-1] == _safe(s)), "")
+                perms.append({"resource": f"mcp:{srv or t[4:].split('_')[0]}/{t[4 + len(_safe(srv)) + 1:] if srv else ''}"})
+            needs = appmcp.needed(perms, man.get("prerequisites"))
+            if not needs:
+                print(f"{a['name']} uses no MCP server")
+                return
+            grants = store.list_grants("app", a["id"])
+            rows = [{"name": n, "enabled": bool((have.get(n) or {}).get("enabled", True)), "status": "connected"}
+                    for n in have]
+            for p in appmcp.pending(needs, rows, grants):
+                here = p["name"] in have
+                state = ("not added here" if not here else
+                         "added, switched off" if not have[p["name"]].get("enabled", True) else "added")
+                print(f"  {'✓' if here and p['granted'] else '○'} {p['name']:<20} {state}"
+                      f"{'' if p['granted'] else ' · not granted to the app'}"
+                      + (f" · uses {', '.join(p['tools'][:4])}" if p["tools"] else ""))
+            print("Whether each one answers and is signed in: App Studio → Permissions, or `bento mcp`.")
+            return
+        if act in ("versions", "rollback"):
+            # every saved version, and going back to one (the app window's version menu)
+            import datetime as _dt
+            from . import appmerge
+            a = find(name)
+            vs = store.app_versions(a["id"])
+            if act == "rollback":
+                want = (args.file or "").strip().lstrip("v")
+                if not want.isdigit():
+                    raise SystemExit("say which version: bento studio rollback APP N "
+                                     "(bento studio versions APP lists them)")
+                if int(want) == (vs[0]["version"] if vs else 0):
+                    print(f"{a['name']} is on version {want} already")
+                    return
+                if not store.restore_app_version(a["id"], int(want)):
+                    raise SystemExit(f"{a['name']} has no version {want}")
+                now = store.app_versions(a["id"])[0]["version"]
+                print(f"✓ {a['name']} is back to what version {want} was, saved as version {now}. "
+                      f"An open window shows it once the server sees the change.")
+                return
+            m = appmerge.pending(a["id"])
+            if m:
+                print(f"registry {m['version']} waits to be merged: ask for it in the app's side panel")
+            for v in vs:
+                when = _dt.datetime.fromtimestamp(v["created_at"]).strftime("%d %b %H:%M")
+                print(f"  v{v['version']:<4} {when}  {(v.get('note') or '')[:80]}")
+            return
         if act == "map":
             # everything it reaches: asked for, granted, and what the ledger saw (appmap.py)
             from . import appmap
@@ -13651,11 +13711,12 @@ def main():
                                    "from a terminal")
     p_studio.add_argument("action", nargs="?", default="list",
                           choices=["list", "check", "pull", "push", "edit", "new", "samples", "services", "db",
-                                   "map"])
+                                   "map", "versions", "rollback", "needs"])
     p_studio.add_argument("name", nargs="?", default="",
                           help="the app's name (with samples: list, build or check)")
     p_studio.add_argument("file", nargs="?", default="",
-                          help="with pull/push/check: the .html file (pull prints when omitted)")
+                          help="with pull/push/check: the .html file (pull prints when omitted); "
+                               "with rollback: the version number")
     p_studio.add_argument("--force", action="store_true",
                           help="push even when the app changed since you pulled it")
     p_studio.add_argument("--user", default="", help="whose apps, on a machine with accounts")

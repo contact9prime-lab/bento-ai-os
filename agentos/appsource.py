@@ -46,6 +46,18 @@ _LOCATE = {
 _ASKS = (r"appTool\(\s*['\"]([\w.-]+)['\"]", r"\b(appLLM|appChat|appAgent)\b",
          r"\b(appData)\b", r"fetch\(\s*['\"](/api/[\w/-]+)")
 
+#: An MCP tool's name written anywhere in the source, not only inside appTool('…'): reported
+#: with a trading app that kept 'mcp_IndMoney_get_indian_stocks_ohlc' in a settings object and
+#: called appTool(cfg.tool). The scan saw no appTool literal, proposed nothing, and every call to
+#: the server was refused while the app said "connect and test INDmoney". A prefix the code joins
+#: onto ('mcp_IndMoney_' + name) names the whole server.
+MCP_NAME = re.compile(r"""['"`](mcp_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_?)['"`]""")
+
+
+def mcp_names(html: str) -> set[str]:
+    """Every MCP tool name, or server prefix ending in '_', written as a string in the source."""
+    return set(MCP_NAME.findall(html or ""))
+
 
 class Conflict(Exception):
     """The app moved on since the editor loaded it."""
@@ -116,6 +128,7 @@ def asks(html: str) -> set[str]:
     found = set()
     for pat in _ASKS:
         found.update(re.findall(pat, html or ""))
+    found |= mcp_names(html)
     # its database's tables and columns: a new one is asked for again, as a new tool is
     from . import appdb
     return found | appdb.asks(html)

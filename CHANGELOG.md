@@ -1,6 +1,14 @@
 # Changelog
 
 
+## 0.100.86 — 2026-12-16
+
+- **An app's side panel changes the app, and the window shows it.** A version the panel saved never reached the open window, so you kept seeing the old app. The window now loads every new version, from the panel, App Studio, a roll back or a merge, and says **Now version 8** with Undo and Publish. The panel is also told that in an app's panel the result is the app working: asked to connect a service the app said wasn't connected, it had tested the service itself and left the app as it was.
+- **A version menu in every app's title bar.** It shows the version, publishes it to the Bento Registry, rolls back to any of the last versions (saved as a new version, so nothing is lost), and opens App Studio. `bento studio versions APP` and `bento studio rollback APP N` do the same in a terminal.
+- **Pull and merge.** When the registry has a newer version of an app you installed and then changed, the window offers it. It shows the new version's consent screen, then keeps your changes: a clean merge is saved at once, and when both sides changed the same lines the app's side panel finishes the merge with the AI and saves the result. The registry's own file is kept as a version, so the next update is measured against it. Updates from the Store merge the same way.
+- **What an app is waiting on.** App Studio's Permissions tab starts with each MCP server the app needs that isn't added, switched on, signed in or granted, each with the button that fixes it. The app's window says it in a line, an import says it once, and `bento studio needs APP` lists it.
+- **An app's MCP servers are asked for and travel with it.** The scan now reads every MCP tool name in the app's code, not only `appTool('mcp_…')` written in place, so a tool kept in a setting is asked for. An agent's edit that makes the app ask for something new puts its permissions back to you. The registry's package now lists the servers the app needs, as the file export did; a server named in the code that wasn't set up travels by name and is asked for on import.
+
 ## 0.100.85 — 2026-12-15
 
 - **Codex can run commands and edit files on Ubuntu.** Codex sandboxes every command with bubblewrap, and Ubuntu won't start that sandbox inside Bento's jail, so every Codex shell and edit failed with "No permissions to create new namespace" (an App Studio build on Codex read nothing and wrote nothing). Bento now checks once whether this machine allows a sandbox inside the jail. Where it doesn't, Codex runs with its own sandbox off and the jail keeps its promise: read-only stays read-only, and writes go only to the folders the run was given.

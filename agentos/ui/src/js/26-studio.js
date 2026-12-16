@@ -564,6 +564,7 @@ async function studioPerms(){
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
   studioDbPaint(box);
   studioServicesPaint(box);
+  studioDepsPaint(box);      // what it still waits on: a server not added, signed in or granted (26f)
 }
 /* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
    themselves (those are the app's). A table or column declared and not yet approved is said. */

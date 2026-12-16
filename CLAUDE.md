@@ -2546,6 +2546,30 @@ one off with "fill its API key", a sign-in server included. Four rules:
 - **An app calling a server that isn't here is told which** (`/api/tool`, 409 `needs_mcp`), so the person or
   the agent (find_tools, install_mcp_server, ALWAYS_ASK) can connect it.
 
+## An app's window follows its versions, and a registry update keeps the person's changes
+
+`agentos/appmerge.py` (`three_way` over `git merge-file`, `keep`/`pending`/`into_checkout`/`builtin_note`),
+`_app_merge_plan`/`_app_merge_finish` in the import confirm, `/api/apps/{id}/release`, `05d-appver.js` (the
+title bar's version button, the line above the app, the menu), `26f-studio-deps.js`, `appmcp.pending`/`needed`,
+`_app_prereqs`, `_app_pending`, `_review_after_agent_save`, `bento studio versions|rollback|needs`;
+`docs/building-apps.md`, `tests/test_app_merge.py`, live run `packaging/dev/app-merge/run.py`. Reported with a
+trading app's side panel: the panel's saved version never reached the open window (nothing reloaded an app
+frame on `apps`), the panel tested INDmoney itself and left the app saying "connect and test INDmoney", and
+its MCP tool was in a settings object so the scan proposed no permission. Six rules:
+- **A version saved anywhere reaches the window** (`appVerCheckAll` on `apps`, by the newest version number,
+  never `updated_at`: a rename moves that). The line says which version, with Undo and Publish.
+- **In an app's panel the result is the app working** (`executors.PANEL_DOES` in both panel notes).
+- **A merged update saves the registry's file as a version first** and the pin's record points at it
+  (`app_v` on `/api/store/registry/pin`), so the next update's base is never the merge. A clean merge is
+  saved at once; a clash saves the person's version back and waits in `<registry>/merges/<app>/` for the
+  panel, asked by the page's Merge button (`merge` on the turn) or the word "merge" in that panel.
+  `commit_app` and `create_app` refuse a file with conflict markers.
+- **The consent screen still decides**: a merge is the Import door with `merge`, never a second install path.
+- **An MCP tool named anywhere in the source is asked for** (`appsource.mcp_names`, a `mcp_X_` prefix names
+  the whole server), and an agent's save that changes `appsource.asks` re-proposes the manifest, as a hand save does.
+- **The registry package and the file export carry one list of MCP prerequisites** (`_app_prereqs`); a server
+  named but not set up travels by name (`plan` gives `conf: None`) and stays pending after import.
+
 ## App Studio is an IDE, and a hand save is a version like a build
 
 `agentos/appsource.py` (load, `problems`, `save`, `blank`) + `/api/apps/{id}/source`, `/api/apps/check`,

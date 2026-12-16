@@ -29,6 +29,7 @@ from . import integrity
 from . import secevents
 from . import turnerrors
 from . import appcheck
+from . import appmerge as _appmerge
 from . import approvalcard
 from . import config as cfgmod
 from . import fabric as fabricmod
@@ -8892,6 +8893,30 @@ async def api_app_version_restore(aid: str, version: int):
     return {"ok": ok}
 
 
+@app.get("/api/apps/{aid}/release")
+async def api_app_release(aid: str):
+    """Where this app stands, for its window's version menu: its recent versions, a registry
+    update for it, a merge waiting in its side panel, and whether it changed since it was
+    published or installed (so Publish can say which version it would send)."""
+    from . import appupdates
+    store = state["store"]
+    if not store.get_app(aid):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    up = next((u for u in appupdates.available(state["cfg"], store) if u.get("app_id") == aid), None)
+    try:
+        rec = appupdates._record_of(store, aid, state["cfg"])
+    except Exception:                                             # noqa: BLE001
+        rec = None
+    a = store.get_app(aid) or {}
+    return {"versions": store.app_versions(aid)[:12],
+            "update": up, "merge": _appmerge.pending(aid),
+            "pending": _app_pending(aid), "review": (a.get("manifest_status") or "none") == "proposed",
+            "outdated": appupdates.offer_for(store, aid, state["cfg"]),
+            "listing": ({"slug": rec.get("slug"), "version": rec.get("version"),
+                         "installed": bool(rec.get("installed")), "publisher": rec.get("publisher") or ""}
+                        if rec else None)}
+
+
 # ---- an app's source, edited by hand (App Studio's code editor; appsource.py) ----
 
 @app.get("/api/apps/{aid}/source")
@@ -9153,8 +9178,19 @@ def _scan_app_permissions(html: str) -> list[dict]:
     identity, so the source is the most reliable signal."""
     import re as _re
     from . import policy as policymod
+    from . import appsource as _as
     perms, seen = [], set()
-    for t in sorted(set(_re.findall(r"appTool\(\s*['\"]([\w.-]+)['\"]", html or ""))):
+    called = set(_re.findall(r"appTool\(\s*['\"]([\w.-]+)['\"]", html or ""))
+    named = {n for n in _as.mcp_names(html) if n not in called}
+    for t in sorted(called | named):
+        if t.endswith("_"):
+            # a prefix the code joins a tool name onto: the whole server it names
+            server = _app_mcp_server(t[4:-1])
+            if server and ("mcp.use", f"mcp:{server}/*") not in seen:
+                seen.add(("mcp.use", f"mcp:{server}/*"))
+                perms.append({"action": "mcp.use", "resource": f"mcp:{server}/*",
+                              "reason": f"calls {server}'s tools by a name it builds ('{t}…')", "required": False})
+            continue
         action, resource = policymod.action_of(t, {}, mcp=state.get("mcp"))
         if action == "tool.use":
             resource = f"tool:{t}*"
@@ -9171,11 +9207,18 @@ def _scan_app_permissions(html: str) -> list[dict]:
                 if suffix == _safe(s) or suffix.startswith(_safe(s) + "_"):
                     resource = f"mcp:{s}/{suffix[len(_safe(s)) + 1:] or '*'}"
                     break
+            else:
+                # not set up here at all: the server is the name before the tool, so the grant
+                # written now is the one the gate checks once it is connected (mcp:<server>/<tool>)
+                srv, _, tool = suffix.partition("_")
+                if srv and tool:
+                    resource = f"mcp:{srv}/{tool}"
         if (action, resource) in seen:
             continue
         seen.add((action, resource))
         perms.append({"action": action, "resource": resource,
-                      "reason": f"calls appTool('{t}')", "required": False})
+                      "reason": (f"calls appTool('{t}')" if t in called else f"names the tool '{t}' to call it"),
+                      "required": False})
     # appLLM / appLLM.stream / appChat(.stream) all resolve to the llm_generate capability;
     # appAgent stays manifest-driven (its tool needs are whatever the manifest declares —
     # every tool it touches is still PDP-gated per step under the app's principal).
@@ -9200,6 +9243,80 @@ def _scan_app_permissions(html: str) -> list[dict]:
         perms.append({"action": "agent.invoke", "resource": "agent:main",
                       "reason": "asks the AI over POST /api/chat", "required": False})
     return perms
+
+
+#: Said when an agent's edit made an app ask for something it didn't ask for before.
+REVIEW_WORDS = ("this version asks for something new (a tool or a service), so its permissions "
+                "wait for you in App Studio → Permissions")
+
+
+def _app_mcp_permissions(a: dict, man: dict | None = None) -> list[dict]:
+    """The MCP permissions an app needs: its manifest's, and what its source names now (an
+    approved manifest may be older than the code that calls a new server)."""
+    man = man if man is not None else _app_manifest(a)
+    perms = [p for p in (man.get("permissions") or []) if str(p.get("resource") or "").startswith("mcp:")]
+    have = {p.get("resource") for p in perms}
+    perms += [p for p in _scan_app_permissions(a.get("html") or "")
+              if str(p.get("resource") or "").startswith("mcp:") and p.get("resource") not in have]
+    return perms
+
+
+def _app_prereqs(a: dict, man: dict) -> dict:
+    """What a package of this app carries as prerequisites: every MCP server it needs, with HOW
+    it connects (sign-in, key, program, a private address) and the tools it uses there, so the
+    machine that installs it can add it ready to sign in, or ask for it (appmcp.py). The file
+    export and the registry's package both use this one: the registry's used to carry none."""
+    from . import appmcp
+    prereq = dict(man.get("prerequisites") or {})
+    perms = _app_mcp_permissions(a, man)
+    used = appmcp.tools_by_server(perms)
+    have = state["cfg"].get("mcp_servers") or {}
+    rows = [appmcp.describe(m.get("name") or "", have.get(m.get("name")) or m, used.get(m.get("name") or ""))
+            if m.get("name") in have else m for m in prereq.get("mcp_servers", [])]
+    declared = {m.get("name") for m in rows}
+    for nm in sorted(set(used) - declared):
+        conf = have.get(nm)
+        # a server the source names that isn't set up here still goes, by name, so the next
+        # machine is asked for it rather than handed an app that fails at its first call
+        rows.append(appmcp.describe(nm, conf, used.get(nm)) if conf
+                    else {"name": nm, "tools": sorted(set(used.get(nm) or []))[:20]})
+    if rows:
+        prereq["mcp_servers"] = rows
+    return prereq
+
+
+def _app_pending(aid: str) -> list[dict]:
+    """The servers this app needs that aren't ready here, or that it isn't granted
+    (appmcp.pending). Read by App Studio, the app's window and the import."""
+    from . import appmcp
+    a = state["store"].get_app(aid)
+    if not a:
+        return []
+    man = _app_manifest(a)
+    needs = appmcp.needed(_app_mcp_permissions(a, man), man.get("prerequisites"))
+    status = state["mcp"].status() if state.get("mcp") else []
+    return appmcp.pending(needs, status, state["store"].list_grants("app", aid))
+
+
+def _review_after_agent_save(aid: str, before: str) -> bool:
+    """After an agent saved an app: when what the source asks for changed, its permissions go
+    to the person again, as after a hand save (appsource.asks). Without it, a panel edit that
+    added an MCP call left the app refused at every call, with nothing to approve."""
+    from . import appsource
+    a = state["store"].get_app(aid)
+    if not a or appsource.asks(before) == appsource.asks(a.get("html") or ""):
+        return False
+    _propose_manifest(aid)
+    return True
+
+
+def _app_mcp_server(safe: str) -> str:
+    """The configured MCP server whose mangled name is `safe` (mcp_<safe>_<tool>), or ''."""
+    from .mcp_client import _safe
+    for s in (state["cfg"].get("mcp_servers") or {}):
+        if _safe(s) == safe or _safe(s).lower() == safe.lower():
+            return s
+    return ""
 
 
 def _mine_app_log_permissions(aid: str) -> list[dict]:
@@ -9348,25 +9465,7 @@ async def api_app_export(aid: str):
     man = _app_manifest(a)
     if not man.get("permissions") and (a.get("manifest_status") or "none") == "none":
         man = _propose_manifest(aid) or man
-    prereq = dict(man.get("prerequisites") or {})
-    mcp_names = {r.split(":", 1)[1].split("/", 1)[0]
-                 for p in man.get("permissions", [])
-                 for r in [p.get("resource") or ""] if r.startswith("mcp:")}
-    # Each server travels with HOW it connects (sign-in, key, program, a private address) and
-    # the tools the app uses on it, so the new machine can land it ready to sign in (appmcp.py).
-    from . import appmcp
-    used = appmcp.tools_by_server(man.get("permissions", []))
-    have = state["cfg"].get("mcp_servers") or {}
-    prereq["mcp_servers"] = [appmcp.describe(m.get("name") or "", have.get(m.get("name")) or m,
-                                             used.get(m.get("name") or ""))
-                             if m.get("name") in have else m
-                             for m in prereq.get("mcp_servers", [])]
-    declared = {m.get("name") for m in prereq.get("mcp_servers", [])}
-    for nm in sorted(mcp_names - declared):
-        conf = have.get(nm)
-        if conf:
-            prereq.setdefault("mcp_servers", []).append(appmcp.describe(nm, conf, used.get(nm)))
-    man["prerequisites"] = prereq
+    man["prerequisites"] = _app_prereqs(a, man)
     man = _db_into_manifest(man, a.get("html") or "")
     man["description"] = man.get("description") or (a.get("description") or "")
     # Authorship is DERIVED from the app's own edit history, not declared — the
@@ -9472,6 +9571,8 @@ def _hub_app_package(aid: str) -> tuple[dict, str]:
     man.setdefault("security", _reg.scan_block(a.get("html") or ""))
     html = a.get("html") or ""
     man = _db_into_manifest(man, html)
+    # the MCP servers it needs go as requirements, as the file export's do (one function)
+    man["prerequisites"] = _app_prereqs(a, man)
     # What it will ask for once installed, and its pictures, inside the signed manifest
     from . import apppublish
     from . import registryhub as _hubmod
@@ -10157,7 +10258,7 @@ async def api_hub_pin(body: dict):
         # what it came in as, so a change made here is offered as its next version
         from . import appupdates
         appupdates.record_installed(state["store"], aid, got["slug"], str(got.get("version") or ""),
-                                    str(got.get("publisher") or ""))
+                                    str(got.get("publisher") or ""), app_v=int(body.get("app_v") or 0))
     _hub_audit("registry.install", f"installed {got['kind']}/{got['slug']}@{got['version']} from "
                f"{got.get('source_name') or 'the Bento registry'}",
                resource=f"registry:{got['kind']}/{got['slug']}")
@@ -10387,8 +10488,13 @@ async def api_app_import_confirm(iid: str, body: dict):
         return JSONResponse({"error": "unknown or expired install"}, status_code=404)
     man, html = pkg["manifest"], pkg["html"]
     name = (body.get("name") or man["name"]).strip()
+    # An update the person asked to MERGE with their own changes (appmerge.py): the base is
+    # the app as installed, yours is it now, theirs is what this consent screen showed.
+    merging = _app_merge_plan(name, html, man, body) if body.get("merge") else None
     aid = state["store"].save_app(name, man.get("icon", ""), man.get("description", ""),
-                                  html, note="installed from package")
+                                  html, note=(f"registry {merging['version']}, as published" if merging
+                                              else "installed from package"))
+    merged = _app_merge_finish(aid, name, man, merging) if merging else None
     perms = man.get("permissions") or []
     granted = body.get("granted")
     idx = set(granted) if isinstance(granted, list) else set(range(len(perms)))
@@ -10416,6 +10522,8 @@ async def api_app_import_confirm(iid: str, body: dict):
             # appmcp.plan: a sign-in server this machine's catalogue knows lands on, at OUR address,
             # and asks the person to sign in; anything else lands off with the sentence that fixes it
             got = appmcp.plan(m)
+            if got["conf"] is None:
+                continue        # named only: it stays a pending dependency, said below
             state["cfg"].setdefault("mcp_servers", {})[m["name"]] = got["conf"]
             installed["mcp"].append(m["name"])
             if got["signin"]:
@@ -10436,7 +10544,58 @@ async def api_app_import_confirm(iid: str, body: dict):
     state["store"].log("system", f"app installed from package: {name}")
     await state["broadcast"]({"type": "apps"})
     await state["broadcast"]({"type": "grants"})
-    return {"ok": True, "id": aid, "installed": installed}
+    # what it still waits on here (a server not added, off, not signed in, or not granted)
+    pend = [p for p in _app_pending(aid) if p["state"] != "ok" or not p["granted"]]
+    return {"ok": True, "id": aid, "installed": installed, "pending": pend,
+            **({"merge": merged} if merged else {})}
+
+
+def _app_merge_plan(name: str, theirs: str, man: dict, body: dict) -> dict | None:
+    """What a merged update needs, read BEFORE the registry's file is saved over the app:
+    the app as installed (the base) and the app as it is now (yours). None when there is
+    nothing of yours to keep, and the update is then a plain one."""
+    from . import appupdates
+    store = state["store"]
+    a = next((x for x in store.list_apps() if x["name"].lower() == name.lower()), None)
+    if not a:
+        return None
+    a = store.get_app(a["id"])
+    rec = appupdates._record_of(store, a["id"], state["cfg"]) or {}
+    base = appupdates._html_at(store, a["id"], int(rec.get("app_v") or 0))
+    yours = a.get("html") or ""
+    if not base or yours == base or yours == theirs:
+        return None
+    vs = store.app_versions(a["id"])
+    return {"aid": a["id"], "base": base, "yours": yours, "theirs": theirs,
+            "yours_v": int(vs[0]["version"]) if vs else 0,
+            "version": str(body.get("version") or man.get("version") or "")[:20] or "new"}
+
+
+def _app_merge_finish(aid: str, name: str, man: dict, m: dict) -> dict:
+    """The registry's file is saved; now the person's changes. A clean merge is saved at once.
+    One with conflicts saves yours back, so the app keeps working, and waits for the app's
+    side panel (appmerge.into_checkout)."""
+    from . import appmerge
+    store = state["store"]
+    theirs_v = int((store.app_versions(aid) or [{}])[0].get("version") or 0)
+    merged, conflicts = appmerge.three_way(m["base"], m["yours"], m["theirs"], f"registry {m['version']}")
+    icon, desc = man.get("icon", ""), man.get("description", "")
+    out = {"version": m["version"], "registry_v": theirs_v, "yours_v": m["yours_v"]}
+    if conflicts == 0 and merged is not None and not appmerge.has_markers(merged):
+        store.save_app(name, icon, desc, merged, note=f"registry {m['version']}, merged with your changes")
+        appmerge.drop(aid)
+        out.update(state="merged")
+    else:
+        appmerge.keep(aid, base=m["base"], yours=m["yours"], theirs=m["theirs"],
+                      merged=merged if conflicts > 0 else None, version=m["version"],
+                      theirs_v=theirs_v, yours_v=m["yours_v"])
+        store.save_app(name, icon, desc, m["yours"], note=f"your version, while registry {m['version']} waits to be merged")
+        out.update(state="waiting", conflicts=max(conflicts, 0), prompt=appmerge.prompt(name, m["version"]))
+    out["now_v"] = int((store.app_versions(aid) or [{}])[0].get("version") or 0)
+    store.log("system", f"app {name}: registry {m['version']} "
+                        + ("merged with the person's changes" if out["state"] == "merged"
+                           else "waits to be merged in its side panel"))
+    return out
 
 
 def _extract_html(text: str) -> str:
@@ -10588,6 +10747,13 @@ DATA — every app has its OWN data store (its "MCP"), pre-injected as page glob
 - `await appTool(name, args)` runs ANY OS/MCP tool from the app and returns {output} — the way to pull
   LIVE data, e.g. appTool('fetch_url',{url:…}), appTool('system_info'), appTool('run_command',{command:…}),
   or a connected mcp_* tool.
+- A SERVICE THROUGH AN MCP SERVER (a broker, a CRM, a design tool): call it as
+  appTool('mcp_<server>_<tool>', args), the name written out in full in the source, so the app's
+  permissions list it and its registry package carries the server as a requirement. Check first
+  that the server is connected here (find_tools). If it isn't, ask the person to connect it
+  (install_mcp_server or MCP Servers; they approve it) and say so; never fake its data. The app's
+  first call to it is refused until the person grants it, so show a clear "Connect <service>"
+  state for that, not a blank screen.
 - AI RUNTIME — the OS's language model is INSIDE every app, pre-injected as four helpers:
   · `await appLLM(prompt, system?)` — one-shot, returns text. For short, invisible work only:
     classify a row, extract a field, name a thing. Also the resilient-parsing trick: after
@@ -10706,6 +10872,14 @@ def _turn_app(store, cid: str, data: dict) -> tuple[str, dict | None]:
     with contextlib.suppress(Exception):
         app = store.get_app(aid) if aid else None
     return origin, app
+
+
+def _merge_asked(app: dict | None, data: dict, text: str) -> bool:
+    """Is this panel turn the person asking for the waiting merge (appmerge.py)? The page's
+    Merge button says so; a person who types "merge" in the app's panel means it too."""
+    if not app or not _appmerge.pending(app["id"]):
+        return False
+    return bool(data.get("merge")) or "merge" in (text or "").lower()
 
 
 def write_app_brief(folder) -> str:
@@ -25210,6 +25384,10 @@ async def _run_chat(cid: str, data: dict):
                         checkout["brief"] = write_app_brief(checkout["dir"])
                     env.context += execmod.app_checkout_note(checkout, env.tools)
                     env.context += execmod.panel_app_note(checkout)
+                    # a registry update waiting to be merged with the person's changes
+                    if _merge_asked(panel_app, data, text):
+                        with contextlib.suppress(Exception):
+                            env.context += _appmerge.into_checkout(panel_app["id"], checkout)
                 elif studio_blank:
                     env.context += execmod.STUDIO_BLANK_NOTE
                 elif app_id:
@@ -25341,6 +25519,8 @@ async def _run_chat(cid: str, data: dict):
             # Say what was saved — a change that appears without a word is
             # indistinguishable from a bug — and offer the door to it in App Studio.
             for _co, (saved, why) in zip([c for c in (chat_app, checkout) if c], commits):
+                if saved and _co.get("app_id") and _review_after_agent_save(_co["app_id"], _co.get("before") or ""):
+                    why = (why + ". " if why else "") + REVIEW_WORDS
                 if why:
                     await evsend({"type": "status", "message": why})
                 if saved:
@@ -25453,6 +25633,9 @@ async def _run_chat(cid: str, data: dict):
             _o, _papp = _turn_app(store, cid, data)
             if _papp:
                 extra = (extra + "\n\n" + execmod.panel_app_builtin_note(_papp)).strip()
+                if _merge_asked(_papp, data, text):
+                    with contextlib.suppress(Exception):
+                        extra = (extra + _appmerge.builtin_note(_papp["id"])).strip()
             elif _o == "copilot:studio":
                 extra = (extra + "\n\n" + execmod.STUDIO_BLANK_NOTE.strip()).strip()
             from . import spaces as spacemod

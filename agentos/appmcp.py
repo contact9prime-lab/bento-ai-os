@@ -89,7 +89,9 @@ def tools_by_server(permissions: list[dict]) -> dict[str, list[str]]:
     for p in permissions or []:
         r = str(p.get("resource") or "")
         if r.startswith("mcp:"):
-            srv, _, tool = r[4:].partition("/")
+            # a server not connected where the app was scanned resolves as mcp:<server>_<tool>
+            # with no "/": the server is the part before the first "_"
+            srv, _, tool = r[4:].partition("/") if "/" in r[4:] else r[4:].partition("_")
             if srv:
                 out.setdefault(srv, [])
                 if tool and tool != "*":
@@ -120,6 +122,11 @@ def plan(m: dict) -> dict:
         if moved:
             words += f" The package named {_host(m['url'])}; Bento uses its own known address instead."
         return {"name": name, "conf": conf, "enabled": True, "kind": kind, "words": words, "signin": True}
+    if not any(m.get(k) for k in ("url", "command", "connect")) and not known:
+        # named by the app and not set up where it was made: it can't be added for you
+        return {"name": name, "conf": None, "enabled": False, "kind": "named", "signin": False,
+                "words": (f"{title}: the app calls it, but it wasn't set up where the app was made. "
+                          f"Find it in MCP Servers' catalogue or search, connect it, then grant it to the app.{use}")}
     conf = {k: m[k] for k in ("transport", "command", "args", "url") if m.get(k)}
     if m.get("auth") == "oauth":
         conf["auth"] = "oauth"
@@ -153,3 +160,71 @@ def missing_words(names: list[str]) -> str:
         return ""
     return ("This app needs the MCP server " + ", ".join(names) +
             ", which isn't connected here. Add it in MCP Servers (the app's package lists how), then try again.")
+
+
+# ---------------------------------------------------------------------------
+# Pending dependencies: what an app needs that isn't ready here yet
+# ---------------------------------------------------------------------------
+# Asked for as "show it as a pending dependency … in the app builder", after a trading app
+# said "connect and test INDmoney" while nothing said what was missing. One answer, read by
+# App Studio, the app's window, the import and `bento studio needs`: each server the app
+# needs, whether it is here, switched on, signed in and answering, and whether the app has
+# been granted it. Pure: the server hands it what MCP says and the app's grants.
+
+PENDING_WORDS = {
+    "missing": "isn't added on this machine",
+    "off": "is switched off",
+    "signin": "needs you to sign in",
+    "error": "is added but not answering",
+    "connecting": "is connecting",
+}
+
+
+def pending(needs: dict[str, list[str]], status: list[dict], grants: list[dict]) -> list[dict]:
+    """[{name, state, words, granted, tools}] for every server `needs` names, worst first.
+    `state` is ok, missing, off, signin, error or connecting; `granted` says whether the app
+    may call it (an mcp.use grant on the server, a tool of it, or everything)."""
+    rows = {str(s.get("name") or "").lower(): s for s in status or []}
+    out = []
+    for name in sorted(needs or {}):
+        s = rows.get(name.lower())
+        if not s:
+            state = "missing"
+        elif not s.get("enabled", True) or s.get("status") == "disabled":
+            state = "off"
+        elif s.get("status") == "authorizing" or (s.get("auth") == "oauth" and not s.get("authorized", True)):
+            state = "signin"
+        elif s.get("status") == "connecting":
+            state = "connecting"
+        elif s.get("status") != "connected":
+            state = "error"
+        else:
+            state = "ok"
+        real = (s or {}).get("name") or name
+        granted = any(g.get("action") in ("mcp.use", "*") and g.get("effect", "allow") == "allow"
+                      and (str(g.get("resource") or "") in ("*", "mcp:*")
+                           or str(g.get("resource") or "").lower().startswith(f"mcp:{real.lower()}/"))
+                      for g in grants or [])
+        words = ("ready" if state == "ok" else f"{real} {PENDING_WORDS[state]}")
+        if state == "error" and (s or {}).get("error"):
+            words += f": {str(s['error'])[:120]}"
+        if not granted:
+            words = (words[:1].upper() + words[1:]) if state == "ok" else words
+            words = ("the app isn't allowed to use it yet" if state == "ok"
+                     else words + ", and the app isn't allowed to use it yet")
+        out.append({"name": real, "state": state, "words": words, "granted": granted,
+                    "tools": sorted(set(needs.get(name) or []))[:12]})
+    rank = {"missing": 0, "off": 1, "signin": 2, "error": 3, "connecting": 4, "ok": 5}
+    return sorted(out, key=lambda r: (rank[r["state"]], r["granted"], r["name"].lower()))
+
+
+def needed(permissions: list[dict], prerequisites: dict | None = None) -> dict[str, list[str]]:
+    """Every server an app needs, with the tools it uses: its permissions and its package's
+    prerequisites together (a server listed only as a prerequisite still counts)."""
+    out = tools_by_server(permissions)
+    for m in (prerequisites or {}).get("mcp_servers") or []:
+        nm = str((m or {}).get("name") or "")
+        if nm:
+            out.setdefault(nm, [])
+            out[nm] = sorted(set(out[nm]) | set((m or {}).get("tools") or []))
+    return out
