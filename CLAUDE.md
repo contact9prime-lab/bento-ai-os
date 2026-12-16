@@ -5761,6 +5761,37 @@ stand-in site and a model that answers at once: six steps one at a time 3.3 s an
 Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
 speech-to-text on the server, a schedule button for a recording, following a second tab.
 
+**A company owns a scene and a theme, and people are added to it from anywhere** (`company.SCENES`/`desktop_of`/
+`set_desktop`/`_put_company`, `add_person`/`remove_person`/`where_is`/`WorksElsewhere`/`_desk_roster`,
+`/api/companies/desktop`, `/api/companies/person`, `/api/companies/person/remove`, `COLOOK`/`companyScene`/
+`companyLookSet`/`companyLookLoad`/`companyThemeApply`/`companyDesktopPut` in 01b, `applyTheme(name,boot,keep)`,
+the desk menu's `.dkm-own`, `coSetDesktop` in 11k, `spcoPeople` in 12a, `bento company add|leave|look`;
+`docs/company.md`, `tests/test_company_people_look.py`, live run `packaging/dev/company-look/run.py`). Asked for as "I
+should be able to add the agents to the company and when I change the company in gui or sui the looks should change
+and the scene may be setup per company too". Measured live: the scene and theme follow a switch in about 0.3 s. Eight
+rules:
+- **The desktop is the company's own dict** (`cfg["company"]["desktop"]`: `scene`, `theme`), so it parks and comes
+  back with it. '' means the desktop's own, which is what every company said before. `SCENES` is the page's
+  `IMMERSIVE_SCENES` (the test compares them); a theme is a name, and a browser that hasn't got it keeps its own.
+- **The page asks the company first** (`immersiveSceneNow`: `companyScene()` before the desktop's, with the phone
+  layout and a small screen still having the last word). The last answer heard is kept in `company.look`, so a
+  reload opens on the company's scene with no flash.
+- **A theme shown for a company is never the person's stored choice** (`keep`). `theme` and `theme.chosen` in
+  localStorage are untouched, and `loadThemes` re-applies with `keep` too.
+- **A pick made while the company has one is the company's** (`setImmersiveScene`, `applyTheme`): it goes to
+  `/api/companies/desktop`, and the browser's own is left as it was.
+- **The page learns on `office` and `state_sync`** (every company change broadcasts `office`), never on a timer.
+- **`add_person` is one function for every door**, open or parked. People belong to one company: somebody in
+  another raises `WorksElsewhere` (a 409 with the company's name) and moves only with `move`. The auditor sits in
+  none.
+- **The desk follows the room** (`_desk_roster`: the flow's row, then `reconcile_grants`, as `set_enabled` does).
+  A desk is never left with nobody. Before this a desk's roster was written once at set-up.
+- **No agent tool** sets a company's desktop or seats people (`set_office` still moves people in the open
+  company's rooms, as it did); each change is a `company.desktop` or `company.people` ledger row.
+Found by looking at the pictures: the department picker drew 300px tall, because a flex-basis on a select inside a
+column label is a height. A harness trap: the terminal's company verbs find the server by the CONFIGURED port, so a
+throwaway server on another port needs `"port"` in its config or the verb writes the files under it.
+
 **A recording runs as a mission, and its password can be the vault's to type** (`flows.clean_recordings`/
 `recording_words`/`RECORDINGS_MAX`, `recordings.digest`/`keep_secret`/`drop_secret`/`kept_name`, the `_pin` the loop
 injects for `replay_recording`, `cdpbrowser.KEPT`, `browser_type(from_vault=)`, jobs recipe `replay-recording` and the

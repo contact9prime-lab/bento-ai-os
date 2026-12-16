@@ -138,12 +138,14 @@ function spcoCompany(c,cur){
   return `<section class="spco" style="${spcoStyle(c)}">
     ${spcoBand(c)}
     <div class="spco-depts">${depts.length?depts.map(d=>`<div class="spco-d" style="--d:${esc(d.hex)}">
-        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span></div>
+        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span>
+          <button class="spco-add" onclick="spcoPeople('${jsq(c.id||'')}','${jsq(d.name)}')" aria-label="Add or remove people in ${esc(d.name)}">＋ People</button></div>
         ${d.about?`<div class="spco-da">${esc(d.about)}</div>`:''}
         <div class="spco-ps">${d.people.map(spcoPerson).join('')||'<span class="mut">Nobody here yet.</span>'}</div>
       </div>`).join(''):`<div class="spco-none">No departments yet. Open the office and use Company to set them up, or describe the company and let your agent draft them.</div>`}</div>
     <div class="spco-acts">
       ${here?'<span class="spco-here">You are working here</span>':`<button class="pact" onclick="spcoOpen('${jsq(c.id||c.name)}','${jsq(c.name)}')">Work here</button>`}
+      <button onclick="spcoPeople('${jsq(c.id||'')}','')">＋ Add someone</button>
       <button onclick="agentEdit('')">＋ New agent</button>
       <button onclick="spcoOffice('${jsq(c.id||c.name)}',${c.active?'true':'false'},'${jsq(c.name)}')">Departments in the office</button>
       <button onclick="placeSettings('companies')()">Settings</button>
@@ -155,10 +157,88 @@ function spcoFree(list){
   if(!list.length)return '';
   return `<section class="spco spco-plain">
     <div class="spco-dh"><b>Agents in no company</b><span>${list.length}</span></div>
-    <div class="spco-da">They work for you directly. Add them to a department in a company's office.</div>
+    <div class="spco-da">They work for you directly. Use ＋ People on a department to seat one there.</div>
     <div class="spco-ps">${list.map(spcoPerson).join('')}</div>
     <div class="spco-acts"><button onclick="agentEdit('')">＋ New agent</button></div>
   </section>`;
+}
+/* Add, move or take out people of one company, open or parked (company.add_person). A
+   dialog over the Companies app: who is in the department, and everyone who could join it,
+   with where they are now. Somebody in another company is moved only after a yes that names
+   it. Built with text nodes: names and titles are the person's words. */
+function spcoPeople(cid,dept){
+  const d=SPCO.data||{},cos=d.companies||[];
+  const co=cos.find(c=>(c.id||'')===(cid||''))||cos.find(c=>c.active);if(!co)return;
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  const scr=mk('div','dlg-scrim'),dlg=mk('div','dlg spco-dlg');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+  dlg.setAttribute('aria-label','People in '+co.name);
+  const close=()=>{scr.remove();document.removeEventListener('keydown',key,true)};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let room=dept||((co.departments_list||[])[0]||{}).name||'';
+  const call=async(url,body)=>{
+    const r=await fetch(url,{method:url.endsWith('/remove')?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j}};
+  const again=async()=>{try{SPCO.data=await fetch('/api/companies/people').then(r=>r.json())}catch(e){}
+    if(typeof avatarsLoad==='function')try{await avatarsLoad()}catch(e){};paint();refreshApp('spaces')};
+  const add=async(name,btn)=>{
+    if(!room.trim())return toast('Say which department first');
+    btn.disabled=true;
+    let r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim()});
+    if(r.status===409&&r.j.elsewhere){
+      if(!await osDialog({title:`Move ${name} to ${co.name}?`,message:`${name} works in ${r.j.elsewhere.company} and leaves it. Its desk there stops handing them work.`,confirmText:'Move'})){btn.disabled=false;return}
+      r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim(),move:true});
+    }
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not add them',{kind:'err'})}
+    toast(`✓ ${r.j.agent} is in ${r.j.department}`+(r.j.on_desk?', and on its desk':''));again();
+  };
+  const drop=async(name,btn)=>{btn.disabled=true;
+    const r=await call('/api/companies/person/remove',{id:co.id||'',agent:name});
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not take them out',{kind:'err'})}
+    toast(`✓ ${name} left ${r.j.department}`+(r.j.desk?'. '+r.j.desk:''));again();
+  };
+  const row=(name,sub,label,fn,cls)=>{const el=mk('div','spco-row');
+    const face=mk('span','spco-rf');face.innerHTML=spcoFace(name);
+    const tx=mk('span','spco-rt');tx.append(mk('b','',name),mk('small','',sub||''));
+    const b=mk('button',cls||'endbtn',label);b.type='button';b.onclick=()=>fn(name,b);
+    el.append(face,tx,b);return el};
+  const paint=()=>{
+    const data=SPCO.data||{},me=(data.companies||[]).find(c=>(c.id||'')===(co.id||''))||co;
+    const depts=me.departments_list||[];
+    dlg.textContent='';
+    dlg.append(mk('div','dlg-t','People in '+me.name));
+    const pick=mk('div','spco-pick');
+    const lab=mk('label','','Department');const sel=document.createElement('select');sel.setAttribute('aria-label','Department');
+    depts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x.name;sel.append(o)});
+    const nw=document.createElement('option');nw.value='\u0000new';nw.textContent='A new department…';sel.append(nw);
+    const inp=document.createElement('input');inp.maxLength=24;inp.placeholder='Its name, like Support';inp.setAttribute('aria-label','New department’s name');
+    const known=depts.some(x=>x.name===room);
+    sel.value=known?room:'\u0000new';inp.hidden=known;inp.value=known?'':room;
+    sel.onchange=()=>{if(sel.value==='\u0000new'){room='';inp.hidden=false;inp.focus()}else{room=sel.value;inp.hidden=true}list()};
+    inp.oninput=()=>{room=inp.value};
+    lab.append(sel);pick.append(lab,inp);dlg.append(pick);
+    const body=mk('div','spco-rows');dlg.append(body);
+    const list=()=>{
+      body.textContent='';
+      const here=(depts.find(x=>x.name===room)||{people:[]}).people;
+      if(here.length){body.append(mk('h4','','In '+room));here.forEach(p=>body.append(row(p.name,p.title||p.about,'Take out',drop)))}
+      const inHere=new Set(here.map(p=>p.name.toLowerCase()));
+      const rest=[];
+      depts.forEach(x=>{if(x.name!==room)x.people.forEach(p=>rest.push([p.name,'In '+x.name+' here']))});
+      (data.free||[]).forEach(p=>rest.push([p.name,p.about||'In no company']));
+      (data.companies||[]).forEach(c=>{if((c.id||'')!==(me.id||''))(c.departments_list||[]).forEach(x=>x.people.forEach(p=>rest.push([p.name,'Works in '+c.name])))});
+      const can=rest.filter(r=>!inHere.has(r[0].toLowerCase()));
+      body.append(mk('h4','',room?'Add to '+room:'Add to the new department'));
+      if(!can.length)body.append(mk('p','mut','Every agent you have is already here. Make a new one with ＋ New agent.'));
+      can.forEach(r=>body.append(row(r[0],r[1],r[1].startsWith('Works in')?'Move here':'Add',add,'pact')));
+    };
+    list();
+    const foot=mk('div','dlg-b');const nb=mk('button','dlg-cancel','＋ New agent');nb.onclick=()=>{close();agentEdit('')};
+    const ok=mk('button','dlg-ok','Done');ok.onclick=close;foot.append(nb,ok);dlg.append(foot);
+  };
+  paint();
+  scr.append(dlg);scr.addEventListener('pointerdown',e=>{if(e.target===scr)close()});
+  document.body.append(scr);document.addEventListener('keydown',key,true);
+  const f=dlg.querySelector('select');if(f)f.focus();
 }
 async function spcoOpen(id,name){
   try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},

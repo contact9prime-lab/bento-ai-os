@@ -153,6 +153,18 @@ function deskMenu(){
       const rest=IMMERSIVE_SCENES.filter(s=>DESK_MAIN_SCENES.indexOf(s)<0&&ok(s));
       if(rest.length){m.append(el('h4','','More scenes'),row(rest,'dkm-more'))}
       if(lite)m.append(el('p','dkm-note','This small machine draws only the light scenes on its own screen.'));
+      // the open company may keep this scene as its own: it then shows wherever that company is open
+      const co=typeof COLOOK!=='undefined'&&COLOOK&&COLOOK.name?COLOOK:null;
+      if(co){
+        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
+        cb.onchange=async()=>{cb.disabled=true;
+          const j=await companyDesktopPut({scene:cb.checked?now:''});
+          if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
+          paint()};
+        lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
+        m.append(lab,el('p','dkm-note',companyScene()?`${co.name} opens on ${IMMERSIVE_NAMES[companyScene()]||companyScene()} on every desktop and screen of yours.`
+          :'Each company can open on a scene of its own.'));
+      }
     }
     if(DESKCO.list.length>1){
       m.append(el('h4','','Company'));

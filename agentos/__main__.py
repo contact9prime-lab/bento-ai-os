@@ -6454,6 +6454,88 @@ def _company_cli(args):
         _cfgmod.save_config(cfg)
         show(got)
         return
+    if a in ("add", "leave", "look"):
+        # people and the desktop of one company, open or parked: the same functions the
+        # Spaces app and Settings call (company.add_person / remove_person / set_desktop)
+        want = str(getattr(args, "company", "") or "")
+        hit = co.find(cfg, want) if want else None
+        if want and not hit:
+            print(f"✗ you keep no company called {want}. bento company companies lists them.")
+            sys.exit(1)
+        cid = hit["id"] if hit else ""
+        if a == "look":
+            words = [w.lower() for w in rest]
+            fields = {}
+            for key in ("scene", "theme"):
+                if key in words and words.index(key) + 1 < len(rest):
+                    fields[key] = rest[words.index(key) + 1]
+            if not fields:
+                for c in co.companies(cfg):
+                    print(f"  {c['name']:<24} scene: {co.SCENE_NAMES.get(c['scene'], 'the desktop’s own'):<18} "
+                          f"theme: {c['theme'] or 'the desktop’s own'}" + ("   (open)" if c["active"] else ""))
+                print("\n  bento company look scene NAME [theme NAME] [--company NAME]     desktop = none of its own")
+                print("  scenes: " + ", ".join(co.SCENE_NAMES[k] for k in co.SCENES))
+                return
+            d = _api_call(port, "/api/companies/desktop", "PUT", {"id": cid, **fields}) if up else None
+            if d is None:
+                try:
+                    got = co.set_desktop(cfg, cid, fields)
+                except (KeyError, ValueError) as e:
+                    print(f"✗ {e}")
+                    sys.exit(1)
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{got.get('name') or 'company'} desktop changed from the terminal", action="company.desktop")
+                d = {"company": got}
+            if d.get("error"):
+                print(f"✗ {d['error']}")
+                sys.exit(1)
+            g = d["company"]
+            print(f"✓ {g.get('name') or 'Your company'} opens on {co.SCENE_NAMES.get(g['scene'], 'whatever the desktop shows')}"
+                  + (f", in the {g['theme']} theme" if g["theme"] else "") + ".")
+            return
+        if a == "leave":
+            if not rest:
+                print("bento company leave AGENT [--company NAME]")
+                sys.exit(2)
+            d = _api_call(port, "/api/companies/person/remove", "POST", {"id": cid, "agent": rest[0]}) if up else None
+            if d is None:
+                try:
+                    d = co.remove_person(cfg, store, cid, rest[0])
+                except (KeyError, ValueError) as e:
+                    print(f"✗ {e}")
+                    sys.exit(1)
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{d['agent']} left {d['department']}", action="company.people")
+            if d.get("error"):
+                print(f"✗ {d['error']}")
+                sys.exit(1)
+            print(f"✓ {d['agent']} left {d['department']}." + (f" ({d['desk']})" if d.get("desk") else ""))
+            return
+        if len(rest) < 2:
+            print("bento company add AGENT DEPARTMENT [--company NAME] [--title \"what they do\"] [--move]")
+            sys.exit(2)
+        body = {"id": cid, "agent": rest[0], "department": " ".join(rest[1:]),
+                "title": getattr(args, "title", "") or "", "move": bool(getattr(args, "move", False))}
+        if up:
+            d = _api_call(port, "/api/companies/person", "PUT", body)
+        else:
+            try:
+                d = co.add_person(cfg, store, cid, body["agent"], body["department"], move=body["move"], title=body["title"])
+            except co.WorksElsewhere as e:
+                d = {"error": str(e), "elsewhere": {"company": e.company}}
+            except (KeyError, ValueError) as e:
+                d = {"error": str(e)}
+            else:
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{d['agent']} joined {d['department']} in {d['company']}", action="company.people")
+        if d.get("error"):
+            print(f"✗ {d['error']}" + ("\n  add --move to move them." if d.get("elsewhere") else ""))
+            sys.exit(1)
+        print(f"✓ {d['agent']} is in {d['department']}" + (f" at {d['company']}" if d.get("company") else "")
+              + (f", and on its desk ({d['desk']})." if d.get("on_desk") else "."))
+        for m in d.get("moved") or []:
+            print(f"  {m}")
+        return
     if a == "review":
         # who signs finished work off: each boss up to the lead, each department's own
         # head, or nobody. Up to the lead unless the person says otherwise.
@@ -13759,7 +13841,7 @@ def main():
                                "handoff", "routes", "setup", "task", "name", "audit",
                                "review", "chain", "check", "objective", "todo", "start",
                                "companies", "new", "open", "drop", "edit", "permissions", "allow", "block",
-                               "ask", "hands", "kit", "code", "folders", "talk"], metavar="ACTION")
+                               "ask", "hands", "kit", "code", "folders", "talk", "add", "leave", "look"], metavar="ACTION")
     p_co.add_argument("args", nargs="*", help="industry: ID [its name] · route: \"a request\" · handoff: firm|advise|off"
                                               " · routes: [forget OWNER [WORD]] · setup: what the company does · task: DEPARTMENT \"the task\""
                                               " · name: the company's name · audit: on|off"
@@ -13772,8 +13854,13 @@ def main():
                                               " · allow/block/ask: DEPARTMENT DEPARTMENT"
                                               " · hands: DEPARTMENT EXECUTOR|own · kit: DEPARTMENT"
                                               " · code: DEPARTMENT on|off"
-                                              " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit")
-    p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one)")
+                                              " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit"
+                                              " · add: AGENT DEPARTMENT · leave: AGENT"
+                                              " · look: [scene NAME] [theme NAME]")
+    p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one); "
+                                                    "add, leave, look: its name or id")
+    p_co.add_argument("--title", default="", help="add: what the person does there, in a few words")
+    p_co.add_argument("--move", action="store_true", help="add: move them here from another of your companies")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
     p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")

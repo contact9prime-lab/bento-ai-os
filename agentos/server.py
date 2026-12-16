@@ -19716,6 +19716,74 @@ async def api_industry_install(pid: str, body: dict):
             "lands": made["lands"], "companies": companymod.companies(cfg)}
 
 
+@app.put("/api/companies/person")
+async def api_companies_person(body: dict):
+    """Seat one of your agents in a department of one of your companies, open or parked
+    (company.add_person): `{id, agent, department, title?, move?}`. Somebody who works in
+    another company comes back 409 with that company's name, and moves only with `move`.
+    The department's desk takes them on its roster. A person's door, and a ledger row."""
+    from . import company as companymod, teamlink
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    cid = str(b.get("id") or "")[:16]
+    try:
+        got = companymod.add_person(cfg, store, cid, teamlink.plain(b.get("agent"), 60, newlines=False),
+                                    teamlink.plain(b.get("department"), 40, newlines=False),
+                                    move=bool(b.get("move")), title=teamlink.plain(b.get("title"), 60, newlines=False))
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except companymod.WorksElsewhere as e:
+        return JSONResponse({"error": str(e), "elsewhere": {"company": e.company, "id": e.cid, "agent": e.agent}},
+                            status_code=409)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    companymod.record(store, f"{got['agent']} joined {got['department']} in {got['company'] or 'your company'}"
+                      + ("".join(f"; {m}" for m in got["moved"])), action="company.people")
+    await _company_changed()
+    return {"ok": True, **got}
+
+
+@app.post("/api/companies/person/remove")
+async def api_companies_person_remove(body: dict):
+    """Take an agent out of a company (company.remove_person). They stay your agent."""
+    from . import company as companymod, teamlink
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    try:
+        got = companymod.remove_person(cfg, store, str(b.get("id") or "")[:16],
+                                       teamlink.plain(b.get("agent"), 60, newlines=False))
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    companymod.record(store, f"{got['agent']} left {got['department']}", action="company.people")
+    await _company_changed()
+    return {"ok": True, **got}
+
+
+@app.put("/api/companies/desktop")
+async def api_companies_desktop(body: dict):
+    """A company's own scene and theme (company.set_desktop): `{id, scene?, theme?}`, '' or
+    "desktop" to hand either back to the desktop. The page shows the open company's as soon
+    as it hears. A person's door: no agent tool sets it."""
+    from . import company as companymod, teamlink
+    cfg, b = state["cfg"], body or {}
+    fields = {k: teamlink.plain(b.get(k), 40, newlines=False) for k in ("scene", "theme") if k in b}
+    if not fields:
+        return JSONResponse({"error": "say what to change: scene or theme"}, status_code=400)
+    try:
+        got = companymod.set_desktop(cfg, str(b.get("id") or "")[:16], fields)
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in fields)
+    companymod.record(state["store"], f"{got.get('name') or 'company'} desktop ({said})", action="company.desktop")
+    await _company_changed()
+    return {"ok": True, "company": got, "companies": companymod.companies(cfg)}
+
+
 @app.put("/api/companies/active")
 async def api_companies_switch(body: dict):
     """Open another of your companies. This surface moves to its space; a phone on

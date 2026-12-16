@@ -262,3 +262,8 @@ body.phone .ownb-btns button{min-height:44px}
 /* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
 body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
 body.phone #seal-card .seal-item .pc{justify-content:flex-start}
+/* the people dialog and the company's scene tick, at a fingertip */
+body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .dlg-b button{min-height:44px}
+body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
+body.phone #deskmenu .dkm-own{min-height:44px}
+body.phone #deskmenu .dkm-own input{width:22px;height:22px}

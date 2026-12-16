@@ -486,6 +486,7 @@ function handle(ev){
   }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
+      if(typeof companyLookLoad==='function')companyLookLoad();
       RUNNING.clear();
       for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
       BUILD_CONV=ev.build_conv||'';
@@ -819,6 +820,8 @@ function handle(ev){
     // the desktop scene (Office HQ, the town) holds OFFICE itself and must load it again,
     // or asking Aria for a castle changed nothing on the screen you were looking at.
     case 'office': refreshApp('office');
+      // a company was opened or its desktop changed: the scene and theme follow (01b)
+      if(typeof companyLookLoad==='function')companyLookLoad();
       if(typeof OFFICE!=='undefined'&&OFFICE.w&&OFFICE.w.scene)officeLoad(); break;
     // the community of machines changed, or somebody asks to join it (pool.py)
     case 'pool': if(typeof poolPaint==='function')poolPaint();

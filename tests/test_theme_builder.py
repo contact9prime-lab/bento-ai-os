@@ -68,10 +68,12 @@ def test_bento_starts_light_and_keeps_a_real_choice(saved, chosen, want, moved):
 
 def test_a_theme_picked_by_a_person_is_marked_chosen_and_boot_is_not():
     th = (JS / "02-themes-shells.js").read_text()
-    assert "function applyTheme(name,boot)" in th
+    assert "function applyTheme(name,boot,keep)" in th
     assert "if(!boot)localStorage.setItem('theme.chosen','1')" in th
     assert "applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true)" in th
-    assert "applyTheme(CURRENT_THEME,true)" in th
+    # a theme shown for the open company (`keep`) is never written down as the person's own
+    assert "else if(!keep)try{localStorage.setItem('theme',name)" in th
+    assert "applyTheme(CURRENT_THEME,true,true)" in th
     ws = (JS / "09-websocket.js").read_text()
     assert "localStorage.setItem('theme.chosen','1')" in ws
 

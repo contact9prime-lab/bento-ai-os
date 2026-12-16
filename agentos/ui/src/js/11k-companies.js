@@ -96,11 +96,21 @@ function coSetDraw(){
       <div class="ghint">When your agent could do a job itself or with an extension, it asks you once and keeps your answer here.</div>
       <div id="co-ways"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
-      <div class="ghint">Who works in each department. You design them in the Office.</div>
+      <div class="ghint">Who works in each department. Add or move people under Its people. You design the rooms in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
         <div class="pdesc">${x.head?'Head '+esc(x.head)+' · ':''}${people(x.people)}${x.about?' · '+esc(x.about):''}</div></div></div>`).join('')
         :`<p class="mut">${esc(d.name)} has no departments yet.</p>`}
       <div class="co-set-go"><button class="endbtn" id="co-d-go">${d.active?'Design departments in the Office':'Open '+esc(d.name)+' and design its departments'}</button></div></div>`:'';
+  // Its desktop: the scene behind the windows and the theme, when this company is open
+  const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
+  let themes={};try{themes=allThemes()}catch(e){}
+  const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
+      <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
+      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
+        {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
+        {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
       <div class="ghint">The folders ${esc(d.name)}’s departments and missions may read and write. Your own agent keeps your account’s folders.</div>
       ${companyFoldersHTML(d.folders,COSET.ferr,false)}</div>`:'';
@@ -123,7 +133,7 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+hand+ways+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+desk+talk+hand+ways+depts+folders+brief+add;
   coSetWire(box);
   coHandPaint();
   coWaysPaint();
@@ -212,6 +222,8 @@ function coSetWire(box){
   box.querySelectorAll('[data-co-del]').forEach(b=>b.onclick=()=>coSetRemove(b.dataset.coDel,b.dataset.coName,b));
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
   ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
+  const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
+  look('co-s-scene','scene');look('co-s-theme','theme');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
   const dg=box.querySelector('#co-d-go');if(dg)dg.onclick=()=>coSetDesign(dg);
   box.querySelectorAll('[data-co-brief]').forEach(c=>c.onchange=()=>coSetBrief(c.dataset.coBrief,c.checked,c));
@@ -232,6 +244,15 @@ async function coSetEdit(fields,ctl){
     COSET.cerr='';toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
     if(fields.name)await coSetPaint()}
   catch(e){COSET.cerr=e.message||String(e);toast('could not save: '+COSET.cerr,{kind:'err'});coSetDraw()}
+}
+/* A company's own scene or theme. The open company's shows at once (companyLookSet). */
+async function coSetDesktop(fields,ctl){
+  try{const j=await coSetCall('/api/companies/desktop','PUT',{id:COSET.sel,...fields},ctl);
+    toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
+    const open=(j.companies||[]).find(c=>c.active);
+    if(open&&typeof companyLookSet==='function')companyLookSet(open);
+    await coSetPaint()}
+  catch(e){toast('could not save: '+(e.message||e),{kind:'err'});coSetDraw()}
 }
 async function coSetOpen(id,ctl){
   try{const j=await coSetCall('/api/companies/active','PUT',{id},ctl);

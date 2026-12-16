@@ -8272,6 +8272,9 @@ body.dev-touch .vp-only{min-height:var(--tap)}
 /* in Settings the block lines up with the card's rows (16px), like every other row there */
 #s-vp{padding:0 16px 14px}
 #s-vp .vp{margin-top:0}
+/* "Keep this scene for <company>": the open company owns the scene (companyDesktopPut) */
+#deskmenu .dkm-own{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:32px;font-size:var(--fs-sm);cursor:pointer}
+#deskmenu .dkm-own input{width:18px;height:18px;flex:none;margin:0}
 /* `.whotab`, never `.ctab`: that is Chat's pill tabs, and on a phone it drew a 999px oval round the table.
    Who may talk to the agent: Telegram's people and groups, WhatsApp's people (16b-chantables.js).
    A table on a wide window; under 560px of its own width each row is a card with labelled values,
@@ -9382,6 +9385,30 @@ body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(-
 .co-ways-every{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .co-ways-note{margin-top:6px;font-size:var(--fs-xs,12px)}
 @media (max-width:560px){.co-ways-add>*,.co-ways-add select,.co-ways-add #co-ways-t{flex:1 1 100%}.co-ways-add .co-ways-every{flex:0 0 auto}}
+
+/* ＋ People on a department, and the dialog it opens (spcoPeople) */
+.spco-dh .spco-add{margin-left:auto;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--d,var(--acc)) 35%,var(--line));
+  background:transparent;color:var(--txt);font:inherit;font-size:var(--fs-xs,12px);cursor:pointer;white-space:nowrap}
+.spco-dh .spco-add:hover,.spco-dh .spco-add:focus-visible{background:color-mix(in srgb,var(--d,var(--acc)) 12%,var(--bg))}
+.spco-dh{align-items:center}
+.dlg.spco-dlg{width:480px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;text-align:left;padding:20px 18px 14px}
+.spco-dlg .dlg-t{margin-bottom:10px}
+.spco-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:6px}
+.spco-pick label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs,12px);color:var(--dim);flex:1 1 180px}
+/* the select sits in a column (its label): a flex-basis there is a HEIGHT, and it drew 300px tall */
+.spco-pick select,.spco-pick input{height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;min-width:0;box-sizing:border-box}
+.spco-pick label select{flex:none;width:100%}
+.spco-pick>input{flex:1 1 180px}
+.spco-rows{overflow:auto;flex:1 1 auto;min-height:80px;margin:0 -6px;padding:0 6px}
+.spco-rows h4{margin:14px 0 6px;font-size:var(--fs-xs,12px);color:var(--dim);font-weight:600;text-transform:none}
+.spco-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.spco-row .spco-rf{flex:none;display:flex}
+.spco-row .spco-rf .spco-av{width:32px;height:32px;border-radius:9px}
+.spco-row .spco-rt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.spco-row .spco-rt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row .spco-rt small{color:var(--dim);font-size:var(--fs-xs,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row button{flex:none;min-height:34px;padding:0 14px}
+.spco-dlg .dlg-b{margin-top:12px}
 /* Oversight (27c-oversight.js): what is working, who can reach what, what needs you.
    A rail and a pane, as in Train. Every state and level is an icon and a word; the colour
    only repeats what they say. Colours are the theme's tokens, mixed, never written out.
@@ -10169,6 +10196,11 @@ body.phone .ownb-btns button{min-height:44px}
 /* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
 body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
 body.phone #seal-card .seal-item .pc{justify-content:flex-start}
+/* the people dialog and the company's scene tick, at a fingertip */
+body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .dlg-b button{min-height:44px}
+body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
+body.phone #deskmenu .dkm-own{min-height:44px}
+body.phone #deskmenu .dkm-own input{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -12432,6 +12464,54 @@ function deviceHub(){
   if(p&&typeof p.device_hub==='boolean')return p.device_hub;
   try{return localStorage.getItem('screen.devhub')==='1'}catch(e){return false}
 }
+/* The open company's own desktop (company.set_desktop): a scene and a theme it carries, or
+   '' for either, which means this desktop's own. Asked for as "when I change the company in
+   gui or sui the looks should change … a company with the scene of the mind but another one
+   with the scene of Office". The server's answer arrives after the first paint, so the last
+   one heard is kept (the liteScreen trick): a reload opens on the company's scene with no
+   flash of the browser's. A company that never chose changes nothing here.
+   `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
+var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
+function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
+/* Show the theme this desktop should be in: the open company's when it has one and this
+   browser knows it, else the browser's own. Never written down as the person's choice. */
+function companyThemeApply(){
+  let all={},cur='',own='';
+  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem('theme')||''}catch(e){return}
+  const want=COLOOK&&COLOOK.theme;
+  const name=want&&all[want]?want:(all[own]?own:DEFAULT_THEME);
+  if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);
+}
+/* What the server says the open company's desktop is. Redraws only what changed. */
+function companyLookSet(co){
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||''}:{};
+  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'';
+  COLOOK=next;
+  try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
+  if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
+    if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
+  if((next.theme||'')!==themeWas)companyThemeApply();
+  if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
+}
+var COLOOK_T=0;
+function companyLookLoad(){
+  clearTimeout(COLOOK_T);
+  COLOOK_T=setTimeout(async()=>{
+    try{const r=await fetch('/api/companies',{quiet:true});if(!r.ok)return;
+      const j=await r.json();companyLookSet((j.companies||[]).find(c=>c.active)||null)}catch(e){}
+  },250);
+}
+/* The person picked a scene or a theme while the open company has one of its own: that pick
+   is the company's, so it goes to the company and every screen of the account follows. */
+async function companyDesktopPut(fields,id){
+  try{const r=await fetch('/api/companies/desktop',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:id===undefined?(COLOOK.id||''):id,...fields})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){if(typeof toast==='function')toast(j.error||'could not change the company’s desktop',{kind:'err'});return null}
+    return j}
+  catch(e){if(typeof toast==='function')toast('could not change the company’s desktop',{kind:'err'});return null}
+}
 function immersiveSceneKey(n){let s=null;try{s=localStorage.getItem(n===1?'immersive.scene':'immersive.scene.d'+n)}catch(e){}
   return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:null}
 function immersiveSceneOf(n){
@@ -12448,6 +12528,8 @@ function immersiveSceneNow(){
   const n=deskNow();
   let s=immersiveSceneOf(n);
   if(!IMMERSIVE.chosen&&zeroScreen()&&!immersiveSceneKey(n))s='aurora';
+  // the open company's own scene comes before the desktop's (companyLookSet)
+  const co=companyScene();if(co)s=co;
   // the phone layout covers the scene with its own Home, so nothing is drawn under it
   if(typeof phoneOn==='function'&&phoneOn())return 'aurora';
   return liteScreen()&&!LITE_SCENES[s]?'aurora':s;
@@ -12538,6 +12620,16 @@ var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','i
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){
   scene=IMMERSIVE_SCENES.indexOf(scene)<0?'aurora':scene;
+  if(companyScene()){
+    // the scene showing is the open company's, so the pick is the company's too
+    COLOOK={...COLOOK,scene};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut({scene});
+    applyImmersive();
+    if(typeof buildPager==='function')buildPager();
+    if(typeof loadWallpaper==='function')loadWallpaper();
+    if(typeof refreshApp==='function')refreshApp('settings');
+    return;
+  }
   const n=deskNow(),put=(i,v)=>{try{localStorage.setItem(i===1?'immersive.scene':'immersive.scene.d'+i,v)}catch(e){}};
   if(!IMMERSIVE.chosen)for(let i=1;i<=deskCount();i++)if(i!==n)put(i,immersiveSceneOf(i));
   put(n,scene);
@@ -17018,11 +17110,16 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
-function applyTheme(name,boot){
+function applyTheme(name,boot,keep){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
   applyThemeObj(t);CURRENT_THEME=name;
-  try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+  // `keep`: shown for the open company (companyThemeApply), so the browser's own choice is
+  // left as it is. A pick made while the company has a theme of its own is the company's.
+  const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
+  if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut({theme:name})}
+  else if(!keep)try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence
@@ -17039,9 +17136,11 @@ async function loadThemes(){
     for(const k in CUSTOM_THEMES)delete CUSTOM_THEMES[k];
     (d.themes||[]).forEach(t=>{CUSTOM_THEMES[t.name]=t});
   }catch(e){}
-  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true);   // re-apply if it's a custom theme
+  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true,true);   // re-apply if it's a custom theme
+  if(typeof companyThemeApply==='function')companyThemeApply();          // the company's may be a custom one
 }
 applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true);
+if(typeof companyThemeApply==='function')companyThemeApply();
 if(THEME_MOVED_LIGHT)setTimeout(()=>{try{toast('Bento now starts in Porcelain, a light theme. Nova is still in Settings → Appearance.')}catch(e){}},2500);
 
 /* ================= fullscreen ================= */
@@ -17215,6 +17314,18 @@ function deskMenu(){
       const rest=IMMERSIVE_SCENES.filter(s=>DESK_MAIN_SCENES.indexOf(s)<0&&ok(s));
       if(rest.length){m.append(el('h4','','More scenes'),row(rest,'dkm-more'))}
       if(lite)m.append(el('p','dkm-note','This small machine draws only the light scenes on its own screen.'));
+      // the open company may keep this scene as its own: it then shows wherever that company is open
+      const co=typeof COLOOK!=='undefined'&&COLOOK&&COLOOK.name?COLOOK:null;
+      if(co){
+        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
+        cb.onchange=async()=>{cb.disabled=true;
+          const j=await companyDesktopPut({scene:cb.checked?now:''});
+          if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
+          paint()};
+        lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
+        m.append(lab,el('p','dkm-note',companyScene()?`${co.name} opens on ${IMMERSIVE_NAMES[companyScene()]||companyScene()} on every desktop and screen of yours.`
+          :'Each company can open on a scene of its own.'));
+      }
     }
     if(DESKCO.list.length>1){
       m.append(el('h4','','Company'));
@@ -23769,6 +23880,7 @@ function handle(ev){
   }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
+      if(typeof companyLookLoad==='function')companyLookLoad();
       RUNNING.clear();
       for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
       BUILD_CONV=ev.build_conv||'';
@@ -24102,6 +24214,8 @@ function handle(ev){
     // the desktop scene (Office HQ, the town) holds OFFICE itself and must load it again,
     // or asking Aria for a castle changed nothing on the screen you were looking at.
     case 'office': refreshApp('office');
+      // a company was opened or its desktop changed: the scene and theme follow (01b)
+      if(typeof companyLookLoad==='function')companyLookLoad();
       if(typeof OFFICE!=='undefined'&&OFFICE.w&&OFFICE.w.scene)officeLoad(); break;
     // the community of machines changed, or somebody asks to join it (pool.py)
     case 'pool': if(typeof poolPaint==='function')poolPaint();
@@ -30500,11 +30614,21 @@ function coSetDraw(){
       <div class="ghint">When your agent could do a job itself or with an extension, it asks you once and keeps your answer here.</div>
       <div id="co-ways"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
-      <div class="ghint">Who works in each department. You design them in the Office.</div>
+      <div class="ghint">Who works in each department. Add or move people under Its people. You design the rooms in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
         <div class="pdesc">${x.head?'Head '+esc(x.head)+' · ':''}${people(x.people)}${x.about?' · '+esc(x.about):''}</div></div></div>`).join('')
         :`<p class="mut">${esc(d.name)} has no departments yet.</p>`}
       <div class="co-set-go"><button class="endbtn" id="co-d-go">${d.active?'Design departments in the Office':'Open '+esc(d.name)+' and design its departments'}</button></div></div>`:'';
+  // Its desktop: the scene behind the windows and the theme, when this company is open
+  const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
+  let themes={};try{themes=allThemes()}catch(e){}
+  const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
+      <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
+      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
+        {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
+        {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
       <div class="ghint">The folders ${esc(d.name)}’s departments and missions may read and write. Your own agent keeps your account’s folders.</div>
       ${companyFoldersHTML(d.folders,COSET.ferr,false)}</div>`:'';
@@ -30527,7 +30651,7 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+hand+ways+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+desk+talk+hand+ways+depts+folders+brief+add;
   coSetWire(box);
   coHandPaint();
   coWaysPaint();
@@ -30616,6 +30740,8 @@ function coSetWire(box){
   box.querySelectorAll('[data-co-del]').forEach(b=>b.onclick=()=>coSetRemove(b.dataset.coDel,b.dataset.coName,b));
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
   ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
+  const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
+  look('co-s-scene','scene');look('co-s-theme','theme');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
   const dg=box.querySelector('#co-d-go');if(dg)dg.onclick=()=>coSetDesign(dg);
   box.querySelectorAll('[data-co-brief]').forEach(c=>c.onchange=()=>coSetBrief(c.dataset.coBrief,c.checked,c));
@@ -30636,6 +30762,15 @@ async function coSetEdit(fields,ctl){
     COSET.cerr='';toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
     if(fields.name)await coSetPaint()}
   catch(e){COSET.cerr=e.message||String(e);toast('could not save: '+COSET.cerr,{kind:'err'});coSetDraw()}
+}
+/* A company's own scene or theme. The open company's shows at once (companyLookSet). */
+async function coSetDesktop(fields,ctl){
+  try{const j=await coSetCall('/api/companies/desktop','PUT',{id:COSET.sel,...fields},ctl);
+    toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
+    const open=(j.companies||[]).find(c=>c.active);
+    if(open&&typeof companyLookSet==='function')companyLookSet(open);
+    await coSetPaint()}
+  catch(e){toast('could not save: '+(e.message||e),{kind:'err'});coSetDraw()}
 }
 async function coSetOpen(id,ctl){
   try{const j=await coSetCall('/api/companies/active','PUT',{id},ctl);
@@ -31808,12 +31943,14 @@ function spcoCompany(c,cur){
   return `<section class="spco" style="${spcoStyle(c)}">
     ${spcoBand(c)}
     <div class="spco-depts">${depts.length?depts.map(d=>`<div class="spco-d" style="--d:${esc(d.hex)}">
-        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span></div>
+        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span>
+          <button class="spco-add" onclick="spcoPeople('${jsq(c.id||'')}','${jsq(d.name)}')" aria-label="Add or remove people in ${esc(d.name)}">＋ People</button></div>
         ${d.about?`<div class="spco-da">${esc(d.about)}</div>`:''}
         <div class="spco-ps">${d.people.map(spcoPerson).join('')||'<span class="mut">Nobody here yet.</span>'}</div>
       </div>`).join(''):`<div class="spco-none">No departments yet. Open the office and use Company to set them up, or describe the company and let your agent draft them.</div>`}</div>
     <div class="spco-acts">
       ${here?'<span class="spco-here">You are working here</span>':`<button class="pact" onclick="spcoOpen('${jsq(c.id||c.name)}','${jsq(c.name)}')">Work here</button>`}
+      <button onclick="spcoPeople('${jsq(c.id||'')}','')">＋ Add someone</button>
       <button onclick="agentEdit('')">＋ New agent</button>
       <button onclick="spcoOffice('${jsq(c.id||c.name)}',${c.active?'true':'false'},'${jsq(c.name)}')">Departments in the office</button>
       <button onclick="placeSettings('companies')()">Settings</button>
@@ -31825,10 +31962,88 @@ function spcoFree(list){
   if(!list.length)return '';
   return `<section class="spco spco-plain">
     <div class="spco-dh"><b>Agents in no company</b><span>${list.length}</span></div>
-    <div class="spco-da">They work for you directly. Add them to a department in a company's office.</div>
+    <div class="spco-da">They work for you directly. Use ＋ People on a department to seat one there.</div>
     <div class="spco-ps">${list.map(spcoPerson).join('')}</div>
     <div class="spco-acts"><button onclick="agentEdit('')">＋ New agent</button></div>
   </section>`;
+}
+/* Add, move or take out people of one company, open or parked (company.add_person). A
+   dialog over the Companies app: who is in the department, and everyone who could join it,
+   with where they are now. Somebody in another company is moved only after a yes that names
+   it. Built with text nodes: names and titles are the person's words. */
+function spcoPeople(cid,dept){
+  const d=SPCO.data||{},cos=d.companies||[];
+  const co=cos.find(c=>(c.id||'')===(cid||''))||cos.find(c=>c.active);if(!co)return;
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  const scr=mk('div','dlg-scrim'),dlg=mk('div','dlg spco-dlg');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+  dlg.setAttribute('aria-label','People in '+co.name);
+  const close=()=>{scr.remove();document.removeEventListener('keydown',key,true)};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let room=dept||((co.departments_list||[])[0]||{}).name||'';
+  const call=async(url,body)=>{
+    const r=await fetch(url,{method:url.endsWith('/remove')?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j}};
+  const again=async()=>{try{SPCO.data=await fetch('/api/companies/people').then(r=>r.json())}catch(e){}
+    if(typeof avatarsLoad==='function')try{await avatarsLoad()}catch(e){};paint();refreshApp('spaces')};
+  const add=async(name,btn)=>{
+    if(!room.trim())return toast('Say which department first');
+    btn.disabled=true;
+    let r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim()});
+    if(r.status===409&&r.j.elsewhere){
+      if(!await osDialog({title:`Move ${name} to ${co.name}?`,message:`${name} works in ${r.j.elsewhere.company} and leaves it. Its desk there stops handing them work.`,confirmText:'Move'})){btn.disabled=false;return}
+      r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim(),move:true});
+    }
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not add them',{kind:'err'})}
+    toast(`✓ ${r.j.agent} is in ${r.j.department}`+(r.j.on_desk?', and on its desk':''));again();
+  };
+  const drop=async(name,btn)=>{btn.disabled=true;
+    const r=await call('/api/companies/person/remove',{id:co.id||'',agent:name});
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not take them out',{kind:'err'})}
+    toast(`✓ ${name} left ${r.j.department}`+(r.j.desk?'. '+r.j.desk:''));again();
+  };
+  const row=(name,sub,label,fn,cls)=>{const el=mk('div','spco-row');
+    const face=mk('span','spco-rf');face.innerHTML=spcoFace(name);
+    const tx=mk('span','spco-rt');tx.append(mk('b','',name),mk('small','',sub||''));
+    const b=mk('button',cls||'endbtn',label);b.type='button';b.onclick=()=>fn(name,b);
+    el.append(face,tx,b);return el};
+  const paint=()=>{
+    const data=SPCO.data||{},me=(data.companies||[]).find(c=>(c.id||'')===(co.id||''))||co;
+    const depts=me.departments_list||[];
+    dlg.textContent='';
+    dlg.append(mk('div','dlg-t','People in '+me.name));
+    const pick=mk('div','spco-pick');
+    const lab=mk('label','','Department');const sel=document.createElement('select');sel.setAttribute('aria-label','Department');
+    depts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x.name;sel.append(o)});
+    const nw=document.createElement('option');nw.value='\u0000new';nw.textContent='A new department…';sel.append(nw);
+    const inp=document.createElement('input');inp.maxLength=24;inp.placeholder='Its name, like Support';inp.setAttribute('aria-label','New department’s name');
+    const known=depts.some(x=>x.name===room);
+    sel.value=known?room:'\u0000new';inp.hidden=known;inp.value=known?'':room;
+    sel.onchange=()=>{if(sel.value==='\u0000new'){room='';inp.hidden=false;inp.focus()}else{room=sel.value;inp.hidden=true}list()};
+    inp.oninput=()=>{room=inp.value};
+    lab.append(sel);pick.append(lab,inp);dlg.append(pick);
+    const body=mk('div','spco-rows');dlg.append(body);
+    const list=()=>{
+      body.textContent='';
+      const here=(depts.find(x=>x.name===room)||{people:[]}).people;
+      if(here.length){body.append(mk('h4','','In '+room));here.forEach(p=>body.append(row(p.name,p.title||p.about,'Take out',drop)))}
+      const inHere=new Set(here.map(p=>p.name.toLowerCase()));
+      const rest=[];
+      depts.forEach(x=>{if(x.name!==room)x.people.forEach(p=>rest.push([p.name,'In '+x.name+' here']))});
+      (data.free||[]).forEach(p=>rest.push([p.name,p.about||'In no company']));
+      (data.companies||[]).forEach(c=>{if((c.id||'')!==(me.id||''))(c.departments_list||[]).forEach(x=>x.people.forEach(p=>rest.push([p.name,'Works in '+c.name])))});
+      const can=rest.filter(r=>!inHere.has(r[0].toLowerCase()));
+      body.append(mk('h4','',room?'Add to '+room:'Add to the new department'));
+      if(!can.length)body.append(mk('p','mut','Every agent you have is already here. Make a new one with ＋ New agent.'));
+      can.forEach(r=>body.append(row(r[0],r[1],r[1].startsWith('Works in')?'Move here':'Add',add,'pact')));
+    };
+    list();
+    const foot=mk('div','dlg-b');const nb=mk('button','dlg-cancel','＋ New agent');nb.onclick=()=>{close();agentEdit('')};
+    const ok=mk('button','dlg-ok','Done');ok.onclick=close;foot.append(nb,ok);dlg.append(foot);
+  };
+  paint();
+  scr.append(dlg);scr.addEventListener('pointerdown',e=>{if(e.target===scr)close()});
+  document.body.append(scr);document.addEventListener('keydown',key,true);
+  const f=dlg.querySelector('select');if(f)f.focus();
 }
 async function spcoOpen(id,name){
   try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},

@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.93 — 2026-12-16
+
+- **A company can open on a scene and a theme of its own.** One company on the Mind, another on the Office in a dark theme. Open the company and the desktop follows, on every screen of yours. Set it from the desktop's own menu (Keep this scene for the company), in Settings → Companies → Its desktop, or with `bento company look`. A company that never chose shows what the desktop shows, as before.
+- **Add people to a company from anywhere.** ＋ People on a department in Companies & spaces lists who is in it and everyone who could join. Add seats somebody, Move here takes them out of another company after a yes, Take out leaves them your agent. It works for a company you aren't in. `bento company add` and `bento company leave` from a terminal.
+- **A department's desk takes on whoever joins.** Somebody put in a room after the company was set up was never handed work, because the desk's list of people was written once.
+
 ## 0.100.92 — 2026-12-16
 
 - **A recording can run as a mission.** Schedule… on a recording opens Missions with it chosen: say what to do with the result, when, and where the answer goes. The mission replays it, reads the page it ended on and does what you said. Any mission can list recordings its agents may replay. `bento job add replay-recording --recording NAME --then "…"` from a terminal.

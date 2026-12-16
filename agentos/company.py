@@ -2672,6 +2672,218 @@ def _has_company(co: dict, office: dict) -> bool:
                 or ((office or {}).get("departments")))
 
 
+# ---- a company's own desktop: the scene behind the windows, and the theme ---------------------
+# Asked for as "when I change the company in gui or sui the looks should change and the scene
+# may be setup per company too, so I can have a company with the scene of the mind but another
+# one with the scene of Office". The Office's look (style, setting, rooms) was already the
+# company's, because the office is parked and brought back with it. What the DESKTOP shows was
+# the browser's. A company may now own both: `scene` is one of the page's scenes and `theme` a
+# theme's name; '' for either means "whatever this desktop shows", which is what every company
+# said before, so nothing changes for one that never chose. They live on the company itself
+# (cfg["company"]["desktop"]), so they park with it and every screen of the account follows.
+#
+# GUI and SUI are the same page, so both follow. TUI: a terminal draws no scene; `bento company
+# look` reads and sets it there. A phone layout and a small machine's own screen draw the
+# scenes they can afford, as for any scene (immersiveSceneNow).
+SCENES = ("aurora", "movement", "crew", "office", "hq", "world", "mind", "island", "devices", "apps")
+SCENE_NAMES = {"aurora": "Aurora", "movement": "Movement", "crew": "Crew", "office": "Office",
+               "hq": "Office HQ", "world": "World", "mind": "Mind", "island": "Town",
+               "devices": "Devices", "apps": "App Hub"}
+_THEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
+
+
+def desktop_of(co: dict) -> dict:
+    """What a company's desktop shows: {"scene", "theme"}, each '' when it is the desktop's own."""
+    d = (co or {}).get("desktop")
+    d = d if isinstance(d, dict) else {}
+    scene = str(d.get("scene") or "").lower()
+    theme = str(d.get("theme") or "")
+    return {"scene": scene if scene in SCENES else "",
+            "theme": theme if _THEME_NAME.match(theme) else ""}
+
+
+def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
+    """Give a company a scene or a theme of its own, or hand either back to the desktop
+    ('' or "desktop"). Open or parked. A scene is one of SCENES, by id or by the name on
+    screen (Town, Mind…); anything else is refused in a sentence that lists them."""
+    c = cfg_of(cfg, cid)
+    if c is None:
+        raise KeyError(cid)
+    co = dict(c.get("company") or {})
+    d = dict(desktop_of(co))
+    if "scene" in fields:
+        want = officemod._plain(fields.get("scene"), 24).lower()
+        by_name = {v.lower(): k for k, v in SCENE_NAMES.items()}
+        want = by_name.get(want, want)
+        if want in ("", "desktop", "none", "own", "default"):
+            d["scene"] = ""
+        elif want in SCENES:
+            d["scene"] = want
+        else:
+            raise ValueError("there is no scene called that. Choose one of: "
+                             + ", ".join(SCENE_NAMES[k] for k in SCENES) + ", or desktop for none of its own")
+    if "theme" in fields:
+        want = officemod._plain(fields.get("theme"), 40)
+        if want.lower() in ("", "desktop", "none", "own", "default"):
+            d["theme"] = ""
+        elif _THEME_NAME.match(want):
+            d["theme"] = want
+        else:
+            raise ValueError("a theme is named by its name in Themes, like nova or porcelain")
+    if d["scene"] or d["theme"]:
+        co["desktop"] = d
+    else:
+        co.pop("desktop", None)
+    _put_company(cfg, cid, co)
+    return {**profile({"company": co}), **desktop_of(co)}
+
+
+def _put_company(cfg: dict, cid: str, co: dict, office: dict | None = None) -> None:
+    """Write one company's own dict (and its office, when given) back where it lives: the
+    open company's keys, or its parked record."""
+    cur = (cfg or {}).get("company") or {}
+    cid = str(cid or "").strip().lower()
+    if not cid or cid == str(cur.get("id") or "").lower():
+        cfg["company"] = co
+        if office is not None:
+            cfg["office"] = office
+        return
+    parked = dict(_parked(cfg))
+    rec = {**parked[cid], "company": co}
+    if office is not None:
+        rec["office"] = office
+    parked[cid] = rec
+    cfg["companies"] = parked
+
+
+# ---- people: put an agent in a company's department, from anywhere ----------------------------
+# Asked for as "I should be able to add the agents to the company". A company's people were
+# set when it was drafted; afterwards the only way in was dragging somebody between rooms in
+# the OPEN company's Office, and that left the department's desk (a flow whose roster was
+# written once) without them: the new person sat in the room and was never handed work.
+# One function for the Spaces app, Settings, the route and `bento company add`:
+#  - any company the person keeps, open or parked;
+#  - people belong to one company (rename_for's rule): somebody who works in another one is
+#    refused with that company's name, and moved only when `move` says so;
+#  - the department's desk gets them on its roster, or loses them, through flows.save, so
+#    the desk's permissions are reconciled as for any other edit. A desk is never left with
+#    nobody: the last person stays on the roster of a desk until somebody else joins.
+
+class WorksElsewhere(ValueError):
+    """The agent is in another of the person's companies; `company` names it."""
+    def __init__(self, agent: str, company: str, cid: str):
+        super().__init__(f"{agent} works in {company}. Move them, and they leave {company}.")
+        self.agent, self.company, self.cid = agent, company, cid
+
+
+def where_is(cfg: dict, store, agent: str) -> dict | None:
+    """Which company and department an agent sits in: {"id", "name", "department", "active"}."""
+    low = str(agent or "").strip().lstrip("@").lower()
+    for summ in companies(cfg):
+        c = cfg_of(cfg, summ["id"]) or cfg
+        for d in (c.get("office") or {}).get("departments") or []:
+            if isinstance(d, dict) and low in [str(m).lower() for m in d.get("members") or []]:
+                return {"id": summ["id"], "name": summ["name"], "department": d.get("name") or "",
+                        "active": summ["active"]}
+    return None
+
+
+def _desk_roster(store, desk: str, add: str = "", drop: str = "", why: str = "") -> str:
+    """Put one person on a desk's roster or take them off. Returns what happened in a word
+    ('' when the desk doesn't exist or nothing changed)."""
+    from . import flows as flowsmod
+    flow = store.get_flow(desk) if desk else None
+    if not flow:
+        return ""
+    roster = [dict(r) if isinstance(r, dict) else {"subagent": str(r)} for r in flow.get("roster") or []]
+    names = [str(r.get("subagent") or "").lower() for r in roster]
+    if add and add.lower() not in names:
+        roster.append({"subagent": add, "why": why or "joined the department"})
+    elif drop and drop.lower() in names:
+        if len(roster) == 1:
+            return "kept"            # a desk with nobody can't be saved, and can't work
+        roster = [r for r in roster if str(r.get("subagent") or "").lower() != drop.lower()]
+    else:
+        return ""
+    # the flow's own row, then its grants: what set_enabled does. The triggers are left as
+    # they are (they don't name people), and a desk that is off still holds nothing.
+    flow["roster"] = roster
+    store.save_flow(flow)
+    flowsmod.reconcile_grants(store, store.get_flow(flow["name"]))
+    return "joined" if add else "left"
+
+
+def add_person(cfg: dict, store, cid: str, agent: str, department: str, move: bool = False,
+               title: str = "") -> dict:
+    """Seat an agent in a department of one of the person's companies (open or parked),
+    making the department when it is new. Raises KeyError for no such company, ValueError
+    for no such agent, WorksElsewhere when they are in another company and `move` is unset."""
+    c = cfg_of(cfg, cid)
+    if c is None:
+        raise KeyError(cid)
+    known = {s["name"].lower(): s["name"] for s in store.list_subagents()}
+    real = known.get(str(agent or "").strip().lstrip("@").lower())
+    if not real:
+        raise ValueError(f"there is no agent called '{officemod._plain(agent, 40)}'. Make one in Settings → Agents first")
+    if real.lower() == AUDITOR:
+        raise ValueError("the auditor checks every department's work, so it sits in none of them")
+    dept = officemod._plain(department, officemod.NAME_MAX)
+    if not dept or dept.lower() == officemod.FLOOR.lower():
+        raise ValueError("say which department")
+    me = str((c.get("company") or {}).get("id") or "").lower()
+    was = where_is(cfg, store, real)
+    said = []
+    if was and str(was["id"]).lower() != me:
+        if not move:
+            raise WorksElsewhere(real, was["name"], was["id"])
+        gone = remove_person(cfg, store, was["id"], real)
+        said.append(f"left {was['name']}" + (f" ({gone['desk']})" if gone.get("desk") else ""))
+    elif was and was["department"].lower() != dept.lower():
+        # another room of the same company: off that room's desk
+        old = next((d for d in (c.get("office") or {}).get("departments") or []
+                    if isinstance(d, dict) and str(d.get("name") or "").lower() == was["department"].lower()), {})
+        _desk_roster(store, old.get("desk") or "", drop=real)
+    scratch = {**c, "office": dict(c.get("office") or {})}
+    office = officemod.place(scratch, store, real, dept)
+    room = next(d for d in office["departments"] if d["name"].lower() == dept.lower())
+    if title:
+        titles = dict(room.get("titles") or {})
+        titles[real] = officemod._plain(title, 60)
+        office, _ = officemod.save(scratch, store, {"departments": [
+            {**d, "titles": titles} if d["name"] == room["name"] else d for d in office["departments"]]})
+        room = next(d for d in office["departments"] if d["name"] == room["name"])
+    _put_company(cfg, cid, dict(c.get("company") or {}), office)
+    desk = _desk_roster(store, room.get("desk") or "", add=real, why=title)
+    return {"agent": real, "department": room["name"], "company": profile({"company": c.get("company") or {}}).get("name") or "",
+            "desk": room.get("desk") or "", "on_desk": desk == "joined", "moved": said}
+
+
+def remove_person(cfg: dict, store, cid: str, agent: str) -> dict:
+    """Take an agent out of a company. They stay an agent of the person's, in no company."""
+    c = cfg_of(cfg, cid)
+    if c is None:
+        raise KeyError(cid)
+    low = str(agent or "").strip().lstrip("@").lower()
+    office = dict(c.get("office") or {})
+    depts, hit = [], None
+    for d in office.get("departments") or []:
+        if isinstance(d, dict) and low in [str(m).lower() for m in d.get("members") or []]:
+            hit = d
+            d = {**d, "members": [m for m in d["members"] if str(m).lower() != low]}
+            if str(d.get("lead") or "").lower() == low:
+                d["lead"] = ""
+            d["titles"] = {k: v for k, v in (d.get("titles") or {}).items() if str(k).lower() != low}
+        depts.append(d)
+    if not hit:
+        raise ValueError(f"{officemod._plain(agent, 40)} isn't in that company")
+    scratch = {**c, "office": office}
+    office, _ = officemod.save(scratch, store, {"departments": depts})
+    _put_company(cfg, cid, dict(c.get("company") or {}), office)
+    desk = _desk_roster(store, hit.get("desk") or "", drop=agent.strip().lstrip("@"))
+    return {"agent": agent, "department": hit.get("name") or "",
+            "desk": ("still on the desk's roster: it would have nobody" if desk == "kept" else "")}
+
+
 def _summary(co: dict, office: dict, active: bool) -> dict:
     depts = [d for d in (office or {}).get("departments") or [] if isinstance(d, dict)]
     return {"id": str((co or {}).get("id") or ""),
@@ -2683,6 +2895,7 @@ def _summary(co: dict, office: dict, active: bool) -> dict:
             "people": sum(len(d.get("members") or []) for d in depts),
             "missions": len([w for w in (co or {}).get("work") or [] if isinstance(w, dict)]),
             "style": str((office or {}).get("style") or officemod.DEFAULT_STYLE),
+            **desktop_of(co),
             "active": active}
 
 

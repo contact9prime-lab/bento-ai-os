@@ -113,3 +113,27 @@ body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(-
 .co-ways-every{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .co-ways-note{margin-top:6px;font-size:var(--fs-xs,12px)}
 @media (max-width:560px){.co-ways-add>*,.co-ways-add select,.co-ways-add #co-ways-t{flex:1 1 100%}.co-ways-add .co-ways-every{flex:0 0 auto}}
+
+/* ＋ People on a department, and the dialog it opens (spcoPeople) */
+.spco-dh .spco-add{margin-left:auto;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--d,var(--acc)) 35%,var(--line));
+  background:transparent;color:var(--txt);font:inherit;font-size:var(--fs-xs,12px);cursor:pointer;white-space:nowrap}
+.spco-dh .spco-add:hover,.spco-dh .spco-add:focus-visible{background:color-mix(in srgb,var(--d,var(--acc)) 12%,var(--bg))}
+.spco-dh{align-items:center}
+.dlg.spco-dlg{width:480px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;text-align:left;padding:20px 18px 14px}
+.spco-dlg .dlg-t{margin-bottom:10px}
+.spco-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:6px}
+.spco-pick label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs,12px);color:var(--dim);flex:1 1 180px}
+/* the select sits in a column (its label): a flex-basis there is a HEIGHT, and it drew 300px tall */
+.spco-pick select,.spco-pick input{height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;min-width:0;box-sizing:border-box}
+.spco-pick label select{flex:none;width:100%}
+.spco-pick>input{flex:1 1 180px}
+.spco-rows{overflow:auto;flex:1 1 auto;min-height:80px;margin:0 -6px;padding:0 6px}
+.spco-rows h4{margin:14px 0 6px;font-size:var(--fs-xs,12px);color:var(--dim);font-weight:600;text-transform:none}
+.spco-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.spco-row .spco-rf{flex:none;display:flex}
+.spco-row .spco-rf .spco-av{width:32px;height:32px;border-radius:9px}
+.spco-row .spco-rt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.spco-row .spco-rt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row .spco-rt small{color:var(--dim);font-size:var(--fs-xs,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row button{flex:none;min-height:34px;padding:0 14px}
+.spco-dlg .dlg-b{margin-top:12px}
