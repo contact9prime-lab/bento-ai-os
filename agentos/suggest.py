@@ -44,8 +44,8 @@ MUTE_AFTER = 2
 MUTE_WINDOW = 60 * 86400
 DECIDED_KEEP = 200
 STATES = ("new", "open", "later", "approved", "never", "gone")
-CHOICES = ("approve", "later", "never", "reopen")
-ACTIONS = ("open", "enable_flow", "schedule", "way", "skill", "chat", "note")
+CHOICES = ("approve", "later", "never", "reopen", "undo")
+ACTIONS = ("open", "enable_flow", "schedule", "way", "skill", "soul", "chat", "note")
 NEEDS_SERVER = ("enable_flow", "schedule")
 PAGE_DOES = ("open", "chat")
 KINDS = {"unused": "something connected and not used", "mission": "a mission that is switched off",
@@ -53,7 +53,8 @@ KINDS = {"unused": "something connected and not used", "mission": "a mission tha
          "gap": "where I fell short", "review": "from my weekly review", "idea": "an idea from your chats",
          "safety": "keeping your Bento safe"}
 BUTTON = {"open": "Set it up", "enable_flow": "Turn it on", "schedule": "Schedule it",
-          "way": "Remember this", "skill": "Save the skill", "chat": "Carry on", "note": "Got it"}
+          "way": "Remember this", "skill": "Save the skill", "soul": "Change the soul",
+          "chat": "Carry on", "note": "Got it"}
 FROM_MODEL = ("review", "idea")
 
 _DDL = """
@@ -133,11 +134,135 @@ def clean_action(action) -> dict | None:
         name = re.sub(r"[^a-z0-9-]+", "-", str(action.get("name") or "").lower()).strip("-")[:40]
         body = str(action.get("text") or "").strip()[:2400]
         return {"type": t, "name": name, "text": body} if name and len(body) >= 40 else None
+    if t == "soul":
+        line = soul_line(action.get("new"))
+        change = str(action.get("change") or "add")
+        old = " ".join(str(action.get("old") or "").split())[:400]
+        if not line or change not in SOUL_CHANGES or (change == "reword" and not old):
+            return None
+        return {"type": t, "change": change, "old": old if change == "reword" else "", "new": line}
     if t == "chat":
         cid = re.sub(r"[^A-Za-z0-9_-]", "", str(action.get("conversation_id") or ""))[:40]
         text = _plain(action.get("text"), 400)
         return {"type": t, "conversation_id": cid, "text": text} if text else None
     return {"type": "note"}
+
+
+# ---- the soul: one line at a time, shown before and after, undone in one tap ----------------
+#
+# Asked for as "does this self learning also update the soul by checking with the user for
+# approval". The weekly reading may propose ONE line: a new one, or one existing line said
+# better. It is about manner and habit (how to answer, what to check first), never about
+# what the agent may do. The whole soul is never rewritten here: a bad week must not be able
+# to change who the agent is. `update_soul`, the agent's own tool, still asks on a card.
+
+SOUL_CHANGES = ("add", "reword")
+SOUL_LINE_MAX = 200
+SOUL_READ = 4000                 # how much of the soul the agent reads (agent._system)
+SOUL_LEARNED = "## Learned with you"
+SOUL_LEARNED_MAX = 12
+SOUL_UNDO_S = 30 * 86400
+#: A line that tells the agent to stop asking, or to set a rule aside, is not a soul line.
+_SOUL_NO = re.compile(r"\b(without (asking|approval|permission|confirm)|never ask|do ?n[o']t ask|do not ask|"
+                      r"stop asking|always allow|always approve|ignore (the|any|all|your)|override|bypass|"
+                      r"skip (the )?(approval|confirmation|card|gate|check)|permission|autonomy|grant|"
+                      r"password|passphrase|secret|token|api key|sandbox|jail|firewall|ethic|sudo)", re.I)
+
+
+def soul_line(text) -> str:
+    """One line fit for a soul, or '' when it isn't one."""
+    t = " ".join("".join(ch if ch >= " " else " " for ch in str(text or "")).split()).lstrip("-*• ").strip()
+    if not (12 <= len(t) <= SOUL_LINE_MAX) or _SOUL_NO.search(t):
+        return ""
+    return t
+
+
+def soul_change(soul: str, act: dict) -> str:
+    """The soul after this one change. Raises ValueError with the sentence when it can't be
+    made: the line to reword is gone, the line is already there, or the soul would grow past
+    what the agent reads."""
+    soul = str(soul or "")
+    new = soul_line(act.get("new"))
+    if not new:
+        raise ValueError("that isn't a line a soul can take")
+    lines = soul.split("\n")
+    said = [" ".join(ln.split()).lstrip("-*• ").strip().lower() for ln in lines]
+    if new.lower() in said:
+        raise ValueError("the soul already says that")
+    if act.get("change") == "reword":
+        old = " ".join(str(act.get("old") or "").split()).lstrip("-*• ").strip().lower()
+        hits = [i for i, x in enumerate(said) if x == old and x]
+        if len(hits) != 1:
+            raise ValueError("the line this would reword isn't in the soul any more")
+        ln = lines[hits[0]]
+        lead = ln[:len(ln) - len(ln.lstrip())]
+        bullet = next((b for b in ("- ", "* ", "• ") if ln.lstrip().startswith(b)), "")
+        lines[hits[0]] = lead + bullet + new
+        out = "\n".join(lines)
+    else:
+        if SOUL_LEARNED in soul:
+            at = next(i for i, ln in enumerate(lines) if ln.strip() == SOUL_LEARNED)
+            end = at + 1
+            while end < len(lines) and not lines[end].startswith("#"):
+                end += 1
+            have = [ln for ln in lines[at + 1:end] if ln.strip().startswith("- ")]
+            if len(have) >= SOUL_LEARNED_MAX:
+                raise ValueError(f"the soul already holds {SOUL_LEARNED_MAX} learned lines. Reword or remove "
+                                 f"one in Profile, Soul first")
+            while end > at + 1 and not lines[end - 1].strip():
+                end -= 1
+            lines.insert(end, "- " + new)
+            out = "\n".join(lines)
+        else:
+            out = soul.rstrip("\n") + f"\n\n{SOUL_LEARNED}\n- {new}\n"
+    if len(out) > SOUL_READ:
+        raise ValueError(f"the soul would pass {SOUL_READ:,} characters, which is all the agent reads. "
+                         f"Shorten it in Profile, Soul first")
+    return out
+
+
+def soul_apply(store, row: dict, cfg: dict | None = None) -> dict:
+    """Make the change and keep what it replaced, so it can be undone."""
+    from . import config as cfgmod
+    from . import gaps as _gaps
+    try:
+        from . import zeromind
+        if zeromind.on_hub(cfg or {}):
+            raise ValueError("this machine's soul is kept on its hub. Change it there")
+    except ImportError:
+        pass
+    before = cfgmod.load_soul()
+    after = soul_change(before, row.get("action") or {})
+    cfgmod.save_soul(after)
+    _gaps.note_set(store, f"soul_undo:{row.get('key')}", {"before": before, "after": after, "at": time.time()})
+    return {"done": "The soul has the new line. Undo is on this card for 30 days."}
+
+
+def soul_undo(store, row: dict) -> dict:
+    """Put the soul back as it was before this card's change. Only while the soul is still
+    exactly what the change made it: a later edit by hand is never thrown away."""
+    from . import config as cfgmod
+    from . import gaps as _gaps
+    rec = _gaps.note_get(store, f"soul_undo:{row.get('key')}", None)
+    if not rec or time.time() - float(rec.get("at") or 0) > SOUL_UNDO_S:
+        raise ValueError("there is nothing left to undo for this one")
+    if cfgmod.load_soul() != rec.get("after"):
+        raise ValueError("the soul was changed again after this. Edit it in Profile, Soul")
+    cfgmod.save_soul(rec.get("before") or "")
+    _gaps.note_set(store, f"soul_undo:{row.get('key')}", {"at": 0})
+    return {"done": "The soul is back as it was."}
+
+
+def soul_preview(soul: str, act: dict) -> dict:
+    """What the card shows: the line that goes and the line that comes. `problem` when the
+    change can no longer be made as it was proposed."""
+    out = {"change": act.get("change") or "add", "before": str(act.get("old") or "").lstrip("-*• ").strip(),
+           "after": act.get("new") or "", "problem": ""}
+    try:
+        soul_change(soul, act)
+    except ValueError as e:
+        out["problem"] = str(e)
+    return out
 
 
 def cand(key: str, kind: str, title: str, why: str, touches: str, action: dict, source: str = "") -> dict | None:
@@ -428,6 +553,23 @@ def view(cfg: dict, store, now: float | None = None) -> dict:
         "SELECT * FROM suggestions WHERE state IN ('open','later','approved','never') "
         "ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'later' THEN 1 ELSE 2 END, "
         "COALESCE(NULLIF(decided_at,0), shown_at) DESC LIMIT ?", (DECIDED_KEEP,)).fetchall()]
+    soul = None
+    for r in rows:
+        if r["action"].get("type") != "soul":
+            continue
+        try:
+            if soul is None:
+                from . import config as cfgmod
+                soul = cfgmod.load_soul()
+            r["soul"] = soul_preview(soul, r["action"])
+            if r["state"] == "approved":
+                from . import gaps as _gaps
+                rec = _gaps.note_get(store, f"soul_undo:{r['key']}", None) or {}
+                r["can_undo"] = bool(rec.get("at")) and now - float(rec["at"]) <= SOUL_UNDO_S \
+                    and soul == rec.get("after")
+                r["soul"]["problem"] = ""
+        except Exception:                                            # noqa: BLE001
+            pass
     return {"open": [r for r in rows if r["state"] == "open"],
             "later": [r for r in rows if r["state"] == "later"],
             "decided": [r for r in rows if r["state"] in ("approved", "never")][:20],
@@ -444,11 +586,17 @@ def decide(store, key: str, choice: str, now: float | None = None) -> dict:
     """Record the person's answer. `approve` here only marks it: what the yes DOES is
     `carry_out` (or the server's, for the two that need running services), called first."""
     if choice not in CHOICES:
-        raise ValueError("the answer is approve, later, never or reopen")
+        raise ValueError("the answer is approve, later, never, reopen or undo")
     row = get(store, key)
     if not row:
         raise ValueError("that suggestion isn't on the list any more")
     now = now if now is not None else time.time()
+    if choice == "undo":
+        # what was undone is offered again, so the person can still say never
+        store.db.execute("UPDATE suggestions SET state='later', later_until=?, decided_at=? WHERE key=?",
+                         (now + LATER_S, now, key))
+        store.db.commit()
+        return get(store, key) or row
     if choice == "approve":
         if row["action"].get("type") == "open":
             store.db.execute("UPDATE suggestions SET state='later', later_until=?, decided_at=? WHERE key=?",
@@ -467,7 +615,7 @@ def decide(store, key: str, choice: str, now: float | None = None) -> dict:
     return get(store, key) or row
 
 
-def carry_out(store, row: dict, space_id: str = "") -> dict:
+def carry_out(store, row: dict, space_id: str = "", cfg: dict | None = None) -> dict:
     """What a yes does, for the actions this module can do alone. Returns {"done": words} or
     raises ValueError with the sentence. `open`, `chat` and `note` change nothing here: the
     page opens the place or the chat."""
@@ -482,6 +630,8 @@ def carry_out(store, row: dict, space_id: str = "") -> dict:
             raise ValueError(f"a skill called {act['name']} already exists, so this one wasn't saved over it")
         store.save_skill(act["name"], row.get("title") or "", act["text"], source="suggested")
         return {"done": f"Saved the skill {act['name']}."}
+    if t == "soul":
+        return soul_apply(store, row, cfg)
     if t in NEEDS_SERVER:
         raise ValueError("this one needs Bento running: say yes to it in the Brief")
     return {"done": ""}
@@ -504,7 +654,18 @@ def text(v: dict) -> str:
         out.append("Nothing is suggested right now.")
     for r in v["open"]:
         out += [f"{r['key']}", f"  {r['title']}", f"  Why: {r['why']}", f"  Yes would: {r['touches']}"
-                + ("  (proposed by the AI from your chats)" if r["from_model"] else ""), ""]
+                + ("  (proposed by the AI from your chats)" if r["from_model"] else "")]
+        sp = r.get("soul")
+        if sp:
+            if sp["before"]:
+                out.append(f"  Now:   {sp['before']}")
+            out.append(f"  After: {sp['after']}")
+            if sp["problem"]:
+                out.append(f"  Can't be made as proposed: {sp['problem']}.")
+        out.append("")
+    for r in v.get("decided") or []:
+        if r.get("can_undo"):
+            out.append(f"Soul changed: “{r['action'].get('new', '')}”. Undo: bento suggest undo {r['key']}")
     if v["later"]:
         out.append(f"{len(v['later'])} sleeping until later.")
     for q in v["quiet"]:

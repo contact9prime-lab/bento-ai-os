@@ -1,0 +1,6 @@
+/* Which service do you use: buttons under the lead's question (10g-needs.js). */
+.needs-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px}
+.needs-row .needs-lab{color:var(--dim);font-size:var(--fs-sm);margin-right:2px}
+.needs-row .needs-opt{min-height:var(--tap,32px);padding:6px 14px;font-size:var(--fs-md);white-space:nowrap}
+.needs-row .needs-none{color:var(--dim)}
+body.dev-mobile .needs-row .needs-lab{flex-basis:100%}

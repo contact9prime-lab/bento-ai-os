@@ -77,6 +77,37 @@ CATALOG: list[dict] = [
                        "plus live quotes and historical prices. Zerodha's hosted server can't place orders.",
     },
     {
+        # Probed live 2026-12-16: initialize answers 401 with resource_metadata; the
+        # authorisation server is mcp.indmoney.com itself, with /register (DCR) and S256.
+        # Its scopes are portfolio:read, market:read and insights:write: nothing that
+        # places an order. The address is the one INDmoney's own page gives.
+        "key": "indmoney",
+        "title": "INDmoney",
+        "registry_name": "com.indmoney/indmoney",
+        "category": "finance",
+        "vendor": "INDmoney",
+        "homepage": "https://www.indmoney.com/mcp",
+        "remote_url": "https://mcp.indmoney.com/mcp",
+        "description": "Your INDmoney account: net worth, holdings across Indian and US stocks, "
+                       "mutual funds and SIPs, plus prices, option chains and market movers. "
+                       "It reads; it can't place orders.",
+    },
+    {
+        # Probed live 2026-12-16: initialize answers 401 with resource_metadata;
+        # mcp.upstox.com advertises /register (DCR) and S256 PKCE. The address is the one
+        # in Upstox's developer documentation, which says the sign-in is asked for again
+        # about once a day.
+        "key": "upstox",
+        "title": "Upstox",
+        "registry_name": "com.upstox/upstox",
+        "category": "finance",
+        "vendor": "Upstox",
+        "homepage": "https://upstox.com/developer/api-documentation/mcp-integration",
+        "remote_url": "https://mcp.upstox.com/mcp",
+        "description": "Your Upstox account: holdings, positions, funds and orders, plus quotes "
+                       "and historical prices. Upstox asks you to sign in again about once a day.",
+    },
+    {
         # Probed live 2026-11-25: initialize answers 401 with resource_metadata, and
         # api.supermetrics.com advertises a registration_endpoint (DCR) and S256 PKCE.
         # Added so a mission can reach the same Supermetrics a person already uses as a
@@ -102,6 +133,21 @@ CATALOG: list[dict] = [
         "remote_url": "https://mcp.higgsfield.ai/mcp",
         "description": "Generate video, images, audio and 3D; upscale, reframe, "
                        "remove backgrounds, and publish the result.",
+    },
+    {
+        # Probed live 2026-12-16: initialize answers 401 (missing_bearer) with
+        # resource_metadata; mcp.runwayml.com advertises /register (DCR) and S256, scope
+        # api:read_write. This is Runway's hosted generation server (its help centre's
+        # address), signed in to with a Runway account, no API key.
+        "key": "runway",
+        "title": "Runway",
+        "registry_name": "com.runwayml/runway",
+        "category": "media",
+        "vendor": "Runway",
+        "homepage": "https://runwayml.com/news/mcp",
+        "remote_url": "https://mcp.runwayml.com/mcp",
+        "description": "Generate video and images with Runway's models, from text, a picture "
+                       "or a character reference, using the credits on your Runway account.",
     },
     {
         "key": "canva",

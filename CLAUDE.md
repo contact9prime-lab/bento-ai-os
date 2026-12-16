@@ -3343,6 +3343,71 @@ evaluation may use more token, but it is important". Ten rules:
   tabs did nothing while 27 unit tests passed. `test_every_button_on_the_tabs_can_be_pressed` reads it now.
 Not built: suggestions on Telegram and WhatsApp, and the self-check walking a whole chat turn on a throwaway home.
 
+**For work that needs an account somewhere, the agent searches for the services and then asks which the person has**
+(`agentos/servicefind.py`, the `find_services` tool, `agentos/needs.py`, `Agent._route`/`_system`, the top of
+`open_team_door`, `meta.needs` + the `needs` event, `10g-needs.js`, `47e-needs.css`, `bento services`;
+`docs/integrations.md#which-service-do-you-use`, `tests/test_needs.py`, measured with
+`packaging/dev/needs-measure/run.py`, live run `packaging/dev/soul-needs/run.py`). Asked for as "I would like to trade in
+the stock with AI … find the list of MCP and ask do you have these accounts Kite, INDmoney or Dhan because you are in
+India … make a video using a character, so it gives the option of Runway, Higgsfield". The first cut answered from a
+table typed into needs.py, and the owner's answer was "the idea is not to say these are a fixed catalogue which are
+there, but they should be able to search". Measured with real Claude Code, region India: before, the trade question
+took 15.3 s and three tool calls and named only Kite; now 9.2 s and ONE call that searched ten brokers the lead named
+(three checked, six written by others, 5paisa not found). "I have INDmoney, connect it": 39.5 s, eleven calls and
+four cards → 5.1 s and one card. "Send invoices from my accounting software", which no table knows, searched ten
+accounting tools. Nine rules:
+- **The list is a search, every time.** The lead names the services people in the person's country use; each is
+  looked for in the checked catalogue, the registry (local index or online), then npm and GitHub, in parallel
+  (`PER_NAME_S`, `ALL_S`, `MAX_NAMES`), and the work itself is searched for what nobody named. Never answer from
+  `needs.KINDS` alone: its services are a head start that goes INTO the search (so a checked connector is never left
+  out, at no network cost), and `general_note` covers every kind it has no row for.
+- **A hit has to name the service** (`_names_it`: the whole name as a phrase, the name run together, or an alias
+  Bento knows). The registry matches substrings: "dhan" returned "dhanvrit", "angel one" a token audit under a
+  sub-domain called angel, "zoho books" a shop bookkeeper. One word of a two-word name is not enough.
+- **Whose it is is read from the namespace, exactly** (`_owner`, `_theirs`): com.upstox is upstox.com, io.github.x
+  is x, com.example-design.angel is example-design. "startswith" called tallybyoutpost Tally's own. A hit is checked,
+  the service's own, somebody else's, an npm package (it runs here), or a GitHub repository (README first,
+  `add_mcp_server`). The lead is told to say which.
+- **It reads; it never connects.** `find_services` is SAFE and in `PARANOID_FREE`, `toolscope.CORE` and
+  `CAPABILITY_DOOR_TOOLS`; connecting is still `install_mcp_server`/`add_mcp_server`, ALWAYS_ASK. Anything from the
+  registry, npm or GitHub is its publisher's words: the answer starts `TAINTED_REPLY` (it is a `TAINT_CARRIER`).
+- **A kind in `KINDS` is `strong` regexes or a verb set AND a thing set, whole words**, and its line goes first
+  (before the routing line, after a recorded way) telling the lead to search before it improvises. "share this file",
+  "is it in stock" and "give me the options" are controls in the test: add a control with every new word.
+- **The country is the machine's** (`localeinfo.effective`), and the line says which it was. Another country's
+  seeded broker is not added; with no country the line says to ask that too.
+- **What a search found is kept per (account, chat)** (`needs.remember_found`/`found`, memory, `FOUND_TTL`; the tool
+  gets `_conv` from the loop). The buttons are the found services the reply named (`asked_in`, two or more), only
+  for a search made in THIS turn (`since=_turn_t0`), and they go into the reply's `meta.needs` with each one's
+  registry name. A registry name, never an address.
+- **A bare service name is the answer only in the chat that asked** (`was_asked` reads the last reply's
+  `meta.needs`; `_answer` → `_connect` says how, from what was found): "kite", "runway" and "replicate" are ordinary
+  words everywhere else.
+- **A terminal can't know a server is connected** (`_state` gives `setup` with no live status), and says "set up here".
+INDmoney, Upstox and Runway went into `mcp_catalog.py` on 2026-12-16 after `initialize` answered 401 with DCR and
+S256. The card for a curated server no longer says it "downloads and runs external code" (`risk_of`).
+`probe-catalog.sh` strips an issuer's trailing slash (INDmoney's), or it reads a working server as having none.
+
+**The weekly reading may propose ONE line of the soul** (`suggest.SOUL_*`/`soul_line`/`soul_change`/`soul_apply`/
+`soul_undo`/`soul_preview`, gaps `PROPOSALS`/`read_review(text, soul)`, the `soul` action and the `undo` choice,
+`.sg-soul`, `bento suggest undo`; `docs/self-aware.md`, `tests/test_self_aware.py`). Asked as "does this self learning
+also update the soul by checking with the user for approval". Five rules:
+- **One line, never a rewrite**: add (under `## Learned with you`, at most `SOUL_LEARNED_MAX`) or reword exactly one
+  existing line; refused when the line is gone, already there, or the soul would pass `SOUL_READ`.
+- **Manner only** (`_SOUL_NO`): a line about asking, approval, permissions or any rule is dropped and named.
+- **Checked against the soul twice**: when the reading is read, and again at the yes (the soul may have changed).
+- **Undo restores only an untouched soul**: kept in `self_notes` (`soul_undo:<key>`) for `SOUL_UNDO_S`; a later edit
+  by hand is never thrown away. Each change and undo is a `soul.write` ledger row. A Zero's soul is its hub's.
+- **No agent tool reaches it.** `update_soul` is still the agent's own door and still asks on a card.
+
+**An app's panel is told how the app is running** (`appmap.runtime`/`runtime_note`, both panel branches of `_run_chat`,
+`services=_app_pending(aid)`; `docs/building-apps.md`, `tests/test_app_runtime.py`). Asked for as "it needs to hold the
+memory of chat session and app runtime too so it gives a precise answer". The version, stored data (short, secrets
+masked by `trace.mask`, controls stripped, called data), table row counts, schedules' last runs, services not ready
+and what the gate refused. It reads the records and never opens the app. Measured live: "why does the app show
+nothing" was answered "INDmoney isn't signed in, refused 6 times" in 7.4 s with nothing changed. 0.3 ms warm.
+`docs/agent.md` has the table of where soul, memory, session notes and the graph reach, read from the code.
+
 ## Oversight: one place for what works, who reaches what, and the two stops
 
 `agentos/oversight.py` + `/api/oversight*` + the Oversight app (`27c-oversight.js`, `47-oversight.css`) + `bento oversight`

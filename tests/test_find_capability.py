@@ -61,7 +61,9 @@ def test_one_answer_looks_everywhere(tmp_path, monkeypatch):
     assert "Skills" in out and "kids-video" in out
     # nothing connected does video, so the finder offers what could be connected, and
     # says the person is asked first
-    assert "ai.higgsfield/higgsfield" in out and "Ask the person first" in out
+    # (video is a kind of work with a list of its own now, needs.py: same promise, its words)
+    assert "ai.higgsfield/higgsfield" in out
+    assert "Ask the person which of these they have an account with before you connect" in out
     assert "install_mcp_server" in out
     # and never suggests a way round the gate
     assert "Do not install programs or connect servers any other way" in out

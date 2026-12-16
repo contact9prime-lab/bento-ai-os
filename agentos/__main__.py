@@ -4746,15 +4746,23 @@ def _suggest_cli(args):
     if not row:
         print("✗ That suggestion isn't on the list any more.")
         raise SystemExit(1)
-    choice = {"yes": "approve", "later": "later", "never": "never"}[act]
+    choice = {"yes": "approve", "later": "later", "never": "never", "undo": "undo"}[act]
     done = ""
+    if choice == "undo":
+        try:
+            if row["action"].get("type") != "soul" or row["state"] != "approved":
+                raise ValueError("there is nothing to undo for this one")
+            done = sg.soul_undo(store, row)["done"]
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
     if choice == "approve":
         t = row["action"].get("type")
         if t in sg.NEEDS_SERVER or t in sg.PAGE_DOES:
             print("  This one opens a screen or needs Bento running. Say yes to it in the Brief, under Suggested.")
             return
         try:
-            done = sg.carry_out(store, row, (cfg.get("company") or {}).get("space_id") or "")["done"]
+            done = sg.carry_out(store, row, (cfg.get("company") or {}).get("space_id") or "", cfg)["done"]
         except ValueError as e:
             print(f"✗ {e}")
             raise SystemExit(1)
@@ -4762,6 +4770,28 @@ def _suggest_cli(args):
     sg.ledger(store, uid, choice, row, surface="cli")
     print("✓ " + (done or {"later": "It will come back in a week if it still holds.",
                            "never": "It won't be suggested again.", "approve": "Noted."}[choice]))
+
+
+def _services_cli(args):
+    """`bento services` — search for the services a kind of work needs (agentos/servicefind.py):
+    Bento's checked list, the public MCP registry, npm and GitHub, for each name you give and
+    for the work itself. With no words it lists the kinds of work Bento recognises and the
+    services it already knows for your country. It reads; it connects nothing."""
+    import asyncio
+    from . import needs, servicefind
+    cfg, store = _open_store(getattr(args, "user", ""))
+    words = " ".join(args.words or []).strip()
+    names = getattr(args, "names", "") or ""
+    if not words and not names:
+        print(needs.text(cfg))
+        print("\nThese are only the ones Bento already knows. Search for any service:\n"
+              "  bento services stock trading --names \"Dhan, Angel One, Fyers\"")
+        return
+    if words.lower() in {k["id"] for k in needs.KINDS} and not names:
+        print(needs.text(cfg, words.lower()))
+        return
+    res = asyncio.run(servicefind.search(cfg, store, words, names))
+    print(servicefind.report(res))
 
 
 def _ways_cli(args):
@@ -13776,9 +13806,14 @@ def main():
     p_self.add_argument("--user", default="", help="an account's (admins)")
     p_sugg = verb("suggest", help="what Bento proposes, and your answer: yes, later or never")
     p_sugg.add_argument("action", nargs="?", default="list",
-                        choices=["list", "yes", "later", "never", "again", "on", "off"])
+                        choices=["list", "yes", "later", "never", "undo", "again", "on", "off"])
     p_sugg.add_argument("rest", nargs="*")
     p_sugg.add_argument("--user", default="", help="an account's (admins)")
+    p_svc = verb("services", help="search for the services a kind of work needs (trading, video, accounting…): "
+                                  "Bento's checked list, the public registry, npm and GitHub")
+    p_svc.add_argument("words", nargs="*", help="the kind of work in your own words")
+    p_svc.add_argument("--names", default="", help="services to look for, comma separated")
+    p_svc.add_argument("--user", default="", help="an account's (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14163,6 +14198,8 @@ def main():
         _suggest_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
+    elif args.cmd == "services":
+        _services_cli(args)
     elif args.cmd == "sites":
         _sites_cli(args)
     elif args.cmd == "voice":

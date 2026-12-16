@@ -2146,7 +2146,7 @@ WORKSPACE_DOOR_TOOLS = ("browser_open", "browser_read", "browser_click", "browse
 # add_mcp_server is for a server with no registry entry (a repo whose README gives a URL or a
 # command): the Store's "set it up with AI" names it, and a forwarded chat without it could only
 # tell the person to do it by hand. Both install tools are ALWAYS_ASK, so the card still decides.
-CAPABILITY_DOOR_TOOLS = ("find_tools", "discover_mcp_servers", "install_mcp_server", "add_mcp_server",
+CAPABILITY_DOOR_TOOLS = ("find_tools", "find_services", "discover_mcp_servers", "install_mcp_server", "add_mcp_server",
                          "discover_skills", "read_skill", "install_skill", "use_skill")
 # The Stage (stage.py): an answer shown on the person's screen while Claude Code is still
 # silent. Measured in chat: a forwarded brain says nothing for fifty seconds, and scenes
@@ -2278,8 +2278,8 @@ def capability_note(prefix: str = "mcp__bento__") -> str:
 
 
 def _ways_ask(prefix: str) -> str:
-    from . import ways as _ways
-    return _ways.ask_note(prefix)
+    from . import needs as _needs, ways as _ways
+    return _ways.ask_note(prefix) + _needs.general_note(prefix)
 
 
 def workspace_note(prefix: str = "mcp__bento__") -> str:
@@ -2494,6 +2494,11 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
             route = _dispatch.line(dec, "mcp__bento__") + route
             # what the person already chose for this kind of work goes before who does it
             from . import ways as _ways
+            # and the kind of work, when it needs an account somewhere: which services people
+            # here use for it and whether to ask first (needs.py), after a way they recorded
+            from . import needs as _needs
+            route = _needs.line(_needs.decide(cfg, store, text, space_id, _needs.live_of(toolbox),
+                                              conversation_id), "mcp__bento__") + route
             route = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + route
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI

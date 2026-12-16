@@ -705,6 +705,8 @@ function handle(ev){
       if(!curBody){toast('error: '+ev.message);break}
       flushText();
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
+    case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
+      if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
     case 'turn_end':{
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words

@@ -66,7 +66,7 @@ CORE = {
     # say things
     "save_report", "llm_generate", "show_scene", "stage_file",
     # find the other eighty
-    "find_tools", "use_skill",
+    "find_tools", "find_services", "use_skill",
     # hand it to the team: the prompt names the specialists (executors.team_note), and a
     # narrowed set that dropped `delegate` would name people the lead cannot reach
     "delegate", "huddle", "department_task", "linked_teams",
@@ -82,9 +82,17 @@ DEFAULTS = {
     # own eval run says it helps on their model.
     "scope": "all",         # all | auto | always
     "budget": 30,           # how many tools to offer when scoping
-    "window_share": 0.20,   # scope once schemas exceed this share of the context window
+    # Scope once schemas exceed this share of the context window. It was 0.20 while the
+    # catalogue was under a fifth of a 128k window; at 162 tools it measured 25,600 tokens,
+    # exactly a fifth, so the next tool would have started narrowing every cloud model under
+    # "auto". A quarter keeps a 128k window left alone and still narrows a 24k local one.
+    "window_share": 0.25,
     "cloud_context": 128000,  # assumed window when the provider does not tell us
 }
+
+#: The request's own tools always get this many places, however long CORE has grown. CORE
+#: reached 29 of a budget of 30, and "commit this and push it" was offered one of its two tools.
+ROOM = 4
 
 _WORD = re.compile(r"[a-z0-9_]+")
 # Words that match everything and therefore rank nothing.
@@ -123,7 +131,7 @@ def should_scope(schemas: list, cfg: dict, model_id: str = "") -> bool:
         return False
     if mode == "always":
         return True
-    return schema_tokens(schemas) > float(tc.get("window_share", 0.20)) * context_window(cfg, model_id)
+    return schema_tokens(schemas) > float(tc.get("window_share", DEFAULTS["window_share"])) * context_window(cfg, model_id)
 
 
 def _overlap(want: set[str], have: set[str]) -> int:
@@ -184,10 +192,10 @@ def scope(schemas: list, text: str, cfg: dict, pinned: set | None = None,
     want = _words(text)
     rest = sorted(((score(t, want), t["name"]) for t in schemas if t["name"] not in keep),
                   key=lambda x: (-x[0], x[1]))
+    floor = len(keep) + ROOM
     for s, n in rest:
-        if len(keep) >= budget and s <= 0:
-            break
-        if len(keep) >= budget:
+        # past the budget, only a tool the request's words matched gets in, and only ROOM of them
+        if len(keep) >= budget and (s <= 0 or len(keep) >= floor):
             break
         keep.add(n)
     out = [t for t in schemas if t["name"] in keep]

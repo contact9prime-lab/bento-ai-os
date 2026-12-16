@@ -291,11 +291,15 @@ Servers app. Every entry was probed live before being added, and
 | Notion | Productivity | pages and databases |
 | Linear | Productivity | issues, projects, cycles |
 | Supermetrics | Marketing & analytics | social and ad numbers (Instagram, Facebook, Google Ads, GA4 and more), and posting to social accounts |
+| Zerodha Kite | Finance & markets | your Zerodha account, quotes and price history; its hosted server can't place orders |
+| INDmoney | Finance & markets | net worth, holdings, mutual funds and SIPs, prices and option chains; it reads and can't place orders |
+| Upstox | Finance & markets | holdings, positions, funds, orders, quotes; asks you to sign in again about once a day |
+| Runway | Media & creative | video and images from text, a picture or a character reference |
 
 ![Supermetrics in the MCP Servers app](screenshots/mcp-supermetrics.png)
 ![Supermetrics in the MCP Servers app on a 390px phone](screenshots/mcp-supermetrics-phone.png)
 
-All eight sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
+All twelve sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
 the list honest, and both are enforced by review rather than by hope:
 
 - **Nothing goes in unprobed.** The endpoint must answer an MCP `initialize`.
@@ -428,6 +432,58 @@ bento ways                                       # what is kept
 bento ways set "product videos" mcp:higgsfield   # for the open company (--everywhere, --agent NAME)
 bento ways forget 3                              # or: bento ways forget all
 ```
+
+### Which service do you use?
+
+Some work needs an account somewhere: trading needs a broker, a video needs a video model, invoices
+need your accounting software. When you ask for that kind of work and nothing connected can do it,
+your agent searches for the services people in your country use, then asks which one you have.
+
+![The agent searched for brokers and asks which you have an account with, with a button for each](screenshots/needs-which-broker.png)
+![The same question on a 390px phone, with a button for each broker](screenshots/needs-phone-which-broker.png)
+
+**The list comes from a search, every time.** Your agent names the services it knows for that work
+and your country. Each name is then looked for in four places: Bento's checked list, the public
+MCP registry, npm and GitHub. The kind of work is searched as well, in case there is a service
+nobody named. Nothing is limited to a list written into Bento, so it works for any kind of work:
+brokers, video tools, accounting, cabs, shops.
+
+For each service it tells you what was found:
+
+| What it says | What it means |
+|---|---|
+| Ready to connect, checked by Bento | One step. You sign in to the service in your own browser. |
+| Published by the service itself | In the public registry under the service's own name. |
+| Written by somebody else | A connector a third party wrote. If it is a package, it runs a program on this machine. |
+| A GitHub repository | Not ready to install. The agent reads its README and tells you what it runs and needs first. |
+| Nothing found | No connector anywhere. It says so. |
+
+Pick one and it connects it. You confirm on a card every time, whoever wrote the connector.
+
+![One card to connect INDmoney: it says the address it connects to and that nothing runs on this machine](screenshots/needs-connect-card.png)
+
+- A match has to name the service. The registry matches letters, so a search for "Dhan" also
+  returns "Dhanvrit"; that is left out.
+- Your country comes from **Settings → Language & region**, or from the computer's time zone when
+  you haven't set it. The agent says which it used.
+- It doesn't ask twice. Once a service of that kind is connected it is used, and a
+  [way](#native-or-an-extension-your-ways) you recorded is followed without the question.
+- A general question ("what is a mutual fund?") is just answered, with no search.
+- For trading, the agent is told never to place, change or cancel an order you didn't ask for in so
+  many words. Kite's and INDmoney's hosted connectors can't place orders at all.
+- What a search returns from the registry, npm or GitHub is somebody else's text. The turn is
+  treated like any other read from outside: a risky step after it asks you.
+
+The buttons are in Chat. On Telegram, WhatsApp and in a terminal the agent asks the same question
+in words and you answer by name.
+
+```
+bento services                                       # the kinds of work Bento recognises, and what it already knows
+bento services stock trading --names "Dhan, Fyers"   # search for these, and for the work itself
+bento services book a cab --names "Uber, Ola"        # any kind of work
+```
+
+![A terminal: bento services searching for brokers, and bento suggest showing the soul line before and after](screenshots/needs-terminal.png)
 
 - **Older OAuth presets** (Sentry, Atlassian, Vercel) still run through the
   [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge: the first connection opens a

@@ -627,7 +627,7 @@ SAFE_TOOLS = {
     # one of the person's own apps, run as itself with its own grants (appservices.py)
     "ask_app",
     "mail_search",
-    "mail_read", "calendar_events", "find_tools", "openclaw_report",
+    "mail_read", "calendar_events", "find_tools", "find_services", "openclaw_report",
     # what this account spent on each LLM, and its quotas (usage.py): numbers, never a key
     "usage_report",
     # the Bento Registry on the person's own screen: it opens a card, never publishes or installs
@@ -4478,6 +4478,18 @@ class Toolbox(usersmod.Scoped):
         by_name = {t["name"]: t for t in schemas}
         names = [n for n in toolscope.match_names(schemas, need, limit=11) if n != "find_tools"][:10]
         out = [f"What this machine has for '{need.strip()[:120]}':"]
+        # a kind of work that needs an account somewhere: the services people here use for
+        # it, what each needs, and the order to ask in (needs.py), before the word matches
+        kind = None
+        try:
+            from . import needs as _needs
+            kind = _needs.decide(self.cfg, self.store, need, "", _needs.live_of(self))
+            if kind:
+                out.append(_needs.tool_text(kind))
+                out.append("These are only the ones Bento already knows. find_services searches the "
+                           "public registry, npm and GitHub for any service you name.")
+        except Exception:
+            kind = None
         if names:
             out.append("\nReady now (they are offered to you from your next step):")
             out += [f"- {n}: {(by_name[n].get('description') or '')[:200]}" for n in names]
@@ -4550,7 +4562,8 @@ class Toolbox(usersmod.Scoped):
 
         cands: list[dict] = []
         if not mcp_ready and not off:
-            cands = self._mcp_candidates(want)
+            # a kind of work this machine has a list for was answered above, in its own order
+            cands = [] if kind else self._mcp_candidates(want)
             if cands:
                 have = set(servers)
                 out.append("\nNot installed, could be connected. Ask the person first, "
@@ -4577,6 +4590,34 @@ class Toolbox(usersmod.Scoped):
         if any(not _curated(c) for c in cands):
             return TAINTED_REPLY + "\n".join(out)
         return "\n".join(out)
+
+    async def find_services(self, work: str, services: str = "", _conv: str = "") -> str:
+        """Search for the services a kind of work needs, and say what exists for each
+        (servicefind.py). The agent names the services people in the person's country use;
+        each is looked for in Bento's checked list, the public MCP registry, npm and GitHub,
+        and the kind of work is searched as well. It reads; it connects nothing.
+
+        Asked for as "find the list of MCP and ask: do you have these accounts", and then
+        "the idea is not to say these are a fixed catalogue, they should be able to search"."""
+        from . import needs as _needs, servicefind
+        work = " ".join(str(work or "").split())
+        if not work and not str(services or "").strip():
+            return "[error] say the kind of work in a few words, e.g. work='stock trading'"
+        try:
+            res = await servicefind.search(self.cfg, self.store, work, services, _needs.live_of(self))
+        except Exception as e:
+            return f"[error] the search for services failed: {e}"
+        try:
+            from . import users as _users
+            _needs.remember_found(_users.current() or "", _conv or "", res)
+        except Exception:
+            pass
+        out = servicefind.text(res)
+        # a registry entry, an npm package or a repository is whatever its publisher wrote:
+        # when one is in the answer the turn is held like any outside read (find_tools' rule)
+        outside = any(h["kind"] not in ("checked", "connected", "waiting")
+                      for r in res["services"] for h in r["hits"]) or bool(res["others"])
+        return (TAINTED_REPLY + out) if outside else out
 
     async def discover_skills(self, query: str) -> str:
         """Search the open for skills (skillhub.py). Lists; installs nothing."""
@@ -5301,6 +5342,15 @@ class Toolbox(usersmod.Scoped):
         if name == "discover_mcp_servers":
             return "safe", ""
         if name == "install_mcp_server":
+            # one of Bento's own checked servers is an address to sign in to: the old sentence
+            # said it "downloads and runs external code", under a card that said nothing runs
+            try:
+                from . import mcp_catalog
+                if mcp_catalog.is_curated(str((args or {}).get("registry_name") or "").strip()):
+                    return "risky", ("Connects a service from Bento's checked list. You sign in to it "
+                                     "yourself in your browser, and nothing is downloaded to this machine.")
+            except Exception:
+                pass
             return "risky", ("Installs an MCP server discovered in the public registry "
                              "(downloads and runs external code when it connects).")
         if name == "install_skill":
@@ -6796,7 +6846,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -7583,6 +7633,25 @@ TOOL_SCHEMAS = [
             "need": {"type": "string",
                      "description": "What you are trying to do, in plain words."}},
             "required": ["need"]},
+    },
+    {
+        "name": "find_services",
+        "description": "Search for the services a kind of work needs when the person would "
+                       "have an account with one (a broker, a bank, a video or design tool, "
+                       "an accounting or booking tool, an ad or social account) and nothing "
+                       "connected here does it. Give the kind of work and the names of the "
+                       "services people in their country use for it. Each is looked for in "
+                       "Bento's checked list, the public MCP registry, npm and GitHub, and the "
+                       "answer says what exists for each: ready to connect, written by "
+                       "somebody else, or nothing found. Then ask the person which they have "
+                       "an account with. It connects nothing.",
+        "parameters": {"type": "object", "properties": {
+            "work": {"type": "string", "description": "The kind of work in a few words, e.g. 'stock trading'."},
+            "services": {"type": "string",
+                         "description": "Names of services people in the person's country use for "
+                                        "it, comma separated, up to ten (e.g. 'Zerodha Kite, "
+                                        "INDmoney, Dhan'). Name the ones you know."}},
+            "required": ["work"]},
     },
     {
         "name": "discover_skills",

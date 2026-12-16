@@ -69,7 +69,7 @@ GROUPS = {
                         "run_automation", "save_automation"],
     "Team": ["delegate", "huddle", "ask_agent", "create_subagent", "request_capability", "open_company", "new_company", "set_agent_brain", "set_avatar", "set_office"],
     "Skills & tools": ["use_skill", "save_skill", "delete_skill", "find_tools", "search_docs",
-                       "add_mcp_server", "discover_mcp_servers", "install_mcp_server", "llm_generate"],
+                       "add_mcp_server", "discover_mcp_servers", "find_services", "install_mcp_server", "llm_generate"],
 }
 
 #: The tools a shell-shaped reach comes from: said out loud in the editor, because a

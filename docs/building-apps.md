@@ -290,6 +290,13 @@ The side panel beside an app changes the app. Ask it to connect a service, fix a
 or add something, and it edits the app and says what it changed; checking something with its own tools
 is not the same as the app working, and it's told so.
 
+The panel also knows how the app is running, read from this machine's records each time you ask: the
+version, what the app has stored, how many rows each of its tables holds, when its schedules last ran
+and whether they failed, the services it needs that aren't ready, and what it was refused. So "why is
+the list empty?" is answered from what happened ("INDmoney isn't signed in, and the call was refused
+six times") before anyone reads code. A stored value that looks like a key is masked, and long values
+are cut short. The panel's chat is kept per app, so it remembers what you asked there before.
+
 ### Pull a new version and keep your changes
 
 An app you installed from the registry and then changed (in its side panel, in App Studio or by hand)
