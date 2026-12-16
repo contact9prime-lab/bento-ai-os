@@ -153,8 +153,8 @@ for its next step — tool sets are rebuilt each step, so a miss costs one step,
 | setting | meaning |
 |---|---|
 | `tools.scope` | `all` (default, never narrow) · `auto` (narrow on a tight window) · `always` |
-| `tools.budget` | how many tools to offer when narrowing (default 30) |
-| `tools.window_share` | narrow once schemas exceed this share of the window (default 0.20) |
+| `tools.budget` | how many tools to offer when narrowing (default 30). The tools your words match always get four places on top of the ones every turn keeps |
+| `tools.window_share` | narrow once schemas exceed this share of the window (default 0.25) |
 | `tools.cloud_context` | assumed window when the provider does not tell us (default 128000) |
 
 `find_tools` is offered either way: a model that cannot spot the right tool in a list of

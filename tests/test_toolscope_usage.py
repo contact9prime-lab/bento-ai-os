@@ -89,6 +89,27 @@ def test_the_request_pulls_its_own_tools_in():
     assert "git_commit" in names and "git_push" in names
 
 
+def test_the_requests_tools_have_room_however_long_the_core_list_grows():
+    """CORE reached 29 names against a budget of 30, so a request for two tools was offered
+    one. What the words match gets ROOM places past the budget; a tool nothing matched
+    never gets in that way."""
+    assert toolscope.ROOM >= 2
+    tight = {**SMALL, "tools": {"scope": "auto", "budget": len(toolscope.CORE)}}
+    names = {t["name"] for t in toolscope.scope(TOOL_SCHEMAS, "commit this and push it to github", tight)[0]}
+    assert {"git_commit", "git_push"} <= names
+    core_here = {t["name"] for t in TOOL_SCHEMAS} & toolscope.CORE
+    assert len(names) <= len(core_here) + toolscope.ROOM
+    quiet = {t["name"] for t in toolscope.scope(TOOL_SCHEMAS, "qqzzxx", tight)[0]}
+    assert quiet == core_here
+
+
+def test_the_catalogue_has_room_before_a_large_window_is_narrowed():
+    """It sat at exactly a fifth of a 128k window, so adding one tool failed the test above.
+    Say how much room is left, so the next person sees it coming."""
+    share = toolscope.schema_tokens(TOOL_SCHEMAS) / toolscope.context_window(BIG)
+    assert share < toolscope.DEFAULTS["window_share"] - 0.02, f"tool schemas are {share:.1%} of a cloud window"
+
+
 def test_pinned_tools_survive_a_change_of_subject():
     """A turn that used git_status will want git_commit next, and the user's
     words never mentioned either."""
@@ -124,7 +145,9 @@ def test_the_model_is_told_what_it_cannot_see():
 def test_budget_is_respected():
     out, _ = toolscope.scope(TOOL_SCHEMAS, "git commit push status log branch clone pull",
                              {**SMALL, "tools": {"scope": "always", "budget": 25}})
-    assert len(out) <= max(25, len(toolscope.CORE))
+    # the tools every turn keeps may already pass the budget; the request's own then get
+    # ROOM places and no more
+    assert len(out) <= max(25, len(toolscope.CORE) + toolscope.ROOM)
 
 
 # ---------------------------------------------------------------------------
