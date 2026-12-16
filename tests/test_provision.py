@@ -83,11 +83,19 @@ def lan(tmp_path, monkeypatch):
     loop.close()
 
 
-def _scan(L, loop):
-    async def go():
+def _scan(L, loop, expect=2):
+    """Every waiting machine that answers. A busy runner can answer after the first 0.6 s
+    (CI once heard pi-garage and not pi-kitchen), so when fewer than `expect` answered it
+    listens twice more and keeps what each round heard."""
+    async def go(wait):
         with _at(L):
-            return await provision.scan(0.6)
-    return {b["name"]: b for b in loop.run_until_complete(go())}
+            return await provision.scan(wait)
+    found = {}
+    for wait in (0.6, 1.0, 1.0):
+        found.update({b["name"]: b for b in loop.run_until_complete(go(wait))})
+        if len(found) >= expect:
+            break
+    return found
 
 
 def _enable(L, target, loop, code="", profile=None, raw=False):
