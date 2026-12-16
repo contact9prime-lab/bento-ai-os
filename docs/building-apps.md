@@ -308,7 +308,7 @@ registry's checked door and shows its consent screen, like any update. Then:
 
 ![A clash finished by the AI in the app's side panel, the window on the merged version](screenshots/app-merge-in-panel.png)
 
-<img src="screenshots/app-update-phone.png" alt="The same offer on a phone" width="260">
+<img src="screenshots/app-update-phone.png" alt="The registry update offer in an app window on a phone" width="260">
 
 The registry's own file is kept as a version too, so the next update is measured against it, not
 against the merge. `bento studio versions <app>` and `bento studio rollback <app> <n>` do the same
