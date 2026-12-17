@@ -1,78 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
   <title>How one step is decided</title>
-  <desc>A step passes five checks in order: hard lines, hands, outside content, your approvals, and the mode. Each check can end the step. The answer is runs, asks you, or refused, and it is written to the ledger.</desc>
+  <desc>A step passes five checks in order: hard lines, the executor, whether the run read something from outside, what was already agreed, and what happens when nothing was decided. In chat the mode decides the last one. A mission or a flow running on its own has no mode, so the step waits for you. The answer is runs, asks you, or refused, and it is written to the ledger.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
   </defs>
-  <rect width="1200" height="430" rx="16" fill="#f5f4f0"/>
+  <rect width="1200" height="470" rx="16" fill="#f5f4f0"/>
   <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">How one step is decided</text>
-  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">The same five checks for chat, an agent, a mission and a flow. An app is checked against its own permissions at check 4.</text>
+  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">The same checks for every block. Only the last one differs: chat has a mode, and a mission running on its own has none.</text>
 
   <!-- the step -->
-  <rect x="40" y="86" width="150" height="130" rx="12" fill="#5135d9"/>
+  <rect x="40" y="86" width="130" height="160" rx="12" fill="#5135d9"/>
   <text x="56" y="112" fill="#ffffff" font-size="14" font-weight="650">A step</text>
   <text x="56" y="136" fill="#e7e2ff" font-size="12">who asks</text>
   <text x="56" y="154" fill="#e7e2ff" font-size="12">what it does</text>
   <text x="56" y="172" fill="#e7e2ff" font-size="12">on what</text>
 
   <g font-size="11.5" fill="#4f4c5a">
-    <path d="M190 151H218" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-    <rect x="220" y="86" width="172" height="130" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-    <text x="234" y="112" fill="#16151d" font-size="13.5" font-weight="650">1  Hard lines</text>
-    <text x="234" y="136">Harm to someone else,</text>
-    <text x="234" y="152">wiping the machine,</text>
-    <text x="234" y="168">Bento's security files.</text>
-    <text x="234" y="192" fill="#b4232c" font-weight="600">Refused in every mode.</text>
+    <path d="M170 166H184" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="186" y="86" width="182" height="160" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+    <text x="200" y="112" fill="#16151d" font-size="13.5" font-weight="650">1  Hard lines</text>
+    <text x="200" y="136">Harm to someone else,</text>
+    <text x="200" y="152">wiping the machine,</text>
+    <text x="200" y="168">Bento's security files.</text>
+    <text x="200" y="228" fill="#b4232c" font-weight="600">Always refused.</text>
 
-    <path d="M392 151H410" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-    <rect x="412" y="86" width="172" height="130" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-    <text x="426" y="112" fill="#16151d" font-size="13.5" font-weight="650">2  Hands</text>
-    <text x="426" y="136">Can this agent reach the</text>
-    <text x="426" y="152">tool, folder, site or</text>
-    <text x="426" y="168">server at all?</text>
-    <text x="426" y="192" fill="#b4232c" font-weight="600">If it can't: refused.</text>
+    <path d="M368 166H382" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="384" y="86" width="182" height="160" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+    <text x="398" y="112" fill="#16151d" font-size="13.5" font-weight="650">2  Executor</text>
+    <text x="398" y="136">Is the tool, folder, site or</text>
+    <text x="398" y="152">server out of reach, or</text>
+    <text x="398" y="168">turned off? For an app:</text>
+    <text x="398" y="184">outside its permissions?</text>
+    <text x="398" y="228" fill="#b4232c" font-weight="600">Then it's refused.</text>
 
-    <path d="M584 151H602" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-    <rect x="604" y="86" width="172" height="130" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-    <text x="618" y="112" fill="#16151d" font-size="13.5" font-weight="650">3  Outside content</text>
-    <text x="618" y="136">After a web page or a</text>
-    <text x="618" y="152">message from outside was</text>
-    <text x="618" y="168">read, a step that changes</text>
-    <text x="618" y="184">something waits for you.</text>
-    <text x="618" y="204" fill="#0a6b3f" font-weight="600">Reading goes on.</text>
+    <path d="M566 166H580" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="582" y="86" width="182" height="160" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+    <text x="596" y="112" fill="#16151d" font-size="13.5" font-weight="650">3  Read from outside</text>
+    <text x="596" y="136">Did this run read a web</text>
+    <text x="596" y="152">page or a message from</text>
+    <text x="596" y="168">outside? Its words could</text>
+    <text x="596" y="184">be steering the agent, so a</text>
+    <text x="596" y="200">change waits for you.</text>
+    <text x="596" y="228" fill="#0a6b3f" font-weight="600">Reading goes on.</text>
 
-    <path d="M776 151H794" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-    <rect x="796" y="86" width="172" height="130" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-    <text x="810" y="112" fill="#16151d" font-size="13.5" font-weight="650">4  Your approvals</text>
-    <text x="810" y="136">A yes you remembered, a</text>
-    <text x="810" y="152">mission's consent, or an</text>
-    <text x="810" y="168">app's permissions: it runs.</text>
-    <text x="810" y="192" fill="#b4232c" font-weight="600">A block: refused.</text>
+    <path d="M764 166H778" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="780" y="86" width="182" height="160" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+    <text x="794" y="112" fill="#16151d" font-size="13.5" font-weight="650">4  Already agreed</text>
+    <text x="794" y="136">Turned on in the executor,</text>
+    <text x="794" y="152">agreed when the mission</text>
+    <text x="794" y="168">was set up, or part of the</text>
+    <text x="794" y="184">app's permissions?</text>
+    <text x="794" y="228" fill="#0a6b3f" font-weight="600">Then it runs.</text>
 
-    <path d="M968 151H986" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-    <rect x="988" y="86" width="172" height="130" rx="12" fill="#efecff" stroke="#cfc8f5"/>
-    <text x="1002" y="112" fill="#16151d" font-size="13.5" font-weight="650">5  Mode</text>
-    <text x="1002" y="136"><tspan fill="#16151d" font-weight="600">Ask</tspan>: any change asks.</text>
-    <text x="1002" y="154"><tspan fill="#16151d" font-weight="600">Auto</tspan>: reading and code</text>
-    <text x="1002" y="170">in the sandbox run. The</text>
-    <text x="1002" y="186">rest asks.</text>
-    <text x="1002" y="204"><tspan fill="#16151d" font-weight="600">Don't ask</tspan>: it runs.</text>
+    <path d="M962 166H976" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="978" y="86" width="182" height="160" rx="12" fill="#efecff" stroke="#cfc8f5"/>
+    <text x="992" y="112" fill="#16151d" font-size="13.5" font-weight="650">5  Not decided</text>
+    <text x="992" y="136"><tspan fill="#16151d" font-weight="600">In chat</tspan>, your mode</text>
+    <text x="992" y="152">decides: Ask, Auto or</text>
+    <text x="992" y="168">Don't ask.</text>
+    <text x="992" y="192"><tspan fill="#16151d" font-weight="600">On its own</tspan> (a mission, a</text>
+    <text x="992" y="208">flow): no mode. The step</text>
+    <text x="992" y="224">waits for you in the Brief.</text>
   </g>
 
   <!-- outcomes -->
-  <path d="M220 236H1160" stroke="#d6d2c9" stroke-width="1.4"/>
-  <path d="M690 236V262" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-  <text x="40" y="290" fill="#4f4c5a" font-size="12.5">Each check can end the step. The answer is one of three:</text>
-  <rect x="420" y="268" width="110" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
-  <text x="475" y="290" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
-  <rect x="546" y="268" width="290" height="34" rx="17" fill="#efecff" stroke="#cfc8f5"/>
-  <text x="691" y="290" fill="#5135d9" font-size="13" font-weight="650" text-anchor="middle">Asks you, on a card that says what it's for</text>
-  <rect x="852" y="268" width="110" height="34" rx="17" fill="#fbe9ea" stroke="#e5a9ae"/>
-  <text x="907" y="290" fill="#b4232c" font-size="13" font-weight="650" text-anchor="middle">Refused</text>
+  <path d="M186 266H1160" stroke="#d6d2c9" stroke-width="1.4"/>
+  <path d="M690 266V292" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="40" y="320" fill="#4f4c5a" font-size="12.5">Each check can end the step. The answer is one of three:</text>
+  <rect x="420" y="298" width="110" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
+  <text x="475" y="320" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
+  <rect x="546" y="298" width="290" height="34" rx="17" fill="#efecff" stroke="#cfc8f5"/>
+  <text x="691" y="320" fill="#5135d9" font-size="13" font-weight="650" text-anchor="middle">Asks you, on a card that says what it's for</text>
+  <rect x="852" y="298" width="110" height="34" rx="17" fill="#fbe9ea" stroke="#e5a9ae"/>
+  <text x="907" y="320" fill="#b4232c" font-size="13" font-weight="650" text-anchor="middle">Refused</text>
 
   <!-- ledger -->
-  <path d="M690 302V336" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-  <rect x="40" y="338" width="1120" height="62" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-  <text x="60" y="364" fill="#16151d" font-size="14" font-weight="650">Ledger</text>
-  <text x="60" y="384" fill="#4f4c5a" font-size="12.5">One row for each decision: who asked, what, on what, the answer, and which check gave it. A yes you remember and a change of mode are rows too.</text>
+  <path d="M690 332V366" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="40" y="368" width="1120" height="66" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="60" y="394" fill="#16151d" font-size="14" font-weight="650">Ledger</text>
+  <text x="60" y="416" fill="#4f4c5a" font-size="12.5">One row for each decision: who asked, what, on what, the answer, and which check gave it. A yes you remember, something you turn off and a change of mode are rows too.</text>
 </svg>
