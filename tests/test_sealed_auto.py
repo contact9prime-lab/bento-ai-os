@@ -29,6 +29,11 @@ SPEC = Principal("subagent", "market-regime-analyst")
 
 def _pdp(tmp_path, **cfg):
     store = Store(str(tmp_path / "a.db"))
+    # These chats are in Ask mode: Auto is the account's default now (policy.CHAT_MODES), and
+    # what is tested here is the card's Auto, given for one chat that didn't have it.
+    for cid in ("c1", "other"):
+        store.create_conversation(cid=cid)
+        store.set_conversation_mode(cid, "ask")
     work = tmp_path / "work"
     work.mkdir(exist_ok=True)
     return PDP({"autonomy": "balanced", "workspace": str(work), **cfg}, store), store, work
@@ -133,6 +138,8 @@ def test_the_agent_loop_runs_an_auto_step_sealed_and_says_so(tmp_path):
     c.update({"workspace": str(tmp_path / "ws"), "autonomy": "balanced", "policies": []})
     (tmp_path / "ws").mkdir()
     store = Store(tmp_path / "t.db")
+    store.create_conversation(cid="c9")
+    store.set_conversation_mode("c9", "ask")      # a chat that hasn't said Auto
     tb = Toolbox(c, store)
     tb.pdp = PDP(c, store)
     seen, asked = [], []

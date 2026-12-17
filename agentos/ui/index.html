@@ -586,7 +586,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 #topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #cs-toggle{display:none}   /* the immersive look's drawer button */
 #modelsel{max-width:240px;font-size:var(--fs-sm);padding:5px 8px;flex:1}
-#autosel{font-size:var(--fs-sm);padding:5px 8px}
+#modesel{font-size:var(--fs-sm);padding:5px 8px}
 #chat{flex:1;overflow-y:auto;padding:18px 0 10px;user-select:text}
 .inner{max-width:780px;margin:0 auto;padding:0 20px}
 
@@ -1855,6 +1855,18 @@ kbd{font-family:var(--mono);font-size:var(--fs-xs);background:var(--bg4);border:
 .hc-hint.hc-tr::after{border-left-width:2px;border-bottom-width:2px}
 .hc-hint.hc-bl::after{border-right-width:2px;border-top-width:2px}
 .hc-hint.hc-br::after{border-left-width:2px;border-top-width:2px}
+/* An app's own team on the import screen (appTeamPick, 25-files-store.js). */
+.apt-scrim{display:grid;place-items:center;padding:16px}
+.apt{background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:var(--r-lg,14px);box-shadow:var(--el-5,0 20px 60px rgba(0,0,0,.25));
+  width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;display:grid;gap:10px}
+.apt h3{margin:0}
+.apt-list{display:grid;gap:8px}
+.apt-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center}
+.apt-who{display:grid;min-width:0}.apt-who small{color:var(--dim)}
+.apt-row select{min-height:var(--tap,32px);width:100%}
+.apt-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.apt-acts button{min-height:var(--tap,32px)}
+@media (max-width:480px){.apt-row{grid-template-columns:1fr}}
 /* ================= motion & window-system layer =================
    Loaded last: behavioral chrome added by the motion/WM rewrite.
    (resize handles, snap ghost, dialogs, control center, toasts, exposé) */
@@ -2940,7 +2952,7 @@ body.dev-mobile.has-win #omnibar,body.dev-mobile.has-win #omnicards{display:none
 /* Chat's header: the brain stays, the three controls past it go behind ⋯ */
 #tb-more{display:none}
 body.dev-mobile #tb-more{display:inline-flex;flex:none;min-width:var(--tap)}
-body.dev-mobile #topbar:not(.more) #autosel,body.dev-mobile #topbar:not(.more) #ttsbtn,
+body.dev-mobile #topbar:not(.more) #modesel,body.dev-mobile #topbar:not(.more) #ttsbtn,
 body.dev-mobile #topbar:not(.more) #clearses,body.dev-mobile #topbar:not(.more) #phonebtn,
 body.dev-mobile #topbar:not(.more) #tracebtn{display:none}
 /* list → detail: one pane at a time, with a way back */
@@ -3263,6 +3275,14 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 .jf-run .jf-ask{color:var(--warn,#b7791f)}
 .jf-run .jf-end{font-weight:600}
 @media (max-width:560px){.job-row{flex-wrap:wrap}.job-row .grow{flex-basis:100%}}
+/* A mission's executor: one switch per permission (jobExecSet). Off reads as off, in words. */
+.jf-exec li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.jf-exec .jf-gt{flex:1;min-width:0;overflow-wrap:anywhere}
+.jf-exec li.off .jf-gt{text-decoration:line-through;color:var(--dim)}
+.jf-exec .jf-sw{flex:none;min-height:var(--tap,32px)}
+
+/* the mission's X-ray button sits above its steps (xray.mission) */
+.jf>.jf-xray{list-style:none;margin:0 0 10px}
 /* ================= onboarding =================
    Two columns: a rail you can move around in freely, and one pane at a time. The
    rail is the point — a linear wizard hides how much is left and gives you nowhere
@@ -4172,7 +4192,7 @@ body.immersive #topbar{flex-wrap:wrap;gap:6px}
 body.immersive #topbar>select.modelchip{flex:0 1 220px;min-width:130px;max-width:260px;min-height:32px;padding:4px 28px 4px 12px;
   background-color:color-mix(in srgb,var(--bg2) 66%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent);color:var(--txt)}
 body.immersive #topbar>#execchip.engine{background-color:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
-body.immersive #topbar>#autosel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
+body.immersive #topbar>#modesel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
   border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
 body.immersive #topbar>#ttsbtn{margin-left:auto}
 body.immersive #topbar>#ttsbtn,body.immersive #topbar>#phonebtn,body.immersive #topbar>#tracebtn,body.immersive #topbar>#clearses{
@@ -6192,6 +6212,15 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
 .rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
 .rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}
+/* A flow's work steps and the form that adds one (rcdAddStep). */
+.rcd-more li.rcd-work{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rcd-more li.rcd-work span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rcd-add{margin-top:10px;padding:10px;border:1px solid var(--hairline,var(--line));border-radius:var(--r-md,10px);display:grid;gap:8px}
+.rcd-addh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rcd-addh select{min-height:var(--tap,32px)}
+.rcd-addf{display:grid;gap:6px}
+.rcd-addf input,.rcd-addf textarea,.rcd-addf select{width:100%;min-height:var(--tap,32px);box-sizing:border-box}
+.rcd-add .pact{justify-self:start;min-height:var(--tap,32px)}
 /* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
 .ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
 .ownb-line{margin:0;line-height:1.45}
@@ -10249,7 +10278,7 @@ body.phone #topbar>select.modelchip,body.phone.immersive #topbar>select.modelchi
 body.phone #topbar>#cs-toggle,body.phone #topbar>#tb-more{flex:0 0 44px;width:44px;min-height:44px}
 /* opened, the pickers keep their row and the rest wraps under them at a fingertip's height */
 body.phone #topbar.more>select.modelchip,body.phone.immersive #topbar.more>select.modelchip{flex:1 1 34%}
-body.phone #topbar.more>#autosel,body.phone.immersive #topbar.more>#autosel{flex:1 1 40%;min-height:44px}
+body.phone #topbar.more>#modesel,body.phone.immersive #topbar.more>#modesel{flex:1 1 40%;min-height:44px}
 body.phone #topbar.more>.endbtn{min-height:44px}
 body.phone #topbar.more>#tb-more{order:-1;margin-left:0}
 body.phone #topbar.more>#cs-toggle{order:-2}
@@ -17780,7 +17809,7 @@ var APP_FOLD={
   memory:{host:'profile',tab:'memory'},kg:{host:'profile',tab:'graph'},soul:{host:'profile',tab:'soul'},
   policies:{host:'permissions',tab:'rules'},audit:{host:'permissions',tab:'ledger'},
   quarantine:{host:'permissions',tab:'quarantine'},
-  tasks:{host:'jobs',tab:'schedule'},automations:{host:'jobs',tab:'routines'},
+  tasks:{host:'jobs',tab:'run'},automations:{host:'jobs',tab:'routines'},
 };
 function foldTab(host){
   if(host==='permissions')return typeof PERM!=='undefined'?PERM.tab:'';
@@ -19898,7 +19927,7 @@ function rcdRow(w,r){
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
     <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-xray" title="What runs where, on the Stage">⌖ X-ray</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
@@ -19908,7 +19937,13 @@ function rcdRow(w,r){
     lab.appendChild(inp);vals.appendChild(lab)});
   el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
   el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
-    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach((s,i)=>{const li=document.createElement('li');
+        const t=document.createElement('span');t.textContent=s;li.appendChild(t);
+        // a step a person added (code, ask, app, send) can be taken out again
+        if((r.work||[]).includes(i)){li.className='rcd-work';const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
+          x.setAttribute('aria-label','Take out step '+(i+1));x.onclick=()=>rcdDropStep(r,i);li.appendChild(x)}
+        ol.appendChild(li)});m.appendChild(ol);
+      m.appendChild(rcdAddStep(r));
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
         lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
@@ -19916,10 +19951,50 @@ function rcdRow(w,r){
     RCD.steps=m.hidden?'':r.id};
   if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
   el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
+  // what runs where, step by step, drawn from the flow itself (xray.recording)
+  el.querySelector('.rcd-xray').onclick=()=>stageXray({recording:r.id},'X-ray · '+r.name);
   el.querySelector('.rcd-del').onclick=async()=>{
     if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
+}
+/* A flow's work steps (recordings.WORK_KINDS): code, a question for one of your agents, an
+   action of one of your apps, a message to your phone. Added by a person here, between the
+   recorded browser steps; each runs through the gate as the agent replaying it. {last} in a
+   step is the answer of the step before it. Text nodes and form fields only. */
+var RCD_STEP_KINDS=[['code','Run code'],['ask','Ask an agent'],['app','Ask an app'],['send','Send a message']];
+function rcdAddStep(r){
+  const box=document.createElement('div');box.className='rcd-add';
+  const head=document.createElement('div');head.className='rcd-addh';
+  const kind=document.createElement('select');kind.setAttribute('aria-label','What kind of step');
+  RCD_STEP_KINDS.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.appendChild(o)});
+  const at=document.createElement('select');at.setAttribute('aria-label','Where it goes');
+  for(let i=0;i<=(r.count||0);i++){const o=document.createElement('option');o.value=String(i);o.textContent=i===(r.count||0)?'at the end':'before step '+(i+1);at.appendChild(o)}
+  at.value=String(r.count||0);
+  const lab=document.createElement('b');lab.textContent='Add a step ';
+  head.append(lab,kind,at);box.appendChild(head);
+  const fields=document.createElement('div');fields.className='rcd-addf';box.appendChild(fields);
+  const field=(name,ph,big)=>{const e=document.createElement(big?'textarea':'input');e.dataset.k=name;e.placeholder=ph;e.setAttribute('aria-label',ph);if(big)e.rows=big;fields.appendChild(e);return e};
+  const draw=()=>{fields.innerHTML='';const k=kind.value;
+    if(k==='code')field('code','Python to run, in the sandbox',4);
+    if(k==='ask'){field('agent','Which agent, like analyst');field('task','What to ask. {last} is the step before’s answer',3)}
+    if(k==='app'){field('app','Which app, like My Day');field('service','Its action, like summary (optional)');field('input','What to give it. {last} works here too',2)}
+    if(k==='send'){const to=document.createElement('select');to.dataset.k='to';to.setAttribute('aria-label','Where to send');
+      [['telegram','Your Telegram'],['whatsapp','Your WhatsApp'],['notify','This screen']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;to.appendChild(o)});
+      fields.appendChild(to);field('text','What to send. {last} is the step before’s answer',2)}};
+  kind.onchange=draw;draw();
+  const go=document.createElement('button');go.className='pact';go.textContent='Add it';
+  go.onclick=async()=>{const step={kind:kind.value};fields.querySelectorAll('[data-k]').forEach(e=>{step[e.dataset.k]=e.value});
+    go.disabled=true;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({at:+at.value,step})});toast('✓ Added. A mission that replays it needs saving again.',{kind:'ok'});RCD.steps=r.id}
+    catch(e){toast(e.message,{kind:'err'});go.disabled=false}};
+  box.appendChild(go);
+  return box;
+}
+async function rcdDropStep(r,i){
+  try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps/'+i,{method:'DELETE'});RCD.steps=r.id}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* One password or code step: kept in your vault and typed for you on a replay, or typed by
    you each time. The value goes from this field to the vault and nowhere else; the box is
@@ -20571,7 +20646,7 @@ var PLACES=[
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
-  ['Schedule','jobs','Missions → Schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
+  ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
   ['Routines','jobs','Missions → Routines',['automation','automations','routine','routines','hot corner','hot corners','macro','sequence'],placeFold('automations')],
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
@@ -23816,7 +23891,8 @@ function buildApprovalBox(ev,cur){
   // Auto's offer is for anyone in the chat (principal *): the card names who is asking now
   const pk=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_kind||'user'):ev.offer&&ev.offer.principal_kind;
   const pid=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_id||''):ev.offer&&ev.offer.principal_id;
-  const who=ev.offer?permPrincipalLabel(pk,pid):'';
+  // the server's card names who asks (approvalcard.who_of): a phone may not have the app list yet
+  const who=ev.offer?(pk==='app'&&!(USERAPPS||[]).some(x=>x.id===pid)&&card.who?card.who:permPrincipalLabel(pk,pid)):'';
   // the face of whoever is asking: your agent, or the specialist that wants this
   // a linked team's standing offer (team.act) is about one of YOUR agents: resource "agent|action|scope"
   const askKey=!ev.offer||pk==='user'?'@agent'
@@ -24117,7 +24193,12 @@ function handle(ev){
       // omnibar/copilot threads announce themselves with an origin — they must
       // never steal the Chat window's current conversation
       if(typeof claimConversation==='function'&&claimConversation(ev)){loadConvs();break}
-      currentConv=ev.id; officeChatFollow(); loadConvs(); break;}
+      currentConv=ev.id; officeChatFollow(); loadConvs();
+      if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
+      break;}
+    case 'chat_mode':
+      if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
+      break;
     case 'executor_install':
       if(typeof execInstallLine==='function')execInstallLine(ev);
       break;
@@ -24553,7 +24634,9 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
+      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+        {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
+      else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;
     case 'quarantine': refreshApp('permissions'); refreshApp('quarantine'); break;
     case 'flow_done':
@@ -24912,10 +24995,11 @@ function renderChat(body){
           onchange="chatPickExecutor(this.value)"><option>…</option></select>
         <select id="modelchip" class="modelchip" title="Which model it runs on"
           onchange="chatPickModel(this.value)"><option>…</option></select>
-        <select id="autosel" title="Autonomy">
-          <option value="paranoid">Paranoid</option>
-          <option value="balanced">Balanced</option>
-          <option value="full">Full autonomy</option>
+        <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
+          <option value="">Account (Auto)</option>
+          <option value="ask">Ask</option>
+          <option value="auto">Auto</option>
+          <option value="dont">Don't ask</option>
         </select>
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
         <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
@@ -24962,7 +25046,6 @@ function renderChat(body){
      happened to be in, and background work (tasks, Telegram, the API) could
      never see that choice at all — so "what is this machine running on" had no
      single answer. These two selects change it for everything, everywhere. */
-  $('#autosel').onchange=()=>fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:$('#autosel').value})});
   loadModels();loadBrains();loadConfig();loadConvs();
   restoreDraft();
   if(currentConv)openConv(currentConv);else showWelcome();
@@ -25259,6 +25342,7 @@ async function openConv(cid){
   officeChatFollow();
   restoreDraft(cid);
   if(typeof ethChipLoad==='function')ethChipLoad(cid);
+  if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
   curBody=null;curThink=null;curText='';
@@ -25468,7 +25552,7 @@ async function chatPickModel(v){
 function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
-  if($('#autosel'))$('#autosel').value=cfg.autonomy;
+  if(typeof chatModeAccount==='function')chatModeAccount(cfg.autonomy);
   // wallpaper presets live in config, so the wallpaper may only be resolvable now
   if(cfg&&cfg.desktop&&cfg.desktop.wallpaper_preset&&!$('#wall').classList.contains('has'))loadWallpaper();
   if(typeof scLoad==='function')scLoad();   // custom keybindings take effect immediately
@@ -26453,6 +26537,43 @@ function needsRestore(cid,messages){
   const msgs=feed.querySelectorAll('.msg.assistant');
   needsPut(msgs[msgs.length-1],last.meta.needs,cid);
 }
+/* The chat's mode: how much this chat asks its person (policy.CHAT_MODES, docs/design/blocks.md).
+   Ask, Auto or Don't ask, or the account's own (Settings → Permissions → Chat mode). The header's
+   select reads and writes /api/conversations/{cid}/mode; a chat not started yet keeps the pick in
+   CHATMODE.pending and gives it to the conversation as soon as it exists. Each change is a ledger
+   row on the server. A mission has no mode. TUI: `bento chat mode`. */
+var CHATMODE=CHATMODE||{pending:'',account:'auto'};
+var CHATMODE_WORDS={ask:'Ask',auto:'Auto',dont:"Don't ask"};
+var CHATMODE_OF={paranoid:'ask',balanced:'auto',full:'dont'};
+function chatModeAccount(autonomy){
+  CHATMODE.account=CHATMODE_OF[autonomy]||'auto';
+  const sel=document.getElementById('modesel');if(!sel)return;
+  const o=sel.querySelector('option[value=""]');if(o)o.textContent='Account ('+CHATMODE_WORDS[CHATMODE.account]+')';
+}
+async function chatModeLoad(cid){
+  const sel=document.getElementById('modesel');if(!sel||!cid)return;
+  if(CHATMODE.pending){const p=CHATMODE.pending;CHATMODE.pending='';await chatModePut(cid,p);return}
+  try{
+    const d=await (await fetch('/api/conversations/'+encodeURIComponent(cid)+'/mode')).json();
+    if(cid!==currentConv)return;
+    chatModeAccount(Object.keys(CHATMODE_OF).find(k=>CHATMODE_OF[k]===d.account)||'balanced');
+    sel.value=d.from==='chat'?d.mode:'';
+    sel.title=d.from==='chat'?'This chat: '+CHATMODE_WORDS[d.mode]:'This chat uses your account\'s mode: '+CHATMODE_WORDS[d.mode];
+  }catch(e){}
+}
+async function chatModePut(cid,mode){
+  const r=await fetch('/api/conversations/'+encodeURIComponent(cid)+'/mode',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change the mode',{kind:'err'});
+  toast(mode?'This chat: '+CHATMODE_WORDS[mode]:'This chat uses your account\'s mode');
+  chatModeLoad(cid);
+}
+function chatModeSet(mode){
+  if(!currentConv){CHATMODE.pending=mode;
+    return toast(mode?'This chat will be '+CHATMODE_WORDS[mode]+' once it starts':'This chat will use your account\'s mode')}
+  chatModePut(currentConv,mode);
+}
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
 function pGroup(title,rows,o){
@@ -26965,11 +27086,11 @@ function setTab(body,all){
        counts it and opens the right part (permGo). TUI: `bento grants`, `bento audit`. */
     P.push(`<h2>Permissions</h2><p class="lead">What your agents may do on their own, and the record of what they did. ${pInfo('Every decision is a row in the ledger. Each permission can be reviewed and revoked in the Permissions app.')}</p>`);
     P.push(pGroup('On their own',[
-      pRow('Autonomy',pSelect('s-autonomy',[['paranoid','Paranoid: ask for everything but reading'],
-          ['balanced','Balanced: ask before anything risky'],['full','Full: act, and ask only when it must']],cfg.autonomy||'balanced'),
-        {desc:'How much your agent does before it asks you.',
-         more:'Some steps always ask a person, like sending mail or acting on what a web page said. Applies right away.',
-         f:'autonomy paranoid balanced full ask approve risky level'}),
+      pRow('Chat mode',pSelect('s-autonomy',[['paranoid','Ask: anything that changes asks'],
+          ['balanced','Auto: sandboxed code runs, the rest asks'],['full',"Don't ask: asks only when it must"]],cfg.autonomy||'balanced'),
+        {desc:'How much a chat asks you, unless the chat chose its own.',
+         more:'Each chat can change it in its header. A mission has no mode: it does what you agreed when you set it up. Some steps always ask a person, like sending mail or acting on what a web page said.',
+         f:'autonomy mode ask auto dont paranoid balanced full approve risky level'}),
       pRow('Local addresses',pText('s-fetch-allow',((cfg.security&&cfg.security.fetch_allow)||[]).join(', '),'nas.local, 192.168.1.20:8080'),
         {desc:'Things on your own network your agents and calendars may fetch.',
          more:'Anything on this machine or a private network is refused until it is listed here. Apps can never reach them. Loopback needs a port.',
@@ -27250,7 +27371,7 @@ function setTab(body,all){
   if(au)au.onchange=async()=>{
     const r=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:au.value})});
     if(!r.ok)return toast('could not change autonomy');
-    cfg.autonomy=au.value;const cs=document.getElementById('autosel');if(cs)cs.value=au.value;
+    cfg.autonomy=au.value;if(typeof chatModeAccount==='function')chatModeAccount(au.value);
     toast('✓ Autonomy: '+au.options[au.selectedIndex].text.split(':')[0]);
   };
   if(main.querySelector('#s-office'))officeSettingsPaint();
@@ -34502,7 +34623,7 @@ document.addEventListener('click', e => {
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
 var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all'};
-var JOB_TABS=['run','history','build','schedule','routines'];
+var JOB_TABS=['run','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
@@ -34511,13 +34632,14 @@ var JOB_TABS=['run','history','build','schedule','routines'];
 /* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
    it's getting a bit confusing". */
 var JOB_TAB_WORDS={
-  run:'Missions are work that runs on its own. Tap Details on one to see its whole flow.',
-  history:'Every time something ran without you: missions and scheduled prompts.',
-  build:'The parts inside each mission (a "flow"): who works on it, what it may use, when it starts. Edit them here.',
-  schedule:'Plain prompts on a timer, like "every morning, summarise my inbox". No team, no permissions of their own.',
-  routines:'Shortcuts on this desktop: a named list of actions (open apps, arrange windows) you run with one click or a hot corner. Nothing here runs on its own.'};
+  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
+  history:'Every time something ran without you.',
+  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
+/* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
+if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Run','History','Build','Schedule','Routines'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
     +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
@@ -34857,6 +34979,9 @@ async function jobDetail(btn,name){
 function jobFlowNode(d){
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
   const root=mk('ol','jf');
+  /* the same mission drawn as a chart of what runs where, on the Stage (xray.mission) */
+  const xr=mk('li','jf-xray');const xb=mk('button','endbtn','⌖ X-ray: what runs where');xb.type='button';
+  xb.onclick=()=>stageXray({mission:d.name},'X-ray · '+(d.title||d.name));xr.append(xb);root.append(xr);
   const step=(n,title,fill)=>{const li=mk('li','jf-step');li.append(mk('span','jf-n',String(n)));
     const b=mk('div','jf-b');b.append(mk('b','jf-h',title));fill(b);li.append(b);root.append(li);return b};
   const list=(b,items)=>{if(!items.length)return;const u=mk('ul','jf-l');items.forEach(x=>{const li=mk('li');
@@ -34875,6 +35000,7 @@ function jobFlowNode(d){
       if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
   step(4,'What it may reach',b=>{
     const r=[];
+    ((d.own||{}).words||[]).forEach(x=>r.push(x));
     if((d.tools||[]).length)r.push('Tools: '+d.tools.join(', '));
     if((d.net||[]).length)r.push('Web: '+d.net.join(', '));
     if((d.reads||[]).length)r.push('Reads: '+d.reads.join(', '));
@@ -34885,8 +35011,22 @@ function jobFlowNode(d){
     if(d.memory)r.push('Memory: '+d.memory);
     list(b,r.length?r:['Nothing beyond its own work.']);
     const lim=d.limits||{};b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`));
-    if((d.grants||[]).length){const det=mk('details','jf-g');det.append(mk('summary','',`The ${d.grants.length} permissions it holds`));
-      const u=mk('ul','jf-l');d.grants.forEach(g=>{const li=mk('li',g.effect==='deny'?'deny':'');li.textContent=(g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource+(g.note?' · '+g.note:'');u.append(li)});
+    if((d.own||{}).runs_per_day)b.append(mk('p','jf-p',`Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?"":"s"} it may have.`));
+    if((d.grants||[]).length){
+      /* Its executor, one switch per permission (flows.set_permission): off is a person's edit
+         of the definition, a ledger row each time. A deny only narrows, so it has no switch. */
+      const on=d.grants.filter(g=>g.on!==false).length;
+      const det=mk('details','jf-g');det.append(mk('summary','',`Its executor: ${on} of ${d.grants.length} permissions on`));
+      if(d.grants.some(g=>g.on===false))det.open=true;
+      const u=mk('ul','jf-l jf-exec');d.grants.forEach(g=>{
+        const li=mk('li',(g.effect==='deny'?'deny':'')+(g.on===false?' off':''));
+        // in words (missionview.grant_words); the rule itself is the tooltip
+        const t=mk('span','jf-gt',g.say||((g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource));
+        t.title=g.action+' on '+g.resource+(g.note?' · '+g.note:'');
+        if(g.effect!=='deny'){const sw=mk('button','endbtn jf-sw',g.on===false?'Turn on':'Turn off');sw.type='button';
+          sw.setAttribute('aria-pressed',g.on===false?'false':'true');
+          sw.onclick=()=>jobExecSet(d.name,g.key,g.on===false);li.append(sw)}
+        li.prepend(t);u.append(li)});
       det.append(u);b.append(det)}});
   step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
   step(6,'Last run',b=>{const l=d.last;
@@ -34900,14 +35040,27 @@ function jobFlowNode(d){
     go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
   return root;
 }
+async function jobExecSet(name,key,on){
+  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
+  toast(on?'Turned on for this mission':'Turned off for this mission');
+  // the open details are drawn again from the server, in place
+  const box=document.querySelector('.job-flow');
+  if(box){try{const d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');
+    const open=box.querySelector('details.jf-g');box.textContent='';box.append(jobFlowNode(d));
+    if(open){const n=box.querySelector('details.jf-g');if(n)n.open=true}}catch(e){}}
+}
 async function renderJobs(body,w){
   if(JOBS.tab==='history')return renderJobHistory(body);
-  if(JOBS.tab==='schedule'||JOBS.tab==='routines'){
+  if(JOBS.tab==='schedule')JOBS.tab='run';
+  if(JOBS.tab==='routines'){
     // Everything that runs without you is here: missions (Run), how they are built
     // (Build), plain scheduled prompts (Schedule, the old Scheduler app) and named
     // routines and hot corners (Routines, the old Automations app). APP_FOLD, 04-wm.js.
     body.innerHTML=`<div class="fold-tabs">${jobTabs()}</div><div class="fold-body"></div>`;
-    await (JOBS.tab==='schedule'?renderTasks:renderAutomations)(body.querySelector('.fold-body'),w);
+    await renderAutomations(body.querySelector('.fold-body'),w);
     return;
   }
   if(JOBS.tab==='build'){
@@ -34926,6 +35079,7 @@ async function renderJobs(body,w){
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
+    <div class="job-sched" id="job-sched"></div>
     <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
@@ -34938,12 +35092,19 @@ async function renderJobs(body,w){
     ${jobPersonaBar()}
     <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
     <div class="job-slot"></div></div>`;
+  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
+     one word (docs/design/blocks.md). The old Schedule tab is this section. */
+  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
   body._jobAfter=(slot,res)=>{
     JOBS.pick='';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
     renderJobs(body);
   };
   jobPickable(body,body._jobAfter);
+  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
+  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
+    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
+    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
   jobWirePersona(body,()=>renderJobs(body));
   const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
   go.onclick=()=>jobDraftAI(body);
@@ -36371,7 +36532,8 @@ async function obBrainDone(){
   obMsg('saved','ok');obRefresh(true);
 }
 /* ================= scheduler app ================= */
-async function renderTasks(body){
+async function renderTasks(body,opts){
+  opts=opts||{};
   const r=await fetch('/api/tasks');const d=await r.json();
   /* Each schedule says what it did (runlog.schedules): how many runs this week, how the
      last one went, and Runs opens Missions → History on just this schedule. A mission's
@@ -36389,6 +36551,21 @@ async function renderTasks(body){
     <button class="endbtn" onclick="jobHistoryFor({task_id:'${jsq(t.id)}'})">Runs</button>
     <button title="${t.enabled?'Pause':'Resume'}" aria-label="${t.enabled?'Pause':'Resume'}" onclick="toggleTask('${jsq(t.id)}',${t.enabled?0:1})">${t.enabled?'⏸':'▶'}</button>
     <button title="Delete" aria-label="Delete" onclick="delTask('${jsq(t.id)}')">✕</button></div>`}).join('');
+  if(opts.inline){
+    /* Inside Missions: your agent on a schedule is a mission with your agent as its team. */
+    body.innerHTML=`<h3 style="margin-top:18px">Your agent, on a schedule</h3>
+      <p class="mut">A mission whose whole team is your agent. It runs on its own, with nobody watching: reading runs, and what would change something waits for you in the Brief.</p>
+      ${items||'<p class="mut">Nothing yet. Ask in chat, like "every morning at 8, summarise my unread mail".</p>'}
+      <div class="sect">Your agent, every so often</div>
+      <input id="task-prompt" placeholder="What should your agent do each time?">
+      <div class="row" style="margin-top:8px">
+        <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
+          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+        <input id="task-when" placeholder="minutes, like 60">
+        <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
+      </div>`;
+    return;
+  }
   const pb=panelShell(body,{
     title:'Schedule',
     sub:`${d.tasks.length} task${d.tasks.length===1?'':'s'} · ${d.tasks.filter(t=>t.enabled).length} active`,
@@ -38737,9 +38914,19 @@ function reloadAppFrames(){ // a revoked capability shouldn't live on in an open
    go and find. Three ways out, and every one of them is recorded. */
 function permQuarantine(box){
   const when=t=>new Date(t*1000).toLocaleString();
-  const kindIcon={app:'▢',subagent:'◈',flow:'▲'};
+  const kindIcon={app:'▢',subagent:'◈',flow:'▲',permission:'⏸'};
   const held=(PERM.held||[]).map(q=>{
     const ev=q.evidence||{};
+    // one permission held on its own (policy._perm_hold): the rest of its block keeps working
+    if(q.principal_kind==='permission')return `<div class="provbox" style="border-color:var(--warn,#d97706)">
+      <div class="ptitle" style="margin-top:0;flex-wrap:wrap">⏸ ${esc(q.label||q.principal_id)}
+        <span class="sub">one permission · held ${when(q.created_at)}</span></div>
+      <div class="sub" style="margin:2px 0 6px">It was ${esc(q.reason||'asked for again and again')}. Only this
+        permission is held: everything else keeps working, and nothing asks you about it until you decide.</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <button class="pact" onclick="permRelease('${jsq(q.id)}','once')" title="it may ask you again, and is held again if it keeps asking">Let it ask again</button>
+        <button class="endbtn" onclick="permRelease('${jsq(q.id)}','forever')" title="never hold this permission for being asked often; recorded as your decision">Never hold it</button>
+      </div></div>`;
     return `<div class="provbox" style="border-color:var(--err,#f87171)">
       <div class="ptitle" style="margin-top:0">${kindIcon[q.principal_kind]||'•'}
         ${esc(q.label||q.principal_id)}
@@ -55108,11 +55295,15 @@ async function storeImportStage(body,onInstalled,opts){
       run:async()=>{IMPORT_PREREQS.skills.push(s.name)}})),
   ];
   IMPORT_PREREQS={mcp:[],skills:[]};
+  // its own team (appteam.py): a company of its own, and a brain for each person, picked here
+  let team=null;
+  if(d.team){team=await appTeamPick(d.team);if(!team)return}
   if(d.name_conflict&&!await osConfirm('An app named "'+d.manifest.name+'" already exists','Importing will overwrite it. Continue?',{danger:true,confirmText:'Overwrite'}))return;
   showConsent(d.manifest,missing,async granted=>{
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
+        ...(team&&team.take?{team:true,brains:team.brains}:{}),
         ...(opts.into?{name:opts.into}:{}),...(opts.merge?{merge:true,version:opts.version||''}:{})})});
     const dd=await rr.json();
     toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
@@ -55126,6 +55317,42 @@ async function storeImportStage(body,onInstalled,opts){
      author:d.author_kind,authorNote:d.author_note,registry:opts.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
+/* An app that brings its own team: who they are, the company they land in (named for the app,
+   apart from yours), and a brain for each from the ones this machine has (/api/brains). Resolves
+   to {take, brains} or null when the person cancels the whole import. Text nodes only. */
+async function appTeamPick(t){
+  let brains=[];try{brains=(await apiJSON('/api/brains')).brains||[]}catch(e){}
+  const opts=[['','This machine’s brain']];
+  brains.filter(b=>b.available).forEach(b=>(b.models||[]).forEach(m=>{
+    opts.push([b.kind==='provider'?m.id:(b.id+'/'+(m.id||'default')),b.name+' · '+(m.name||m.id||'its own model')])}));
+  return new Promise(done=>{
+    const scrim=document.createElement('div');scrim.className='dlg-scrim apt-scrim';
+    const box=document.createElement('div');box.className='apt';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+    const h=document.createElement('h3');h.textContent='It brings its own team';
+    const p=document.createElement('p');p.className='mut';
+    p.textContent=`${t.people.length} ${t.people.length===1?'person':'people'} in ${t.departments} department${t.departments===1?'':'s'}. They join as a company of their own, “${t.company.name}”, apart from yours, and work for this app. Pick a brain for each.`;
+    box.append(h,p);
+    const list=document.createElement('div');list.className='apt-list';const sels={};
+    t.people.forEach(x=>{const row=document.createElement('label');row.className='apt-row';
+      const who=document.createElement('span');who.className='apt-who';
+      const b=document.createElement('b');b.textContent=x.name;const sm=document.createElement('small');sm.textContent=(x.title||'')+(x.department?' · '+x.department:'');
+      who.append(b,sm);
+      const sel=document.createElement('select');sel.setAttribute('aria-label','Brain for '+x.name);
+      opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o)});
+      sels[x.name]=sel;row.append(who,sel);list.appendChild(row)});
+    box.appendChild(list);
+    (t.notes||[]).forEach(n=>{const q=document.createElement('p');q.className='mut apt-note';q.textContent=n;box.appendChild(q)});
+    const acts=document.createElement('div');acts.className='apt-acts';
+    const close=v=>{scrim.remove();done(v)};
+    const cancel=document.createElement('button');cancel.className='endbtn';cancel.textContent='Cancel';cancel.onclick=()=>close(null);
+    const skip=document.createElement('button');skip.className='endbtn';skip.textContent='The app only';skip.onclick=()=>close({take:false,brains:{}});
+    const take=document.createElement('button');take.className='pact';take.textContent='Bring the team';
+    if(t.fits===false){take.disabled=true;take.title='This team can’t come here: see the note above'}
+    take.onclick=()=>{const m={};Object.keys(sels).forEach(k=>{if(sels[k].value)m[k]=sels[k].value});close({take:true,brains:m})};
+    acts.append(cancel,skip,take);box.appendChild(acts);
+    scrim.appendChild(box);document.body.appendChild(scrim);take.focus();
+  });
+}
 /* A sign-in server that came with an app (appmcp.plan): one toast, and the tap opens the
    vendor's sign-in page. The tap is the gesture a new window needs, and the person's yes. */
 function appMcpSignin(name){
@@ -56632,7 +56859,7 @@ async function renderStudio(body,w){
             <button data-t="problems" class="${on('problems')}" onclick="studioTab('problems')">Problems <span id="st-probdot"></span></button>
             <button data-t="console" class="${on('console')}" onclick="studioTab('console')">Console <span id="st-condot"></span></button>
             <button data-t="versions" class="${on('versions')}" onclick="studioTab('versions')">Versions</button>
-            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')">Permissions <span id="st-permdot"></span></button>
+            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')" title="What this app may use: its executor">Executor <span id="st-permdot"></span></button>
             <button data-t="sched" class="${on('sched')}" onclick="studioTab('sched')">Schedules <span id="st-scheddot"></span></button>
             <button data-t="map" class="${on('map')}" onclick="studioTab('map')">Map</button>
           </div>
@@ -57084,19 +57311,29 @@ async function studioPerms(){
       ${st==='proposed'?`<button class="pact" style="flex:0 0 auto;font-size:11px;padding:3px 10px" onclick="studioReviewPerms()">Review &amp; grant</button>`:''}
       <button class="endbtn" style="font-size:11px;padding:3px 10px" onclick="studioRescanPerms()">${st==='none'?'Scan':'Rescan'}</button>
     </div>`+
+    `<p class="mut st-exec-say">Its executor: what this app may use. It came from what the app asked for and you approved, and it travels with the app as its manifest. Turn any part off here.</p>`+
     (perms.length?perms.map(p=>{
       const res=(p.resource||'*').replace('app:self/','app:'+STUDIO.sel+'/');
       const on=granted.has((p.action||'*')+' '+res);
-      return `<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
+      // one switch per permission (PUT /api/apps/{id}/executor), only once the manifest was approved
+      const sw=st==='approved'?`<button class="endbtn st-exec-sw" aria-pressed="${on}" onclick="studioExecSet('${jsq(p.action||'')}','${jsq(res)}',${on?'false':'true'})">${on?'Turn off':'Turn on'}</button>`:'';
+      return `<div class="st-exec-r${on?'':' off'}" style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
         <span style="flex:0 0 14px;color:${on?'var(--ok)':'var(--dim2)'}">${on?'✓':'○'}</span>
         <div style="flex:1;min-width:0">
           <div class="mono" style="font-size:11.5px">${esc(p.action||'*')} · ${esc(p.resource||'*')}</div>
           <div class="mut" style="font-size:11px">${esc(p.reason||'')}${p.required?' · required':''}</div>
-        </div></div>`}).join('')
+        </div>${sw}</div>`}).join('')
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
   studioDbPaint(box);
   studioServicesPaint(box);
   studioDepsPaint(box);      // what it still waits on: a server not added, signed in or granted (26f)
+}
+async function studioExecSet(action,resource,on){
+  const aid=STUDIO.sel;if(!aid)return;
+  try{await apiJSON('/api/apps/'+aid+'/executor',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,resource,on})});
+    toast(on?'Turned on for this app':'Turned off for this app. It asks you next time it needs it.');
+    if(STUDIO.tab==='perms')studioPerms()}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
    themselves (those are the app's). A table or column declared and not yet approved is said. */

@@ -628,7 +628,7 @@ NOT_MACHINE = {
     # a mission's own tables, in its own file: the mission is the loop's, never the caller's
     "mission_db_query", "mission_db_run",
     # recordings (recordings.py): the person's own browser tasks, in their own shared browser
-    "list_recordings", "replay_recording", "save_recording",
+    "list_recordings", "replay_recording", "save_recording", "mission_xray", "flow_add_step",
     "usage_report",       # reads the account's own usage rows; an admin's everyone view is its own check
     "open_place",         # opens a pane on the account's own pages through shell_command; changes nothing
     "about_me",           # reads what this Bento can do here, in words (selfmodel.py); no key, changes nothing

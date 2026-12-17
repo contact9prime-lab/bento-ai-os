@@ -332,9 +332,19 @@ function reloadAppFrames(){ // a revoked capability shouldn't live on in an open
    go and find. Three ways out, and every one of them is recorded. */
 function permQuarantine(box){
   const when=t=>new Date(t*1000).toLocaleString();
-  const kindIcon={app:'▢',subagent:'◈',flow:'▲'};
+  const kindIcon={app:'▢',subagent:'◈',flow:'▲',permission:'⏸'};
   const held=(PERM.held||[]).map(q=>{
     const ev=q.evidence||{};
+    // one permission held on its own (policy._perm_hold): the rest of its block keeps working
+    if(q.principal_kind==='permission')return `<div class="provbox" style="border-color:var(--warn,#d97706)">
+      <div class="ptitle" style="margin-top:0;flex-wrap:wrap">⏸ ${esc(q.label||q.principal_id)}
+        <span class="sub">one permission · held ${when(q.created_at)}</span></div>
+      <div class="sub" style="margin:2px 0 6px">It was ${esc(q.reason||'asked for again and again')}. Only this
+        permission is held: everything else keeps working, and nothing asks you about it until you decide.</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <button class="pact" onclick="permRelease('${jsq(q.id)}','once')" title="it may ask you again, and is held again if it keeps asking">Let it ask again</button>
+        <button class="endbtn" onclick="permRelease('${jsq(q.id)}','forever')" title="never hold this permission for being asked often; recorded as your decision">Never hold it</button>
+      </div></div>`;
     return `<div class="provbox" style="border-color:var(--err,#f87171)">
       <div class="ptitle" style="margin-top:0">${kindIcon[q.principal_kind]||'•'}
         ${esc(q.label||q.principal_id)}

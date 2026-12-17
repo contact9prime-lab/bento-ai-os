@@ -78,5 +78,5 @@
   <rect x="40" y="368" width="1120" height="66" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
   <text x="60" y="394" fill="#16151d" font-size="14" font-weight="650">Ledger</text>
   <text x="60" y="416" fill="#4f4c5a" font-size="12.5">One row for each decision: who asked, what, on what, the answer, and which check gave it. A yes you remember, something you turn off and a change of mode are rows too.</text>
-  <text x="40" y="464" fill="#4f4c5a" font-size="12.5"><tspan fill="#16151d" font-weight="650">Quarantine.</tspan> A block that calls too fast is held until you release it. Next: one permission that is asked for or refused again and again is held the same way, on its own.</text>
+  <text x="40" y="464" fill="#4f4c5a" font-size="12.5"><tspan fill="#16151d" font-weight="650">Quarantine.</tspan> A block that calls too fast is held until you release it. One permission asked for or refused 10 times in 10 minutes is held on its own.</text>
 </svg>

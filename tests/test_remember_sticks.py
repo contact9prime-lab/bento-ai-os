@@ -124,6 +124,11 @@ def test_deleting_an_agent_takes_its_remembered_permissions_with_it(tmp_path):
 # an agent actually runs (`cd app && npm test`, `pytest 2>&1 | tail -5`) asked every time.
 
 def _shell(pdp, cmd):
+    # Remember is the Ask mode's question: in Auto (the default) a sealable command runs sealed
+    # with nothing to remember (tests/test_chat_mode.py), so this chat is in Ask
+    if not pdp.store.get_conversation("c1"):
+        pdp.store.db.execute("INSERT INTO conversations(id, title) VALUES ('c1', 'shell')")
+        pdp.store.set_conversation_mode("c1", "ask")
     return pdp.decide_tool(MAIN, "run_command", {"command": cmd}, "risky", surface="gui",
                            autonomy="balanced", conversation_id="c1")
 

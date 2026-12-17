@@ -52,3 +52,15 @@ kbd{font-family:var(--mono);font-size:var(--fs-xs);background:var(--bg4);border:
 .hc-hint.hc-tr::after{border-left-width:2px;border-bottom-width:2px}
 .hc-hint.hc-bl::after{border-right-width:2px;border-top-width:2px}
 .hc-hint.hc-br::after{border-left-width:2px;border-top-width:2px}
+/* An app's own team on the import screen (appTeamPick, 25-files-store.js). */
+.apt-scrim{display:grid;place-items:center;padding:16px}
+.apt{background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:var(--r-lg,14px);box-shadow:var(--el-5,0 20px 60px rgba(0,0,0,.25));
+  width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;display:grid;gap:10px}
+.apt h3{margin:0}
+.apt-list{display:grid;gap:8px}
+.apt-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center}
+.apt-who{display:grid;min-width:0}.apt-who small{color:var(--dim)}
+.apt-row select{min-height:var(--tap,32px);width:100%}
+.apt-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.apt-acts button{min-height:var(--tap,32px)}
+@media (max-width:480px){.apt-row{grid-template-columns:1fr}}

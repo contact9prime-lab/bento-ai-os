@@ -246,3 +246,11 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 .jf-run .jf-ask{color:var(--warn,#b7791f)}
 .jf-run .jf-end{font-weight:600}
 @media (max-width:560px){.job-row{flex-wrap:wrap}.job-row .grow{flex-basis:100%}}
+/* A mission's executor: one switch per permission (jobExecSet). Off reads as off, in words. */
+.jf-exec li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.jf-exec .jf-gt{flex:1;min-width:0;overflow-wrap:anywhere}
+.jf-exec li.off .jf-gt{text-decoration:line-through;color:var(--dim)}
+.jf-exec .jf-sw{flex:none;min-height:var(--tap,32px)}
+
+/* the mission's X-ray button sits above its steps (xray.mission) */
+.jf>.jf-xray{list-style:none;margin:0 0 10px}

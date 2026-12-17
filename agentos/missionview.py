@@ -158,10 +158,34 @@ def last_run(store, name: str) -> dict | None:
                 lines.append(s)
     lines.sort(key=lambda x: x["t"])
     more = max(0, len(lines) - MAX_STEPS)
-    return {"run_id": rid, "status": r.get("status") or "", "started": r.get("started_at") or 0,
+    return {"run_id": rid, "status": r.get("status") or "", "fault": _cut(r.get("fault") or "", 200),
+            "started": r.get("started_at") or 0,
             "finished": r.get("finished_at") or 0,
             "tokens": int(r.get("tokens_in") or 0) + int(r.get("tokens_out") or 0),
             "steps": lines[:MAX_STEPS], "more": more}
+
+
+def grant_words(g: dict, mission: str) -> str:
+    """One permission of a mission's executor, as a person says it: who, what, and where it runs
+    (xray.where). The raw rule is still on the row for whoever wants it."""
+    from .xray import where
+    who = "the mission itself" if g.get("principal_kind") == "flow" else f"@{g.get('principal_id')}"
+    act, res = str(g.get("action") or ""), str(g.get("resource") or "")
+    no = "never " if g.get("effect") == "deny" else ""
+    if act == "tool.use" and res.startswith("tool:"):
+        t = res[5:].rstrip("*")
+        return f"{who}: {no}use {t} (on {where(t)})"
+    if act == "app.call":
+        app = next((a for a in ((g.get("note") or "").split("the app ", 1)[1:2]) if a), "")
+        app = app.split(" for ", 1)[0] if app else res[4:]
+        return f"{who}: {no}call the app {app} (in its own executor)"
+    if act == "mcp.use":
+        return f"{who}: {no}use the server {res[4:].split('/', 1)[0]} (through the gate)"
+    if act == "agent.invoke":
+        return f"{who}: {no}hand work to @{res.rsplit('/', 1)[-1]}"
+    if act.startswith("memory."):
+        return f"{who}: {no}{'write' if act.endswith('write') else 'read'} memory"
+    return f"{who}: {no}{act} on {res}"
 
 
 def detail(store, cfg: dict, name: str) -> dict | None:
@@ -171,9 +195,13 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         return None
     perms = f.get("permissions") or {}
     grants = []
-    for g in flowsmod.declared_grants(f):
+    for g in flowsmod.declared_grants(f, with_off=True):
         grants.append({"who": f"{g['principal_kind']}:{g['principal_id']}", "action": g["action"],
-                       "resource": g["resource"], "effect": g["effect"], "note": g.get("note") or ""})
+                       "resource": g["resource"], "effect": g["effect"], "note": g.get("note") or "",
+                       "key": flowsmod.grant_key(g), "on": not g.get("off"),
+                       "say": grant_words(g, f["name"])})
+    own = flowsmod.clean_own(perms.get("own") or {})
+    apps = flowsmod.clean_apps(perms.get("apps") or [])
     sinks = []
     for s in f.get("sinks") or []:
         k = s.get("kind") if isinstance(s, dict) else str(s)
@@ -201,8 +229,10 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         "starts": trig or [{"kind": "hand", "words": "when you start it", "armed": True, "fires": 0}],
         "told": f.get("mission") or "",
         "master": {"name": f"{f['name']}-master",
-                   "words": "reads the brief, hands pieces to the people below, checks what comes "
-                            "back and finishes"},
+                   "words": ("reads the brief, hands pieces to the people below, checks what comes "
+                             "back and finishes") if f.get("roster") else
+                            ("reads the brief and does the work itself, with its own executor below, "
+                             "then finishes")},
         "roster": [_member(store, cfg, m) for m in f.get("roster") or []],
         "tools": list(perms.get("tools") or []),
         "memory": perms.get("memory") or "",
@@ -212,6 +242,10 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         "sites": sites, "recordings": recs, "db": db,
         "devices": perms.get("devices") or {},
         "grants": grants,
+        # its own executor: what the mission does itself, the apps it may call, its run limit
+        "own": {"tools": own["tools"], "apps": apps, "runs_per_day": own["runs_per_day"],
+                "runs_today": flowsmod.runs_today(store, f["name"]) if own["runs_per_day"] else 0,
+                "words": flowsmod.own_words(own, apps)},
         "limits": {"steps": f.get("max_steps"), "seconds": f.get("max_seconds"),
                    "hand_overs": f.get("max_delegations"), "autonomy": f.get("autonomy_cap") or ""},
         "delivers": sinks or [{"kind": "report", "words": SINK_WORDS["report"]}],
@@ -236,6 +270,8 @@ def text(d: dict) -> str:
         out.append(f"   - {m['name']}{' (missing)' if m.get('missing') else ''}: "
                    + " · ".join(b for b in bits if b))
     out.append("4. What it may reach")
+    for w in (d.get("own") or {}).get("words") or []:
+        out.append(f"   {w}")
     if d["tools"]:
         out.append("   tools: " + ", ".join(d["tools"]))
     for k, w in (("net", "web"), ("reads", "reads folders"), ("writes", "writes folders")):
@@ -247,6 +283,9 @@ def text(d: dict) -> str:
         out.append(f"   recording: {r['words']}")
     if d.get("db"):
         out.append(f"   its own database: {d['db'].get('words') if isinstance(d['db'], dict) else d['db']}")
+    off = [g for g in d.get("grants") or [] if not g.get("on", True)]
+    if off:
+        out.append("   turned off: " + "; ".join(f"{g['action']} on {g['resource']}" for g in off))
     out.append("5. Delivers: " + ", ".join(s["words"] for s in d["delivers"]))
     last = d.get("last")
     out.append("6. Last run: " + ("none yet" if not last else f"{last['status']}, {last['tokens']} tokens"))

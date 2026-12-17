@@ -19,7 +19,7 @@ var APP_FOLD={
   memory:{host:'profile',tab:'memory'},kg:{host:'profile',tab:'graph'},soul:{host:'profile',tab:'soul'},
   policies:{host:'permissions',tab:'rules'},audit:{host:'permissions',tab:'ledger'},
   quarantine:{host:'permissions',tab:'quarantine'},
-  tasks:{host:'jobs',tab:'schedule'},automations:{host:'jobs',tab:'routines'},
+  tasks:{host:'jobs',tab:'run'},automations:{host:'jobs',tab:'routines'},
 };
 function foldTab(host){
   if(host==='permissions')return typeof PERM!=='undefined'?PERM.tab:'';

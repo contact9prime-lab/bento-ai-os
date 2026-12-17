@@ -561,7 +561,7 @@ body.immersive #topbar{flex-wrap:wrap;gap:6px}
 body.immersive #topbar>select.modelchip{flex:0 1 220px;min-width:130px;max-width:260px;min-height:32px;padding:4px 28px 4px 12px;
   background-color:color-mix(in srgb,var(--bg2) 66%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent);color:var(--txt)}
 body.immersive #topbar>#execchip.engine{background-color:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
-body.immersive #topbar>#autosel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
+body.immersive #topbar>#modesel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
   border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
 body.immersive #topbar>#ttsbtn{margin-left:auto}
 body.immersive #topbar>#ttsbtn,body.immersive #topbar>#phonebtn,body.immersive #topbar>#tracebtn,body.immersive #topbar>#clearses{

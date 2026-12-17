@@ -233,7 +233,8 @@ function buildApprovalBox(ev,cur){
   // Auto's offer is for anyone in the chat (principal *): the card names who is asking now
   const pk=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_kind||'user'):ev.offer&&ev.offer.principal_kind;
   const pid=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_id||''):ev.offer&&ev.offer.principal_id;
-  const who=ev.offer?permPrincipalLabel(pk,pid):'';
+  // the server's card names who asks (approvalcard.who_of): a phone may not have the app list yet
+  const who=ev.offer?(pk==='app'&&!(USERAPPS||[]).some(x=>x.id===pid)&&card.who?card.who:permPrincipalLabel(pk,pid)):'';
   // the face of whoever is asking: your agent, or the specialist that wants this
   // a linked team's standing offer (team.act) is about one of YOUR agents: resource "agent|action|scope"
   const askKey=!ev.offer||pk==='user'?'@agent'
@@ -534,7 +535,12 @@ function handle(ev){
       // omnibar/copilot threads announce themselves with an origin — they must
       // never steal the Chat window's current conversation
       if(typeof claimConversation==='function'&&claimConversation(ev)){loadConvs();break}
-      currentConv=ev.id; officeChatFollow(); loadConvs(); break;}
+      currentConv=ev.id; officeChatFollow(); loadConvs();
+      if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
+      break;}
+    case 'chat_mode':
+      if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
+      break;
     case 'executor_install':
       if(typeof execInstallLine==='function')execInstallLine(ev);
       break;
@@ -970,7 +976,9 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
+      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+        {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
+      else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;
     case 'quarantine': refreshApp('permissions'); refreshApp('quarantine'); break;
     case 'flow_done':

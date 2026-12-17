@@ -83,7 +83,7 @@ function rcdRow(w,r){
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
     <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-xray" title="What runs where, on the Stage">⌖ X-ray</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
@@ -93,7 +93,13 @@ function rcdRow(w,r){
     lab.appendChild(inp);vals.appendChild(lab)});
   el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
   el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
-    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach((s,i)=>{const li=document.createElement('li');
+        const t=document.createElement('span');t.textContent=s;li.appendChild(t);
+        // a step a person added (code, ask, app, send) can be taken out again
+        if((r.work||[]).includes(i)){li.className='rcd-work';const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
+          x.setAttribute('aria-label','Take out step '+(i+1));x.onclick=()=>rcdDropStep(r,i);li.appendChild(x)}
+        ol.appendChild(li)});m.appendChild(ol);
+      m.appendChild(rcdAddStep(r));
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
         lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
@@ -101,10 +107,50 @@ function rcdRow(w,r){
     RCD.steps=m.hidden?'':r.id};
   if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
   el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
+  // what runs where, step by step, drawn from the flow itself (xray.recording)
+  el.querySelector('.rcd-xray').onclick=()=>stageXray({recording:r.id},'X-ray · '+r.name);
   el.querySelector('.rcd-del').onclick=async()=>{
     if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
+}
+/* A flow's work steps (recordings.WORK_KINDS): code, a question for one of your agents, an
+   action of one of your apps, a message to your phone. Added by a person here, between the
+   recorded browser steps; each runs through the gate as the agent replaying it. {last} in a
+   step is the answer of the step before it. Text nodes and form fields only. */
+var RCD_STEP_KINDS=[['code','Run code'],['ask','Ask an agent'],['app','Ask an app'],['send','Send a message']];
+function rcdAddStep(r){
+  const box=document.createElement('div');box.className='rcd-add';
+  const head=document.createElement('div');head.className='rcd-addh';
+  const kind=document.createElement('select');kind.setAttribute('aria-label','What kind of step');
+  RCD_STEP_KINDS.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.appendChild(o)});
+  const at=document.createElement('select');at.setAttribute('aria-label','Where it goes');
+  for(let i=0;i<=(r.count||0);i++){const o=document.createElement('option');o.value=String(i);o.textContent=i===(r.count||0)?'at the end':'before step '+(i+1);at.appendChild(o)}
+  at.value=String(r.count||0);
+  const lab=document.createElement('b');lab.textContent='Add a step ';
+  head.append(lab,kind,at);box.appendChild(head);
+  const fields=document.createElement('div');fields.className='rcd-addf';box.appendChild(fields);
+  const field=(name,ph,big)=>{const e=document.createElement(big?'textarea':'input');e.dataset.k=name;e.placeholder=ph;e.setAttribute('aria-label',ph);if(big)e.rows=big;fields.appendChild(e);return e};
+  const draw=()=>{fields.innerHTML='';const k=kind.value;
+    if(k==='code')field('code','Python to run, in the sandbox',4);
+    if(k==='ask'){field('agent','Which agent, like analyst');field('task','What to ask. {last} is the step before’s answer',3)}
+    if(k==='app'){field('app','Which app, like My Day');field('service','Its action, like summary (optional)');field('input','What to give it. {last} works here too',2)}
+    if(k==='send'){const to=document.createElement('select');to.dataset.k='to';to.setAttribute('aria-label','Where to send');
+      [['telegram','Your Telegram'],['whatsapp','Your WhatsApp'],['notify','This screen']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;to.appendChild(o)});
+      fields.appendChild(to);field('text','What to send. {last} is the step before’s answer',2)}};
+  kind.onchange=draw;draw();
+  const go=document.createElement('button');go.className='pact';go.textContent='Add it';
+  go.onclick=async()=>{const step={kind:kind.value};fields.querySelectorAll('[data-k]').forEach(e=>{step[e.dataset.k]=e.value});
+    go.disabled=true;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({at:+at.value,step})});toast('✓ Added. A mission that replays it needs saving again.',{kind:'ok'});RCD.steps=r.id}
+    catch(e){toast(e.message,{kind:'err'});go.disabled=false}};
+  box.appendChild(go);
+  return box;
+}
+async function rcdDropStep(r,i){
+  try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps/'+i,{method:'DELETE'});RCD.steps=r.id}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* One password or code step: kept in your vault and typed for you on a replay, or typed by
    you each time. The value goes from this field to the vault and nowhere else; the box is

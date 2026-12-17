@@ -2145,6 +2145,7 @@ WORKSPACE_DOOR_TOOLS = ("browser_open", "browser_read", "browser_click", "browse
                         "browser_scroll", "browser_tabs", "browser_screenshot", "browser_wait_for_person",
                         "browser_sign_in", "browser_sites", "browser_upload",
                         "list_recordings", "replay_recording", "save_recording",
+                        "mission_xray", "flow_add_step",
                         "terminal_sessions", "terminal_read", "terminal_send",
                         "app_windows", "app_window_open", "app_window_look", "app_window_act")
 # Finding and connecting a capability through this OS, so a forwarded lead does not reach

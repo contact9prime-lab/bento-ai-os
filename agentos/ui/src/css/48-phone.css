@@ -194,7 +194,7 @@ body.phone #topbar>select.modelchip,body.phone.immersive #topbar>select.modelchi
 body.phone #topbar>#cs-toggle,body.phone #topbar>#tb-more{flex:0 0 44px;width:44px;min-height:44px}
 /* opened, the pickers keep their row and the rest wraps under them at a fingertip's height */
 body.phone #topbar.more>select.modelchip,body.phone.immersive #topbar.more>select.modelchip{flex:1 1 34%}
-body.phone #topbar.more>#autosel,body.phone.immersive #topbar.more>#autosel{flex:1 1 40%;min-height:44px}
+body.phone #topbar.more>#modesel,body.phone.immersive #topbar.more>#modesel{flex:1 1 40%;min-height:44px}
 body.phone #topbar.more>.endbtn{min-height:44px}
 body.phone #topbar.more>#tb-more{order:-1;margin-left:0}
 body.phone #topbar.more>#cs-toggle{order:-2}

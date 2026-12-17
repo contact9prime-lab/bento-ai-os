@@ -3,8 +3,7 @@
 This page is the map of Bento. It names the few blocks everything is built from, says which
 block can call which, and shows what every step passes before it touches anything.
 
-Some of it is built and some is agreed and not built yet. The pictures mark the second kind
-with **next**, and the table at the end says where each piece stands.
+The table at the end says where each piece is, on screen and in the terminal.
 
 ![How Bento's blocks fit together](../img/blocks.svg)
 
@@ -137,8 +136,8 @@ The gate also counts. A block that calls too fast is held: nothing it asks for r
 release it in Permissions → Quarantine. Model calls and tool calls are counted apart, so a
 loop that spends money is caught sooner than a page that refreshes.
 
-The same is agreed for a single permission. When one permission is asked for or refused again
-and again, that permission is held on its own, the rest of the block keeps working, and you are
+The same holds for a single permission. When one permission is asked for or refused 10 times in
+10 minutes, that permission is held on its own, the rest of the block keeps working, and you are
 told once instead of being asked each time.
 
 ## One run, start to finish
@@ -155,22 +154,43 @@ it doesn't run and waits for you in the Brief.
 | Piece | Today |
 |---|---|
 | Chat, agents, an executor for each agent, the gate, the ledger | Built. Executors are in Settings → Executors, the ledger in Permissions → Ledger. |
-| A mission's own executor | Today a mission has the permissions it declared, agreed when you switch it on, and its agents' executors still limit them. Next: shown and edited as one executor, like an agent's. |
-| Code and files written in a mission | Today a mission's agents run code as a step of their work. Next: code named in the mission itself, run without an agent. |
-| Apps with a manifest, a consent screen, export and import | Built. Today the result is called the app's permissions. Next: shown in App Studio as the app's executor, with each part able to be turned off. |
+| Mode | Built: Ask, Auto or Don't ask for each chat, in its header (`bento mode`), over the account's own in Settings → Permissions. Auto is the default: reading and code in the sealed sandbox run, the rest asks. Each change is a ledger row. A mission has no mode. |
+| A mission's own executor | Built: tools the mission uses itself without an agent (code, a connected server's tools, sending), the apps it may call, and a run limit. Missions → Details shows it, with a switch for each permission. |
+| A mission with no team | Built: with tools of its own, a mission needs no roster and does the work itself. |
+| Schedules | Built into Missions: your agent on a schedule is listed with the missions, as a mission whose team is your agent. The Schedule tab is gone. |
+| Flows | Built: a recording can hold code, ask-an-agent, ask-an-app and send steps between its browser steps (`bento recordings step`). {last} hands one step's answer to the next. A flow with no browser step starts no browser. |
+| Each block uses only its own executor | Built: a mission calls only the apps it declared (`app.call`), and the app's action runs as the app. |
+| A run limit | Built: at most N runs a day, in the mission's executor. A run past it is skipped and listed in History. |
+| The LLM quota | Built. Daily quotas per account and per model, in Usage. |
+| Apps with a manifest, a consent screen, export and import | Built. App Studio's Executor tab shows the app's executor, with a switch for each permission. |
+| An app's own company | Built: an app can be exported with one of your companies as its team. On import it lands as a company of its own named for the app, your open company stays open, and you pick a brain for each of its people. |
+| App actions other blocks can call (the app's MCP extension) | Built: an app declares services (`appServe`), and chat, agents, missions and flows call them (`ask_app`). |
 | Importing for one account | Built. Apps, agents, companies, missions and MCP servers are each account's own. |
 | A mission that travels | Built, inside a company package or an agent package, or as a file. It lands switched off and lists what it needs. |
-| An app asking your agent, when it declared it | Built, as a short task of up to five steps. |
-| An app's own company, with a brain and an executor chosen at import | Next. |
-| App actions other blocks can call (the app's MCP extension) | Next. |
-| Missions: a goal, a team, declared permissions, started by time or event | Built. |
-| Schedules | Built as a separate thing today. Next: they become missions, so there is one place and one word. |
-| Flows | Today a recording replays browser steps, holds its own sites and vault passwords, and a mission can run it. Next: code, agent and app steps in the same list, with one executor for the flow. |
-| Each block uses only its own executor | Built for apps and agents: each is decided as itself, and an app's call is decided as the app. Next: the same rule for a mission's and a flow's own executor. |
-| A run limit | Today a mission has a time and step budget and a wait between starts. Next: shown in its executor as a run limit. |
-| The LLM quota | Built. Daily quotas per account and per model, in Usage. |
 | Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds only the AI and voice keys an admin sets for everyone. |
-| "May call" as a permission | Built for agents and apps (asking an agent and calling your agent are each decided). Next: listed in the executor, and the same for calling an app's action. |
-| Quarantine | Built for a whole block: an app, an agent or a mission that calls too fast is held, and Oversight flags one that keeps being refused. Next: holding one permission on its own. |
-| Remembered approvals, listed and removable | Built, in Permissions → Approvals. Next: shown in the executor they belong to. |
-| Mode | Today one setting for the account (Paranoid, Balanced, Full), plus Auto in the sandbox for one chat. Next: Ask, Auto or Don't ask for each chat. A mission has no mode. |
+| Quarantine | Built for a whole block, and for one permission: asked for or refused 10 times in 10 minutes, it is held on its own and you are told once. Release it in Permissions → Quarantine. |
+| Remembered approvals, listed and removable | Built, in Permissions → Approvals. |
+| Seeing what runs where | Built: ⌖ X-ray on a mission (Missions → Details) or a flow (Web → Recordings) draws it on the Stage from its definition. Each part says where it runs (the sandbox here, an agent's brain, an app's own executor, a server through the gate, your phone), what is turned off, and how the last run went. `bento stage xray NAME` in a terminal. |
+| Chat building on missions and flows | Built: chat creates, enables and runs missions (`create_flow`, `enable_flow`, `run_flow`), reads one apart (`mission_xray`), keeps and replays flows (`save_recording`, `replay_recording`) and adds a step to one (`flow_add_step`, asked on a card that shows the step). The same tools reach Claude Code, Gemini CLI and Codex through Bento's bridge, so each is the gate's decision and a ledger row. |
+
+## What it looks like
+
+A mission's X-ray: what runs where, what is off, and how its last run went.
+
+![A mission's X-ray on the Stage](../screenshots/blocks-mission-xray-desk.png)
+
+A flow's X-ray: its steps in order, and where each runs.
+
+![A flow's X-ray on the Stage](../screenshots/blocks-flow-xray-desk.png)
+
+A mission's executor, one switch per permission, in words.
+
+![A mission's executor with one permission off](../screenshots/blocks-mission-executor-off-desk.png)
+
+A chat's mode, in Chat's header.
+
+![Chat's mode select](../screenshots/blocks-chat-mode-ask-desk.png)
+
+An app that brings its own team: a company of its own, a brain for each.
+
+![An app bringing its own team at import](../screenshots/blocks-app-team-desk.png)

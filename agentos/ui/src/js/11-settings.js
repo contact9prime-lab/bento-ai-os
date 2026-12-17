@@ -510,11 +510,11 @@ function setTab(body,all){
        counts it and opens the right part (permGo). TUI: `bento grants`, `bento audit`. */
     P.push(`<h2>Permissions</h2><p class="lead">What your agents may do on their own, and the record of what they did. ${pInfo('Every decision is a row in the ledger. Each permission can be reviewed and revoked in the Permissions app.')}</p>`);
     P.push(pGroup('On their own',[
-      pRow('Autonomy',pSelect('s-autonomy',[['paranoid','Paranoid: ask for everything but reading'],
-          ['balanced','Balanced: ask before anything risky'],['full','Full: act, and ask only when it must']],cfg.autonomy||'balanced'),
-        {desc:'How much your agent does before it asks you.',
-         more:'Some steps always ask a person, like sending mail or acting on what a web page said. Applies right away.',
-         f:'autonomy paranoid balanced full ask approve risky level'}),
+      pRow('Chat mode',pSelect('s-autonomy',[['paranoid','Ask: anything that changes asks'],
+          ['balanced','Auto: sandboxed code runs, the rest asks'],['full',"Don't ask: asks only when it must"]],cfg.autonomy||'balanced'),
+        {desc:'How much a chat asks you, unless the chat chose its own.',
+         more:'Each chat can change it in its header. A mission has no mode: it does what you agreed when you set it up. Some steps always ask a person, like sending mail or acting on what a web page said.',
+         f:'autonomy mode ask auto dont paranoid balanced full approve risky level'}),
       pRow('Local addresses',pText('s-fetch-allow',((cfg.security&&cfg.security.fetch_allow)||[]).join(', '),'nas.local, 192.168.1.20:8080'),
         {desc:'Things on your own network your agents and calendars may fetch.',
          more:'Anything on this machine or a private network is refused until it is listed here. Apps can never reach them. Loopback needs a port.',
@@ -795,7 +795,7 @@ function setTab(body,all){
   if(au)au.onchange=async()=>{
     const r=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:au.value})});
     if(!r.ok)return toast('could not change autonomy');
-    cfg.autonomy=au.value;const cs=document.getElementById('autosel');if(cs)cs.value=au.value;
+    cfg.autonomy=au.value;if(typeof chatModeAccount==='function')chatModeAccount(au.value);
     toast('✓ Autonomy: '+au.options[au.selectedIndex].text.split(':')[0]);
   };
   if(main.querySelector('#s-office'))officeSettingsPaint();

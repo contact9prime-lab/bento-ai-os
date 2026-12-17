@@ -527,6 +527,48 @@ Build → Runs. Three things keep it one answer:
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
 
+## Blocks: each one has its own executor, and calling never lends it
+
+`docs/design/blocks.md` (with `docs/img/blocks*.svg`) is the agreed shape: chat, missions, flows, apps and agents
+are blocks; each block's executor says what it may do; the gate decides every step in one order. Built pieces and
+their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission_executor.py`, `test_flow_steps.py`,
+`test_app_executor_team.py`. Seven rules:
+- **A chat's mode is the conversation's** (`conversations.mode`, `policy.chat_mode`/`CHAT_MODES`, `PDP._chat_mode`,
+  `/api/conversations/{cid}/mode`, `10h-chatmode.js`, `bento mode`). Ask/Auto/Don't ask stand in for autonomy
+  paranoid/balanced/full for the person's lead and specialists (`MODE_KINDS`), never inside a flow (a mission has
+  no mode: its definition decides). '' is the account's (autonomy read as a mode, Auto by default). Auto runs a
+  sealable code step sealed (`_sealed_ok(auto=True)`, rule `sealed`); a deny row still refuses. A chat change is a
+  `chat.mode` ledger row; no agent tool sets it.
+- **One permission asked about too often is held, alone** (`PERM_HOLD_N` in `PERM_HOLD_S`, `PDP._perm_hold`,
+  kind `permission` in quarantine, `perm_key` trims a tool's resource to its name). In memory, like `RateMeter`;
+  `forget_rate` clears it so Release once really asks again. Only asks and refusals count, and never one that is
+  already a ceiling of its own (`_PERM_SKIP`: quarantine, pause, ethics, hard lines, protected files, the rate).
+- **A mission's executor is on the mission** (`permissions.own` {tools, runs_per_day}, `permissions.apps`,
+  `permissions.off`; `flows.clean_own`/`clean_apps`/`clean_off`, `own_tool_names`, `set_permission`,
+  `PUT /api/missions/{name}/executor`). `declared_grants(with_off=True)` marks what is off and the save writes
+  only what is on, so the switches and the grants are one computation. The run limit is checked before the run
+  starts (`runs_today`), and a run past it is `skipped` with the reason, never silent.
+- **`ask_app` is `app.call app:<name>`**, refused in a flow unless declared (`app-undeclared`), so calling an app
+  never lends the app's executor to the mission.
+- **Missions and Schedule are one app**: tabs run/history/build/routines read as Missions/History/Edit/Shortcuts;
+  `openApp('tasks')` and an old `schedule` tab land on run, where `renderTasks(…, {inline:true})` draws schedules.
+- **A flow's work steps are a closed set** (`recordings.WORK_KINDS`: code, ask, app, send), each turned into the
+  agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous
+  step's answer. Steps are added only through the routes and the CLI (`insert_step`), never from a caller's list.
+  A flow with no browser step never starts a browser (`has_browser`).
+- **A mission or a flow is X-rayed from its definition** (`xray.mission`/`recording`/`where`/`words`,
+  `/api/stage/xray?mission=|recording=`, ⌖ in 14a-jobs.js and 04h-recordings.js, `bento stage xray NAME`,
+  the `mission_xray` tool). Every part is something the definition names, its role is where it runs
+  (`WHERE`, `STEP_WHERE`), its status is the last run's ledger, and a known part carries a sentence
+  (`_known`), or the blueprint calls it "little known". `mission_xray` is untrusted: a flow's steps carry
+  a page's words. `flow_add_step` is ALWAYS_ASK (`recording.write`), because a step a person adds runs on
+  their next Replay with no card of its own; the card shows the step (approvalcard). In code, `{last}` is
+  a Python string literal and the variable `last`, never pasted as code (`work_call`).
+- **An app's team travels as a company package inside the app package** (`agentos/appteam.py`, its own checksum).
+  Import shows it, the person picks each agent's brain, and it lands as "<App> app", a company of its own, with
+  the open company restored after. An app's executor switches (`PUT /api/apps/{aid}/executor`) turn on only what
+  its manifest asked for.
+
 ## Your company: departments are the Office's rooms, desks are flows, people are specialists
 
 `agentos/company.py` + `24g-company.js` (the Office's ▦ Company panel and the card over each

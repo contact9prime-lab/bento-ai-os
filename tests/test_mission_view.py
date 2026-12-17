@@ -79,7 +79,7 @@ def test_the_page_opens_it_and_says_what_each_tab_is():
     assert "function jobFlowNode(" in js
     body = js[js.index("function jobFlowNode("):js.index("async function renderJobs(")]
     assert "innerHTML" not in body.replace("s.innerHTML=avatarImg(", "")     # text nodes only
-    for tab in ("run", "history", "build", "schedule", "routines"):
+    for tab in ("run", "history", "build", "routines"):
         assert f"{tab}:" in js[js.index("var JOB_TAB_WORDS="):js.index("function jobTabs(")]
     srv = (Path(__file__).parent.parent / "agentos" / "server.py").read_text()
     assert '@app.get("/api/missions/{name}/detail")' in srv

@@ -38,7 +38,7 @@ def test_the_eight_folded_apps_and_their_hosts():
         "memory": ("profile", "memory"), "kg": ("profile", "graph"), "soul": ("profile", "soul"),
         "policies": ("permissions", "rules"), "audit": ("permissions", "ledger"),
         "quarantine": ("permissions", "quarantine"),
-        "tasks": ("jobs", "schedule"), "automations": ("jobs", "routines")}
+        "tasks": ("jobs", "run"), "automations": ("jobs", "routines")}
 
 
 def test_a_folded_app_is_not_a_window_or_a_tile():
@@ -61,8 +61,10 @@ def test_each_host_draws_the_tab():
     assert "rules:b=>renderPolicies(b),ledger:b=>renderAudit(b,PERM.w)" in perm
     assert "['memory','Memory'],['graph','Graph'],['soul','Soul']" in profile
     assert "{memory:renderMemory,graph:renderKG,soul:renderSoul}" in profile
-    assert "var JOB_TABS=['run','history','build','schedule','routines'];" in jobs
-    assert "JOBS.tab==='schedule'?renderTasks:renderAutomations" in jobs
+    # Schedule was folded into Missions (2026-12): your agent on a schedule is a mission whose
+    # team is your agent, listed in the same tab (docs/design/blocks.md)
+    assert "var JOB_TABS=['run','history','build','routines'];" in jobs
+    assert "renderTasks(sch,{inline:true})" in jobs and "await renderAutomations(" in jobs
 
 
 def test_the_old_id_opens_the_host_on_its_tab():

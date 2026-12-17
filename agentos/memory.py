@@ -38,7 +38,9 @@ CREATE TABLE IF NOT EXISTS conversations (
     -- and the name the person gave it. A chat lists and reopens only its own
     -- (phonesessions.py); matched on this, never on the title.
     channel_ref TEXT DEFAULT '',
-    channel_name TEXT DEFAULT ''
+    channel_name TEXT DEFAULT '',
+    -- How much this chat asks its person (policy.CHAT_MODES): '' = the account's own.
+    mode TEXT DEFAULT ''
 );
 -- The Brief: what the missions produced, as ITEMS a person acts on — not prose.
 -- One living page per day. A mission's next run updates an item (keyed by
@@ -996,7 +998,8 @@ class Store:
                          ("summary_msgs", "INTEGER DEFAULT 0"),
                          ("exec_session", "TEXT DEFAULT ''"),
                          ("channel_ref", "TEXT DEFAULT ''"),    # phonesessions.py
-                         ("channel_name", "TEXT DEFAULT ''")):
+                         ("channel_name", "TEXT DEFAULT ''"),
+                         ("mode", "TEXT DEFAULT ''")):          # policy.CHAT_MODES
             if col not in ccols:
                 self.db.execute(f"ALTER TABLE conversations ADD COLUMN {col} {ddl}")
         # when a chat was let in or blocked, and by whom; a group may answer only picked people
@@ -1160,6 +1163,13 @@ class Store:
             "summary_msgs=COALESCE(summary_msgs,0)+? WHERE id=?",
             (summary or "", upto or "", int(added or 0), cid))
         self.db.commit()
+
+    def set_conversation_mode(self, cid: str, mode: str) -> bool:
+        """How much one chat asks its person: ask, auto, dont, or '' for the account's own.
+        Only a person's route calls this; no agent tool reaches it (policy.chat_mode)."""
+        cur = self.db.execute("UPDATE conversations SET mode=? WHERE id=?", (mode or "", cid))
+        self.db.commit()
+        return bool(cur.rowcount)
 
     def set_conversation_space(self, cid: str, space_id: str):
         """Move a conversation into a space. Its session memories move with it —

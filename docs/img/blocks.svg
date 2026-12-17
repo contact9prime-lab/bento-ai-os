@@ -52,10 +52,6 @@
   <text x="528" y="322" fill="#4f4c5a" font-size="12">•  ask an agent</text>
   <text x="528" y="340" fill="#4f4c5a" font-size="12">•  an app action</text>
   <text x="528" y="358" fill="#4f4c5a" font-size="12">•  send a message or a file</text>
-  <path d="M722 296V346" stroke="#e6c98a" stroke-width="1.4" fill="none"/>
-  <rect x="728" y="295" width="56" height="52" rx="8" fill="#fff4dc" stroke="#e6c98a"/>
-  <text x="756" y="317" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">these</text>
-  <text x="756" y="331" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">3: next</text>
   <rect x="522" y="368" width="266" height="26" rx="8" fill="#f0eee9"/>
   <text x="534" y="385" fill="#16151d" font-size="11.5"><tspan fill="#4f4c5a">May use:</tspan>  its own executor</text>
 
@@ -65,8 +61,6 @@
   <text x="878" y="264" fill="#4f4c5a" font-size="12">A screen with its own data, and actions</text>
   <text x="878" y="280" fill="#4f4c5a" font-size="12">the other blocks can call (its MCP</text>
   <text x="878" y="296" fill="#4f4c5a" font-size="12">extension).</text>
-  <rect x="944" y="284" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
-  <text x="964" y="296" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
   <text x="878" y="320" fill="#4f4c5a" font-size="12">Its manifest says what it needs. If it</text>
   <text x="878" y="336" fill="#4f4c5a" font-size="12">needs agents, they come with it as a</text>
   <text x="878" y="352" fill="#4f4c5a" font-size="12">company of their own.</text>
@@ -99,8 +93,6 @@
 
   <rect x="860" y="490" width="290" height="112" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
   <text x="878" y="516" fill="#16151d" font-size="15" font-weight="650">An app's own company</text>
-  <rect x="1062" y="503" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
-  <text x="1082" y="515" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
   <text x="878" y="538" fill="#4f4c5a" font-size="12">Agents that arrive with an app, kept apart</text>
   <text x="878" y="554" fill="#4f4c5a" font-size="12">from yours. You pick each one's brain.</text>
   <rect x="872" y="566" width="266" height="26" rx="8" fill="#f0eee9"/>
@@ -159,7 +151,4 @@
   <text x="84" y="956" fill="#4f4c5a" font-size="11">can call</text>
   <path d="M150 952H186" stroke="#4f4c5a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
   <text x="194" y="956" fill="#4f4c5a" font-size="11">only if the app declared it</text>
-  <rect x="352" y="943" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
-  <text x="372" y="955" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
-  <text x="400" y="956" fill="#4f4c5a" font-size="11">agreed, not built yet</text>
 </svg>

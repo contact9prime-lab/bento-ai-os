@@ -25,7 +25,7 @@
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
 var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all'};
-var JOB_TABS=['run','history','build','schedule','routines'];
+var JOB_TABS=['run','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
@@ -34,13 +34,14 @@ var JOB_TABS=['run','history','build','schedule','routines'];
 /* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
    it's getting a bit confusing". */
 var JOB_TAB_WORDS={
-  run:'Missions are work that runs on its own. Tap Details on one to see its whole flow.',
-  history:'Every time something ran without you: missions and scheduled prompts.',
-  build:'The parts inside each mission (a "flow"): who works on it, what it may use, when it starts. Edit them here.',
-  schedule:'Plain prompts on a timer, like "every morning, summarise my inbox". No team, no permissions of their own.',
-  routines:'Shortcuts on this desktop: a named list of actions (open apps, arrange windows) you run with one click or a hot corner. Nothing here runs on its own.'};
+  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
+  history:'Every time something ran without you.',
+  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
+/* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
+if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Run','History','Build','Schedule','Routines'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
     +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
@@ -380,6 +381,9 @@ async function jobDetail(btn,name){
 function jobFlowNode(d){
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
   const root=mk('ol','jf');
+  /* the same mission drawn as a chart of what runs where, on the Stage (xray.mission) */
+  const xr=mk('li','jf-xray');const xb=mk('button','endbtn','⌖ X-ray: what runs where');xb.type='button';
+  xb.onclick=()=>stageXray({mission:d.name},'X-ray · '+(d.title||d.name));xr.append(xb);root.append(xr);
   const step=(n,title,fill)=>{const li=mk('li','jf-step');li.append(mk('span','jf-n',String(n)));
     const b=mk('div','jf-b');b.append(mk('b','jf-h',title));fill(b);li.append(b);root.append(li);return b};
   const list=(b,items)=>{if(!items.length)return;const u=mk('ul','jf-l');items.forEach(x=>{const li=mk('li');
@@ -398,6 +402,7 @@ function jobFlowNode(d){
       if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
   step(4,'What it may reach',b=>{
     const r=[];
+    ((d.own||{}).words||[]).forEach(x=>r.push(x));
     if((d.tools||[]).length)r.push('Tools: '+d.tools.join(', '));
     if((d.net||[]).length)r.push('Web: '+d.net.join(', '));
     if((d.reads||[]).length)r.push('Reads: '+d.reads.join(', '));
@@ -408,8 +413,22 @@ function jobFlowNode(d){
     if(d.memory)r.push('Memory: '+d.memory);
     list(b,r.length?r:['Nothing beyond its own work.']);
     const lim=d.limits||{};b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`));
-    if((d.grants||[]).length){const det=mk('details','jf-g');det.append(mk('summary','',`The ${d.grants.length} permissions it holds`));
-      const u=mk('ul','jf-l');d.grants.forEach(g=>{const li=mk('li',g.effect==='deny'?'deny':'');li.textContent=(g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource+(g.note?' · '+g.note:'');u.append(li)});
+    if((d.own||{}).runs_per_day)b.append(mk('p','jf-p',`Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?"":"s"} it may have.`));
+    if((d.grants||[]).length){
+      /* Its executor, one switch per permission (flows.set_permission): off is a person's edit
+         of the definition, a ledger row each time. A deny only narrows, so it has no switch. */
+      const on=d.grants.filter(g=>g.on!==false).length;
+      const det=mk('details','jf-g');det.append(mk('summary','',`Its executor: ${on} of ${d.grants.length} permissions on`));
+      if(d.grants.some(g=>g.on===false))det.open=true;
+      const u=mk('ul','jf-l jf-exec');d.grants.forEach(g=>{
+        const li=mk('li',(g.effect==='deny'?'deny':'')+(g.on===false?' off':''));
+        // in words (missionview.grant_words); the rule itself is the tooltip
+        const t=mk('span','jf-gt',g.say||((g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource));
+        t.title=g.action+' on '+g.resource+(g.note?' · '+g.note:'');
+        if(g.effect!=='deny'){const sw=mk('button','endbtn jf-sw',g.on===false?'Turn on':'Turn off');sw.type='button';
+          sw.setAttribute('aria-pressed',g.on===false?'false':'true');
+          sw.onclick=()=>jobExecSet(d.name,g.key,g.on===false);li.append(sw)}
+        li.prepend(t);u.append(li)});
       det.append(u);b.append(det)}});
   step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
   step(6,'Last run',b=>{const l=d.last;
@@ -423,14 +442,27 @@ function jobFlowNode(d){
     go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
   return root;
 }
+async function jobExecSet(name,key,on){
+  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
+  toast(on?'Turned on for this mission':'Turned off for this mission');
+  // the open details are drawn again from the server, in place
+  const box=document.querySelector('.job-flow');
+  if(box){try{const d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');
+    const open=box.querySelector('details.jf-g');box.textContent='';box.append(jobFlowNode(d));
+    if(open){const n=box.querySelector('details.jf-g');if(n)n.open=true}}catch(e){}}
+}
 async function renderJobs(body,w){
   if(JOBS.tab==='history')return renderJobHistory(body);
-  if(JOBS.tab==='schedule'||JOBS.tab==='routines'){
+  if(JOBS.tab==='schedule')JOBS.tab='run';
+  if(JOBS.tab==='routines'){
     // Everything that runs without you is here: missions (Run), how they are built
     // (Build), plain scheduled prompts (Schedule, the old Scheduler app) and named
     // routines and hot corners (Routines, the old Automations app). APP_FOLD, 04-wm.js.
     body.innerHTML=`<div class="fold-tabs">${jobTabs()}</div><div class="fold-body"></div>`;
-    await (JOBS.tab==='schedule'?renderTasks:renderAutomations)(body.querySelector('.fold-body'),w);
+    await renderAutomations(body.querySelector('.fold-body'),w);
     return;
   }
   if(JOBS.tab==='build'){
@@ -449,6 +481,7 @@ async function renderJobs(body,w){
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
+    <div class="job-sched" id="job-sched"></div>
     <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
@@ -461,12 +494,19 @@ async function renderJobs(body,w){
     ${jobPersonaBar()}
     <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
     <div class="job-slot"></div></div>`;
+  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
+     one word (docs/design/blocks.md). The old Schedule tab is this section. */
+  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
   body._jobAfter=(slot,res)=>{
     JOBS.pick='';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
     renderJobs(body);
   };
   jobPickable(body,body._jobAfter);
+  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
+  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
+    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
+    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
   jobWirePersona(body,()=>renderJobs(body));
   const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
   go.onclick=()=>jobDraftAI(body);

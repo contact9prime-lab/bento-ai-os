@@ -300,7 +300,36 @@ def _and(xs: list[str]) -> str:
 
 # What a remembered command may never do unasked: a script it runs that reads as one of these
 # is asked again, whatever the remember said (approvalcard.does, the same reading the card shows).
-SEALABLE_TOOLS = ("run_command", "run_python")      # tools.SEALABLE, kept here to avoid an import cycle
+SEALABLE_TOOLS = ("run_command", "run_python")
+# How much a chat asks its person (docs/design/blocks.md). The account's own default is the
+# autonomy setting read as a mode, and each chat may choose its own. Only a chat has a mode:
+# a mission or a flow on its own runs on what was agreed when it was set up.
+#   ask   anything that changes something asks          (the old paranoid)
+#   auto  reading runs, code runs in the sealed sandbox, the rest asks   (balanced + sealed code)
+#   dont  nothing asks but the hard lines and what a person must always confirm   (full)
+CHAT_MODES = ("ask", "auto", "dont")
+MODE_OF_AUTONOMY = {"paranoid": "ask", "balanced": "auto", "full": "dont"}
+AUTONOMY_OF_MODE = {v: k for k, v in MODE_OF_AUTONOMY.items()}
+MODE_WORDS = {"ask": "Ask", "auto": "Auto", "dont": "Don't ask"}
+MODE_KINDS = ("user", "subagent")        # who works in a chat: your agent and the people it hands to
+
+
+def account_mode(cfg: dict) -> str:
+    """The mode a chat has when it hasn't chosen one: the account's autonomy, as a mode."""
+    return MODE_OF_AUTONOMY.get(str((cfg or {}).get("autonomy") or "balanced"), "auto")
+
+
+def chat_mode(cfg: dict, store, cid: str) -> tuple[str, str]:
+    """(mode, where it comes from: 'chat' or 'account') for one conversation."""
+    if cid and store is not None:
+        try:
+            row = store.get_conversation(cid) or {}
+        except Exception:                                        # noqa: BLE001
+            row = {}
+        m = str(row.get("mode") or "")
+        if m in CHAT_MODES:
+            return m, "chat"
+    return account_mode(cfg), "account"      # tools.SEALABLE, kept here to avoid an import cycle
 DESTRUCTIVE = ("deletes files", "installs software", "needs administrator rights",
                "touches passwords, keys or tokens", "reaches Bento's own data")
 
@@ -518,6 +547,10 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "mcp.use", res
     # Adding, installing or removing an MCP server: its own action, so "may use GitHub's
     # tools" never quietly becomes "may put new programs on this machine"
+    # Asking one of the person's apps (appservices): "may call this app" is its own action, so a
+    # mission says which apps it may call and nothing else (docs/design/blocks.md, the chain rule)
+    if name == "ask_app":
+        return "app.call", "app:" + " ".join(str(args.get("app") or "*").split()).lower()[:60]
     if name in ("add_mcp_server", "install_mcp_server"):
         who = str(args.get("name") or args.get("registry_name") or "").strip()
         return "mcp.install", f"mcp:{who or '*'}"
@@ -541,6 +574,8 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "recording.replay", f"recording:{args.get('_rec') or '*'}"
     if name == "save_recording":
         return "recording.write", "recording:*"
+    if name == "flow_add_step":
+        return "recording.write", f"recording:{str(args.get('flow') or '*')[:80]}"
     if name in ("browser_click", "browser_type", "browser_key", "browser_upload"):
         # one that can't be taken back (post, send, pay, delete: cdpbrowser.commit_of, read off
         # the page by the loop) is its own action, so a mission can act on a site and still ask
@@ -836,7 +871,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # turn. Reading stays free; only the write that outlives the turn is shown.
 TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # steps kept to be replayed later, and steps replayed now: never on a page's say-so
-               "save_recording", "replay_recording",
+               "save_recording", "replay_recording", "flow_add_step",
                # a routine replays steps as if you had started it: never on a page's say-so
                "run_automation",
                # history a person trusts later, and a page's words are not theirs to commit
@@ -847,7 +882,7 @@ TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "sa
 PARANOID_FREE = {
     "browser_open", "browser_read", "browser_scroll", "browser_screenshot", "browser_tabs",
     "browser_wait_for_person", "browser_sign_in", "browser_sites",
-    "list_recordings", "terminal_sessions", "terminal_read",
+    "list_recordings", "mission_xray", "terminal_sessions", "terminal_read",
     "app_windows", "app_window_look",
     "read_file", "list_dir", "search_files", "list_folders", "read_source", "search_docs",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows", "list_assets",
@@ -966,6 +1001,36 @@ def sustain_limits(cfg: dict, kind: str) -> dict | None:
     table = {**SUSTAIN_DEFAULTS, **(conf or {})}
     lim = table.get(kind)
     return {k: tuple(v) for k, v in lim.items()} if lim else None
+
+
+# One permission asked for or refused again and again is held on its own (docs/design/blocks.md,
+# Quarantine). Asked for as "if a lot of any permission gate has been called or scrutinized, that
+# permission has to be quarantined as well". The rest of the block keeps working; the person is
+# told once instead of being asked each time, and releases it in Permissions → Quarantine.
+PERM_HOLD_N, PERM_HOLD_S = 10, 600           # this many asks or refusals of one permission in this long
+PERM_KIND = "permission"                      # the quarantine row's principal_kind
+# Rules that are already a stop of their own, or a question nothing can remember: never counted.
+_PERM_SKIP = ("quarantined", "steered", "paused", "integrity-hold", "ethics", "audit-unavailable",
+              "rate", "hard-line", "protected")
+
+
+def perm_key(principal, action: str, resource: str) -> str:
+    """The one permission a decision is about: who, what, and on what thing. A tool's resource
+    carries its arguments ("tool:run_python {…}"), so only the tool's name is kept: asking for
+    the same tool with other words is asking for the same permission again."""
+    res = resource or ""
+    if res.startswith("tool:"):
+        res = res.split(" ", 1)[0]
+    return f"{principal.kind}:{principal.id}|{action}|{res[:200]}"
+
+
+def perm_words(key: str) -> str:
+    """A held permission in words, for the card and the list."""
+    who, _, rest = key.partition("|")
+    action, _, res = rest.partition("|")
+    kind, _, pid = who.partition(":")
+    name = "your agent" if kind == "user" else (pid or kind)
+    return f"{name}: {action} on {res.split(':', 1)[-1] or res}"
 
 
 class RateMeter:
@@ -1312,6 +1377,9 @@ class PDP(usersmod.Scoped):
         # rate meter collide the same way — two users may each own a subagent called
         # "researcher" or an app called "notes".
         self._cache: dict = {}    # uid -> (version, grants)
+        self._perm_q: dict = {}   # uid|permission key -> quarantine row or None (_perm_held)
+        self._perm_qv: dict = {}  # uid -> the quarantine counter those were read at
+        self.on_perm_trip = None  # (principal, key, stats, qid): wired in server startup, tells the person
         self._skills: dict = {}   # uid|principal.label -> (expires_at, set(names))
         self._reach: dict = {}    # (uid, kind, id) -> (hands generation, expires_at, profile)
         self._rate = RateMeter()
@@ -1339,6 +1407,10 @@ class PDP(usersmod.Scoped):
         a key that will eventually be built without it: the release would silently
         do nothing and the app would look permanently held.
         """
+        if kind == PERM_KIND:                  # one permission held on its own (_perm_hold)
+            self._rate.forget(f"{self._who()}|perm|{pid}")
+            self._perm_q.clear()
+            return
         label = Principal(kind, pid).label
         for cls in ("llm", "tool"):
             self._rate.forget(f"{self._who()}|{label}|{cls}")
@@ -1681,17 +1753,27 @@ class PDP(usersmod.Scoped):
                     return g
         return None
 
-    def _sealed_ok(self, principal: Principal, ctx: dict) -> bool:
+    def _chat_mode(self, principal: Principal, ctx: dict) -> str:
+        """This chat's mode, when the work is done in a chat by your agent or its people."""
+        cid = str(ctx.get("conversation_id") or "")
+        if not cid or principal.kind not in MODE_KINDS or ctx.get("flow"):
+            return ""
+        return chat_mode(self.cfg, self.store, cid)[0]
+
+    def _sealed_ok(self, principal: Principal, ctx: dict, auto: bool = False) -> bool:
         """May this code step run sealed without asking? Only when a person said Auto for this
-        chat (a code.sealed row), bubblewrap can seal it, and it doesn't read as destructive."""
+        chat (a code.sealed row, or the chat's mode is Auto), bubblewrap can seal it, and it
+        doesn't read as destructive."""
         if ctx.get("tool") not in SEALABLE_TOOLS or principal.kind not in ("user", "subagent", "flow"):
             return False
         cid = str(ctx.get("conversation_id") or "")
         if not cid:
             return False
         rows = self._matching(principal, SEALED_ACTION, f"conv:{cid}", conversation=cid)
-        if not any(g.get("effect", "allow") == "allow" for g in rows) or \
-                any(g.get("effect") == "deny" for g in rows):
+        if any(g.get("effect") == "deny" for g in rows):
+            return False
+        if not auto and not any(g.get("effect", "allow") == "allow" for g in rows) \
+                and self._chat_mode(principal, ctx) != "auto":
             return False
         from .tools import run_folder, sealed_gap
         if sealed_gap(self.cfg):
@@ -1792,6 +1874,7 @@ class PDP(usersmod.Scoped):
                            ethics=caution.to_dict())
         if ctx.get("tool") and dec.rule != "integrity-hold":
             dec = self._ethics_context(principal, ctx, dec)
+        dec = self._perm_hold(principal, action, resource, ctx, dec)
         dec.action, dec.resource = action, resource
         dec.audit_id = self._record(principal, action, resource, ctx, dec)
         # Fail-closed: if the ledger could not record an ALLOW, refuse it. An
@@ -1808,6 +1891,72 @@ class PDP(usersmod.Scoped):
                             "the audit ledger could not be written (see Logs).",
                             rule="audit-unavailable", action=action, resource=resource)
         return dec
+
+    def _perm_hold(self, principal: Principal, action: str, resource: str, ctx: dict,
+                   dec: "Decision") -> "Decision":
+        """Hold one permission that keeps being asked for or refused (PERM_HOLD_N in
+        PERM_HOLD_S). A held one is refused with no card; everything else the same agent, app
+        or mission does carries on. A probe (audit=False) neither counts nor is refused."""
+        if ctx.get("audit") is False or not principal.kind:
+            return dec
+        key = perm_key(principal, action, resource)
+        held = self._perm_held(key)
+        if held:
+            if dec.effect == "deny":
+                return dec
+            return Decision("deny", f"This permission is held ({perm_words(key)}): "
+                                    f"{held.get('reason') or 'it was asked for again and again'}. "
+                                    "Nothing asks you about it until you release it in Permissions → Quarantine.",
+                            rule="quarantined")
+        if dec.effect not in ("ask", "deny") or dec.rule in _PERM_SKIP:
+            return dec
+        try:
+            if self.store.quarantine_exempt(PERM_KIND, key):
+                return dec
+        except Exception:                                        # noqa: BLE001
+            return dec
+        label = f"{self._who()}|perm|{key}"
+        now = time.time()
+        self._rate.record(label, now, PERM_HOLD_S)
+        n = self._rate.count(label, now, PERM_HOLD_S)
+        if n < PERM_HOLD_N:
+            return dec
+        asked = "asked for or refused"
+        reason = f"{asked} {n} times in {PERM_HOLD_S // 60} minutes"
+        stats = {"count": n, "window": PERM_HOLD_S, "allowed": PERM_HOLD_N, "class": "permission",
+                 "action": action, "resource": resource[:300], "principal": principal.label,
+                 "tool": ctx.get("tool", ""), "reason": reason, "run_id": ctx.get("run_id", "")}
+        try:
+            qid = self.store.quarantine_add(PERM_KIND, key, reason, label=perm_words(key),
+                                            kind="permission", evidence=stats)
+        except Exception:                                        # noqa: BLE001
+            qid = ""
+        self._q_version.clear()
+        self._perm_q.clear()
+        if qid and self.on_perm_trip:
+            try:
+                self.on_perm_trip(principal, key, stats, qid)
+            except Exception:                                    # noqa: BLE001
+                pass
+        return Decision("deny", f"This permission is now held ({perm_words(key)}): it was {reason}. "
+                                "You won't be asked about it again until you release it in "
+                                "Permissions → Quarantine, where you can also remember a yes.",
+                        rule="quarantined")
+
+    def _perm_held(self, key: str) -> dict | None:
+        """Is this one permission held? Cached against the store's quarantine counter."""
+        uid = self._who()
+        ver = getattr(self.store, "quarantine_version", 0)
+        if self._perm_qv.get(uid) != ver:
+            self._perm_q = {k: v for k, v in self._perm_q.items() if not k.startswith(uid + "|")}
+            self._perm_qv[uid] = ver
+        ck = uid + "|" + key
+        if ck not in self._perm_q:
+            try:
+                self._perm_q[ck] = self.store.quarantined(PERM_KIND, key)
+            except Exception:                                    # noqa: BLE001
+                self._perm_q[ck] = None
+        return self._perm_q[ck]
 
     def _ethics_context(self, principal: Principal, ctx: dict, dec: Decision) -> Decision:
         """The conversation's ethics score (ethicsctx.py): read it, apply its thresholds to a risky
@@ -2251,6 +2400,13 @@ class PDP(usersmod.Scoped):
                             f"flow that declared it — add the tool to the flow's tools and "
                             f"save, which writes the grant",
                             rule="account-undeclared")
+        if action == "app.call" and (principal.kind == "flow" or ctx.get("flow")):
+            # Inside a mission, calling an app is what the mission declared, and nothing else:
+            # its executor lists the apps it may call. In a chat your agent and its people may
+            # ask your apps as before. The app's own work runs as the app, under its own grants.
+            return Decision("deny", f"this mission may call only the apps it declared; add "
+                                    f"{resource[4:] or 'it'} to the apps it may call and save",
+                            rule="app-undeclared")
         if principal.kind == "flow" and action == "agent.invoke":
             # No default for a flow's delegation: `delegate` is not in risk_of's table, so
             # it arrives here as "safe" and would otherwise be allowed outright. The roster
@@ -2303,6 +2459,12 @@ class PDP(usersmod.Scoped):
                                              "not been granted.", rule="default", grant_offer=offer)
         # user / subagent / workflow / system: today's autonomy semantics
         autonomy = ctx.get("autonomy") or self.cfg.get("autonomy", "balanced")
+        # A chat's own mode (Ask, Auto, Don't ask) stands in for the account's autonomy for
+        # the work done in that chat. A mission or a flow has no conversation here and keeps
+        # what it was set up with; the channel posture below still has the last word.
+        cmode = self._chat_mode(principal, ctx)
+        if cmode:
+            autonomy = AUTONOMY_OF_MODE[cmode]
         # A channel may set its own autonomy — deliberately in both directions.
         # "Act freely at the desk, ask over Telegram" and its reverse are both
         # things people mean; the machine default applies where nothing is set.
@@ -2340,6 +2502,12 @@ class PDP(usersmod.Scoped):
         # withheld for your own agent, and the card fell back to writing a machine-wide
         # Rule that every app and specialist then shared.
         if risk == "risky" and autonomy != "full":
+            if cmode == "auto" and self._sealed_ok(principal, ctx, auto=True):
+                # Auto: code runs without asking when it runs sealed (no network, changes
+                # files only in its sandbox folder) and doesn't read as destructive.
+                ctx["_sealed"] = True
+                return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
+                                         "network, changing files only in its sandbox folder", rule="sealed")
             return Decision("ask", reason, rule="default", grant_offer=offer)
         tool = ctx.get("tool") or ""
         if autonomy == "paranoid" and tool and tool not in PARANOID_FREE:
