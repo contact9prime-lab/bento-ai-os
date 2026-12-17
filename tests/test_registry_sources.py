@@ -29,7 +29,7 @@ class FakeWeb:
         self.files = {}
         self.asked = []
 
-    def __call__(self, url, limit, accept=""):
+    def __call__(self, url, limit, accept="", src=None):
         self.asked.append(url)
         if url.startswith("https://api.github.com/repos/ada/tools/commits/"):
             return COMMIT.encode()

@@ -13,6 +13,8 @@
 - **An MCP tool that only reads stops asking again and again.** A tool its server marks read-only, or one you mark in MCP Servers, is treated like fetching a page: after the agent has read something from outside, a stock lookup runs and placing an order still asks.
 - **Every approval in one place.** Permissions → Approvals lists each yes you asked Bento to remember (from a card here or on your phone), how long it lasts, and the questions asked lately with how each ended. Keep one for good, switch it to refuse, or remove it.
 - **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
+- **Private registries.** A registry you add can need a sign-in: its token is kept in your vault and sent only to that registry's own host. An admin can add one on the company's own network. `bento registry add-source WHERE --sign-in --own-network` from a terminal.
+- On a phone, the Store's row of kinds no longer squeezes its words together ("AgentsSkills").
 
 ## 0.100.95 — 2026-12-16
 

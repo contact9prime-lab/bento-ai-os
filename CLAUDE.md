@@ -2996,6 +2996,11 @@ add their own repo as registry or other registries, and give a warning". Five ru
 - **`bento registry index`** makes a source from a folder, refusing a file the leak report blocks; `--sign` uses this
   machine's registry key. Never fetch a package from an address a source's index names: the file is `base + path`.
 
+**A registry you add may be private** (`regsources._token`/`_hosts`/`_private_ok`, `add(token=, private=)`, the Store's
+sign-in box and admin-only tick, `add-source --sign-in --own-network`; `tests/test_private_registries.py`). The token is a
+vault item (`registry.src.<id>`), sent only to `_hosts(src)` (GitHub: its API and raw hosts) and forgotten with the source.
+A private address needs `network: private`, an admin's tick, and still refuses loopback and metadata. 401/403 say why.
+
 **Whatever is published says its licence, from one closed list, inside the signed bytes** (`agentos/licences.py`,
 `registryhub.with_licence`/`licence_for`/`remember_licence`, the card's `#rp-lic`, `regLicenceHTML`, `push --licence`;
 `tests/test_licences.py`). Asked for as "the tools, apps and data and everything else, the user should be able to define

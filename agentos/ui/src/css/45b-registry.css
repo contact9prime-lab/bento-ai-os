@@ -36,7 +36,7 @@
 .reg-kinds{display:flex;gap:4px;padding:3px;border-radius:var(--r-md,10px);border:1px solid var(--line);
   background:color-mix(in srgb,var(--bg2) 80%,transparent);overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;flex-wrap:nowrap;scrollbar-width:none}
 .reg-kinds::-webkit-scrollbar{display:none}
-.reg-kinds button{scroll-snap-align:start;min-height:var(--tap,34px);white-space:nowrap;border:0;background:none;color:var(--dim2);
+.reg-kinds button{flex:none;scroll-snap-align:start;min-height:var(--tap,34px);white-space:nowrap;border:0;background:none;color:var(--dim2);
   padding:0 12px;border-radius:calc(var(--r-md,10px) - 3px);font-size:var(--fs-sm,13px);font-weight:600;cursor:pointer}
 .reg-kinds button:hover{color:var(--txt)}
 .reg-kinds button.on{background:var(--bg4,var(--bg3));color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.25)}

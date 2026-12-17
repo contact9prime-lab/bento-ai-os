@@ -10343,20 +10343,29 @@ async def api_hub_pin(body: dict):
 async def api_hub_sources():
     from . import regsources
     return {"sources": regsources.sources(state["cfg"]), "warning": regsources.WARNING,
-            "max": regsources.MAX_SOURCES}
+            "max": regsources.MAX_SOURCES,
+            # only an admin may say a registry is on the company's own network
+            "admin": usersmod.is_admin(usersmod.current())}
 
 
 @app.post("/api/store/registry/sources")
 async def api_hub_sources_add(body: dict):
     from . import config as cfgmod
     from . import regsources
+    private = body.get("private") is True
+    if private and (refused := _require_admin()):
+        # reaching a private address on the company network is the machine's to allow
+        return refused
     out = await _hub(regsources.add, state["cfg"], str(body.get("where") or ""), str(body.get("name") or ""),
-                     bool(body.get("understood")))
+                     bool(body.get("understood")), str(body.get("token") or ""), private)
     if isinstance(out, dict) and out.get("ok"):
         cfgmod.save_config(state["cfg"])
         s = out["source"]
         _hub_audit("registry.source", f"added the registry {s['name']} ({s['where']}"
-                   + (f" at {out['commit'][:12]}" if out.get("commit") else "") + ")", resource=f"registry-source:{s['id']}")
+                   + (f" at {out['commit'][:12]}" if out.get("commit") else "")
+                   + (", with a sign-in" if s.get("token") else "")
+                   + (", on your own network" if s.get("network") == "private" else "") + ")",
+                   resource=f"registry-source:{s['id']}")
     return out
 
 

@@ -2735,7 +2735,19 @@ def _hub_sources_cli(act, target, args):
     if input("type add to add it: ").strip() != "add":
         print("nothing was added")
         return
-    out = regsources.add(cfg, target, args.name, understood=True)
+    tok = ""
+    if getattr(args, "sign_in", False):
+        import getpass
+        tok = getpass.getpass("the registry's token (not shown): ").strip()
+        if not tok:
+            print("no token, so nothing was added")
+            return
+    try:
+        out = regsources.add(cfg, target, args.name, understood=True, token=tok,
+                             private=bool(getattr(args, "own_network", False)))
+    except regsources.SourceError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
     cfgmod.save_config(cfg)
     s = out["source"]
     ledger(f"added the registry {s['name']} ({s['where']})", s["id"])
@@ -13701,6 +13713,10 @@ def main():
     p_reg.add_argument("--source", default="", help="with `browse`/`get`: a registry you added (bento registry sources)")
     p_reg.add_argument("--name", default="", help="with `add-source`/`index`: what to call the registry")
     p_reg.add_argument("--sign", action="store_true", help="with `index`: sign each file with this machine's registry key")
+    p_reg.add_argument("--sign-in", action="store_true", dest="sign_in",
+                       help="with `add-source`: a private registry; asks for its token (kept in the vault, never shown)")
+    p_reg.add_argument("--own-network", action="store_true", dest="own_network",
+                       help="with `add-source`: the registry is on your own network (a private address)")
     p_reg.add_argument("--code", default="", help="with `login`: the code from the email")
     p_reg.add_argument("--new-key", action="store_true", dest="new_key",
                        help="with `register`: retire this machine's key and make a new one")

@@ -340,6 +340,28 @@ async def approvals_and_reads(pw):
     await b.close()
 
 
+async def private_registry(pw, phone=False):
+    """The Store's form for a registry of your own: a sign-in box and the own-network tick."""
+    b, p, errs = await page_for(pw, phone=phone)
+    await p.evaluate("()=>{STORE_TAB='registry'; openApp('store'); refreshApp('store')}")
+    await p.wait_for_selector("#reg-src-add", timeout=20000)
+    await p.click("#reg-src-add")
+    await p.wait_for_selector("#reg-src-tok", timeout=10000)
+    await p.fill("#reg-src-where", "https://registry.office.lan") if await p.query_selector("#reg-src-where") else None
+    await p.evaluate("()=>document.getElementById('reg-src-tok').scrollIntoView({block:'center'})")
+    await p.wait_for_timeout(600)
+    kinds = await p.evaluate("""()=>{const bs=[...document.querySelectorAll('.reg-kinds button')];
+        return bs.filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent)}""")
+    check(not kinds, f"every kind chip holds its word ({kinds})")
+    form = await p.evaluate("""()=>({tok: document.getElementById('reg-src-tok')?.type,
+        own: !!document.getElementById('reg-src-own')})""")
+    check(form["tok"] != "password" and form["own"], f"the form has a sign-in box (type {form['tok']}) and the own-network tick")
+    tag = "phone" if phone else "desk"
+    await p.screenshot(path=str(OUT / f"registry-private-{tag}.png"))
+    check(not errs, f"no page errors ({errs[:1]})")
+    await b.close()
+
+
 async def main():
     home = Path(os.environ.get("LOOK_HOME", "/tmp/look-fixes-home"))
     from playwright.async_api import async_playwright
@@ -373,6 +395,9 @@ async def main():
             await mission_detail(pw, phone=True)
             print("\n6. Approvals, and a tool that only reads", flush=True)
             await approvals_and_reads(pw)
+            print("\n7. A private registry", flush=True)
+            await private_registry(pw)
+            await private_registry(pw, phone=True)
     finally:
         proc.terminate()
         proc.wait(10)
