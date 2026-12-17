@@ -586,7 +586,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 #topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #cs-toggle{display:none}   /* the immersive look's drawer button */
 #modelsel{max-width:240px;font-size:var(--fs-sm);padding:5px 8px;flex:1}
-#autosel{font-size:var(--fs-sm);padding:5px 8px}
+#modesel{font-size:var(--fs-sm);padding:5px 8px}
 #chat{flex:1;overflow-y:auto;padding:18px 0 10px;user-select:text}
 .inner{max-width:780px;margin:0 auto;padding:0 20px}
 
@@ -790,7 +790,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 /* a card floated because the one placed in a feed is hidden (the prompt bar's card
    under an open window, a chat you are not looking at) — never off a phone's edge */
 .ap-review{margin-left:auto;flex:0 0 auto;min-height:var(--tap,32px);padding:0 16px;align-self:center}
-.approval.ap-float{position:fixed;right:18px;top:52px;z-index:11001;max-width:440px;width:calc(100vw - 36px);
+.approval.ap-float{position:fixed;right:18px;top:52px;z-index:12011;max-width:440px;width:calc(100vw - 36px);
   background:var(--bg2);box-shadow:0 18px 50px rgba(0,0,0,.5);
   /* never taller than the screen: the card scrolls and its buttons stay in view */
   max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
@@ -1115,7 +1115,13 @@ details.mtools{margin-top:5px}
 details.mtools summary{cursor:pointer;font-size:var(--fs-xs);color:var(--acc2);user-select:none;list-style:none}
 details.mtools summary::before{content:'▸ ';font-size:var(--fs-2xs)}
 details.mtools[open] summary::before{content:'▾ '}
-.mtool{display:flex;gap:8px;padding:4px 0 4px 12px;font-size:var(--fs-xs);border-left:2px solid var(--line);margin-top:4px;align-items:baseline}
+.mtool{display:flex;gap:8px;padding:4px 0 4px 12px;font-size:var(--fs-xs);border-left:2px solid var(--line);margin-top:4px;align-items:baseline;flex-wrap:wrap}
+.mtool>span{flex:1 1 220px;min-width:0}
+/* only reads / changes things (mcpReadsPick): beside the tool, under it on a narrow screen */
+.mreads{margin-left:auto}
+.mreads select{font:inherit;font-size:var(--fs-xs);padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);min-height:28px;max-width:280px}
+body.immersive .mreads select{min-height:36px;padding:4px 10px;width:auto}
+body.dev-touch .mreads select{min-height:44px}
 .mtool code{font-family:var(--mono);font-size:var(--fs-xs);color:var(--txt);flex:none}
 .mtool span{color:var(--dim2);line-height:1.4}
 .minstr{font-size:var(--fs-xs);color:var(--dim);border-left:2px solid var(--acc);padding:4px 0 4px 12px;margin-top:5px;line-height:1.45;white-space:pre-wrap}
@@ -1447,6 +1453,34 @@ body.dev-mobile .st-sched .endbtn{max-width:100%;white-space:normal}
 #j-mic:hover{border-color:var(--acc)}
 #jarvis-ov.listening #j-mic{background:var(--err);border-color:var(--err);animation:jpulse 1.2s infinite}
 
+/* The full screen is always dark, whatever the theme: its words are light. Porcelain's
+   indigo "listening…" on near black was hard to read. */
+#jarvis-ov:not(.compact) #j-status{color:#8ff3df}
+#jarvis-ov:not(.compact) #j-transcript{color:#fff}
+#jarvis-ov:not(.compact) #j-reply{color:rgba(255,255,255,.8)}
+#jarvis-ov:not(.compact) .jbtns .endbtn{color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
+/* Small, in the corner, above the dock: nothing else on the screen is covered or blurred,
+   and only the panel takes taps. Drawn in the theme's own colours. */
+/* bottom left: toasts and floating approvals use the right-hand side. Above the prompt bar's
+   layer (1000002), whose suggestions showed through it on a phone. */
+#jarvis-ov.compact{inset:auto auto calc(var(--tbh,140px) - 40px) 16px;z-index:1000003;width:min(360px,calc(100vw - 32px));
+  background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);border-radius:20px;box-shadow:var(--el-4,0 14px 40px rgba(0,0,0,.35))}
+#jarvis-ov.compact.show{display:block;animation:wdPop .22s var(--ease-out,ease)}
+#jarvis-ov.compact .jbox{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 14px 12px;max-width:none}
+#jarvis-ov.compact .jorb{grid-row:span 3;width:56px;height:56px;align-self:start}
+#jarvis-ov.compact .jorb .jcore{width:24px;height:24px;box-shadow:0 0 18px 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+#jarvis-ov.compact .jring.r1{width:36px;height:36px}#jarvis-ov.compact .jring.r2{width:46px;height:46px}
+#jarvis-ov.compact .jring.r3{width:56px;height:56px}
+#jarvis-ov.compact #j-status{font-size:var(--fs-sm);color:var(--acc)}
+#jarvis-ov.compact #j-transcript{font-size:var(--fs-base);min-height:0;color:var(--txt)}
+#jarvis-ov.compact #j-transcript:empty,#jarvis-ov.compact #j-reply:empty{display:none}
+#jarvis-ov.compact #j-reply{font-size:var(--fs-sm);color:var(--txt2,var(--dim));max-height:24vh;line-height:1.45}
+#jarvis-ov.compact .jbtns{grid-column:1/-1;justify-content:flex-end;gap:8px;margin-top:8px}
+#jarvis-ov.compact #j-mic{width:44px;height:44px;font-size:var(--fs-lg);margin-right:auto}
+#jarvis-ov.compact .jbtns .endbtn{min-height:40px}
+body.dev-mobile #jarvis-ov.compact{right:12px;left:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}
 
 /* ---- Executors: the tool checkboxes are the envelope, so they read as a list
    of grants rather than a row of anonymous boxes ---- */
@@ -1821,6 +1855,18 @@ kbd{font-family:var(--mono);font-size:var(--fs-xs);background:var(--bg4);border:
 .hc-hint.hc-tr::after{border-left-width:2px;border-bottom-width:2px}
 .hc-hint.hc-bl::after{border-right-width:2px;border-top-width:2px}
 .hc-hint.hc-br::after{border-left-width:2px;border-top-width:2px}
+/* An app's own team on the import screen (appTeamPick, 25-files-store.js). */
+.apt-scrim{display:grid;place-items:center;padding:16px}
+.apt{background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:var(--r-lg,14px);box-shadow:var(--el-5,0 20px 60px rgba(0,0,0,.25));
+  width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;display:grid;gap:10px}
+.apt h3{margin:0}
+.apt-list{display:grid;gap:8px}
+.apt-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center}
+.apt-who{display:grid;min-width:0}.apt-who small{color:var(--dim)}
+.apt-row select{min-height:var(--tap,32px);width:100%}
+.apt-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.apt-acts button{min-height:var(--tap,32px)}
+@media (max-width:480px){.apt-row{grid-template-columns:1fr}}
 /* ================= motion & window-system layer =================
    Loaded last: behavioral chrome added by the motion/WM rewrite.
    (resize handles, snap ghost, dialogs, control center, toasts, exposé) */
@@ -1914,7 +1960,9 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
    the kind's colour — toastKind in 00-core.js), can be dismissed, and shows its time
    running out as a bar that pauses while the pointer is on it. The stack itself lets
    clicks through; only the cards take them. */
-#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:11000;display:flex;flex-direction:column;gap:8px;
+/* Above a dialog's backdrop (.dlg-scrim, 12000): a toast said while a dialog is open is about
+   what that dialog just did, and under the blur nobody could read it. */
+#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:12010;display:flex;flex-direction:column;gap:8px;
   align-items:flex-end;pointer-events:none}
 #toasts .toast{position:relative;inset:auto;animation:none;pointer-events:auto;display:flex;align-items:center;gap:10px;
   max-width:min(420px,calc(100vw - 28px));padding:9px 8px 9px 11px;overflow:hidden}
@@ -2904,7 +2952,7 @@ body.dev-mobile.has-win #omnibar,body.dev-mobile.has-win #omnicards{display:none
 /* Chat's header: the brain stays, the three controls past it go behind ⋯ */
 #tb-more{display:none}
 body.dev-mobile #tb-more{display:inline-flex;flex:none;min-width:var(--tap)}
-body.dev-mobile #topbar:not(.more) #autosel,body.dev-mobile #topbar:not(.more) #ttsbtn,
+body.dev-mobile #topbar:not(.more) #modesel,body.dev-mobile #topbar:not(.more) #ttsbtn,
 body.dev-mobile #topbar:not(.more) #clearses,body.dev-mobile #topbar:not(.more) #phonebtn,
 body.dev-mobile #topbar:not(.more) #tracebtn{display:none}
 /* list → detail: one pane at a time, with a way back */
@@ -3196,6 +3244,45 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 /* setup's "Keep a copy somewhere else" (14b OB_WIRE.copy): the three ways, as cards */
 .ob-copy-doors{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px}
 #ob-copy .bk-offsite{margin:10px 0 0}
+
+/* one line under the tabs: what this tab is (JOB_TAB_WORDS) */
+.job-tabsay{margin:6px 2px 12px;color:var(--txt2,var(--dim));font-size:var(--fs-sm);line-height:1.45}
+.fold-tabs .job-tabsay{margin:6px 14px 4px}
+/* a mission taken apart (jobFlowNode): numbered steps joined by a line */
+.job-flow{margin:-2px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
+.jf{list-style:none;margin:0;padding:0;counter-reset:none}
+.jf-step{position:relative;display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:16px}
+.jf-step:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.jf-n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-sm);
+  color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.jf-b{min-width:0}
+.jf-h{display:block;margin:4px 0 6px}
+.jf-p{margin:4px 0;color:var(--txt2,var(--dim));font-size:var(--fs-sm)}
+.jf-l{margin:4px 0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5}
+.jf-l li{overflow-wrap:anywhere}
+.jf-l li.deny{color:var(--err,#c0392b)}
+.jf-who{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jf-who small{color:var(--txt2,var(--dim))}
+.jf-who img{width:22px;height:22px}
+.jf-told{white-space:pre-wrap;font-size:var(--fs-sm);line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.jf-told.clip{max-height:9em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.jf-more{margin-top:6px;background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,32px)}
+.jf-g summary{cursor:pointer;font-size:var(--fs-sm);color:var(--acc);min-height:var(--tap,32px);display:flex;align-items:center}
+.jf-run{margin:6px 0 10px;padding-left:20px;font-size:var(--fs-sm);line-height:1.55}
+.jf-run li{overflow-wrap:anywhere}
+.jf-run li b{font-weight:600}
+.jf-run .jf-fail{color:var(--err,#c0392b)}
+.jf-run .jf-ask{color:var(--warn,#b7791f)}
+.jf-run .jf-end{font-weight:600}
+@media (max-width:560px){.job-row{flex-wrap:wrap}.job-row .grow{flex-basis:100%}}
+/* A mission's executor: one switch per permission (jobExecSet). Off reads as off, in words. */
+.jf-exec li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.jf-exec .jf-gt{flex:1;min-width:0;overflow-wrap:anywhere}
+.jf-exec li.off .jf-gt{text-decoration:line-through;color:var(--dim)}
+.jf-exec .jf-sw{flex:none;min-height:var(--tap,32px)}
+
+/* the mission's X-ray button sits above its steps (xray.mission) */
+.jf>.jf-xray{list-style:none;margin:0 0 10px}
 /* ================= onboarding =================
    Two columns: a rail you can move around in freely, and one pane at a time. The
    rail is the point — a linear wizard hides how much is left and gives you nowhere
@@ -4105,7 +4192,7 @@ body.immersive #topbar{flex-wrap:wrap;gap:6px}
 body.immersive #topbar>select.modelchip{flex:0 1 220px;min-width:130px;max-width:260px;min-height:32px;padding:4px 28px 4px 12px;
   background-color:color-mix(in srgb,var(--bg2) 66%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent);color:var(--txt)}
 body.immersive #topbar>#execchip.engine{background-color:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
-body.immersive #topbar>#autosel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
+body.immersive #topbar>#modesel{min-height:32px;padding:4px 28px 4px 10px;background-color:color-mix(in srgb,var(--bg2) 56%,transparent);
   border-color:color-mix(in srgb,var(--txt) 14%,transparent);color:var(--txt)}
 body.immersive #topbar>#ttsbtn{margin-left:auto}
 body.immersive #topbar>#ttsbtn,body.immersive #topbar>#phonebtn,body.immersive #topbar>#tracebtn,body.immersive #topbar>#clearses{
@@ -5304,6 +5391,29 @@ body.imm-world.dev-mobile .hm-chips,body.imm-world.dev-mobile .hm-now{display:no
 .wd-tag .wd-dots:hover{border-color:var(--acc)}
 @keyframes wdDot{0%,60%,100%{opacity:.3}30%{opacity:.95}}
 @media (prefers-reduced-motion:reduce){.wd-tag .wd-dots i{animation:none;opacity:.7}}
+
+/* The World is a lit 3D room, whatever the theme. Porcelain's ink greeting vanished over the
+   night kitchen, the glass chips and the bar showed the room through them, and the lead's
+   question sat over the end of the bar. The words over the scene are white on the shade,
+   the chips are dark glass, and the bar is solid enough to read. */
+body.imm-world .hm-hi{color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.55),0 4px 28px rgba(0,0,0,.55)}
+body.imm-world .hm-date{color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.65)}
+body.imm-world .hm-chip,body.imm-world .hm-link{color:#fff;background:rgba(12,14,26,.66);
+  border-color:rgba(255,255,255,.2);border-top-color:rgba(255,255,255,.3)}
+body.imm-world .hm-chip:hover,body.imm-world .hm-link:hover{background:rgba(12,14,26,.82)}
+body.imm-world .hm-now{padding:6px 14px;border-radius:999px;color:#fff;background:rgba(12,14,26,.66);text-shadow:none}
+body.imm-world .hm-now *{color:inherit}
+body.imm-world:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 16%,transparent)}
+/* the bar keeps clear of the world's chip (left) and the lead's question (right) */
+body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,calc(100vw - 760px))}
+body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,calc(100vw - 760px))}
+@media (max-width:1240px){body.imm-world:not(.dev-mobile) .wd-side{top:auto;bottom:112px}
+  body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,88vw)}
+  body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,88vw)}}
+/* a name that would touch its neighbour drops a line (worldTagsApart) */
+.wd-tag .wd-name,.wd-tag .wd-dept{translate:0 var(--nl,0px)}
+body.imm-world .hm-now:empty{display:none}
 /* ================= the Mind scene (01g-mind.js) =================
    The drawing fills the wallpaper layer; the pill, the panels, the cluster names and the
    card sit in the desktop layer above it, below every window, and step back while a
@@ -6102,6 +6212,15 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
 .rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
 .rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}
+/* A flow's work steps and the form that adds one (rcdAddStep). */
+.rcd-more li.rcd-work{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rcd-more li.rcd-work span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rcd-add{margin-top:10px;padding:10px;border:1px solid var(--hairline,var(--line));border-radius:var(--r-md,10px);display:grid;gap:8px}
+.rcd-addh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rcd-addh select{min-height:var(--tap,32px)}
+.rcd-addf{display:grid;gap:6px}
+.rcd-addf input,.rcd-addf textarea,.rcd-addf select{width:100%;min-height:var(--tap,32px);box-sizing:border-box}
+.rcd-add .pact{justify-self:start;min-height:var(--tap,32px)}
 /* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
 .ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
 .ownb-line{margin:0;line-height:1.45}
@@ -6722,6 +6841,19 @@ body.dev-mobile .perm-q{max-width:none;margin-left:0}
 .aud-when span{font-size:10.5px;color:var(--dim)}
 .pa-name{display:flex;align-items:center;gap:8px;min-width:0}
 .pa-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Permissions → Approvals (permApprovals): what you remembered, and what you were asked */
+.pa-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:var(--fs-base)}
+.pa-h i{font-style:normal;font-size:var(--fs-xs);padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--txt) 8%,transparent)}
+.pa-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-row>.pm-rule{flex:1 1 320px;min-width:0}
+.pa-keep{white-space:nowrap}
+.pa-asked{display:flex;flex-direction:column;gap:6px}
+.pa-ask{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.pa-when{color:var(--txt2,var(--dim));font-size:var(--fs-xs);white-space:nowrap}
+.pa-what{min-width:0;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.pa-what small{display:block;color:var(--txt2,var(--dim))}
+@media (max-width:560px){.pa-ask{grid-template-columns:1fr auto}.pa-when{grid-column:1/-1}}
 /* The device map (24o-devices.js): this computer in the middle, Zeros on the inner ring, teams
    on the next, the rest of the network as dots on the edge. Positions are percentages; the rings
    and lines are one SVG under the nodes. Every colour is mixed from the theme's tokens. */
@@ -8822,7 +8954,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-kinds{display:flex;gap:4px;padding:3px;border-radius:var(--r-md,10px);border:1px solid var(--line);
   background:color-mix(in srgb,var(--bg2) 80%,transparent);overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;flex-wrap:nowrap;scrollbar-width:none}
 .reg-kinds::-webkit-scrollbar{display:none}
-.reg-kinds button{scroll-snap-align:start;min-height:var(--tap,34px);white-space:nowrap;border:0;background:none;color:var(--dim2);
+.reg-kinds button{flex:none;scroll-snap-align:start;min-height:var(--tap,34px);white-space:nowrap;border:0;background:none;color:var(--dim2);
   padding:0 12px;border-radius:calc(var(--r-md,10px) - 3px);font-size:var(--fs-sm,13px);font-weight:600;cursor:pointer}
 .reg-kinds button:hover{color:var(--txt)}
 .reg-kinds button.on{background:var(--bg4,var(--bg3));color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.25)}
@@ -10146,7 +10278,7 @@ body.phone #topbar>select.modelchip,body.phone.immersive #topbar>select.modelchi
 body.phone #topbar>#cs-toggle,body.phone #topbar>#tb-more{flex:0 0 44px;width:44px;min-height:44px}
 /* opened, the pickers keep their row and the rest wraps under them at a fingertip's height */
 body.phone #topbar.more>select.modelchip,body.phone.immersive #topbar.more>select.modelchip{flex:1 1 34%}
-body.phone #topbar.more>#autosel,body.phone.immersive #topbar.more>#autosel{flex:1 1 40%;min-height:44px}
+body.phone #topbar.more>#modesel,body.phone.immersive #topbar.more>#modesel{flex:1 1 40%;min-height:44px}
 body.phone #topbar.more>.endbtn{min-height:44px}
 body.phone #topbar.more>#tb-more{order:-1;margin-left:0}
 body.phone #topbar.more>#cs-toggle{order:-2}
@@ -10365,6 +10497,7 @@ body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}
   <div id="j-reply"></div>
   <div class="jbtns">
     <button id="j-mic" title="talk"></button>
+    <button id="j-size" class="endbtn" type="button" title="Full screen">⤢</button>
     <button id="j-close" class="endbtn">✕ Exit voice</button>
   </div>
 </div></div>
@@ -10409,7 +10542,7 @@ function jarvisMode(on){
   const ov=$('#jarvis-ov');if(!ov)return;
   if(on){
     if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window))return toast('speech recognition not available in this browser');
-    JARVIS.on=true;ov.classList.add('show');
+    JARVIS.on=true;ov.classList.add('show');jarvisFit();
     $('#j-transcript').textContent='';$('#j-reply').textContent='';
     JARVIS.cid=JARVIS.cid||currentConv;
     if(typeof voiceAgentsLoad==='function')voiceAgentsLoad();   // the names a spoken request may open with
@@ -10421,6 +10554,17 @@ function jarvisMode(on){
     jarvisSetPhase('idle');
   }
 }
+/* Listening is a small panel in the corner by default, so the screen stays yours (a game, a
+   window you are working in). It was a full-screen blur, reported as "it takes the whole
+   screen, I should be able to have the recording along with other things". The full screen
+   is one tap (⤢) and remembered per browser. The Mind keeps its own: its core is the orb. */
+function jarvisIsBig(){try{return localStorage.getItem('jarvis.big')==='1'}catch(e){return false}}
+function jarvisFit(){const ov=$('#jarvis-ov');if(!ov)return;
+  const big=jarvisIsBig()||document.body.classList.contains('imm-mind');
+  ov.classList.toggle('compact',!big);
+  const b=$('#j-size');if(b){b.textContent=big?'⤡':'⤢';b.title=big?'Small, in the corner':'Full screen';
+    b.setAttribute('aria-label',b.title)}}
+function jarvisBig(on){try{localStorage.setItem('jarvis.big',on?'1':'0')}catch(e){}jarvisFit()}
 function jarvisListen(){
   if(!JARVIS.on)return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -14169,7 +14313,7 @@ function worldFx(kind,at,o){
    under the feet and a bubble above the crystal: tapping the person opens the card. */
 function worldPlaceTags(){
   const box=WORLD.ui&&WORLD.ui.querySelector('.wd-tags');if(!box||!WORLD.cam)return;
-  const T=WORLD.T,v=new T.Vector3();
+  const T=WORLD.T,v=new T.Vector3(),placed=[];
   Object.entries(WORLD.chars).forEach(([name,c])=>{
     const el=box.querySelector(`[data-wa="${CSS.escape(name)}"]`);if(!el)return;
     // anchored where the agent stands, not where it hops or paces: a tag that jumps
@@ -14183,6 +14327,30 @@ function worldPlaceTags(){
     if(el._x!==x||el._y!==yh||el._hg!==hgt){el.style.transform=`translate(${x}px,${yh}px) translateX(-50%)`;
       el.style.setProperty('--ch',hgt+'px');el._x=x;el._y=yh;el._hg=hgt}
     el.hidden=off;
+    if(!off)placed.push({el,x,y:yf});
+  });
+  worldTagsApart(placed);
+}
+/* Names in a row of people sat on top of each other ("human-welfare-advoca" over
+   "options-vol-analyst"). Each name's real box is compared with the ones already placed, and
+   one that would touch moves up a line, then two (over its own person's legs, never down into
+   the dock); the tag itself stays where the person stands. Only redone when someone moved. */
+function worldTagsApart(placed){
+  const moved=placed.some(p=>p.el._seen!==p.el._x+','+p.el._y);
+  if(!moved&&!WORLD._tagsDirty)return;WORLD._tagsDirty=false;
+  const gap=6,line=24,steps=[0,-line,-2*line,-3*line],done=[];
+  // the dock is a box no name may sit under (the lead's, front and centre, was hidden by it)
+  const dk=document.getElementById('dock'),dr=dk&&dk.getBoundingClientRect();
+  if(dr&&dr.width&&getComputedStyle(dk).visibility!=='hidden')done.push({l:dr.left,r:dr.right,t:dr.top,b:dr.bottom});
+  placed.sort((a,b)=>a.x-b.x).forEach(p=>{
+    p.el._seen=p.el._x+','+p.el._y;
+    const n=p.el.querySelector('.wd-name');if(!n)return;
+    const r=n.getBoundingClientRect(),off=p.el._lv||0;
+    const top=r.top-off,h=r.height,l=r.left-gap,rt=r.right+gap;
+    const hits=dy=>done.some(o=>l<o.r&&rt>o.l&&top+dy<o.b&&top+dy+h>o.t);
+    const dy=steps.find(d=>!hits(d));const use=dy===undefined?0:dy;
+    done.push({l,r:rt,t:top+use,b:top+use+h});
+    if(p.el._lv!==use){p.el._lv=use;p.el.style.setProperty('--nl',use+'px')}
   });
 }
 
@@ -17641,7 +17809,7 @@ var APP_FOLD={
   memory:{host:'profile',tab:'memory'},kg:{host:'profile',tab:'graph'},soul:{host:'profile',tab:'soul'},
   policies:{host:'permissions',tab:'rules'},audit:{host:'permissions',tab:'ledger'},
   quarantine:{host:'permissions',tab:'quarantine'},
-  tasks:{host:'jobs',tab:'schedule'},automations:{host:'jobs',tab:'routines'},
+  tasks:{host:'jobs',tab:'run'},automations:{host:'jobs',tab:'routines'},
 };
 function foldTab(host){
   if(host==='permissions')return typeof PERM!=='undefined'?PERM.tab:'';
@@ -18404,12 +18572,12 @@ function miniFeed(box,opts){
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
       card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },
     toolEnd(ev){
-      const card=box.querySelector(`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(box,`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         const t0=+st.dataset.t0||0;st.removeAttribute('data-t0');
         st.className='tstat '+(ev.ok?'ok':'fail');
         st.textContent=(ev.ok?'done':'failed')+(t0?' · '+actDur(Date.now()-t0):'');
@@ -19759,7 +19927,7 @@ function rcdRow(w,r){
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
     <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-xray" title="What runs where, on the Stage">⌖ X-ray</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
@@ -19769,7 +19937,13 @@ function rcdRow(w,r){
     lab.appendChild(inp);vals.appendChild(lab)});
   el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
   el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
-    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach((s,i)=>{const li=document.createElement('li');
+        const t=document.createElement('span');t.textContent=s;li.appendChild(t);
+        // a step a person added (code, ask, app, send) can be taken out again
+        if((r.work||[]).includes(i)){li.className='rcd-work';const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
+          x.setAttribute('aria-label','Take out step '+(i+1));x.onclick=()=>rcdDropStep(r,i);li.appendChild(x)}
+        ol.appendChild(li)});m.appendChild(ol);
+      m.appendChild(rcdAddStep(r));
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
         lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
@@ -19777,10 +19951,50 @@ function rcdRow(w,r){
     RCD.steps=m.hidden?'':r.id};
   if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
   el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
+  // what runs where, step by step, drawn from the flow itself (xray.recording)
+  el.querySelector('.rcd-xray').onclick=()=>stageXray({recording:r.id},'X-ray · '+r.name);
   el.querySelector('.rcd-del').onclick=async()=>{
     if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
+}
+/* A flow's work steps (recordings.WORK_KINDS): code, a question for one of your agents, an
+   action of one of your apps, a message to your phone. Added by a person here, between the
+   recorded browser steps; each runs through the gate as the agent replaying it. {last} in a
+   step is the answer of the step before it. Text nodes and form fields only. */
+var RCD_STEP_KINDS=[['code','Run code'],['ask','Ask an agent'],['app','Ask an app'],['send','Send a message']];
+function rcdAddStep(r){
+  const box=document.createElement('div');box.className='rcd-add';
+  const head=document.createElement('div');head.className='rcd-addh';
+  const kind=document.createElement('select');kind.setAttribute('aria-label','What kind of step');
+  RCD_STEP_KINDS.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.appendChild(o)});
+  const at=document.createElement('select');at.setAttribute('aria-label','Where it goes');
+  for(let i=0;i<=(r.count||0);i++){const o=document.createElement('option');o.value=String(i);o.textContent=i===(r.count||0)?'at the end':'before step '+(i+1);at.appendChild(o)}
+  at.value=String(r.count||0);
+  const lab=document.createElement('b');lab.textContent='Add a step ';
+  head.append(lab,kind,at);box.appendChild(head);
+  const fields=document.createElement('div');fields.className='rcd-addf';box.appendChild(fields);
+  const field=(name,ph,big)=>{const e=document.createElement(big?'textarea':'input');e.dataset.k=name;e.placeholder=ph;e.setAttribute('aria-label',ph);if(big)e.rows=big;fields.appendChild(e);return e};
+  const draw=()=>{fields.innerHTML='';const k=kind.value;
+    if(k==='code')field('code','Python to run, in the sandbox',4);
+    if(k==='ask'){field('agent','Which agent, like analyst');field('task','What to ask. {last} is the step before’s answer',3)}
+    if(k==='app'){field('app','Which app, like My Day');field('service','Its action, like summary (optional)');field('input','What to give it. {last} works here too',2)}
+    if(k==='send'){const to=document.createElement('select');to.dataset.k='to';to.setAttribute('aria-label','Where to send');
+      [['telegram','Your Telegram'],['whatsapp','Your WhatsApp'],['notify','This screen']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;to.appendChild(o)});
+      fields.appendChild(to);field('text','What to send. {last} is the step before’s answer',2)}};
+  kind.onchange=draw;draw();
+  const go=document.createElement('button');go.className='pact';go.textContent='Add it';
+  go.onclick=async()=>{const step={kind:kind.value};fields.querySelectorAll('[data-k]').forEach(e=>{step[e.dataset.k]=e.value});
+    go.disabled=true;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({at:+at.value,step})});toast('✓ Added. A mission that replays it needs saving again.',{kind:'ok'});RCD.steps=r.id}
+    catch(e){toast(e.message,{kind:'err'});go.disabled=false}};
+  box.appendChild(go);
+  return box;
+}
+async function rcdDropStep(r,i){
+  try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps/'+i,{method:'DELETE'});RCD.steps=r.id}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* One password or code step: kept in your vault and typed for you on a replay, or typed by
    you each time. The value goes from this field to the vault and nowhere else; the box is
@@ -20432,11 +20646,12 @@ var PLACES=[
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
-  ['Schedule','jobs','Missions → Schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
+  ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
   ['Routines','jobs','Missions → Routines',['automation','automations','routine','routines','hot corner','hot corners','macro','sequence'],placeFold('automations')],
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
   ['Soul','profile','Profile → Soul',['soul','identity','personality','who it is'],placeFold('soul')],
+  ['Approvals','permissions','Permissions → Approvals',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
   ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
   ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
@@ -23639,6 +23854,21 @@ function approvalReveal(id){
   box.scrollIntoView({block:'center',behavior:'smooth'});
   box.classList.remove('ap-flash');void box.offsetWidth;box.classList.add('ap-flash');
 }
+/* A step card opens on a tap. Until it answers, what opens is what it was asked to do (it
+   was empty, so a running or waiting step showed nothing); a step waiting on you brings up
+   its approval card instead. Reported as "when I click on the bubble it should show more". */
+function toolCardWire(card,ev){
+  const out=card.querySelector('.out');
+  if(out&&!out.textContent){const b=apCard({name:ev.name,args:ev.args||{}}).body;
+    out.textContent=b?'Asked to do:\n'+b:'(no details)';}
+  const head=card.querySelector('.head');if(!head)return;
+  head.title='Tap for details';
+  head.onclick=()=>{const ap=card.dataset.ap;
+    if(ap&&APPROVALS[ap]){approvalReveal(ap);return}
+    card.classList.toggle('open')};
+}
+/* the newest card for a step: an older turn may have drawn one under the same id */
+function toolCardOf(root,sel){const l=(root||document).querySelectorAll(sel);return l.length?l[l.length-1]:null}
 /* What the card says: what the step is FOR, then exactly what it does. The server sends
    it (approvalcard.py, one answer for every surface); this is the same shape for an
    event from an older server. A long command or an app's whole HTML used to be the
@@ -23661,7 +23891,8 @@ function buildApprovalBox(ev,cur){
   // Auto's offer is for anyone in the chat (principal *): the card names who is asking now
   const pk=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_kind||'user'):ev.offer&&ev.offer.principal_kind;
   const pid=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_id||''):ev.offer&&ev.offer.principal_id;
-  const who=ev.offer?permPrincipalLabel(pk,pid):'';
+  // the server's card names who asks (approvalcard.who_of): a phone may not have the app list yet
+  const who=ev.offer?(pk==='app'&&!(USERAPPS||[]).some(x=>x.id===pid)&&card.who?card.who:permPrincipalLabel(pk,pid)):'';
   // the face of whoever is asking: your agent, or the specialist that wants this
   // a linked team's standing offer (team.act) is about one of YOUR agents: resource "agent|action|scope"
   const askKey=!ev.offer||pk==='user'?'@agent'
@@ -23962,7 +24193,12 @@ function handle(ev){
       // omnibar/copilot threads announce themselves with an origin — they must
       // never steal the Chat window's current conversation
       if(typeof claimConversation==='function'&&claimConversation(ev)){loadConvs();break}
-      currentConv=ev.id; officeChatFollow(); loadConvs(); break;}
+      currentConv=ev.id; officeChatFollow(); loadConvs();
+      if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
+      break;}
+    case 'chat_mode':
+      if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
+      break;
     case 'executor_install':
       if(typeof execInstallLine==='function')execInstallLine(ev);
       break;
@@ -24050,7 +24286,7 @@ function handle(ev){
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
       card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
       // An agent CLI wrote an app into its checkout and the server installed it. No
@@ -24071,8 +24307,8 @@ function handle(ev){
       // is showing the turn — chat feed, omnibar card, copilot panel.
       if(typeof handoffEmit==='function')handoffEmit(ev,_cid,_sk,_cur);
       if(!_cur)break;
-      const card=$('#tc-'+ev.call_id);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(feed,'[id="tc-'+CSS.escape(ev.call_id)+'"]');
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         // how long it took stays on the card: the record of the wait outlives it
         const t0=+st.dataset.t0||0;
         st.removeAttribute('data-t0');       // stop ageing it — this one is finished
@@ -24119,6 +24355,9 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      // the step it is for: tapping that card brings this one up
+      if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
+        .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
       if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
@@ -24395,7 +24634,9 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
+      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+        {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
+      else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;
     case 'quarantine': refreshApp('permissions'); refreshApp('quarantine'); break;
     case 'flow_done':
@@ -24754,10 +24995,11 @@ function renderChat(body){
           onchange="chatPickExecutor(this.value)"><option>…</option></select>
         <select id="modelchip" class="modelchip" title="Which model it runs on"
           onchange="chatPickModel(this.value)"><option>…</option></select>
-        <select id="autosel" title="Autonomy">
-          <option value="paranoid">Paranoid</option>
-          <option value="balanced">Balanced</option>
-          <option value="full">Full autonomy</option>
+        <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
+          <option value="">Account (Auto)</option>
+          <option value="ask">Ask</option>
+          <option value="auto">Auto</option>
+          <option value="dont">Don't ask</option>
         </select>
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
         <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
@@ -24804,7 +25046,6 @@ function renderChat(body){
      happened to be in, and background work (tasks, Telegram, the API) could
      never see that choice at all — so "what is this machine running on" had no
      single answer. These two selects change it for everything, everywhere. */
-  $('#autosel').onchange=()=>fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:$('#autosel').value})});
   loadModels();loadBrains();loadConfig();loadConvs();
   restoreDraft();
   if(currentConv)openConv(currentConv);else showWelcome();
@@ -25101,6 +25342,7 @@ async function openConv(cid){
   officeChatFollow();
   restoreDraft(cid);
   if(typeof ethChipLoad==='function')ethChipLoad(cid);
+  if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
   curBody=null;curThink=null;curText='';
@@ -25310,7 +25552,7 @@ async function chatPickModel(v){
 function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
-  if($('#autosel'))$('#autosel').value=cfg.autonomy;
+  if(typeof chatModeAccount==='function')chatModeAccount(cfg.autonomy);
   // wallpaper presets live in config, so the wallpaper may only be resolvable now
   if(cfg&&cfg.desktop&&cfg.desktop.wallpaper_preset&&!$('#wall').classList.contains('has'))loadWallpaper();
   if(typeof scLoad==='function')scLoad();   // custom keybindings take effect immediately
@@ -26295,6 +26537,43 @@ function needsRestore(cid,messages){
   const msgs=feed.querySelectorAll('.msg.assistant');
   needsPut(msgs[msgs.length-1],last.meta.needs,cid);
 }
+/* The chat's mode: how much this chat asks its person (policy.CHAT_MODES, docs/design/blocks.md).
+   Ask, Auto or Don't ask, or the account's own (Settings → Permissions → Chat mode). The header's
+   select reads and writes /api/conversations/{cid}/mode; a chat not started yet keeps the pick in
+   CHATMODE.pending and gives it to the conversation as soon as it exists. Each change is a ledger
+   row on the server. A mission has no mode. TUI: `bento chat mode`. */
+var CHATMODE=CHATMODE||{pending:'',account:'auto'};
+var CHATMODE_WORDS={ask:'Ask',auto:'Auto',dont:"Don't ask"};
+var CHATMODE_OF={paranoid:'ask',balanced:'auto',full:'dont'};
+function chatModeAccount(autonomy){
+  CHATMODE.account=CHATMODE_OF[autonomy]||'auto';
+  const sel=document.getElementById('modesel');if(!sel)return;
+  const o=sel.querySelector('option[value=""]');if(o)o.textContent='Account ('+CHATMODE_WORDS[CHATMODE.account]+')';
+}
+async function chatModeLoad(cid){
+  const sel=document.getElementById('modesel');if(!sel||!cid)return;
+  if(CHATMODE.pending){const p=CHATMODE.pending;CHATMODE.pending='';await chatModePut(cid,p);return}
+  try{
+    const d=await (await fetch('/api/conversations/'+encodeURIComponent(cid)+'/mode')).json();
+    if(cid!==currentConv)return;
+    chatModeAccount(Object.keys(CHATMODE_OF).find(k=>CHATMODE_OF[k]===d.account)||'balanced');
+    sel.value=d.from==='chat'?d.mode:'';
+    sel.title=d.from==='chat'?'This chat: '+CHATMODE_WORDS[d.mode]:'This chat uses your account\'s mode: '+CHATMODE_WORDS[d.mode];
+  }catch(e){}
+}
+async function chatModePut(cid,mode){
+  const r=await fetch('/api/conversations/'+encodeURIComponent(cid)+'/mode',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change the mode',{kind:'err'});
+  toast(mode?'This chat: '+CHATMODE_WORDS[mode]:'This chat uses your account\'s mode');
+  chatModeLoad(cid);
+}
+function chatModeSet(mode){
+  if(!currentConv){CHATMODE.pending=mode;
+    return toast(mode?'This chat will be '+CHATMODE_WORDS[mode]+' once it starts':'This chat will use your account\'s mode')}
+  chatModePut(currentConv,mode);
+}
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
 function pGroup(title,rows,o){
@@ -26807,11 +27086,11 @@ function setTab(body,all){
        counts it and opens the right part (permGo). TUI: `bento grants`, `bento audit`. */
     P.push(`<h2>Permissions</h2><p class="lead">What your agents may do on their own, and the record of what they did. ${pInfo('Every decision is a row in the ledger. Each permission can be reviewed and revoked in the Permissions app.')}</p>`);
     P.push(pGroup('On their own',[
-      pRow('Autonomy',pSelect('s-autonomy',[['paranoid','Paranoid: ask for everything but reading'],
-          ['balanced','Balanced: ask before anything risky'],['full','Full: act, and ask only when it must']],cfg.autonomy||'balanced'),
-        {desc:'How much your agent does before it asks you.',
-         more:'Some steps always ask a person, like sending mail or acting on what a web page said. Applies right away.',
-         f:'autonomy paranoid balanced full ask approve risky level'}),
+      pRow('Chat mode',pSelect('s-autonomy',[['paranoid','Ask: anything that changes asks'],
+          ['balanced','Auto: sandboxed code runs, the rest asks'],['full',"Don't ask: asks only when it must"]],cfg.autonomy||'balanced'),
+        {desc:'How much a chat asks you, unless the chat chose its own.',
+         more:'Each chat can change it in its header. A mission has no mode: it does what you agreed when you set it up. Some steps always ask a person, like sending mail or acting on what a web page said.',
+         f:'autonomy mode ask auto dont paranoid balanced full approve risky level'}),
       pRow('Local addresses',pText('s-fetch-allow',((cfg.security&&cfg.security.fetch_allow)||[]).join(', '),'nas.local, 192.168.1.20:8080'),
         {desc:'Things on your own network your agents and calendars may fetch.',
          more:'Anything on this machine or a private network is refused until it is listed here. Apps can never reach them. Loopback needs a port.',
@@ -27092,7 +27371,7 @@ function setTab(body,all){
   if(au)au.onchange=async()=>{
     const r=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:au.value})});
     if(!r.ok)return toast('could not change autonomy');
-    cfg.autonomy=au.value;const cs=document.getElementById('autosel');if(cs)cs.value=au.value;
+    cfg.autonomy=au.value;if(typeof chatModeAccount==='function')chatModeAccount(au.value);
     toast('✓ Autonomy: '+au.options[au.selectedIndex].text.split(':')[0]);
   };
   if(main.querySelector('#s-office'))officeSettingsPaint();
@@ -34344,14 +34623,24 @@ document.addEventListener('click', e => {
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
 var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all'};
-var JOB_TABS=['run','history','build','schedule','routines'];
+var JOB_TABS=['run','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
    Build tab is where a mission a recipe made is edited, and where one is written from
    scratch. `openApp('fabric')` lands here on Build — see APP_ALIAS in 04-wm.js. */
+/* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
+   it's getting a bit confusing". */
+var JOB_TAB_WORDS={
+  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
+  history:'Every time something ran without you.',
+  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
+/* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
+if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Run','History','Build','Schedule','Routines'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`;
+  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+    +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
 
@@ -34664,19 +34953,114 @@ function jobRow(j){
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
+    <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
     <button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
     <button class="endbtn" onclick="openFLW('${jsq(j.name)}')">Edit</button>
   </div>`;
 }
+/* A mission taken apart, in the order it happens (missionview.py, GET
+   /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
+   details, what the flow of the mission is, what are the things inside it". Built with
+   text nodes: the brief, a step's words and a preview are model or page text. */
+var JOB_DETAIL={open:''};
+async function jobDetail(btn,name){
+  const row=btn.closest('.job-row');if(!row)return;
+  const had=row.nextElementSibling&&row.nextElementSibling.classList.contains('job-flow');
+  document.querySelectorAll('.job-flow').forEach(e=>e.remove());
+  document.querySelectorAll('.job-row [aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+  if(had&&JOB_DETAIL.open===name){JOB_DETAIL.open='';return}
+  JOB_DETAIL.open=name;btn.setAttribute('aria-expanded','true');
+  const box=document.createElement('div');box.className='job-flow';box.textContent='Reading…';row.after(box);
+  let d;try{d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail')}catch(e){box.textContent=String(e.message||e);return}
+  if(!box.isConnected)return;
+  box.textContent='';box.append(jobFlowNode(d));
+}
+function jobFlowNode(d){
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  const root=mk('ol','jf');
+  /* the same mission drawn as a chart of what runs where, on the Stage (xray.mission) */
+  const xr=mk('li','jf-xray');const xb=mk('button','endbtn','⌖ X-ray: what runs where');xb.type='button';
+  xb.onclick=()=>stageXray({mission:d.name},'X-ray · '+(d.title||d.name));xr.append(xb);root.append(xr);
+  const step=(n,title,fill)=>{const li=mk('li','jf-step');li.append(mk('span','jf-n',String(n)));
+    const b=mk('div','jf-b');b.append(mk('b','jf-h',title));fill(b);li.append(b);root.append(li);return b};
+  const list=(b,items)=>{if(!items.length)return;const u=mk('ul','jf-l');items.forEach(x=>{const li=mk('li');
+    if(typeof x==='string')li.textContent=x;else li.append(x);u.append(li)});b.append(u)};
+  step(1,'Starts',b=>list(b,(d.starts||[]).map(s=>s.words+(s.armed?'':' (not armed: the mission is off)'))));
+  step(2,'What it is told',b=>{const p=mk('div','jf-told',d.told||'(nothing written)');b.append(p);
+    if((d.told||'').length>420){p.classList.add('clip');const m=mk('button','jf-more','Show all');m.type='button';
+      m.onclick=()=>{p.classList.toggle('clip');m.textContent=p.classList.contains('clip')?'Show all':'Show less'};b.append(m)}});
+  step(3,'Who works on it',b=>{
+    b.append(mk('p','jf-p',`${d.master.name} ${d.master.words}.`));
+    list(b,(d.roster||[]).map(m=>{const f=mk('span','jf-who');
+      if(typeof avatarImg==='function'&&!m.linked){const s=mk('span');s.innerHTML=avatarImg(m.name,'av-tool');f.append(s)}
+      f.append(mk('b','',m.name));
+      const bits=[m.missing?'not on this machine any more':(m.why||m.about||''),m.brain,
+        (m.tools||[]).length?'can use '+m.tools.slice(0,8).join(', ')+((m.tools.length>8)?'…':''):''].filter(Boolean);
+      if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
+  step(4,'What it may reach',b=>{
+    const r=[];
+    ((d.own||{}).words||[]).forEach(x=>r.push(x));
+    if((d.tools||[]).length)r.push('Tools: '+d.tools.join(', '));
+    if((d.net||[]).length)r.push('Web: '+d.net.join(', '));
+    if((d.reads||[]).length)r.push('Reads: '+d.reads.join(', '));
+    if((d.writes||[]).length)r.push('Writes: '+d.writes.join(', '));
+    (d.sites||[]).forEach(s=>r.push('Site: '+s));
+    (d.recordings||[]).forEach(x=>r.push('Recording: '+x.words));
+    if(d.db)r.push('Its own database: '+(typeof d.db==='string'?d.db:(d.db.words||Object.keys(d.db.declared||{}).join(', '))));
+    if(d.memory)r.push('Memory: '+d.memory);
+    list(b,r.length?r:['Nothing beyond its own work.']);
+    const lim=d.limits||{};b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`));
+    if((d.own||{}).runs_per_day)b.append(mk('p','jf-p',`Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?"":"s"} it may have.`));
+    if((d.grants||[]).length){
+      /* Its executor, one switch per permission (flows.set_permission): off is a person's edit
+         of the definition, a ledger row each time. A deny only narrows, so it has no switch. */
+      const on=d.grants.filter(g=>g.on!==false).length;
+      const det=mk('details','jf-g');det.append(mk('summary','',`Its executor: ${on} of ${d.grants.length} permissions on`));
+      if(d.grants.some(g=>g.on===false))det.open=true;
+      const u=mk('ul','jf-l jf-exec');d.grants.forEach(g=>{
+        const li=mk('li',(g.effect==='deny'?'deny':'')+(g.on===false?' off':''));
+        // in words (missionview.grant_words); the rule itself is the tooltip
+        const t=mk('span','jf-gt',g.say||((g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource));
+        t.title=g.action+' on '+g.resource+(g.note?' · '+g.note:'');
+        if(g.effect!=='deny'){const sw=mk('button','endbtn jf-sw',g.on===false?'Turn on':'Turn off');sw.type='button';
+          sw.setAttribute('aria-pressed',g.on===false?'false':'true');
+          sw.onclick=()=>jobExecSet(d.name,g.key,g.on===false);li.append(sw)}
+        li.prepend(t);u.append(li)});
+      det.append(u);b.append(det)}});
+  step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
+  step(6,'Last run',b=>{const l=d.last;
+    if(!l){b.append(mk('p','jf-p','It has not run yet.'));return}
+    b.append(mk('p','jf-p',`${l.status||'?'} · ${jobAgo(l.started)} · ${(l.tokens||0).toLocaleString()} tokens`));
+    const u=mk('ol','jf-run');(l.steps||[]).forEach(s=>{const li=mk('li','jf-'+s.kind);
+      if(s.who)li.append(mk('b','',s.who+' '));li.append(document.createTextNode(s.text));u.append(li)});
+    if((l.steps||[]).length)b.append(u);
+    if(l.more)b.append(mk('p','jf-p',`…and ${l.more} more steps.`));
+    const go=mk('button','endbtn','All of this run');go.type='button';
+    go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
+  return root;
+}
+async function jobExecSet(name,key,on){
+  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
+  toast(on?'Turned on for this mission':'Turned off for this mission');
+  // the open details are drawn again from the server, in place
+  const box=document.querySelector('.job-flow');
+  if(box){try{const d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');
+    const open=box.querySelector('details.jf-g');box.textContent='';box.append(jobFlowNode(d));
+    if(open){const n=box.querySelector('details.jf-g');if(n)n.open=true}}catch(e){}}
+}
 async function renderJobs(body,w){
   if(JOBS.tab==='history')return renderJobHistory(body);
-  if(JOBS.tab==='schedule'||JOBS.tab==='routines'){
+  if(JOBS.tab==='schedule')JOBS.tab='run';
+  if(JOBS.tab==='routines'){
     // Everything that runs without you is here: missions (Run), how they are built
     // (Build), plain scheduled prompts (Schedule, the old Scheduler app) and named
     // routines and hot corners (Routines, the old Automations app). APP_FOLD, 04-wm.js.
     body.innerHTML=`<div class="fold-tabs">${jobTabs()}</div><div class="fold-body"></div>`;
-    await (JOBS.tab==='schedule'?renderTasks:renderAutomations)(body.querySelector('.fold-body'),w);
+    await renderAutomations(body.querySelector('.fold-body'),w);
     return;
   }
   if(JOBS.tab==='build'){
@@ -34695,6 +35079,7 @@ async function renderJobs(body,w){
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
+    <div class="job-sched" id="job-sched"></div>
     <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
@@ -34707,12 +35092,19 @@ async function renderJobs(body,w){
     ${jobPersonaBar()}
     <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
     <div class="job-slot"></div></div>`;
+  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
+     one word (docs/design/blocks.md). The old Schedule tab is this section. */
+  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
   body._jobAfter=(slot,res)=>{
     JOBS.pick='';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
     renderJobs(body);
   };
   jobPickable(body,body._jobAfter);
+  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
+  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
+    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
+    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
   jobWirePersona(body,()=>renderJobs(body));
   const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
   go.onclick=()=>jobDraftAI(body);
@@ -36140,7 +36532,8 @@ async function obBrainDone(){
   obMsg('saved','ok');obRefresh(true);
 }
 /* ================= scheduler app ================= */
-async function renderTasks(body){
+async function renderTasks(body,opts){
+  opts=opts||{};
   const r=await fetch('/api/tasks');const d=await r.json();
   /* Each schedule says what it did (runlog.schedules): how many runs this week, how the
      last one went, and Runs opens Missions → History on just this schedule. A mission's
@@ -36158,6 +36551,21 @@ async function renderTasks(body){
     <button class="endbtn" onclick="jobHistoryFor({task_id:'${jsq(t.id)}'})">Runs</button>
     <button title="${t.enabled?'Pause':'Resume'}" aria-label="${t.enabled?'Pause':'Resume'}" onclick="toggleTask('${jsq(t.id)}',${t.enabled?0:1})">${t.enabled?'⏸':'▶'}</button>
     <button title="Delete" aria-label="Delete" onclick="delTask('${jsq(t.id)}')">✕</button></div>`}).join('');
+  if(opts.inline){
+    /* Inside Missions: your agent on a schedule is a mission with your agent as its team. */
+    body.innerHTML=`<h3 style="margin-top:18px">Your agent, on a schedule</h3>
+      <p class="mut">A mission whose whole team is your agent. It runs on its own, with nobody watching: reading runs, and what would change something waits for you in the Brief.</p>
+      ${items||'<p class="mut">Nothing yet. Ask in chat, like "every morning at 8, summarise my unread mail".</p>'}
+      <div class="sect">Your agent, every so often</div>
+      <input id="task-prompt" placeholder="What should your agent do each time?">
+      <div class="row" style="margin-top:8px">
+        <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
+          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+        <input id="task-when" placeholder="minutes, like 60">
+        <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
+      </div>`;
+    return;
+  }
   const pb=panelShell(body,{
     title:'Schedule',
     sub:`${d.tasks.length} task${d.tasks.length===1?'':'s'} · ${d.tasks.filter(t=>t.enabled).length} active`,
@@ -36803,15 +37211,17 @@ async function renderMCP(body){
     :s.status==='disabled'?`<span class="badge">disabled</span>`
     :`<span class="badge err">error</span>`;
   const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
+  // a tool that only reads is a read: Bento doesn't stop to ask about it after outside content
+  // (mcp_client.reads). The server's own mark is the default; your word wins.
   const items=d.servers.map(s=>{
     const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
     return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
     <div class="grow">
       <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
       ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
-      ${tools.length?`<details class="mtools"><summary>${tools.length} tools — what each one does</summary>
+      ${tools.length?`<details class="mtools" data-s="${esc(s.name)}" ontoggle="mcpToolsOpen(this)"${MCP_TOOLS_OPEN.has(s.name)?' open':''}><summary>${tools.length} tools — what each one does</summary>
         ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
-        ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span></div>`).join('')}
+        ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span>${mcpReadsPick(s.name,t)}</div>`).join('')}
       </details>`:''}
     </div>${badge(s)}
     ${s.auth==='oauth'?(s.authorized
@@ -37214,6 +37624,33 @@ addEventListener('load',()=>{
   try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
   setTimeout(()=>{try{openApp('mcp');toast('Press Sign in again: it comes straight back now.')}catch(e){}},1200);
 });
+
+/* which servers' tool lists are open, so a repaint (a save, a server reconnecting) keeps them */
+var MCP_TOOLS_OPEN=new Set();
+function mcpToolsOpen(d){if(d.open)MCP_TOOLS_OPEN.add(d.dataset.s);else MCP_TOOLS_OPEN.delete(d.dataset.s)}
+/* "Only reads" or "Changes things" for one MCP tool (PUT /api/mcp/reads). Reported as "it keeps
+   on asking again and again" over INDmoney's stock lookups: after one answer from outside every
+   further call waited for a yes. A tool that only reads is asked like fetching a page. */
+function mcpReadsPick(server,t){
+  if(!t||typeof t!=='object'||!('reads' in t))return '';
+  const hint=t.hint_reads?'Only reads':'Changes things';
+  const id='mr-'+(server+'-'+t.name).replace(/[^\w-]/g,'_');
+  return `<label class="mreads" for="${id}">
+    <select id="${id}" aria-label="What ${esc(t.name)} does" data-s="${esc(server)}" data-t="${esc(t.name)}" onchange="mcpReadsSet(this)" title="A tool that only reads isn't held after outside content, like fetching a page. The server's own mark is the default.">
+      <option value="">${hint} (its server says)</option>
+      <option value="1"${t.reads&&!t.hint_reads?' selected':''}>Only reads (you say)</option>
+      <option value="0"${!t.reads&&t.hint_reads?' selected':''}>Changes things (you say)</option>
+    </select></label>`;
+}
+async function mcpReadsSet(sel){
+  const v=sel.value===''?null:sel.value==='1';
+  try{const r=await fetch('/api/mcp/reads',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({server:sel.dataset.s,tool:sel.dataset.t,reads:v})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)return toast(j.error||'could not save that',{kind:'err'});
+    toast(v===null?'✓ back to what the server says':v?`✓ ${sel.dataset.t} only reads`:`✓ ${sel.dataset.t} asks after outside content`);
+  }catch(e){toast(String(e),{kind:'err'})}
+}
 /* ================= who may talk to the agent, as tables =================
    Telegram's people and groups and WhatsApp's people, drawn by one helper: who,
    whether they are answered, when that was decided and by whom, and for a group
@@ -38152,13 +38589,15 @@ async function renderPermissions(body,w){
   try{PERM.grants=(await (await fetch('/api/grants'+(PERM.showRevoked?'?all=1':''))).json()).grants||[]}catch(e){PERM.grants=[]}
   try{PERM.opts=await (await fetch('/api/policy/options')).json()}catch(e){}
   try{PERM.apps=(await (await fetch('/api/apps')).json()).apps||[]}catch(e){PERM.apps=[]}
+  try{PERM.appr=await (await fetch('/api/approvals')).json()}catch(e){PERM.appr={remembered:[],asked:[]}}
   try{const q=await (await fetch('/api/quarantine?history=1')).json();
       PERM.held=q.held||[];PERM.qhistory=(q.history||[]).filter(r=>r.released_at)}catch(e){PERM.held=[]}
   await loadConfig();
   const pending=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length;
   // Seven views and one action. The tabs are a segmented control (one row, scrolls on a
   // phone), the counts are badges, and adding a rule is a button, not a tab.
-  const tabs=[['flow','Flow'],['map','Map'],['grants','Rules',PERM.grants.filter(g=>!g.revoked_at).length+((cfg&&cfg.policies)||[]).length,''],
+  const tabs=[['flow','Flow'],['map','Map'],['approvals','Approvals',(PERM.appr&&PERM.appr.remembered||[]).length,''],
+    ['grants','Rules',PERM.grants.filter(g=>!g.revoked_at).length+((cfg&&cfg.policies)||[]).length,''],
     ['review','Apps',pending,'warn'],['quarantine','Quarantine',PERM.held.length,'err'],['ledger','Ledger'],['rules','Patterns']];
   body.innerHTML=`<div class="apptop perm-top">
     <span class="seg perm-seg" role="tablist">${tabs.map(([t,l,n,tone])=>`<button class="perm-tab${PERM.tab===t?' on':''}" data-t="${t}" role="tab" aria-selected="${PERM.tab===t}">${l}${n?`<i class="perm-n ${tone||''}">${n}</i>`:''}</button>`).join('')}</span>
@@ -38174,7 +38613,7 @@ function permBody(){
   const box=$('#perm-body');if(!box)return;
   // Rules (the old Policies app) and Ledger (the old Audit app) are tabs here now:
   // one place answers "what may it do, and what did it do" (APP_FOLD in 04-wm.js)
-  ({flow:permFlow,map:permMap,grants:permGrantsView,review:permReview,quarantine:permQuarantine,
+  ({flow:permFlow,map:permMap,approvals:permApprovals,grants:permGrantsView,review:permReview,quarantine:permQuarantine,
     rules:b=>renderPolicies(b),ledger:b=>renderAudit(b,PERM.w),
     attach:permAttachView}[PERM.tab]||permFlow)(box);
 }
@@ -38246,6 +38685,34 @@ function permGrantsView(box){
           ${fold?`<details class="pr-cells"><summary>Team matrix: may ask ${cells.filter(g=>g.effect!=='deny').length} agent${cells.length===1?'':'s'}${cells.some(g=>g.effect==='deny')?`, may not ask ${cells.filter(g=>g.effect==='deny').length}`:''}</summary>${cells.map(g=>pmRuleRow(g)).join('')}</details>`:''}</div>
       </details>`}).join('')||emptyBox('Nothing matches','Try another filter, or clear the search.')}`;
   const cb=$('#perm-rev');if(cb)cb.onchange=e=>{PERM.showRevoked=e.target.checked;refreshApp('permissions')};
+}
+/* Approvals: every yes you asked it to remember (from an approval card, here or on a phone),
+   how long each lasts, and the questions asked lately with how each ended. Asked for as "all
+   these approvals should be listed somewhere to review and change". Change = keep it for good,
+   switch it to refuse, or remove it (the same rows as Rules: one grant, two views). */
+function permApprovals(box){
+  const a=PERM.appr||{remembered:[],asked:[]},q=PERM.q.toLowerCase();
+  const rem=(a.remembered||[]).filter(g=>!q||(pmSay(g)+' '+g.action+' '+g.resource+' '+(g.note||'')).toLowerCase().includes(q));
+  const ask=(a.asked||[]).filter(r=>!q||(r.action+' '+r.resource+' '+r.reason+' '+r.who).toLowerCase().includes(q));
+  const ans={allowed:['ok','allowed'],'not done':['no','not done'],waiting:['run','waiting']};
+  box.innerHTML=`<p class="mut pr-sum">Every yes you asked Bento to remember, from a card here or on your phone. Switch one to refuse, keep it for good, or remove it.</p>
+    <h3 class="pa-h">Remembered <i>${rem.length}</i></h3>
+    ${rem.length?`<div class="pr-rows">${rem.map(g=>`<div class="pa-row">${pmRuleRow(g,permPrincipalLabel(g.principal_kind,g.principal_id))}${g.kept||g.expired?'':`<button class="endbtn pa-keep" onclick="permKeep('${jsq(g.id)}')" title="Keep this yes until you remove it">Keep for good</button>`}</div>`).join('')}</div>`
+      :emptyBox('Nothing remembered yet','When an approval card offers Remember and you pick it, it is listed here.')}
+    <h3 class="pa-h">Asked lately <i>${ask.length}</i></h3>
+    ${ask.length?`<div class="pa-asked">${ask.map(r=>{const [tone,word]=ans[r.answer]||['',r.answer];
+      return `<div class="pa-ask"><span class="pa-when">${esc(pmWhen(r.ts||0))}</span>
+        <span class="pa-what"><b>${esc(permPrincipalLabel(r.principal_kind,r.principal_id))}</b> ${esc(pmSay({action:r.action,resource:r.resource,effect:'allow',principal_kind:r.principal_kind,principal_id:r.principal_id}))}
+        ${r.reason?`<small>${esc(r.reason.slice(0,180))}</small>`:''}</span>
+        <span class="badge ${tone==='ok'?'ok':tone==='no'?'err':'run'}">${esc(word)}</span>
+        ${r.conversation_id?`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>{try{openConv('${jsq(r.conversation_id)}')}catch(e){}},400)">Open the chat</button>`:''}</div>`}).join('')}</div>`
+      :emptyBox('Nothing asked lately','')}`;
+}
+async function permKeep(gid){
+  const r=await fetch('/api/grants/'+encodeURIComponent(gid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({keep:true})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(j.error||'could not keep it',{kind:'err'});
+  toast('✓ kept until you remove it');refreshApp('permissions');
 }
 /* Apps: what each app asked for. Waiting for you first (that is the only thing here that
    needs a decision), then approved, then the ones that never declared anything, folded. */
@@ -38447,9 +38914,19 @@ function reloadAppFrames(){ // a revoked capability shouldn't live on in an open
    go and find. Three ways out, and every one of them is recorded. */
 function permQuarantine(box){
   const when=t=>new Date(t*1000).toLocaleString();
-  const kindIcon={app:'▢',subagent:'◈',flow:'▲'};
+  const kindIcon={app:'▢',subagent:'◈',flow:'▲',permission:'⏸'};
   const held=(PERM.held||[]).map(q=>{
     const ev=q.evidence||{};
+    // one permission held on its own (policy._perm_hold): the rest of its block keeps working
+    if(q.principal_kind==='permission')return `<div class="provbox" style="border-color:var(--warn,#d97706)">
+      <div class="ptitle" style="margin-top:0;flex-wrap:wrap">⏸ ${esc(q.label||q.principal_id)}
+        <span class="sub">one permission · held ${when(q.created_at)}</span></div>
+      <div class="sub" style="margin:2px 0 6px">It was ${esc(q.reason||'asked for again and again')}. Only this
+        permission is held: everything else keeps working, and nothing asks you about it until you decide.</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <button class="pact" onclick="permRelease('${jsq(q.id)}','once')" title="it may ask you again, and is held again if it keeps asking">Let it ask again</button>
+        <button class="endbtn" onclick="permRelease('${jsq(q.id)}','forever')" title="never hold this permission for being asked often; recorded as your decision">Never hold it</button>
+      </div></div>`;
     return `<div class="provbox" style="border-color:var(--err,#f87171)">
       <div class="ptitle" style="margin-top:0">${kindIcon[q.principal_kind]||'•'}
         ${esc(q.label||q.principal_id)}
@@ -54818,11 +55295,15 @@ async function storeImportStage(body,onInstalled,opts){
       run:async()=>{IMPORT_PREREQS.skills.push(s.name)}})),
   ];
   IMPORT_PREREQS={mcp:[],skills:[]};
+  // its own team (appteam.py): a company of its own, and a brain for each person, picked here
+  let team=null;
+  if(d.team){team=await appTeamPick(d.team);if(!team)return}
   if(d.name_conflict&&!await osConfirm('An app named "'+d.manifest.name+'" already exists','Importing will overwrite it. Continue?',{danger:true,confirmText:'Overwrite'}))return;
   showConsent(d.manifest,missing,async granted=>{
     const rr=await fetch('/api/apps/import/'+d.install_id+'/confirm',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({granted,install_mcp:IMPORT_PREREQS.mcp,install_skills:IMPORT_PREREQS.skills,
+        ...(team&&team.take?{team:true,brains:team.brains}:{}),
         ...(opts.into?{name:opts.into}:{}),...(opts.merge?{merge:true,version:opts.version||''}:{})})});
     const dd=await rr.json();
     toast(rr.ok?((opts.into?'updated ':'installed ')+(opts.into||d.manifest.name)):(dd.error||'install failed'));
@@ -54836,6 +55317,42 @@ async function storeImportStage(body,onInstalled,opts){
      author:d.author_kind,authorNote:d.author_note,registry:opts.registry});
 }
 let IMPORT_PREREQS={mcp:[],skills:[]};
+/* An app that brings its own team: who they are, the company they land in (named for the app,
+   apart from yours), and a brain for each from the ones this machine has (/api/brains). Resolves
+   to {take, brains} or null when the person cancels the whole import. Text nodes only. */
+async function appTeamPick(t){
+  let brains=[];try{brains=(await apiJSON('/api/brains')).brains||[]}catch(e){}
+  const opts=[['','This machine’s brain']];
+  brains.filter(b=>b.available).forEach(b=>(b.models||[]).forEach(m=>{
+    opts.push([b.kind==='provider'?m.id:(b.id+'/'+(m.id||'default')),b.name+' · '+(m.name||m.id||'its own model')])}));
+  return new Promise(done=>{
+    const scrim=document.createElement('div');scrim.className='dlg-scrim apt-scrim';
+    const box=document.createElement('div');box.className='apt';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+    const h=document.createElement('h3');h.textContent='It brings its own team';
+    const p=document.createElement('p');p.className='mut';
+    p.textContent=`${t.people.length} ${t.people.length===1?'person':'people'} in ${t.departments} department${t.departments===1?'':'s'}. They join as a company of their own, “${t.company.name}”, apart from yours, and work for this app. Pick a brain for each.`;
+    box.append(h,p);
+    const list=document.createElement('div');list.className='apt-list';const sels={};
+    t.people.forEach(x=>{const row=document.createElement('label');row.className='apt-row';
+      const who=document.createElement('span');who.className='apt-who';
+      const b=document.createElement('b');b.textContent=x.name;const sm=document.createElement('small');sm.textContent=(x.title||'')+(x.department?' · '+x.department:'');
+      who.append(b,sm);
+      const sel=document.createElement('select');sel.setAttribute('aria-label','Brain for '+x.name);
+      opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o)});
+      sels[x.name]=sel;row.append(who,sel);list.appendChild(row)});
+    box.appendChild(list);
+    (t.notes||[]).forEach(n=>{const q=document.createElement('p');q.className='mut apt-note';q.textContent=n;box.appendChild(q)});
+    const acts=document.createElement('div');acts.className='apt-acts';
+    const close=v=>{scrim.remove();done(v)};
+    const cancel=document.createElement('button');cancel.className='endbtn';cancel.textContent='Cancel';cancel.onclick=()=>close(null);
+    const skip=document.createElement('button');skip.className='endbtn';skip.textContent='The app only';skip.onclick=()=>close({take:false,brains:{}});
+    const take=document.createElement('button');take.className='pact';take.textContent='Bring the team';
+    if(t.fits===false){take.disabled=true;take.title='This team can’t come here: see the note above'}
+    take.onclick=()=>{const m={};Object.keys(sels).forEach(k=>{if(sels[k].value)m[k]=sels[k].value});close({take:true,brains:m})};
+    acts.append(cancel,skip,take);box.appendChild(acts);
+    scrim.appendChild(box);document.body.appendChild(scrim);take.focus();
+  });
+}
 /* A sign-in server that came with an app (appmcp.plan): one toast, and the tap opens the
    vendor's sign-in page. The tap is the gesture a new window needs, and the person's yes. */
 function appMcpSignin(name){
@@ -55153,7 +55670,7 @@ async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err='';
 async function regSrcLoad(){
   const d = await regCall('sources');
   if(d.error) return;
-  REG.sources = d.sources||[]; REG.warning = d.warning||'';
+  REG.sources = d.sources||[]; REG.warning = d.warning||''; REG.admin = d.admin!==false;
   if(REG.src && !REG.sources.some(s=>s.id===REG.src)) REG.src = '';
   regSrcPaint();
 }
@@ -55169,13 +55686,15 @@ function regSrcPaint(info){
       <p class="reg-src-warn" role="note"><b>Before you add one.</b> ${esc(REG.warning)}</p>
       <div class="reg-form">
         <label class="wide">GitHub repository or address<input id="reg-src-where" placeholder="owner/repo, owner/repo@branch or https://…/bento-registry.json" autocomplete="off" spellcheck="false"></label>
-        <label>Call it<input id="reg-src-name" placeholder="Optional" maxlength="60"></label></div>
+        <label>Call it<input id="reg-src-name" placeholder="Optional" maxlength="60"></label>
+        <label class="wide"><span>Its token, if it's private ${pInfo('A private registry (your company’s, or a private GitHub repository) needs a sign-in. The token is kept in your vault and sent only to that registry, never shown again.')}</span>${secretField('reg-src-tok','Leave empty for a public registry')}</label></div>
+      ${REG.admin?`<label class="reg-ack"><input type="checkbox" id="reg-src-own"><span>It’s on our own network (an address inside the company)</span></label>`:''}
       <label class="reg-ack"><input type="checkbox" id="reg-src-ok"><span>I understand Bento doesn’t check this registry, and I trust whoever runs it</span></label>
       <div class="prow"><span class="mut grow">Nothing is installed by adding it. ${pInfo('It must have a bento-registry.json at the top. bento registry index FOLDER makes one for a folder of your own packages.')}</span>
         <button class="reg-ghost" id="reg-src-no">Cancel</button><button class="save" id="reg-src-go" disabled>Add it</button></div>
       <p class="reg-err" id="reg-src-err" role="alert" hidden></p></div>`:''}
     ${s?`<div class="reg-src-note"><span class="reg-src-ic" aria-hidden="true">!</span>
-      <div class="reg-src-t"><b>${esc(s.name)}</b> <span class="mut">${esc(s.where)}${info&&info.commit?` · read at ${esc(info.commit.slice(0,12))}`:''}</span>
+      <div class="reg-src-t"><b>${esc(s.name)}</b> <span class="mut">${esc(s.where)}${info&&info.commit?` · read at ${esc(info.commit.slice(0,12))}`:''}${s.token?' · signed in':''}${s.network==='private'?' · on your own network':''}</span>
         <span>Not checked by Bento. Whoever runs it decides what it lists. Everything is still checked here before it’s installed.</span>
         ${info&&info.dropped?`<span class="mut">${info.dropped} listing${info.dropped>1?'s':''} left out because they couldn’t be read.</span>`:''}</div>
       <button class="reg-ghost" id="reg-src-rm">Remove</button></div>`:''}`;
@@ -55190,7 +55709,10 @@ function regSrcPaint(info){
     el.querySelector('#reg-src-no').onclick = ()=>{ REG.adding=false; regSrcPaint(info) };
     go.onclick = async()=>{
       go.disabled = true; go.textContent = 'Reading it…';
-      const d = await regCall('sources', {where:where.value.trim(), name:el.querySelector('#reg-src-name').value.trim(), understood:ok.checked});
+      const own = el.querySelector('#reg-src-own'), tok = el.querySelector('#reg-src-tok');
+      const d = await regCall('sources', {where:where.value.trim(), name:el.querySelector('#reg-src-name').value.trim(), understood:ok.checked,
+        token:tok?tok.value.trim():'', private:!!(own&&own.checked)});
+      if(tok) tok.value='';
       if(d.error){ const e=el.querySelector('#reg-src-err'); e.hidden=false; e.textContent='Not added: '+d.error+'.'; go.textContent='Add it'; can(); return }
       toast(`added ${d.source.name}: ${d.count} listed`);
       REG.adding=false; REG.src=d.source.id; await regSrcLoad(); regSearch();
@@ -56337,7 +56859,7 @@ async function renderStudio(body,w){
             <button data-t="problems" class="${on('problems')}" onclick="studioTab('problems')">Problems <span id="st-probdot"></span></button>
             <button data-t="console" class="${on('console')}" onclick="studioTab('console')">Console <span id="st-condot"></span></button>
             <button data-t="versions" class="${on('versions')}" onclick="studioTab('versions')">Versions</button>
-            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')">Permissions <span id="st-permdot"></span></button>
+            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')" title="What this app may use: its executor">Executor <span id="st-permdot"></span></button>
             <button data-t="sched" class="${on('sched')}" onclick="studioTab('sched')">Schedules <span id="st-scheddot"></span></button>
             <button data-t="map" class="${on('map')}" onclick="studioTab('map')">Map</button>
           </div>
@@ -56789,19 +57311,29 @@ async function studioPerms(){
       ${st==='proposed'?`<button class="pact" style="flex:0 0 auto;font-size:11px;padding:3px 10px" onclick="studioReviewPerms()">Review &amp; grant</button>`:''}
       <button class="endbtn" style="font-size:11px;padding:3px 10px" onclick="studioRescanPerms()">${st==='none'?'Scan':'Rescan'}</button>
     </div>`+
+    `<p class="mut st-exec-say">Its executor: what this app may use. It came from what the app asked for and you approved, and it travels with the app as its manifest. Turn any part off here.</p>`+
     (perms.length?perms.map(p=>{
       const res=(p.resource||'*').replace('app:self/','app:'+STUDIO.sel+'/');
       const on=granted.has((p.action||'*')+' '+res);
-      return `<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
+      // one switch per permission (PUT /api/apps/{id}/executor), only once the manifest was approved
+      const sw=st==='approved'?`<button class="endbtn st-exec-sw" aria-pressed="${on}" onclick="studioExecSet('${jsq(p.action||'')}','${jsq(res)}',${on?'false':'true'})">${on?'Turn off':'Turn on'}</button>`:'';
+      return `<div class="st-exec-r${on?'':' off'}" style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
         <span style="flex:0 0 14px;color:${on?'var(--ok)':'var(--dim2)'}">${on?'✓':'○'}</span>
         <div style="flex:1;min-width:0">
           <div class="mono" style="font-size:11.5px">${esc(p.action||'*')} · ${esc(p.resource||'*')}</div>
           <div class="mut" style="font-size:11px">${esc(p.reason||'')}${p.required?' · required':''}</div>
-        </div></div>`}).join('')
+        </div>${sw}</div>`}).join('')
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
   studioDbPaint(box);
   studioServicesPaint(box);
   studioDepsPaint(box);      // what it still waits on: a server not added, signed in or granted (26f)
+}
+async function studioExecSet(action,resource,on){
+  const aid=STUDIO.sel;if(!aid)return;
+  try{await apiJSON('/api/apps/'+aid+'/executor',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,resource,on})});
+    toast(on?'Turned on for this app':'Turned off for this app. It asks you next time it needs it.');
+    if(STUDIO.tab==='perms')studioPerms()}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
    themselves (those are the app's). A table or column declared and not yet approved is said. */
@@ -60919,6 +61451,7 @@ async function powerDo(action,confirmMsg){
 $('#j-mic').innerHTML=svgMic(22);
 $('#j-mic').onclick=()=>{if(JARVIS.phase==='listening'){try{JARVIS.rec.stop()}catch(e){}}else jarvisListen()};
 $('#j-close').onclick=()=>jarvisMode(false);
+$('#j-size').onclick=()=>jarvisBig(!jarvisIsBig());
 $('#tray-bell').onclick=e=>{e.stopPropagation();openNotifPanel()};
 updateTray();setInterval(updateTray,15000);
 // Polling is the fallback; the first compositor 'wm' event switches the

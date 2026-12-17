@@ -128,9 +128,10 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
         elif store is not None and sub not in pending and not store.get_subagent(sub):
             raise ValueError(f"no subagent named '{sub}' — create it in Workflows → Agents first")
         roster.append({"subagent": sub, "why": (item.get("why") or "").strip()[:200]})
-    if not roster:
-        raise ValueError("a flow needs at least one agent on its roster — the master "
-                         "orchestrates, it does not do the work itself")
+    own_raw = (body.get("permissions") or {}).get("own") if isinstance(body.get("permissions"), dict) else None
+    if not roster and not clean_own(own_raw or {}).get("tools"):
+        raise ValueError("a mission needs agents on its roster, or tools of its own that it "
+                         "uses itself (its executor)")
     sinks = []
     for s in (body.get("sinks") or []):
         if isinstance(s, str):
@@ -156,6 +157,16 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
         perms["db"] = clean_db(perms["db"])
         if not perms["db"]:
             perms.pop("db")
+    if perms.get("own"):
+        perms["own"] = clean_own(perms["own"])
+        if not any(perms["own"].values()):
+            perms.pop("own")
+    if perms.get("apps"):
+        perms["apps"] = clean_apps(perms["apps"])
+    if perms.get("off"):
+        perms["off"] = clean_off(perms["off"])
+        if not perms["off"]:
+            perms.pop("off")
     out = {
         "name": name,
         "description": (body.get("description") or "").strip()[:500],
@@ -419,6 +430,119 @@ def db_from_lines(text: str) -> dict:
     return {"tables": tables}
 
 
+# A mission's own executor (docs/design/blocks.md): what the mission may do ITSELF, without
+# handing to an agent. Its master gets these tools beside delegate and finish, and each is
+# a grant for the flow principal, counted only inside its own runs. Plus the apps it may call
+# (ask_app), and how many times a day it may run at most. A run limit is a cap on runs; what
+# a run can spend is the account's LLM quota underneath (usage.quota_refusal).
+OWN_MAX = 30
+APPS_MAX = 12
+RUNS_MAX = 10000
+_OWN_NAME = re.compile(r"[a-z][a-z0-9_]{1,59}")
+_OWN_MCP = re.compile(r"mcp:[A-Za-z0-9_.-]{1,64}")
+
+
+def clean_own(raw) -> dict:
+    """{"tools": [...], "runs_per_day": n} read field by field. A tool is a built-in tool's name
+    or "mcp:<server>" (every tool of that connected server). Anything else is dropped."""
+    if not isinstance(raw, dict):
+        raw = {"tools": raw} if isinstance(raw, list) else {}
+    tools, seen = [], set()
+    for t in raw.get("tools") or []:
+        t = str(t or "").strip()
+        if (_OWN_NAME.fullmatch(t) or _OWN_MCP.fullmatch(t)) and t not in seen and t not in (
+                "delegate", "finish", "note", "read_handle"):
+            seen.add(t)
+            tools.append(t)
+        if len(tools) >= OWN_MAX:
+            break
+    try:
+        runs = int(raw.get("runs_per_day") or 0)
+    except (TypeError, ValueError):
+        runs = 0
+    return {"tools": tools, "runs_per_day": max(0, min(RUNS_MAX, runs))}
+
+
+def clean_apps(raw) -> list[str]:
+    """The apps a mission may call (ask_app), by name as the person wrote it, without repeats
+    (compared without case). The permission's resource is the lower-case name (`action_of`)."""
+    out = []
+    for a in raw if isinstance(raw, list) else [raw]:
+        a = re.sub(r"\s+", " ", str(a or "")).strip()[:60]
+        if a and a.lower() not in {x.lower() for x in out} and not any(c in a for c in "\n\r\t"):
+            out.append(a)
+        if len(out) >= APPS_MAX:
+            break
+    return out
+
+
+OFF_MAX = 200
+
+
+def grant_key(g: dict) -> str:
+    """One permission of a mission's executor, as a person turns it off: who|action|resource."""
+    return f"{g.get('principal_kind')}:{g.get('principal_id')}|{g.get('action')}|{g.get('resource')}"
+
+
+def clean_off(raw) -> list[str]:
+    """The permissions a person turned off in a mission's executor (keys from grant_key)."""
+    out = []
+    for k in raw if isinstance(raw, list) else []:
+        k = str(k or "").strip()[:400]
+        if k.count("|") >= 2 and ":" in k.split("|", 1)[0] and k not in out and "\n" not in k:
+            out.append(k)
+        if len(out) >= OFF_MAX:
+            break
+    return out
+
+
+def own_words(own: dict, apps: list) -> list[str]:
+    """The mission's own executor in plain words, for the consent card and the detail view."""
+    out = []
+    tools = (own or {}).get("tools") or []
+    if tools:
+        names = [t[4:] + " (all its tools)" if t.startswith("mcp:") else t for t in tools]
+        out.append("Uses itself, without an agent: " + ", ".join(names))
+    if apps:
+        out.append("May call the app" + ("s " if len(apps) > 1 else " ") + ", ".join(apps))
+    if (own or {}).get("runs_per_day"):
+        n = own["runs_per_day"]
+        out.append("Runs at most " + ("once" if n == 1 else "twice" if n == 2 else f"{n} times") + " a day")
+    return out
+
+
+def own_tool_names(flow: dict, schemas: list) -> list[str]:
+    """The tool names the mission's master may call itself: its own tools, every tool of an
+    "mcp:<server>" entry that is connected (from the live schemas), and ask_app when it
+    declared apps."""
+    perms = (flow or {}).get("permissions") or {}
+    own = clean_own(perms.get("own") or {})
+    have = [s.get("name") or "" for s in schemas or []]
+    out = []
+    for t in own["tools"]:
+        if t.startswith("mcp:"):
+            pre = "mcp_" + re.sub(r"[^A-Za-z0-9_]", "_", t[4:]) + "_"
+            out += [n for n in have if n.startswith(pre) and n not in out]
+        elif t not in out:
+            out.append(t)
+    if perms.get("apps") and "ask_app" not in out:
+        out.append("ask_app")
+    return out
+
+
+def runs_today(store, name: str, now: float | None = None) -> int:
+    """How many runs this mission started since local midnight."""
+    import datetime as _dt
+    now = now or time.time()
+    start = _dt.datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    try:
+        row = store.db.execute("SELECT COUNT(*) FROM fabric_runs WHERE kind='flow' AND ref=? "
+                               "AND started_at>=? AND status!='skipped'", (name, start)).fetchone()
+        return int(row[0] or 0)
+    except Exception:                                            # noqa: BLE001
+        return 0
+
+
 def clean_db(raw) -> dict:
     """A mission's declared tables through appdb's own reader: {"tables": {name: {column:
     type}}}, or {} for none. Anything it would drop is a ValueError naming it: a mission
@@ -555,12 +679,31 @@ def clean_devices(d) -> dict:
     return out
 
 
-def declared_grants(flow: dict) -> list[dict]:
+def declared_grants(flow: dict, with_off: bool = False) -> list[dict]:
     """The exact grant rows this definition implies.
 
     Pure — no database. That is what lets the UI show "saving this will grant …" before
     a single row is written, and what makes the reconciler testable without a server.
+
+    A permission the person turned off in the mission's executor (`permissions.off`) is not
+    granted; `with_off` lists them too, marked, for the detail view's switches. Only an allow
+    can be turned off: a deny only ever narrows.
     """
+    rows = _declared(flow)
+    off = set(clean_off(((flow or {}).get("permissions") or {}).get("off") or []))
+    if not off:
+        return rows
+    out = []
+    for g in rows:
+        is_off = g["effect"] == "allow" and grant_key(g) in off
+        if with_off:
+            out.append({**g, "off": is_off})
+        elif not is_off:
+            out.append(g)
+    return out
+
+
+def _declared(flow: dict) -> list[dict]:
     name = flow.get("name") or ""
     perms = flow.get("permissions") or {}
     surfaces = str(perms.get("surfaces") or "*") or "*"
@@ -585,6 +728,23 @@ def declared_grants(flow: dict) -> list[dict]:
             note=f"on the roster of the '{name}' flow")
     # a member on another team gets no envelope HERE: it runs there, under their gate
     roster = [r for r in roster if "@" not in r]
+
+    # 1b. the mission's own executor: what it may do itself, as the flow principal. Each row
+    #     counts only inside this flow's own runs (PDP._matching(flow=)).
+    from .policy import TOOL_ACTIONS as _TA
+    own = clean_own(perms.get("own") or {})
+    for tool in own["tools"]:
+        if tool.startswith("mcp:"):
+            add("flow", name, "mcp.use", f"mcp:{tool[4:]}/*", note=f"the '{name}' mission's own executor")
+            continue
+        add("flow", name, "tool.use", f"tool:{tool}*", note=f"the '{name}' mission's own executor")
+        if tool in _TA:
+            act, res = _TA[tool]
+            add("flow", name, act, res or f"{act.split('.')[0]}:*", note=f"the '{name}' mission's own executor")
+    for app in clean_apps(perms.get("apps") or []):
+        add("flow", name, "app.call", f"app:{app.lower()}", note=f"may call the app {app} for the '{name}' mission")
+        for sub in roster:
+            add("subagent", sub, "app.call", f"app:{app.lower()}", note=f"may call the app {app} for flow '{name}'")
 
     # 2. what the roster may do. The flow declares once; every member gets the same
     #    envelope, because "who may fetch" is a property of the mission, not of which
@@ -950,6 +1110,31 @@ def set_enabled(store, flow_name: str, on: bool) -> tuple[dict, dict]:
                         f"{report['grants']['added']} granted, "
                         f"{report['grants']['revoked']} revoked",
               {"flow": flow_name, **report})
+    return flow, report
+
+
+def set_permission(store, flow_name: str, key: str, on: bool) -> tuple[dict, dict]:
+    """Turn one permission of a mission's executor on or off (a key from grant_key). It edits
+    the definition (`permissions.off`) and reconciles, so the grants rows follow and each change
+    is a grant.write or grant.revoke ledger row. Only a permission the definition declares can
+    be switched: a key it doesn't hold is refused."""
+    flow = store.get_flow(flow_name)
+    if not flow:
+        raise ValueError(f"no mission '{flow_name}'")
+    keys = {grant_key(g) for g in declared_grants(flow, with_off=True) if g["effect"] == "allow"}
+    if key not in keys:
+        raise ValueError("that isn't one of this mission's permissions")
+    perms = dict(flow.get("permissions") or {})
+    off = [k for k in clean_off(perms.get("off") or []) if k != key]
+    if not on:
+        off.append(key)
+    perms["off"] = off
+    flow["permissions"] = perms
+    store.save_flow(flow)
+    flow = store.get_flow(flow_name)
+    report = {"grants": reconcile_grants(store, flow)}
+    store.log("policy", f"mission '{flow_name}': {'turned on' if on else 'turned off'} {key}",
+              {"flow": flow_name, "permission": key, **report})
     return flow, report
 
 

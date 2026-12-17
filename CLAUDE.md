@@ -278,6 +278,11 @@ detect them", and it was five gaps, so check all five when you touch sharing:
   files after they approved the write. Only an admin's workspace is shared: a non-admin
   choosing a workspace must never be a way to reach a folder.
 
+**An account's sandbox root is a folder it can reach** (`tools._root_not_theirs`, in `sandbox_conf`;
+`tests/test_shared_folders_reach.py`). The machine's `sandbox.root` shared read-write with the first account only left a
+second admin with nowhere to write: the tenant rule refused the root, the sandbox refused its workspace. When the root is
+neither in the account's home nor shared with it read-write, the account's own workspace is its root.
+
 **A tenant decides whose LLM keys an account spends, and nothing else** (`users.TENANT_KEYS`,
 `tenant_of`/`is_tenant_admin`/`can_manage`/`set_scope`/`tenant_cfg`/`save_tenant_cfg`, `vault.in_tenant`,
 the Users app's scope, `bento user scope|tenants`; `docs/users.md`, `tests/test_tenants.py`). Asked for as
@@ -497,6 +502,12 @@ Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the sa
 catalogue and the same install on a headless Pi, which is where a standing job earns its
 keep and where there is no wizard.
 
+**A mission opens as its whole flow** (`agentos/missionview.py`, `/api/missions/{name}/detail`, `jobDetail`/`jobFlowNode`
+in 14a-jobs.js, `bento job show`; `tests/test_mission_view.py`). Asked as "I don't get the details, what the flow of the
+mission is". Six steps read from the records it already has (flow row, triggers, `declared_grants`, runs and their
+events, a hand-over's child run for its tools); never stored twice. The panel is text nodes. Each tab has one line
+saying what it is (`JOB_TAB_WORDS`), because "what is routine for? also flows" was a fair question.
+
 **Every run that happened on its own is in Missions → History, and a schedule's runs are
 one tap from its row** (`agentos/runlog.py`, `14c-history.js`, `/api/missions/history`,
 `bento job history`; `tests/test_mission_history.py`). Reported as "I can't find the runs
@@ -515,6 +526,48 @@ Build → Runs. Three things keep it one answer:
   as stopped, never as working.
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
+
+## Blocks: each one has its own executor, and calling never lends it
+
+`docs/design/blocks.md` (with `docs/img/blocks*.svg`) is the agreed shape: chat, missions, flows, apps and agents
+are blocks; each block's executor says what it may do; the gate decides every step in one order. Built pieces and
+their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission_executor.py`, `test_flow_steps.py`,
+`test_app_executor_team.py`. Seven rules:
+- **A chat's mode is the conversation's** (`conversations.mode`, `policy.chat_mode`/`CHAT_MODES`, `PDP._chat_mode`,
+  `/api/conversations/{cid}/mode`, `10h-chatmode.js`, `bento mode`). Ask/Auto/Don't ask stand in for autonomy
+  paranoid/balanced/full for the person's lead and specialists (`MODE_KINDS`), never inside a flow (a mission has
+  no mode: its definition decides). '' is the account's (autonomy read as a mode, Auto by default). Auto runs a
+  sealable code step sealed (`_sealed_ok(auto=True)`, rule `sealed`); a deny row still refuses. A chat change is a
+  `chat.mode` ledger row; no agent tool sets it.
+- **One permission asked about too often is held, alone** (`PERM_HOLD_N` in `PERM_HOLD_S`, `PDP._perm_hold`,
+  kind `permission` in quarantine, `perm_key` trims a tool's resource to its name). In memory, like `RateMeter`;
+  `forget_rate` clears it so Release once really asks again. Only asks and refusals count, and never one that is
+  already a ceiling of its own (`_PERM_SKIP`: quarantine, pause, ethics, hard lines, protected files, the rate).
+- **A mission's executor is on the mission** (`permissions.own` {tools, runs_per_day}, `permissions.apps`,
+  `permissions.off`; `flows.clean_own`/`clean_apps`/`clean_off`, `own_tool_names`, `set_permission`,
+  `PUT /api/missions/{name}/executor`). `declared_grants(with_off=True)` marks what is off and the save writes
+  only what is on, so the switches and the grants are one computation. The run limit is checked before the run
+  starts (`runs_today`), and a run past it is `skipped` with the reason, never silent.
+- **`ask_app` is `app.call app:<name>`**, refused in a flow unless declared (`app-undeclared`), so calling an app
+  never lends the app's executor to the mission.
+- **Missions and Schedule are one app**: tabs run/history/build/routines read as Missions/History/Edit/Shortcuts;
+  `openApp('tasks')` and an old `schedule` tab land on run, where `renderTasks(…, {inline:true})` draws schedules.
+- **A flow's work steps are a closed set** (`recordings.WORK_KINDS`: code, ask, app, send), each turned into the
+  agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous
+  step's answer. Steps are added only through the routes and the CLI (`insert_step`), never from a caller's list.
+  A flow with no browser step never starts a browser (`has_browser`).
+- **A mission or a flow is X-rayed from its definition** (`xray.mission`/`recording`/`where`/`words`,
+  `/api/stage/xray?mission=|recording=`, ⌖ in 14a-jobs.js and 04h-recordings.js, `bento stage xray NAME`,
+  the `mission_xray` tool). Every part is something the definition names, its role is where it runs
+  (`WHERE`, `STEP_WHERE`), its status is the last run's ledger, and a known part carries a sentence
+  (`_known`), or the blueprint calls it "little known". `mission_xray` is untrusted: a flow's steps carry
+  a page's words. `flow_add_step` is ALWAYS_ASK (`recording.write`), because a step a person adds runs on
+  their next Replay with no card of its own; the card shows the step (approvalcard). In code, `{last}` is
+  a Python string literal and the variable `last`, never pasted as code (`work_call`).
+- **An app's team travels as a company package inside the app package** (`agentos/appteam.py`, its own checksum).
+  Import shows it, the person picks each agent's brain, and it lands as "<App> app", a company of its own, with
+  the open company restored after. An app's executor switches (`PUT /api/apps/{aid}/executor`) turn on only what
+  its manifest asked for.
 
 ## Your company: departments are the Office's rooms, desks are flows, people are specialists
 
@@ -1842,7 +1895,7 @@ Found by reading `server._run_chat` and both phone bridges, then measured live w
   `MIND_DOOR_TOOLS` (remember, recall, forget, kg_add, kg_query) are on the team door, so each is the
   gate's decision and a ledger row. `mind_rule` is short and near the top; the memory itself goes last
   (data needs no priority, and `MAX_CONTEXT` cuts from the end). A linked team's or a Zero's task
-  (`taint`/`only`) is given none of it; a schedule reads it and has no tool.
+  (`taint`/`only`) is given none of it; a schedule reads it and has only the schedule door.
 - **Both leads are told to finish** (`executors.finish_line`, in `SYSTEM_PROMPT` and the door's context
   after the identity). Measured on the owner's record: 21 of 133 Claude Code replies ended on an offer
   ("message me at 9:45 and I'll…") with `schedule_task` in reach. The WhatsApp note said "keep it short".
@@ -1976,6 +2029,13 @@ list the built-in lead's `_system` gets (`prefix=""`). The chat relay drops the 
 an `mcp__bento__*` tool event, because the gate already emits one. `delegate`/`huddle` are in
 `toolscope.CORE`, so a narrowed set never names people the lead cannot reach. A scheduled
 turn gets no door: nobody is there to approve a hand-over.
+
+**A scheduled job on an agent CLI gets the schedule door** (`executors.SCHEDULE_DOOR_TOOLS`, `forward`'s `job`, the
+team dict in `Scheduler.run_prompt`; `tests/test_schedule_door.py`). Reported with a trace: a 5-minute Nifty schedule on
+Codex never sent anything, because a job was forwarded with no door at all while its own prompt told it to call
+`telegram_send`. The door is `open_team_door(only=…)` with the scheduler's headless approver and surface `task`: delivery
+(own Telegram/WhatsApp, notify, save_report, brief_item), recall, kg_query, find_tools and `use_connected_tool`. Never a
+hand-over or a write to memory: nobody is there, and a mission is how a job gets a team. A job for an app keeps the app door.
 
 **A chat's own specialist asks the chat's person** (`_escalate`, set by the loop from `agent.PERSON_SURFACES`;
 `tests/test_chat_delegate_asks.py`). It ran with the headless approver, so at the default autonomy its write was
@@ -2990,6 +3050,11 @@ add their own repo as registry or other registries, and give a warning". Five ru
 - **`bento registry index`** makes a source from a folder, refusing a file the leak report blocks; `--sign` uses this
   machine's registry key. Never fetch a package from an address a source's index names: the file is `base + path`.
 
+**A registry you add may be private** (`regsources._token`/`_hosts`/`_private_ok`, `add(token=, private=)`, the Store's
+sign-in box and admin-only tick, `add-source --sign-in --own-network`; `tests/test_private_registries.py`). The token is a
+vault item (`registry.src.<id>`), sent only to `_hosts(src)` (GitHub: its API and raw hosts) and forgotten with the source.
+A private address needs `network: private`, an admin's tick, and still refuses loopback and metadata. 401/403 say why.
+
 **Whatever is published says its licence, from one closed list, inside the signed bytes** (`agentos/licences.py`,
 `registryhub.with_licence`/`licence_for`/`remember_licence`, the card's `#rp-lic`, `regLicenceHTML`, `push --licence`;
 `tests/test_licences.py`). Asked for as "the tools, apps and data and everything else, the user should be able to define
@@ -3161,6 +3226,15 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **An MCP tool that only reads is a read** (`mcp_client._reads_hint`/`reads`, `Toolbox.risk_of`'s mcp branch,
+  `mcp_reads` USER_KEY, `PUT /api/mcp/reads`, `mcpReadsPick` in 16-mcp; `tests/test_mcp_reads.py`, live run with
+  `packaging/dev/look-fixes/market_mcp.py`). Reported as INDmoney's lookups asking "again and again" with no Remember: the
+  taint ceiling holds risky steps and every MCP call was risky. The server's readOnlyHint (and not destructiveHint), or a
+  person's mark, makes it safe; the output stays fenced. A person's mark wins. Not in CONFIG_SAFE_KEYS, a ledger row each.
+  Remember stays off a taint card: a grant can't get past 2c, so the button would do nothing.
+- **Permissions → Approvals lists every remembered yes and what was asked** (`/api/approvals`, `permApprovals`, `keep_grant`).
+  A card's grant carries `source_ref` `card` (hour/always) or `conv:` (chat); older ones are matched by their note.
+  Keep for good touches only a card's row.
 - **Auto in the sealed sandbox is the one way past the taint ceiling for code, and it is the person's**
   (`policy.SEALED_ACTION`/`sealed_offer`/`_sealed_ok`/`code_reads_as`, rule `sealed`, `tools.sealed_run`/
   `sealed_argv`/`sealed_root`/`sealed_gap`; `tests/test_sealed_auto.py`, live run `packaging/dev/sealed-auto/run.py`).
@@ -4239,6 +4313,10 @@ all evaporated, and it comes back when I switch to that world. Scene matters." F
 - **A world of your own moves setting when the words name one** (`kit_named`, in the scene
   route), because a world designed as a kitchen before `izakaya` existed was stuck as a canal. A
   built-in world keeps its setting and the answer names the built-in world that has it.
+- **The World's words are light whatever the theme, and names never touch** (25-world.css `body.imm-world …`,
+  `worldTagsApart` in 01e; `tests/test_look_fixes.py`, live `packaging/dev/look-fixes/run.py`). Porcelain's ink greeting
+  vanished in the night kitchen. Names are placed by their real boxes after each move, up a line at a time, with the dock
+  as a box nobody sits under. Measured at the owner's 1300x740: 4 overlapping before, 0 after.
 - **Alive at rest is small and quiet**: a breath (`sx`/`sy`), a blink on each figure's own period
   (`c.phase`), a lean towards `a.friend`, and a step's bob while walking. A lean, never a flip:
   the sprite faces front, and mirrored it looks the same.
@@ -5925,6 +6003,17 @@ steerable=)`; `tests/test_task_desktops.py`. Four rules:
 
 ## Window chrome: the rules that keep a stack readable
 
+- **A step's id is unique across turns, and its card opens on a tap** (`mcpbridge.Session.tag`, `executors.Run.tag`,
+  `policy.call_id` on `approval_request`, `toolCardWire`/`toolCardOf` in 09-websocket.js; `tests/test_step_cards.py`).
+  Reported with a Codex chat whose recalls read "running · 3m" and a granted step "awaiting approval": the bridge and
+  each CLI numbered steps from 1 every turn, so `$('#tc-'+id)` updated an OLDER turn's card. A new id source must carry
+  a per-run tag. A waiting step's tap brings up its approval card (the approval names its step's `call_id`).
+- **Toasts and a floating approval sit above a dialog's backdrop** (`#toasts` 12010, `.ap-float` 12011, `.dlg-scrim`
+  12000; `tests/test_toast_layer.py`). A toast said while the people dialog was open landed under its blur.
+- **Listening is a corner panel by default** (`jarvisFit`/`jarvisBig`, `#jarvis-ov.compact`, `jarvis.big` per browser;
+  `tests/test_look_fixes.py`): "it takes the whole screen, I should be able to play games". Bottom left (toasts are on the
+  right), z above the prompt bar, a SOLID `--bg2`: a 97% mix let the phone's text through in Chromium. The full screen
+  is dark in every theme, so its words are light. The Mind keeps its own.
 - **Every key is a row in ONE table** (`SC_DEFAULTS` in 29-keyboard-palette.js; `tests/test_shortcuts.py`). The keydown
   handler, the Shortcuts app (29b) and Settings → Shortcuts all read it, so the app cannot list a key that does nothing.
   `Ctrl` is ⌘-or-Ctrl, `Control` is the physical key (⌃ on a Mac: ⌘Tab is the Mac's own switcher, so the window

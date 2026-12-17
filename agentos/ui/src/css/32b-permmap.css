@@ -124,3 +124,16 @@ body.dev-mobile .perm-q{max-width:none;margin-left:0}
 .aud-when span{font-size:10.5px;color:var(--dim)}
 .pa-name{display:flex;align-items:center;gap:8px;min-width:0}
 .pa-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Permissions → Approvals (permApprovals): what you remembered, and what you were asked */
+.pa-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:var(--fs-base)}
+.pa-h i{font-style:normal;font-size:var(--fs-xs);padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--txt) 8%,transparent)}
+.pa-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-row>.pm-rule{flex:1 1 320px;min-width:0}
+.pa-keep{white-space:nowrap}
+.pa-asked{display:flex;flex-direction:column;gap:6px}
+.pa-ask{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.pa-when{color:var(--txt2,var(--dim));font-size:var(--fs-xs);white-space:nowrap}
+.pa-what{min-width:0;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.pa-what small{display:block;color:var(--txt2,var(--dim))}
+@media (max-width:560px){.pa-ask{grid-template-columns:1fr auto}.pa-when{grid-column:1/-1}}

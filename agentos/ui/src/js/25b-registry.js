@@ -184,7 +184,7 @@ async function regLogout(){ await regCall('logout',{}); REG.step=''; REG.err='';
 async function regSrcLoad(){
   const d = await regCall('sources');
   if(d.error) return;
-  REG.sources = d.sources||[]; REG.warning = d.warning||'';
+  REG.sources = d.sources||[]; REG.warning = d.warning||''; REG.admin = d.admin!==false;
   if(REG.src && !REG.sources.some(s=>s.id===REG.src)) REG.src = '';
   regSrcPaint();
 }
@@ -200,13 +200,15 @@ function regSrcPaint(info){
       <p class="reg-src-warn" role="note"><b>Before you add one.</b> ${esc(REG.warning)}</p>
       <div class="reg-form">
         <label class="wide">GitHub repository or address<input id="reg-src-where" placeholder="owner/repo, owner/repo@branch or https://…/bento-registry.json" autocomplete="off" spellcheck="false"></label>
-        <label>Call it<input id="reg-src-name" placeholder="Optional" maxlength="60"></label></div>
+        <label>Call it<input id="reg-src-name" placeholder="Optional" maxlength="60"></label>
+        <label class="wide"><span>Its token, if it's private ${pInfo('A private registry (your company’s, or a private GitHub repository) needs a sign-in. The token is kept in your vault and sent only to that registry, never shown again.')}</span>${secretField('reg-src-tok','Leave empty for a public registry')}</label></div>
+      ${REG.admin?`<label class="reg-ack"><input type="checkbox" id="reg-src-own"><span>It’s on our own network (an address inside the company)</span></label>`:''}
       <label class="reg-ack"><input type="checkbox" id="reg-src-ok"><span>I understand Bento doesn’t check this registry, and I trust whoever runs it</span></label>
       <div class="prow"><span class="mut grow">Nothing is installed by adding it. ${pInfo('It must have a bento-registry.json at the top. bento registry index FOLDER makes one for a folder of your own packages.')}</span>
         <button class="reg-ghost" id="reg-src-no">Cancel</button><button class="save" id="reg-src-go" disabled>Add it</button></div>
       <p class="reg-err" id="reg-src-err" role="alert" hidden></p></div>`:''}
     ${s?`<div class="reg-src-note"><span class="reg-src-ic" aria-hidden="true">!</span>
-      <div class="reg-src-t"><b>${esc(s.name)}</b> <span class="mut">${esc(s.where)}${info&&info.commit?` · read at ${esc(info.commit.slice(0,12))}`:''}</span>
+      <div class="reg-src-t"><b>${esc(s.name)}</b> <span class="mut">${esc(s.where)}${info&&info.commit?` · read at ${esc(info.commit.slice(0,12))}`:''}${s.token?' · signed in':''}${s.network==='private'?' · on your own network':''}</span>
         <span>Not checked by Bento. Whoever runs it decides what it lists. Everything is still checked here before it’s installed.</span>
         ${info&&info.dropped?`<span class="mut">${info.dropped} listing${info.dropped>1?'s':''} left out because they couldn’t be read.</span>`:''}</div>
       <button class="reg-ghost" id="reg-src-rm">Remove</button></div>`:''}`;
@@ -221,7 +223,10 @@ function regSrcPaint(info){
     el.querySelector('#reg-src-no').onclick = ()=>{ REG.adding=false; regSrcPaint(info) };
     go.onclick = async()=>{
       go.disabled = true; go.textContent = 'Reading it…';
-      const d = await regCall('sources', {where:where.value.trim(), name:el.querySelector('#reg-src-name').value.trim(), understood:ok.checked});
+      const own = el.querySelector('#reg-src-own'), tok = el.querySelector('#reg-src-tok');
+      const d = await regCall('sources', {where:where.value.trim(), name:el.querySelector('#reg-src-name').value.trim(), understood:ok.checked,
+        token:tok?tok.value.trim():'', private:!!(own&&own.checked)});
+      if(tok) tok.value='';
       if(d.error){ const e=el.querySelector('#reg-src-err'); e.hidden=false; e.textContent='Not added: '+d.error+'.'; go.textContent='Add it'; can(); return }
       toast(`added ${d.source.name}: ${d.count} listed`);
       REG.adding=false; REG.src=d.source.id; await regSrcLoad(); regSearch();

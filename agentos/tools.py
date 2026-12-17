@@ -554,6 +554,9 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               # a department or an agent asking for an ability it lacks (running code):
               # the person's yes, every time, whoever asks (agentos/tools.py ABILITIES)
               "request_capability",
+              # a step added to a flow runs on the person's next Replay with no card of its own,
+              # so adding it is the person's yes, on a card that shows the step
+              "flow_add_step",
               # which company the desk is in, and a new one: the person's, every time. The
               # lead offers it when the work asked for is another company's; '@Company' in
               # a chat asks the same card
@@ -683,6 +686,8 @@ SAFE_TOOLS = {
     "browser_wait_for_person", "browser_sign_in", "browser_sites",
     # the person's recordings, by name and step count: nothing a page wrote is in the list
     "list_recordings",
+    # a mission or a flow taken apart (xray.py): reading only
+    "mission_xray",
     # the shared terminal: listing and reading it. Typing into it is judged in risk_of
     "terminal_sessions", "terminal_read",
     # projected app windows: listing and looking. Opening one and acting in it are risky
@@ -931,9 +936,26 @@ def sandbox_conf(cfg: dict) -> tuple[bool, str]:
     root = os.path.realpath(os.path.expanduser(sb.get("root") or cfg["workspace"]))
     # `sandbox.root` is the machine's, and an account that is not an admin starts from its
     # own folder: `_files_root` and the jail both begin here
-    if usersmod.workspace_problem(cfg.get("_uid"), root):
+    if usersmod.workspace_problem(cfg.get("_uid"), root) or _root_not_theirs(cfg, root):
         root = os.path.realpath(usersmod.workspace_of(cfg))
     return bool(sb.get("enabled")), root
+
+
+def _root_not_theirs(cfg: dict, root: str) -> bool:
+    """The machine's sandbox root is another account's folder, for this account.
+
+    Reported with a trace: a second admin's sandbox root was the machine's `~/AgentOS`, shared
+    read-write with the first account only. The tenant rule refused every write there ("belongs
+    to another account") and the sandbox refused the account's own workspace, so its agents could
+    write nowhere and every report failed. An account works in its own workspace unless the root
+    is inside its home or a folder shared with it read-write."""
+    uid = cfg.get("_uid") or ""
+    if not uid or not usersmod.enabled():
+        return False
+    home = os.path.realpath(str(usersmod.home_for(uid)))
+    if root == home or root.startswith(home + os.sep):
+        return False
+    return not _under_any(root, safe_folders(cfg, write=True))
 
 
 # A person said yes to this one step knowing there are no walls (agent.py sets it around the call).
@@ -5263,6 +5285,12 @@ class Toolbox(usersmod.Scoped):
             return "risky", (f"Replays your recording “{sm['name']}” in your signed-in browser: {sm['count']} steps"
                              + (f" on {', '.join(sm['sites'][:3])}" if sm["sites"] else "")
                              + (f". It presses {', '.join(sm['commits'][:3])}" if sm["commits"] else "") + ".")
+        if name == "flow_add_step":
+            from . import recordings as _rmod
+            st, _why = _rmod.clean_step({k: v for k, v in args.items() if not str(k).startswith("_")})
+            return "risky", (f"Adds a step to your flow “{str(args.get('flow') or '?')[:60]}”: "
+                             f"{_rmod.step_words(st) if st else 'a step that is not valid'}. It runs the next "
+                             "time the flow plays.")
         if name == "save_recording":
             return "risky", (f"Keeps the browser steps of this task as a recording called "
                              f"“{str(args.get('name') or '?')[:60]}”, to replay later with no AI.")
@@ -5471,6 +5499,17 @@ class Toolbox(usersmod.Scoped):
         if name == "take_screenshot":
             return "risky", "Captures the screen (it may show sensitive content)."
         if name.startswith("mcp_"):
+            # A tool that only reads is a read, like fetching a page: its answer is still
+            # untrusted, and it is no longer held after outside content. Reported as "it keeps
+            # on asking again and again" over INDmoney's get_indian_stocks_detail, held by the
+            # untrusted-content rule after the same server's previous answer.
+            hit = self.mcp.resolve(name) if self.mcp else None
+            if hit:
+                from .mcp_client import reads
+                yes, whose = reads(self.cfg, hit[0], hit[1], self.mcp.hint_reads(*hit))
+                if yes:
+                    return "safe", (f"Reads from {hit[0]} (" + ("you marked this tool as only reading"
+                                    if whose == "you" else "its server marks this tool read-only") + ").")
             return "risky", "Calls a tool on an external MCP server."
         if name.startswith("ocp_"):
             return "risky", "Calls a tool an OpenClaw plugin brought (third-party code)."
@@ -6770,10 +6809,12 @@ class Toolbox(usersmod.Scoped):
         door = REPLAY_STEP.get()
         if door is None:
             return "[error] a recording is replayed by an agent in a turn, or from the Web window"
-        try:
-            _mod, b = await self._browser()
-        except cdpbrowser.CDPError as e:
-            return f"[error] {e}"
+        b = None
+        if recordings.has_browser(steps):       # a flow of only code, agents, apps and messages needs none
+            try:
+                _mod, b = await self._browser()
+            except cdpbrowser.CDPError as e:
+                return f"[error] {e}"
         res = await cdpbrowser.replay(b, rec["name"], steps, door)
         recordings.note_run(home, rec["id"], res)
         self.store.log("browser", recordings.result_words(rec["name"], res)[:300],
@@ -6782,15 +6823,52 @@ class Toolbox(usersmod.Scoped):
             with contextlib.suppress(Exception):
                 await self.broadcast_user({"type": "recordings"}, usersmod.current())
         out = recordings.result_words(rec["name"], res)
+        if res.get("said"):
+            out += "\nIts last step answered:\n" + res["said"][:3000]
         if res["ok"]:
-            return out + f"\nNow on: {res.get('title') or '(untitled)'} — {res.get('url', '')}"
+            return out + (f"\nNow on: {res.get('title') or '(untitled)'} — {res.get('url', '')}" if b is not None else "")
         st = res.get("stopped") or {}
         left = [recordings.step_words(s) for s in steps[int(st.get("step") or 0):]]
         tail = ""
-        with contextlib.suppress(Exception):
-            tail = "\n" + cdpbrowser._page_words(await b.read())
+        if b is not None:
+            with contextlib.suppress(Exception):
+                tail = "\n" + cdpbrowser._page_words(await b.read())
         return (out + "\nNot done: " + "; ".join(left)[:600]
                 + "\nYou can carry on from here with the browser tools." + tail)
+
+    async def mission_xray(self, mission: str = "", flow: str = "") -> str:
+        """A mission or a flow, taken apart: what runs where (xray.py), as plain lines."""
+        from . import recordings, xray
+        home = usersmod.home_for(usersmod.current() or "")
+        try:
+            if mission:
+                return xray.words(xray.mission(self.store, self.cfg, mission.strip(), home))
+            if flow:
+                rec = recordings.get(home, flow.strip())
+                if not rec:
+                    return f"[error] there is no flow called '{flow}'. list_recordings shows them."
+                return xray.words(xray.recording(home, rec["id"]))
+        except KeyError:
+            return f"[error] there is no mission called '{mission}'. list_flows shows them."
+        return "[error] say which mission or which flow"
+
+    async def flow_add_step(self, flow: str, kind: str, at: int | None = None, **step) -> str:
+        """Add one work step to a flow. The card the person answered showed this step."""
+        from . import recordings
+        home = usersmod.home_for(usersmod.current() or "")
+        rec = recordings.get(home, str(flow or "").strip())
+        if not rec:
+            return f"[error] there is no flow called '{flow}'. list_recordings shows them."
+        clean = {k: v for k, v in step.items() if not str(k).startswith("_")}
+        n = len(rec.get("steps") or [])
+        new, why = recordings.insert_step(rec, n if at is None else int(at), {"kind": kind, **clean})
+        if not new:
+            return f"[error] {why}"
+        got, _dropped, why = recordings.save(home, new)
+        if not got:
+            return f"[error] {why}"
+        return f"added. “{got['name']}” now has {len(got['steps'])} steps:\n" + "\n".join(
+            f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(got["steps"]))
 
     async def save_recording(self, name: str, ask: dict | None = None) -> str:
         """Keep what this turn did in the browser as a recording."""
@@ -8573,6 +8651,37 @@ WORKSPACE_TOOL_SCHEMAS = [
         "description": "Press one key in the shared browser: Enter, Tab, Escape, Backspace, an arrow, "
                        "PageDown, Home, End.",
         "parameters": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]},
+    },
+    {
+        "name": "mission_xray",
+        "description": "Take a mission or a flow apart: what runs where (this machine's sandbox, an agent's "
+                       "brain, an app's own executor, a server through the gate, the person's phone), which "
+                       "of its permissions are off, and how its last run went. Read this before changing or "
+                       "building on one. Give `mission` (its name) or `flow` (a recording's name or id). The "
+                       "person sees the same chart on the Stage from Missions → Details → X-ray.",
+        "parameters": {"type": "object", "properties": {
+            "mission": {"type": "string", "description": "A mission's name."},
+            "flow": {"type": "string", "description": "A flow (recording) by name or id."}}},
+    },
+    {
+        "name": "flow_add_step",
+        "description": "Add one work step to a flow (a recording): run code, ask one of the person's agents, "
+                       "ask one of their apps, or send them a message. Browser steps come only from the "
+                       "recorder. A step may use what the step before it answered: write {last} (in code it "
+                       "is the Python string `last`). The person is asked on a card that shows the step.",
+        "parameters": {"type": "object", "properties": {
+            "flow": {"type": "string", "description": "The flow (recording) by name or id."},
+            "at": {"type": "integer", "description": "Where it goes: 0 is first; leave out for the end."},
+            "kind": {"type": "string", "enum": ["code", "ask", "app", "send"]},
+            "code": {"type": "string", "description": "code: the Python to run."},
+            "agent": {"type": "string", "description": "ask: the agent's name."},
+            "task": {"type": "string", "description": "ask: what to ask it."},
+            "app": {"type": "string", "description": "app: the app's name."},
+            "service": {"type": "string", "description": "app: the app's action, if it has several."},
+            "input": {"type": "string", "description": "app: what to give it."},
+            "to": {"type": "string", "enum": ["telegram", "whatsapp", "notify"], "description": "send: where."},
+            "text": {"type": "string", "description": "send: the message."}},
+            "required": ["flow", "kind"]},
     },
     {
         "name": "list_recordings",

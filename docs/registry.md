@@ -286,6 +286,25 @@ installed from it; it just stops hearing of updates.
 
 ![Store → Registry with a registry you added: the warning, the commit it was read at, signed listings](screenshots/registry-sources.png)
 
+### A private registry
+
+A company can keep its own registry where outsiders can't read it. Two things make that work:
+
+- **A sign-in.** Paste the registry's token in the form's sign-in box (for a private GitHub repository,
+  a token that can read it). Bento keeps it in your vault, sends it only to that registry's own host
+  (for GitHub, its API and raw-file hosts), and never shows it again. Removing the registry forgets it.
+  A refused token is said in words: signed out, or not allowed to read that registry.
+- **Your own network.** An address inside your company network (like `https://registry.office.lan`) is
+  refused unless an admin ticks **It's on our own network**. Even then Bento won't read this machine
+  itself or a cloud metadata address.
+
+Everything else is the same as any registry you add: the hashes, signatures, scans and consent screens.
+
+![Store → Registry → Add a registry: the sign-in box and, for an admin, the own-network tick](screenshots/registry-private.png)
+
+From a terminal: `bento registry add-source WHERE --sign-in` asks for the token without showing it, and
+`--own-network` is the tick.
+
 ### Making one
 
 Put your package files in a folder (the same files `bento registry push` takes: an app's

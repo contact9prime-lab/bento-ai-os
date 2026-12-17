@@ -215,3 +215,42 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 /* setup's "Keep a copy somewhere else" (14b OB_WIRE.copy): the three ways, as cards */
 .ob-copy-doors{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px}
 #ob-copy .bk-offsite{margin:10px 0 0}
+
+/* one line under the tabs: what this tab is (JOB_TAB_WORDS) */
+.job-tabsay{margin:6px 2px 12px;color:var(--txt2,var(--dim));font-size:var(--fs-sm);line-height:1.45}
+.fold-tabs .job-tabsay{margin:6px 14px 4px}
+/* a mission taken apart (jobFlowNode): numbered steps joined by a line */
+.job-flow{margin:-2px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
+.jf{list-style:none;margin:0;padding:0;counter-reset:none}
+.jf-step{position:relative;display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:16px}
+.jf-step:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.jf-n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-sm);
+  color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
+.jf-b{min-width:0}
+.jf-h{display:block;margin:4px 0 6px}
+.jf-p{margin:4px 0;color:var(--txt2,var(--dim));font-size:var(--fs-sm)}
+.jf-l{margin:4px 0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5}
+.jf-l li{overflow-wrap:anywhere}
+.jf-l li.deny{color:var(--err,#c0392b)}
+.jf-who{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jf-who small{color:var(--txt2,var(--dim))}
+.jf-who img{width:22px;height:22px}
+.jf-told{white-space:pre-wrap;font-size:var(--fs-sm);line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.jf-told.clip{max-height:9em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.jf-more{margin-top:6px;background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,32px)}
+.jf-g summary{cursor:pointer;font-size:var(--fs-sm);color:var(--acc);min-height:var(--tap,32px);display:flex;align-items:center}
+.jf-run{margin:6px 0 10px;padding-left:20px;font-size:var(--fs-sm);line-height:1.55}
+.jf-run li{overflow-wrap:anywhere}
+.jf-run li b{font-weight:600}
+.jf-run .jf-fail{color:var(--err,#c0392b)}
+.jf-run .jf-ask{color:var(--warn,#b7791f)}
+.jf-run .jf-end{font-weight:600}
+@media (max-width:560px){.job-row{flex-wrap:wrap}.job-row .grow{flex-basis:100%}}
+/* A mission's executor: one switch per permission (jobExecSet). Off reads as off, in words. */
+.jf-exec li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.jf-exec .jf-gt{flex:1;min-width:0;overflow-wrap:anywhere}
+.jf-exec li.off .jf-gt{text-decoration:line-through;color:var(--dim)}
+.jf-exec .jf-sw{flex:none;min-height:var(--tap,32px)}
+
+/* the mission's X-ray button sits above its steps (xray.mission) */
+.jf>.jf-xray{list-style:none;margin:0 0 10px}

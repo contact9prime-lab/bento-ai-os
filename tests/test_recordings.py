@@ -294,8 +294,11 @@ def test_steps_never_come_from_a_caller_only_from_a_draft_the_server_holds():
     save = srv[srv.index('@app.post("/api/recordings")'):srv.index('@app.put("/api/recordings/{rid}")')]
     assert "_REC_DRAFTS.get(" in save and 'd["uid"] != uid' in save
     assert 'body.get("steps")' not in save and "body['steps']" not in save
-    edit = srv[srv.index('@app.put("/api/recordings/{rid}")'):srv.index('@app.delete("/api/recordings/{rid}")')]
+    edit = srv[srv.index('@app.put("/api/recordings/{rid}")'):srv.index('@app.post("/api/recordings/{rid}/steps")')]
     assert '"steps"' not in edit
+    # the one door a person adds a step through takes a single WORK step, never a browser one
+    add = srv[srv.index('@app.post("/api/recordings/{rid}/steps")'):srv.index('@app.delete("/api/recordings/{rid}/steps/{i}")')]
+    assert "_recs.insert_step(" in add and 'body.get("steps")' not in add
 
 
 def test_keep_that_said_in_the_next_turn_still_finds_the_steps():

@@ -74,6 +74,9 @@ class Session:
     label: str = ""
     max_calls: int = 25
     calls: int = 0
+    # A chat opens a new session every turn, and "mcp1" in the second turn updated the first
+    # turn's card on the page. Random and never the token, which is a credential.
+    tag: str = field(default_factory=lambda: secrets.token_hex(3))
     created: float = field(default_factory=time.time)
     last: float = field(default_factory=time.time)
     seen: list = field(default_factory=list)      # tool names, in order — for the tests and the log
@@ -232,7 +235,7 @@ async def handle(token: str, msg: dict) -> tuple[int, dict | None]:
     if getattr(s.agent, "aborted", False):
         return 200, _text(rid, "[denied] this run has been stopped", is_error=True)
     s.calls += 1
-    call_id = f"mcp{s.calls}"
+    call_id = f"mcp-{s.tag}-{s.calls}"
     with usersmod.as_user(s.uid):
         if name == CONNECTED:
             # the gate decides the REAL tool (mcp.use on mcp:<server>/<tool>), so the

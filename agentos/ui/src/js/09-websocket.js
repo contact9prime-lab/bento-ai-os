@@ -196,6 +196,21 @@ function approvalReveal(id){
   box.scrollIntoView({block:'center',behavior:'smooth'});
   box.classList.remove('ap-flash');void box.offsetWidth;box.classList.add('ap-flash');
 }
+/* A step card opens on a tap. Until it answers, what opens is what it was asked to do (it
+   was empty, so a running or waiting step showed nothing); a step waiting on you brings up
+   its approval card instead. Reported as "when I click on the bubble it should show more". */
+function toolCardWire(card,ev){
+  const out=card.querySelector('.out');
+  if(out&&!out.textContent){const b=apCard({name:ev.name,args:ev.args||{}}).body;
+    out.textContent=b?'Asked to do:\n'+b:'(no details)';}
+  const head=card.querySelector('.head');if(!head)return;
+  head.title='Tap for details';
+  head.onclick=()=>{const ap=card.dataset.ap;
+    if(ap&&APPROVALS[ap]){approvalReveal(ap);return}
+    card.classList.toggle('open')};
+}
+/* the newest card for a step: an older turn may have drawn one under the same id */
+function toolCardOf(root,sel){const l=(root||document).querySelectorAll(sel);return l.length?l[l.length-1]:null}
 /* What the card says: what the step is FOR, then exactly what it does. The server sends
    it (approvalcard.py, one answer for every surface); this is the same shape for an
    event from an older server. A long command or an app's whole HTML used to be the
@@ -218,7 +233,8 @@ function buildApprovalBox(ev,cur){
   // Auto's offer is for anyone in the chat (principal *): the card names who is asking now
   const pk=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_kind||'user'):ev.offer&&ev.offer.principal_kind;
   const pid=ev.offer&&ev.offer.principal_kind==='*'?(ev.offer.asker_id||''):ev.offer&&ev.offer.principal_id;
-  const who=ev.offer?permPrincipalLabel(pk,pid):'';
+  // the server's card names who asks (approvalcard.who_of): a phone may not have the app list yet
+  const who=ev.offer?(pk==='app'&&!(USERAPPS||[]).some(x=>x.id===pid)&&card.who?card.who:permPrincipalLabel(pk,pid)):'';
   // the face of whoever is asking: your agent, or the specialist that wants this
   // a linked team's standing offer (team.act) is about one of YOUR agents: resource "agent|action|scope"
   const askKey=!ev.offer||pk==='user'?'@agent'
@@ -519,7 +535,12 @@ function handle(ev){
       // omnibar/copilot threads announce themselves with an origin — they must
       // never steal the Chat window's current conversation
       if(typeof claimConversation==='function'&&claimConversation(ev)){loadConvs();break}
-      currentConv=ev.id; officeChatFollow(); loadConvs(); break;}
+      currentConv=ev.id; officeChatFollow(); loadConvs();
+      if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
+      break;}
+    case 'chat_mode':
+      if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
+      break;
     case 'executor_install':
       if(typeof execInstallLine==='function')execInstallLine(ev);
       break;
@@ -607,7 +628,7 @@ function handle(ev){
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
       card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
       // An agent CLI wrote an app into its checkout and the server installed it. No
@@ -628,8 +649,8 @@ function handle(ev){
       // is showing the turn — chat feed, omnibar card, copilot panel.
       if(typeof handoffEmit==='function')handoffEmit(ev,_cid,_sk,_cur);
       if(!_cur)break;
-      const card=$('#tc-'+ev.call_id);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(feed,'[id="tc-'+CSS.escape(ev.call_id)+'"]');
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         // how long it took stays on the card: the record of the wait outlives it
         const t0=+st.dataset.t0||0;
         st.removeAttribute('data-t0');       // stop ageing it — this one is finished
@@ -676,6 +697,9 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      // the step it is for: tapping that card brings this one up
+      if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
+        .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
       if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
@@ -952,7 +976,9 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
+      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+        {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
+      else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;
     case 'quarantine': refreshApp('permissions'); refreshApp('quarantine'); break;
     case 'flow_done':

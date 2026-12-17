@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+  <title>What travels and what stays</title>
+  <desc>When an app, a mission, a flow, an agent or a company is exported, its definition and its manifest of needs travel. Its executor, credentials, memory and chats stay behind. Importing is for one account: Bento reads the needs, you map what is missing, and your yes makes the executor on your account.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
+  </defs>
+  <rect width="1200" height="400" rx="16" fill="#f5f4f0"/>
+  <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">What travels and what stays</text>
+  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">The same for an app, a mission, a flow, an agent and a company.</text>
+
+  <!-- the package -->
+  <rect x="40" y="84" width="390" height="150" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="58" y="110" fill="#0a6b3f" font-size="14" font-weight="650">Travels, as one package</text>
+  <rect x="58" y="122" width="354" height="44" rx="9" fill="#e4f4ea" stroke="#9fd0b3"/>
+  <text x="72" y="141" fill="#16151d" font-size="12.5" font-weight="650">The definition</text>
+  <text x="72" y="157" fill="#4f4c5a" font-size="11.5">what to run: steps, code, the screen, the agents' souls</text>
+  <rect x="58" y="174" width="354" height="44" rx="9" fill="#e4f4ea" stroke="#9fd0b3"/>
+  <text x="72" y="193" fill="#16151d" font-size="12.5" font-weight="650">The manifest: what it needs</text>
+  <text x="72" y="209" fill="#4f4c5a" font-size="11.5">tools, servers, folders, sites, credentials, all by name</text>
+
+  <rect x="40" y="246" width="390" height="118" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="58" y="272" fill="#b4232c" font-size="14" font-weight="650">Stays behind</text>
+  <rect x="58" y="284" width="354" height="30" rx="9" fill="#f0eee9"/>
+  <text x="72" y="304" fill="#16151d" font-size="12.5"><tspan font-weight="650">The executor</tspan><tspan fill="#4f4c5a">: what was turned on there</tspan></text>
+  <rect x="58" y="322" width="354" height="30" rx="9" fill="#f0eee9"/>
+  <text x="72" y="342" fill="#16151d" font-size="12.5"><tspan font-weight="650">Secrets, memory, chats</tspan><tspan fill="#4f4c5a">: never in a package</tspan></text>
+
+  <!-- arrow -->
+  <path d="M430 159H516" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="473" y="149" fill="#4f4c5a" font-size="11" text-anchor="middle">a file, or</text>
+  <text x="473" y="177" fill="#4f4c5a" font-size="11" text-anchor="middle">the registry</text>
+
+  <!-- import -->
+  <rect x="518" y="84" width="642" height="280" rx="12" fill="#efecff" stroke="#cfc8f5"/>
+  <text x="538" y="110" fill="#16151d" font-size="14" font-weight="650">Importing, for one account</text>
+  <g font-size="11.5" fill="#4f4c5a">
+    <rect x="538" y="124" width="190" height="150" rx="10" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="552" y="148" fill="#16151d" font-size="13" font-weight="650">1  Bento reads the needs</text>
+    <text x="552" y="170">and shows them on one</text>
+    <text x="552" y="186">screen, with what this</text>
+    <text x="552" y="202">account already has and</text>
+    <text x="552" y="218">what is missing.</text>
+
+    <path d="M728 199H742" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="744" y="124" width="190" height="150" rx="10" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="758" y="148" fill="#16151d" font-size="13" font-weight="650">2  You fill the gaps</text>
+    <text x="758" y="170">Connect a server and sign</text>
+    <text x="758" y="186">in to it. Pick a brain for</text>
+    <text x="758" y="202">each agent it brings.</text>
+    <text x="758" y="218">Choose the folders.</text>
+
+    <path d="M934 199H948" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+    <rect x="950" y="124" width="190" height="150" rx="10" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="964" y="148" fill="#16151d" font-size="13" font-weight="650">3  Your yes</text>
+    <text x="964" y="170">makes its executor, on</text>
+    <text x="964" y="186">your account. You can</text>
+    <text x="964" y="202">turn any part of it off,</text>
+    <text x="964" y="218">then or later.</text>
+    <text x="964" y="250" fill="#0a6b3f" font-weight="600">A mission lands switched off.</text>
+  </g>
+  <text x="538" y="304" fill="#4f4c5a" font-size="12">It is imported for the account that asked. Another account on the same machine imports it</text>
+  <text x="538" y="322" fill="#4f4c5a" font-size="12">for itself, with its own executor. The import and each yes are rows in that account's ledger.</text>
+  <text x="538" y="346" fill="#4f4c5a" font-size="12">Agents that come with an app or a company stay in a company of their own, apart from yours.</text>
+</svg>

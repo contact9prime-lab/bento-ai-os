@@ -123,14 +123,59 @@ def get_source(cfg: dict, sid: str) -> dict:
 # Reading
 # ---------------------------------------------------------------------------
 
-def _get(url: str, limit: int, accept: str = "") -> bytes:
-    """One https GET through netguard (never this machine or a private address), no redirects
-    followed, cut at `limit` bytes."""
+# A private registry: the sign-in is a token kept in the vault and sent ONLY to the registry's own
+# host (for a GitHub source, GitHub's API and its file host), never followed through a redirect.
+# One on the company's own network (`network: private`) may be reached at a private address, never
+# this machine itself and never a cloud's metadata address. Asked for as "in an enterprise setup
+# there could be private registries people connect to".
+GH_HOSTS = ("api.github.com", "raw.githubusercontent.com")
+
+
+def _hosts(src: dict) -> tuple:
+    if not src:
+        return ()
+    if src.get("type") == "github":
+        return GH_HOSTS
+    return ((urlsplit(src.get("url") or "").hostname or "").lower(),)
+
+
+def _token(src: dict) -> str:
+    ref = (src or {}).get("token") or ""
+    if not ref:
+        return ""
+    from . import vault
+    return vault.get(ref, actor=f"registry source {src.get('name') or src.get('id')}") or ""
+
+
+def _private_ok(url: str) -> None:
+    """A source on our own network: a private address is fine, this machine and metadata are not."""
+    from . import netguard
+    host, port = netguard.host_port(url)
+    try:
+        addrs = netguard._resolve(host, port)
+    except (OSError, UnicodeError) as e:
+        raise SourceError(f"couldn't find {host} ({type(e).__name__})") from None
+    for a in addrs:
+        k = netguard.kind_of(a)
+        if k in ("loopback", "metadata"):
+            raise SourceError(f"{host} is {'this machine' if k == 'loopback' else 'a metadata address'}; "
+                              "a registry is never read from there")
+
+
+def _get(url: str, limit: int, accept: str = "", src: dict | None = None) -> bytes:
+    """One https GET through netguard (never this machine or a private address, unless the source
+    is on our own network), no redirects followed, cut at `limit` bytes. A source's token goes only
+    to its own hosts."""
     import httpx
 
     from . import netguard
+    host = (urlsplit(url).hostname or "").lower()
+    mine = bool(src) and host in _hosts(src)
     try:
-        netguard.check_url_sync(url)
+        if mine and src.get("network") == "private":
+            _private_ok(url)
+        else:
+            netguard.check_url_sync(url)
     except netguard.Refused as e:
         raise SourceError(f"that address can't be read from here: {e}") from None
     except httpx.HTTPError as e:
@@ -138,9 +183,15 @@ def _get(url: str, limit: int, accept: str = "") -> bytes:
     headers = {"User-Agent": "bento-registry-source/1"}
     if accept:
         headers["Accept"] = accept
+    tok = _token(src) if mine else ""
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
     try:
         with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers=headers) as c:
             with c.stream("GET", url) as r:
+                if r.status_code in (401, 403):
+                    raise SourceError("it wants a sign-in: add the registry's token" if not tok else
+                                      "it refused the token: check it, or ask for a new one", r.status_code)
                 if r.status_code == 404:
                     raise SourceError("nothing is there (404)", 404)
                 if r.status_code != 200:
@@ -161,7 +212,7 @@ def _commit(src: dict) -> str:
     if re.fullmatch(r"[0-9a-f]{40}", ref):
         return ref
     raw = _get(f"https://api.github.com/repos/{src['owner']}/{src['repo']}/commits/{ref}", 200,
-               accept="application/vnd.github.sha").decode().strip()
+               accept="application/vnd.github.sha", src=src).decode().strip()
     if not re.fullmatch(r"[0-9a-f]{40}", raw):
         raise SourceError("GitHub didn't say which commit that is")
     return raw
@@ -210,7 +261,7 @@ def index(src: dict, fresh: bool = False) -> dict:
     commit = _commit(src) if src["type"] == "github" else ""
     url = _base(src, commit) + INDEX if src["type"] == "github" else src["url"]
     try:
-        raw = json.loads(_get(url, INDEX_MAX))
+        raw = json.loads(_get(url, INDEX_MAX, src=src))
     except SourceError as e:
         if e.status == 404:
             raise SourceError(f"there's no {INDEX} there. A registry lists what it offers in that file "
@@ -265,7 +316,7 @@ def fetch(cfg: dict, sid: str, kind: str, slug: str, version: str = "") -> dict:
     url = urljoin(idx["base"], it["file"])
     if not url.startswith(idx["base"]):
         raise SourceError("that listing's file is outside the registry")
-    data = _get(url, hub.MAX_BYTES)
+    data = _get(url, hub.MAX_BYTES, src=src)
     digest = hashlib.sha256(data).hexdigest()
     if digest != it["sha256"]:
         raise SourceError("the file doesn't match the registry's own record of it; it wasn't installed")
@@ -308,7 +359,10 @@ def fetch(cfg: dict, sid: str, kind: str, slug: str, version: str = "") -> dict:
 # Adding and removing (the caller saves cfg and writes the ledger row)
 # ---------------------------------------------------------------------------
 
-def add(cfg: dict, where: str, name: str = "", understood: bool = False) -> dict:
+def add(cfg: dict, where: str, name: str = "", understood: bool = False, token: str = "",
+        private: bool = False) -> dict:
+    """Add a registry. `token` is its sign-in (put in the vault, sent only to its own host);
+    `private` says it is on our own network (the caller has checked the person may say that)."""
     if not understood:
         raise SourceError("read what adding a registry means, and tick that you understand", 400,
                           extra={"warning": WARNING})
@@ -320,7 +374,25 @@ def add(cfg: dict, where: str, name: str = "", understood: bool = False) -> dict
     if len(have) >= MAX_SOURCES:
         raise SourceError(f"you can add up to {MAX_SOURCES} registries; remove one first")
     src = {**src, "id": sid, "added_at": time.time()}
-    idx = index(src, fresh=True)                     # refuses one that can't be read, before it's kept
+    if private:
+        if src["type"] == "github":
+            raise SourceError("a GitHub repository isn't on your own network; add its token instead")
+        src["network"] = "private"
+    token = (token or "").strip()
+    if token:
+        if len(token) > 4000 or any(c in token for c in "\r\n"):
+            raise SourceError("that doesn't look like a token")
+        from . import vault
+        try:
+            src["token"] = vault.put(f"registry.src.{sid}", token)
+        except Exception as e:  # noqa: BLE001
+            raise SourceError(f"the vault couldn't keep the token ({e})") from None
+    try:
+        idx = index(src, fresh=True)                 # refuses one that can't be read, before it's kept
+    except SourceError:
+        if src.get("token"):
+            _forget_token(sid)
+        raise
     src["name"] = _text(name, 60) or idx["name"] or src["where"]
     reg = cfg.setdefault("registry", {})
     reg[SOURCES_KEY] = have + [src]
@@ -328,8 +400,18 @@ def add(cfg: dict, where: str, name: str = "", understood: bool = False) -> dict
             "commit": idx["commit"], "warning": WARNING}
 
 
+def _forget_token(sid: str) -> None:
+    from . import vault
+    try:
+        vault.forget(f"registry.src.{sid}")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def remove(cfg: dict, sid: str) -> dict:
     src = get_source(cfg, sid)
+    if src.get("token"):
+        _forget_token(sid)
     reg = cfg.setdefault("registry", {})
     reg[SOURCES_KEY] = [r for r in sources(cfg) if r["id"] != sid]
     _CACHE.pop((_uid(), sid), None)

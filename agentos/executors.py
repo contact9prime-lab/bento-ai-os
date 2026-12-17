@@ -35,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -325,6 +326,9 @@ class Run:
     # RESULT with only the id, so without this the end of a call is anonymous —
     # which is how a ten-minute build read as ten minutes of nothing.
     calls: dict = field(default_factory=dict)
+    # A CLI numbers its calls per run ("item_3", "step-3"), so two turns of one chat sent the
+    # same id and the page updated the older turn's card. What leaves here carries this tag.
+    tag: str = field(default_factory=lambda: uuid.uuid4().hex[:6])
     steps: int = 0                 # tool calls started, for a live "step N" line
     last: str = ""                 # what it is doing right now, in words
     dropped: int = 0               # stream events too large to read (see STREAM_LINE_LIMIT)
@@ -663,13 +667,15 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     # Telegram or scheduled turn otherwise arrives believing it owns the desktop.
     env.context = context_for(context)
     # A phone channel's turn is the person's own; a linked team's or a Zero's is not (its
-    # surface is "team" and it carries taint), and neither is a schedule, which has no team.
+    # surface is "team" and it carries taint), and neither is a schedule's (surface "task").
     env.person = bool(team) and not team.get("taint") and team.get("surface") in ("telegram", "whatsapp")
     # `team`: {toolbox, store, approver, conversation_id, surface} from a phone
     # channel, so a turn sent from Telegram or WhatsApp can hand over too
     # the person's own turn (a phone) reads and writes their memory; a linked team's or a
     # Zero's task (tainted, or narrowed with `only`) is given none of it here
     mine = bool(team) and not team.get("taint") and not team.get("only")
+    # a scheduled job's door (Scheduler.run_prompt): its few tools, and the memory note it had
+    job = bool(team) and team.get("surface") == "task"
     mind = await mind_note(cfg, team.get("toolbox"), team.get("store"), team.get("space_id", ""),
                            team.get("conversation_id", ""), text) if mine else ""
     token = open_team_door(env, cfg, team.get("toolbox"), team.get("store"), sink,
@@ -678,12 +684,13 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
                            taint=team.get("taint"), only=team.get("only"),
                            space_id=team.get("space_id", ""), mind=mind) if team else ""
     if not token:
-        # no team door (a schedule, a board's refresh, an app's run): it still speaks as
-        # the person's agent, for their company
+        # no team door (a board's refresh, an app's run): it still speaks as the person's
+        # agent, for their company
         env.context += identity_note(cfg, _store_of(cfg))
-        if tools is None and not app and not team:
+    if not token or job:
+        if tools is None and not app and (not team or job):
             # a scheduled prompt is the person's own work: it reads what they told the
-            # machine (read only: it has none of this OS's tools). A draft, a designer or a
+            # machine (read only: its door has no memory writes). A draft, a designer or a
             # ballot (`tools=()`) asks one closed question and is given no memory.
             env.context += "\n\n" + finish_line("a line saying what to schedule") \
                 + await mind_note(cfg, None, _store_of(cfg), "", "", text, door=False)
@@ -2138,6 +2145,7 @@ WORKSPACE_DOOR_TOOLS = ("browser_open", "browser_read", "browser_click", "browse
                         "browser_scroll", "browser_tabs", "browser_screenshot", "browser_wait_for_person",
                         "browser_sign_in", "browser_sites", "browser_upload",
                         "list_recordings", "replay_recording", "save_recording",
+                        "mission_xray", "flow_add_step",
                         "terminal_sessions", "terminal_read", "terminal_send",
                         "app_windows", "app_window_open", "app_window_look", "app_window_act")
 # Finding and connecting a capability through this OS, so a forwarded lead does not reach
@@ -2451,8 +2459,9 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     what. Sets `env.team_mcp` and `env.context`; returns the token for the caller to
     `mcpbridge.close_session` when the turn ends ('' when there is no team or no door).
 
-    Chat, Telegram and WhatsApp call this; a scheduled turn does not (nobody is there
-    to approve a hand-over, and a mission is the way to give a schedule a team)."""
+    Chat, Telegram and WhatsApp call this. A scheduled job calls it with `only` set to
+    SCHEDULE_DOOR_TOOLS: delivery and reading, never a hand-over (nobody is there to
+    approve one, and a mission is the way to give a schedule a team)."""
     subs = [sa for sa in (store.list_subagents() if store else []) if sa.get("enabled") is not False]
     # Where the person is asking from, for a `bento …` run by an agent an admin let out of the
     # jail: a company started from Telegram moves Telegram to it, not the desktop.
@@ -2583,6 +2592,14 @@ def linked_note(cfg: dict, store=None, prefix: str = "mcp__bento__") -> str:
                "when it needs more than you." if not mine else ""))
 
 
+# What a scheduled job forwarded to an agent CLI may call: deliver what it found (the person's
+# own Telegram or WhatsApp, a notification, a report, a Brief item), read what the person told
+# the machine, and find the services they connected (`use_connected_tool` comes with every
+# door). Reported with a trace: "send me Nifty insights every 5 minutes" on Codex was forwarded
+# with none of this, so every run could neither read INDmoney nor send a message, and nothing
+# said so. No hand-overs: nobody is there to approve one, and a mission is how a job gets a team.
+SCHEDULE_DOOR_TOOLS = ("telegram_send", "whatsapp_send", "notify", "save_report", "brief_item",
+                       "recall", "kg_query", "find_tools")
 APP_DOOR_TOOLS = ("read_app_data", "update_app_data")
 
 
@@ -3441,15 +3458,16 @@ def translate_antigravity(event: dict, run: Run) -> list[dict]:
                 run.steps += 1
                 run.last = f"{name}{' · ' + detail if detail else ''}"
                 run.calls[cid] = (name, detail)
-                out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
-                            "detail": detail, "step": run.steps, "pending_approval": False})
+                out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name,
+                            "args": args, "detail": detail, "step": run.steps,
+                            "pending_approval": False})
             if state == "DONE":
                 cname, cdetail = run.calls.pop(cid, (name, detail))
                 err = info.get("error")
                 ok = not err
                 output = info.get("output") if ok else (
                     err.get("message") if isinstance(err, dict) else err)
-                out.append({"type": "tool_end", "call_id": cid, "name": cname or name,
+                out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": cname or name,
                             "detail": cdetail or detail,
                             "output": str(output or "")[:4000], "ok": ok})
     elif kind == "error":
@@ -3527,13 +3545,16 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
         run.last = f"{name}{' · ' + detail if detail else ''}"
         cid = str(item.get("id") or "")
         run.calls[cid] = (name, detail)
-        out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
+        out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name, "args": args,
                     "detail": detail, "step": run.steps, "pending_approval": False})
     elif kind == "item.completed":
         cid = str(item.get("id") or "")
         if itype == "agent_message" and item.get("text"):
+            # each message is whole: a second one is a new paragraph, never glued to the
+            # last word of the one before ("…remains disabled.### Bento")
+            out.append({"type": "text_delta",
+                        "text": ("\n\n" if run.saw_text else "") + str(item["text"])})
             run.saw_text = True
-            out.append({"type": "text_delta", "text": str(item["text"])})
         elif itype == "reasoning" and item.get("text"):
             out.append({"type": "thinking_delta", "text": str(item["text"])})
         elif itype in ("command_execution", "mcp_tool_call", "web_search"):
@@ -3541,15 +3562,15 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
             ok = item.get("status") not in ("failed", "declined") and \
                 item.get("exit_code") in (None, 0)
             output = item.get("aggregated_output") or item.get("result") or item.get("error") or ""
-            out.append({"type": "tool_end", "call_id": cid, "name": name, "detail": detail,
-                        "output": str(output)[:4000], "ok": ok})
+            out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": name,
+                        "detail": detail, "output": str(output)[:4000], "ok": ok})
         elif itype == "file_change":
             paths = ", ".join(str(c.get("path", "")) for c in (item.get("changes") or [])
                               if isinstance(c, dict))[:200]
             run.steps += 1
-            out.append({"type": "tool_start", "call_id": cid, "name": "edit", "args": {},
-                        "detail": paths, "step": run.steps, "pending_approval": False})
-            out.append({"type": "tool_end", "call_id": cid, "name": "edit", "detail": paths,
+            out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": "edit",
+                        "args": {}, "detail": paths, "step": run.steps, "pending_approval": False})
+            out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": "edit", "detail": paths,
                         "output": "", "ok": item.get("status") != "failed"})
         elif itype == "error" and item.get("message"):
             out.append({"type": "status", "message": str(item["message"])[:300]})

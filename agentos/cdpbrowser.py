@@ -2211,32 +2211,46 @@ async def _replay_step(b: Browser, st: dict, call, who: str) -> str:
     return ""
 
 
-async def replay(b: Browser, name: str, steps: list[dict], call, on_step=None) -> dict:
+async def replay(b: "Browser | None", name: str, steps: list[dict], call, on_step=None) -> dict:
     """Replay `steps` in this person's browser. `call(tool, args) -> (output, ok)` is the
     gate's door. Returns {"ok", "done", "total", "ms", "stopped": {"step", "words", "why"} | None,
-    "url", "title"}. One replay at a time per browser."""
+    "url", "title", "said"}. One replay at a time per browser.
+
+    A flow's work steps (recordings.WORK_KINDS: code, ask an agent, an app, send) go through the
+    same door and need no browser: `b` is None for a flow that has only those. "said" is the last
+    work step's answer, which the next one can use as {last}."""
     from . import recordings
     total = len(steps)
-    if b.replaying:
-        return {"ok": False, "done": 0, "total": total, "ms": 0, "url": "", "title": "",
+    if b is not None and b.replaying:
+        return {"ok": False, "done": 0, "total": total, "ms": 0, "url": "", "title": "", "said": "",
                 "stopped": {"step": 0, "words": "", "why": f"“{b.replaying.get('name')}” is still replaying"}}
-    t0, done, stopped = time.time(), 0, None
-    b.replaying = {"name": name, "i": 0, "n": total, "words": "", "stop": False}
+    t0, done, stopped, last = time.time(), 0, None, ""
+    run = {"name": name, "i": 0, "n": total, "words": "", "stop": False}
+    if b is not None:
+        b.replaying = run
     tok = FAST.set(True)
     try:
         for i, st in enumerate(steps):
             words = recordings.step_words(st)
-            b.replaying.update(i=i, words=words)
-            b.touch()
-            await b._state()
+            run.update(i=i, words=words)
+            if b is not None:
+                b.touch()
+                await b._state()
             if on_step:
                 with contextlib.suppress(Exception):
                     await on_step(i, total, words)
-            if b.replaying.get("stop"):
+            if run.get("stop"):
                 stopped = {"step": i, "words": words, "why": "you stopped it"}
                 break
             try:
-                why = await _replay_step(b, st, call, name)
+                if st.get("kind") in recordings.WORK_KINDS:
+                    why, out = await recordings.run_work(st, call, last)
+                    if not why:
+                        last = out
+                elif b is None:
+                    why = "this step needs the browser"
+                else:
+                    why = await _replay_step(b, st, call, name)
             except (CDPError, asyncio.TimeoutError) as e:
                 why = str(e) or "the browser did not answer"
             if why:
@@ -2245,12 +2259,13 @@ async def replay(b: Browser, name: str, steps: list[dict], call, on_step=None) -
             done += 1
     finally:
         FAST.reset(tok)
-        b.replaying = None
-        with contextlib.suppress(Exception):
-            await b._eval("document.querySelectorAll('[data-bento-ref=\"replay\"]').forEach(e => e.removeAttribute('data-bento-ref'))")
-        b.seen.pop("replay", None)
-        with contextlib.suppress(Exception):
-            await b._state()
-    t = b.tab()
+        if b is not None:
+            b.replaying = None
+            with contextlib.suppress(Exception):
+                await b._eval("document.querySelectorAll('[data-bento-ref=\"replay\"]').forEach(e => e.removeAttribute('data-bento-ref'))")
+            b.seen.pop("replay", None)
+            with contextlib.suppress(Exception):
+                await b._state()
+    t = b.tab() if b is not None else {}
     return {"ok": stopped is None, "done": done, "total": total, "ms": int((time.time() - t0) * 1000),
-            "stopped": stopped, "url": t.get("url", ""), "title": t.get("title", "")}
+            "stopped": stopped, "url": t.get("url", ""), "title": t.get("title", ""), "said": last[:4000]}

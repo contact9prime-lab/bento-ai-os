@@ -42,7 +42,19 @@ import secrets
 import time
 from pathlib import Path
 
-KINDS = ("open", "click", "type", "key", "nav", "wait")
+BROWSER_KINDS = ("open", "click", "type", "key", "nav", "wait")
+# Steps between the browser's (docs/design/blocks.md, flows): code, a question for one of your
+# agents, an action of one of your apps, and a message to your own phone. Each is a tool call
+# through the gate, as the agent replaying it, like every browser step. Only a person adds one
+# (the recordings window, `bento recordings step`); a recording is never written by a model.
+WORK_KINDS = ("code", "ask", "app", "send")
+KINDS = BROWSER_KINDS + WORK_KINDS
+SEND_TO = {"telegram": "telegram_send", "whatsapp": "whatsapp_send", "notify": "notify"}
+MAX_CODE = 20000
+MAX_TEXT = 4000
+LAST = "{last}"                     # the previous work step's answer, put into the next one
+_AGENT = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
+_SERVICE = re.compile(r"^[A-Za-z][\w-]{0,39}$")
 KEYS = ("Enter", "Tab", "Escape", "Backspace", "Delete", "ArrowUp", "ArrowDown", "ArrowLeft",
         "ArrowRight", "Home", "End", "PageUp", "PageDown", " ")
 NAVS = ("back", "forward", "reload")
@@ -125,6 +137,8 @@ def clean_step(s) -> tuple[dict | None, str]:
     kind = str(s.get("kind") or "").strip().lower()
     if kind not in KINDS:
         return None, f"an unknown kind of step ({_plain(kind, 20) or 'none'})"
+    if kind in WORK_KINDS:
+        return _work_step(kind, s)
     if kind == "open":
         url = safe_url(_plain(s.get("url"), 2000))
         if not re.match(r"^https?://[^\s/]+", url):
@@ -171,6 +185,106 @@ def clean_step(s) -> tuple[dict | None, str]:
         if s.get("submit"):
             step["submit"] = True
     return step, ""
+
+
+def _text(v, n: int) -> str:
+    """Words a person wrote into a step: controls out, newlines kept, cut at n."""
+    v = str(v or "").replace("\r\n", "\n")
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", v)[:n]
+
+
+def _work_step(kind: str, s: dict) -> tuple[dict | None, str]:
+    if kind == "code":
+        code = _text(s.get("code"), MAX_CODE).strip("\n")
+        return ({"kind": "code", "code": code}, "") if code.strip() else (None, "a code step with no code")
+    if kind == "ask":
+        agent = str(s.get("agent") or "").strip()
+        task = _text(s.get("task"), MAX_TEXT).strip()
+        if not _AGENT.match(agent):
+            return None, "an ask step that names no agent"
+        return ({"kind": "ask", "agent": agent, "task": task}, "") if task else (None, "an ask step with no question")
+    if kind == "app":
+        app = _plain(s.get("app"), 60).strip()
+        service = str(s.get("service") or "").strip()
+        if not app:
+            return None, "an app step that names no app"
+        if service and not _SERVICE.match(service):
+            return None, "an app step whose action isn't a plain name"
+        return {"kind": "app", "app": app, "service": service, "input": _text(s.get("input"), MAX_TEXT)}, ""
+    to = str(s.get("to") or "").strip().lower()
+    text = _text(s.get("text"), MAX_TEXT).strip()
+    if to not in SEND_TO:
+        return None, "a send step to somewhere it can't send"
+    return ({"kind": "send", "to": to, "text": text}, "") if text else (None, "a send step with nothing to send")
+
+
+def has_browser(steps: list[dict]) -> bool:
+    """Does any step need the browser? A flow of only code, agents, apps and messages doesn't."""
+    return any(s.get("kind") in BROWSER_KINDS for s in steps or [])
+
+
+def work_call(st: dict, last: str) -> tuple[str, dict]:
+    """The tool call a work step makes: (tool, args), with {last} filled in."""
+    def fill(v: str) -> str:
+        return str(v or "").replace(LAST, (last or "").strip()[:MAX_TEXT])
+    k = st.get("kind")
+    if k == "code":
+        # The answer goes in as DATA: a Python string literal (repr), never pasted as code, so text
+        # from an earlier step can't run. It is also the variable `last`; '{last}' and "{last}"
+        # (quoted by the person) become the same literal.
+        lit = repr((last or "").strip()[:MAX_TEXT])
+        code = str(st.get("code", ""))
+        for q in ("'" + LAST + "'", '"' + LAST + '"', LAST):
+            code = code.replace(q, lit)
+        return "run_python", {"code": f"last = {lit}\n" + code}
+    if k == "ask":
+        return "delegate", {"subagent": st.get("agent", ""), "task": fill(st.get("task"))}
+    if k == "app":
+        args = {"app": st.get("app", ""), "input": fill(st.get("input"))}
+        if st.get("service"):
+            args["service"] = st["service"]
+        return "ask_app", args
+    tool = SEND_TO[st.get("to", "notify")]
+    text = fill(st.get("text"))
+    return tool, ({"title": text.split("\n", 1)[0][:80], "message": text} if tool == "notify" else {"message": text})
+
+
+async def run_work(st: dict, call, last: str) -> tuple[str, str]:
+    """Do one work step through the gate's door. ('' and its answer) or (why it stopped, '')."""
+    tool, args = work_call(st, last)
+    out, ok = await call(tool, args)
+    out = str(out or "")
+    if not ok:
+        first = out.strip().splitlines()[0] if out.strip() else "it was refused"
+        return re.sub(r"^\[[a-z ]+\]\s*", "", first)[:300] or "it was refused", ""
+    return "", out
+
+
+def insert_step(rec: dict, at: int, step: dict) -> tuple[dict | None, str]:
+    """A person adding a work step to a kept recording, at a place in its list. Only a work step:
+    browser steps come from the recorder, never typed in."""
+    st, why = clean_step(step)
+    if st is None:
+        return None, why
+    if st["kind"] not in WORK_KINDS:
+        return None, "only code, ask, app and send steps can be added by hand"
+    steps = list(rec.get("steps") or [])
+    if len(steps) >= MAX_STEPS:
+        return None, f"a recording keeps {MAX_STEPS} steps at most"
+    at = max(0, min(len(steps), int(at)))
+    steps.insert(at, st)
+    return {**rec, "steps": steps}, ""
+
+
+def remove_step(rec: dict, at: int) -> tuple[dict | None, str]:
+    """A person taking one step out. A recording must keep at least one."""
+    steps = list(rec.get("steps") or [])
+    if not 0 <= at < len(steps):
+        return None, "there's no such step"
+    if len(steps) == 1:
+        return None, "a recording needs at least one step"
+    steps.pop(at)
+    return {**rec, "steps": steps}, ""
 
 
 def clean(rec) -> tuple[dict, list[str]]:
@@ -282,6 +396,20 @@ def step_words(st: dict) -> str:
         return f"Wait {max(0, int(st.get('ms') or 0)) / 1000:g} s"
     if k == "key":
         return "Press " + ("Space" if st.get("key") == " " else str(st.get("key")))
+    if k == "code":
+        lines = [ln for ln in str(st.get("code") or "").splitlines() if ln.strip()]
+        first = lines[0].strip()[:50] if lines else ""
+        return f"Run code ({len(lines)} line{'' if len(lines) == 1 else 's'}): {first}"
+    if k == "ask":
+        t = " ".join(str(st.get("task") or "").split())
+        return f"Ask {st.get('agent')}: {t[:60]}{'…' if len(t) > 60 else ''}"
+    if k == "app":
+        svc = f" ({st['service']})" if st.get("service") else ""
+        return f"Ask the app {st.get('app')}{svc}"
+    if k == "send":
+        t = " ".join(str(st.get("text") or "").split())
+        where = {"telegram": "Telegram", "whatsapp": "WhatsApp", "notify": "this screen"}.get(st.get("to"), "")
+        return f"Send to {where}: {t[:50]}{'…' if len(t) > 50 else ''}"
     name = target_words(st.get("target") or {})
     if k == "click":
         return f"Click “{name}”"
@@ -305,6 +433,9 @@ def summary(rec: dict) -> dict:
             "secrets": [{"step": i, "field": target_words(s.get("target") or {}), "kept": bool(s.get("kept"))}
                         for i, s in enumerate(rec.get("steps") or []) if s.get("kind") == "type" and s.get("secret")],
             "commits": commits(rec), "say": rec.get("say") or [], "by": rec.get("by", "you"),
+            # which steps are work steps a person added (code, ask, app, send): they can be taken out
+            "work": [i for i, s in enumerate(rec.get("steps") or []) if s.get("kind") in WORK_KINDS],
+            "browser": has_browser(rec.get("steps") or []),
             "trusted": bool(rec.get("trusted")), "runs": rec.get("runs", 0), "last": rec.get("last") or {},
             "created": rec.get("created", 0), "updated": rec.get("updated", 0)}
 

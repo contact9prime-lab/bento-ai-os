@@ -1,6 +1,36 @@
 # Changelog
 
 
+## 0.100.96 — 2026-12-17
+
+- **Each chat has a mode: Ask, Auto or Don't ask.** It's the select in Chat's header, and a new chat starts on your account's mode (Auto unless you changed it in Settings → Permissions → Chat mode). In Auto, code your agent runs in the sealed sandbox runs without asking, even after it read something from outside. Ask asks before each step that changes something; Don't ask lets it do what it may. Each change is a ledger row. `bento mode CHAT ask|auto|dont`.
+- **One permission asked about too often is held.** If the same step is asked about or refused ten times in ten minutes, that one permission goes to Quarantine (the agent keeps working on everything else) and a toast says so with Review. Let it ask again or Never hold it from Permissions → Quarantine.
+- **A mission has its own executor.** What a mission may use is on the mission: its own tools and MCP servers, the apps it may call, and how many times a day it may run. Open a mission and each permission is a switch, so you can turn one off without editing the mission. A mission with its own tools doesn't need a team. Past its run limit a run is skipped and says why.
+- **A mission may call an app only if it says so.** Asking an app from inside a mission is its own permission (`app.call`), refused unless the mission names that app.
+- **Missions and schedules are one app.** The tabs are Missions, History, Edit and Shortcuts. Your schedules are on the Missions tab under "Your agent, on a schedule".
+- **A flow can do more than click.** Between the browser steps you recorded you can add code, a question for one of your agents, an app action, or a message to your phone. A step can use what the one before it answered (`{last}`). A flow with no browser steps runs without opening a browser. `bento recordings step ID --code …`.
+- **An app's executor is in App Studio.** The Executor tab lists what the app may do as switches, from what its manifest asked for.
+- **See what a mission or a flow does, and where.** ⌖ X-ray on a mission's details, or on a flow in the Web window's Recordings, draws it on the Stage: how it starts, who thinks, what it uses itself and where each part runs (the sandbox here, an agent's brain, an app's own executor, a server through the gate, your phone), what is turned off, and how the last run went. `bento stage xray NAME` in a terminal.
+- **Chat can build on missions and flows.** Your agent can X-ray one (`mission_xray`) before changing it, and add a step to a flow (`flow_add_step`), which asks you on a card that shows the step. Both reach Claude Code, Gemini CLI and Codex through Bento's bridge.
+- A code step in a flow now really gets the step before it's answer: as the Python string `last`, never pasted in as code.
+- A mission's executor switches read in words ("the mission itself: use run_python (on this machine, in the sandbox)"), and a mission's details stay open after you flip one.
+- **An app can bring its own agents.** Export an app with its team, and the person who imports it gets them as a company of its own ("<App> app"), picking each agent's brain on the way in. Your own company stays the open one.
+
+- **A step in Chat updates its own card.** With an agent app as your brain (Codex, Claude Code), a chat with several turns showed steps as "running" for minutes and a granted one as "awaiting approval": each turn numbered its steps from 1 again, so a finished step updated an older turn's card. Every step's id is now its own.
+- **Tap a step to see more.** A running step opens to what it was asked to do, a finished one to what it did, and one waiting on you brings up its approval card. A waiting step says "awaiting approval · tap".
+- **Codex's messages are separate paragraphs.** Two of its messages in one reply were glued together ("…remains disabled.### Bento").
+- **Toasts show above dialogs.** Adding an agent to a company said "✓ added" under the people dialog's blur. A floating approval card is above dialogs too.
+- **The World reads in a dark room.** The greeting, the date, the suggestions and the Brief line are white on a shade whatever your theme, the prompt bar is solid and keeps clear of your lead's question, and names in a row of people no longer lie on top of each other.
+- **See everything inside a mission.** Details on a mission opens its whole flow in order: how it starts, what it is told, who works on it and on which brain, what it may reach, where it delivers, and its last run step by step. `bento job show NAME` in a terminal.
+- **Each Missions tab says what it is.** One line under the tabs: Run, History, Build (the parts inside each mission), Schedule (plain prompts on a timer) and Routines (desktop shortcuts you run with a click).
+- **An MCP tool that only reads stops asking again and again.** A tool its server marks read-only, or one you mark in MCP Servers, is treated like fetching a page: after the agent has read something from outside, a stock lookup runs and placing an order still asks.
+- **Every approval in one place.** Permissions → Approvals lists each yes you asked Bento to remember (from a card here or on your phone), how long it lasts, and the questions asked lately with how each ended. Keep one for good, switch it to refuse, or remove it.
+- **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
+- **Private registries.** A registry you add can need a sign-in: its token is kept in your vault and sent only to that registry's own host. An admin can add one on the company's own network. `bento registry add-source WHERE --sign-in --own-network` from a terminal.
+- On a phone, the Store's row of kinds no longer squeezes its words together ("AgentsSkills").
+- **A schedule on Claude Code, Gemini CLI or Codex can deliver.** A scheduled job was forwarded with none of Bento's tools, so "send me Nifty insights every 5 minutes" on Codex could neither read INDmoney nor send the Telegram message, and nothing said so. A job now gets a small door: your own Telegram or WhatsApp, a notification, a report, a Brief item, your memory, and the services you connected, each step through the gate. No hand-overs.
+- **A second account can write in its own workspace.** When the machine's sandbox folder was shared with another account only, a second admin's agents were refused there and in their own workspace, so reports and saved files failed. Its own workspace is its sandbox now.
+
 ## 0.100.95 — 2026-12-16
 
 - **A scene can go to the registry.** A World you built has a ⇪ on its row in the World's menu: it opens the publish card on Scene with that world chosen. A scene is the setting, its look, the feelings it names and its growth ladder, all choices from lists Bento already draws, so nothing in one runs. What happened in the world on your machine never goes with it. `bento registry push scene WORLD` from a terminal.

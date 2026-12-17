@@ -68,6 +68,7 @@ GOALS = {
     "install_skill": "Install a skill from the internet",
     "replay_recording": "Replay a recording in your browser",
     "save_recording": "Keep these browser steps as a recording",
+    "flow_add_step": "Add a step to one of your flows",
     "registry_publish": "Publish to the Bento Registry",
     "registry_install": "Install from a registry",
     "create_theme": "Change how the whole desktop looks",
@@ -204,6 +205,20 @@ def body(name: str, args: dict) -> str:
             if vals:
                 text += "\nWith: " + ", ".join(f"{k} = {str(v)[:60]}" for k, v in list(vals.items())[:8])
             return text
+    if name == "flow_add_step":
+        # the step itself, in full: it runs on the next Replay with no card of its own
+        from . import recordings
+        st, why = recordings.clean_step({k: v for k, v in args.items() if not str(k).startswith("_")})
+        if not st:
+            return f"Not a step that can be added: {why}"
+        body = [f"Adds to the flow “{str(args.get('flow') or '?')[:60]}”"
+                + (f" at place {int(args['at']) + 1}" if isinstance(args.get("at"), int) else " at the end") + ":",
+                recordings.step_words(st)]
+        if st.get("kind") == "code":
+            body.append(st.get("code") or "")
+        elif st.get("text") or st.get("task") or st.get("input"):
+            body.append(str(st.get("text") or st.get("task") or st.get("input")))
+        return "\n".join(body)
     if name == "save_recording":
         # what would be kept: the steps the agent took in the browser in this task
         from . import cdpbrowser, recordings, users as _um

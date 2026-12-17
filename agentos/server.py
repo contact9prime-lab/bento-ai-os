@@ -434,6 +434,7 @@ async def startup():
     pdp.mcp = mcp
     pdp.on_rate_trip = _quarantine
     pdp.on_rate_steer = _steered
+    pdp.on_perm_trip = _perm_held
     toolbox.pdp = pdp
     # Train (slm.py): the teacher's desk needs a brain and time, so it lives with the server.
     # Each account's datasets and models are in that account's own home.
@@ -6064,6 +6065,36 @@ async def api_conversation(cid: str):
     return {"messages": state["store"].get_messages(cid)}
 
 
+@app.get("/api/conversations/{cid}/mode")
+async def api_conversation_mode(cid: str):
+    """How much this chat asks its person: its own mode, or the account's (policy.chat_mode)."""
+    from .policy import chat_mode, account_mode, MODE_WORDS
+    mode, where = chat_mode(state["cfg"], state["store"], cid)
+    return {"mode": mode, "from": where, "account": account_mode(state["cfg"]), "words": MODE_WORDS}
+
+
+@app.put("/api/conversations/{cid}/mode")
+async def api_set_conversation_mode(cid: str, body: dict):
+    """A person choosing how much one chat asks them: ask, auto, dont, or '' for the account's.
+    A route on the person's cookie, never a tool: an agent that could set its own chat to
+    Don't ask could be talked into it by a page. A ledger row each time."""
+    from .policy import CHAT_MODES, MODE_WORDS, chat_mode
+    mode = str((body or {}).get("mode") or "")
+    if mode and mode not in CHAT_MODES:
+        return JSONResponse({"error": "mode is ask, auto, dont, or empty for the account's"}, status_code=400)
+    store = state["store"]
+    if not store.get_conversation(cid):
+        return JSONResponse({"error": "no such conversation"}, status_code=404)
+    before = chat_mode(state["cfg"], store, cid)[0]
+    store.set_conversation_mode(cid, mode)
+    now, where = chat_mode(state["cfg"], store, cid)
+    _ledger("chat.mode", f"conv:{cid}",
+            f"{MODE_WORDS.get(before, before)} → {MODE_WORDS.get(now, now)}"
+            + (" (the account's)" if where == "account" else ""))
+    await state["broadcast"]({"type": "chat_mode", "conversation_id": cid, "mode": now, "from": where})
+    return {"ok": True, "mode": now, "from": where}
+
+
 @app.delete("/api/conversations/{cid}")
 async def api_delete_conversation(cid: str):
     state["store"].delete_conversation(cid)
@@ -6082,6 +6113,34 @@ async def api_clear_conversation(cid: str):
 @app.get("/api/mcp")
 async def api_mcp():
     return {"available": MCP_AVAILABLE, "servers": _mask_secrets(state["mcp"].status())}
+
+
+@app.put("/api/mcp/reads")
+async def api_mcp_reads(body: dict):
+    """A person's word that one MCP tool only reads (`reads: true`), always asks (`false`), or
+    goes back to what its server says (`null`). A tool that only reads is a read: not held after
+    outside content (mcp_client.reads, Toolbox.risk_of). A route, so no agent can set it, and a
+    ledger row each time."""
+    server, tool = str(body.get("server") or ""), str(body.get("tool") or "")
+    val = body.get("reads")
+    if not server or not tool or (val is not None and not isinstance(val, bool)):
+        return JSONResponse({"error": "say which server and tool, and true, false or null"}, status_code=400)
+    if server not in (state["cfg"].get("mcp_servers") or {}):
+        return JSONResponse({"error": f"no MCP server called {server}"}, status_code=404)
+    marks = dict(state["cfg"].get("mcp_reads") or {})
+    mine = dict(marks.get(server) or {})
+    if val is None:
+        mine.pop(tool, None)
+    else:
+        mine[tool] = val
+    marks[server] = mine
+    state["cfg"]["mcp_reads"] = {k: v for k, v in marks.items() if v}
+    cfgmod.save_config(state["cfg"])
+    with contextlib.suppress(Exception):
+        state["store"].audit_add("user", usersmod.current() if usersmod.enabled() else "me", "gui",
+                                 "mcp.reads", f"mcp:{server}/{tool}", "allow", "person",
+                                 outcome="ok", detail=json.dumps({"reads": val}))
+    return {"ok": True, "reads": val}
 
 
 @app.put("/api/mcp")
@@ -6826,18 +6885,25 @@ async def api_stage_story(conversation: str, answer_to: str = ""):
 
 
 @app.get("/api/stage/xray")
-async def api_stage_xray(conversation: str = "", answer_to: str = "", run: str = ""):
+async def api_stage_xray(conversation: str = "", answer_to: str = "", run: str = "",
+                         mission: str = "", recording: str = ""):
     """One answer (or one run) taken apart from this machine's own records, as a blueprint
-    scene (agentos/xray.py). Read on request and never stored: the record is the scene."""
+    scene (agentos/xray.py). Read on request and never stored: the record is the scene. A
+    mission or a flow (recording) is drawn from its definition: what runs where, and how the last
+    run went."""
     from . import xray as xraymod
     store, cfg = state["store"], state["cfg"]
     try:
-        if run:
+        if mission:
+            sc = await asyncio.to_thread(xraymod.mission, store, cfg, mission, _rec_home())
+        elif recording:
+            sc = await asyncio.to_thread(xraymod.recording, _rec_home(), recording)
+        elif run:
             sc = await asyncio.to_thread(xraymod.run, store, cfg, run)
         elif conversation:
             sc = await asyncio.to_thread(xraymod.turn, store, cfg, conversation, answer_to)
         else:
-            return JSONResponse({"error": "say which chat or run"}, status_code=400)
+            return JSONResponse({"error": "say which chat, run, mission or flow"}, status_code=400)
     except KeyError:
         return JSONResponse({"error": "there is no record of that here"}, status_code=404)
     except ValueError as e:
@@ -9197,6 +9263,35 @@ async def api_app_manifest(aid: str):
             "grants": state["store"].list_grants("app", aid)}
 
 
+@app.put("/api/apps/{aid}/executor")
+async def api_app_executor(aid: str, body: dict):
+    """A person turning one permission of an app's executor on or off in App Studio. An app's
+    executor is what its manifest asked for and you approved; this switches one of those grants.
+    Only a permission the manifest names can be turned on (nothing new is granted here). A route on
+    the person's cookie, never a tool and never the app itself; each change is a grant ledger row."""
+    store = state["store"]
+    a = store.get_app(aid)
+    if not a:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    action, resource = str((body or {}).get("action") or ""), str((body or {}).get("resource") or "")
+    on = (body or {}).get("on")
+    if not action or not resource or not isinstance(on, bool):
+        return JSONResponse({"error": "say which permission (action, resource) and on true or false"}, status_code=400)
+    asked = {(p.get("action") or "", str(p.get("resource") or "").replace("app:self/", f"app:{aid}/"))
+             for p in (_app_manifest(a).get("permissions") or [])}
+    if (action, resource) not in asked:
+        return JSONResponse({"error": "that isn't one of the permissions this app asks for"}, status_code=400)
+    live = [g for g in store.list_grants("app", aid)
+            if g.get("action") == action and g.get("resource") == resource and g.get("effect") != "deny"]
+    if on and not live:
+        store.add_grant("app", aid, action, resource, source="user", note="turned on in App Studio")
+    elif not on:
+        for g in live:
+            store.revoke_grant(g["id"])
+    await state["broadcast"]({"type": "apps"})
+    return {"ok": True, "on": on}
+
+
 def _scan_app_permissions(html: str) -> list[dict]:
     """Infer an app's needed permissions from its source: appTool('x') calls, appData
     usage and /api/chat fetches. Static scan first — historical logs predate per-app
@@ -9481,7 +9576,7 @@ from .agentbundle import sanitize_mcp_conf as _sanitize_mcp_conf  # noqa: E402
 
 
 @app.get("/api/apps/{aid}/export")
-async def api_app_export(aid: str):
+async def api_app_export(aid: str, team: str = ""):
     """Export an app as a portable package (manifest + HTML + prerequisite declarations
     + integrity checksum) installable on another AgentOS. Secrets are never included."""
     a = state["store"].get_app(aid)
@@ -9504,6 +9599,13 @@ async def api_app_export(aid: str):
     html = a.get("html") or ""
     pkg = {"format": "agentos-app/1", "manifest": man, "html": html,
            "checksum": _package_checksum(man, html), "signature": None}
+    if team:
+        # the app's own team (appteam.py): one of your companies, packed as a company package
+        from . import appteam
+        try:
+            pkg.update(appteam.export(state["cfg"], state["store"], team))
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
     from fastapi.responses import Response
     fname = (a["name"] or "app").lower().replace(" ", "-") + ".agentapp.json"
     return Response(json.dumps(pkg, indent=1), media_type="application/json",
@@ -10315,20 +10417,29 @@ async def api_hub_pin(body: dict):
 async def api_hub_sources():
     from . import regsources
     return {"sources": regsources.sources(state["cfg"]), "warning": regsources.WARNING,
-            "max": regsources.MAX_SOURCES}
+            "max": regsources.MAX_SOURCES,
+            # only an admin may say a registry is on the company's own network
+            "admin": usersmod.is_admin(usersmod.current())}
 
 
 @app.post("/api/store/registry/sources")
 async def api_hub_sources_add(body: dict):
     from . import config as cfgmod
     from . import regsources
+    private = body.get("private") is True
+    if private and (refused := _require_admin()):
+        # reaching a private address on the company network is the machine's to allow
+        return refused
     out = await _hub(regsources.add, state["cfg"], str(body.get("where") or ""), str(body.get("name") or ""),
-                     bool(body.get("understood")))
+                     bool(body.get("understood")), str(body.get("token") or ""), private)
     if isinstance(out, dict) and out.get("ok"):
         cfgmod.save_config(state["cfg"])
         s = out["source"]
         _hub_audit("registry.source", f"added the registry {s['name']} ({s['where']}"
-                   + (f" at {out['commit'][:12]}" if out.get("commit") else "") + ")", resource=f"registry-source:{s['id']}")
+                   + (f" at {out['commit'][:12]}" if out.get("commit") else "")
+                   + (", with a sign-in" if s.get("token") else "")
+                   + (", on your own network" if s.get("network") == "private" else "") + ")",
+                   resource=f"registry-source:{s['id']}")
     return out
 
 
@@ -10477,6 +10588,21 @@ async def api_app_import(body: dict):
     if pkg.get("checksum") != _package_checksum(man, html):
         return JSONResponse({"error": "checksum mismatch — the package was modified in transit"},
                             status_code=400)
+    # its own team (appteam.py): checked here, previewed with the name it would land under
+    from . import appteam
+    team, team_why = appteam.team_of(pkg)
+    if team_why:
+        return JSONResponse({"error": team_why}, status_code=400)
+    team_pv = None
+    if team:
+        try:
+            tp = appteam.preview(state["cfg"], state["store"], team, man.get("name") or "")
+            team_pv = {"company": tp["company"], "people": [{"name": p["name"], "title": p["title"],
+                                                            "department": d["name"], "lead": p["lead"]}
+                                                           for d in tp["departments"] for p in d["people"]],
+                       "departments": len(tp["departments"]), "notes": tp["notes"], "fits": tp["fits"]}
+        except ValueError as e:
+            return JSONResponse({"error": f"its team can't come here: {e}"}, status_code=400)
     prereq = man.get("prerequisites") or {}
     have_mcp = set((state["cfg"].get("mcp_servers") or {}).keys())
     have_skills = {s["name"].lower() for s in state["store"].list_skills()}
@@ -10517,7 +10643,7 @@ async def api_app_import(body: dict):
             "security_drift": drift,
             "author_kind": ((man.get("author") or {}).get("kind") or ""),
             "author_note": regmod.author_problem(man),
-            "pin_status": tstatus, "pin_note": tnote}
+            "pin_status": tstatus, "pin_note": tnote, "team": team_pv}
 
 
 @app.post("/api/apps/import/{iid}/confirm")
@@ -10529,6 +10655,10 @@ async def api_app_import_confirm(iid: str, body: dict):
         return JSONResponse({"error": "unknown or expired install"}, status_code=404)
     man, html = pkg["manifest"], pkg["html"]
     name = (body.get("name") or man["name"]).strip()
+    from . import appteam
+    team, team_why = appteam.team_of(pkg)
+    if team_why:
+        return JSONResponse({"error": team_why}, status_code=400)
     # An update the person asked to MERGE with their own changes (appmerge.py): the base is
     # the app as installed, yours is it now, theirs is what this consent screen showed.
     merging = _app_merge_plan(name, html, man, body) if body.get("merge") else None
@@ -10582,6 +10712,18 @@ async def api_app_import_confirm(iid: str, body: dict):
             res = await api_install_skill({"source": s["source"]})
             if isinstance(res, dict) and res.get("ok"):
                 installed["skills"].append(s["name"])
+    if team and body.get("team"):
+        # its own team, as a company of its own, with the brains the person picked (appteam.py)
+        try:
+            installed["team"] = appteam.install(state["cfg"], state["store"], team, name,
+                                                body.get("brains") if isinstance(body.get("brains"), dict) else {})
+            cfgmod.save_config(state["cfg"])
+            _ledger("app.team", f"app:{aid}", f"brought its team as the company “{installed['team']['company'].get('name', '')}”"
+                    f" ({len(installed['team']['people'])} people)")
+            await state["broadcast"]({"type": "office"})
+            await state["broadcast"]({"type": "avatars"})
+        except ValueError as e:
+            installed["team_error"] = str(e)
     state["store"].log("system", f"app installed from package: {name}")
     await state["broadcast"]({"type": "apps"})
     await state["broadcast"]({"type": "grants"})
@@ -11048,6 +11190,9 @@ async def _desk_approval(name: str, args: dict, reason: str, offer: dict | None 
     state["pending_approvals"][aid] = entry
     ev = {"type": "approval_request", "id": aid, "name": name, "args": args,
           "reason": reason, "offer": offer, "run_id": run_id, "flow": flow, "card": card}
+    from .policy import call_id as _approval_call
+    if _approval_call():
+        ev["call_id"] = _approval_call()      # the step card it belongs to (Chat links them)
     if conversation_id:
         # the chat this step belongs to: the page draws the card there (Chat, or the
         # Office's chat), and floats it when that place is not on screen
@@ -11200,6 +11345,19 @@ async def resolve_price(pid: str, action: str, price_in: float = 0, price_out: f
                            {"model": model, "kind": "pricing"})
     await state["broadcast"]({"type": "pricing"})
     entry["fut"].set_result(action != "cancel")
+
+
+def _perm_held(principal: Principal, key: str, stats: dict, qid: str):
+    """One permission was asked for or refused again and again, and the gate held it on its own
+    (policy._perm_hold). Said once, to this account: a log line and one toast with the door."""
+    from .policy import perm_words
+    store = state["store"]
+    words = perm_words(key)
+    store.log("policy", f"held one permission ({words}): {stats['reason']}",
+              {"principal": principal.label, "rule": "quarantined", "quarantine": qid, "permission": key, **stats})
+    with contextlib.suppress(Exception):
+        asyncio.create_task(state["broadcast"]({"type": "quarantined", "id": qid, "kind": "permission",
+                                                "label": words, "reason": stats["reason"]}))
 
 
 def _quarantine(principal: Principal, stats: dict):
@@ -13784,10 +13942,48 @@ async def api_add_grant(body: dict):
     return {"id": gid}
 
 
+_CARD_NOTE = re.compile(r"^allowed (for this chat|for an hour|until revoked) from ")
+
+
+@app.get("/api/approvals")
+async def api_approvals(limit: int = 80):
+    """Every yes remembered from an approval card, and the questions asked lately with how each
+    ended. Asked for as "all these approvals should be listed somewhere to review and change"."""
+    store = state["store"]
+    remembered = []
+    for g in store.list_grants():
+        ref = str(g.get("source_ref") or "")
+        if g.get("revoked_at") or g.get("source") == "definition":
+            continue
+        if ref.startswith("conv:") or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
+            g = dict(g)
+            g["expired"] = bool(g.get("expires_at")) and g["expires_at"] < time.time()
+            g["kept"] = not g.get("expires_at") and not ref.startswith("conv:")
+            remembered.append(g)
+    remembered.sort(key=lambda g: -(g.get("created_at") or 0))
+    asked = []
+    for r in store.audit_list(limit=max(1, min(int(limit or 80), 300)), effect="ask"):
+        out = str(r.get("outcome") or "")
+        asked.append({"id": r.get("id"), "ts": r.get("ts"), "who": f"{r.get('principal_kind')}:{r.get('principal_id')}",
+                      "principal_kind": r.get("principal_kind"), "principal_id": r.get("principal_id"),
+                      "action": r.get("action"), "resource": r.get("resource"), "rule": r.get("rule"),
+                      "reason": r.get("reason") or "", "conversation_id": r.get("conversation_id") or "",
+                      "answer": ("allowed" if out == "ok" else "waiting" if not out
+                                 else "not done" if out in ("denied", "error") else out)})
+    return {"remembered": remembered, "asked": asked}
+
+
 @app.put("/api/grants/{gid}")
 async def api_update_grant(gid: str, body: dict):
-    """Toggle a grant's effect (allow/deny) and/or rescope its IO surfaces."""
+    """Toggle a grant's effect (allow/deny) and/or rescope its IO surfaces, or keep a
+    remembered one for good (`keep`)."""
     ok = False
+    if body.get("keep") is True:
+        ok = state["store"].keep_grant(gid)
+        if ok:
+            await state["broadcast"]({"type": "grants"})
+            return {"ok": True}
+        return JSONResponse({"error": "only a yes remembered from an approval card can be kept"}, status_code=400)
     effect = (body.get("effect") or "").strip()
     if effect:
         ok = state["store"].update_grant(gid, effect)
@@ -23774,6 +23970,34 @@ async def api_run_subagent(name: str, body: dict):
 # job IS a flow and a second one of any of those would be a second set of bugs.
 # ---------------------------------------------------------------------------
 
+@app.get("/api/missions/{name}/detail")
+async def api_mission_detail(name: str):
+    """A mission taken apart (missionview.py): how it starts, what it is told, who works on
+    it, what it may reach, where it delivers, and its last run step by step."""
+    from . import missionview
+    d = missionview.detail(state["store"], state["cfg"], name)
+    if not d:
+        return JSONResponse({"error": f"no mission called {name}"}, status_code=404)
+    return d
+
+
+@app.put("/api/missions/{name}/executor")
+async def api_mission_executor(name: str, body: dict):
+    """A person turning one permission of a mission's executor on or off (flows.set_permission).
+    It edits the definition and reconciles, so the grants follow and the ledger has each change.
+    A route, never a tool: no agent widens or narrows its own mission."""
+    key = str((body or {}).get("key") or "")
+    on = (body or {}).get("on")
+    if not key or not isinstance(on, bool):
+        return JSONResponse({"error": "say which permission (key) and on true or false"}, status_code=400)
+    try:
+        flow, report = flowsmod.set_permission(state["store"], name, key, on)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404 if "no mission" in str(e) else 400)
+    await state["broadcast"]({"type": "fabric_defs"})
+    return {"ok": True, "on": on, "grants": report["grants"]}
+
+
 @app.get("/api/jobs")
 async def api_jobs(request: Request):
     """The catalogue, the ways out this machine actually has, and what is already
@@ -25297,6 +25521,52 @@ async def api_recordings_edit(rid: str, body: dict):
     return {"ok": True, "recording": _recs.summary(got)}
 
 
+@app.post("/api/recordings/{rid}/steps")
+async def api_recordings_add_step(rid: str, body: dict):
+    """A person adding a step between the recorded ones: code, a question for one of their agents,
+    an action of one of their apps, or a message (recordings.insert_step). Browser steps come only
+    from the recorder. A route on the person's cookie, never a tool; the change is a ledger row,
+    and a mission that replays this recording has to be saved again (its steps changed)."""
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    body = body or {}
+    try:
+        at = int(body.get("at", len(rec.get("steps") or [])))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "say where it goes (a step number)"}, status_code=400)
+    new, why = _recs.insert_step(rec, at, body.get("step") if isinstance(body.get("step"), dict) else {})
+    if not new:
+        return JSONResponse({"error": why}, status_code=400)
+    got, _dropped, why = _recs.save(_rec_home(), new)
+    if not got:
+        return JSONResponse({"error": why}, status_code=400)
+    step = got["steps"][max(0, min(len(got["steps"]) - 1, at))]
+    _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: added “{_recs.step_words(step)}”")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.delete("/api/recordings/{rid}/steps/{i}")
+async def api_recordings_drop_step(rid: str, i: int):
+    """A person taking one step out of a recording."""
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    words = _recs.step_words((rec.get("steps") or [{}])[i]) if 0 <= i < len(rec.get("steps") or []) else ""
+    new, why = _recs.remove_step(rec, i)
+    if not new:
+        return JSONResponse({"error": why}, status_code=400)
+    got, _dropped, why = _recs.save(_rec_home(), new)
+    if not got:
+        return JSONResponse({"error": why}, status_code=400)
+    _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: took out “{words}”")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
 @app.put("/api/recordings/{rid}/secret")
 async def api_recordings_keep(rid: str, body: dict):
     """Keep what goes into one password or code step in this person's vault, so a replay
@@ -25347,7 +25617,8 @@ async def _recording_replay(uid: str, rec: dict, steps: list, surface: str = "gu
     from .policy import needs_person
     with usersmod.as_user(uid):
         home = usersmod.home_for(uid)
-        b = await _cdpb.get(uid, state["cfg"], home)
+        # a flow of only code, agents, apps and messages needs no browser (recordings.has_browser)
+        b = await _cdpb.get(uid, state["cfg"], home) if _recs.has_browser(steps) else None
 
         async def quiet(_ev):
             return None
@@ -25411,11 +25682,12 @@ async def api_recordings_run(rid: str, body: dict):
     t = _REC_RUNS.get(uid)
     if t and not t.done():
         return JSONResponse({"error": "a recording is already replaying"}, status_code=409)
-    try:
-        # started here, where this request can lend a sealed profile its key
-        await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
-    except Exception as e:
-        return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
+    if _recs.has_browser(steps):
+        try:
+            # started here, where this request can lend a sealed profile its key
+            await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
+        except Exception as e:
+            return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
     task = _REC_RUNS[uid] = asyncio.create_task(_recording_replay(uid, rec, steps))
     if body.get("wait"):
         res = await task

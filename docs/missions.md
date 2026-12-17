@@ -62,6 +62,28 @@ number for that and it is there.
 A failed run says so in the row, in the words the run recorded — `error ·
 ConnectError` — not softened.
 
+### Everything inside a mission
+
+**Details** on a mission opens its whole flow, in the order it happens: how it starts,
+what it is told, who works on it (and on which brain), what it may reach, where it
+delivers, and what its last run did, step by step: who handed what to whom, the tools
+each used, what you were asked and answered, and how it finished. `bento job show NAME`
+prints the same in a terminal.
+
+![A mission's Details: its six steps, from how it starts to what it delivers](screenshots/mission-details-desk.png)
+
+![The last run of a mission: the master hands the pricing page to the watcher, the watcher fetches and compares, asks you before saving the report, and it finishes with the price change](screenshots/mission-last-run-desk.png)
+
+<img src="screenshots/mission-details-phone.png" alt="A mission's Details on a phone, the same numbered steps" width="300">
+
+The tabs each say what they are. **Run** is your missions. **History** is every run that
+happened on its own. **Build** shows the parts inside each mission (the code calls each
+mission's definition a flow). **Schedule** is plain prompts on a timer. **Routines** are
+shortcuts on this desktop, a named list of actions you run with one click or a hot corner;
+nothing there runs on its own.
+
+![Missions → Routines, with the line that says what routines are](screenshots/missions-routines-desk.png)
+
 ### One run, start to finish
 
 Open a run and the Run Inspector tells it as a story. At the top you see when it
@@ -166,6 +188,14 @@ row says *for Volume Compression Tracker* with **Open app**, App Studio lists it
 
 ![Missions → Schedule with a schedule set up for an app, and its Open app button](screenshots/missions-schedule-app.png)
 
+**What a schedule can reach when it runs.** On the built-in brain a run has your tools, each step
+through the gate. On Claude Code, Gemini CLI or Codex a run gets a small door: it can send to your
+own Telegram or WhatsApp, notify you, save a report, file a Brief item, read what you told the
+machine, and use the services you connected (like INDmoney). It can't hand work to your team: a
+mission does that. Nobody is there to say yes, so a step that would ask you is refused, and the
+run says so. Mark a service's lookups as **Only reads** in MCP Servers, or say **Always** on its
+approval card, and a schedule can use them.
+
 ## When a device does something
 
 A mission can also start because of a device: a cold room going above -15 °C for two minutes, a dock
@@ -186,6 +216,7 @@ bento job add standup --folder ~/code --at 09:00
 bento job add competitor-watch --urls 'https://acme.com/pricing,https://acme.com/changelog'
 bento job add client-report --client Acme --folder ~/Clients/Acme --day friday --at 15:00
 bento job list                               # what runs, what it last said, what it holds
+bento job show standup-code                  # one mission taken apart, its last run step by step
 bento job run standup-code                   # now, while you watch
 bento job history                            # every run, schedules included
 bento job history standup-code               # the runs of one mission
@@ -280,3 +311,27 @@ turn. It is its own guide: [brief.md](brief.md).
 No mission sends mail. `mail_send` exists as a tool for the person's own agent,
 always asks, and is never granted by a recipe: a drafted reply is a draft on
 the Brief item, and *Send draft…* sends it as you, through the gate that asks.
+
+## What runs where
+
+Open a mission's Details and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
+
+A mission's X-ray: what runs where, what is off, and how its last run went.
+
+![A mission's X-ray on the Stage](screenshots/blocks-mission-xray-desk.png)
+
+A flow's X-ray: its steps in order, and where each runs.
+
+![A flow's X-ray on the Stage](screenshots/blocks-flow-xray-desk.png)
+
+A mission's executor, one switch per permission, in words.
+
+![A mission's executor with one permission off](screenshots/blocks-mission-executor-off-desk.png)
+
+A chat's mode, in Chat's header.
+
+![Chat's header with the mode select set to Ask](screenshots/blocks-chat-mode-ask-desk.png)
+
+An app that brings its own team: a company of its own, a brain for each.
+
+![An app bringing its own team at import](screenshots/blocks-app-team-desk.png)

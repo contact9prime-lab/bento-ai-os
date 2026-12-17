@@ -2115,6 +2115,43 @@ def _openclaw_cli(args):
         return
 
 
+def _mode_cli(args):
+    """`bento mode [CHAT] [ask|auto|dont|account]`: how much a chat asks you.
+
+    With no chat, the account's own mode (the autonomy setting, read as a mode). With a chat,
+    that chat's, and a word to change it. Works with the server down; each change is a ledger row
+    (policy.CHAT_MODES, the chat header's select)."""
+    from .policy import CHAT_MODES, MODE_WORDS, chat_mode, account_mode
+    cfg, store = _open_store(getattr(args, "user", "") or "")
+    cid, want = (args.chat or "").strip(), (args.mode or "").strip().lower()
+    if not cid:
+        print(f"Your account's chat mode: {MODE_WORDS[account_mode(cfg)]}")
+        print("  A chat can choose its own: bento mode CHAT_ID ask|auto|dont|account")
+        return 0
+    conv = store.get_conversation(cid) or next(
+        (c for c in store.list_conversations(limit=500) if c["id"].startswith(cid)), None)
+    if not conv:
+        raise SystemExit(f"✗ no chat {cid}")
+    cid = conv["id"]
+    if not want:
+        mode, where = chat_mode(cfg, store, cid)
+        print(f"{conv.get('title') or cid}: {MODE_WORDS[mode]}"
+              + (" (the account's)" if where == "account" else ""))
+        return 0
+    if want not in CHAT_MODES + ("account",):
+        raise SystemExit("✗ the mode is ask, auto, dont, or account")
+    before = chat_mode(cfg, store, cid)[0]
+    store.set_conversation_mode(cid, "" if want == "account" else want)
+    now, where = chat_mode(cfg, store, cid)
+    from . import users as usersmod
+    store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="cli",
+                    action="chat.mode", resource=f"conv:{cid}", effect="allow", rule="person",
+                    reason=f"{MODE_WORDS[before]} → {MODE_WORDS[now]}" + (" (the account's)" if where == "account" else ""),
+                    outcome="ok")
+    print(f"✓ {conv.get('title') or cid}: {MODE_WORDS[now]}" + (" (the account's)" if where == "account" else ""))
+    return 0
+
+
 def _quarantine_cli(args):
     """Quarantine from a terminal.
 
@@ -2735,7 +2772,19 @@ def _hub_sources_cli(act, target, args):
     if input("type add to add it: ").strip() != "add":
         print("nothing was added")
         return
-    out = regsources.add(cfg, target, args.name, understood=True)
+    tok = ""
+    if getattr(args, "sign_in", False):
+        import getpass
+        tok = getpass.getpass("the registry's token (not shown): ").strip()
+        if not tok:
+            print("no token, so nothing was added")
+            return
+    try:
+        out = regsources.add(cfg, target, args.name, understood=True, token=tok,
+                             private=bool(getattr(args, "own_network", False)))
+    except regsources.SourceError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
     cfgmod.save_config(cfg)
     s = out["source"]
     ledger(f"added the registry {s['name']} ({s['where']})", s["id"])
@@ -4211,6 +4260,18 @@ def _job_cli(args):
         print(f"✓ {args.name} — `bento job recipes` now opens on your missions")
         return
 
+    if act == "show":
+        # one mission taken apart: the same answer as its Details panel (missionview.py)
+        from . import missionview
+        if not args.name:
+            print("usage: bento job show NAME   (bento job list names them)")
+            sys.exit(1)
+        d = missionview.detail(store, cfg, args.name)
+        print(missionview.text(d))
+        if not d:
+            sys.exit(1)
+        return
+
     if act == "history":
         # what ran on its own, schedules included: the Missions app's History tab.
         # Read from the database, so it works with the server down.
@@ -4990,6 +5051,42 @@ def _recordings_cli(args):
                   + f" · {ran}" + (f" · needs {', '.join(sm['values'])}" if sm["values"] else "")
                   + (" · posts or sends" if sm["commits"] else ""))
         print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
+        return
+    if act in ("step", "unstep"):
+        rec = recs.get(home, name) if name else None
+        if not rec:
+            raise SystemExit("✗ which recording? bento recordings step NAME --code … | --ask AGENT --task … | "
+                             "--app APP [--service S] [--input …] | --send telegram --text …")
+        if act == "unstep":
+            new, why = recs.remove_step(rec, args.at - 1)
+            verb_words = "took out step " + str(args.at)
+        else:
+            if args.code:
+                step = {"kind": "code", "code": args.code}
+            elif args.ask:
+                step = {"kind": "ask", "agent": args.ask, "task": args.task}
+            elif args.app:
+                step = {"kind": "app", "app": args.app, "service": args.service, "input": args.input}
+            elif args.send:
+                step = {"kind": "send", "to": args.send, "text": args.text}
+            else:
+                raise SystemExit("✗ say what the step does: --code, --ask, --app or --send")
+            at = len(rec.get("steps") or []) if args.at < 1 else args.at - 1
+            new, why = recs.insert_step(rec, at, step)
+            verb_words = "added “" + (recs.step_words(new["steps"][at]) if new else "") + "”"
+        if not new:
+            raise SystemExit("✗ " + why)
+        got, _dropped, why = recs.save(home, new)
+        if not got:
+            raise SystemExit("✗ " + why)
+        from . import users as usersmod
+        store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="cli",
+                        action="recording.save", resource=f"recording:{got['id']}", effect="allow",
+                        rule="person", reason=f"“{got['name']}”: {verb_words}", outcome="ok")
+        print(f"✓ {got['name']}: {verb_words}")
+        for i, w in enumerate(recs.summary(got)["steps"], 1):
+            print(f"  {i}. {w}")
+        print("  A mission that replays it needs saving again: its steps changed.")
         return
     rec = recs.get(home, name) if name else None
     if not rec:
@@ -10837,7 +10934,13 @@ def _stage_cli(args) -> int:
         from . import xray as xraymod
         ref = what or ""
         try:
-            if ref and store.db.execute("SELECT 1 FROM fabric_runs WHERE id=?", (ref,)).fetchone():
+            from . import recordings as _recs
+            if ref and store.get_flow(ref):
+                # a mission, drawn from its definition: what runs where, and its last run
+                sc = xraymod.mission(store, cfg, ref, Path(store.path).parent)
+            elif ref and _recs.get(Path(store.path).parent, ref):
+                sc = xraymod.recording(Path(store.path).parent, ref)
+            elif ref and store.db.execute("SELECT 1 FROM fabric_runs WHERE id=?", (ref,)).fetchone():
                 sc = xraymod.run(store, cfg, ref)
             else:
                 cid = ref or (store.db.execute("SELECT conversation_id FROM messages WHERE role='user' "
@@ -13689,6 +13792,10 @@ def main():
     p_reg.add_argument("--source", default="", help="with `browse`/`get`: a registry you added (bento registry sources)")
     p_reg.add_argument("--name", default="", help="with `add-source`/`index`: what to call the registry")
     p_reg.add_argument("--sign", action="store_true", help="with `index`: sign each file with this machine's registry key")
+    p_reg.add_argument("--sign-in", action="store_true", dest="sign_in",
+                       help="with `add-source`: a private registry; asks for its token (kept in the vault, never shown)")
+    p_reg.add_argument("--own-network", action="store_true", dest="own_network",
+                       help="with `add-source`: the registry is on your own network (a private address)")
     p_reg.add_argument("--code", default="", help="with `login`: the code from the email")
     p_reg.add_argument("--new-key", action="store_true", dest="new_key",
                        help="with `register`: retire this machine's key and make a new one")
@@ -13814,9 +13921,9 @@ def main():
                                        "half of the Missions app and the first-run screen")
     p_job.add_argument("action", nargs="?", default="list",
                        choices=["list", "recipes", "add", "run", "persona", "history",
-                                "schedules"])
+                                "schedules", "show"])
     p_job.add_argument("name", nargs="?", default="",
-                       help="recipe id for `add`, mission name for `run` or `history`, "
+                       help="recipe id for `add`, mission name for `run`, `show` or `history`, "
                             "an app's name for `schedules`, "
                             "founder|coder|consultant for `persona`")
     p_job.add_argument("--task", default="", help="history: only the runs of this schedule (its id)")
@@ -13892,7 +13999,7 @@ def main():
                       choices=["show", "list", "boards", "big", "keep", "drop", "xray", "contact", "export"])
     p_st.add_argument("what", nargs="?", default="",
                       help="show: a chat id (the last chat with a story by default) · big: on|off · "
-                           "keep: the chat id · drop: a board id · xray: a chat id or a run id")
+                           "keep: the chat id · drop: a board id · xray: a chat, a run, a mission or a flow")
     p_st.add_argument("--answer", default="", help="xray: the question (message id) to take apart; the last by default")
     p_st.add_argument("--every", default="", choices=["", "hour", "day", "week"],
                       help="keep: ask the question again this often (needs the server running)")
@@ -14194,11 +14301,20 @@ def main():
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
     p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
-    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove"])
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
     p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
     p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")
     p_recs.add_argument("--user", default="", help="an account's recordings (admins)")
+    p_recs.add_argument("--code", default="", help="step: Python to run")
+    p_recs.add_argument("--ask", default="", help="step: which agent to ask (with --task)")
+    p_recs.add_argument("--task", default="", help="step: what to ask; {last} is the step before's answer")
+    p_recs.add_argument("--app", default="", help="step: which app to ask (with --service, --input)")
+    p_recs.add_argument("--service", default="", help="step: the app's action")
+    p_recs.add_argument("--input", default="", help="step: what to give the app")
+    p_recs.add_argument("--send", default="", choices=["", "telegram", "whatsapp", "notify"], help="step: where to send (with --text)")
+    p_recs.add_argument("--text", default="", help="step: what to send")
+    p_recs.add_argument("--at", type=int, default=-1, help="step: put it before this step number (1 = first); unstep: which to take out")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14293,6 +14409,11 @@ def main():
     p_mcp.add_argument("name", nargs="?", default="",
                        help="with add: a catalogue key (canva, higgsfield…); with claude: a "
                             "connector's name or all; otherwise a configured server name")
+
+    p_mode = verb("mode", help="how much a chat asks you: ask, auto or don't ask")
+    p_mode.add_argument("chat", nargs="?", default="", help="a chat's id (or its start); none for the account's")
+    p_mode.add_argument("mode", nargs="?", default="", help="ask, auto, dont, or account")
+    p_mode.add_argument("--user", default="", help="which account, on a machine with accounts")
 
     p_quar = verb("quarantine",
                             help="what the OS stopped for running away, and let it go again")
@@ -14603,6 +14724,8 @@ def main():
         _studio_cli(args)
     elif args.cmd == "mcp":
         _mcp_cli(args)
+    elif args.cmd == "mode":
+        _mode_cli(args)
     elif args.cmd == "quarantine":
         _quarantine_cli(args)
     elif args.cmd == "remote-desktop":

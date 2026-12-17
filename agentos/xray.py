@@ -367,3 +367,256 @@ def _scene(store, cfg, cid, question, t0, end, meta, reply, runs, ledger, scenes
     sc["xray"] = {"took": _took(t0, end), "decisions": len(ledger), "refused": refused,
                   "asked": askedn, "runs": len(runs), "cost": round(cost, 4), "at": time.time()}
     return sc
+
+
+# ── What a mission or a flow WILL do, and where each part runs ─────────────────────────────────
+# Asked for as "from mission and flow pov I should be able to see the flow chart, what executes
+# where". The same blueprint, drawn from the DEFINITION (missionview.detail, the recording file),
+# with the last run's ledger laid over it: a part is something the definition names, its `role`
+# says where it runs, and its status is how the last run went. Nothing is guessed: a part the
+# record says nothing about has no status.
+
+WHERE = {"run_python": "this machine, in the sandbox", "run_command": "this machine, in the sandbox",
+         "save_report": "this machine, in your Reports", "notify": "this screen",
+         "telegram_send": "your Telegram", "whatsapp_send": "your WhatsApp",
+         "fetch_url": "the web, read through the gate", "web_search": "the web, read through the gate",
+         "ask_app": "the app's own executor", "delegate": "the agent's brain and its own executor",
+         "remember": "this machine's memory", "recall": "this machine's memory",
+         "brief_item": "your Brief", "mission_db_query": "the mission's own database",
+         "mission_db_run": "the mission's own database"}
+STEP_WHERE = {"open": "the shared browser on this machine", "click": "the shared browser on this machine",
+              "type": "the shared browser on this machine", "key": "the shared browser on this machine",
+              "nav": "the shared browser on this machine", "wait": "the shared browser on this machine",
+              "code": "this machine, in the sandbox", "ask": "the agent's brain and its own executor",
+              "app": "the app's own executor"}
+SEND_WHERE = {"telegram": "your Telegram", "whatsapp": "your WhatsApp", "notify": "this screen"}
+
+
+def where(tool: str) -> str:
+    """Where one tool of an executor runs, in words."""
+    t = str(tool or "").rstrip("*")
+    if t.startswith("mcp:"):
+        return f"the server {t[4:]}, through the gate"
+    if t.startswith("browser_"):
+        return "the shared browser on this machine"
+    return WHERE.get(t, "this machine, through the gate")
+
+
+def _machine_brain(cfg: dict) -> str:
+    eng = cfg.get("engine") or ""
+    if eng and eng != "aria":
+        return CLI_ENGINES.get(eng, eng)
+    return cfg.get("default_model") or "the machine's brain"
+
+
+def _last_ledger(store, rid: str) -> list[dict]:
+    if not rid:
+        return []
+    try:
+        return tracemod.run(store, {}, rid).get("ledger") or []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _used(ledger: list[dict], tool: str) -> tuple[str | None, list[dict]]:
+    """How the last run's decisions for one tool went: (status, facts)."""
+    t = str(tool or "").rstrip("*")
+    rows = [a for a in ledger if str(a.get("resource") or "").startswith(("tool:" + t, t + " "))
+            or (t.startswith("mcp:") and str(a.get("resource") or "").startswith(t))]
+    if not rows:
+        return None, []
+    sts = [_row_status(a) for a in rows]
+    worst = next((s for s in ("refused", "failed", "asked") if s in sts), "ok")
+    return worst, [{"label": "last run", "value": _n(len(rows)), "unit": "decisions"}]
+
+
+def step_parts(rec: dict) -> list[dict]:
+    """A flow's steps in order, each with where it runs."""
+    from . import recordings as recmod
+    out = []
+    for i, st in enumerate(rec.get("steps") or []):
+        k = st.get("kind") or ""
+        w = SEND_WHERE.get(st.get("to"), "this screen") if k == "send" else STEP_WHERE.get(k, "this machine")
+        part = {"name": f"{i + 1}. {recmod.step_words(st)}"[:80], "role": f"runs on {w}", "certainty": "known"}
+        if k in ("ask", "app", "send", "code") and "{last}" in json_text(st):
+            part["detail"] = "It is given what the step before it answered."
+        out.append(part)
+    return out
+
+
+def json_text(st: dict) -> str:
+    return " ".join(str(v) for v in st.values() if isinstance(v, str))
+
+
+def recording(home, rid: str) -> dict:
+    """The blueprint of one flow (a recording): its steps in order, where each runs, and how its
+    last replay went. Raises KeyError when there is no such recording."""
+    from . import recordings as recmod
+    rec = recmod.get(home, rid)
+    if not rec:
+        raise KeyError(rid)
+    last = rec.get("last") or {}
+    parts = step_parts(rec)
+    if last:
+        stop_at = int(last.get("done") or 0)
+        for i, p in enumerate(parts):
+            p["status"] = "ok" if (last.get("ok") or i < stop_at) else ("failed" if i == stop_at else "stopped")
+            if i == stop_at and not last.get("ok") and last.get("why"):
+                p["detail"] = ((p.get("detail") or "") + f" Last time it stopped here: {last['why']}").strip()
+    browser = recmod.has_browser(rec.get("steps") or [])
+    end = {"name": "What it answers", "certainty": "known",
+           "role": "what the last step answered, to whoever played it (you, a mission or your agent)"}
+    if last:
+        end["facts"] = [{"label": "took", "value": f"{int(last.get('ms') or 0)} ms"},
+                        {"label": "steps done", "value": f"{int(last.get('done') or 0)} of {int(last.get('total') or 0)}"}]
+        end["status"] = "ok" if last.get("ok") else "failed"
+    if not parts:
+        parts = [{"name": "No steps yet", "role": "add one in the Web window's Recordings"}]
+    parts.append(end)
+    caption = (f"“{rec.get('name')}”: {len(parts)} step{'s' if len(parts) != 1 else ''}"
+               + (", in the shared browser and" if browser else ", with no browser,")
+               + " each through the gate"
+               + (f"; last time {'it went through' if last.get('ok') else 'it stopped at step ' + str(int(last.get('done') or 0) + 1)}"
+                  if last else "; it has not been played yet") + ".")
+    spec = {"kind": "blueprint", "title": f"X-ray: {rec.get('name')}"[:120], "subject": rec.get("name") or "This flow",
+            "form": "flow", "caption": caption[:300], "source": "This flow's own steps and its last replay",
+            "parts": parts,
+            "unknowns": (["What a page did between the steps is not in the record."] if browser else []),
+            "links": []}
+    _known(spec["parts"], "Read from this flow's own steps.")
+    sc, _ = stagemod.clean(spec)
+    sc["xray"] = {"recording": rec.get("id"), "steps": len(rec.get("steps") or []), "at": time.time()}
+    return sc
+
+
+def mission(store, cfg: dict, name: str, home=None) -> dict:
+    """The blueprint of one mission: how it starts, who thinks, what it uses itself and where that
+    runs, the apps it may call, its team, the flows it plays, where it delivers and how the last run
+    went. Raises KeyError when there is no such mission."""
+    from . import missionview
+    d = missionview.detail(store, cfg, name)
+    if not d:
+        raise KeyError(name)
+    last = d.get("last") or {}
+    ledger = _last_ledger(store, last.get("run_id") or "")
+    off = {(g["action"], g["resource"]) for g in d.get("grants") or [] if g.get("on") is False}
+    parts = [{"name": "How it starts", "certainty": "known",
+              "detail": "Switched off, it never starts by itself. Starting it by hand always works, and asks you at each gated step.",
+              "role": "; ".join(s["words"] + ("" if s.get("armed") else " (not armed)") for s in d["starts"])[:160],
+              "facts": [{"label": "switched", "value": "on" if d["enabled"] else "off"}]}]
+    parts.append({"name": "Its master", "certainty": "known",
+                  "role": d["master"]["words"][:160],
+                  "detail": ("What it is told: " + d["told"])[:600] if d.get("told") else "It was told nothing beyond its name.",
+                  "facts": [{"label": "thinks on", "value": _machine_brain(cfg)[:28]},
+                            {"label": "steps", "value": str(d["limits"].get("steps") or "?")},
+                            {"label": "minutes", "value": str(round((d["limits"].get("seconds") or 0) / 60) or "?")}]})
+    own = d.get("own") or {}
+    mine = []
+    for t in own.get("tools") or []:
+        st, facts = _used(ledger, t)
+        p = {"name": t[4:] if t.startswith("mcp:") else t, "role": f"runs on {where(t)}", "certainty": "known",
+             "facts": facts}
+        if ("tool.use", f"tool:{t}*") in off or (t.startswith("mcp:") and ("mcp.use", f"{t}/*") in off):
+            p.update(status="stopped", detail="Turned off in this mission's executor.")
+        elif st:
+            p["status"] = st
+        mine.append(p)
+    for a in own.get("apps") or []:
+        st, facts = _used(ledger, "ask_app")
+        p = {"name": f"the app {a}", "role": "runs in the app's own executor: calling it lends nothing",
+             "certainty": "known", "facts": facts}
+        if ("app.call", f"app:{a.lower()}") in off:
+            p.update(status="stopped", detail="Turned off in this mission's executor.")
+        elif st:
+            p["status"] = st
+        mine.append(p)
+    if mine:
+        lim = own.get("runs_per_day")
+        parts.append({"name": "Its own executor", "certainty": "known", "form": "flow",
+                      "role": "what the mission uses itself, without an agent", "parts": _cap(mine),
+                      "facts": ([{"label": "today", "value": f"{own.get('runs_today', 0)} of {lim}", "unit": "runs"}]
+                                if lim else [])})
+    team = []
+    for m in d.get("roster") or []:
+        kids = [{"name": t, "role": f"runs on {where(t)}", "certainty": "known"} for t in (m.get("tools") or [])[:12]]
+        team.append({"name": f"@{m['name']}", "certainty": "known",
+                     "role": ("not here any more" if m.get("missing") else
+                              f"thinks on {m.get('brain') or 'the machine brain'}; works with its own executor"),
+                     "status": "failed" if m.get("missing") else None, "parts": kids})
+    if team:
+        parts.append({"name": "Its team", "certainty": "known", "form": "flow",
+                      "role": "the agents it may hand pieces to", "parts": _cap(team)})
+    flows = []
+    for r in d.get("recordings") or []:
+        rec = None
+        if home is not None:
+            from . import recordings as recmod
+            rec = recmod.get(home, r.get("id") or "")
+        flows.append({"name": (rec or {}).get("name") or r.get("words") or r.get("id"), "certainty": "known",
+                      "role": "a flow it plays, step by step", "parts": _cap(step_parts(rec)) if rec else []})
+    if flows:
+        parts.append({"name": "Flows it plays", "certainty": "known", "form": "flow",
+                      "role": "recorded steps and work steps, played in order", "parts": _cap(flows)})
+    parts.append({"name": "Where it delivers", "certainty": "known",
+                  "role": "; ".join(s["words"] for s in d.get("delivers") or [])[:160]})
+    refused = sum(1 for a in ledger if _row_status(a) == "refused")
+    asked = sum(1 for a in ledger if _row_status(a) == "asked")
+    parts.append({"name": "The gate", "certainty": "known",
+                  "role": "every step above passes it, in order",
+                  "detail": ("1 hard lines (ethics, security), 2 the executor (out of reach or turned off), "
+                             "3 content from outside (changes wait for you), 4 what you already agreed, "
+                             "5 not decided (in a chat its mode, alone it waits). Each decision is a ledger row."),
+                  "facts": ([{"label": "last run", "value": _n(len(ledger)), "unit": "decisions"}] if ledger else [])
+                  + ([{"label": "refused", "value": _n(refused)}] if refused else [])
+                  + ([{"label": "asked you", "value": _n(asked)}] if asked else []),
+                  "status": "refused" if refused else ("asked" if asked else ("ok" if ledger else None))})
+    if last:
+        parts.append({"name": "Its last run", "certainty": "known",
+                      "role": f"{last.get('status') or '?'} · {_t(last.get('started'))}"
+                              + (f" · {last['fault']}" if last.get("fault") else ""),
+                      "detail": " · ".join(s.get("text", "") for s in (last.get("steps") or [])[:6])[:600],
+                      "status": RUN_STATUS.get(last.get("status") or "", "running")})
+    _known(parts, "Read from this mission's definition.")
+    said = [f"{d['title']} starts {d['starts'][0]['words'] if d['starts'] else 'when you start it'}"]
+    if mine:
+        said.append(f"uses {len(mine)} thing{'s' if len(mine) != 1 else ''} itself")
+    if team:
+        said.append(f"may hand work to {len(team)} agent{'s' if len(team) != 1 else ''}")
+    if flows:
+        said.append(f"plays {len(flows)} flow{'s' if len(flows) != 1 else ''}")
+    said.append(f"last run: {last.get('status')}" if last else "it has not run yet")
+    spec = {"kind": "blueprint", "title": f"X-ray: {d['title']}"[:120], "subject": d["title"],
+            "form": "flow", "caption": (", ".join(said) + ".")[:300],
+            "source": "This mission's definition and its last run's ledger", "parts": parts,
+            "unknowns": ["An agent app's own reads and edits inside its session never pass the gate, so "
+                         "they are not drawn."] if _machine_brain(cfg) in CLI_ENGINES.values() else [],
+            "links": []}
+    sc, _ = stagemod.clean(spec)
+    sc["xray"] = {"mission": name, "run": last.get("run_id") or "", "at": time.time()}
+    return sc
+
+
+def _known(parts: list[dict], default: str) -> None:
+    """A part drawn from a definition is known, so it carries a sentence (the page would call a
+    part with no detail 'little known'), and an empty status is dropped."""
+    for p in parts:
+        if p.get("status") is None:
+            p.pop("status", None)
+        if not p.get("detail") and len(p.get("facts") or []) < stagemod.BP_THIN_FACTS and not p.get("how"):
+            where_ = str(p.get("role") or "")
+            p["detail"] = (f"It {where_}. Each call is decided by the gate and is a ledger row."
+                           if where_.startswith("runs ") else default)
+        _known(p.get("parts") or [], default)
+
+
+def words(sc: dict) -> str:
+    """A blueprint X-ray as plain lines, for the agent tool and the terminal."""
+    out = [sc.get("caption") or sc.get("title") or ""]
+
+    def walk(ps, depth):
+        for p in ps or []:
+            st = f" [{p['status']}]" if p.get("status") else ""
+            out.append("  " * depth + f"- {p.get('name')}{st}: {p.get('role') or ''}".rstrip(": "))
+            walk(p.get("parts"), depth + 1)
+    walk(sc.get("parts"), 0)
+    return "\n".join(out)

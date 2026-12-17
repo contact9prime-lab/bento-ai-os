@@ -1,5 +1,6 @@
 /* ================= scheduler app ================= */
-async function renderTasks(body){
+async function renderTasks(body,opts){
+  opts=opts||{};
   const r=await fetch('/api/tasks');const d=await r.json();
   /* Each schedule says what it did (runlog.schedules): how many runs this week, how the
      last one went, and Runs opens Missions → History on just this schedule. A mission's
@@ -17,6 +18,21 @@ async function renderTasks(body){
     <button class="endbtn" onclick="jobHistoryFor({task_id:'${jsq(t.id)}'})">Runs</button>
     <button title="${t.enabled?'Pause':'Resume'}" aria-label="${t.enabled?'Pause':'Resume'}" onclick="toggleTask('${jsq(t.id)}',${t.enabled?0:1})">${t.enabled?'⏸':'▶'}</button>
     <button title="Delete" aria-label="Delete" onclick="delTask('${jsq(t.id)}')">✕</button></div>`}).join('');
+  if(opts.inline){
+    /* Inside Missions: your agent on a schedule is a mission with your agent as its team. */
+    body.innerHTML=`<h3 style="margin-top:18px">Your agent, on a schedule</h3>
+      <p class="mut">A mission whose whole team is your agent. It runs on its own, with nobody watching: reading runs, and what would change something waits for you in the Brief.</p>
+      ${items||'<p class="mut">Nothing yet. Ask in chat, like "every morning at 8, summarise my unread mail".</p>'}
+      <div class="sect">Your agent, every so often</div>
+      <input id="task-prompt" placeholder="What should your agent do each time?">
+      <div class="row" style="margin-top:8px">
+        <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
+          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+        <input id="task-when" placeholder="minutes, like 60">
+        <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
+      </div>`;
+    return;
+  }
   const pb=panelShell(body,{
     title:'Schedule',
     sub:`${d.tasks.length} task${d.tasks.length===1?'':'s'} · ${d.tasks.filter(t=>t.enabled).length} active`,

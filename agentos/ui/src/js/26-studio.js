@@ -100,7 +100,7 @@ async function renderStudio(body,w){
             <button data-t="problems" class="${on('problems')}" onclick="studioTab('problems')">Problems <span id="st-probdot"></span></button>
             <button data-t="console" class="${on('console')}" onclick="studioTab('console')">Console <span id="st-condot"></span></button>
             <button data-t="versions" class="${on('versions')}" onclick="studioTab('versions')">Versions</button>
-            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')">Permissions <span id="st-permdot"></span></button>
+            <button data-t="perms" class="${on('perms')}" onclick="studioTab('perms')" title="What this app may use: its executor">Executor <span id="st-permdot"></span></button>
             <button data-t="sched" class="${on('sched')}" onclick="studioTab('sched')">Schedules <span id="st-scheddot"></span></button>
             <button data-t="map" class="${on('map')}" onclick="studioTab('map')">Map</button>
           </div>
@@ -552,19 +552,29 @@ async function studioPerms(){
       ${st==='proposed'?`<button class="pact" style="flex:0 0 auto;font-size:11px;padding:3px 10px" onclick="studioReviewPerms()">Review &amp; grant</button>`:''}
       <button class="endbtn" style="font-size:11px;padding:3px 10px" onclick="studioRescanPerms()">${st==='none'?'Scan':'Rescan'}</button>
     </div>`+
+    `<p class="mut st-exec-say">Its executor: what this app may use. It came from what the app asked for and you approved, and it travels with the app as its manifest. Turn any part off here.</p>`+
     (perms.length?perms.map(p=>{
       const res=(p.resource||'*').replace('app:self/','app:'+STUDIO.sel+'/');
       const on=granted.has((p.action||'*')+' '+res);
-      return `<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
+      // one switch per permission (PUT /api/apps/{id}/executor), only once the manifest was approved
+      const sw=st==='approved'?`<button class="endbtn st-exec-sw" aria-pressed="${on}" onclick="studioExecSet('${jsq(p.action||'')}','${jsq(res)}',${on?'false':'true'})">${on?'Turn off':'Turn on'}</button>`:'';
+      return `<div class="st-exec-r${on?'':' off'}" style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:12px;border-bottom:1px solid var(--line)">
         <span style="flex:0 0 14px;color:${on?'var(--ok)':'var(--dim2)'}">${on?'✓':'○'}</span>
         <div style="flex:1;min-width:0">
           <div class="mono" style="font-size:11.5px">${esc(p.action||'*')} · ${esc(p.resource||'*')}</div>
           <div class="mut" style="font-size:11px">${esc(p.reason||'')}${p.required?' · required':''}</div>
-        </div></div>`}).join('')
+        </div>${sw}</div>`}).join('')
       :'<p class="mut" style="font-size:12px">This app asks for nothing — it only uses its own private data store.</p>');
   studioDbPaint(box);
   studioServicesPaint(box);
   studioDepsPaint(box);      // what it still waits on: a server not added, signed in or granted (26f)
+}
+async function studioExecSet(action,resource,on){
+  const aid=STUDIO.sel;if(!aid)return;
+  try{await apiJSON('/api/apps/'+aid+'/executor',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,resource,on})});
+    toast(on?'Turned on for this app':'Turned off for this app. It asks you next time it needs it.');
+    if(STUDIO.tab==='perms')studioPerms()}
+  catch(e){toast(e.message,{kind:'err'})}
 }
 /* Its own database (appdb.py): the tables it declares, what exists and how many rows, never the rows
    themselves (those are the app's). A table or column declared and not yet approved is said. */

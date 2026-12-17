@@ -19,7 +19,7 @@ function jarvisMode(on){
   const ov=$('#jarvis-ov');if(!ov)return;
   if(on){
     if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window))return toast('speech recognition not available in this browser');
-    JARVIS.on=true;ov.classList.add('show');
+    JARVIS.on=true;ov.classList.add('show');jarvisFit();
     $('#j-transcript').textContent='';$('#j-reply').textContent='';
     JARVIS.cid=JARVIS.cid||currentConv;
     if(typeof voiceAgentsLoad==='function')voiceAgentsLoad();   // the names a spoken request may open with
@@ -31,6 +31,17 @@ function jarvisMode(on){
     jarvisSetPhase('idle');
   }
 }
+/* Listening is a small panel in the corner by default, so the screen stays yours (a game, a
+   window you are working in). It was a full-screen blur, reported as "it takes the whole
+   screen, I should be able to have the recording along with other things". The full screen
+   is one tap (⤢) and remembered per browser. The Mind keeps its own: its core is the orb. */
+function jarvisIsBig(){try{return localStorage.getItem('jarvis.big')==='1'}catch(e){return false}}
+function jarvisFit(){const ov=$('#jarvis-ov');if(!ov)return;
+  const big=jarvisIsBig()||document.body.classList.contains('imm-mind');
+  ov.classList.toggle('compact',!big);
+  const b=$('#j-size');if(b){b.textContent=big?'⤡':'⤢';b.title=big?'Small, in the corner':'Full screen';
+    b.setAttribute('aria-label',b.title)}}
+function jarvisBig(on){try{localStorage.setItem('jarvis.big',on?'1':'0')}catch(e){}jarvisFit()}
 function jarvisListen(){
   if(!JARVIS.on)return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;

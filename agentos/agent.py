@@ -49,6 +49,7 @@ HAND_OUT_AT_ONCE = ("Parts that don't need each other's results go out together:
 _CALL_SAID: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("call_said", default=None)
 
 UNTRUSTED_TOOLS = {
+    "mission_xray",       # a flow's steps name buttons and fields by a page's own words
     "fetch_url",          # any web page, and the most likely carrier
     "mail_search",        # anyone can send you a message; its text is not yours
     "mail_read",
@@ -1544,8 +1545,9 @@ class Agent:
             await self.emit({"type": "tool_start", "call_id": call_id, "name": name,
                              "args": args, "detail": tool_detail(name, args),
                              "pending_approval": True})
-            from .policy import _ASKED, _NEEDS_PERSON, _SAID
+            from .policy import _ASKED, _CALL, _NEEDS_PERSON, _SAID
             tok = _NEEDS_PERSON.set(must_person) if must_person else None
+            tok_call = _CALL.set(call_id or "")
             # how the card ended, written by whichever card settled it (policy.note_outcome):
             # a person's no, nobody answering and a Stop are three different things to say
             asked: dict = {}
@@ -1563,6 +1565,7 @@ class Agent:
             finally:
                 _ASKED.reset(tok_asked)
                 _SAID.reset(tok_said)
+                _CALL.reset(tok_call)
                 if tok is not None:
                     _NEEDS_PERSON.reset(tok)
                 if eth_ctx is not None:

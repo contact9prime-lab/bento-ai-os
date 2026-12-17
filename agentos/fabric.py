@@ -3180,6 +3180,23 @@ class ControlPlane(usersmod.Scoped):
         state["_delegate_done"] = delegate_done     # for resume_parked; never persisted
         return schemas, impls
 
+    def _own_note(self, flow: dict) -> str:
+        """What the mission may do itself (its own executor, flows.clean_own). Said after the
+        roster's rules, and it replaces "you do not do the work yourself" for these tools."""
+        from . import flows as _flowsmod
+        perms = flow.get("permissions") or {}
+        own = _flowsmod.clean_own(perms.get("own") or {})
+        apps = _flowsmod.clean_apps(perms.get("apps") or [])
+        if not own["tools"] and not apps:
+            return ""
+        words = "; ".join(_flowsmod.own_words(own, apps))
+        return ("=== This mission's own executor ===\n"
+                f"{words}.\nThese you use yourself, as the mission, without handing them to anyone: "
+                "call them directly when a step is one of these (run code, ask an app, send a "
+                "message, read a connected server). Anything else goes to the roster, or is named "
+                "in `finish` as not done. When your roster is empty, you do the whole mission with "
+                "these tools and `finish` with the result.")
+
     def _master_persona(self, flow: dict) -> str:
         def _folders_note(cfg, name):
             from . import company as _company
@@ -3240,6 +3257,7 @@ class ControlPlane(usersmod.Scoped):
             "delegated to anyone on the roster, say so in `finish` rather than improvising.\n"
             "A denied or failed step is information, not the end: route around it if you can, "
             "and report it plainly if you cannot.",
+            self._own_note(flow),
             _folders_note(self.cfg, flow["name"]),
             _db_note(flow),
         ] if p)
@@ -3333,6 +3351,19 @@ class ControlPlane(usersmod.Scoped):
         engine = self._executor()
         if engine:
             model = self._executor_label(engine)
+        from . import flows as _flowsmod
+        limit = _flowsmod.clean_own(((flow.get("permissions") or {}).get("own")) or {})["runs_per_day"]
+        if not resume and limit and _flowsmod.runs_today(self.store, name) >= limit:
+            # its own executor caps how often it runs: said in History as a skipped run, never silent
+            why = f"it has run {limit} times today, its limit"
+            rid = self.store.fabric_run_start("flow", name, input_text or flow.get("mission", ""),
+                                              space_id=space_id, conversation_id=conversation_id, flow=name,
+                                              origin_surface=origin.get("surface", ""),
+                                              origin_ref=str(origin.get("ref", "") or ""))
+            self.store.fabric_run_finish(rid, "skipped", fault=why)
+            if run_id_out is not None and not run_id_out.done():
+                run_id_out.set_result(rid)
+            return {"run_id": rid, "status": "skipped", "content": "", "fault": why}
         if resume:
             run_id = resume["run_id"]
             self.store.fabric_run_status(run_id, "running")
@@ -3416,6 +3447,12 @@ class ControlPlane(usersmod.Scoped):
         # decide from what earlier runs left before handing anything out
         from . import flows as _flowsmod
         readonly = MASTER_READONLY + (["mission_db_query", "mission_db_run"] if _flowsmod.db_note(flow) else [])
+        # the mission's own executor: the tools it uses itself, decided as the flow principal
+        try:
+            readonly = readonly + [t for t in _flowsmod.own_tool_names(flow, self.toolbox.schemas())
+                                   if t not in readonly]
+        except Exception:                                        # noqa: BLE001
+            pass
         toolbox = _RunToolbox(self.toolbox, schemas, impls, readonly)
         tool_names = readonly + [s["name"] for s in schemas]
 

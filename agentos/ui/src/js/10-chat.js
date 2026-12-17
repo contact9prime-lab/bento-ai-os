@@ -40,10 +40,11 @@ function renderChat(body){
           onchange="chatPickExecutor(this.value)"><option>…</option></select>
         <select id="modelchip" class="modelchip" title="Which model it runs on"
           onchange="chatPickModel(this.value)"><option>…</option></select>
-        <select id="autosel" title="Autonomy">
-          <option value="paranoid">Paranoid</option>
-          <option value="balanced">Balanced</option>
-          <option value="full">Full autonomy</option>
+        <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
+          <option value="">Account (Auto)</option>
+          <option value="ask">Ask</option>
+          <option value="auto">Auto</option>
+          <option value="dont">Don't ask</option>
         </select>
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
         <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
@@ -90,7 +91,6 @@ function renderChat(body){
      happened to be in, and background work (tasks, Telegram, the API) could
      never see that choice at all — so "what is this machine running on" had no
      single answer. These two selects change it for everything, everywhere. */
-  $('#autosel').onchange=()=>fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({autonomy:$('#autosel').value})});
   loadModels();loadBrains();loadConfig();loadConvs();
   restoreDraft();
   if(currentConv)openConv(currentConv);else showWelcome();
@@ -387,6 +387,7 @@ async function openConv(cid){
   officeChatFollow();
   restoreDraft(cid);
   if(typeof ethChipLoad==='function')ethChipLoad(cid);
+  if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
   curBody=null;curThink=null;curText='';
@@ -596,7 +597,7 @@ async function chatPickModel(v){
 function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
-  if($('#autosel'))$('#autosel').value=cfg.autonomy;
+  if(typeof chatModeAccount==='function')chatModeAccount(cfg.autonomy);
   // wallpaper presets live in config, so the wallpaper may only be resolvable now
   if(cfg&&cfg.desktop&&cfg.desktop.wallpaper_preset&&!$('#wall').classList.contains('has'))loadWallpaper();
   if(typeof scLoad==='function')scLoad();   // custom keybindings take effect immediately

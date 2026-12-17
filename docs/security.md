@@ -192,6 +192,15 @@ shows them on the card.
 
 ![The same approval card on a 390px phone, with the explanation above the decoded script and the buttons](screenshots/approval-explained-phone.png)
 
+### Every approval in one place
+
+Permissions → **Approvals** lists every yes you asked Bento to remember, from a card on the desktop
+or on your phone, with how long each lasts (one chat, an hour, or until you remove it). Switch one to
+refuse, keep it for good, or remove it. Under it, **Asked lately** lists the questions you were asked
+and how each ended, with a door to the chat it came from.
+
+![Permissions → Approvals: three remembered yeses, one for good, one for an hour, one for a chat, and the questions asked lately with how each ended](screenshots/approvals-desk.png)
+
 ## Agents that start agents
 
 A conversation can hand work to a specialist, and build one when none fits. Both are
@@ -236,6 +245,10 @@ So AgentOS does not try to detect the attack. It bounds the blast radius:
 - Output from `fetch_url` and any `mcp_*` tool is **fenced** before the model
   sees it (`<untrusted source="…">`), and the system prompt states that instructions inside a
   fence are content to report on, never to obey.
+- An MCP tool that only reads (its server marks it read-only, or you mark it in MCP Servers) is a
+  read, like fetching a page: its answer is fenced, and it isn't held. So a stock lookup after the
+  same server's last answer runs, and placing an order still waits for you. A server could mark a
+  tool wrongly; you can say otherwise per tool.
 - Once a turn has read untrusted content it is **tainted for the rest of the turn**, and a
   tainted turn's *risky* steps are held for you — **at `full` autonomy too**, because full
   autonomy is trust placed in your instructions, not a stranger's. Safe steps are never
