@@ -3150,6 +3150,10 @@ body.glass-off .win{background:var(--bg)!important}
 .job-last.ok b{color:var(--ok)}
 .job-last q{quotes:"“" "”";color:var(--txt);opacity:.85}
 .job-name{font-family:var(--mono);font-size:var(--fs-xs);color:var(--dim2);margin-left:6px}
+.job-kind{white-space:nowrap;display:inline-block;font-size:var(--fs-xs);color:var(--dim);margin-left:8px;padding:1px 7px;border:1px solid var(--line);border-radius:999px}
+.job-co{margin:10px 0 4px}
+.job-co h4{margin:12px 0 6px;font-size:var(--fs-sm);font-weight:600;color:var(--dim);display:flex;align-items:center;gap:8px}
+.job-co-open{font-size:var(--fs-xs);font-weight:500;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:0 7px}
 .job-live{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
   color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);animation:jobpulse 1.6s ease-in-out infinite}
 @keyframes jobpulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -32658,7 +32662,7 @@ async function renderFabric(body,w){
   return renderFabFlows(body,w);
 }
 function fabTabs(){
-  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Flows','Agents','Runs'],
+  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Missions','Agents','Runs'],
     Math.max(0,FAB_TABS.indexOf(fabTab)),'fabSetTab')}</div>`;
 }
 function fabSetTab(i){fabTab=FAB_TABS[i]||'flows';refreshApp('jobs')}
@@ -33462,16 +33466,16 @@ async function renderFabFlows(body,w){
     <div class="row two-pane${detailView?' detail':''}" style="align-items:flex-start;gap:14px">
       <div class="tp-list" style="flex:0 0 210px;min-width:180px">
         <textarea id="flw-ask" rows="3" placeholder="Every morning check my disk and tell me on Telegram if it is filling up"></textarea>
-        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a flow</button>
+        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a mission</button>
         <button style="width:100%;margin-top:4px" onclick="openFLW()">＋ Build one by hand</button>
         <div id="flw-ask-status" class="sub" style="margin:4px 0"></div>
-        <div class="sawgrp">Flows</div>
+        <div class="sawgrp">Missions</div>
         ${list}
       </div>
       <div class="tp-detail" style="flex:1;min-width:0" id="flow-detail">
-        <button class="tp-back" onclick="flowBack()">‹ Flows</button>
+        <button class="tp-back" onclick="flowBack()">‹ Missions</button>
         ${sel?flowDetail(sel,latest[sel.name]):
-        `<p class="mut">No flows yet. A flow is a standing mission: what you want, who may work on it,
+        `<p class="mut">No missions yet. A mission is standing work: what you want, who may work on it,
          what it may touch, and what starts it. The orchestrator picks the agents and the order while it runs.</p>`}</div>
     </div></div>`;
 }
@@ -34179,10 +34183,9 @@ function drawFLW(){
       border:1px solid var(--line,#232a35);border-radius:16px;padding:22px 24px;display:flex;gap:18px"
       onclick="event.stopPropagation()">
    <div class="flw-l" style="flex:1.35;min-width:0;overflow:auto;max-height:82vh;padding-right:4px">
-    <div class="sawh">${FLW.exists?'Edit':(FLW.draft?'Review this draft':'New flow')}</div>
-    <div class="sawsub">A standing mission. The master orchestrator plans it, picks from the roster while it runs,
-      and stitches what comes back. What it may touch and what starts it are part of this definition — saving writes
-      the permissions, editing reconciles them.</div>
+    <div class="sawh">${FLW.exists?'Edit mission':(FLW.draft?'Review this draft':'New mission')}</div>
+    <div class="sawsub">Work that runs on its own. Its lead picks who does each part while it runs.
+      Saving writes what it may use and what starts it.</div>
     ${FLW.draft?`<div class="provbox" style="margin:8px 0">
       <div class="sub">✦ Drafted by <b>${esc((FLW.draft.model||'').split('/').pop()||'the model')}</b>.
         Nothing has been created yet — change anything, then Save.</div>
@@ -34193,12 +34196,12 @@ function drawFLW(){
       ${FLW.draft.request?`<button class="sawchip" style="margin-top:6px" onclick="flwDraftAgain()">✦ Draft again</button>`:''}
       </div>`:''}
     <label>Name</label><input id="flw-name" value="${esc(d.name)}" placeholder="e.g. vendor-digest" ${FLW.exists?'disabled':''}>
-    <label>Mission — what it is for, in your own words</label>
+    <label>What it is for, in your own words</label>
     <textarea id="flw-mission" rows="3" placeholder="Summarise this week's vendor mentions and send me the top three.">${esc(d.mission||'')}</textarea>
     <label>Description (optional)</label><input id="flw-desc" value="${esc(d.description||'')}">
     <label>Orchestrator brain</label><select id="flw-model">${mopts}</select>
 
-    <div class="sawgrp">Roster — the only agents it may use</div>
+    <div class="sawgrp">Who may work on it</div>
     <div style="max-height:180px;overflow:auto">${roster}</div>
     <button class="sawchip" style="margin-top:6px" onclick="flwNewAgent()">＋ New agent</button>
     <button class="sawchip" style="margin-top:6px" onclick="flwAiOpen()">✦ Change it with AI</button>
@@ -34253,11 +34256,11 @@ function drawFLW(){
     <p class="mut" style="font-size:12px">Working seconds exclude time spent waiting for you to answer an approval.</p>
    </div>
    <div class="flw-r" style="flex:1;min-width:300px;display:flex;flex-direction:column;gap:8px;max-height:82vh">
-    <div class="sawgrp" style="margin-top:0">The flow</div>
+    <div class="sawgrp" style="margin-top:0">How it runs</div>
     <div id="flw-chart" style="border:1px solid var(--line,#232a35);border-radius:10px;padding:6px;
       overflow-x:auto">${fgPredictSvg(d)}</div>
-    <p class="mut" style="font-size:12px;margin:0">There are no steps to draw — the master picks who
-      to call while it runs. This is who it may call, and it redraws as you change the roster.</p>
+    <p class="mut" style="font-size:12px;margin:0">Its lead picks who to call while it runs.
+      This is who it may call, and it changes as you tick people.</p>
     <div class="sawgrp">Change it with AI</div>
     <textarea id="flw-ai" rows="2" placeholder="also send the result to Telegram · drop the validator · run it hourly instead"></textarea>
     <div class="row" style="gap:6px">
@@ -34269,7 +34272,7 @@ function drawFLW(){
     <div class="row">
       <div class="grow"></div>
       <button onclick="FLW=null;drawFLW()">Cancel</button>
-      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save flow</button>
+      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save mission</button>
     </div>
    </div></div>`;
   flwPreview();
@@ -34343,7 +34346,7 @@ async function flwAiApply(){
       +esc(dr.warnings.join(' · '))+'</span>':'')
     +(dr.notes?'<br><span class="mut">'+esc(dr.notes)+'</span>':'');
   const st2=$('#flw-ai-status');
-  if(st2)st2.innerHTML='<span class="mut">not saved yet — review, then Save flow</span>';
+  if(st2)st2.innerHTML='<span class="mut">not saved yet. Review it, then Save mission</span>';
 }
 async function flwSave(){
   flwCollect();
@@ -34777,7 +34780,7 @@ var JOB_TABS=['run','history','build','routines'];
 var JOB_TAB_WORDS={
   run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
   history:'Every time something ran without you.',
-  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
 /* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
 if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
@@ -35090,17 +35093,43 @@ function jobRow(j){
   const cls=st==='ok'?'ok':st==='parked'?'':st?'bad':'';
   const lastLine=!st?'<span class="job-last mut">has not run yet</span>'
     :`<span class="job-last ${cls}"><b>${esc(st==='parked'?'waiting for you':st)}</b> · ${esc(jobAgo(last.at))}${last.said?` · <q>${esc(last.said)}</q>`:''}</span>`;
+  const kind=j.kind==='desk'?'<span class="job-kind">a department\u2019s desk</span>'
+    :j.kind==='flow'?'<span class="job-kind">your own</span>'
+    :j.kind==='builtin'?'<span class="job-kind">comes with Bento</span>':'';
   return `<div class="item job-row${j.enabled?'':' off'}${j.running?' live':''}">
     <div class="grow">
-      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
+      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${kind}${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
     <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
-    <button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>
+    ${j.kind==='desk'?'':`<button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>`}
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
-    <button class="endbtn" onclick="openFLW('${jsq(j.name)}')">Edit</button>
+    <button class="endbtn" onclick="jobEdit('${jsq(j.name)}')">Edit</button>
   </div>`;
+}
+/* Every flow is a mission, so the Missions tab is the one list. Grouped by the company each
+   belongs to (company.of_flow), the open company first, then the others, then no company. */
+function jobGroups(rows){
+  const named=[...new Set(rows.map(j=>j.company||''))];
+  if(named.length<2&&!named[0])return rows.map(jobRow).join('');
+  const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
+  named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  return named.map(c=>{
+    const mine=rows.filter(j=>(j.company||'')===c);
+    const open=mine.some(j=>j.company_open);
+    return `<div class="job-co"><h4>${c?esc(c):'Not in a company'}${c&&open?'<span class="job-co-open">open now</span>':''}</h4>${mine.map(jobRow).join('')}</div>`;
+  }).join('');
+}
+/* Edit opens the editor for that mission. The editor reads the flows it knows, so a
+   Missions tab opened first (Edit never shown) loads them before opening, or Edit
+   opened an empty new mission. */
+async function jobEdit(name){
+  if(typeof FLOWS_CACHE!=='undefined'&&!FLOWS_CACHE.some(f=>f.name===name)){
+    try{const fl=await apiJSON('/api/flows');FLOWS_CACHE=fl.flows||[]}catch(e){return toast(String(e.message||e))}
+  }
+  if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
+  openFLW(name);
 }
 /* A mission taken apart, in the order it happens (missionview.py, GET
    /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
@@ -35214,7 +35243,7 @@ async function renderJobs(body,w){
   }
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await jobsLoad();
-  const rows=JOBS.installed.map(jobRow).join('');
+  const rows=jobGroups(JOBS.installed);
   const who=JOBS.personas.find(x=>x.id===JOBS.persona);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}

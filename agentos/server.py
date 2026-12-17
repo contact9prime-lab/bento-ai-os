@@ -24026,8 +24026,8 @@ async def api_jobs(request: Request):
             "deliveries": jobsmod.deliveries(cfg),
             "ready": jobsmod.readiness(cfg),
             "accounts": accountsmod.readiness(cfg),
-            "installed": jobsmod.installed(state["store"]),
-            "summary": jobsmod.summary(state["store"])}
+            "installed": jobsmod.installed(state["store"], every=True, cfg=cfg),
+            "summary": jobsmod.summary(state["store"], every=True)}
 
 
 @app.put("/api/jobs/persona")

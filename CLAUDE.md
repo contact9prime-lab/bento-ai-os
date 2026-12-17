@@ -498,6 +498,8 @@ output box is looked up again after the await. Writing into the element captured
 how the card vanished. Drafts (`flows.compose`, `compose_subagent`) ask `executors.ask_brain`, the
 MACHINE's brain. Asking only `default_model` said "no model configured" on a Claude Code machine.
 
+**The Missions tab is every flow** (`jobs.installed(every=True, cfg=)`, `kind` mission/desk/builtin/flow and `company` per row, `jobGroups`/`jobEdit` in 14a-jobs.js; `tests/test_missions_one_list.py`, live run `packaging/dev/missions-list/run.py`). Asked as "how is this different from Edit": Edit listed every flow and Missions only the recipes. `installed()` with no argument stays recipe-only for `bento job list`. Edit loads `/api/flows` before `openFLW`, or a Missions tab opened first opened an empty new mission.
+
 Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the same
 catalogue and the same install on a headless Pi, which is where a standing job earns its
 keep and where there is no wizard.

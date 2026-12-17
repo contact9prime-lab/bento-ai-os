@@ -1772,7 +1772,7 @@ def seed_builtin(store) -> bool:
         return False
     save(store, {
         "name": "daily-briefing", "builtin": 1,
-        "description": "What happened, what needs you, and what is worth reading — in one page.",
+        "description": "Daily briefing: what happened, what needs you and what is worth reading, on one page.",
         "mission": "Produce a short briefing for the user: what changed on this machine, "
                    "anything that needs their attention, and a few lines on the topics they "
                    "follow. Use `recall` and `kg_query` to find out what they actually care "

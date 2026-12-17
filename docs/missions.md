@@ -62,6 +62,21 @@ number for that and it is there.
 A failed run says so in the row, in the words the run recorded — `error ·
 ConnectError` — not softened.
 
+### One list of every mission
+
+The Missions tab lists every mission on the machine: the ones you took from the catalogue,
+each company's department desks, the one that comes with Bento and any you wrote yourself.
+They are grouped by the company they belong to, the open company first. **Edit** on a row
+opens that mission in the editor, and the Edit tab shows the same missions in more detail.
+
+![The Missions tab: Acme's Sales desk under Acme, then the missions in no company](screenshots/missions-list-desk.png)
+
+![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
+
+On a phone the rows stack and the buttons sit under each one.
+
+![The Missions tab on a phone, grouped by company](screenshots/missions-list-phone.png)
+
 ### Everything inside a mission
 
 **Details** on a mission opens its whole flow, in the order it happens: how it starts,

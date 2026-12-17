@@ -1568,10 +1568,16 @@ def _outcome(run: dict | None) -> dict:
             "said": text[:220]}
 
 
-def installed(store, now: float | None = None) -> list[dict]:
+def installed(store, now: float | None = None, every: bool = False,
+              cfg: dict | None = None) -> list[dict]:
     """Every flow that came from a recipe, newest first, with what it has done —
     the 'what have I got running, and is it worth it?' answer, for the Missions
     app and for `bento job list`.
+
+    `every` lists every flow, a company's desks and the ones written by hand too, each
+    with its `kind` (mission, desk, flow) and, given `cfg`, the company it belongs to.
+    That is the Missions tab: asked as "how is this different from Edit", because Edit
+    listed every flow and Missions only the recipes, so one thing had two lists.
 
     Tokens are counted, cost is not claimed: a flow run records its tokens, and the
     price depends on the model each child actually woke up on — that sum lives in
@@ -1581,9 +1587,16 @@ def installed(store, now: float | None = None) -> list[dict]:
     since = now - WEEK
     grants = store.list_grants()
     out = []
+    of_flow = None
+    if every and cfg is not None:
+        try:
+            from . import company as companymod
+            of_flow = companymod.of_flow
+        except Exception:
+            of_flow = None
     for f in store.list_flows():
         rid = f.get("job") or ""
-        if not rid:
+        if not rid and not every:
             continue
         runs = store.fabric_runs_for(f["name"], limit=60)
         week = [r for r in runs if (r.get("started_at") or 0) >= since]
@@ -1604,14 +1617,27 @@ def installed(store, now: float | None = None) -> list[dict]:
                     "grants": len(held),
                     "running": any(r.get("status") == "running" for r in runs[:3]),
                     "waiting": sum(1 for r in runs if r.get("status") == "parked")})
+        if every:
+            co = None
+            if of_flow:
+                try:
+                    co = of_flow(cfg, f)
+                except Exception:
+                    co = None
+            out[-1]["kind"] = ("mission" if rid else "desk" if f["name"].endswith("-desk")
+                              else "builtin" if f.get("builtin") else "flow")
+            out[-1]["company"] = (co or {}).get("name") or ""
+            out[-1]["company_open"] = bool((co or {}).get("active")) if co else False
+            if not rid:
+                out[-1]["title"] = f.get("description") or ""
     return out
 
 
-def summary(store, now: float | None = None) -> dict:
+def summary(store, now: float | None = None, every: bool = False) -> dict:
     """The week in one line: how many missions, how many times they ran, how many
     delivered, how many failed, what they held. Derived from `installed()` so the
-    header and the rows can never disagree."""
-    rows = installed(store, now)
+    header and the rows can never disagree (pass the same `every`)."""
+    rows = installed(store, now, every=every)
     return {"missions": len(rows),
             "enabled": sum(1 for r in rows if r["enabled"]),
             "runs_7d": sum(r["runs_7d"] for r in rows),

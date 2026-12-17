@@ -36,7 +36,7 @@ var JOB_TABS=['run','history','build','routines'];
 var JOB_TAB_WORDS={
   run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
   history:'Every time something ran without you.',
-  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
 /* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
 if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
@@ -349,17 +349,43 @@ function jobRow(j){
   const cls=st==='ok'?'ok':st==='parked'?'':st?'bad':'';
   const lastLine=!st?'<span class="job-last mut">has not run yet</span>'
     :`<span class="job-last ${cls}"><b>${esc(st==='parked'?'waiting for you':st)}</b> · ${esc(jobAgo(last.at))}${last.said?` · <q>${esc(last.said)}</q>`:''}</span>`;
+  const kind=j.kind==='desk'?'<span class="job-kind">a department\u2019s desk</span>'
+    :j.kind==='flow'?'<span class="job-kind">your own</span>'
+    :j.kind==='builtin'?'<span class="job-kind">comes with Bento</span>':'';
   return `<div class="item job-row${j.enabled?'':' off'}${j.running?' live':''}">
     <div class="grow">
-      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
+      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${kind}${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
     <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
-    <button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>
+    ${j.kind==='desk'?'':`<button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>`}
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
-    <button class="endbtn" onclick="openFLW('${jsq(j.name)}')">Edit</button>
+    <button class="endbtn" onclick="jobEdit('${jsq(j.name)}')">Edit</button>
   </div>`;
+}
+/* Every flow is a mission, so the Missions tab is the one list. Grouped by the company each
+   belongs to (company.of_flow), the open company first, then the others, then no company. */
+function jobGroups(rows){
+  const named=[...new Set(rows.map(j=>j.company||''))];
+  if(named.length<2&&!named[0])return rows.map(jobRow).join('');
+  const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
+  named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  return named.map(c=>{
+    const mine=rows.filter(j=>(j.company||'')===c);
+    const open=mine.some(j=>j.company_open);
+    return `<div class="job-co"><h4>${c?esc(c):'Not in a company'}${c&&open?'<span class="job-co-open">open now</span>':''}</h4>${mine.map(jobRow).join('')}</div>`;
+  }).join('');
+}
+/* Edit opens the editor for that mission. The editor reads the flows it knows, so a
+   Missions tab opened first (Edit never shown) loads them before opening, or Edit
+   opened an empty new mission. */
+async function jobEdit(name){
+  if(typeof FLOWS_CACHE!=='undefined'&&!FLOWS_CACHE.some(f=>f.name===name)){
+    try{const fl=await apiJSON('/api/flows');FLOWS_CACHE=fl.flows||[]}catch(e){return toast(String(e.message||e))}
+  }
+  if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
+  openFLW(name);
 }
 /* A mission taken apart, in the order it happens (missionview.py, GET
    /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
@@ -473,7 +499,7 @@ async function renderJobs(body,w){
   }
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await jobsLoad();
-  const rows=JOBS.installed.map(jobRow).join('');
+  const rows=jobGroups(JOBS.installed);
   const who=JOBS.personas.find(x=>x.id===JOBS.persona);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}
