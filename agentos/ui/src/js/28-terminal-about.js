@@ -111,6 +111,7 @@ async function aboutVersion(){
     if(u.update_available)
       v.innerHTML+=` <span class="ab-new">${esc(updWord(u))}</span>`
         +` <button class="endbtn" onclick="openApp('settings');SETTAB='system';localStorage.setItem('settab','system');refreshApp('settings')">Update…</button>`;
+    else if(u.older)v.innerHTML+=updOlderHTML(u);
     else v.innerHTML+=` <span class="mut">· <a href="#" onclick="aboutCheck(this);return false">check for updates</a></span>`;
   }catch(e){}
 }
@@ -118,8 +119,33 @@ async function aboutVersion(){
    tracked branch are the code — and between releases only the second one moves,
    so "0.2.0 available" while running 0.2.0 was the panel's way of saying nothing
    had happened when eight commits had. */
+function verNewer(a,b){
+  const p=x=>String(x||'').split('.').map(n=>parseInt(n,10)||0);
+  const A=p(a),B=p(b);
+  for(let i=0;i<Math.max(A.length,B.length);i++){if((A[i]||0)!==(B[i]||0))return (A[i]||0)>(B[i]||0)}
+  return false;
+}
+/* The branch updates follow is OLDER than this copy (a test branch followed once while master
+   moved on): never call that an update. Say it, and offer to follow master again. */
+function updOlderHTML(u){
+  const back=u.on_branch&&u.on_branch!==u.tracks?u.on_branch:'master';
+  return ` <span class="mut">· updates follow ${esc(u.tracks||'')} (${esc(u.latest||'')}), older than this copy</span>`
+    +` <button class="endbtn" onclick="updFollow(${esc(JSON.stringify(back))},this)">Follow ${esc(back)}</button>`;
+}
+async function updFollow(branch,btn){
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({updates:{branch}})});
+    if(!r.ok)throw new Error(((await r.json().catch(()=>({}))).error)||'could not save');
+    toast(`Updates now follow ${branch}`,{kind:'ok'});
+    const u=await (await fetch('/api/update?check=true')).json();
+    if(btn&&btn.parentElement)btn.parentElement.innerHTML=`<b>${esc(u.current||'')}</b> <span class="mut">· `
+      +esc(u.update_available?updWord(u):`up to date with ${u.tracks||branch}`)+`</span>`;
+  }catch(e){toast('Could not change it: '+e.message,{kind:'err'});if(btn)btn.disabled=false}
+}
 function updWord(u){
-  const bumped=u.latest&&u.latest!==u.current;
+  const bumped=u.latest&&u.latest!==u.current&&verNewer(u.latest,u.current);
   if(bumped)return `${u.latest} available`;
   const n=u.behind||0;
   return `${n} change${n===1?'':'s'} waiting on ${u.tracks||'the update branch'}`;
@@ -130,6 +156,7 @@ async function aboutCheck(a){
     const u=await (await fetch('/api/update?check=true')).json();
     a.parentElement.innerHTML=u.update_available
       ? `· <b style="color:var(--acc)">${esc(updWord(u))}</b>`
+      : u.older?updOlderHTML(u)
       // Up to date WITH WHAT — and a checkout on another branch says so, because
       // that is the commonest reason a push looks like it did nothing.
       : `· ${esc(u.error||(u.mismatch

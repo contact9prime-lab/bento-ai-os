@@ -105,3 +105,7 @@ body.dev-touch .vp-only{min-height:var(--tap)}
 /* "Keep this scene for <company>": the open company owns the scene (companyDesktopPut) */
 #deskmenu .dkm-own{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:32px;font-size:var(--fs-sm);cursor:pointer}
 #deskmenu .dkm-own input{width:18px;height:18px;flex:none;margin:0}
+/* The App Hub draws every pinned widget on its own board, so the desktop's free widget layer
+   would draw the same widget a second time behind it (reported with a screenshot: one widget,
+   twice). On this scene the board is where widgets live. */
+body.imm-apps #widgets{display:none}

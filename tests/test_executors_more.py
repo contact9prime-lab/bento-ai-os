@@ -56,7 +56,9 @@ def test_both_are_offered_with_a_licence_and_the_real_command():
         assert not codex_cmd.startswith("sudo ") and codex_cmd.endswith("@openai/codex") and "--prefix" in codex_cmd
 
 
-def test_the_engine_lists_agree_with_the_catalogue():
+def test_the_engine_lists_agree_with_the_catalogue(monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     ids = tuple(e["id"] for e in execmod.EXECUTOR_CATALOGUE)
     assert set(execmod.ENGINES) == set(ids)
     assert tuple(cfgmod.ENGINE_NAMES) == execmod.ENGINES

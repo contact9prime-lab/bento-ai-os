@@ -1972,14 +1972,35 @@ audit rows. Five things are load-bearing:
 `executors.MCP_ENGINES` (Claude Code, Gemini CLI, Codex) is who can be handed the bridge;
 `FENCED_ENGINES` (Claude Code, Gemini CLI) is who can have ALL their own tools switched off
 for the run, and `runs_missions()` asks that one, because a mission promises what every step
-can reach. Codex is bridged but not fenced: `unified_exec` stays on through `--disable`,
-`features.*=false` and the legacy key (0.157), so a read-only shell remains. A Codex-pinned
-specialist therefore works at the desk, and inside a mission runs on the machine's brain with
-a log line saying why. Gemini CLI is fenced by `tools.core: []` (an empty allow-list
+can reach. Codex is fenced by the JAIL (`executors.fenced`, below), and only where the jail can
+give it a network of its own; elsewhere it is bridged but not fenced, and a Codex-pinned
+specialist inside a mission runs on the machine's brain with a log line saying why. Gemini CLI is fenced by `tools.core: []` (an empty allow-list
 registers no built-in tool, read from its tool registry) and `--allowed-mcp-server-names`.
 Whether a Gemini or Codex run reached the bridge is read from the bridge (`Session.listed`,
 set on `tools/list`), since neither names its MCP servers at start; a run that never asked
 for its tools is an error, never "ok" with prose as its result.
+
+**Codex runs missions walled off, because no flag removes its own tools on every version** (`agentos/netfence.py`,
+`executors.fenced`/`CODEX_OFF`/`codex_provider`/`_strict_roots`/`CERT_VARS`, `jail_cli(strict=, net=, prefix=)`,
+`jobs.readiness`; `tests/test_codex_fence.py`, live run `packaging/dev/codex-fence/run.py` with `fake_responses.py`).
+Reported as "Missions run on ollama/qwen3.5:9b … Codex CLI answers your chats but does not run missions" and the owner's
+"if I selected Codex we need to jail it and run missions too": every hand-over and mission on a Codex machine fell back
+to a leftover provider model without a word. Five rules:
+- **The jail is the fence**: the strict jail (system folders only), an empty working folder, and `--unshare-net`. The
+  only ways out are loopback ports opened inside by `RELAY` (the system's python, `-I`), each a unix socket this process
+  serves: a CONNECT proxy allowing `HOSTS["codex"]` on 443 only (chained through the machine's own HTTPS_PROXY), the
+  bridge, and a loopback gateway named by `AGENTOS_CODEX_BASE`. Socket paths are capped at 107 bytes, so the folder is
+  `/tmp/bento-net-*`, never the run's scratch (found live: "AF_UNIX path too long").
+- **`fenced(engine)` is the one answer** (runs_missions, `_bridge_refusal`, `agent_brain`'s `fenced`, `fenced_brain` for
+  apps, `run_on_bridge`). Codex counts only when `jail_ready()` and `netfence.ready()`; a machine that can't build it
+  says why (`why_not`) in the Missions line and keeps the old fallback.
+- **Its own tools go off too** (`CODEX_OFF`, `web_search="disabled"`, each tried on 0.178: only asking the person a
+  question is left). The jail holds whatever a later version keeps.
+- **The strict jail binds the program's own install** (`_strict_roots`: `/opt/node22`, its package) and a certificate
+  bundle the machine names (`CERT_VARS`, public files), or Codex can't start or can't reach its model.
+- **Said, not hidden**: inside, its shell (if a version keeps one) can read the system's folders and its own sign-in and
+  reach OpenAI's hosts. Codex 0.178 doesn't read OPENAI_BASE_URL and sends no tools without a known model name: a
+  stand-in needs `AGENTOS_CODEX_BASE` and a model set.
 
 **Antigravity CLI calls Bento's tools by its own names, and only a rule in its spelling admits them**
 (`executors.AGY_MCP_ALLOW`, `AGY_SERVER`/`AGY_TOOLS_LINE`/`agy_words`, `agy_model_refused`/`agy_pick_model`,

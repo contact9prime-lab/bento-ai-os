@@ -889,7 +889,7 @@ async function paintVersion(check){
        "0.2.0 → 0.2.0 available" is what a machine says when it is behind by
        COMMITS and the version file has not moved. The version bump is a release;
        the commits are the code. */
-    const bumped=d.latest&&d.latest!==d.current;
+    const bumped=d.latest&&d.latest!==d.current&&verNewer(d.latest,d.current);
     const n=d.behind||0;
     const head=bumped
       ? `<b>${esc(d.current)}</b> → <b style="color:var(--acc)">${esc(d.latest)}</b> available`
@@ -911,7 +911,7 @@ async function paintVersion(check){
       ? `up to date with ${esc(d.tracks||'')}, but this copy is on ${esc(d.on_branch||'another branch')}`
       : (d.latest?`up to date with ${esc(d.tracks||'')}`:'not checked yet');
     el.innerHTML=`<b>${esc(d.current||'?')}</b>${d.build?` <code class="mut">${esc(d.build)}</code>`:''} `
-      +`<span class="mut">${d.error?esc(d.error):where}</span>`+btn+verRollback(d);
+      +(d.older&&!d.error?updOlderHTML(d):`<span class="mut">${d.error?esc(d.error):where}</span>`)+btn+verRollback(d);
   }
 }
 /* A 32-bit Pi is told it is deprecated, or that this is the last version it can run (oldpi.py). */

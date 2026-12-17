@@ -964,14 +964,11 @@ def recipes_for(persona: str = "") -> list[Recipe]:
 def readiness(cfg: dict) -> dict:
     """Whether a mission can run here, and if not, the sentence and the fix.
 
-    A mission is a flow, and a flow is run by the BUILT-IN loop on a provider
-    model — never forwarded to an executor such as Claude Code — because that is
-    the only loop whose every step passes this PDP, which is what the consent
-    screen promises ("reads this folder and nothing else"). So a machine whose
-    brain is Claude Code with no provider model set can chat, and cannot run a
-    mission: found by installing one on exactly such a machine and watching the
-    row say 'ConnectError'. This is the sentence the surfaces show BEFORE that,
-    in place of a Run button that fails.
+    A mission promises what every step can reach, so it runs where every step passes this PDP:
+    on the machine's agent CLI when that CLI has nothing of its own to reach (Claude Code and
+    Antigravity CLI switch their tools off, Codex is walled off by the jail), or on the built-in
+    loop with a provider model. This is the sentence the surfaces show BEFORE a run, in place of a
+    Run button that fails: first found as 'ConnectError' on a Claude Code machine with no model.
     """
     from . import executors
     model = str(cfg.get("default_model") or "").strip()
@@ -980,31 +977,34 @@ def readiness(cfg: dict) -> dict:
     engine = executors.resolve_engine(cfg)
     title = next((e["title"] for e in executors.EXECUTOR_CATALOGUE if e["id"] == engine), engine)
     if executors.runs_missions(engine):
-        # The bridge (mcpbridge.py): the executor is started with its own tools off
-        # and this OS's tools served to it over MCP, so every call passes the PDP.
+        # The bridge (mcpbridge.py): the executor is started with its own tools off, or, for
+        # Codex, walled off by the jail (netfence.py), and this OS's tools are served to it over
+        # MCP, so every call passes the PDP.
+        from . import netfence
+        walled = engine in netfence.FENCED_BY_JAIL
         return {"ok": True, "model": executors.executor_model(cfg, engine), "engine": engine,
-                "note": (f"Missions run on {title} — its own tools are switched off and "
-                         f"every tool it uses is this OS's, over MCP, so every step passes "
-                         f"the permission gate and lands in the ledger."),
+                "note": (f"Missions run on {title}, walled off: it can't see your files and reaches "
+                         f"only its own model and Bento's tools." if walled else
+                         f"Missions run on {title}. Its own tools are off, so every step goes "
+                         f"through the mission's permissions."),
                 "fix": ""}
+    cant = ""
+    if engine != "aria":
+        from . import netfence
+        if engine in netfence.FENCED_BY_JAIL:
+            cant = f"{title} can't be walled off here ({netfence.why_not()})"
+        else:
+            cant = (f"{title} can't be limited to a mission's permissions yet (Claude Code, "
+                    f"Antigravity CLI and Codex can)")
     if model and prov_on:
         return {"ok": True, "model": model, "engine": engine,
-                "note": (f"Missions run on {model} through the built-in loop, so every "
-                         f"step is checked against their permissions"
-                         + (f" — {title} answers your chats but does not run missions." if engine != "aria" else ".")),
+                "note": (f"Missions run on {model}" + (f", because {cant}, so it only answers your chats."
+                                                       if cant else ".")),
                 "fix": ""}
     why = ("No provider model is set" if not model else
            f"The model '{model}' belongs to a provider that is not enabled")
-    if engine == "codex":
-        why += (f", and {title} (your brain) answers chats but cannot run a mission: it "
-                f"keeps a read-only shell of its own that cannot be switched off, and a "
-                f"mission promises what every step can reach (Claude Code and Antigravity CLI can "
-                f"run one)")
-    elif engine != "aria":
-        why += (f", and {title} — your brain — answers chats but cannot run a mission "
-                f"yet: a mission is a flow, run step by step through this OS's "
-                f"permissions, which needs an agent that can take this OS's tools over "
-                f"MCP (Claude Code and Antigravity CLI can; {title} cannot yet)")
+    if cant:
+        why += f", and {cant}"
     return {"ok": False, "model": model, "engine": engine,
             "note": why + ".",
             "fix": "Settings → AI providers: enable a provider (Ollama is free and local) "

@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.100.97 — 2026-12-17
+
+- **Codex runs your missions.** With Codex CLI as your brain, missions, your specialists and your agent's other self now run on Codex, walled off: it starts in an empty folder, can't see your files, and can reach only its own model and Bento's tools. Before, all of them fell back to whatever provider model was left in settings, without saying so. On a machine that can't wall it off, the Missions tab says why and which model runs them instead.
+- **Updates never offer an older version.** If updates follow a branch that is behind the copy you run (a test branch you followed once), About and Settings say so and offer "Follow master", instead of "0.100.77 available" on 0.100.96.
+- **The App Hub shows a pinned widget once.** It was drawn on the hub's board and again on the desktop behind it.
+
 ## 0.100.96 — 2026-12-17
 
 - **Each chat has a mode: Ask, Auto or Don't ask.** It's the select in Chat's header, and a new chat starts on your account's mode (Auto unless you changed it in Settings → Permissions → Chat mode). In Auto, code your agent runs in the sealed sandbox runs without asking, even after it read something from outside. Ask asks before each step that changes something; Don't ask lets it do what it may. Each change is a ledger row. `bento mode CHAT ask|auto|dont`.

@@ -3248,12 +3248,14 @@ async def api_update_status(check: bool = False):
     else:
         c = updmod.conf(cfg)
         behind = int(c.get("last_behind") or 0)
-        res = {"current": updmod.current(), "latest": c.get("last_seen", ""),
+        seen = c.get("last_seen", "")
+        older = bool(seen and updmod.is_newer(updmod.current(), seen))
+        res = {"current": updmod.current(), "latest": seen, "older": older,
                # Both halves of the last check, not just the version: a machine
                # that was eight commits behind an hour ago must not open Settings
-               # saying "up to date".
-               "update_available": bool(behind or (c.get("last_seen")
-                                        and updmod.is_newer(c["last_seen"], updmod.current()))),
+               # saying "up to date". Never a version older than this one.
+               "update_available": bool((behind and not older)
+                                        or (seen and updmod.is_newer(seen, updmod.current()))),
                "behind": behind, "ahead": 0,
                "on_branch": c.get("last_on_branch", ""),
                "tracks": c.get("branch") or updmod.DEFAULT_BRANCH,
