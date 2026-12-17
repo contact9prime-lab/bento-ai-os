@@ -103,7 +103,7 @@ function pfWhy(){
   const label=(PF.stages.find(s=>s.key===stage)||{}).label||stage;
   const reason=(t?t.reason:a.reason)||{allow:'Nothing stopped it.',ask:'A person is asked first.',deny:'It was refused.'}[eff]||'';
   const what=t?`${esc(t.action)} <code>${esc(t.resource)}</code> · risk ${esc(t.risk)}${t.autonomy?' · autonomy '+esc(t.autonomy):''}`
-    :`${esc(a.action)} <code>${esc(a.resource)}</code> · via ${esc(a.surface||'?')} · ${new Date(a.ts*1000).toLocaleString()}`;
+    :`${esc(a.action)} <code>${esc((a.said||{}).resource||a.resource)}</code> · from ${esc((a.said||{}).where||a.surface||'Bento itself')} · ${new Date(a.ts*1000).toLocaleString()}`;
   let doors='';
   const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:'');
   if(gid){

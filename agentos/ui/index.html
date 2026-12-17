@@ -6857,6 +6857,8 @@ body.dev-mobile .perm-q{max-width:none;margin-left:0}
 .aud-row{align-items:flex-start}
 .aud-when{flex:0 0 64px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding-top:1px}
 .aud-when b{font-size:13px;font-variant-numeric:tabular-nums}
+.aud-chat{font-size:var(--fs-sm);margin:3px 0 1px;color:var(--txt);overflow-wrap:anywhere}
+.aud-chat q{color:var(--dim)}
 .aud-when span{font-size:10.5px;color:var(--dim)}
 .pa-name{display:flex;align-items:center;gap:8px;min-width:0}
 .pa-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -38653,8 +38655,8 @@ async function renderAudit(body,w){
       </select>
       <select onchange="audSet('surface',this.value)" style="flex:0 0 auto">
         <option value="">any way in</option>
-        ${['gui','tui','telegram','whatsapp','api','task','webhook','team'].map(k=>
-          `<option value="${k}" ${audFilter.surface===k?'selected':''}>${k}</option>`).join('')}
+        ${[['gui','the desktop'],['tui','the terminal app'],['telegram','Telegram'],['whatsapp','WhatsApp'],['api','an app'],['task','a schedule'],['webhook','a webhook'],['team','a linked team'],['netwatch','the connection watcher']].map(([k,w])=>
+          `<option value="${k}" ${audFilter.surface===k?'selected':''}>${w}</option>`).join('')}
       </select>
       ${typeof activeSpace==='function'&&activeSpace()?`<span class="seg" title="Which space's decisions to show"><button class="${audFilter.here?'':'on'}" onclick="audSet('here',false)">Every space</button><button class="${audFilter.here?'on':''}" onclick="audSet('here',true)">This space</button></span>`:''}
       <button class="endbtn" onclick="audVerify(this)" title="Every row is chained to the one before it, so an edited or deleted row shows up here">Check the chain</button>`,
@@ -38669,7 +38671,10 @@ async function renderAudit(body,w){
     // a permission change records the rule it wrote; it is not a decision allowed or refused
     const change=String(a.action||'').startsWith('grant.');
     const cls=change?'':a.effect==='deny'?'audden':a.effect==='ask'?'audask':'audok';
-    const who=a.principal_id?`${a.principal_kind}:${a.principal_id}`:a.principal_kind;
+    // the row in words (ledgerwords.py): names for ids, where it came from, the chat that asked
+    const sd=a.said||{};
+    const who=sd.who||(a.principal_id?`${a.principal_kind}:${a.principal_id}`:a.principal_kind);
+    const chat=sd.chat?`<div class="aud-chat">In <a href="#" onclick="audChat(event,'${jsq(sd.chat.id)}')">${esc(sd.chat.title)}</a>${sd.chat.asked?`: <q>${esc(sd.chat.asked)}</q>`:''}</div>`:'';
     const out=a.outcome&&a.outcome!=='ok'?`<span class="badge">${esc(a.outcome)}</span>`:'';
     const t=new Date(a.ts*1000),today=new Date().toDateString()===t.toDateString();
     const yest=new Date(Date.now()-864e5).toDateString()===t.toDateString();
@@ -38678,12 +38683,12 @@ async function renderAudit(body,w){
     return `<div class="item aud-row">
       <div class="aud-when" title="${esc(t.toLocaleString())}"><b>${esc(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</b><span>${esc(day)}</span></div>
       <span class="audpill ${cls}"${change?` title="a ${esc(a.effect||'')} rule was ${a.action==='grant.revoke'?'removed':'written'}"`:''}>${change?'changed':esc(a.effect||'?')}</span>
-      <div class="grow"><code>${esc(a.action||'')}</code> ${esc(a.resource||'')} ${out} ${where}
-        <div class="sub">${esc(who)} · via ${esc(a.surface||'unknown')} · ${a.stage
+      <div class="grow"><code>${esc(a.action||'')}</code> <span title="${esc(a.resource||'')}">${esc(sd.resource||a.resource||'')}</span> ${out} ${where}${a.machine?'<span class="badge" title="A program the machine started, not an account">the machine</span>':''}
+        ${chat}<div class="sub">${esc(who)} · from ${esc(sd.where||a.surface||'Bento itself')}${sd.for?' · '+esc(sd.for):''} · ${a.stage
           ?`<a href="#" class="aud-at" onclick="audPath(event,'${jsq(a.id)}')" title="see the path it took through the gate">decided at ${esc(audStage(a.stage))}</a>`
           :'rule '+esc(a.rule||'default')}
           ${a.duration_ms?' · '+a.duration_ms+'ms':''}
-          ${a.reason?'<br>'+esc(a.reason):''}${a.detail?'<br>'+esc(a.detail.slice(0,200)):''}</div></div></div>`;
+          ${(sd.reason||a.reason)?'<br>'+esc(sd.reason||a.reason):''}${a.detail&&!(change&&sd.who)?'<br>'+esc(a.detail.slice(0,200)):''}</div></div></div>`;
   }).join('');
   const denied=(sum.top_denied||[]).slice(0,5);
   pb.innerHTML=`
@@ -38699,6 +38704,7 @@ async function renderAudit(body,w){
   if(w)winTick(w,()=>refreshApp('audit'),10000,{key:'audit',now:false});
 }
 function audSet(k,v){audFilter[k]=v;refreshApp('audit')}
+function audChat(e,cid){e.preventDefault();openApp('chat');setTimeout(()=>{if(typeof openConv==='function')openConv(cid)},200)}
 function audRange(h){audFilter.since=h;refreshApp('audit')}
 var _audT=null;
 function audSearch(ev){clearTimeout(_audT);const v=ev.target.value;
@@ -39310,7 +39316,7 @@ function pfWhy(){
   const label=(PF.stages.find(s=>s.key===stage)||{}).label||stage;
   const reason=(t?t.reason:a.reason)||{allow:'Nothing stopped it.',ask:'A person is asked first.',deny:'It was refused.'}[eff]||'';
   const what=t?`${esc(t.action)} <code>${esc(t.resource)}</code> · risk ${esc(t.risk)}${t.autonomy?' · autonomy '+esc(t.autonomy):''}`
-    :`${esc(a.action)} <code>${esc(a.resource)}</code> · via ${esc(a.surface||'?')} · ${new Date(a.ts*1000).toLocaleString()}`;
+    :`${esc(a.action)} <code>${esc((a.said||{}).resource||a.resource)}</code> · from ${esc((a.said||{}).where||a.surface||'Bento itself')} · ${new Date(a.ts*1000).toLocaleString()}`;
   let doors='';
   const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:'');
   if(gid){

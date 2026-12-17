@@ -16703,9 +16703,28 @@ async def api_audit(limit: int = 300, effect: str = "", action: str = "",
         limit=min(int(limit), 2000), effect=effect, action=action,
         principal_kind=principal_kind, surface=surface, space=space,
         since=since, q=q)
+    me = usersmod.current() or ""
+    if me and usersmod.is_admin(me) and surface in ("", "netwatch") and not principal_kind \
+            and action in ("", "net.connect"):
+        # A program the machine started (a tool server of no account) is watched for the machine,
+        # and its rows are in the machine's ledger: an admin's Ledger shows them too, marked.
+        # Reported as "the ledger is not showing the connection denied".
+        with contextlib.suppress(Exception):
+            with usersmod.as_user(""):
+                mrows = usersmod.store_for("").audit_list(limit=200, effect=effect, action="net.connect",
+                                                          surface="netwatch", since=since, q=q)
+            have = {r.get("id") for r in rows}
+            for r in mrows:
+                if r.get("id") not in have:
+                    r["machine"] = True
+                    rows.append(r)
+            rows.sort(key=lambda r: -(r.get("ts") or 0))
+            rows = rows[:min(int(limit), 2000)]
     for r in rows:      # which step of the gate decided it (policy.STAGES)
         r["stage"] = "" if str(r.get("action") or "").startswith("grant.") \
             else stage_of(r.get("rule") or "", r.get("action") or "")
+    from . import ledgerwords
+    ledgerwords.annotate(state["store"], rows)
     return {"entries": rows}
 
 
