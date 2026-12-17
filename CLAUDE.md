@@ -556,6 +556,12 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous
   step's answer. Steps are added only through the routes and the CLI (`insert_step`), never from a caller's list.
   A flow with no browser step never starts a browser (`has_browser`).
+- **A flow is built in Bento, and the recorder is one way to add steps** (`recordings.save(empty_ok=)`/`splice`,
+  `POST /api/recordings/new`, the `draft` branch of `POST /api/recordings/{rid}/steps`, `jobFlows`/`rcdNew`/
+  `rcdRecordInto` in 04h, `bento recordings new`, `flow_add_step` making a new flow; `tests/test_flow_builder.py`, live
+  run `packaging/dev/flow-builder/run.py`). A flow may be empty; a recorder draft that kept nothing is still refused.
+  Recorded steps reach a flow only by the server's draft (`_REC_DRAFTS`, the uid checked, used once), never a list
+  from the page. The X-ray counts the steps, never its parts ("What it answers" is not a step).
 - **A mission or a flow is X-rayed from its definition** (`xray.mission`/`recording`/`where`/`words`,
   `/api/stage/xray?mission=|recording=`, ⌖ in 14a-jobs.js and 04h-recordings.js, `bento stage xray NAME`,
   the `mission_xray` tool). Every part is something the definition names, its role is where it runs

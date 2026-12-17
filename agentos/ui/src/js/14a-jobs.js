@@ -482,6 +482,7 @@ async function renderJobs(body,w){
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
     <div class="job-sched" id="job-sched"></div>
+    <div class="job-flows"></div>
     <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
@@ -497,6 +498,8 @@ async function renderJobs(body,w){
   /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
      one word (docs/design/blocks.md). The old Schedule tab is this section. */
   const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
+  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
+  jobFlows(body.querySelector('.job-flows'));
   body._jobAfter=(slot,res)=>{
     JOBS.pick='';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);

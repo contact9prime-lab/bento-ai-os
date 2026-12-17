@@ -5052,6 +5052,21 @@ def _recordings_cli(args):
                   + (" · posts or sends" if sm["commits"] else ""))
         print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
         return
+    if act == "new":
+        # a flow made here, not in the browser: steps follow with `step`, and browser steps
+        # are recorded into it from the Web window (Record browser steps here)
+        if not name:
+            raise SystemExit("✗ give it a name: bento recordings new NAME")
+        got, _dropped, why = recs.save(home, {"name": name, "steps": [], "by": "you"}, empty_ok=True)
+        if not got:
+            raise SystemExit("✗ " + why)
+        from . import users as usersmod
+        store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="cli",
+                        action="recording.save", resource=f"recording:{got['id']}", effect="allow",
+                        rule="person", reason=f"made the flow “{got['name']}”", outcome="ok")
+        print(f"✓ made the flow {got['name']!r}, with no steps yet")
+        print(f"  bento recordings step {got['name']!r} --code … | --ask AGENT --task … | --app APP | --send telegram --text …")
+        return
     if act in ("step", "unstep"):
         rec = recs.get(home, name) if name else None
         if not rec:
@@ -5076,7 +5091,7 @@ def _recordings_cli(args):
             verb_words = "added “" + (recs.step_words(new["steps"][at]) if new else "") + "”"
         if not new:
             raise SystemExit("✗ " + why)
-        got, _dropped, why = recs.save(home, new)
+        got, _dropped, why = recs.save(home, new, empty_ok=True)
         if not got:
             raise SystemExit("✗ " + why)
         from . import users as usersmod
@@ -14300,8 +14315,8 @@ def main():
     p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
-    p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
-    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep"])
+    p_recs = verb("recordings", help="flows: steps kept to replay with no AI (new, list, show, run, step, remove)")
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep", "new"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
     p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
     p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")

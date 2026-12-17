@@ -60,3 +60,9 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .rcd-addf{display:grid;gap:6px}
 .rcd-addf input,.rcd-addf textarea,.rcd-addf select{width:100%;min-height:var(--tap,32px);box-sizing:border-box}
 .rcd-add .pact{justify-self:start;min-height:var(--tap,32px)}
+/* a flow named here and built step by step (jobFlows, the Web window's list) */
+.job-flow-new{display:flex;gap:8px;align-items:center;margin:8px 0}
+.job-flow-new input{flex:1;min-width:0;min-height:var(--tap,34px)}
+.job-flow-new button{min-height:var(--tap,34px);flex:none}
+.job-flows .rcd-list{margin-top:8px}
+.rcd-here{margin-top:6px;display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,34px)}

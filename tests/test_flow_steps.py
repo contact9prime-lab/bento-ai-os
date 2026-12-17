@@ -55,7 +55,8 @@ def test_a_person_adds_only_work_steps_and_can_take_them_out():
     assert new and new["steps"][-1]["kind"] == "send"
     less, why = recordings.remove_step(new, 1)
     assert less and len(less["steps"]) == 1
-    assert recordings.remove_step(less, 0)[0] is None            # a recording keeps one step
+    empty, _why = recordings.remove_step(less, 0)               # a flow may be left empty and refilled
+    assert empty is not None and empty["steps"] == []
 
 
 def _door():

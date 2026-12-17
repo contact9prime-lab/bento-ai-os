@@ -276,13 +276,28 @@ def insert_step(rec: dict, at: int, step: dict) -> tuple[dict | None, str]:
     return {**rec, "steps": steps}, ""
 
 
+def splice(rec: dict, at: int, steps: list) -> tuple[dict | None, str]:
+    """Browser steps the RECORDER wrote, put into a flow at a place (`Record browser steps here`).
+    The caller hands over a draft the server holds, never steps from a page; each is read again."""
+    got = []
+    for s in steps or []:
+        st, _why = clean_step(s)
+        if st is not None:
+            got.append(st)
+    if not got:
+        return None, "nothing was recorded"
+    have = list(rec.get("steps") or [])
+    if len(have) + len(got) > MAX_STEPS:
+        return None, f"a flow keeps {MAX_STEPS} steps at most"
+    at = max(0, min(len(have), int(at)))
+    return {**rec, "steps": have[:at] + got + have[at:]}, ""
+
+
 def remove_step(rec: dict, at: int) -> tuple[dict | None, str]:
-    """A person taking one step out. A recording must keep at least one."""
+    """A person taking one step out. A flow may be left empty and filled again."""
     steps = list(rec.get("steps") or [])
     if not 0 <= at < len(steps):
         return None, "there's no such step"
-    if len(steps) == 1:
-        return None, "a recording needs at least one step"
     steps.pop(at)
     return {**rec, "steps": steps}, ""
 
@@ -528,7 +543,7 @@ def _read(p: Path) -> dict | None:
         rec, _ = clean(json.loads(p.read_text("utf-8")))
     except (OSError, ValueError):
         return None
-    return rec if rec["id"] and rec["steps"] else None
+    return rec if rec["id"] else None          # a flow made in Bento may have no steps yet
 
 
 def all_(home) -> list[dict]:
@@ -548,12 +563,15 @@ def get(home, key: str) -> dict | None:
     return next((r for r in all_(home) if norm(r["name"]) == want), None) if want else None
 
 
-def save(home, rec: dict) -> tuple[dict | None, list[str], str]:
-    """Write a recording. (recording, what was dropped, '') or (None, [], why not)."""
+def save(home, rec: dict, empty_ok: bool = False) -> tuple[dict | None, list[str], str]:
+    """Write a recording. (recording, what was dropped, '') or (None, [], why not).
+
+    `empty_ok`: a flow made in Bento starts with no steps (`/api/recordings/new`), and a person
+    may take its last step out. A draft from the recorder that kept nothing is still refused."""
     rec, dropped = clean(rec)
     if not rec["name"]:
         return None, dropped, "a recording needs a name"
-    if not rec["steps"]:
+    if not rec["steps"] and not empty_ok:
         return None, dropped, "nothing in it can be replayed"
     others = [r for r in all_(home) if r["id"] != rec["id"]]
     if any(norm(r["name"]) == norm(rec["name"]) for r in others):

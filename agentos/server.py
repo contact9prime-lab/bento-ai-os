@@ -25501,6 +25501,21 @@ async def api_recordings_save(body: dict):
     return {"ok": True, "recording": _recs.summary(rec), "dropped": dropped}
 
 
+@app.post("/api/recordings/new")
+async def api_recordings_new(body: dict):
+    """A flow made in Bento, not in the browser: a name, and steps added after (code, an agent,
+    an app, a message, and browser steps recorded at any place). Starts empty."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    rec, _dropped, why = _recs.save(_rec_home(), {"name": body.get("name"), "steps": [], "by": "you"},
+                                    empty_ok=True)
+    if not rec:
+        return JSONResponse({"error": why}, status_code=400)
+    _ledger("recording.save", f"recording:{rec['id']}", f"made the flow “{rec['name']}”")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(rec)}
+
+
 @app.put("/api/recordings/{rid}")
 async def api_recordings_edit(rid: str, body: dict):
     """Rename it, change the phrases it answers to, or say it may run without asking first."""
@@ -25514,7 +25529,7 @@ async def api_recordings_edit(rid: str, body: dict):
             rec[k] = body[k]
     if "trusted" in body:
         rec["trusted"] = bool(body["trusted"])
-    got, _dropped, why = _recs.save(_rec_home(), rec)
+    got, _dropped, why = _recs.save(_rec_home(), rec, empty_ok=True)
     if not got:
         return JSONResponse({"error": why}, status_code=400)
     _ledger("recording.save", f"recording:{got['id']}",
@@ -25538,6 +25553,23 @@ async def api_recordings_add_step(rid: str, body: dict):
         at = int(body.get("at", len(rec.get("steps") or [])))
     except (TypeError, ValueError):
         return JSONResponse({"error": "say where it goes (a step number)"}, status_code=400)
+    if body.get("draft"):
+        # "Record browser steps here": the steps are the recorder's draft, held here for this
+        # person, never a list from the page (recordings.splice reads each again)
+        d = _REC_DRAFTS.get(str(body.get("draft") or ""))
+        if not d or d["uid"] != uid:
+            return JSONResponse({"error": "those steps are no longer here; record them again"}, status_code=404)
+        new, why = _recs.splice(rec, at, d["steps"])
+        if not new:
+            return JSONResponse({"error": why}, status_code=400)
+        got, _dropped, why = _recs.save(_rec_home(), new)
+        if not got:
+            return JSONResponse({"error": why}, status_code=400)
+        _REC_DRAFTS.pop(str(body.get("draft")), None)
+        n = len(got["steps"]) - len(rec.get("steps") or [])
+        _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: added {n} recorded browser steps")
+        await _recordings_changed(uid)
+        return {"ok": True, "recording": _recs.summary(got), "added": n}
     new, why = _recs.insert_step(rec, at, body.get("step") if isinstance(body.get("step"), dict) else {})
     if not new:
         return JSONResponse({"error": why}, status_code=400)
@@ -25561,7 +25593,7 @@ async def api_recordings_drop_step(rid: str, i: int):
     new, why = _recs.remove_step(rec, i)
     if not new:
         return JSONResponse({"error": why}, status_code=400)
-    got, _dropped, why = _recs.save(_rec_home(), new)
+    got, _dropped, why = _recs.save(_rec_home(), new, empty_ok=True)
     if not got:
         return JSONResponse({"error": why}, status_code=400)
     _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: took out “{words}”")
@@ -25674,6 +25706,8 @@ async def api_recordings_run(rid: str, body: dict):
     rec = _recs.get(_rec_home(), rid)
     if not rec:
         return JSONResponse({"error": "no such recording"}, status_code=404)
+    if not rec.get("steps"):
+        return JSONResponse({"error": "it has no steps yet; add one first"}, status_code=400)
     steps, why = _recs.fill(rec, body.get("values") if isinstance(body.get("values"), dict) else {})
     if why:
         return JSONResponse({"error": why, "values": _recs.needs(rec)["values"]}, status_code=400)

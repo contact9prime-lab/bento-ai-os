@@ -211,7 +211,10 @@ def body(name: str, args: dict) -> str:
         st, why = recordings.clean_step({k: v for k, v in args.items() if not str(k).startswith("_")})
         if not st:
             return f"Not a step that can be added: {why}"
-        body = [f"Adds to the flow “{str(args.get('flow') or '?')[:60]}”"
+        from . import users as _um
+        known = recordings.get(_um.home_for(_um.current() or ""), str(args.get("flow") or "").strip())
+        verb = "Adds to the flow" if known else "Makes a new flow"
+        body = [f"{verb} “{str(args.get('flow') or '?')[:60]}”"
                 + (f" at place {int(args['at']) + 1}" if isinstance(args.get("at"), int) else " at the end") + ":",
                 recordings.step_words(st)]
         if st.get("kind") == "code":

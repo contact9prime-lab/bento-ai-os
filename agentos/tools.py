@@ -6803,6 +6803,8 @@ class Toolbox(usersmod.Scoped):
             return (f"[refused] the recording “{rec['name']}” was changed after this mission was set up, so "
                     "its steps are no longer the ones that were agreed to. Tell the person to open the "
                     "mission and save it again (Missions → Build, or bento job add …), and stop here.")
+        if not rec.get("steps"):
+            return f"[error] the flow “{rec['name']}” has no steps yet. Add one first."
         steps, why = recordings.fill(rec, values if isinstance(values, dict) else {})
         if why:
             return f"[error] {why}. Pass them as values, like values={{\"name\": \"…\"}}."
@@ -6857,8 +6859,14 @@ class Toolbox(usersmod.Scoped):
         from . import recordings
         home = usersmod.home_for(usersmod.current() or "")
         rec = recordings.get(home, str(flow or "").strip())
+        made = False
         if not rec:
-            return f"[error] there is no flow called '{flow}'. list_recordings shows them."
+            # a new flow, by its name: the card the person answered said "Makes a new flow"
+            rec, _dropped, why = recordings.save(home, {"name": str(flow or "").strip(), "steps": [], "by": "agent"},
+                                                 empty_ok=True)
+            if not rec:
+                return f"[error] {why}"
+            made = True
         clean = {k: v for k, v in step.items() if not str(k).startswith("_")}
         n = len(rec.get("steps") or [])
         new, why = recordings.insert_step(rec, n if at is None else int(at), {"kind": kind, **clean})
@@ -6867,7 +6875,8 @@ class Toolbox(usersmod.Scoped):
         got, _dropped, why = recordings.save(home, new)
         if not got:
             return f"[error] {why}"
-        return f"added. “{got['name']}” now has {len(got['steps'])} steps:\n" + "\n".join(
+        return (f"made the flow “{got['name']}” with 1 step" if made else
+                f"added. “{got['name']}” now has {len(got['steps'])} steps") + ":\n" + "\n".join(
             f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(got["steps"]))
 
     async def save_recording(self, name: str, ask: dict | None = None) -> str:
@@ -8668,9 +8677,10 @@ WORKSPACE_TOOL_SCHEMAS = [
         "description": "Add one work step to a flow (a recording): run code, ask one of the person's agents, "
                        "ask one of their apps, or send them a message. Browser steps come only from the "
                        "recorder. A step may use what the step before it answered: write {last} (in code it "
-                       "is the Python string `last`). The person is asked on a card that shows the step.",
+                       "is the Python string `last`). A flow that doesn't exist yet is made, named as given. "
+                       "The person is asked on a card that shows the step.",
         "parameters": {"type": "object", "properties": {
-            "flow": {"type": "string", "description": "The flow (recording) by name or id."},
+            "flow": {"type": "string", "description": "The flow (recording) by name or id; a new name makes a new flow."},
             "at": {"type": "integer", "description": "Where it goes: 0 is first; leave out for the end."},
             "kind": {"type": "string", "enum": ["code", "ask", "app", "send"]},
             "code": {"type": "string", "description": "code: the Python to run."},

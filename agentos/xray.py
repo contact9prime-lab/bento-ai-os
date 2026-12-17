@@ -470,14 +470,21 @@ def recording(home, rid: str) -> dict:
         end["facts"] = [{"label": "took", "value": f"{int(last.get('ms') or 0)} ms"},
                         {"label": "steps done", "value": f"{int(last.get('done') or 0)} of {int(last.get('total') or 0)}"}]
         end["status"] = "ok" if last.get("ok") else "failed"
+    steps = rec.get("steps") or []
     if not parts:
-        parts = [{"name": "No steps yet", "role": "add one in the Web window's Recordings"}]
+        parts = [{"name": "No steps yet", "role": "add one under Missions → Flows, or record one in the Web window"}]
     parts.append(end)
-    caption = (f"“{rec.get('name')}”: {len(parts)} step{'s' if len(parts) != 1 else ''}"
-               + (", in the shared browser and" if browser else ", with no browser,")
-               + " each through the gate"
+    # what the steps are, counted from the steps (never the parts: "What it answers" is not one)
+    n_web = sum(1 for st in steps if st.get("kind") not in recmod.WORK_KINDS)
+    n_work = len(steps) - n_web
+    mix = ([f"{n_web} in the shared browser"] if n_web else []) + ([f"{n_work} of code, agents, apps or messages"]
+                                                                   if n_work else [])
+    caption = (f"“{rec.get('name')}”: {len(steps)} step{'s' if len(steps) != 1 else ''}"
+               + (f" ({', '.join(mix)})" if len(mix) > 1 else (", in the shared browser" if n_web else
+                                                                ", with no browser" if n_work else ""))
+               + (", each through the gate" if steps else "")
                + (f"; last time {'it went through' if last.get('ok') else 'it stopped at step ' + str(int(last.get('done') or 0) + 1)}"
-                  if last else "; it has not been played yet") + ".")
+                  if last else "; it has not been played yet" if steps else "; add its first step") + ".")
     spec = {"kind": "blueprint", "title": f"X-ray: {rec.get('name')}"[:120], "subject": rec.get("name") or "This flow",
             "form": "flow", "caption": caption[:300], "source": "This flow's own steps and its last replay",
             "parts": parts,
