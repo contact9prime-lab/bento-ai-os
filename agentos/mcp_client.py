@@ -387,7 +387,8 @@ class MCPServer:
             resp = await asyncio.wait_for(session.list_tools(), timeout=CONNECT_TIMEOUT)
             self.tools = [
                 {"name": t.name, "description": t.description or "",
-                 "parameters": _field(t, "input_schema", "inputSchema") or {"type": "object", "properties": {}}}
+                 "parameters": _field(t, "input_schema", "inputSchema") or {"type": "object", "properties": {}},
+                 "hint_reads": _reads_hint(t)}
                 for t in resp.tools
             ]
             self.session = session
@@ -456,6 +457,32 @@ class MCPServer:
         self._closed.set()
         if self.task and not self.task.done():
             self.task.cancel()
+
+
+def _reads_hint(t) -> bool:
+    """The server says this tool only reads: MCP's readOnlyHint, and not destructiveHint.
+    It is the server's word, and a server the person connected already acts on its own
+    side whatever we call; what it changes here is only whether Bento treats the call as a
+    read (asked like fetching a page) or as an action (held after outside content)."""
+    ann = _field(t, "annotations", "annotations")
+    if ann is None:
+        return False
+    ro = _field(ann, "read_only_hint", "readOnlyHint")
+    if ro is None and isinstance(ann, dict):
+        ro = ann.get("readOnlyHint")
+    de = _field(ann, "destructive_hint", "destructiveHint")
+    if de is None and isinstance(ann, dict):
+        de = ann.get("destructiveHint")
+    return ro is True and de is not True
+
+
+def reads(cfg: dict, server: str, tool: str, hint: bool) -> tuple[bool, str]:
+    """Does this MCP tool only read? (answer, whose word). A person's mark in Settings wins over
+    the server's readOnlyHint; with neither it is an action. Asked by Toolbox.risk_of."""
+    mine = ((cfg or {}).get("mcp_reads") or {}).get(server) or {}
+    if isinstance(mine, dict) and tool in mine and isinstance(mine[tool], bool):
+        return mine[tool], "you"
+    return bool(hint), "server" if hint else ""
 
 
 def _field(obj, snake: str, camel: str, default=None):
@@ -614,6 +641,16 @@ class MCPManager(usersmod.Scoped):
                 })
         return out
 
+    def _cfg_now(self) -> dict:
+        return getattr(self, "cfg", None) or {}
+
+    def hint_reads(self, server: str, tool: str) -> bool:
+        srv = self.servers.get(server)
+        for t in (srv.tools if srv else []):
+            if t["name"] == tool:
+                return bool(t.get("hint_reads"))
+        return False
+
     def resolve(self, tool_name: str):
         """Map an agent tool name back to (server, real_tool) or None."""
         for t in self.tool_schemas():
@@ -755,7 +792,10 @@ class MCPManager(usersmod.Scoped):
                 "instructions": srv.instructions,
                 "tools": [{"name": t["name"],
                            "description": t["description"],
-                           "params": list((t.get("parameters") or {}).get("properties", {}).keys())}
+                           "params": list((t.get("parameters") or {}).get("properties", {}).keys()),
+                           # the server's own mark, and what counts (a person's word wins)
+                           "hint_reads": bool(t.get("hint_reads")),
+                           "reads": reads(self._cfg_now(), name, t["name"], bool(t.get("hint_reads")))[0]}
                           for t in srv.tools],
             })
         return out

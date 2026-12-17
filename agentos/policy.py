@@ -761,7 +761,9 @@ def write_remembered(store, offer: dict, scope: str, via: str = "an approval") -
                            offer["resource"], source="user",
                            note=(offer.get("note") or f"allowed {words} from {via}")[:300],
                            expires_at=expires,
-                           source_ref=f"conv:{conv}" if scope == "chat" else "")
+                           # "card": a yes remembered from an approval card, so Permissions →
+                           # Approvals can list every one (a hand-written rule has none)
+                           source_ref=f"conv:{conv}" if scope == "chat" else "card")
 
 
 def _match(pattern: str, value: str) -> bool:

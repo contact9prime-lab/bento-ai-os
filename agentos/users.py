@@ -963,6 +963,8 @@ def confine_folder(cfg: dict, path) -> str:
 #: not, and a user picking a different model reaches nothing they could not
 #: already reach.
 USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "signin",
+             # which MCP tools this person says only read (mcp_client.reads): theirs, like the servers
+             "mcp_reads",
              # where this person's approvals are asked besides their screens (server.
              # approval_channels): their phones, so theirs
              "approvals",

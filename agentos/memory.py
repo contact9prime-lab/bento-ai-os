@@ -2749,6 +2749,19 @@ class Store:
             self._audit_grant("change", self._grant_row(gid), detail=f"effect now {effect}")
         return bool(cur.rowcount)
 
+    def keep_grant(self, gid: str) -> bool:
+        """A remembered yes that was for this chat or an hour, kept until revoked (Permissions →
+        Approvals). Only a card's row: a mission's or an app's rules have their own lifetimes."""
+        g = self._grant_row(gid) or {}
+        ref = str(g.get("source_ref") or "")
+        if not g or g.get("revoked_at") or not (ref.startswith("conv:") or ref == "card"):
+            return False
+        self.db.execute("UPDATE grants SET expires_at=NULL, source_ref='card' WHERE id=?", (gid,))
+        self.db.commit()
+        self.grants_version += 1
+        self._audit_grant("change", self._grant_row(gid), detail="kept until revoked")
+        return True
+
     def revoke_grant(self, gid: str) -> bool:
         cur = self.db.execute("UPDATE grants SET revoked_at=? WHERE id=? AND revoked_at IS NULL",
                               (time.time(), gid))

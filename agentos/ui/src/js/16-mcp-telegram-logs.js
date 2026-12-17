@@ -29,15 +29,17 @@ async function renderMCP(body){
     :s.status==='disabled'?`<span class="badge">disabled</span>`
     :`<span class="badge err">error</span>`;
   const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
+  // a tool that only reads is a read: Bento doesn't stop to ask about it after outside content
+  // (mcp_client.reads). The server's own mark is the default; your word wins.
   const items=d.servers.map(s=>{
     const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
     return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
     <div class="grow">
       <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
       ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
-      ${tools.length?`<details class="mtools"><summary>${tools.length} tools — what each one does</summary>
+      ${tools.length?`<details class="mtools" data-s="${esc(s.name)}" ontoggle="mcpToolsOpen(this)"${MCP_TOOLS_OPEN.has(s.name)?' open':''}><summary>${tools.length} tools — what each one does</summary>
         ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
-        ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span></div>`).join('')}
+        ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span>${mcpReadsPick(s.name,t)}</div>`).join('')}
       </details>`:''}
     </div>${badge(s)}
     ${s.auth==='oauth'?(s.authorized
@@ -440,3 +442,30 @@ addEventListener('load',()=>{
   try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
   setTimeout(()=>{try{openApp('mcp');toast('Press Sign in again: it comes straight back now.')}catch(e){}},1200);
 });
+
+/* which servers' tool lists are open, so a repaint (a save, a server reconnecting) keeps them */
+var MCP_TOOLS_OPEN=new Set();
+function mcpToolsOpen(d){if(d.open)MCP_TOOLS_OPEN.add(d.dataset.s);else MCP_TOOLS_OPEN.delete(d.dataset.s)}
+/* "Only reads" or "Changes things" for one MCP tool (PUT /api/mcp/reads). Reported as "it keeps
+   on asking again and again" over INDmoney's stock lookups: after one answer from outside every
+   further call waited for a yes. A tool that only reads is asked like fetching a page. */
+function mcpReadsPick(server,t){
+  if(!t||typeof t!=='object'||!('reads' in t))return '';
+  const hint=t.hint_reads?'Only reads':'Changes things';
+  const id='mr-'+(server+'-'+t.name).replace(/[^\w-]/g,'_');
+  return `<label class="mreads" for="${id}">
+    <select id="${id}" aria-label="What ${esc(t.name)} does" data-s="${esc(server)}" data-t="${esc(t.name)}" onchange="mcpReadsSet(this)" title="A tool that only reads isn't held after outside content, like fetching a page. The server's own mark is the default.">
+      <option value="">${hint} (its server says)</option>
+      <option value="1"${t.reads&&!t.hint_reads?' selected':''}>Only reads (you say)</option>
+      <option value="0"${!t.reads&&t.hint_reads?' selected':''}>Changes things (you say)</option>
+    </select></label>`;
+}
+async function mcpReadsSet(sel){
+  const v=sel.value===''?null:sel.value==='1';
+  try{const r=await fetch('/api/mcp/reads',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({server:sel.dataset.s,tool:sel.dataset.t,reads:v})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)return toast(j.error||'could not save that',{kind:'err'});
+    toast(v===null?'✓ back to what the server says':v?`✓ ${sel.dataset.t} only reads`:`✓ ${sel.dataset.t} asks after outside content`);
+  }catch(e){toast(String(e),{kind:'err'})}
+}

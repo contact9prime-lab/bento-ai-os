@@ -6084,6 +6084,34 @@ async def api_mcp():
     return {"available": MCP_AVAILABLE, "servers": _mask_secrets(state["mcp"].status())}
 
 
+@app.put("/api/mcp/reads")
+async def api_mcp_reads(body: dict):
+    """A person's word that one MCP tool only reads (`reads: true`), always asks (`false`), or
+    goes back to what its server says (`null`). A tool that only reads is a read: not held after
+    outside content (mcp_client.reads, Toolbox.risk_of). A route, so no agent can set it, and a
+    ledger row each time."""
+    server, tool = str(body.get("server") or ""), str(body.get("tool") or "")
+    val = body.get("reads")
+    if not server or not tool or (val is not None and not isinstance(val, bool)):
+        return JSONResponse({"error": "say which server and tool, and true, false or null"}, status_code=400)
+    if server not in (state["cfg"].get("mcp_servers") or {}):
+        return JSONResponse({"error": f"no MCP server called {server}"}, status_code=404)
+    marks = dict(state["cfg"].get("mcp_reads") or {})
+    mine = dict(marks.get(server) or {})
+    if val is None:
+        mine.pop(tool, None)
+    else:
+        mine[tool] = val
+    marks[server] = mine
+    state["cfg"]["mcp_reads"] = {k: v for k, v in marks.items() if v}
+    cfgmod.save_config(state["cfg"])
+    with contextlib.suppress(Exception):
+        state["store"].audit_add("user", usersmod.current() if usersmod.enabled() else "me", "gui",
+                                 "mcp.reads", f"mcp:{server}/{tool}", "allow", "person",
+                                 outcome="ok", detail=json.dumps({"reads": val}))
+    return {"ok": True, "reads": val}
+
+
 @app.put("/api/mcp")
 async def api_put_mcp(body: dict):
     """Replace the MCP server config and reconnect."""
@@ -13787,10 +13815,48 @@ async def api_add_grant(body: dict):
     return {"id": gid}
 
 
+_CARD_NOTE = re.compile(r"^allowed (for this chat|for an hour|until revoked) from ")
+
+
+@app.get("/api/approvals")
+async def api_approvals(limit: int = 80):
+    """Every yes remembered from an approval card, and the questions asked lately with how each
+    ended. Asked for as "all these approvals should be listed somewhere to review and change"."""
+    store = state["store"]
+    remembered = []
+    for g in store.list_grants():
+        ref = str(g.get("source_ref") or "")
+        if g.get("revoked_at") or g.get("source") == "definition":
+            continue
+        if ref.startswith("conv:") or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
+            g = dict(g)
+            g["expired"] = bool(g.get("expires_at")) and g["expires_at"] < time.time()
+            g["kept"] = not g.get("expires_at") and not ref.startswith("conv:")
+            remembered.append(g)
+    remembered.sort(key=lambda g: -(g.get("created_at") or 0))
+    asked = []
+    for r in store.audit_list(limit=max(1, min(int(limit or 80), 300)), effect="ask"):
+        out = str(r.get("outcome") or "")
+        asked.append({"id": r.get("id"), "ts": r.get("ts"), "who": f"{r.get('principal_kind')}:{r.get('principal_id')}",
+                      "principal_kind": r.get("principal_kind"), "principal_id": r.get("principal_id"),
+                      "action": r.get("action"), "resource": r.get("resource"), "rule": r.get("rule"),
+                      "reason": r.get("reason") or "", "conversation_id": r.get("conversation_id") or "",
+                      "answer": ("allowed" if out == "ok" else "waiting" if not out
+                                 else "not done" if out in ("denied", "error") else out)})
+    return {"remembered": remembered, "asked": asked}
+
+
 @app.put("/api/grants/{gid}")
 async def api_update_grant(gid: str, body: dict):
-    """Toggle a grant's effect (allow/deny) and/or rescope its IO surfaces."""
+    """Toggle a grant's effect (allow/deny) and/or rescope its IO surfaces, or keep a
+    remembered one for good (`keep`)."""
     ok = False
+    if body.get("keep") is True:
+        ok = state["store"].keep_grant(gid)
+        if ok:
+            await state["broadcast"]({"type": "grants"})
+            return {"ok": True}
+        return JSONResponse({"error": "only a yes remembered from an approval card can be kept"}, status_code=400)
     effect = (body.get("effect") or "").strip()
     if effect:
         ok = state["store"].update_grant(gid, effect)

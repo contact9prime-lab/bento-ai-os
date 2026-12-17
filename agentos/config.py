@@ -296,6 +296,9 @@ DEFAULTS = {
     # through the mcp-remote bridge: command "npx", args "-y mcp-remote <server-url>" —
     # the first connection opens a browser tab to sign in.
     "mcp_servers": {},
+    # {server: {tool: True|False}}: a person's word that a tool only reads (True) or asks (False),
+    # over the server's own readOnlyHint (mcp_client.reads). Not in CONFIG_SAFE_KEYS: no agent sets it.
+    "mcp_reads": {},
     # desktop widgets: pinned user-apps that live on the desktop and restore on startup
     # [{"app_id": "...", "x": 40, "y": 40, "w": 300, "h": 200}]
     "widgets": [],

@@ -3167,6 +3167,15 @@ A review in 0.6.18 found the PDP sound and its INPUTS wrong, each confirmed by r
   `command_covered`), and a line with a redirect or substitution, which no wildcard may cover,
   is remembered as exactly itself. Reported as "approved always, it still asks again": one
   pattern for the first program never covered `cd app && npm test` or `pytest 2>&1 | tail`.
+- **An MCP tool that only reads is a read** (`mcp_client._reads_hint`/`reads`, `Toolbox.risk_of`'s mcp branch,
+  `mcp_reads` USER_KEY, `PUT /api/mcp/reads`, `mcpReadsPick` in 16-mcp; `tests/test_mcp_reads.py`, live run with
+  `packaging/dev/look-fixes/market_mcp.py`). Reported as INDmoney's lookups asking "again and again" with no Remember: the
+  taint ceiling holds risky steps and every MCP call was risky. The server's readOnlyHint (and not destructiveHint), or a
+  person's mark, makes it safe; the output stays fenced. A person's mark wins. Not in CONFIG_SAFE_KEYS, a ledger row each.
+  Remember stays off a taint card: a grant can't get past 2c, so the button would do nothing.
+- **Permissions → Approvals lists every remembered yes and what was asked** (`/api/approvals`, `permApprovals`, `keep_grant`).
+  A card's grant carries `source_ref` `card` (hour/always) or `conv:` (chat); older ones are matched by their note.
+  Keep for good touches only a card's row.
 - **Auto in the sealed sandbox is the one way past the taint ceiling for code, and it is the person's**
   (`policy.SEALED_ACTION`/`sealed_offer`/`_sealed_ok`/`code_reads_as`, rule `sealed`, `tools.sealed_run`/
   `sealed_argv`/`sealed_root`/`sealed_gap`; `tests/test_sealed_auto.py`, live run `packaging/dev/sealed-auto/run.py`).

@@ -10,6 +10,8 @@
 - **The World reads in a dark room.** The greeting, the date, the suggestions and the Brief line are white on a shade whatever your theme, the prompt bar is solid and keeps clear of your lead's question, and names in a row of people no longer lie on top of each other.
 - **See everything inside a mission.** Details on a mission opens its whole flow in order: how it starts, what it is told, who works on it and on which brain, what it may reach, where it delivers, and its last run step by step. `bento job show NAME` in a terminal.
 - **Each Missions tab says what it is.** One line under the tabs: Run, History, Build (the parts inside each mission), Schedule (plain prompts on a timer) and Routines (desktop shortcuts you run with a click).
+- **An MCP tool that only reads stops asking again and again.** A tool its server marks read-only, or one you mark in MCP Servers, is treated like fetching a page: after the agent has read something from outside, a stock lookup runs and placing an order still asks.
+- **Every approval in one place.** Permissions → Approvals lists each yes you asked Bento to remember (from a card here or on your phone), how long it lasts, and the questions asked lately with how each ended. Keep one for good, switch it to refuse, or remove it.
 - **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
 
 ## 0.100.95 — 2026-12-16

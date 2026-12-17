@@ -238,6 +238,15 @@ abilities. Add them from the **MCP Servers** app or the Store's **Channels** tab
 catalog covers the most renowned servers, one click each, and prompts for whatever credential the
 service needs. You can also add a custom `stdio` (command) or `http` (URL) server.
 
+### Tools that only read
+
+Each tool in MCP Servers says whether it only reads or changes things. The server's own mark is
+the default; you can say otherwise per tool. A tool that only reads doesn't stop to ask after the
+agent has read something from outside (a page, another tool's answer), because reading more can't
+act on anything. A tool that changes things still asks.
+
+![MCP Servers: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
+
 ### Discover: the worldwide MCP registry
 
 The Store's **Discover** tab is the app store's discovery engine: it searches the public

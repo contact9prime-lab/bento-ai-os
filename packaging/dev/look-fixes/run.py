@@ -70,6 +70,24 @@ store.fabric_event(rid, "approval", {"state": "asked", "tool": "save_report", "r
 store.fabric_event(rid, "approval", {"state": "allowed", "tool": "save_report"})
 store.fabric_event(rid, "flow_end", {"status": "ok", "preview": "Team plan up from $12 to $15 a seat", "delivered": ["report"]})
 store.fabric_run_finish(rid, "ok", output="Team plan up from $12 to $15 a seat")
+# approvals to review: three remembered yeses (an hour, a chat, for good) and questions asked
+from agentos import policy
+import os, sys, time
+policy.write_remembered(store, {"principal_kind": "user", "principal_id": "", "action": "tool.use",
+    "resource": "tool:mcp_Market_get_quote*", "conversation_id": "c-look"}, "chat", via="Telegram")
+policy.write_remembered(store, {"principal_kind": "subagent", "principal_id": "watcher", "action": "net.fetch",
+    "resource": "net:https://example.com/*"}, "hour")
+policy.write_remembered(store, {"principal_kind": "user", "principal_id": "", "action": "tool.use",
+    "resource": "tool:save_report*"}, "always")
+for res, out, why in (("tool:mcp_Market_place_order", "denied", "Places an order for 10 RELIANCE"),
+                      ("tool:mcp_Market_get_quote", "ok", "Reads the last price of RELIANCE"),
+                      ("tool:run_command", "ok", "Runs: python3 backtest.py --days 90")):
+    aid = store.audit_add("user", "", "gui", "tool.use", res, "ask", "default", reason=why)
+    store.audit_finish(aid, outcome=out)
+# a stand-in MCP server with one read-only tool and one that acts
+cfg["mcp_servers"] = {"Market": {"transport": "stdio", "command": sys.executable,
+    "args": os.path.join(os.environ["LOOK_TREE"], "packaging/dev/look-fixes/market_mcp.py"), "enabled": True}}
+cfgmod.save_config(cfg)
 print("ok")
 '''
 
@@ -109,7 +127,7 @@ def up(home, seed=None):
         "browser": {"auto": False}}))
     env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper() and not k.startswith("AGENTOS_")}
     env.update(AGENTOS_HOME=str(home), AGENTOS_VAULT_KEYRING="0", NO_PROXY="127.0.0.1,localhost",
-               PYTHONPATH=str(TREE))
+               PYTHONPATH=str(TREE), LOOK_TREE=str(TREE))
     seeded = subprocess.run([PY, "-c", seed or SEED], env=env, cwd=TREE, capture_output=True, text=True, timeout=120)
     assert seeded.returncode == 0, seeded.stderr[-1500:]
     proc = subprocess.Popen([PY, "-m", "agentos", "serve", "--port", str(PORT), "--no-browser",
@@ -275,6 +293,53 @@ async def mission_detail(pw, phone=False):
     await b.close()
 
 
+async def approvals_and_reads(pw):
+    b, p, errs = await page_for(pw, motion=False)
+    # the server's own read-only mark arrives through the real MCP SDK
+    tools = wait(lambda: next((s["tools"] for s in call("GET", "/api/mcp")["servers"]
+                               if s["name"] == "Market" and s["status"] == "connected"), None), 40) or []
+    marks = {t["name"]: (t["hint_reads"], t["reads"]) for t in tools}
+    check(marks.get("get_quote") == (True, True) and marks.get("place_order") == (False, False),
+          f"the server's marks came through: {marks}")
+    await p.evaluate("()=>openApp('mcp')")
+    await p.wait_for_selector(".mcp-row", timeout=20000)
+    await p.locator(".mtools summary").first.click()
+    await p.wait_for_selector(".mreads select", timeout=10000)
+    sel = p.locator(".mreads select").last
+    await sel.select_option("1")
+    await p.wait_for_timeout(800)
+    got = call("GET", "/api/mcp")["servers"]
+    po = next(t for s in got if s["name"] == "Market" for t in s["tools"] if t["name"] == "place_order")
+    check(po["reads"] is True, "marking place_order as only reading is saved")
+    still = await p.evaluate("()=>!!document.querySelector('.mtools[open]')")
+    check(still, "the tool list stays open after a change")
+    if not still:
+        await p.locator(".mtools summary").first.click()
+    await p.locator(".mreads select").last.select_option("")
+    await p.wait_for_timeout(600)
+    await p.screenshot(path=str(OUT / "mcp-reads-desk.png"))
+    await p.evaluate("()=>{for(const w of [...WM.wins.values()])closeWin(w)}")
+    await p.evaluate("()=>{PERM.tab='approvals';openApp('permissions')}")
+    await p.wait_for_selector(".pa-row", timeout=20000)
+    await p.wait_for_timeout(600)
+    n = await p.locator(".pa-row").count()
+    a = await p.locator(".pa-ask").count()
+    check(n == 3 and a >= 3, f"Approvals lists {n} remembered and {a} asked")
+    await p.screenshot(path=str(OUT / "approvals-desk.png"))
+    await p.locator(".pa-keep").first.click()
+    await p.wait_for_timeout(900)
+    kept = sum(1 for g in call("GET", "/api/approvals")["remembered"] if g["kept"])
+    check(kept == 2, f"Keep for good makes a remembered yes last ({kept} kept)")
+    check(not errs, f"no page errors: {errs[:2]}")
+    await b.close()
+    b, p, errs = await page_for(pw, phone=True, motion=False)
+    await p.evaluate("()=>{PERM.tab='approvals';openApp('permissions')}")
+    await p.wait_for_selector(".pa-row", timeout=20000)
+    await p.wait_for_timeout(600)
+    await p.screenshot(path=str(OUT / "approvals-phone.png"))
+    await b.close()
+
+
 async def main():
     home = Path(os.environ.get("LOOK_HOME", "/tmp/look-fixes-home"))
     from playwright.async_api import async_playwright
@@ -306,6 +371,8 @@ async def main():
             print("\n5. A mission taken apart", flush=True)
             await mission_detail(pw)
             await mission_detail(pw, phone=True)
+            print("\n6. Approvals, and a tool that only reads", flush=True)
+            await approvals_and_reads(pw)
     finally:
         proc.terminate()
         proc.wait(10)

@@ -5471,6 +5471,17 @@ class Toolbox(usersmod.Scoped):
         if name == "take_screenshot":
             return "risky", "Captures the screen (it may show sensitive content)."
         if name.startswith("mcp_"):
+            # A tool that only reads is a read, like fetching a page: its answer is still
+            # untrusted, and it is no longer held after outside content. Reported as "it keeps
+            # on asking again and again" over INDmoney's get_indian_stocks_detail, held by the
+            # untrusted-content rule after the same server's previous answer.
+            hit = self.mcp.resolve(name) if self.mcp else None
+            if hit:
+                from .mcp_client import reads
+                yes, whose = reads(self.cfg, hit[0], hit[1], self.mcp.hint_reads(*hit))
+                if yes:
+                    return "safe", (f"Reads from {hit[0]} (" + ("you marked this tool as only reading"
+                                    if whose == "you" else "its server marks this tool read-only") + ").")
             return "risky", "Calls a tool on an external MCP server."
         if name.startswith("ocp_"):
             return "risky", "Calls a tool an OpenClaw plugin brought (third-party code)."

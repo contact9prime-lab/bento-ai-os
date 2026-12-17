@@ -7,13 +7,15 @@ async function renderPermissions(body,w){
   try{PERM.grants=(await (await fetch('/api/grants'+(PERM.showRevoked?'?all=1':''))).json()).grants||[]}catch(e){PERM.grants=[]}
   try{PERM.opts=await (await fetch('/api/policy/options')).json()}catch(e){}
   try{PERM.apps=(await (await fetch('/api/apps')).json()).apps||[]}catch(e){PERM.apps=[]}
+  try{PERM.appr=await (await fetch('/api/approvals')).json()}catch(e){PERM.appr={remembered:[],asked:[]}}
   try{const q=await (await fetch('/api/quarantine?history=1')).json();
       PERM.held=q.held||[];PERM.qhistory=(q.history||[]).filter(r=>r.released_at)}catch(e){PERM.held=[]}
   await loadConfig();
   const pending=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length;
   // Seven views and one action. The tabs are a segmented control (one row, scrolls on a
   // phone), the counts are badges, and adding a rule is a button, not a tab.
-  const tabs=[['flow','Flow'],['map','Map'],['grants','Rules',PERM.grants.filter(g=>!g.revoked_at).length+((cfg&&cfg.policies)||[]).length,''],
+  const tabs=[['flow','Flow'],['map','Map'],['approvals','Approvals',(PERM.appr&&PERM.appr.remembered||[]).length,''],
+    ['grants','Rules',PERM.grants.filter(g=>!g.revoked_at).length+((cfg&&cfg.policies)||[]).length,''],
     ['review','Apps',pending,'warn'],['quarantine','Quarantine',PERM.held.length,'err'],['ledger','Ledger'],['rules','Patterns']];
   body.innerHTML=`<div class="apptop perm-top">
     <span class="seg perm-seg" role="tablist">${tabs.map(([t,l,n,tone])=>`<button class="perm-tab${PERM.tab===t?' on':''}" data-t="${t}" role="tab" aria-selected="${PERM.tab===t}">${l}${n?`<i class="perm-n ${tone||''}">${n}</i>`:''}</button>`).join('')}</span>
@@ -29,7 +31,7 @@ function permBody(){
   const box=$('#perm-body');if(!box)return;
   // Rules (the old Policies app) and Ledger (the old Audit app) are tabs here now:
   // one place answers "what may it do, and what did it do" (APP_FOLD in 04-wm.js)
-  ({flow:permFlow,map:permMap,grants:permGrantsView,review:permReview,quarantine:permQuarantine,
+  ({flow:permFlow,map:permMap,approvals:permApprovals,grants:permGrantsView,review:permReview,quarantine:permQuarantine,
     rules:b=>renderPolicies(b),ledger:b=>renderAudit(b,PERM.w),
     attach:permAttachView}[PERM.tab]||permFlow)(box);
 }
@@ -101,6 +103,34 @@ function permGrantsView(box){
           ${fold?`<details class="pr-cells"><summary>Team matrix: may ask ${cells.filter(g=>g.effect!=='deny').length} agent${cells.length===1?'':'s'}${cells.some(g=>g.effect==='deny')?`, may not ask ${cells.filter(g=>g.effect==='deny').length}`:''}</summary>${cells.map(g=>pmRuleRow(g)).join('')}</details>`:''}</div>
       </details>`}).join('')||emptyBox('Nothing matches','Try another filter, or clear the search.')}`;
   const cb=$('#perm-rev');if(cb)cb.onchange=e=>{PERM.showRevoked=e.target.checked;refreshApp('permissions')};
+}
+/* Approvals: every yes you asked it to remember (from an approval card, here or on a phone),
+   how long each lasts, and the questions asked lately with how each ended. Asked for as "all
+   these approvals should be listed somewhere to review and change". Change = keep it for good,
+   switch it to refuse, or remove it (the same rows as Rules: one grant, two views). */
+function permApprovals(box){
+  const a=PERM.appr||{remembered:[],asked:[]},q=PERM.q.toLowerCase();
+  const rem=(a.remembered||[]).filter(g=>!q||(pmSay(g)+' '+g.action+' '+g.resource+' '+(g.note||'')).toLowerCase().includes(q));
+  const ask=(a.asked||[]).filter(r=>!q||(r.action+' '+r.resource+' '+r.reason+' '+r.who).toLowerCase().includes(q));
+  const ans={allowed:['ok','allowed'],'not done':['no','not done'],waiting:['run','waiting']};
+  box.innerHTML=`<p class="mut pr-sum">Every yes you asked Bento to remember, from a card here or on your phone. Switch one to refuse, keep it for good, or remove it.</p>
+    <h3 class="pa-h">Remembered <i>${rem.length}</i></h3>
+    ${rem.length?`<div class="pr-rows">${rem.map(g=>`<div class="pa-row">${pmRuleRow(g,permPrincipalLabel(g.principal_kind,g.principal_id))}${g.kept||g.expired?'':`<button class="endbtn pa-keep" onclick="permKeep('${jsq(g.id)}')" title="Keep this yes until you remove it">Keep for good</button>`}</div>`).join('')}</div>`
+      :emptyBox('Nothing remembered yet','When an approval card offers Remember and you pick it, it is listed here.')}
+    <h3 class="pa-h">Asked lately <i>${ask.length}</i></h3>
+    ${ask.length?`<div class="pa-asked">${ask.map(r=>{const [tone,word]=ans[r.answer]||['',r.answer];
+      return `<div class="pa-ask"><span class="pa-when">${esc(pmWhen(r.ts||0))}</span>
+        <span class="pa-what"><b>${esc(permPrincipalLabel(r.principal_kind,r.principal_id))}</b> ${esc(pmSay({action:r.action,resource:r.resource,effect:'allow',principal_kind:r.principal_kind,principal_id:r.principal_id}))}
+        ${r.reason?`<small>${esc(r.reason.slice(0,180))}</small>`:''}</span>
+        <span class="badge ${tone==='ok'?'ok':tone==='no'?'err':'run'}">${esc(word)}</span>
+        ${r.conversation_id?`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>{try{openConv('${jsq(r.conversation_id)}')}catch(e){}},400)">Open the chat</button>`:''}</div>`}).join('')}</div>`
+      :emptyBox('Nothing asked lately','')}`;
+}
+async function permKeep(gid){
+  const r=await fetch('/api/grants/'+encodeURIComponent(gid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({keep:true})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(j.error||'could not keep it',{kind:'err'});
+  toast('✓ kept until you remove it');refreshApp('permissions');
 }
 /* Apps: what each app asked for. Waiting for you first (that is the only thing here that
    needs a decision), then approved, then the ones that never declared anything, folded. */
