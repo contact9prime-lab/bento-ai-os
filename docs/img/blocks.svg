@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+  <title>How Bento's blocks fit together</title>
+  <desc>Chat is the front door. Chat makes and runs missions, flows and apps. Missions run flows, flows call apps. Missions, flows and chat use your company's agents; an app uses its own company. Every agent works through its hands (executor), and every step passes the gate and is written to the ledger.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5135d9"/></marker>
+  </defs>
+  <rect width="1200" height="900" rx="16" fill="#f5f4f0"/>
+  <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">How Bento's blocks fit together</text>
+  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">Who can call whom, and what every step passes on its way out.</text>
+
+  <!-- chat -->
+  <rect x="40" y="76" width="1120" height="72" rx="12" fill="#efecff" stroke="#cfc8f5"/>
+  <rect x="56" y="94" width="64" height="36" rx="18" fill="#5135d9"/>
+  <text x="88" y="117" fill="#ffffff" font-size="13" font-weight="600" text-anchor="middle">You</text>
+  <path d="M122 112H150" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="162" y="106" fill="#16151d" font-size="15" font-weight="650">Chat</text>
+  <text x="162" y="128" fill="#4f4c5a" font-size="12.5">The front door. You ask, and your agent answers, does the work or hands it on. Chat can make and run every block below.</text>
+
+  <!-- chat to agents lane -->
+  <path d="M90 148V428" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="100" y="286" fill="#4f4c5a" font-size="11">every</text>
+  <text x="100" y="300" fill="#4f4c5a" font-size="11">turn</text>
+
+  <!-- chat to blocks -->
+  <path d="M295 148V188" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M645 148V188" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M1005 148V188" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="305" y="174" fill="#4f4c5a" font-size="11">makes and runs</text>
+
+  <!-- missions -->
+  <rect x="150" y="190" width="290" height="170" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="168" y="216" fill="#16151d" font-size="15" font-weight="650">Missions</text>
+  <text x="168" y="240" fill="#4f4c5a" font-size="12">A standing job.</text>
+  <text x="168" y="260" fill="#4f4c5a" font-size="12">Starts by hand, on a schedule, or on an</text>
+  <text x="168" y="276" fill="#4f4c5a" font-size="12">event: a message, a device, a web hook.</text>
+  <text x="168" y="296" fill="#4f4c5a" font-size="12">Runs flows, code, agents and app actions.</text>
+  <text x="168" y="316" fill="#4f4c5a" font-size="12">Ends in something you can see: a message,</text>
+  <text x="168" y="332" fill="#4f4c5a" font-size="12">a Brief item, rows in its own table.</text>
+
+  <!-- flows -->
+  <rect x="500" y="190" width="290" height="170" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="518" y="216" fill="#16151d" font-size="15" font-weight="650">Flows</text>
+  <text x="518" y="240" fill="#4f4c5a" font-size="12">A list of steps, played in order:</text>
+  <text x="518" y="262" fill="#4f4c5a" font-size="12">•  browser steps recorded from you</text>
+  <text x="518" y="280" fill="#4f4c5a" font-size="12">•  code</text>
+  <text x="518" y="298" fill="#4f4c5a" font-size="12">•  ask an agent</text>
+  <text x="518" y="316" fill="#4f4c5a" font-size="12">•  an app action</text>
+  <text x="518" y="334" fill="#4f4c5a" font-size="12">•  send a message or a file</text>
+  <rect x="718" y="270" width="54" height="52" rx="8" fill="#fff4dc" stroke="#e6c98a"/>
+  <text x="745" y="292" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">these</text>
+  <text x="745" y="306" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">3: next</text>
+  <path d="M712 276V320" stroke="#e6c98a" stroke-width="1.4" fill="none"/>
+
+  <!-- apps -->
+  <rect x="850" y="190" width="310" height="170" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="868" y="216" fill="#16151d" font-size="15" font-weight="650">Apps</text>
+  <text x="868" y="240" fill="#4f4c5a" font-size="12">A screen with its own data.</text>
+  <text x="868" y="260" fill="#4f4c5a" font-size="12">Carries its own permissions, approved when</text>
+  <text x="868" y="276" fill="#4f4c5a" font-size="12">you install it. Travels as one package.</text>
+  <text x="868" y="300" fill="#4f4c5a" font-size="12">Offers actions the other blocks can call</text>
+  <text x="868" y="316" fill="#4f4c5a" font-size="12">(its MCP extension).</text>
+  <rect x="992" y="304" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+  <text x="1012" y="316" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+
+  <!-- between blocks -->
+  <path d="M440 275H498" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="469" y="267" fill="#4f4c5a" font-size="11" text-anchor="middle">runs</text>
+  <path d="M790 252H848" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="819" y="244" fill="#4f4c5a" font-size="11" text-anchor="middle">calls</text>
+
+  <!-- blocks to agents -->
+  <path d="M295 360V428" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="305" y="398" fill="#4f4c5a" font-size="11">uses agents</text>
+  <path d="M645 360V428" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="635" y="398" fill="#4f4c5a" font-size="11" text-anchor="end">an ask-an-agent step</text>
+  <path d="M1005 360V428" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="1015" y="398" fill="#4f4c5a" font-size="11">its own team</text>
+  <path d="M880 360C880 400 770 392 770 428" stroke="#4f4c5a" stroke-width="1.4" stroke-dasharray="5 4" fill="none" marker-end="url(#a)"/>
+  <text x="800" y="384" fill="#4f4c5a" font-size="11" text-anchor="end">your agent, if declared</text>
+
+  <!-- agents -->
+  <rect x="40" y="430" width="750" height="100" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="124" y="458" fill="#16151d" font-size="15" font-weight="650">Agents: your company</text>
+  <text x="124" y="482" fill="#4f4c5a" font-size="12">Your agent (the lead), its departments and their specialists. They think, and they do the work.</text>
+  <text x="124" y="502" fill="#4f4c5a" font-size="12">Each one has a brain and hands. Work is handed over by name, or by the lead's choice.</text>
+
+  <rect x="850" y="430" width="310" height="100" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="868" y="458" fill="#16151d" font-size="15" font-weight="650">An app's own company</text>
+  <rect x="1054" y="445" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+  <text x="1074" y="457" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+  <text x="868" y="482" fill="#4f4c5a" font-size="12">Agents that arrive with the app, kept apart</text>
+  <text x="868" y="498" fill="#4f4c5a" font-size="12">from yours. You give each one a brain and</text>
+  <text x="868" y="514" fill="#4f4c5a" font-size="12">hands when you import the app.</text>
+
+  <!-- agents to hands -->
+  <path d="M415 530V588" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="425" y="564" fill="#4f4c5a" font-size="11">each agent works through its hands</text>
+  <path d="M1005 530V588" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="1015" y="564" fill="#4f4c5a" font-size="11">mapped at import</text>
+
+  <!-- hands -->
+  <rect x="40" y="590" width="1120" height="104" rx="12" fill="#f0eee9" stroke="#d6d2c9"/>
+  <text x="60" y="616" fill="#16151d" font-size="15" font-weight="650">Hands (executor)</text>
+  <text x="60" y="636" fill="#4f4c5a" font-size="12">What an agent can reach. Set per agent, and you can narrow it at any time. Hands stay on this machine when an agent or a company is exported.</text>
+  <g font-size="12" fill="#16151d">
+    <rect x="60" y="650" width="64" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="92" y="669" text-anchor="middle">Tools</text>
+    <rect x="134" y="650" width="104" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="186" y="669" text-anchor="middle">MCP servers</text>
+    <rect x="248" y="650" width="76" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="286" y="669" text-anchor="middle">Folders</text>
+    <rect x="334" y="650" width="60" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="364" y="669" text-anchor="middle">Sites</text>
+    <rect x="404" y="650" width="176" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="492" y="669" text-anchor="middle">Credentials, in the vault</text>
+  </g>
+
+  <!-- hands to gate -->
+  <path d="M450 694V748" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="460" y="726" fill="#4f4c5a" font-size="11">every step</text>
+
+  <!-- gate -->
+  <rect x="40" y="750" width="820" height="100" rx="12" fill="#efecff" stroke="#cfc8f5"/>
+  <text x="60" y="775" fill="#16151d" font-size="15" font-weight="650">The gate: every step passes it, in this order</text>
+  <g font-size="11">
+    <rect x="60" y="788" width="148" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="72" y="807" fill="#16151d" font-weight="650" font-size="12">1  Hard lines</text><text x="72" y="823" fill="#4f4c5a">ethics, security</text>
+    <rect x="216" y="788" width="148" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="228" y="807" fill="#16151d" font-weight="650" font-size="12">2  Hands</text><text x="228" y="823" fill="#4f4c5a">can it reach this?</text>
+    <rect x="372" y="788" width="148" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="384" y="807" fill="#16151d" font-weight="650" font-size="12">3  Outside content</text><text x="384" y="823" fill="#4f4c5a">changes wait for you</text>
+    <rect x="528" y="788" width="148" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="540" y="807" fill="#16151d" font-weight="650" font-size="12">4  Your approvals</text><text x="540" y="823" fill="#4f4c5a">remembered or blocked</text>
+    <rect x="684" y="788" width="160" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="696" y="807" fill="#16151d" font-weight="650" font-size="12">5  Mode</text><text x="696" y="823" fill="#4f4c5a">Ask · Auto · Don't ask</text>
+  </g>
+
+  <!-- ledger -->
+  <path d="M860 800H898" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <rect x="900" y="750" width="260" height="100" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="918" y="775" fill="#16151d" font-size="15" font-weight="650">Ledger</text>
+  <text x="918" y="798" fill="#4f4c5a" font-size="12">Every decision, approval and change</text>
+  <text x="918" y="814" fill="#4f4c5a" font-size="12">is one row here. You can review an</text>
+  <text x="918" y="830" fill="#4f4c5a" font-size="12">approval and take it back.</text>
+
+  <!-- legend -->
+  <path d="M40 876H76" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="84" y="880" fill="#4f4c5a" font-size="11">can call</text>
+  <path d="M150 876H186" stroke="#4f4c5a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="194" y="880" fill="#4f4c5a" font-size="11">only if the app declared it</text>
+  <rect x="352" y="867" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+  <text x="372" y="879" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+  <text x="400" y="880" fill="#4f4c5a" font-size="11">agreed, not built yet</text>
+</svg>
