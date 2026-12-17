@@ -16,7 +16,7 @@ with **next**, and the table at the end says where each piece stands.
 | **Agents** | Your agent (the lead), its departments and their specialists. A company is a set of them. | Each agent's own executor. |
 | **Missions** | A standing job. Its definition says when it starts (by hand, a schedule, an event), what it runs (code and files, flows, app actions, agents to ask) and what comes out (a message, a Brief item, rows in its own table). | The mission's own executor. |
 | **Flows** | A list of steps played in order: browser steps recorded from you, code, a question for an agent, an app action, a message. | The flow's own executor. |
-| **Apps** | A screen with its own data, and actions the other blocks can call. If it needs agents, they come with it as a company of their own. | The app's own permissions, approved when you install it. |
+| **Apps** | A screen with its own data, and actions the other blocks can call. If it needs agents, they come with it as a company of their own. | The app's own executor, made from its manifest when you install it. |
 
 Two more things sit under all of them. The **gate** decides every step. The **ledger** keeps
 one row for every decision, every approval and every change.
@@ -35,14 +35,27 @@ write that file" and "may this flow call that server" are answered there. A miss
 and an agent each have one of their own. A mission doesn't have to go through an agent to run
 its code. When it does ask an agent, that agent works with the agent's own executor.
 
-An app is the one block that answers the question differently. It carries its own permissions,
-they are shown on one screen when you install it, and they travel with it. The agents an app
-brings are kept apart from your company. When you import the app you pick a brain for each of
-them and give each an executor from what this machine has. If the app needs an MCP server you
-don't have, the import says so and offers to connect it.
+An app works the same way. Its manifest lists what it needs, you agree to that on one screen
+when you install it, and what you agreed becomes the app's executor. App Studio shows that
+executor for the app, and you can turn parts of it off there.
 
-An executor stays on this machine. When an agent, a company or a mission is exported, its
-executor is left behind, and the machine that imports it gives it a new one.
+## What travels and what stays
+
+![What travels and what stays](../img/blocks-travel.svg)
+
+An executor is never exported. It belongs to the account that made it. What travels is the
+definition and the manifest, which is the list of what the block needs: tools, servers,
+folders, sites and credentials, all by name and never by value.
+
+This is the same for an app, a mission, a flow, an agent and a company. A mission can belong
+to a company and travels with it.
+
+Importing is for one account, never for the whole machine. Bento reads the manifest and shows
+what it needs next to what this account already has. You fill the gaps: connect and sign in to
+a server, pick a brain for each agent it brings, choose folders. Your yes then makes the
+executor on your account. Another account on the same machine imports it for itself. Agents
+that arrive with an app or a company stay in a company of their own, apart from yours, and a
+mission lands switched off.
 
 A yes you give on a card can be remembered. It then shows in that executor as turned on, and
 you can turn it off again. Turning something off always wins over an earlier yes.
@@ -92,6 +105,21 @@ A mission or a flow running on its own has no mode, because nobody is there to a
 may do was agreed when it was set up. A step outside that doesn't run. It waits for you in the
 Brief, and your answer there can be remembered into the mission's executor.
 
+## Still to decide
+
+These are proposals, written down so they aren't lost.
+
+- **Whose executor counts along a chain.** Proposed: each block uses only its own. A mission
+  that calls an app needs "may call this app" in its executor, and the app's action then runs
+  inside the app's executor. Calling something never lends the caller what the other one has.
+- **Brains in the executor.** Proposed: a sixth part, which models the block may use. Today
+  that is decided by the gate but shown nowhere near the rest.
+- **Limits in the executor.** Proposed: how much a day (spend, runs), beside what. Today these
+  exist in three places: a mission's budget, the per-account quota and the rate ceiling.
+- **Credentials when nobody is signed in.** A mission that runs on its own needs its
+  credentials usable while you're away. The setup card should say which of them are, and
+  that the mission stops at the first one that isn't.
+
 ## Where each piece stands
 
 | Piece | Today |
@@ -99,7 +127,9 @@ Brief, and your answer there can be remembered into the mission's executor.
 | Chat, agents, an executor for each agent, the gate, the ledger | Built. Executors are in Settings → Executors, the ledger in Permissions → Ledger. |
 | A mission's own executor | Today a mission has the permissions it declared, agreed when you switch it on, and its agents' executors still limit them. Next: shown and edited as one executor, like an agent's. |
 | Code and files written in a mission | Today a mission's agents run code as a step of their work. Next: code named in the mission itself, run without an agent. |
-| Apps with their own permissions, consent screen, export and import | Built. |
+| Apps with a manifest, a consent screen, export and import | Built. Today the result is called the app's permissions. Next: shown in App Studio as the app's executor, with each part able to be turned off. |
+| Importing for one account | Built. Apps, agents, companies, missions and MCP servers are each account's own. |
+| A mission that travels | Built, inside a company package or an agent package, or as a file. It lands switched off and lists what it needs. |
 | An app asking your agent, when it declared it | Built, as a short task of up to five steps. |
 | An app's own company, with a brain and an executor chosen at import | Next. |
 | App actions other blocks can call (the app's MCP extension) | Next. |

@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="960" viewBox="0 0 1200 960" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
   <title>How Bento's blocks fit together</title>
-  <desc>Chat is the front door and makes and runs missions, flows and apps. A mission can run flows, call apps and ask agents. A flow can call apps and ask agents. Missions, flows and agents each use an executor of their own; an app uses its own permissions and its own company. The definition says what to run, the executor says whether it may. Every step passes the gate and is written to the ledger.</desc>
+  <desc>Chat is the front door and makes and runs missions, flows and apps. A mission can run flows, call apps and ask agents. A flow can call apps and ask agents. Missions, flows, agents and apps each use an executor of their own, and an app can bring its own company. The definition says what to run, the executor says whether it may. Every step passes the gate and is written to the ledger.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5135d9"/></marker>
   </defs>
   <rect width="1200" height="960" rx="16" fill="#f5f4f0"/>
   <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">How Bento's blocks fit together</text>
-  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">A block's definition says what to run. Its executor, or an app's permissions, says whether it may.</text>
+  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">A block's definition says what to run. Its executor says whether it may. What a block needs travels with it, and its executor stays with your account.</text>
 
   <!-- chat -->
   <rect x="40" y="76" width="1120" height="72" rx="12" fill="#efecff" stroke="#cfc8f5"/>
@@ -67,11 +67,11 @@
   <text x="878" y="296" fill="#4f4c5a" font-size="12">extension).</text>
   <rect x="944" y="284" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
   <text x="964" y="296" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
-  <text x="878" y="320" fill="#4f4c5a" font-size="12">Travels as one package. If it needs</text>
-  <text x="878" y="336" fill="#4f4c5a" font-size="12">agents, they come with it as a company</text>
-  <text x="878" y="352" fill="#4f4c5a" font-size="12">of their own.</text>
+  <text x="878" y="320" fill="#4f4c5a" font-size="12">Its manifest says what it needs. If it</text>
+  <text x="878" y="336" fill="#4f4c5a" font-size="12">needs agents, they come with it as a</text>
+  <text x="878" y="352" fill="#4f4c5a" font-size="12">company of their own.</text>
   <rect x="872" y="368" width="266" height="26" rx="8" fill="#f0eee9"/>
-  <text x="884" y="385" fill="#16151d" font-size="11.5"><tspan fill="#4f4c5a">May use:</tspan>  its own permissions</text>
+  <text x="884" y="385" fill="#16151d" font-size="11.5"><tspan fill="#4f4c5a">May use:</tspan>  its own executor</text>
 
   <!-- between blocks -->
   <path d="M450 300H508" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
@@ -108,12 +108,12 @@
 
   <!-- to executor -->
   <path d="M415 602V648" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-  <text x="425" y="630" fill="#4f4c5a" font-size="11">every step goes out through an executor, or through an app's own permissions</text>
+  <text x="425" y="630" fill="#4f4c5a" font-size="11">every step, from any block, goes out through that block's executor</text>
 
   <!-- executor -->
   <rect x="40" y="650" width="1120" height="110" rx="12" fill="#f0eee9" stroke="#d6d2c9"/>
   <text x="60" y="676" fill="#16151d" font-size="15" font-weight="650">The executor (hands)</text>
-  <text x="60" y="696" fill="#4f4c5a" font-size="12">What a mission, a flow or an agent may use. A mission's code is written in the mission. Its executor says whether that code may run, and on what.</text>
+  <text x="60" y="696" fill="#4f4c5a" font-size="12">What a mission, a flow, an agent or an app may use. A mission's code is written in the mission. Its executor says whether that code may run, and on what.</text>
   <g font-size="12" fill="#16151d">
     <rect x="60" y="712" width="64" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="92" y="731" text-anchor="middle">Tools</text>
     <rect x="134" y="712" width="104" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="186" y="731" text-anchor="middle">MCP servers</text>
@@ -122,7 +122,7 @@
     <rect x="404" y="712" width="176" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="492" y="731" text-anchor="middle">Credentials, in the vault</text>
   </g>
   <text x="604" y="724" fill="#4f4c5a" font-size="12">A yes you remember shows here as turned on, and you can turn it off.</text>
-  <text x="604" y="741" fill="#4f4c5a" font-size="12">An executor stays on this machine when its owner is exported.</text>
+  <text x="604" y="741" fill="#4f4c5a" font-size="12">It belongs to your account and is never exported. What a block needs travels in its manifest.</text>
 
   <!-- to gate -->
   <path d="M450 760V808" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
