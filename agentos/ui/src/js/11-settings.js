@@ -363,10 +363,10 @@ function setTab(body,all){
          more:'A usage limit, a lapsed sign-in or a service that is down sends the same message to the next one. A turn you stopped, or one the rules refused, is never retried.',
          f:'fallback fallbacks pool backup backups priority order if not available next model brain failover'}),
       // its other self on another agent CLI (agentos/twin.py): one soul, two brains
-      pRow('Other self','<div id="s-twin" class="twin-set"><span class="mut">…</span></div>',
-        {desc:'Your agent again, on another agent CLI. Ask both with @both, or talk to it by name.',stack:true,
-         more:'It shares the soul, memory and company. Your agent can hand it work, and it can answer when your agent’s brain is down.',
-         f:'twin other self alter ego second opinion both codex claude code gemini antigravity cli two brains'}),
+      pRow('Other selves','<div id="s-twin" class="twin-set"><span class="mut">…</span></div>',
+        {desc:'Your agent again, on other agent CLIs. Ask them all with @both, or talk to one by name.',stack:true,
+         more:'They share the soul, memory and company. Each can have backups for when its CLI can’t run. With more than one, a choice put to them all is counted as a vote, and the decision stays yours.',
+         f:'twin other self selves alter ego second opinion both codex claude code gemini antigravity cli two brains vote council democracy backup'}),
       pRow('Available','<span id="s-model-count" class="mut">…</span>',
         {desc:'What your providers can run right now.',more:'Refresh after you pull a model or add a key.',
          f:'available models count refresh providers'})]),
@@ -2005,30 +2005,51 @@ async function paintFallbacks(){
 async function paintTwin(){
   const box=document.getElementById('s-twin');if(!box)return;
   let d;try{d=await apiJSON('/api/twin')}catch(e){box.innerHTML=`<span class="mut">${esc(String(e.message||e))}</span>`;return}
-  const t=d.twin||{},on=!!t.engine,ch=d.choices||[];
+  const t=d.twin||{},on=!!t.engine,ch=d.choices||[],ss=d.selves||[],bc=d.backup_choices||[],mb=d.max_backups||2;
   const cur=ch.find(c=>c.id===t.engine);
-  box.innerHTML=`<div class="twin-row">
+  const many=ss.length>1;
+  /* a self's backups: the brains it answers on, in order, when its own CLI can't run here */
+  const bkHTML=(i,list)=>`<div class="twin-row twin-bk" data-i="${i}"><span class="mut">If it can't run here:</span>${
+    Array.from({length:mb},(_,k)=>`<select class="twin-b" data-k="${k}" aria-label="Backup ${k+1}"><option value="">${k?'then nothing':'nothing'}</option>${
+      bc.map(c=>`<option value="${esc(c.pin)}" ${(list||[])[k]===c.pin?'selected':''}>${k?'then ':''}${esc(c.title)}</option>`).join('')}</select>`).join('')}</div>`;
+  const taken=new Set([t.engine,...(t.more||[]).map(m=>m.engine)]);
+  const moreHTML=(t.more||[]).map((m,i)=>{
+    const c=ch.find(x=>x.id===m.engine)||{};
+    return `<div class="twin-more" data-i="${i}">
+      <div class="twin-row"><b class="twin-n">@${esc((ss[i+1]||{}).name||'')}</b>
+        <select class="twin-me" aria-label="Runs on">${ch.map(x=>`<option value="${esc(x.id)}" ${x.id===m.engine?'selected':''} ${(x.why||taken.has(x.id))&&x.id!==m.engine?'disabled':''}>${esc(x.title)}</option>`).join('')}</select>
+        <select class="twin-mm" aria-label="Model">${(c.models||[]).map(([v,l])=>`<option value="${esc(v)}" ${v===(m.model||'')?'selected':''}>${esc(v?l:'Its own setting')}</option>`).join('')}</select>
+        <button class="endbtn twin-drop" data-i="${i}" title="Remove this self">✕</button></div>
+      ${bkHTML(i+1,m.backups)}</div>`}).join('');
+  const free=ch.filter(c=>!c.why&&!taken.has(c.id));
+  box.innerHTML=`<div class="twin-row">${on&&ss[0]?`<b class="twin-n">@${esc(ss[0].name)}</b>`:''}
       <select id="twin-engine" aria-label="Its other self runs on">
         <option value="">None</option>
         ${ch.map(c=>`<option value="${esc(c.id)}" ${c.id===t.engine?'selected':''} ${c.why&&c.id!==t.engine?'disabled':''}>${esc(c.title)}${c.why&&c.id!==t.engine?' (not here)':''}</option>`).join('')}
       </select>
       ${on?`<select id="twin-model" aria-label="Model">${((cur&&cur.models)||[]).map(([v,l])=>`<option value="${esc(v)}" ${v===(t.model||'')?'selected':''}>${esc(v?l:'Its own setting')}</option>`).join('')}</select>`:''}
     </div>
-    ${on?`<div class="twin-row">
+    ${on?`${bkHTML(0,t.backups)}${moreHTML}
+    ${ss.length<(d.max||3)?`<button class="endbtn twin-add" ${free.length?'':'disabled title="No other agent CLI here can be another self"'}>＋ Add another self</button>`:''}
+    <div class="twin-row">
       <select id="twin-opinion" aria-label="Second opinion">
-        <option value="asked" ${t.opinion!=='always'?'selected':''}>Second opinion on @both</option>
-        <option value="always" ${t.opinion==='always'?'selected':''}>Second opinion every time</option>
+        <option value="asked" ${t.opinion!=='always'?'selected':''}>${many?'Everyone answers on @both':'Second opinion on @both'}</option>
+        <option value="always" ${t.opinion==='always'?'selected':''}>${many?'Everyone answers every time':'Second opinion every time'}</option>
       </select>
-      <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> Answers when your agent’s brain is down</label>
+      <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> ${esc((ss[0]||{}).name||'It')} answers when your agent’s brain is down</label>
     </div>
-    <p class="mut twin-words">${esc(d.words||'')} Talk to it as <b>@${esc(d.name||'')}</b>.</p>`
+    <p class="mut twin-words">${esc(d.words||'')} Talk to ${many?'one':'it'} as ${ss.map(x=>'<b>@'+esc(x.name)+'</b>').join(', ')}.${many?' With @both everyone answers, and a choice is counted as a vote. The decision stays yours.':''}</p>`
     :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':esc((ch[0]||{}).why||'No agent CLI here can be its other self.')}</p>`}`;
-  const save=async()=>{
+  const bks=i=>[...box.querySelectorAll(`.twin-bk[data-i="${i}"] .twin-b`)].map(x=>x.value).filter(Boolean);
+  const moreRows=()=>[...box.querySelectorAll('.twin-more')].map(r=>{const i=+r.dataset.i,m=(t.more||[])[i]||{};
+    const e=r.querySelector('.twin-me').value;return {engine:e,model:e===m.engine?(r.querySelector('.twin-mm')||{}).value||'':'',name:m.name||'',backups:bks(i+1)}});
+  const save=async(extra)=>{
     const engine=(box.querySelector('#twin-engine')||{}).value||'';
     const body={engine,model:(box.querySelector('#twin-model')||{}).value||'',
       opinion:(box.querySelector('#twin-opinion')||{}).value||'asked',
-      fallback:(box.querySelector('#twin-fallback')||{checked:true}).checked};
-    if(engine!==(t.engine||''))body.model='';
+      fallback:(box.querySelector('#twin-fallback')||{checked:true}).checked,
+      backups:bks(0),more:extra||moreRows()};
+    if(engine!==(t.engine||'')){body.model='';body.backups=[];body.more=[]}
     const r=await fetch('/api/twin',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
       .then(x=>x.json()).catch(e=>({error:String(e)}));
     if(r.error)toast('✗ '+r.error);else toast(engine?'✓ '+(r.words||'Saved'):'Your agent answers on one brain now');
@@ -2036,7 +2057,10 @@ async function paintTwin(){
     // its face is the lead's, and it has a desk in the Office: both read the new name
     if(!r.error){if(typeof avatarsChanged==='function')avatarsChanged();if(typeof refreshApp==='function')refreshApp('office')}
   };
-  box.querySelectorAll('select,input').forEach(el=>el.onchange=save);
+  box.querySelectorAll('select,input').forEach(el=>el.onchange=()=>save());
+  box.querySelectorAll('.twin-drop').forEach(bt=>bt.onclick=()=>{const rows=moreRows();rows.splice(+bt.dataset.i,1);save(rows)});
+  const add=box.querySelector('.twin-add');
+  if(add)add.onclick=()=>{if(!free.length)return;save([...moreRows(),{engine:free[0].id,model:'',name:'',backups:[]}])};
 }
 async function fbSave(){
   const r=await fetch('/api/brain/fallbacks',{method:'PUT',headers:{'content-type':'application/json'},

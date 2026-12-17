@@ -5364,8 +5364,24 @@ async def api_twin():
     choices = [{"id": e, "title": execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e),
                 "models": [list(m) for m in execmod.AGENT_MODELS.get(e, (("", "default"),))],
                 "why": twinmod.problem(cfg, e)} for e in execmod.DRIVEN]
+    # what a self may fall back to: a CLI Bento drives (installed), or a provider model here
+    backup_choices = [{"pin": f"{e}/default", "title": execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)}
+                      for e in execmod.DRIVEN if not twinmod.problem(cfg, e)]
+    seen = {b["pin"] for b in backup_choices}
+    for pid, p in (cfg.get("providers") or {}).items():
+        if not isinstance(p, dict) or p.get("enabled") is False:
+            continue
+        for m in list(p.get("models") or [])[:12]:
+            mid = m if "/" in str(m) else f"{pid}/{m}"
+            if mid not in seen:
+                seen.add(mid)
+                backup_choices.append({"pin": mid, "title": mid})
+    dm = str(cfg.get("default_model") or "")
+    if dm and dm not in seen:
+        backup_choices.append({"pin": dm, "title": dm})
     return {"twin": twinmod.conf(cfg), "name": twinmod.name(cfg), "words": twinmod.words(cfg),
-            "lead": execmod.resolve_engine(cfg), "choices": choices}
+            "selves": twinmod.selves(cfg), "max": twinmod.MAX_SELVES, "max_backups": twinmod.MAX_BACKUPS,
+            "lead": execmod.resolve_engine(cfg), "choices": choices, "backup_choices": backup_choices}
 
 
 @app.put("/api/twin")
@@ -5374,12 +5390,16 @@ async def api_twin_set(body: dict):
     cfg = state["cfg"]
     b = body or {}
     engine = str(b.get("engine") or "")
-    if engine and _agent_cli_refused(engine):
-        return JSONResponse({"error": "only an admin can put an agent on an agent CLI on this machine"},
-                            status_code=403)
+    more = b.get("more") if isinstance(b.get("more"), list) else None
+    for e in [engine] + [str((m or {}).get("engine") or "") for m in (more or []) if isinstance(m, dict)]:
+        if e and _agent_cli_refused(e):
+            return JSONResponse({"error": "only an admin can put an agent on an agent CLI on this machine"},
+                                status_code=403)
     try:
         twinmod.set_twin(cfg, engine, str(b.get("model") or ""), str(b.get("opinion") or "asked"),
-                         bool(b.get("fallback", True)), str(b.get("name") or ""))
+                         bool(b.get("fallback", True)), str(b.get("name") or ""),
+                         backups=b.get("backups") if isinstance(b.get("backups"), list) else None,
+                         more=more)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(cfg)

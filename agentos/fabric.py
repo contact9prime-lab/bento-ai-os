@@ -4130,7 +4130,7 @@ def parse_mention(store, text: str, cfg: dict | None = None):
     if not defn and cfg is not None:
         from . import twin as twinmod
         if twinmod.is_name(cfg, m.group(1)):
-            defn = twinmod.defn(cfg, store)
+            defn = twinmod.defn(cfg, store, m.group(1))
     return (defn, m.group(2).strip()) if defn else None
 
 

@@ -4752,6 +4752,54 @@ def _twin_cli(args):
         save()
         print("✓ No other self now. Your agent answers on one brain.")
         return
+    if args.action in ("add", "drop", "backup"):
+        t = twinmod.conf(cfg)
+        if not t:
+            print("✗ set its first other self first: bento twin set ENGINE")
+            raise SystemExit(1)
+        more = list(t["more"])
+        backups = None
+        if args.action == "add":
+            if not args.engine:
+                print("  bento twin add ENGINE [MODEL] [--name NAME] [--backup BRAIN]")
+                raise SystemExit(2)
+            if len(more) + 1 >= twinmod.MAX_SELVES:
+                print(f"✗ {twinmod.MAX_SELVES} other selves at most: each one asked is a whole model turn")
+                raise SystemExit(1)
+            more.append({"engine": args.engine, "model": args.model or "", "name": args.name or "",
+                         "backups": args.backup or []})
+        elif args.action == "drop":
+            who = (args.engine or "").lstrip("@").lower()
+            ss = twinmod.selves(cfg)
+            idx = next((i for i, x in enumerate(ss) if x["name"].lower() == who), -1)
+            if idx < 1:
+                print("✗ name one of the others to drop (bento twin off removes them all): "
+                      + ", ".join(x["name"] for x in ss[1:]))
+                raise SystemExit(1)
+            more.pop(idx - 1)
+        else:
+            who = (args.engine or "").lstrip("@").lower()
+            ss = twinmod.selves(cfg)
+            idx = next((i for i, x in enumerate(ss) if x["name"].lower() == who), 0 if not who else -1)
+            if idx < 0:
+                print("✗ no other self called " + who)
+                raise SystemExit(1)
+            if idx == 0:
+                backups = args.backup or []
+            else:
+                more[idx - 1] = {**more[idx - 1], "backups": args.backup or []}
+        try:
+            twinmod.set_twin(cfg, t["engine"], t["model"], t["opinion"], t["fallback"], t["name"],
+                             backups=backups, more=more)
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        save()
+        print(f"✓ {twinmod.words(cfg)}")
+        for x in twinmod.selves(cfg):
+            if x["backups"]:
+                print(f"  {x['name']} falls back to: " + ", ".join(x["backups"]))
+        return
     if args.action == "set":
         if not args.engine:
             print("  bento twin set ENGINE [MODEL] [--every] [--no-fallback] [--name NAME]")
@@ -4759,7 +4807,7 @@ def _twin_cli(args):
             raise SystemExit(2)
         try:
             twinmod.set_twin(cfg, args.engine, args.model or "", "always" if args.every else "asked",
-                             not args.no_fallback, args.name or "")
+                             not args.no_fallback, args.name or "", backups=args.backup)
         except ValueError as e:
             print(f"✗ {e}")
             raise SystemExit(1)
@@ -4772,7 +4820,8 @@ def _twin_cli(args):
         why = twinmod.problem(cfg, e)
         title = execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)
         print(f"    {e:<16} {title:<16} {'can be its other self' if not why else why}")
-    print("\n  bento twin set codex [gpt-5]   ·   bento twin off")
+    print("\n  bento twin set codex [gpt-5]   ·   bento twin add claude-code   ·   "
+          "bento twin backup NAME --backup openai/MODEL   ·   bento twin off")
 
 
 def _self_save(cfg):
@@ -14343,12 +14392,14 @@ def main():
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
     p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
-    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off"])
+    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off", "add", "drop", "backup"])
     p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")
     p_twin.add_argument("model", nargs="?", default="", help="set: that CLI's model, or leave it out for its own setting")
     p_twin.add_argument("--every", action="store_true", help="set: a second opinion on every question, not only @both")
     p_twin.add_argument("--no-fallback", action="store_true", help="set: don't let it answer when your agent's brain is down")
     p_twin.add_argument("--name", default="", help="set: what it is called (default: your agent's name and the CLI)")
+    p_twin.add_argument("--backup", action="append", default=None,
+                        help="set/add/backup: a brain it answers on when its CLI can't run (codex/default, openai/MODEL); up to 2")
     p_twin.add_argument("--user", default="", help="an account's other self (admins)")
     p_self = verb("self", help="what this Bento can do here, where it fell short lately, and its self-check")
     p_self.add_argument("action", nargs="?", default="show",

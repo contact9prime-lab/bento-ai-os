@@ -2676,7 +2676,7 @@ class Toolbox(usersmod.Scoped):
         if not defn:
             from . import twin as twinmod
             if twinmod.is_name(self.cfg, subagent):
-                defn = twinmod.defn(self.cfg, self.store)      # the lead's other self
+                defn = twinmod.defn(self.cfg, self.store, subagent)      # one of the lead's other selves
         if not defn:
             names = ", ".join(s["name"] for s in self.store.list_subagents()) or "(none)"
             return f"[error] no subagent named '{subagent}'. Available: {names}"

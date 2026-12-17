@@ -171,6 +171,19 @@ While it works, a line of light joins the two desks. In the 3D office and the To
 its own in your agent's room and is lit from inside. Everywhere else its face is your agent's, with a
 ring the colour of its light.
 
+**More than one, each with backups.** **＋ Add another self** puts a third voice on another CLI
+(three selves at most, since each one asked is a whole model turn), for example Bento-Claude on
+Claude Code and Bento-Codex on Codex CLI. Each self has **If it can't run here**: up to two brains
+it answers on, in order, when its own CLI isn't installed or is switched off (another CLI, or a
+provider model). With several selves, `@both` asks all of them at once, and when the question is a
+choice your agent counts who picks what, itself included ("2 of 3 for A"). The count is advice: the
+decision stays yours. From a terminal: `bento twin add claude-code`, `bento twin backup NAME
+--backup openai/MODEL`, `bento twin drop NAME`. The Office draws the first one.
+
+![Settings → Agents → Other selves: Bento-Claude with Codex CLI as its backup, and Bento-Codex added below](screenshots/twin-many-desk.png)
+
+<img src="screenshots/twin-many-phone.png" alt="Other selves on a phone, each with its backups" width="260">
+
 It works like a specialist in every other way: each of its steps goes through the same permissions
 and ledger, and it can't hand work on or call a huddle. Only an admin can put it on an agent CLI on
 a machine with accounts, since a CLI runs on the machine's own sign-in.

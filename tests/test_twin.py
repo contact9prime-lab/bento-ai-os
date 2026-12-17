@@ -34,7 +34,8 @@ def test_it_is_chosen_from_the_clis_bento_drives_and_never_the_leads_own(install
     with pytest.raises(ValueError):
         twin.set_twin(cfg, "claude-code")
     t = twin.set_twin(cfg, "codex", "gpt-6.3-astra")
-    assert t == {"engine": "codex", "model": "gpt-6.3-astra", "name": "", "opinion": "asked", "fallback": True}
+    assert t == {"engine": "codex", "model": "gpt-6.3-astra", "name": "", "opinion": "asked", "fallback": True,
+                 "backups": [], "more": []}
     assert twin.name(cfg) == "Bento-Codex" and twin.is_name(cfg, "@bento-codex")
     assert twin.set_twin(cfg, "") == {} and "twin" not in cfg
 

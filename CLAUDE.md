@@ -2038,6 +2038,7 @@ opinion, split work, addressed by name and takes over when down. Four rules:
 - **A second opinion is a hand-over**: `@both` (or `opinion: always`) is stripped before routing and `opinion_note` goes in
   front of the lead's prompt (both loops, and `phoneturn`), telling it to `delegate` the same question and show both. The
   stored message stays as typed.
+- **Several selves are one setting** (`twin.selves`/`names`/`MAX_SELVES`/`MAX_BACKUPS`, `cfg["twin"]["more"]`, `backups` per self; `tests/test_twin_many.py`, live run `packaging/dev/twin-many/run.py`). A self's backups are the specialist's own `backups` list, so `fabric.agent_brain` walks them; each is checked as a pin (`fabric._check_model`). Two selves on one CLI are refused. With several, `opinion_note` asks them all at once and counts a choice as a vote that is advice only. `twin.name` is still the first self's (the Office, the takeover).
 - **It is drawn as the lead's copy, never a stranger** (`office.view`'s lead room `twin`, `officeTwinSeat`/`officeTwinSprite`/
   `officeTwinLink` in 24d, `of3TwinSeat` in 24k, `avatarIsTwin` in 00e, `twin` on `/api/avatars`; `tests/test_twin_office.py`).
   Every face door paints its name as `@agent` with `av-twin`; the Office seats it beside the lead (3D and the Town: its own desk),
