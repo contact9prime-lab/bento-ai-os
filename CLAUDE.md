@@ -3557,6 +3557,8 @@ ports Bento is listening on, the folders it has access and deny to all, strict j
   /24 or /48 and the browser's family, never the full address or user-agent; the first sign-in and loopback are
   only recorded; the account's own screens and paired phones hear it, admins' phones do not (`_security_alert`).
 
+**A door is moved to this computer only from its own row** (`exposure.fix_for`/`kind_of`/`LOCAL`, `PUT /api/oversight/exposure` in MACHINE_ONLY, `bento oversight doors`; `tests/test_exposure_doors.py`, live run `packaging/dev/exposure-doors/run.py`). The page's port is `remote.bind` and a restart, asked only at the computer (`_local_admin_refusal`), and the route sets `AGENTOS_BOUND_HOST` first, because a re-exec restart passes the old bind back as `--host`. The team listener reads `team.bind`. The two that listen for new machines are stopped (`provision` watch False), never bound to loopback, which would hear nothing. A way back only for what Bento moved.
+
 **Where the programs Bento started connect is watched, and a new place is the person's yes** (`agentos/netwatch.py`,
 `_netwatch_loop`/`_netwatch_ask`/`_netwatch_mode`, `/api/oversight/connections*`, Oversight → Connections
 (`27d-netwatch.js`), the `net_connect` card, `bento oversight connections`; `docs/oversight.md`, `tests/test_netwatch.py`).

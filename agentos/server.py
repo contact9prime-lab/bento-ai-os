@@ -2189,7 +2189,7 @@ async def _team_listen(on: bool) -> dict:
     if on and not state.get("team_listener"):
         lst = teamlink.Listener(state["cfg"], on_ask=_team_on_ask, on_event=_team_on_event,
                                 identity=_team_identity, on_pool=_pool_on_op)
-        await lst.start()
+        await lst.start(host=((state.machine_cfg().get("team") or {}).get("bind") or "0.0.0.0"))
         state["team_listener"] = lst
     lst = state.get("team_listener")
     return {"listening": bool(lst), "port": lst.port if lst else teamlink.team_port(state["cfg"])}
@@ -11590,6 +11590,9 @@ def _oversight_live(light: bool = False) -> dict:
         from . import exposure
         web = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
         ports = exposure.listening(exposure.names_for(state.machine_cfg(), web))
+        if usersmod.is_admin(usersmod.current() or ""):
+            for p in ports.get("ports") or []:
+                p["fix"] = exposure.fix_for(state.machine_cfg(), p, web)
     return {"services": rows, "ports": ports}
 
 
@@ -11779,6 +11782,76 @@ async def api_oversight_strict(body: dict):
     _ledger("sandbox.strict", "sandbox", "strict jail " + ("on" if on else "off"))
     state["store"].log("policy", "the jail is now " + ("strict" if on else "open"), {"rule": "strict"})
     return {"ok": True, "reach": exposure.reach(mcfg)}
+
+
+@app.put("/api/oversight/exposure")
+async def api_oversight_exposure(request: Request, body: dict):
+    """One of Bento's own doors to this computer only, back to the network, or (the two that listen for
+    new machines) off. The machine's, so an admin's; the page's own port also wants somebody at this
+    computer, because moving it to this computer only cuts off a browser on another one. Each change is
+    an `exposure.write` ledger row. No agent tool reaches it."""
+    from . import exposure
+    b = body or {}
+    kind, to = str(b.get("kind") or ""), str(b.get("to") or "")
+    if (kind, to) not in {("web", "local"), ("web", "network"), ("team", "local"), ("team", "network"),
+                          ("discovery", "off"), ("discovery", "on")}:
+        return JSONResponse({"error": "not a change Bento makes here"}, status_code=400)
+    if kind == "web":
+        if (r := _local_admin_refusal(request, "Do this at the computer Bento runs on: from here it would "
+                                               "cut this browser off.")):
+            return r
+    elif (r := _require_admin()):
+        return r
+    mcfg = state.machine_cfg()
+    said = ""
+    if kind == "web":
+        from . import remote as remotemod
+        rem = mcfg.setdefault("remote", {})
+        if to == "local":
+            rem["bind"] = exposure.LOCAL
+        else:
+            rem.pop("bind", None)
+        with usersmod.as_user(""):
+            cfgmod.save_config(mcfg)
+        said = ("Bento's page answers only on this computer" if to == "local"
+                else "Bento's page answers on every network again")
+        _ledger("exposure.write", "port:web", said)
+        # a restart that re-execs this process carries the address it was started with, so it is told
+        os.environ["AGENTOS_BOUND_HOST"] = remotemod.bind_host(mcfg)
+
+        async def _restart():
+            await asyncio.sleep(0.6)
+            await state["broadcast"]({"type": "reload", "delay": 6000})
+            await asyncio.sleep(0.4)
+            from . import desktop as desktopmod
+            state["down_reason"] = "to change who can reach it"
+            desktopmod.restart_service()
+        asyncio.create_task(_restart())
+        return {"ok": True, "said": said, "restarting": True}
+    if kind == "team":
+        t = mcfg.setdefault("team", {})
+        if to == "local":
+            t["bind"] = exposure.LOCAL
+        else:
+            t.pop("bind", None)
+        with usersmod.as_user(""):
+            cfgmod.save_config(mcfg)
+        if state.get("team_listener"):
+            await _team_listen(False)
+            await _team_listen(True)
+        said = ("linked machines can reach this one only through a relay" if to == "local"
+                else "linked machines can dial this one again")
+        _ledger("exposure.write", "port:team", said)
+    if kind == "discovery":
+        from . import provision as provmod
+        d = provmod.load()
+        d["watch"] = False if to == "off" else None
+        provmod.save(d)
+        await _provision_sync()
+        said = "stopped listening for new machines" if to == "off" else "listens for new machines again"
+        _ledger("exposure.write", "port:discovery", said)
+        await state["broadcast"]({"type": "provision", "kind": "changed"})
+    return {"ok": True, "said": said}
 
 
 # ---- the connection watcher (netwatch.py) ----

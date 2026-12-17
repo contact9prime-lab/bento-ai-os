@@ -163,6 +163,58 @@ def names_for(cfg: dict, web_port: int) -> dict:
     return out
 
 
+LOCAL = "127.0.0.1"
+
+
+def kind_of(cfg: dict, p: dict, web_port: int) -> str:
+    """Which of Bento's doors a listening row is: web, team, discovery, or '' for one this can't change."""
+    from . import provision, teamlink
+    port, proto = int(p.get("port") or 0), p.get("proto")
+    if proto == "tcp" and port == int(web_port):
+        return "web"
+    try:
+        if proto == "tcp" and port == teamlink.team_port(cfg):
+            return "team"
+    except (TypeError, ValueError):
+        pass
+    if proto == "udp" and port in (provision.udp_port(), 5353):
+        return "discovery"
+    return ""
+
+
+def fix_for(cfg: dict, p: dict, web_port: int) -> dict | None:
+    """What can be done about one listening row, in words, or None. Asked as "reinstall the services
+    to bind to 127.0.0.1 … that option should be there to fix and use". The page's own port and the
+    linked-teams port move to this computer only (and back); the two that listen for new machines
+    can't usefully listen on this computer only, so the choice there is to stop listening."""
+    k = kind_of(cfg, p, web_port)
+    near = p.get("scope") == "this computer"
+    if k == "web":
+        r = (cfg or {}).get("remote") or {}
+        if not near:
+            return {"kind": k, "to": "local", "label": "This computer only",
+                    "words": "Bento restarts and its page answers only on this computer. Remote access "
+                             "keeps working through a tunnel (Tailscale Serve, Cloudflare)."}
+        if r.get("bind") == LOCAL:
+            return {"kind": k, "to": "network", "label": "Let the network reach it",
+                    "words": "Bento restarts and its page answers on every network again, behind the sign-in."}
+        return None
+    if k == "team":
+        t = (cfg or {}).get("team") or {}
+        if not near:
+            return {"kind": k, "to": "local", "label": "This computer only",
+                    "words": "Machines that dial this one directly can't reach it. A Cloudflare relay still works."}
+        if t.get("bind") == LOCAL:
+            return {"kind": k, "to": "network", "label": "Let the network reach it",
+                    "words": "Linked machines can dial this one again."}
+        return None
+    if k == "discovery" and not near:
+        return {"kind": k, "to": "off", "label": "Stop listening",
+                "words": "Bento stops hearing new machines and devices on the network. Settings → Network "
+                         "turns it back on."}
+    return None
+
+
 def port_words(p: dict) -> str:
     where = ("only this computer can reach it" if p["scope"] == "this computer"
              else "every network this computer is on can reach it" if p["addr"] in ("0.0.0.0", "::")

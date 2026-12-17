@@ -381,10 +381,11 @@ function ovExposure(d){
     h+=`<h2 class="ov-sec">What the network sees ${ports.known?`<span class="mut">${rows.length}</span>`:''}</h2>`;
     if(!ports.known)h+=`<p class="mut">${esc(ports.why||'Not known here.')}</p>`;
     else h+=`<div class="ov-ports" role="table" aria-label="Ports Bento listens on">
-      <div class="ov-prow ov-phead" role="row"><span role="columnheader">Port</span><span role="columnheader">What it is</span><span role="columnheader">Who can reach it</span></div>
+      <div class="ov-prow ov-phead" role="row"><span role="columnheader">Port</span><span role="columnheader">What it is</span><span role="columnheader">Who can reach it</span><span role="columnheader"></span></div>
       ${rows.map(p=>`<div class="ov-prow" role="row"><span role="cell"><b>${esc(String(p.proto).toUpperCase())} ${p.port|0}</b></span>
         <span role="cell">${esc(p.name||'')}</span>
-        <span role="cell">${p.scope==='network'?`<span class="ov-st ov-st-warn">${ovIc('warn')}<b>${p.addr==='0.0.0.0'||p.addr==='::'?'Every network':esc(p.addr)}</b></span>`:`<span class="ov-st ov-st-ok">${ovIc('ok')}<b>This computer</b></span>`}</span></div>`).join('')}</div>
+        <span role="cell">${p.scope==='network'?`<span class="ov-st ov-st-warn">${ovIc('warn')}<b>${p.addr==='0.0.0.0'||p.addr==='::'?'Every network':esc(p.addr)}</b></span>`:`<span class="ov-st ov-st-ok">${ovIc('ok')}<b>This computer</b></span>`}</span>
+        <span role="cell" class="ov-pfix">${p.fix?`<button class="${p.fix.to==='local'||p.fix.to==='off'?'pact':'endbtn'}" data-ov="door" data-k="${esc(p.fix.kind)}" data-to="${esc(p.fix.to)}" title="${esc(p.fix.words||'')}" ${OVERSIGHT.busy?'disabled':''}>${OVERSIGHT.busy==='door:'+p.fix.kind?'Changing…':esc(p.fix.label)}</button>`:''}</span></div>`).join('')}</div>
       <p class="mut">${net.length?`${ovN(net.length,'port')} other machines can reach. Anything they send still has to get past the sign-in.`:'Nothing here can be reached from another machine.'}</p>`;
   }
   if(fw){
@@ -619,6 +620,14 @@ async function ovClick(e){
     const on=b.dataset.on==='1';
     return ovDo('strict',async()=>{await ovApi('/api/oversight/strict','PUT',{on});
       toast(on?'Strict. Commands see only their folders and the system\u2019s programs.':'Open. Commands can read the disk outside the homes again.',{kind:'ok'})})}
+  if(act==='door'){
+    /* One of Bento's own doors to this computer only, or back (exposure.fix_for). The page's own port
+       restarts the server; the page comes back by itself. */
+    const kind=b.dataset.k||'',to=b.dataset.to||'',port=(((d.exposure||{}).ports||{}).ports||[]).find(p=>p.fix&&p.fix.kind===kind);
+    const words=(port&&port.fix&&port.fix.words)||'';
+    if(!await osConfirm(b.textContent.trim()+'?',words,{confirmText:b.textContent.trim()}))return;
+    return ovDo('door:'+kind,async()=>{const r=await ovApi('/api/oversight/exposure','PUT',{kind,to});
+      toast((r.said?r.said[0].toUpperCase()+r.said.slice(1):'Done')+(r.restarting?'. Restarting…':'.'),{kind:'ok'})})}
   if(act==='rep-close'){OVERSIGHT.rep=null;return ovPaint()}
   if(act==='rep-open'){
     const name=b.dataset.n||'';

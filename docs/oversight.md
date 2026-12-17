@@ -43,6 +43,24 @@ commands to switch one on and doesn't run them, because a wrong rule can lock yo
 
 Bento listening on the network with no firewall on is a **high** finding.
 
+**Moving a door to this computer only.** A port other machines can reach has a button on its row:
+
+- **Bento's page and API**: **This computer only** restarts Bento so its page answers on `127.0.0.1`.
+  Remote access keeps working through a tunnel (Tailscale Serve, Cloudflare). You have to be at the
+  computer to press it, because from anywhere else it would cut your browser off.
+- **Linked teams and machines**: **This computer only** moves the listener to `127.0.0.1`. Machines that
+  dial this one directly can't, and a Cloudflare relay still carries them.
+- **New machines and device names** (UDP 8620 and 5353): these can't usefully listen on this computer
+  only, so the button is **Stop listening**. Settings → Network turns it back on.
+
+Each one has a way back on the same row (**Let the network reach it**). Every change is an admin's and a
+ledger row, and no agent can make it. From a terminal: `bento oversight doors web|team local|network`
+and `bento oversight doors discovery off|on`.
+
+![Exposure: Stop listening on UDP 5353 and This computer only on the linked-teams port](screenshots/oversight-doors.png)
+
+<img src="screenshots/oversight-doors-phone.png" alt="The ports on a phone after the linked-teams port moved to this computer, with Let the network reach it" width="300">
+
 ![The Exposure tab: three ports with who can reach each, ufw on, the open jail with Make it strict, and the folders allowed and never shown](screenshots/oversight-exposure.png)
 
 **What agents reach on the disk.** The folders the file tools and commands may use (the workspace and any

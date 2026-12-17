@@ -11184,6 +11184,46 @@ def _oversight_cli(args) -> int:
 
     if act == "connections":
         return _connections_cli(args, rest, many, uid, admin, ledger)
+    if act == "doors":
+        # Oversight → Exposure's "This computer only", from a terminal at the machine.
+        ok = {("web", "local"), ("web", "network"), ("team", "local"), ("team", "network"),
+              ("discovery", "off"), ("discovery", "on")}
+        if len(rest) != 2 or (rest[0], rest[1]) not in ok:
+            raise SystemExit("usage: bento oversight doors web|team local|network\n"
+                             "       bento oversight doors discovery off|on")
+        if many and not usersmod.is_admin(admin):
+            raise SystemExit("✗ the machine's doors are an admin's")
+        kind, to = rest
+        from . import exposure
+        mcfg = cfgmod.load_config()
+        if kind == "discovery":
+            from . import provision as provmod
+            d = provmod.load()
+            d["watch"] = False if to == "off" else None
+            provmod.save(d)
+            said = "stopped listening for new machines" if to == "off" else "listens for new machines again"
+        else:
+            sec = mcfg.setdefault("remote" if kind == "web" else "team", {})
+            if to == "local":
+                sec["bind"] = exposure.LOCAL
+            else:
+                sec.pop("bind", None)
+            cfgmod.save_config(mcfg)
+            said = (("Bento's page" if kind == "web" else "the linked-teams port")
+                    + (" answers only on this computer" if to == "local" else " answers on the network again"))
+        ledger(admin, "exposure.write", "port:" + kind, said + " (from the terminal)")
+        print("✓ " + said[:1].upper() + said[1:] + ".")
+        if kind == "web" and not (mcfg.get("remote") or {}).get("enabled"):
+            print("  Remote access is off, so the page already answered only on this computer.")
+        elif kind != "discovery":
+            from . import desktop
+            port = int(os.environ.get("AGENTOS_PORT") or mcfg.get("port") or 8321)
+            if desktop._listening_pid(port):
+                okr, words = desktop.service_restart()
+                print(("  " if okr else "  ✗ ") + words)
+        else:
+            print("  A running server picks it up at its next heartbeat.")
+        return 0
     if act == "strict":
         if many and not usersmod.is_admin(admin):
             raise SystemExit("✗ the jail is the machine's; an admin sets it")
@@ -13495,8 +13535,10 @@ def main():
     p_ov = verb("oversight", help="what is working, who can reach what, findings; hold one thing or pause every agent")
     p_ov.add_argument("action", nargs="?", default="status",
                       choices=["status", "access", "findings", "report", "reports", "hold", "release", "pause",
-                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict", "connections"],
+                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict", "connections",
+                               "doors"],
                       help="status (default) | access | findings | exposure | strict [on|off] | "
+                           "doors web|team local|network, doors discovery off|on | "
                            "connections [ask|watch|off|explain ID] | report | reports [NAME] | hold KIND NAME | "
                            "release HOLD_ID | pause | resume | ack ID | unack ID | schedule [off|daily|weekly] | export")
     p_ov.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
