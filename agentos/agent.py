@@ -990,6 +990,13 @@ class Agent:
         return True
 
     def _tools(self) -> list:
+        """What the model is offered, each tool's description with the product by its name
+        (brand.words): a copy where it says the old name, never the shared schema."""
+        from . import brand
+        return [t if "AgentOS" not in (t.get("description") or "")
+                else {**t, "description": brand.words(t["description"])} for t in self._tools_offered()]
+
+    def _tools_offered(self) -> list:
         schemas = self.toolbox.schemas()
         # The agent's HANDS first (its executor profile): a tool it cannot pick up is
         # not offered at all, whatever the lists below say — the gate would refuse it
@@ -1193,7 +1200,8 @@ class Agent:
             notice = secevents.agent_note()
             if notice:
                 base += "\n\n" + notice
-        return (base + "\n\n" + self.extra_system) if self.extra_system else base
+        from . import brand
+        return brand.words((base + "\n\n" + self.extra_system) if self.extra_system else base)
 
     async def _checkpoint(self, name: str, args: dict) -> None:
         """Time travel: before a step that changes something, keep what it is about to

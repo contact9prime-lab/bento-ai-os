@@ -2717,6 +2717,9 @@ def _private_file(scratch: str, name: str, text: str) -> str:
     system prompt with the person's soul) must not be on a command line: `/proc/*/cmdline`
     is readable by anything of the same user, jailed shells included."""
     path = Path(scratch) / name
+    if name.endswith(".md"):                       # a prompt: the product by its name (brand.words)
+        from . import brand
+        text = brand.words(text)
     fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(text)
@@ -2838,7 +2841,8 @@ def _prompt_for(task: str, env: Envelope) -> str:
     if env.engine == "antigravity-cli" and env.team_mcp:
         ctx = AGY_TOOLS_LINE + ("\n\n" + agy_words(ctx) if ctx else "")
     if ctx:
-        parts.append("CONTEXT (from AgentOS, the desktop you are answering inside):\n" + ctx)
+        from . import brand
+        parts.append("CONTEXT (from Bento, the desktop you are answering inside):\n" + brand.words(ctx))
     if env.transcript:
         parts.append("THE CONVERSATION SO FAR:\n" + env.transcript)
     parts.append(("THE REQUEST:\n" if parts else "") + as_prose(task))

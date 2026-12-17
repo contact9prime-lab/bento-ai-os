@@ -108,6 +108,11 @@ out. Bento knows who each program is because it started it: code an agent ran, a
 terminal, an agent app like Claude Code, the shared browser. A program you start in your own terminal, outside
 Bento, isn't watched.
 
+An agent app like Claude Code or Codex, and the shared browser, are shown and never paused: their rows read
+**Shown, not paused**. An agent app's own tools are fenced by its own settings, so if one of them looked
+something up on the web, the row is there to see it, and no card asked. When an agent app runs a mission, its
+web access is already limited by the jail it runs in.
+
 When code an agent ran, an MCP program or an agent's terminal connects somewhere it hasn't been allowed to
 go, Bento pauses that program and asks the account it runs for. The question comes on the same card as a
 tool's approval, on your screens and your phones:

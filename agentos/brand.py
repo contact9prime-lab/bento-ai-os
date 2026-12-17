@@ -108,3 +108,16 @@ def write(root: Path | None = None) -> list[Path]:
 if __name__ == "__main__":
     for f in write(Path(sys.argv[1]) if len(sys.argv) > 1 else None):
         print("wrote", f)
+
+
+NAME = "Bento"
+
+
+def words(text: str) -> str:
+    """What a model reads, with the product called by its name. Prompts written over the years
+    say "AgentOS" (the old name, still the code's), and a model repeats what it reads: a reply
+    said "AgentOS" to a person who has only ever seen Bento. Applied where text leaves for a
+    model (the lead's system prompt, a CLI's context and system files, tool descriptions), never
+    to the person's own words, a file's contents or a tool's answer."""
+    return text.replace("AgentOS", NAME) if text and "AgentOS" in text else text
+
