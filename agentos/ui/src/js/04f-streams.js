@@ -120,7 +120,11 @@ async function renderBrowser(body,w){
   const start=w._pending||'';w._pending=null;
   const sv=streamView(view,{path:'/ws/browser',label:'the shared browser',hello:start?{url:start}:{},
     onMessage:m=>{if(m.type==='state')browserPaint(w,m)},
-    onError:t=>{view.innerHTML=emptyBox('The browser could not start',esc(t))}});
+    onError:t=>{
+      // the whole view says it (the "starting…" cover goes), and an AppArmor block gets its fix
+      view.classList.add('sv-failed');
+      const fix=/AppArmor stops/.test(t||'')?`<button class="pact" onclick="ownbSandbox(this)">Let Bento’s browser run</button>`:'';
+      const said=String(t||'');view.innerHTML=emptyBox('The browser could not start',esc(said.charAt(0).toUpperCase()+said.slice(1)),fix)}});
   w.sv=sv;
   // recordings (04h-recordings.js): the panel sits over the page, inside the view
   const pn=document.createElement('div');pn.className='bw-panel';pn.hidden=true;view.appendChild(pn);

@@ -205,6 +205,12 @@ remove, a build that won't start, the phone, and a start that fetches it unasked
 from Google itself and the macOS build have not been run yet. The image with the browser is built
 and its browser started by the project's own build check.
 
+## When the browser won't start
+
+The Web window says why, in Chromium's own words turned into a sentence: a missing system library, another Chromium using Bento's profile, or the most common one on Ubuntu 23.10 and newer, AppArmor blocking Chromium's sandbox for a program it has no rule for. Bento's own browser has none until you add one. **Let Bento's browser run** (in the Web window, or Settings → System → Browser) writes that one rule, the same kind Ubuntu ships for Chrome, and asks for your password to do it. `bento browser allow` does the same from a terminal.
+
+![The Web window saying AppArmor stops Chromium's sandbox, with a Let Bento's browser run button](screenshots/browser-start-apparmor-desk.png)
+
 ## Terminal sessions that stay
 
 Close the Terminal window and the shell keeps running. Open the Terminal again and you

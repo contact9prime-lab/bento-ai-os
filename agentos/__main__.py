@@ -4948,6 +4948,21 @@ def _browser_cli(args):
     from . import ownbrowser as own
     act = args.action
     cfg = cfgmod.load_config()
+    if act == "allow":
+        # Ubuntu's AppArmor blocks Chromium's sandbox for Bento's own browser until it has a rule
+        st = own.sandbox_state(cdpbrowser.binary(cfg) or "")
+        if not st["restricted"]:
+            print("  This machine doesn't restrict Chromium's sandbox. Nothing to add.")
+            return
+        if st["allowed"]:
+            print(f"  The rule is already there ({own.APPARMOR_FILE}).")
+            return
+        print("  Adds one AppArmor rule so Bento's browser may start its sandbox:")
+        print("  " + st["rule"].replace("\n", "\n  "))
+        from . import session as _sess
+        ok, words = own.sandbox_allow(cdpbrowser.binary(cfg) or "", _sess._run_root)
+        print(("✓ " if ok else "✗ ") + words)
+        raise SystemExit(0 if ok else 1)
     if act == "deps":
         print(" ".join(own.deps()))
         return
@@ -14311,7 +14326,7 @@ def main():
     p_svc.add_argument("--user", default="", help="an account's (admins)")
     p_brw = verb("browser", help="the browser Bento drives, and getting it one of its own")
     p_brw.add_argument("action", nargs="?", default="status",
-                       choices=["status", "install", "update", "check", "remove", "deps", "auto"])
+                       choices=["status", "install", "update", "check", "remove", "deps", "auto", "allow"])
     p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")

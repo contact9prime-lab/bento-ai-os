@@ -25370,6 +25370,20 @@ async def api_browser_own_recheck():
     return _ownb_status()
 
 
+@app.post("/api/browser/own/sandbox")
+async def api_browser_sandbox(request: Request):
+    """Let Bento's browser start its sandbox on a machine whose AppArmor blocks it (Ubuntu 23.10
+    and newer): one rule, written as root through the privilege ladder. An admin's, on this machine."""
+    if (no := _local_admin_refusal(request, "the browser's rule can only be added on this machine")):
+        return no
+    from . import cdpbrowser as _cb, ownbrowser as _ob, session as _sess
+    exe = _cb.binary(state["cfg"]) or ""
+    ok, words = await asyncio.to_thread(_ob.sandbox_allow, exe, _sess._run_root)
+    _ledger("browser.sandbox", "apparmor:bento-browser", words.splitlines()[0][:200])
+    return {"ok": ok, "words": words, **_ob.sandbox_state(exe)} if ok else \
+        JSONResponse({"ok": False, "error": words, **_ob.sandbox_state(exe)}, status_code=409)
+
+
 @app.delete("/api/browser/own")
 async def api_browser_own_remove():
     """Remove Bento's own browser. Each account's profile (its sign-ins) is left alone."""

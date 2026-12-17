@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import collections
 import contextlib
 import contextvars
 import json
@@ -309,6 +310,54 @@ def status(cfg: dict | None = None) -> dict:
                                     "Chrome, Edge or Brave) and the browser window can open.",
                 "install": "chromium"}
     return {"ok": True, "binary": b, "why": "", "install": ""}
+
+
+#: How many of Chromium's own last lines are kept, to say why it didn't start.
+STDERR_KEEP = 40
+
+
+async def _keep_said(stream, said) -> None:
+    """Read Chromium's stderr for as long as it runs, keeping the last lines."""
+    if stream is None:
+        return
+    with contextlib.suppress(Exception):
+        while True:
+            line = await stream.readline()
+            if not line:
+                return
+            text = line.decode("utf-8", "replace").strip()
+            if text:
+                said.append(text[:400])
+
+
+def start_words(said: list[str], binary: str = "") -> str:
+    """Why Chromium stopped as it started, in a sentence, from its own last lines. '' when they
+    say nothing this knows; the caller then says what it saw."""
+    text = "\n".join(said or [])
+    low = text.lower()
+    if any(k in low for k in ("no usable sandbox", "failed to move to new namespace",
+                              "setuid sandbox", "zygote_host_impl", "operation not permitted")) \
+            and ("sandbox" in low or "namespace" in low):
+        from . import ownbrowser
+        if ownbrowser.userns_restricted() or "apparmor" in low:
+            return ("this machine's AppArmor stops Chromium's own sandbox (Ubuntu 23.10 and newer do this "
+                    "for programs without a rule). Let Bento's browser run adds the rule, once, with your "
+                    "password: " + ownbrowser.SANDBOX_FIX)
+        return "Chromium's own sandbox couldn't start on this machine: " + _plain_log(said[-1] if said else "")
+    m = re.search(r"error while loading shared libraries: ([^:\s]+)", text)
+    if m:
+        return (f"Chromium is missing a system library ({m.group(1)}). Settings → System → Browser "
+                "names the packages that bring it.")
+    if "processsingleton" in low or "profile appears to be in use" in low or "singletonlock" in low:
+        return ("another Chromium is using Bento's browser profile. Close it (or restart Bento) and "
+                "open the Web window again.")
+    last = next((ln for ln in reversed(said or []) if not ln.startswith("[") or "ERROR" in ln or "FATAL" in ln), "")
+    return f"Chromium stopped as it started: {_plain_log(last)[:240]}" if last else ""
+
+
+def _plain_log(line: str) -> str:
+    """A Chromium log line without its "[1217/223344.5:FATAL:file.cc(128)] " head."""
+    return re.sub(r"^\[[^\]]*\]\s*", "", str(line or "")).strip()
 
 
 def allowed(url: str) -> str:
@@ -676,7 +725,12 @@ class Browser:
         self.proc = await asyncio.create_subprocess_exec(
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL, limit=64 * 1024 * 1024)
+            stderr=asyncio.subprocess.PIPE, limit=64 * 1024 * 1024)
+        # What Chromium says on its way down is the only reason anybody gets for a browser that
+        # won't start ("the browser has closed" said nothing). Kept in memory, the last lines only,
+        # and read for as long as it runs, or a full pipe would stop it.
+        self.said = collections.deque(maxlen=STDERR_KEEP)
+        self._said_task = asyncio.ensure_future(_keep_said(self.proc.stderr, self.said))
         # counted by the connection watcher, never asked: every step here is decided per site
         from . import netwatch
         netwatch.start("browser", self.proc.pid, "The shared browser")
@@ -684,10 +738,12 @@ class Browser:
         try:
             ver = await self.cdp.send("Browser.getVersion", timeout=START_WAIT)
         except Exception as e:
+            await asyncio.sleep(0.2)                  # its last words may still be in the pipe
+            said = list(getattr(self, "said", []) or [])
             await self.stop()
             why = str(e) or (f"no answer in {START_WAIT} s" if isinstance(e, asyncio.TimeoutError)
                              else type(e).__name__)
-            raise CDPError(f"the browser did not start ({why})") from None
+            raise CDPError(start_words(said, st["binary"]) or f"the browser did not start ({why})") from None
         self.ua = str(ver.get("userAgent") or "").replace("HeadlessChrome", "Chrome")
         self.cdp.on("Page.screencastFrame", self._on_frame)
         self.cdp.on("Target.targetInfoChanged", self._on_target)
