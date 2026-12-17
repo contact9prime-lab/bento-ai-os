@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="960" viewBox="0 0 1200 960" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="976" viewBox="0 0 1200 976" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
   <title>How Bento's blocks fit together</title>
   <desc>Chat is the front door and makes and runs missions, flows and apps. A mission can run flows, call apps and ask agents. A flow can call apps and ask agents. Missions, flows, agents and apps each use an executor of their own, and an app can bring its own company. The definition says what to run, the executor says whether it may. Every step passes the gate and is written to the ledger.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5135d9"/></marker>
   </defs>
-  <rect width="1200" height="960" rx="16" fill="#f5f4f0"/>
+  <rect width="1200" height="976" rx="16" fill="#f5f4f0"/>
   <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">How Bento's blocks fit together</text>
   <text x="40" y="60" fill="#4f4c5a" font-size="12.5">A block's definition says what to run. Its executor says whether it may. What a block needs travels with it, and its executor stays with your account.</text>
 
@@ -111,53 +111,54 @@
   <text x="425" y="630" fill="#4f4c5a" font-size="11">every step, from any block, goes out through that block's executor</text>
 
   <!-- executor -->
-  <rect x="40" y="650" width="1120" height="110" rx="12" fill="#f0eee9" stroke="#d6d2c9"/>
+  <rect x="40" y="650" width="1120" height="126" rx="12" fill="#f0eee9" stroke="#d6d2c9"/>
   <text x="60" y="676" fill="#16151d" font-size="15" font-weight="650">The executor (hands)</text>
-  <text x="60" y="696" fill="#4f4c5a" font-size="12">What a mission, a flow, an agent or an app may use. A mission's code is written in the mission. Its executor says whether that code may run, and on what.</text>
+  <text x="60" y="696" fill="#4f4c5a" font-size="12">What a mission, a flow, an agent or an app may do on this computer and with its tools. A mission's code is written in the mission. Its executor says whether it may run.</text>
   <g font-size="12" fill="#16151d">
-    <rect x="60" y="712" width="64" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="92" y="731" text-anchor="middle">Tools</text>
-    <rect x="134" y="712" width="104" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="186" y="731" text-anchor="middle">MCP servers</text>
-    <rect x="248" y="712" width="76" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="286" y="731" text-anchor="middle">Folders</text>
-    <rect x="334" y="712" width="60" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="364" y="731" text-anchor="middle">Sites</text>
-    <rect x="404" y="712" width="176" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="492" y="731" text-anchor="middle">Credentials, in the vault</text>
+    <rect x="60" y="710" width="64" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="92" y="729" text-anchor="middle">Tools</text>
+    <rect x="134" y="710" width="104" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="186" y="729" text-anchor="middle">MCP servers</text>
+    <rect x="248" y="710" width="76" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="286" y="729" text-anchor="middle">Folders</text>
+    <rect x="334" y="710" width="60" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="364" y="729" text-anchor="middle">Sites</text>
+    <rect x="404" y="710" width="176" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="492" y="729" text-anchor="middle">Credentials, in the vault</text>
+    <rect x="590" y="710" width="92" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="636" y="729" text-anchor="middle">A run limit</text>
   </g>
-  <text x="604" y="724" fill="#4f4c5a" font-size="12">A yes you remember shows here as turned on, and you can turn it off.</text>
-  <text x="604" y="741" fill="#4f4c5a" font-size="12">It belongs to your account and is never exported. What a block needs travels in its manifest.</text>
+  <text x="702" y="729" fill="#4f4c5a" font-size="12">A yes you remember shows here as turned on, and you can turn it off.</text>
+  <text x="60" y="760" fill="#4f4c5a" font-size="12">Each block uses only its own, and calling another block never lends it. It belongs to your account and is never exported. It holds no brain: the brain is the agent's.</text>
 
   <!-- to gate -->
-  <path d="M450 760V808" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
-  <text x="460" y="788" fill="#4f4c5a" font-size="11">and passes the gate</text>
+  <path d="M450 776V824" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="460" y="804" fill="#4f4c5a" font-size="11">and passes the gate</text>
 
   <!-- gate -->
-  <rect x="40" y="810" width="820" height="100" rx="12" fill="#efecff" stroke="#cfc8f5"/>
-  <text x="60" y="835" fill="#16151d" font-size="15" font-weight="650">The gate: every step passes it, in this order</text>
+  <rect x="40" y="826" width="820" height="100" rx="12" fill="#efecff" stroke="#cfc8f5"/>
+  <text x="60" y="851" fill="#16151d" font-size="15" font-weight="650">The gate: every step passes it, in this order</text>
   <g font-size="11">
-    <rect x="52" y="848" width="146" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
-    <text x="64" y="867" fill="#16151d" font-weight="650" font-size="12">1  Hard lines</text><text x="64" y="883" fill="#4f4c5a">ethics, security</text>
-    <rect x="206" y="848" width="150" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
-    <text x="218" y="867" fill="#16151d" font-weight="650" font-size="12">2  Executor</text><text x="218" y="883" fill="#4f4c5a">out of reach, turned off</text>
-    <rect x="364" y="848" width="158" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
-    <text x="376" y="867" fill="#16151d" font-weight="650" font-size="12">3  Read from outside</text><text x="376" y="883" fill="#4f4c5a">changes wait for you</text>
-    <rect x="530" y="848" width="146" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
-    <text x="542" y="867" fill="#16151d" font-weight="650" font-size="12">4  Already agreed</text><text x="542" y="883" fill="#4f4c5a">turned on: it runs</text>
-    <rect x="684" y="848" width="164" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
-    <text x="696" y="867" fill="#16151d" font-weight="650" font-size="12">5  Not decided</text><text x="696" y="883" fill="#4f4c5a">chat: mode · alone: waits</text>
+    <rect x="52" y="864" width="146" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="64" y="883" fill="#16151d" font-weight="650" font-size="12">1  Hard lines</text><text x="64" y="899" fill="#4f4c5a">ethics, security</text>
+    <rect x="206" y="864" width="150" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="218" y="883" fill="#16151d" font-weight="650" font-size="12">2  Executor</text><text x="218" y="899" fill="#4f4c5a">out of reach, turned off</text>
+    <rect x="364" y="864" width="158" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="376" y="883" fill="#16151d" font-weight="650" font-size="12">3  Read from outside</text><text x="376" y="899" fill="#4f4c5a">changes wait for you</text>
+    <rect x="530" y="864" width="146" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="542" y="883" fill="#16151d" font-weight="650" font-size="12">4  Already agreed</text><text x="542" y="899" fill="#4f4c5a">turned on: it runs</text>
+    <rect x="684" y="864" width="164" height="46" rx="9" fill="#ffffff" stroke="#cfc8f5"/>
+    <text x="696" y="883" fill="#16151d" font-weight="650" font-size="12">5  Not decided</text><text x="696" y="899" fill="#4f4c5a">chat: mode · alone: waits</text>
   </g>
 
   <!-- ledger -->
-  <path d="M860 860H898" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
-  <rect x="900" y="810" width="260" height="100" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
-  <text x="918" y="835" fill="#16151d" font-size="15" font-weight="650">Ledger</text>
-  <text x="918" y="858" fill="#4f4c5a" font-size="12">Every decision, approval and change</text>
-  <text x="918" y="874" fill="#4f4c5a" font-size="12">is one row here. You can review an</text>
-  <text x="918" y="890" fill="#4f4c5a" font-size="12">approval and take it back.</text>
+  <path d="M860 876H898" stroke="#5135d9" stroke-width="1.6" marker-end="url(#b)"/>
+  <rect x="900" y="826" width="260" height="100" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="918" y="851" fill="#16151d" font-size="15" font-weight="650">Ledger</text>
+  <text x="918" y="874" fill="#4f4c5a" font-size="12">Every decision, approval and change</text>
+  <text x="918" y="890" fill="#4f4c5a" font-size="12">is one row here. You can review an</text>
+  <text x="918" y="906" fill="#4f4c5a" font-size="12">approval and take it back.</text>
 
   <!-- legend -->
-  <path d="M40 936H76" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
-  <text x="84" y="940" fill="#4f4c5a" font-size="11">can call</text>
-  <path d="M150 936H186" stroke="#4f4c5a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
-  <text x="194" y="940" fill="#4f4c5a" font-size="11">only if the app declared it</text>
-  <rect x="352" y="927" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
-  <text x="372" y="939" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
-  <text x="400" y="940" fill="#4f4c5a" font-size="11">agreed, not built yet</text>
+  <path d="M40 952H76" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="84" y="956" fill="#4f4c5a" font-size="11">can call</text>
+  <path d="M150 952H186" stroke="#4f4c5a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="194" y="956" fill="#4f4c5a" font-size="11">only if the app declared it</text>
+  <rect x="352" y="943" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+  <text x="372" y="955" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+  <text x="400" y="956" fill="#4f4c5a" font-size="11">agreed, not built yet</text>
 </svg>

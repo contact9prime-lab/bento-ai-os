@@ -29,8 +29,9 @@ These are two separate things, and every block keeps them apart.
 plays are written in the mission. A flow's steps are written in the flow. An app's code is the
 app.
 
-**The executor says whether it may.** An executor, also called hands, is a list of what can be
-used: tools, MCP servers, folders, sites, and credentials kept in the vault. "May this mission
+**The executor says whether it may.** An executor, also called hands, is what a block may do
+on this computer and with its tools: tools, MCP servers, folders, sites, credentials kept in
+the vault, and a run limit. "May this mission
 write that file" and "may this flow call that server" are answered there. A mission, a flow
 and an agent each have one of their own. A mission doesn't have to go through an agent to run
 its code. When it does ask an agent, that agent works with the agent's own executor.
@@ -56,6 +57,11 @@ a server, pick a brain for each agent it brings, choose folders. Your yes then m
 executor on your account. Another account on the same machine imports it for itself. Agents
 that arrive with an app or a company stay in a company of their own, apart from yours, and a
 mission lands switched off.
+
+**Each block uses only its own executor.** A mission that calls an app needs "may call this
+app" turned on in its own executor. The app's action then runs inside the app's executor. The
+same holds when a mission or a flow asks an agent. Calling another block never lends the caller
+what the other one has, so a small mission can't borrow a powerful app's reach.
 
 A yes you give on a card can be remembered. It then shows in that executor as turned on, and
 you can turn it off again. Turning something off always wins over an earlier yes.
@@ -105,20 +111,30 @@ A mission or a flow running on its own has no mode, because nobody is there to a
 may do was agreed when it was set up. A step outside that doesn't run. It waits for you in the
 Brief, and your answer there can be remembered into the mission's executor.
 
-## Still to decide
+## Brains, limits and credentials
 
-These are proposals, written down so they aren't lost.
+**An executor holds no brain.** It is about what may be done on the computer and with the
+tools. The brain belongs to the agent. A mission or a flow has a brain only through the agent
+it asks.
 
-- **Whose executor counts along a chain.** Proposed: each block uses only its own. A mission
-  that calls an app needs "may call this app" in its executor, and the app's action then runs
-  inside the app's executor. Calling something never lends the caller what the other one has.
-- **Brains in the executor.** Proposed: a sixth part, which models the block may use. Today
-  that is decided by the gate but shown nowhere near the rest.
-- **Limits in the executor.** Proposed: how much a day (spend, runs), beside what. Today these
-  exist in three places: a mission's budget, the per-account quota and the rate ceiling.
-- **Credentials when nobody is signed in.** A mission that runs on its own needs its
-  credentials usable while you're away. The setup card should say which of them are, and
-  that the mission stops at the first one that isn't.
+**A run limit is a cap on runs, and the LLM quota is the real ceiling.** An executor can say
+"at most this many runs a day". What a run can spend is decided underneath, by the quota on
+the model that answers. That quota is the account's, and Usage shows it.
+
+**Credentials are used by name.** The account's own is used first. When the account has none
+and the machine holds one for everyone, that one is used. An MCP server you signed in to is
+kept for your account, and it outlasts the chat it was signed in from. It stays until you
+revoke it, until it expires, or you chose to allow it once. A mission running on its own uses
+the same credentials under the same choice.
+
+## One run, start to finish
+
+![One run, start to finish](../img/blocks-run.svg)
+
+The picture follows one example mission through five steps. For each step it shows what runs,
+whose executor is asked, which credential and which brain are used, and the answer. The fifth
+step is something the mission was never set up to do. Nobody's executor has it turned on, so
+it doesn't run and waits for you in the Brief.
 
 ## Where each piece stands
 
@@ -136,5 +152,9 @@ These are proposals, written down so they aren't lost.
 | Missions: a goal, a team, declared permissions, started by time or event | Built. |
 | Schedules | Built as a separate thing today. Next: they become missions, so there is one place and one word. |
 | Flows | Today a recording replays browser steps, holds its own sites and vault passwords, and a mission can run it. Next: code, agent and app steps in the same list, with one executor for the flow. |
+| Each block uses only its own executor | Built for apps and agents: each is decided as itself, and an app's call is decided as the app. Next: the same rule for a mission's and a flow's own executor. |
+| A run limit | Today a mission has a time and step budget and a wait between starts. Next: shown in its executor as a run limit. |
+| The LLM quota | Built. Daily quotas per account and per model, in Usage. |
+| Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds the AI and voice keys for everyone. Next: one rule for falling back to a machine credential. |
 | Remembered approvals, listed and removable | Built, in Permissions → Approvals. Next: shown in the executor they belong to. |
 | Mode | Today one setting for the account (Paranoid, Balanced, Full), plus Auto in the sandbox for one chat. Next: Ask, Auto or Don't ask for each chat. A mission has no mode. |

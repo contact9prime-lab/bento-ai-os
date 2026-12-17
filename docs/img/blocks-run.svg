@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+  <title>One run, start to finish</title>
+  <desc>An example mission run in five steps. For each step the picture shows what runs, whose executor is asked, which credential is used, which brain is used, and the answer. Steps one to four run. The fifth is not turned on in any executor, so it waits for you in the Brief.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
+  </defs>
+  <rect width="1200" height="660" rx="16" fill="#f5f4f0"/>
+  <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">One run, start to finish</text>
+  <text x="40" y="60" fill="#4f4c5a" font-size="12.5">An example. Each step is checked against the executor of the block that does it, and calling another block never lends an executor.</text>
+
+  <rect x="40" y="78" width="1120" height="38" rx="10" fill="#5135d9"/>
+  <text x="58" y="102" fill="#ffffff" font-size="13"><tspan font-weight="650">Mission: Nifty update</tspan><tspan fill="#e7e2ff">   ·   starts every 5 minutes, 9:15 to 15:30   ·   its run limit: 80 runs a day   ·   nobody is at the screen</tspan></text>
+<text x="40" y="154" fill="#16151d" font-size="13" font-weight="650">What runs</text>
+<text x="40" y="171" fill="#4f4c5a" font-size="11">from the definition</text>
+<text x="40" y="276" fill="#16151d" font-size="13" font-weight="650">Whose executor</text>
+<text x="40" y="293" fill="#4f4c5a" font-size="11">says it may</text>
+<text x="40" y="378" fill="#16151d" font-size="13" font-weight="650">Credential</text>
+<text x="40" y="395" fill="#4f4c5a" font-size="11">by name, from</text>
+<text x="40" y="409" fill="#4f4c5a" font-size="11">the vault</text>
+<text x="40" y="460" fill="#16151d" font-size="13" font-weight="650">Brain</text>
+<text x="40" y="477" fill="#4f4c5a" font-size="11">never part of</text>
+<text x="40" y="491" fill="#4f4c5a" font-size="11">an executor</text>
+<text x="40" y="526" fill="#16151d" font-size="13" font-weight="650">Answer</text>
+<rect x="172" y="132" width="186" height="112" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="184" y="156" fill="#16151d" font-size="13" font-weight="650">1  Get the price</text>
+<rect x="308" y="143" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+<text x="328" y="155" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+<text x="184" y="178" fill="#4f4c5a" font-size="11.5">Code written in the mission</text>
+<text x="184" y="194" fill="#4f4c5a" font-size="11.5">asks INDmoney for the quote</text>
+<text x="184" y="210" fill="#4f4c5a" font-size="11.5">and the last candles.</text>
+<path d="M358 188H368" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="172" y="254" width="186" height="92" rx="10" fill="#f0eee9" stroke="#d6d2c9"/>
+<text x="184" y="276" fill="#4f4c5a" font-size="11.5">The mission's own:</text>
+<text x="184" y="293" fill="#16151d" font-size="11.5" font-weight="600">INDmoney, read-only<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<rect x="172" y="356" width="186" height="72" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="184" y="378" fill="#4f4c5a" font-size="11.5">INDmoney sign-in, from your</text>
+<text x="184" y="394" fill="#4f4c5a" font-size="11.5">vault. Kept until you revoke</text>
+<text x="184" y="410" fill="#4f4c5a" font-size="11.5">it or it expires.</text>
+<rect x="172" y="438" width="186" height="56" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="184" y="471" fill="#8a8794" font-size="11.5">none</text>
+<rect x="172" y="506" width="186" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
+<text x="265.0" y="528" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
+<rect x="370" y="132" width="186" height="112" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="382" y="156" fill="#16151d" font-size="13" font-weight="650">2  Ask the analyst</text>
+<text x="382" y="178" fill="#4f4c5a" font-size="11.5">The mission asks an agent:</text>
+<text x="382" y="194" fill="#4f4c5a" font-size="11.5">what changed, in three</text>
+<text x="382" y="210" fill="#4f4c5a" font-size="11.5">lines?</text>
+<path d="M556 188H566" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="370" y="254" width="186" height="92" rx="10" fill="#f0eee9" stroke="#d6d2c9"/>
+<text x="382" y="276" fill="#4f4c5a" font-size="11.5">The mission's own:</text>
+<text x="382" y="293" fill="#16151d" font-size="11.5" font-weight="600">may ask the analyst<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<text x="382" y="310" fill="#4f4c5a" font-size="11.5">Then the analyst's own:</text>
+<text x="382" y="327" fill="#16151d" font-size="11.5" font-weight="600">code in the sandbox<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<rect x="370" y="356" width="186" height="72" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="382" y="396" fill="#8a8794" font-size="11.5">none needed</text>
+<rect x="370" y="438" width="186" height="56" rx="10" fill="#efecff" stroke="#cfc8f5"/>
+<text x="382" y="461" fill="#16151d" font-size="11.5">The analyst's brain. Counts</text>
+<text x="382" y="477" fill="#16151d" font-size="11.5">against your LLM quota.</text>
+<rect x="370" y="506" width="186" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
+<text x="463.0" y="528" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
+<rect x="568" y="132" width="186" height="112" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="580" y="156" fill="#16151d" font-size="13" font-weight="650">3  Save it in an app</text>
+<rect x="704" y="143" width="40" height="17" rx="8.5" fill="#fff4dc" stroke="#e6c98a"/>
+<text x="724" y="155" fill="#8a5300" font-size="10.5" font-weight="600" text-anchor="middle">next</text>
+<text x="580" y="178" fill="#4f4c5a" font-size="11.5">Calls an action of the Trade</text>
+<text x="580" y="194" fill="#4f4c5a" font-size="11.5">Desk app: add a row.</text>
+<path d="M754 188H764" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="568" y="254" width="186" height="92" rx="10" fill="#f0eee9" stroke="#d6d2c9"/>
+<text x="580" y="276" fill="#4f4c5a" font-size="11.5">The mission's own:</text>
+<text x="580" y="293" fill="#16151d" font-size="11.5" font-weight="600">may call Trade Desk<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<text x="580" y="310" fill="#4f4c5a" font-size="11.5">Then the app's own:</text>
+<text x="580" y="327" fill="#16151d" font-size="11.5" font-weight="600">write its own table<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<rect x="568" y="356" width="186" height="72" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="580" y="396" fill="#8a8794" font-size="11.5">none needed</text>
+<rect x="568" y="438" width="186" height="56" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="580" y="471" fill="#8a8794" font-size="11.5">none</text>
+<rect x="568" y="506" width="186" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
+<text x="661.0" y="528" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
+<rect x="766" y="132" width="186" height="112" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="778" y="156" fill="#16151d" font-size="13" font-weight="650">4  Send it</text>
+<text x="778" y="178" fill="#4f4c5a" font-size="11.5">Sends the three lines to</text>
+<text x="778" y="194" fill="#4f4c5a" font-size="11.5">your Telegram.</text>
+<path d="M952 188H962" stroke="#4f4c5a" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="766" y="254" width="186" height="92" rx="10" fill="#f0eee9" stroke="#d6d2c9"/>
+<text x="778" y="276" fill="#4f4c5a" font-size="11.5">The mission's own:</text>
+<text x="778" y="293" fill="#16151d" font-size="11.5" font-weight="600">Telegram, your chat<tspan fill="#0a6b3f" font-weight="700">  ✓</tspan></text>
+<rect x="766" y="356" width="186" height="72" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="778" y="378" fill="#4f4c5a" font-size="11.5">Bot token: your account's.</text>
+<text x="778" y="394" fill="#4f4c5a" font-size="11.5">If you have none, the one</text>
+<text x="778" y="410" fill="#4f4c5a" font-size="11.5">the machine holds.</text>
+<rect x="766" y="438" width="186" height="56" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="778" y="471" fill="#8a8794" font-size="11.5">none</text>
+<rect x="766" y="506" width="186" height="34" rx="17" fill="#e4f4ea" stroke="#9fd0b3"/>
+<text x="859.0" y="528" fill="#0a6b3f" font-size="13" font-weight="650" text-anchor="middle">Runs</text>
+<rect x="964" y="132" width="186" height="112" rx="10" fill="#ffffff" stroke="#d6d2c9"/>
+<text x="976" y="156" fill="#16151d" font-size="13" font-weight="650">5  Something extra</text>
+<text x="976" y="178" fill="#4f4c5a" font-size="11.5">The analyst suggests buying.</text>
+<text x="976" y="194" fill="#4f4c5a" font-size="11.5">Placing an order is not in</text>
+<text x="976" y="210" fill="#4f4c5a" font-size="11.5">this mission.</text>
+<rect x="964" y="254" width="186" height="92" rx="10" fill="#f0eee9" stroke="#d6d2c9"/>
+<text x="976" y="276" fill="#16151d" font-size="11.5" font-weight="600">Nobody's executor has it</text>
+<text x="976" y="293" fill="#16151d" font-size="11.5" font-weight="600">turned on.</text>
+<rect x="964" y="356" width="186" height="72" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="976" y="396" fill="#8a8794" font-size="11.5">none needed</text>
+<rect x="964" y="438" width="186" height="56" rx="10" fill="none" stroke="#d6d2c9" stroke-dasharray="4 4"/>
+<text x="976" y="471" fill="#8a8794" font-size="11.5">none</text>
+<rect x="964" y="506" width="186" height="34" rx="17" fill="#fff4dc" stroke="#e6c98a"/>
+<text x="1057.0" y="528" fill="#8a5300" font-size="12.5" font-weight="650" text-anchor="middle">Waits for you in the Brief</text>
+  <rect x="40" y="560" width="1120" height="76" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
+  <text x="60" y="586" fill="#16151d" font-size="14" font-weight="650">Ledger</text>
+  <text x="60" y="606" fill="#4f4c5a" font-size="12.5">One row for the start and one for each answer above, with whose executor gave it. The run limit is the mission's own. The LLM quota is your</text>
+  <text x="60" y="623" fill="#4f4c5a" font-size="12.5">account's, and it is the real ceiling on what a run can spend.</text>
+</svg>
