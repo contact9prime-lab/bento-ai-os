@@ -312,6 +312,18 @@ No mission sends mail. `mail_send` exists as a tool for the person's own agent,
 always asks, and is never granted by a recipe: a drafted reply is a draft on
 the Brief item, and *Send draft…* sends it as you, through the gate that asks.
 
+## Missions on Codex CLI
+
+With Codex CLI as your brain, missions run on Codex, walled off. It starts in an empty folder, can't see your files, and its network reaches only its own model and Bento's tools. Everything it does goes through Bento's tools, so every step passes the mission's permissions and is in the ledger. This needs bubblewrap (Linux). On a machine that can't wall it off, the Missions tab says why and which model runs your missions instead.
+
+The Missions tab on a Codex machine says where missions run.
+
+![The Missions tab saying missions run on Codex CLI, walled off](screenshots/codex-missions-desk.png)
+
+The same line on a phone, where the Missions tab is one column.
+
+![The Missions tab on a phone, saying missions run on Codex CLI](screenshots/codex-missions-phone.png)
+
 ## What runs where
 
 Open a mission's Details and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
