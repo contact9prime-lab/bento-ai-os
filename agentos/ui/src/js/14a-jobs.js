@@ -31,8 +31,17 @@ var JOB_TABS=['run','history','build','schedule','routines'];
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
    Build tab is where a mission a recipe made is edited, and where one is written from
    scratch. `openApp('fabric')` lands here on Build — see APP_ALIAS in 04-wm.js. */
+/* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
+   it's getting a bit confusing". */
+var JOB_TAB_WORDS={
+  run:'Missions are work that runs on its own. Tap Details on one to see its whole flow.',
+  history:'Every time something ran without you: missions and scheduled prompts.',
+  build:'The parts inside each mission (a "flow"): who works on it, what it may use, when it starts. Edit them here.',
+  schedule:'Plain prompts on a timer, like "every morning, summarise my inbox". No team, no permissions of their own.',
+  routines:'Shortcuts on this desktop: a named list of actions (open apps, arrange windows) you run with one click or a hot corner. Nothing here runs on its own.'};
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Run','History','Build','Schedule','Routines'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`;
+  return `<div class="job-tabs">${segTabs('job-tabs',['Run','History','Build','Schedule','Routines'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+    +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
 
@@ -345,10 +354,74 @@ function jobRow(j){
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
+    <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
     <button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
     <button class="endbtn" onclick="openFLW('${jsq(j.name)}')">Edit</button>
   </div>`;
+}
+/* A mission taken apart, in the order it happens (missionview.py, GET
+   /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
+   details, what the flow of the mission is, what are the things inside it". Built with
+   text nodes: the brief, a step's words and a preview are model or page text. */
+var JOB_DETAIL={open:''};
+async function jobDetail(btn,name){
+  const row=btn.closest('.job-row');if(!row)return;
+  const had=row.nextElementSibling&&row.nextElementSibling.classList.contains('job-flow');
+  document.querySelectorAll('.job-flow').forEach(e=>e.remove());
+  document.querySelectorAll('.job-row [aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+  if(had&&JOB_DETAIL.open===name){JOB_DETAIL.open='';return}
+  JOB_DETAIL.open=name;btn.setAttribute('aria-expanded','true');
+  const box=document.createElement('div');box.className='job-flow';box.textContent='Reading…';row.after(box);
+  let d;try{d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail')}catch(e){box.textContent=String(e.message||e);return}
+  if(!box.isConnected)return;
+  box.textContent='';box.append(jobFlowNode(d));
+}
+function jobFlowNode(d){
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  const root=mk('ol','jf');
+  const step=(n,title,fill)=>{const li=mk('li','jf-step');li.append(mk('span','jf-n',String(n)));
+    const b=mk('div','jf-b');b.append(mk('b','jf-h',title));fill(b);li.append(b);root.append(li);return b};
+  const list=(b,items)=>{if(!items.length)return;const u=mk('ul','jf-l');items.forEach(x=>{const li=mk('li');
+    if(typeof x==='string')li.textContent=x;else li.append(x);u.append(li)});b.append(u)};
+  step(1,'Starts',b=>list(b,(d.starts||[]).map(s=>s.words+(s.armed?'':' (not armed: the mission is off)'))));
+  step(2,'What it is told',b=>{const p=mk('div','jf-told',d.told||'(nothing written)');b.append(p);
+    if((d.told||'').length>420){p.classList.add('clip');const m=mk('button','jf-more','Show all');m.type='button';
+      m.onclick=()=>{p.classList.toggle('clip');m.textContent=p.classList.contains('clip')?'Show all':'Show less'};b.append(m)}});
+  step(3,'Who works on it',b=>{
+    b.append(mk('p','jf-p',`${d.master.name} ${d.master.words}.`));
+    list(b,(d.roster||[]).map(m=>{const f=mk('span','jf-who');
+      if(typeof avatarImg==='function'&&!m.linked){const s=mk('span');s.innerHTML=avatarImg(m.name,'av-tool');f.append(s)}
+      f.append(mk('b','',m.name));
+      const bits=[m.missing?'not on this machine any more':(m.why||m.about||''),m.brain,
+        (m.tools||[]).length?'can use '+m.tools.slice(0,8).join(', ')+((m.tools.length>8)?'…':''):''].filter(Boolean);
+      if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
+  step(4,'What it may reach',b=>{
+    const r=[];
+    if((d.tools||[]).length)r.push('Tools: '+d.tools.join(', '));
+    if((d.net||[]).length)r.push('Web: '+d.net.join(', '));
+    if((d.reads||[]).length)r.push('Reads: '+d.reads.join(', '));
+    if((d.writes||[]).length)r.push('Writes: '+d.writes.join(', '));
+    (d.sites||[]).forEach(s=>r.push('Site: '+s));
+    (d.recordings||[]).forEach(x=>r.push('Recording: '+x.words));
+    if(d.db)r.push('Its own database: '+(typeof d.db==='string'?d.db:(d.db.words||Object.keys(d.db.declared||{}).join(', '))));
+    if(d.memory)r.push('Memory: '+d.memory);
+    list(b,r.length?r:['Nothing beyond its own work.']);
+    const lim=d.limits||{};b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`));
+    if((d.grants||[]).length){const det=mk('details','jf-g');det.append(mk('summary','',`The ${d.grants.length} permissions it holds`));
+      const u=mk('ul','jf-l');d.grants.forEach(g=>{const li=mk('li',g.effect==='deny'?'deny':'');li.textContent=(g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource+(g.note?' · '+g.note:'');u.append(li)});
+      det.append(u);b.append(det)}});
+  step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
+  step(6,'Last run',b=>{const l=d.last;
+    if(!l){b.append(mk('p','jf-p','It has not run yet.'));return}
+    b.append(mk('p','jf-p',`${l.status||'?'} · ${jobAgo(l.started)} · ${(l.tokens||0).toLocaleString()} tokens`));
+    const u=mk('ol','jf-run');(l.steps||[]).forEach(s=>{const li=mk('li','jf-'+s.kind);
+      if(s.who)li.append(mk('b','',s.who+' '));li.append(document.createTextNode(s.text));u.append(li)});
+    if((l.steps||[]).length)b.append(u);
+    if(l.more)b.append(mk('p','jf-p',`…and ${l.more} more steps.`));
+    const go=mk('button','endbtn','All of this run');go.type='button';
+    go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
+  return root;
 }
 async function renderJobs(body,w){
   if(JOBS.tab==='history')return renderJobHistory(body);

@@ -23777,6 +23777,17 @@ async def api_run_subagent(name: str, body: dict):
 # job IS a flow and a second one of any of those would be a second set of bugs.
 # ---------------------------------------------------------------------------
 
+@app.get("/api/missions/{name}/detail")
+async def api_mission_detail(name: str):
+    """A mission taken apart (missionview.py): how it starts, what it is told, who works on
+    it, what it may reach, where it delivers, and its last run step by step."""
+    from . import missionview
+    d = missionview.detail(state["store"], state["cfg"], name)
+    if not d:
+        return JSONResponse({"error": f"no mission called {name}"}, status_code=404)
+    return d
+
+
 @app.get("/api/jobs")
 async def api_jobs(request: Request):
     """The catalogue, the ways out this machine actually has, and what is already

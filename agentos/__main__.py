@@ -4211,6 +4211,18 @@ def _job_cli(args):
         print(f"✓ {args.name} — `bento job recipes` now opens on your missions")
         return
 
+    if act == "show":
+        # one mission taken apart: the same answer as its Details panel (missionview.py)
+        from . import missionview
+        if not args.name:
+            print("usage: bento job show NAME   (bento job list names them)")
+            sys.exit(1)
+        d = missionview.detail(store, cfg, args.name)
+        print(missionview.text(d))
+        if not d:
+            sys.exit(1)
+        return
+
     if act == "history":
         # what ran on its own, schedules included: the Missions app's History tab.
         # Read from the database, so it works with the server down.
@@ -13814,9 +13826,9 @@ def main():
                                        "half of the Missions app and the first-run screen")
     p_job.add_argument("action", nargs="?", default="list",
                        choices=["list", "recipes", "add", "run", "persona", "history",
-                                "schedules"])
+                                "schedules", "show"])
     p_job.add_argument("name", nargs="?", default="",
-                       help="recipe id for `add`, mission name for `run` or `history`, "
+                       help="recipe id for `add`, mission name for `run`, `show` or `history`, "
                             "an app's name for `schedules`, "
                             "founder|coder|consultant for `persona`")
     p_job.add_argument("--task", default="", help="history: only the runs of this schedule (its id)")

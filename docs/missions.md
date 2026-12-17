@@ -62,6 +62,28 @@ number for that and it is there.
 A failed run says so in the row, in the words the run recorded — `error ·
 ConnectError` — not softened.
 
+### Everything inside a mission
+
+**Details** on a mission opens its whole flow, in the order it happens: how it starts,
+what it is told, who works on it (and on which brain), what it may reach, where it
+delivers, and what its last run did, step by step: who handed what to whom, the tools
+each used, what you were asked and answered, and how it finished. `bento job show NAME`
+prints the same in a terminal.
+
+![A mission's Details: its six steps, from how it starts to what it delivers](screenshots/mission-details-desk.png)
+
+![The last run of a mission: the master hands the pricing page to the watcher, the watcher fetches and compares, asks you before saving the report, and it finishes with the price change](screenshots/mission-last-run-desk.png)
+
+<img src="screenshots/mission-details-phone.png" alt="A mission's Details on a phone, the same numbered steps" width="300">
+
+The tabs each say what they are. **Run** is your missions. **History** is every run that
+happened on its own. **Build** shows the parts inside each mission (the code calls each
+mission's definition a flow). **Schedule** is plain prompts on a timer. **Routines** are
+shortcuts on this desktop, a named list of actions you run with one click or a hot corner;
+nothing there runs on its own.
+
+![Missions → Routines, with the line that says what routines are](screenshots/missions-routines-desk.png)
+
 ### One run, start to finish
 
 Open a run and the Run Inspector tells it as a story. At the top you see when it
@@ -186,6 +208,7 @@ bento job add standup --folder ~/code --at 09:00
 bento job add competitor-watch --urls 'https://acme.com/pricing,https://acme.com/changelog'
 bento job add client-report --client Acme --folder ~/Clients/Acme --day friday --at 15:00
 bento job list                               # what runs, what it last said, what it holds
+bento job show standup-code                  # one mission taken apart, its last run step by step
 bento job run standup-code                   # now, while you watch
 bento job history                            # every run, schedules included
 bento job history standup-code               # the runs of one mission

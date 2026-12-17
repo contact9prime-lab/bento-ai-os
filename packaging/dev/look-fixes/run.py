@@ -55,6 +55,21 @@ raw["company"].update(name="Quant Trading", about="a trading desk")
 plan, _ = company.normalize(raw, names)
 company.apply(cfg, store, plan, {"mail": False, "calendar": False}, talk=False)
 cfgmod.save_config(cfg)
+# a mission with one run recorded, for its Details panel
+from agentos import jobs
+name = jobs.install(cfg, store, "page-watch", {"url": "https://example.com/pricing", "deliver": "report"})["flow"]["name"]
+rid = store.fabric_run_start("flow", name, "go", flow=name)
+store.fabric_event(rid, "node_add", {"node_id": "d1", "agent": "watcher", "task": "Fetch the pricing page and compare it with last time"})
+child = store.fabric_run_start("delegate", "watcher", "Fetch the pricing page", parent_run=rid, flow=name)
+store.fabric_event(child, "step", {"tool": "fetch_url", "status": "start", "detail": "example.com/pricing"})
+store.fabric_event(child, "step", {"tool": "recall", "status": "start", "detail": "pricing last time"})
+store.fabric_event(child, "step", {"tool": "remember", "status": "start", "detail": "pricing today"})
+store.fabric_event(rid, "artifact", {"agent": "watcher", "status": "ok", "bytes": 412,
+    "preview": "The Team plan went from $12 to $15 a seat. Nothing else changed."})
+store.fabric_event(rid, "approval", {"state": "asked", "tool": "save_report", "reason": "writes the report"})
+store.fabric_event(rid, "approval", {"state": "allowed", "tool": "save_report"})
+store.fabric_event(rid, "flow_end", {"status": "ok", "preview": "Team plan up from $12 to $15 a seat", "delivered": ["report"]})
+store.fabric_run_finish(rid, "ok", output="Team plan up from $12 to $15 a seat")
 print("ok")
 '''
 
@@ -231,6 +246,35 @@ async def step_cards(pw):
     await b.close()
 
 
+async def mission_detail(pw, phone=False):
+    b, p, errs = await page_for(pw, phone=phone, motion=False)
+    await p.evaluate("()=>{JOBS.tab='run';openApp('jobs')}")
+    await p.wait_for_selector(".job-row", timeout=20000)
+    await p.locator(".job-row button", has_text="Details").first.click()
+    await p.wait_for_selector(".jf-step", timeout=15000)
+    await p.wait_for_timeout(500)
+    steps = await p.locator(".jf-step").count()
+    run = " ".join((await p.inner_text(".jf-run")).split())
+    check(steps == 6 and "hands “Fetch the pricing page" in run and "uses fetch_url" in run,
+          f"the mission opens in {steps} steps, with its last run: {run[:90]!r}")
+    say = await p.inner_text(".job-tabsay")
+    check("Details" in say, f"the tab says what it is: {say!r}")
+    await p.locator(".job-flow").evaluate("e=>e.scrollIntoView({block:'start'})")
+    await p.wait_for_timeout(300)
+    await p.screenshot(path=str(OUT / f"mission-details-{'phone' if phone else 'desk'}.png"))
+    if not phone:
+        await p.locator(".jf-run").evaluate("e=>e.closest('.jf-step').scrollIntoView({block:'start'})")
+        await p.wait_for_timeout(300)
+        await p.screenshot(path=str(OUT / "mission-last-run-desk.png"))
+        await p.evaluate("()=>jobSetTab(4)")
+        await p.wait_for_timeout(1200)
+        say = await p.inner_text(".job-tabsay")
+        check("Shortcuts on this desktop" in say, "Routines says what it is")
+        await p.screenshot(path=str(OUT / "missions-routines-desk.png"))
+    check(not errs, f"no page errors in Missions: {errs[:2]}")
+    await b.close()
+
+
 async def main():
     home = Path(os.environ.get("LOOK_HOME", "/tmp/look-fixes-home"))
     from playwright.async_api import async_playwright
@@ -259,6 +303,9 @@ async def main():
             await toast_over_dialog(pw)
             print("\n4. Step cards", flush=True)
             await step_cards(pw)
+            print("\n5. A mission taken apart", flush=True)
+            await mission_detail(pw)
+            await mission_detail(pw, phone=True)
     finally:
         proc.terminate()
         proc.wait(10)

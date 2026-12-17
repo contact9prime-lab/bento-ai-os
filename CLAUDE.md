@@ -497,6 +497,12 @@ Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the sa
 catalogue and the same install on a headless Pi, which is where a standing job earns its
 keep and where there is no wizard.
 
+**A mission opens as its whole flow** (`agentos/missionview.py`, `/api/missions/{name}/detail`, `jobDetail`/`jobFlowNode`
+in 14a-jobs.js, `bento job show`; `tests/test_mission_view.py`). Asked as "I don't get the details, what the flow of the
+mission is". Six steps read from the records it already has (flow row, triggers, `declared_grants`, runs and their
+events, a hand-over's child run for its tools); never stored twice. The panel is text nodes. Each tab has one line
+saying what it is (`JOB_TAB_WORDS`), because "what is routine for? also flows" was a fair question.
+
 **Every run that happened on its own is in Missions → History, and a schedule's runs are
 one tap from its row** (`agentos/runlog.py`, `14c-history.js`, `/api/missions/history`,
 `bento job history`; `tests/test_mission_history.py`). Reported as "I can't find the runs

@@ -8,6 +8,8 @@
 - **Codex's messages are separate paragraphs.** Two of its messages in one reply were glued together ("…remains disabled.### Bento").
 - **Toasts show above dialogs.** Adding an agent to a company said "✓ added" under the people dialog's blur. A floating approval card is above dialogs too.
 - **The World reads in a dark room.** The greeting, the date, the suggestions and the Brief line are white on a shade whatever your theme, the prompt bar is solid and keeps clear of your lead's question, and names in a row of people no longer lie on top of each other.
+- **See everything inside a mission.** Details on a mission opens its whole flow in order: how it starts, what it is told, who works on it and on which brain, what it may reach, where it delivers, and its last run step by step. `bento job show NAME` in a terminal.
+- **Each Missions tab says what it is.** One line under the tabs: Run, History, Build (the parts inside each mission), Schedule (plain prompts on a timer) and Routines (desktop shortcuts you run with a click).
 - **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
 
 ## 0.100.95 — 2026-12-16
