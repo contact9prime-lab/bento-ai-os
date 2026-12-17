@@ -574,7 +574,7 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "recording.replay", f"recording:{args.get('_rec') or '*'}"
     if name == "save_recording":
         return "recording.write", "recording:*"
-    if name == "flow_add_step":
+    if name in ("flow_add_step", "flow_add_browser_steps"):
         return "recording.write", f"recording:{str(args.get('flow') or '*')[:80]}"
     if name in ("browser_click", "browser_type", "browser_key", "browser_upload"):
         # one that can't be taken back (post, send, pay, delete: cdpbrowser.commit_of, read off
@@ -871,7 +871,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # turn. Reading stays free; only the write that outlives the turn is shown.
 TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # steps kept to be replayed later, and steps replayed now: never on a page's say-so
-               "save_recording", "replay_recording", "flow_add_step",
+               "save_recording", "replay_recording", "flow_add_step", "flow_add_browser_steps",
                # a routine replays steps as if you had started it: never on a page's say-so
                "run_automation",
                # history a person trusts later, and a page's words are not theirs to commit

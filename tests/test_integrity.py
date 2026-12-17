@@ -998,7 +998,7 @@ def test_a_forwarded_lead_hears_the_note(box):
     from agentos import executors
     secevents.flag("integrity.changed", "agentos/policy.py")
     ctx = executors.context_for("")
-    assert "Security notice from this OS" in ctx and "agentos/policy.py" not in ctx
+    assert "Security notice from Bento" in ctx and "agentos/policy.py" not in ctx
 
 
 def test_the_watcher_is_cheap_measured(box):

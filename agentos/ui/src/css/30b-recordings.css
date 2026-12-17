@@ -66,3 +66,9 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .job-flow-new button{min-height:var(--tap,34px);flex:none}
 .job-flows .rcd-list{margin-top:8px}
 .rcd-here{margin-top:6px;display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,34px)}
+.rcd-plan textarea{width:100%;box-sizing:border-box;min-height:56px}
+.rcd-plan-list{margin:0;padding-left:20px;display:grid;gap:6px}
+.rcd-plan-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rcd-plan-list li span{flex:1 1 200px;min-width:0}
+.rcd-plan-list .endbtn{min-height:var(--tap,32px)}
+.rcd-plan-note{font-size:var(--fs-sm,12px)}

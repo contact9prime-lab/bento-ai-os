@@ -5116,6 +5116,39 @@ def _recordings_cli(args):
                   + (" · posts or sends" if sm["commits"] else ""))
         print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
         return
+    if act == "plan":
+        # the AI proposes steps from your words; nothing is added here. Work steps are added with
+        # `bento recordings step`, and a part in a web page is handed to your agent in a chat
+        # (it works in the shared browser and adds its steps on a card).
+        want = (getattr(args, "want", "") or "").strip()
+        rec = recs.get(home, name) if name else None
+        if not rec or not want:
+            raise SystemExit("✗ bento recordings plan NAME --want \"what it should do\"")
+        import asyncio
+        from . import executors as ex, knowledge as kn
+        agents = [str(a.get("name")) for a in store.list_subagents() if a.get("name")]
+        apps = [str(a.get("name")) for a in store.list_apps() if a.get("name")]
+        text, who, why = asyncio.run(ex.ask_brain(cfg, "You plan flows. Answer with JSON only.",
+                                                  recs.plan_prompt(rec, want, agents, apps), timeout=180))
+        if not text:
+            raise SystemExit("✗ " + (why or "no AI answered"))
+        items, dropped = recs.read_plan(kn._parse_json(text), agents, apps)
+        if not items:
+            raise SystemExit("✗ the AI proposed no steps I could use" + (f": {'; '.join(dropped[:3])}" if dropped else ""))
+        print(f"  Proposed by {who} for “{rec['name']}”. Nothing is added until you add it.\n")
+        for i, it in enumerate(items, 1):
+            print(f"  {i}. {it['words']}")
+        n = len(rec.get("steps") or [])
+        if any(it["kind"] == "browse" for it in items):
+            print("\n  A part in a web page is done by your agent. Say this to it in a chat (bento chat):")
+            for it in items:
+                if it["kind"] == "browse":
+                    print("\n    " + recs.browse_task(rec, it["what"], n).replace("\n", "\n    "))
+        if any(it["kind"] != "browse" for it in items):
+            print("\n  Add a step with: bento recordings step NAME --code … | --ask AGENT --task … | --app APP --input … | --send telegram --text …")
+        if dropped:
+            print("\n  Left out: " + "; ".join(dropped[:5]))
+        return
     if act == "new":
         # a flow made here, not in the browser: steps follow with `step`, and browser steps
         # are recorded into it from the Web window (Record browser steps here)
@@ -14423,9 +14456,10 @@ def main():
     p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
-    p_recs = verb("recordings", help="flows: steps kept to replay with no AI (new, list, show, run, step, remove)")
-    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep", "new"])
+    p_recs = verb("recordings", help="flows: steps kept to replay with no AI (new, list, show, run, step, plan, remove)")
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep", "new", "plan"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
+    p_recs.add_argument("--want", default="", help="plan: what the flow should do, in your words (the AI proposes steps)")
     p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
     p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")
     p_recs.add_argument("--user", default="", help="an account's recordings (admins)")

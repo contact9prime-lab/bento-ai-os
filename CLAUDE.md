@@ -564,6 +564,12 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   run `packaging/dev/flow-builder/run.py`). A flow may be empty; a recorder draft that kept nothing is still refused.
   Recorded steps reach a flow only by the server's draft (`_REC_DRAFTS`, the uid checked, used once), never a list
   from the page. The X-ray counts the steps, never its parts ("What it answers" is not a step).
+- **The AI only proposes a flow's steps, and a web part is the agent's own trail** (`recordings.plan_prompt`/`read_plan`/
+  `browse_task`, `POST /api/recordings/{rid}/plan|browse`, `rcdPlanBox` in 04h, `flow_add_browser_steps`, `bento recordings
+  plan`; `tests/test_flow_ai_steps.py`, live run `packaging/dev/flow-ai-steps/run.py`). A model's click or typed value is
+  dropped and named: a page part is words the person hands to their agent ("Do it in the browser" sends `browse_task` as
+  their message), it signs in through `browser_wait_for_person`, and `flow_add_browser_steps` (ALWAYS_ASK, `recording.write`)
+  splices `cdpbrowser.trail_steps` on a card that lists them. Nothing proposed is saved until the person adds it.
 - **A mission or a flow is X-rayed from its definition** (`xray.mission`/`recording`/`where`/`words`,
   `/api/stage/xray?mission=|recording=`, ⌖ in 14a-jobs.js and 04h-recordings.js, `bento stage xray NAME`,
   the `mission_xray` tool). Every part is something the definition names, its role is where it runs

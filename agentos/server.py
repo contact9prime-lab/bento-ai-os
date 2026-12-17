@@ -25715,6 +25715,52 @@ async def api_recordings_add_step(rid: str, body: dict):
     return {"ok": True, "recording": _recs.summary(got)}
 
 
+@app.post("/api/recordings/{rid}/plan")
+async def api_recordings_plan(rid: str, body: dict):
+    """The AI proposes steps for a flow from the person's words. Nothing is saved: each proposed
+    step is added by the person (the steps route), and a part in a web page comes back as words
+    that the person hands to their agent ("Do it in the browser"), whose own steps are then added
+    on a card (flow_add_browser_steps). recordings.read_plan reads the answer field by field."""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    want = str((body or {}).get("request") or "").strip()
+    if not want:
+        return JSONResponse({"error": "say what the flow should do"}, status_code=400)
+    store, cfg = state["store"], state["cfg"]
+    agents = [str(a.get("name")) for a in (store.list_subagents() or []) if a.get("name")]
+    apps = [str(a.get("name")) for a in (store.list_apps() or []) if a.get("name")]
+    from . import executors as _ex, knowledge as _kn
+    text, who, why = await _ex.ask_brain(cfg, "You plan flows. Answer with JSON only.",
+                                         _recs.plan_prompt(rec, want, agents, apps), timeout=180)
+    if not text:
+        return JSONResponse({"error": why or "no AI answered"}, status_code=503)
+    items, dropped = _recs.read_plan(_kn._parse_json(text), agents, apps)
+    if not items:
+        return JSONResponse({"error": "the AI proposed no steps I could use"
+                             + (f" ({'; '.join(dropped[:3])})" if dropped else ""), "dropped": dropped},
+                            status_code=422)
+    return {"ok": True, "items": items, "dropped": dropped, "by": who}
+
+
+@app.post("/api/recordings/{rid}/browse")
+async def api_recordings_browse(rid: str, body: dict):
+    """What the person's agent is asked when they hand it a browser part of their flow. The page
+    sends it into Chat as the person's own message, so the agent's turn is theirs."""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    body = body or {}
+    what = str(body.get("what") or "").strip()
+    if not what:
+        return JSONResponse({"error": "say what to do in the browser"}, status_code=400)
+    try:
+        at = max(0, min(int(body.get("at", len(rec.get("steps") or []))), len(rec.get("steps") or [])))
+    except (TypeError, ValueError):
+        at = len(rec.get("steps") or [])
+    return {"ok": True, "task": _recs.browse_task(rec, what, at)}
+
+
 @app.delete("/api/recordings/{rid}/steps/{i}")
 async def api_recordings_drop_step(rid: str, i: int):
     """A person taking one step out of a recording."""

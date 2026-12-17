@@ -178,7 +178,7 @@ function browserPaint(w,m){
 function browserNeedHTML(name,args){
   if(String(name||'').replace(/^mcp__bento__/,'')!=='browser_wait_for_person')return '';
   const why=String((args||{}).reason||'').trim();
-  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(why):''}. Do it there, then press Done.</span>`
+  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(String(why).replace(/[.\s]+$/,'')):''}. Do it there, then press Done.</span>`
     +`<button type="button" class="pact" onclick="event.stopPropagation();openApp('browser')">Open the browser</button></div>`;
 }
 /* The browser needs the person and its window may not be open: open it, or offer to. */

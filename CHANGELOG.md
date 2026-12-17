@@ -3,6 +3,7 @@
 
 ## 0.100.97 — 2026-12-17
 
+- **The AI drafts a flow's steps, and your agent does the web parts.** Under a flow's steps, ✦ Draft the steps with AI proposes steps from your words, and you add the ones you want. A part in a web page goes to your agent, which does it in the Web window, stops for you to sign in, and adds what it did to the flow on a card. Your sign-in isn't kept.
 - **Codex runs your missions.** With Codex CLI as your brain, missions, your specialists and your agent's other self now run on Codex, walled off: it starts in an empty folder, can't see your files, and can reach only its own model and Bento's tools. Before, all of them fell back to whatever provider model was left in settings, without saying so. On a machine that can't wall it off, the Missions tab says why and which model runs them instead.
 - **Updates never offer an older version.** If updates follow a branch that is behind the copy you run (a test branch you followed once), About and Settings say so and offer "Follow master", instead of "0.100.77 available" on 0.100.96.
 - **Build a flow in Bento.** Missions → Flows: name a flow and add its steps (code, a question for an agent, an app, a message), then **Record browser steps here** at any place. The Web window opens and what you do there goes into the flow at that spot. ⌖ X-ray shows the whole flow. `bento recordings new NAME`; your agent can make one with `flow_add_step`, on a card.

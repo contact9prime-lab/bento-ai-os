@@ -556,7 +556,7 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               "request_capability",
               # a step added to a flow runs on the person's next Replay with no card of its own,
               # so adding it is the person's yes, on a card that shows the step
-              "flow_add_step",
+              "flow_add_step", "flow_add_browser_steps",
               # which company the desk is in, and a new one: the person's, every time. The
               # lead offers it when the work asked for is another company's; '@Company' in
               # a chat asks the same card
@@ -5291,6 +5291,14 @@ class Toolbox(usersmod.Scoped):
             return "risky", (f"Adds a step to your flow “{str(args.get('flow') or '?')[:60]}”: "
                              f"{_rmod.step_words(st) if st else 'a step that is not valid'}. It runs the next "
                              "time the flow plays.")
+        if name == "flow_add_browser_steps":
+            # risk_of binds `usersmod` locally further down, so this branch imports its own
+            from . import recordings as _rc, users as _um
+            _f = str(args.get("flow") or "?")
+            with contextlib.suppress(Exception):
+                _f = (_rc.get(_um.home_for(_um.current() or ""), _f) or {}).get("name") or _f
+            return "risky", (f"Adds what your agent just did in the browser to your flow "
+                             f"“{_f[:60]}”. Those steps run the next time it plays.")
         if name == "save_recording":
             return "risky", (f"Keeps the browser steps of this task as a recording called "
                              f"“{str(args.get('name') or '?')[:60]}”, to replay later with no AI.")
@@ -6878,6 +6886,43 @@ class Toolbox(usersmod.Scoped):
         return (f"made the flow “{got['name']}” with 1 step" if made else
                 f"added. “{got['name']}” now has {len(got['steps'])} steps") + ":\n" + "\n".join(
             f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(got["steps"]))
+
+    async def flow_add_browser_steps(self, flow: str, at: int | None = None) -> str:
+        """Put what this turn did in the shared browser into a flow, at a place. The steps are the
+        browser's own trail (cdpbrowser.trail_steps), never a list from the model; the card the
+        person answered showed them. Their sign-in, done by hand during browser_wait_for_person, is
+        not the agent's and is not kept: a replay that meets the sign-in page again stops and asks."""
+        from . import cdpbrowser, recordings
+        uid = usersmod.current() or ""
+        home = usersmod.home_for(uid)
+        steps = cdpbrowser.trail_steps(uid)
+        if sum(1 for s in steps if s.get("kind") in ("open", "click", "type", "key")) < 1:
+            return ("[error] there are no browser steps from this task to add. Do it with the browser "
+                    "tools first, then call this.")
+        rec = recordings.get(home, str(flow or "").strip())
+        made = False
+        if not rec:
+            rec, _dr, why = recordings.save(home, {"name": str(flow or "").strip(), "steps": [], "by": "agent"},
+                                            empty_ok=True)
+            if not rec:
+                return f"[error] {why}"
+            made = True
+        n0 = len(rec.get("steps") or [])
+        new, why = recordings.splice(rec, n0 if at is None else int(at), steps)
+        if not new:
+            return f"[error] {why}"
+        got, dropped, why = recordings.save(home, new)
+        if not got:
+            return f"[error] {why}"
+        added = len(got["steps"]) - n0
+        self.store.log("browser", f"{added} browser steps added to the flow {got['name']}", {"recording": got["id"]})
+        if getattr(self, "broadcast_user", None):
+            with contextlib.suppress(Exception):
+                await self.broadcast_user({"type": "recordings"}, uid)
+        return ((f"made the flow “{got['name']}” with " if made else f"added to “{got['name']}”: ")
+                + f"{added} browser steps. It has {len(got['steps'])} now:\n"
+                + "\n".join(f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(got["steps"]))
+                + (f"\nLeft out: {'; '.join(dropped)}" if dropped else ""))
 
     async def save_recording(self, name: str, ask: dict | None = None) -> str:
         """Keep what this turn did in the browser as a recording."""
@@ -8710,6 +8755,18 @@ WORKSPACE_TOOL_SCHEMAS = [
             "name": {"type": "string", "description": "the recording's name, as list_recordings shows it"},
             "values": {"type": "object", "description": "what to type for each value it asks for, by name"}},
             "required": ["name"]},
+    },
+    {
+        "name": "flow_add_browser_steps",
+        "description": "Add what you just did in the shared browser to one of the person's flows, at a "
+                       "place, so it replays with the flow's other steps. Do the part in the browser first "
+                       "(if a page asks to sign in, call browser_wait_for_person and let the person do it; "
+                       "never type a password). The steps added are the ones the browser saw you take, "
+                       "shown to the person on a card. A flow that doesn't exist yet is made.",
+        "parameters": {"type": "object", "properties": {
+            "flow": {"type": "string", "description": "The flow (recording) by name or id; a new name makes a new flow."},
+            "at": {"type": "integer", "description": "Where they go: 0 is first; leave out for the end."}},
+            "required": ["flow"]},
     },
     {
         "name": "save_recording",
