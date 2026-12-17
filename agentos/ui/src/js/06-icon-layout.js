@@ -206,8 +206,9 @@ function buildDesktop(){
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
       <button data-x="arrange">Arrange widgets</button><hr>
+      ${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
-      <button data-a="settings">Settings</button><button data-a="about">About AgentOS</button>`;
+      <button data-a="settings">Settings</button><button data-a="about">About Bento</button>`;
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
       const x=b.dataset.x;
       if(x==='arrange')arrangeWidgets();
@@ -217,9 +218,23 @@ function buildDesktop(){
       else if(x==='shot-full')takeScreenshot('full');
       else if(x==='shot-sel')takeScreenshot('select');
       else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
+      else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
+      else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
+}
+/* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
+   menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
+function ctxSceneHTML(){
+  let on=false,now='',list=[];
+  try{on=IMMERSIVE.on;now=on?immersiveSceneNow():'';
+    const lite=typeof liteScreen==='function'&&liteScreen();
+    list=DESK_MAIN_SCENES.filter(x=>!lite||LITE_SCENES[x])}catch(e){on=false}
+  if(!on||!list.length)return '';
+  return `<div class="ctx-h">Scene on this desktop</div><div class="ctx-scenes">${list.map(x=>
+    `<button data-scene="${esc(x)}" class="${x===now?'on':''}" aria-pressed="${x===now}">${esc(IMMERSIVE_NAMES[x]||x)}</button>`).join('')}</div>
+    <button data-x="scenes">More scenes…</button><hr>`;
 }
 function toggleStart(force){
   const sm=$('#startmenu');

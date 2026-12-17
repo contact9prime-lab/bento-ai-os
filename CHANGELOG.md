@@ -8,6 +8,7 @@
 - **Build a flow in Bento.** Missions → Flows: name a flow and add its steps (code, a question for an agent, an app, a message), then **Record browser steps here** at any place. The Web window opens and what you do there goes into the flow at that spot. ⌖ X-ray shows the whole flow. `bento recordings new NAME`; your agent can make one with `flow_add_step`, on a card.
 - **The Web window says why the browser won't start.** It used to say "the browser has closed". It now names the cause from Chromium's own words, and on Ubuntu 23.10 and newer, where AppArmor blocks Chromium's sandbox for Bento's own browser, **Let Bento's browser run** adds the one rule it needs (with your password). `bento browser allow`.
 - **Each account keeps its own theme.** Picking a theme changed it for everyone who used that browser. It is kept with your account now, so it also follows you to another browser.
+- **Right-click the desktop to change its scene.** The menu has a Scene on this desktop row (Town, Devices, App Hub) and More scenes… for the rest.
 - **Shortcuts are called shortcuts.** The tab, its heading and its button all say Shortcuts (they said Routines and New automation).
 - **The App Hub shows a pinned widget once.** It was drawn on the hub's board and again on the desktop behind it.
 

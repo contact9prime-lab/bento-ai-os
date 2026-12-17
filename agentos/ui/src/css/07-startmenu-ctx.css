@@ -44,3 +44,8 @@
 #ctxmenu button:hover{background:var(--bg4)}
 #ctxmenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px}
 
+/* the desktop's scene, from a right-click (ctxSceneHTML): a row of the main scenes */
+#ctxmenu .ctx-h{padding:6px 10px 2px;font-size:var(--fs-2xs);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+#ctxmenu .ctx-scenes{display:flex;gap:4px;padding:2px 4px 4px}
+#ctxmenu .ctx-scenes button{flex:1;justify-content:center;text-align:center;border:1px solid var(--line);padding:6px 8px;width:auto}
+#ctxmenu .ctx-scenes button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}

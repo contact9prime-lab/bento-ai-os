@@ -543,6 +543,11 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 #ctxmenu button:hover{background:var(--bg4)}
 #ctxmenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px}
 
+/* the desktop's scene, from a right-click (ctxSceneHTML): a row of the main scenes */
+#ctxmenu .ctx-h{padding:6px 10px 2px;font-size:var(--fs-2xs);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+#ctxmenu .ctx-scenes{display:flex;gap:4px;padding:2px 4px 4px}
+#ctxmenu .ctx-scenes button{flex:1;justify-content:center;text-align:center;border:1px solid var(--line);padding:6px 8px;width:auto}
+#ctxmenu .ctx-scenes button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
 /* ================= boot splash ================= */
 #boot{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity var(--d-slower) var(--ease-out)}
 #boot.off{opacity:0;pointer-events:none}
@@ -21360,8 +21365,9 @@ function buildDesktop(){
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
       <button data-x="arrange">Arrange widgets</button><hr>
+      ${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
-      <button data-a="settings">Settings</button><button data-a="about">About AgentOS</button>`;
+      <button data-a="settings">Settings</button><button data-a="about">About Bento</button>`;
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
       const x=b.dataset.x;
       if(x==='arrange')arrangeWidgets();
@@ -21371,9 +21377,23 @@ function buildDesktop(){
       else if(x==='shot-full')takeScreenshot('full');
       else if(x==='shot-sel')takeScreenshot('select');
       else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
+      else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
+      else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
+}
+/* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
+   menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
+function ctxSceneHTML(){
+  let on=false,now='',list=[];
+  try{on=IMMERSIVE.on;now=on?immersiveSceneNow():'';
+    const lite=typeof liteScreen==='function'&&liteScreen();
+    list=DESK_MAIN_SCENES.filter(x=>!lite||LITE_SCENES[x])}catch(e){on=false}
+  if(!on||!list.length)return '';
+  return `<div class="ctx-h">Scene on this desktop</div><div class="ctx-scenes">${list.map(x=>
+    `<button data-scene="${esc(x)}" class="${x===now?'on':''}" aria-pressed="${x===now}">${esc(IMMERSIVE_NAMES[x]||x)}</button>`).join('')}</div>
+    <button data-x="scenes">More scenes…</button><hr>`;
 }
 function toggleStart(force){
   const sm=$('#startmenu');

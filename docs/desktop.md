@@ -128,6 +128,11 @@ The other scenes are under **More scenes**. A small machine's own screen is offe
 scenes it can draw; the App Hub is not one of them yet, because what its widgets cost there has
 not been measured.
 
+Right-click the desktop for the same three. The menu's **Scene on this desktop** row changes the
+desktop you clicked, and **More scenes…** opens the full menu.
+
+![Right-clicking the desktop: the Scene on this desktop row with Town, Devices and App Hub](screenshots/ctx-scene-desk.png)
+
 #### A company per desktop
 
 If you keep two or more companies, the menu has a **Company** row. Pick one and coming to that
