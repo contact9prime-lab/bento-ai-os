@@ -1513,6 +1513,16 @@ def doctor(fix: bool = False, session: bool = False):
                        f" · keeping {ret.get('logs_days', 30)}d of logs"))
     except Exception as e:
         bad(f"db check failed: {e}")
+    # the browser Bento drives (ownbrowser.py): none, the machine's, or its own and how old
+    try:
+        from . import cdpbrowser as _cb
+        from . import ownbrowser as _ob
+        _b = _ob.status(system=_cb.system_binary(), setting=_cb._named(cfg))
+        _lvl = bad if (_b["own"] or {}).get("missing") else warn if (_b["using"] == "none" or _b["stale"]) else ok
+        _lvl("browser: " + _b["line"] + ("  (bento browser install)" if _b["using"] == "none" and _b["can_install"]
+                                         else "  (bento browser update)" if _b["stale"] else ""))
+    except Exception as e:
+        warn(f"browser: could not check ({type(e).__name__})")
     # a copy somewhere else (offsite.py): a backup on this disk is lost with the disk
     try:
         from . import offsite as _offsite
@@ -2911,6 +2921,12 @@ def _hub_cli(args):
                 item = ""                 # the open company, which may have no id of its own yet
         if kind in ("skill", "tool") and not item:
             raise hub.HubError(f"name the {kind}: bento registry push {kind} NAME")
+        if kind == "scene" and not item:
+            from . import scenepack
+            mine = scenepack.publishable(store)
+            raise hub.HubError("name the world to publish as a scene: bento registry push scene WORLD"
+                               + ("\n  yours: " + ", ".join(w["id"] for w in mine) if mine else
+                                  "\n  you have none of your own yet: build one in the World scene"))
         pkg = hub.package(kind, store, cfg, name=item)
         return pkg, pkg.get("name") or item or kind
 
@@ -3000,9 +3016,12 @@ def _hub_cli(args):
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "MCP Servers in the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
-                    "company": ""}[kind]
+                    "company": "", "scene": ""}[kind]
             if kind == "company":
                 _company_get_cli(hub, got, cfg, args)
+                return
+            if kind == "scene":
+                _scene_get_cli(hub, got, cfg, args)
                 return
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
@@ -3010,8 +3029,8 @@ def _hub_cli(args):
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
-                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company "
-                      "[NAME, FILE, DATASET ID or COMPANY]")
+                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company|scene "
+                      "[NAME, FILE, DATASET ID, COMPANY or WORLD]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
             if (act == "push" or args.licence) and kind != "dataset":
@@ -3034,6 +3053,8 @@ def _hub_cli(args):
             text = hub.text_of(pkg)
             rep = hub.report(kind, text, pkg)
             show_report(rep)
+            for w in rep.get("scene_words") or []:
+                print(f"  {w}")
             if act == "report" or not rep["ok"]:
                 return
             version = args.version or "1.0.0"
@@ -3069,6 +3090,36 @@ def _hub_cli(args):
         if leaks:
             print("  found: " + ", ".join(map(str, leaks)))
         sys.exit(1)
+
+
+def _scene_get_cli(hub, got: dict, cfg: dict, args) -> None:
+    """After `bento registry get scene/…`: what it is, then added to the World's list on a typed yes."""
+    from . import config as cfgmod, memory, scenepack
+    store = memory.Store()
+    try:
+        pv = scenepack.preview(store, got["package"])
+    except ValueError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    print("\n" + scenepack.text(pv))
+    if not pv["fits"]:
+        sys.exit(1)
+    if getattr(args, "yes", False) is not True:
+        try:
+            ok = input("\ntype add to put this scene in your World's list (yours are kept): ").strip() == "add"
+        except EOFError:
+            ok = False
+        if not ok:
+            print("nothing was added. The file is saved above.")
+            return
+    try:
+        out = hub.install_checked(got, store, cfg)
+    except hub.HubError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    cfgmod.save_config(cfg)
+    print(f"✓ added {out['world']['name']} ({out['world']['id']}). Open the World scene and pick it, or give it "
+          f"to a company: bento company look scene world world {out['world']['id']}")
 
 
 def _company_get_cli(hub, got: dict, cfg: dict, args) -> None:
@@ -3774,10 +3825,30 @@ def _flow_cli(args):
         print(f"    read it in Missions → Build, then: agentos flow enable {flow['name']}")
         return
 
-    if act in ("add", "trigger", "rotate", "enable", "disable"):
+    if act in ("add", "trigger", "rotate", "enable", "disable", "db"):
         if not args.name:
             print(f"which flow? `agentos flow {act} <name>`")
             sys.exit(1)
+
+    if act == "db":
+        # a mission's own database: the tables it declares, how many rows each holds and
+        # the file's size. Never the rows: they are the mission's working notes, and the
+        # mission says what matters in its answer. Works with the server stopped.
+        if not store.get_flow(args.name):
+            print(f"no flow '{args.name}'")
+            sys.exit(1)
+        info = flowsmod.db_info(store, args.name)
+        if not info["declared"]:
+            print(f"'{args.name}' keeps no database of its own.")
+            print(f"  Its tables are set in the mission: Missions → Build, or bento flow add … --table \"songs: day date, title text\"")
+            return
+        print(f"'{args.name}' {info['words']}")
+        for t, cols in sorted(info["declared"].items()):
+            n = (info.get("rows") or {}).get(t)
+            print(f"  {t:<18} {('not used yet' if n is None else str(n) + (' row' if n == 1 else ' rows')):<14} "
+                  + ", ".join(f"{c} {ty}" for c, ty in cols.items()))
+        print(f"  {('%.1f kB' % (info['bytes'] / 1024)) if info.get('exists') else 'the file is made the first time the mission uses it'}")
+        return
 
     if act == "add":
         # Straight through flows.save — the SAME door the editor uses, so a flow
@@ -3805,6 +3876,8 @@ def _flow_cli(args):
                 "mission": args.mission or f"Standing mission: {args.name}",
                 "roster": roster,
                 "new_agents": missing,
+                # tables of its own, kept between runs: --table "songs: day date, title text"
+                **({"permissions": {"db": "\n".join(args.table)}} if getattr(args, "table", None) else {}),
                 # Disabled on purpose: enabling is the act of granting, so a flow
                 # created from a script never silently acquires permissions.
                 "enabled": 0,
@@ -3814,6 +3887,8 @@ def _flow_cli(args):
             sys.exit(1)
         print(f"✓ created '{flow['name']}' — disabled, so it holds no permissions yet")
         print(f"    roster: {', '.join(r['subagent'] for r in flow['roster'])}")
+        if (flow.get("permissions") or {}).get("db"):
+            print(f"    {flowsmod.db_words(flow['permissions']['db'])}")
         if report.get("created"):
             print(f"    new agents: {', '.join(report['created'])}")
         print(f"    next:   agentos flow trigger {flow['name']} --kind cron --at 08:00")
@@ -4228,7 +4303,8 @@ def _job_cli(args):
                     ("urls", args.urls), ("names", args.names), ("client", args.client),
                     ("day", args.day), ("at", args.at), ("minutes", args.minutes),
                     ("deliver", args.deliver), ("site", args.site), ("about", args.about),
-                    ("publish", args.publish), ("what", args.what), ("page", args.page))
+                    ("publish", args.publish), ("what", args.what), ("page", args.page),
+                    ("recording", getattr(args, "recording", "")), ("then", getattr(args, "then", "")))
                    if v}
         try:
             res = jobsmod.install(cfg, store, args.name, answers)
@@ -4247,6 +4323,14 @@ def _job_cli(args):
                   f"  ·  not signed in yet: bento sites signin {sv['site']}"))
             if sv.get("warn"):
                 print(f"  ⚠ {sv['warn']}")
+        # a recording it replays: what it may do with it, and the sites it needs you signed in on
+        for rv in jobsmod.recordings_view(((res["flow"].get("permissions") or {}).get("recordings")) or []):
+            print(f"  recording: {rv['words']}")
+            for host, ok in (rv.get("signed_in") or {}).items():
+                if not ok:
+                    print(f"    not signed in on {host} yet: bento sites signin {host}")
+            if rv.get("warn"):
+                print(f"  ⚠ {rv['warn']}")
         # The clock lives in the running server's scheduler; a job added while it is
         # down is still a real row, it just starts ticking at the next start.
         print(f"\n  bento job run {res['flow']['name']}     try it now")
@@ -4794,6 +4878,170 @@ def _services_cli(args):
     print(servicefind.report(res))
 
 
+def _browser_cli(args):
+    """`bento browser` — the browser Bento drives, and one of its own (agentos/ownbrowser.py).
+    Fetching, checking and removing work with Bento stopped: the browser is a folder of this
+    OS user's, not something the server holds."""
+    from . import cdpbrowser
+    from . import config as cfgmod
+    from . import ownbrowser as own
+    act = args.action
+    cfg = cfgmod.load_config()
+    if act == "deps":
+        print(" ".join(own.deps()))
+        return
+    if act == "auto":
+        # whether a start may fetch the browser by itself (the machine's setting)
+        want = (args.value or "").strip().lower()
+        if want in ("on", "off"):
+            cfg.setdefault("browser", {})["auto"] = want == "on"
+            cfgmod.save_config(cfg)
+        on = own.auto_wanted(cfg)
+        print("  When Bento has no browser of its own it fetches one at a start: " + ("on" if on else "off")
+              + ("" if want in ("on", "off") else "   (bento browser auto on|off)"))
+        return
+    if act == "status":
+        st = own.status(system=cdpbrowser.system_binary(), setting=cdpbrowser._named(cfg))
+        print("  " + st["line"])
+        using = cdpbrowser.binary(cfg)
+        if using:
+            print(f"  it runs: {using}")
+        if st["using"] in ("system", "none") and st["can_install"]:
+            print(f"  get Bento its own ({st['size']}): bento browser install")
+        elif st["stale"]:
+            print("  update it: bento browser update")
+        return
+    if act == "check":
+        got = own.recheck()
+        if not got:
+            print("✗ Bento has no browser of its own. bento browser install")
+            raise SystemExit(1)
+        print("✓ It starts." if not got["missing"] else "✗ " + own.deps_words(got["missing"]))
+        if got["missing"]:
+            raise SystemExit(1)
+        return
+    if act == "remove":
+        if not own.installed():
+            print("  Bento has no browser of its own to remove.")
+            return
+        if not args.yes and input("  Remove Bento's own browser? Your sign-ins are kept. [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+        own.remove()
+        print("✓ Removed. Restart Bento if its Web window is open.")
+        return
+    # install / update
+    key, why = own.platform_key()
+    if not key:
+        print(f"✗ {why}")
+        raise SystemExit(1)
+    if not args.yes:
+        print("  Bento's own browser is Google's Chrome for Testing build of Chromium.")
+        print(f"  {own.LICENCE}.")
+        print(f"  This machine downloads it from Google ({own.SIZE_WORDS}) into {own.home()}. No admin password is needed.")
+        if input("  Download it? [Y/n] ").strip().lower() in ("n", "no"):
+            return
+    last = {"pct": -1}
+
+    def progress(got, total):
+        pct = int(100 * got / total) if total else 0
+        if pct >= last["pct"] + 5:
+            last["pct"] = pct
+            print(f"\r  {got // 1048576} of {total // 1048576} MB", end="", flush=True)
+    try:
+        res = own.install(progress, force=(act == "update" and args.force))
+    except Exception as e:      # ownbrowser's sentence, or the network's own
+        print(f"\n✗ {e}")
+        raise SystemExit(1)
+    if last["pct"] >= 0:
+        print()
+    print(("✓ " if res["ok"] else "✗ ") + res["words"])
+    if res["ok"]:
+        print("  Restart Bento if it is running and its Web window was open.")
+    else:
+        print("  Then run: bento browser check")
+        raise SystemExit(1)
+
+
+def _recordings_cli(args):
+    """`bento recordings` — browser tasks done once and kept (agentos/recordings.py). Listing,
+    showing and removing read the account's own files, so they work with the server down. A
+    replay needs the server, because the browser is its: `run` asks it and waits."""
+    import json as _json
+    import urllib.error
+    import urllib.request
+    from pathlib import Path
+    from . import recordings as recs
+    cfg, store = _open_store(getattr(args, "user", ""))
+    home = Path(store.path).parent
+    act, name = args.action, " ".join(args.name or []).strip()
+    rows = recs.all_(home)
+    if act == "list":
+        if not rows:
+            print("  No recordings yet. In the Web window press Record, do the task, then Stop and keep.")
+            print("  Your agent can also keep what it just did in the browser (it offers after the turn).")
+            return
+        for r in rows:
+            sm = recs.summary(r)
+            last = sm["last"]
+            ran = (f"last run {'worked' if last.get('ok') else 'stopped'} in {int(last.get('ms') or 0)} ms"
+                   if last else "not run yet")
+            print(f"  {sm['name']}")
+            print(f"      {sm['count']} steps" + (f" on {', '.join(sm['sites'][:3])}" if sm["sites"] else "")
+                  + f" · {ran}" + (f" · needs {', '.join(sm['values'])}" if sm["values"] else "")
+                  + (" · posts or sends" if sm["commits"] else ""))
+        print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
+        return
+    rec = recs.get(home, name) if name else None
+    if not rec:
+        print(f"✗ There is no recording called {name!r}." if name else "  Which one? bento recordings list")
+        raise SystemExit(1)
+    if act == "show":
+        print(recs.card_text(rec))
+        need = recs.needs(rec)["values"]
+        if need:
+            print("Asked for each time: " + ", ".join(f"{k} (recorded with “{v}”)" for k, v in need.items()))
+        return
+    if act == "remove":
+        if not args.yes and input(f"  Remove “{rec['name']}”? [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+        recs.delete(home, rec["id"])
+        store.audit_add(uid=getattr(args, "user", "") or "", principal_kind="user", principal_id="", surface="cli",
+                        action="recording.delete", resource=f"recording:{rec['id']}", effect="allow",
+                        rule="person", reason=f"removed “{rec['name']}” from the terminal", outcome="ok")
+        print(f"✓ Removed “{rec['name']}”.")
+        return
+    # run
+    values = dict(v.split("=", 1) for v in (args.value or []) if "=" in v)
+    press = recs.commits(rec)
+    if press and not rec.get("trusted") and not args.yes:
+        print(f"  “{rec['name']}” presses {', '.join(press)}, which may post, send, pay or delete as you.")
+        if input("  Replay it? [y/N] ").strip().lower() not in ("y", "yes"):
+            return
+    import os
+    base = f"http://127.0.0.1:{int(os.environ.get('AGENTOS_PORT') or cfg.get('port') or 8321)}"
+    req = urllib.request.Request(f"{base}/api/recordings/{rec['id']}/run", method="POST",
+                                 data=_json.dumps({"values": values, "confirm": True, "wait": True}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            out = _json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            why = _json.loads(e.read() or b"{}").get("error") or str(e)
+        except ValueError:
+            why = str(e)
+        if e.code == 401:
+            why = "this machine has accounts, so replay it from the Web window or ask your agent to"
+        print(f"✗ {why}")
+        raise SystemExit(1)
+    except OSError:
+        print("✗ Bento isn't running here. A replay needs it: the browser is the server's. Start it with `bento serve`.")
+        raise SystemExit(1)
+    print(("✓ " if out.get("ok") else "✗ ") + (out.get("words") or "it ended"))
+    if not out.get("ok"):
+        raise SystemExit(1)
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -4983,6 +5231,23 @@ def _vault_cli(args):
                 sys.exit(2)
             print("forgotten" if vault.forget(args.name) else f"no secret called '{args.name}'")
             return
+        if args.action in ("revoke", "reinstate"):
+            # stop one being used without throwing it away, and put it back
+            if not args.name:
+                print(f"bento vault {args.action} <name>   (names: bento vault list)")
+                sys.exit(2)
+            ok = (vault.revoke if args.action == "revoke" else vault.reinstate)(args.name)
+            if not ok:
+                print(f"no secret called '{args.name}'")
+                sys.exit(1)
+            with contextlib.suppress(Exception):
+                usersmod.store_for(uid).audit_add(
+                    uid=uid or "", principal_kind="user", principal_id="", surface="cli",
+                    action="vault." + args.action, resource=f"vault:{args.name}", effect="allow", rule="user",
+                    reason="revoked, kept and used by nothing" if args.action == "revoke" else "in use again")
+            print("revoked: it is kept, and nothing can use it until you reinstate it" if args.action == "revoke"
+                  else "reinstated: it is in use again")
+            return
         if args.action == "away":
             _vault_away(args, uid)
             return
@@ -4997,9 +5262,13 @@ def _vault_cli(args):
             print(f"  file: {st['path']}")
         away = {x["name"]: x for x in (st.get("away") or [])}
         if args.action == "list" or st["count"]:
+            rows = {r["name"]: r for r in vault.listing()}
             for n in st["names"]:
                 x = away.get(n)
-                print(f"  {n:<32} {x['words']}" if x else f"  {n}")
+                r = rows.get(n) or {}
+                tail = "   REVOKED (bento vault reinstate " + n + ")" if r.get("revoked") else ""
+                what = f"  ({r['label']})" if r.get("label") and r["label"] != n else ""
+                print((f"  {n:<32} {x['words']}" if x else f"  {n}") + what + tail)
             if "browser" in away:
                 print(f"  {'browser':<32} {away['browser']['words']}  (websites you're signed in to)")
         if not st["count"]:
@@ -6249,6 +6518,100 @@ def _company_cli(args):
             sys.exit(1)
         _cfgmod.save_config(cfg)
         show(got)
+        return
+    if a in ("add", "leave", "look"):
+        # people and the desktop of one company, open or parked: the same functions the
+        # Spaces app and Settings call (company.add_person / remove_person / set_desktop)
+        want = str(getattr(args, "company", "") or "")
+        hit = co.find(cfg, want) if want else None
+        if want and not hit:
+            print(f"✗ you keep no company called {want}. bento company companies lists them.")
+            sys.exit(1)
+        cid = hit["id"] if hit else ""
+        if a == "look":
+            words = [w.lower() for w in rest]
+            fields = {}
+            i = 0
+            while i + 1 < len(rest):
+                # read as pairs, so "scene world world night-bakery" is the World scene on that world
+                if words[i] in ("scene", "theme", "world"):
+                    fields[words[i]] = rest[i + 1]
+                    i += 2
+                else:
+                    i += 1
+            if not fields:
+                for c in co.companies(cfg):
+                    scene = co.SCENE_NAMES.get(c["scene"], "the desktop’s own") + (f" ({c['world']})" if c.get("world") else "")
+                    print(f"  {c['name']:<24} scene: {scene:<18} "
+                          f"theme: {c['theme'] or 'the desktop’s own'}" + ("   (open)" if c["active"] else ""))
+                print("\n  bento company look scene NAME [theme NAME] [--company NAME]     desktop = none of its own")
+                print("  bento company look scene world world ID      the World scene, on one of your worlds")
+                print("  scenes: " + ", ".join(co.SCENE_NAMES[k] for k in co.SCENES))
+                return
+            d = _api_call(port, "/api/companies/desktop", "PUT", {"id": cid, **fields}) if up else None
+            if d is None:
+                try:
+                    if fields.get("world"):
+                        from . import world as _worldmod
+                        if not _worldmod.world(store, fields["world"].lower()):
+                            raise ValueError("you have no world by that id")
+                    got = co.set_desktop(cfg, cid, fields)
+                except (KeyError, ValueError) as e:
+                    print(f"✗ {e}")
+                    sys.exit(1)
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{got.get('name') or 'company'} desktop changed from the terminal", action="company.desktop")
+                d = {"company": got}
+            if d.get("error"):
+                print(f"✗ {d['error']}")
+                sys.exit(1)
+            g = d["company"]
+            print(f"✓ {g.get('name') or 'Your company'} opens on {co.SCENE_NAMES.get(g['scene'], 'whatever the desktop shows')}"
+                  + (f" ({g['world']})" if g.get("world") else "")
+                  + (f", in the {g['theme']} theme" if g["theme"] else "") + ".")
+            return
+        if a == "leave":
+            if not rest:
+                print("bento company leave AGENT [--company NAME]")
+                sys.exit(2)
+            d = _api_call(port, "/api/companies/person/remove", "POST", {"id": cid, "agent": rest[0]}) if up else None
+            if d is None:
+                try:
+                    d = co.remove_person(cfg, store, cid, rest[0])
+                except (KeyError, ValueError) as e:
+                    print(f"✗ {e}")
+                    sys.exit(1)
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{d['agent']} left {d['department']}", action="company.people")
+            if d.get("error"):
+                print(f"✗ {d['error']}")
+                sys.exit(1)
+            print(f"✓ {d['agent']} left {d['department']}." + (f" ({d['desk']})" if d.get("desk") else ""))
+            return
+        if len(rest) < 2:
+            print("bento company add AGENT DEPARTMENT [--company NAME] [--title \"what they do\"] [--move]")
+            sys.exit(2)
+        body = {"id": cid, "agent": rest[0], "department": " ".join(rest[1:]),
+                "title": getattr(args, "title", "") or "", "move": bool(getattr(args, "move", False))}
+        if up:
+            d = _api_call(port, "/api/companies/person", "PUT", body)
+        else:
+            try:
+                d = co.add_person(cfg, store, cid, body["agent"], body["department"], move=body["move"], title=body["title"])
+            except co.WorksElsewhere as e:
+                d = {"error": str(e), "elsewhere": {"company": e.company}}
+            except (KeyError, ValueError) as e:
+                d = {"error": str(e)}
+            else:
+                _cfgmod.save_config(cfg)
+                co.record(store, f"{d['agent']} joined {d['department']} in {d['company']}", action="company.people")
+        if d.get("error"):
+            print(f"✗ {d['error']}" + ("\n  add --move to move them." if d.get("elsewhere") else ""))
+            sys.exit(1)
+        print(f"✓ {d['agent']} is in {d['department']}" + (f" at {d['company']}" if d.get("company") else "")
+              + (f", and on its desk ({d['desk']})." if d.get("on_desk") else "."))
+        for m in d.get("moved") or []:
+            print(f"  {m}")
         return
     if a == "review":
         # who signs finished work off: each boss up to the lead, each department's own
@@ -13314,7 +13677,7 @@ def main():
     p_reg.add_argument("item", nargs="?", default="",
                        help="with `report`/`push`: the skill, tool or agent name, or an "
                             ".agentapp.json file for an app")
-    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool, dataset or company")
+    p_reg.add_argument("--kind", default="", help="with `browse`: app, agent, skill, soul, tool, dataset, company or scene")
     p_reg.add_argument("--version", default="", help="with `push`: the version, like 1.0.0; with `dismiss`: the version to skip")
     p_reg.add_argument("--slug", default="", help="with `push`: the address name (from the name if left out)")
     p_reg.add_argument("--summary", default="", help="with `push`: one line on what it does")
@@ -13406,7 +13769,7 @@ def main():
     p_flow.add_argument("action", nargs="?", default="list",
                         choices=["list", "run", "show", "approvals", "allow", "deny", "hooks",
                                  "add", "trigger", "rotate", "enable", "disable",
-                                 "runs", "events", "doctor"])
+                                 "runs", "events", "doctor", "db"])
     p_flow.add_argument("name", nargs="?", default="",
                         help="flow name, or a run id for `show`, or an approval id")
     p_flow.add_argument("--input", default="", help="what to hand the flow")
@@ -13419,6 +13782,9 @@ def main():
                         help="with `allow`: the words an ethics check asks you to type")
     # authoring, so a headless machine can create what it can already run
     p_flow.add_argument("--mission", default="", help="with `add`: what the flow is for")
+    p_flow.add_argument("--table", action="append", default=[],
+                        help="with `add`: a table of the mission's own, kept between runs, e.g. "
+                             "\"songs: day date, title text, plays integer\" (repeat for more)")
     p_flow.add_argument("--agents", default="",
                         help="with `add`: comma-separated roster, e.g. researcher,writer")
     p_flow.add_argument("--kind", default="",
@@ -13471,6 +13837,8 @@ def main():
     p_job.add_argument("--publish", default="", help="social-account: ask (show me each post first) | auto")
     p_job.add_argument("--what", default="", help="portal-fetch: what to bring back")
     p_job.add_argument("--page", default="", help="login-watch: the page on the site to watch")
+    p_job.add_argument("--recording", default="", help="replay-recording: the recording's name (bento recordings)")
+    p_job.add_argument("--then", default="", help="replay-recording: what to do with the result, in a sentence")
 
     p_user = verb("user", help="accounts — several people on one machine, "
                                          "each with their own home")
@@ -13553,7 +13921,7 @@ def main():
                                "handoff", "routes", "setup", "task", "name", "audit",
                                "review", "chain", "check", "objective", "todo", "start",
                                "companies", "new", "open", "drop", "edit", "permissions", "allow", "block",
-                               "ask", "hands", "kit", "code", "folders", "talk"], metavar="ACTION")
+                               "ask", "hands", "kit", "code", "folders", "talk", "add", "leave", "look"], metavar="ACTION")
     p_co.add_argument("args", nargs="*", help="industry: ID [its name] · route: \"a request\" · handoff: firm|advise|off"
                                               " · routes: [forget OWNER [WORD]] · setup: what the company does · task: DEPARTMENT \"the task\""
                                               " · name: the company's name · audit: on|off"
@@ -13566,8 +13934,13 @@ def main():
                                               " · allow/block/ask: DEPARTMENT DEPARTMENT"
                                               " · hands: DEPARTMENT EXECUTOR|own · kit: DEPARTMENT"
                                               " · code: DEPARTMENT on|off"
-                                              " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit")
-    p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one)")
+                                              " · folders: make|add PATH [ro]|remove PATH|ro PATH|rw PATH|inherit"
+                                              " · add: AGENT DEPARTMENT · leave: AGENT"
+                                              " · look: [scene NAME] [theme NAME]")
+    p_co.add_argument("--company", default="", help="folders: the company's id (default: the open one); "
+                                                    "add, leave, look: its name or id")
+    p_co.add_argument("--title", default="", help="add: what the person does there, in a few words")
+    p_co.add_argument("--move", action="store_true", help="add: move them here from another of your companies")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
     p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")
@@ -13814,6 +14187,18 @@ def main():
     p_svc.add_argument("words", nargs="*", help="the kind of work in your own words")
     p_svc.add_argument("--names", default="", help="services to look for, comma separated")
     p_svc.add_argument("--user", default="", help="an account's (admins)")
+    p_brw = verb("browser", help="the browser Bento drives, and getting it one of its own")
+    p_brw.add_argument("action", nargs="?", default="status",
+                       choices=["status", "install", "update", "check", "remove", "deps", "auto"])
+    p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
+    p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
+    p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
+    p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove"])
+    p_recs.add_argument("name", nargs="*", help="the recording's name")
+    p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
+    p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")
+    p_recs.add_argument("--user", default="", help="an account's recordings (admins)")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -13836,7 +14221,7 @@ def main():
     p_vault = verb("vault", help="the secrets this machine keeps for you — where, how protected, "
                                   "and which; never their values")
     p_vault.add_argument("action", nargs="?", default="status",
-                         choices=["status", "list", "forget", "away", "code", "at-rest"])
+                         choices=["status", "list", "forget", "revoke", "reinstate", "away", "code", "at-rest"])
     p_vault.add_argument("name", nargs="?", default="", help="forget/away: the secret's name")
     p_vault.add_argument("mode", nargs="?", default="",
                          help="away: off (only while signed in) | always (until revoked) | until | once")
@@ -14196,6 +14581,10 @@ def main():
         _self_cli(args)
     elif args.cmd == "suggest":
         _suggest_cli(args)
+    elif args.cmd == "browser":
+        _browser_cli(args)
+    elif args.cmd == "recordings":
+        _recordings_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "services":

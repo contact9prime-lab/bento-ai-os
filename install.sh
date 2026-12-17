@@ -58,6 +58,7 @@
 #                             Office, full screen, listening (`bento screen on`). On a machine
 #                             with no desktop it installs cage and Chromium to draw it.
 #   --no-service              do not install the launcher/login service (containers, CI)
+#   --no-browser              do not download Bento's own browser (Chromium, about 170 MB)
 #   --no-verify               skip the "prove it works" step
 #
 # NOTE ON PASSING FLAGS THROUGH curl: `curl … | sh --port=80` passes the flag to
@@ -120,6 +121,7 @@ unset AGENTOS_ENROLL
 WAIT_SETUP=""
 # A Zero (zero.py): set up by the hub with its standard profile, nobody at it.
 ZERO=""
+NO_BROWSER=""
 HUBS="${AGENTOS_HUBS:-}"
 TS_KEY="${TS_AUTHKEY:-}"
 unset TS_AUTHKEY
@@ -132,6 +134,7 @@ for a in "$@"; do
     --yes|-y) ASSUME_YES=1 ;;
     --no-verify) VERIFY=0 ;;
     --no-service) SERVICE=0 ;;
+    --no-browser) NO_BROWSER=1 ;;
     --passphrase=*) PASSPHRASE="${a#--passphrase=}" ;;
     --bind=*) BIND="${a#--bind=}" ;;
     --port=*) PORT_WANTED="${a#--port=}" ;;
@@ -1278,6 +1281,23 @@ if [ -n "$ENROLL" ]; then
 elif [ -n "$WAIT_SETUP" ]; then
   uv run bento pool wait on >/dev/null 2>&1 && \
     ok "waiting to be set up by another Bento on this network — \`bento pool wait\` shows the code"
+fi
+
+# A browser for Bento (ownbrowser.py). The Web window, recordings and pictures of pages need
+# Chromium, and a server or a fresh machine often has none, so the install gets Bento its
+# own: about 170 MB from Google into this user's own folder, no password. It ships with
+# Bento (the owner's call, 2026-12); --no-browser leaves it out, and a Zero has no Web
+# window. Where there is no such build (a Raspberry Pi) the command says which package to
+# install, and that line is passed on.
+if [ -z "$NO_BROWSER" ] && [ -z "$ZERO" ]; then
+  if ! uv run bento browser status 2>/dev/null | grep -q "Bento uses its own browser"; then
+    say "getting Bento a browser of its own"
+    if uv run bento browser install --yes; then
+      ok "Bento has its own browser"
+    else
+      gap "no browser of Bento's own yet — later: bento browser install"
+    fi
+  fi
 fi
 
 # ---------------------------------------------------------------------------

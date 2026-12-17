@@ -138,6 +138,10 @@ moves with it.
 A Devices desktop that opens a company shows that company's machines. See
 [Which company a machine is for](network.md#which-company-a-machine-is-for).
 
+A company can also keep a scene and a theme of its own, which show wherever it is open. Tick
+**Keep this scene for** the company in this menu. See
+[A scene and a theme of its own](company.md#a-scene-and-a-theme-of-its-own).
+
 Removing a desktop moves the ones after it down by one, with their windows, scene and company.
 
 A terminal has no desktops or scenes. `bento company open NAME` switches companies there.

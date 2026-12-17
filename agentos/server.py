@@ -232,6 +232,20 @@ def _start_account_bridges() -> list[str]:
         seen[tok] = u.get("name") or uid
         usersmod.services(uid)          # builds the bridges and starts their loops
         started.append(uid)
+    # An account with tool servers switched on gets them started with the machine too. Started on
+    # the person's first request, their first message after a restart was answered before any of
+    # them had connected: "it loses all the MCP connections once it starts".
+    for u in usersmod.list_users():
+        uid = u["id"]
+        if uid in started:
+            continue
+        try:
+            servers = usersmod.cfg_for(uid, machine=machine).get("mcp_servers") or {}
+        except Exception:
+            continue
+        if any(isinstance(c, dict) and c.get("enabled", True) for c in servers.values()):
+            usersmod.services(uid)
+            started.append(uid)
     # An account whose Zeros run here answers them with its own MCP servers. A Zero asks
     # with nobody signed in on the hub, so those start with the server too, or its first
     # question after a restart would be answered without them.
@@ -278,6 +292,7 @@ async def startup():
     from . import netwatch as _netwatch
     if _netwatch.armed():       # serve() only, like the watcher: the suite's children are not Bento's work
         asyncio.create_task(_netwatch_loop())
+        asyncio.create_task(_ownb_auto())      # and never a 170 MB download from a test run
     _running_build()        # pinned now: the build that is answering, not the one on disk later
     _pin_page()             # and the page that matches it (see index())
     # every home on the machine brought up to this code — the machine's and each
@@ -6087,9 +6102,13 @@ async def api_put_mcp(body: dict):
             if mcp_oauth.needs_probe(conf) and conf.get("url") != old.get("url") \
                     and await mcp_oauth.asks_sign_in(conf["url"]):
                 conf["auth"] = "oauth"
+        # which ones the person changed, read before the save moves a typed key into the vault (after
+        # it the setting is the same reference as before, and the server would keep the old key)
+        changed = tuple(n for n, c in servers.items() if c != before.get(n))
         state["cfg"]["mcp_servers"] = servers
         cfgmod.save_config(state["cfg"])
-        await state["mcp"].reload()
+        # only those start again; a save that changed nothing is the person asking to try again
+        await state["mcp"].reload(restart=changed, force=not changed and set(servers) == set(before))
     return {"ok": True}
 
 
@@ -8167,7 +8186,7 @@ async def api_mcp_oauth_connect(name: str, request: Request):
         return JSONResponse({"error": "the installed 'mcp' package is too old for OAuth"},
                             status_code=501)
     mcp_oauth.use_origin(name, _railway_origin(request))
-    await state["mcp"].reload()
+    await state["mcp"].reload(restart=(name,))
     # The consent URL is produced by the connection attempt, a moment later.
     for _ in range(60):
         await asyncio.sleep(0.1)
@@ -8200,7 +8219,7 @@ async def api_mcp_oauth_disconnect(name: str):
     mcp_oauth.cancel(name)
     existed = mcp_oauth.forget(name)
     state["store"].log("system", f"mcp: signed out of '{name}'")
-    await state["mcp"].reload()
+    await state["mcp"].reload(restart=(name,))
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "had_tokens": existed}
 
@@ -9720,6 +9739,8 @@ async def api_hub_publishables():
         "tool": [{"id": n, "name": n} for n in sorted((state["cfg"].get("mcp_servers") or {}))],
         "dataset": _hub_datasets(),
         "company": _hub_companies(),
+        # the worlds this person designed (scenepack.py): their own, and a built-in one redesigned
+        "scene": _hub_scenes(),
     }
     for kind, rows in out.items():
         for r in rows:
@@ -9737,6 +9758,14 @@ async def api_hub_publishables():
     out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
     out["licence_note"] = licences.NOT_ADVICE
     return out
+
+
+def _hub_scenes() -> list[dict]:
+    from . import scenepack
+    try:
+        return scenepack.publishable(state["store"])
+    except Exception:                                             # noqa: BLE001
+        return []
 
 
 def _hub_companies() -> list[dict]:
@@ -10156,6 +10185,12 @@ async def api_hub_get(body: dict):
         try:
             out["preview"] = companypack.preview(state["cfg"], state["store"], got["package"],
                                                  _company_accounts(state["cfg"]), _company_tools())
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    elif kind == "scene":
+        from . import scenepack
+        try:
+            out["preview"] = scenepack.preview(state["store"], got["package"])
         except ValueError as e:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     elif kind == "dataset":
@@ -11593,10 +11628,27 @@ async def _netwatch_ask(c: dict) -> bool:
         args = {"program": c["program"], "address": c.get("name") or c["ip"], "ip": c["ip"],
                 "port": c["port"], "protocol": c["proto"], "where": c["where"], "process": c["comm"],
                 "by": c["who"], "connection": c["id"]}
-        # the card's first line says who, where and that it waits; the reason would only repeat it
-        return await request_approval("net_connect", args, "",
-                                      offer=netwatch.offer_for(c), timeout=netwatch.ASK_S,
-                                      conversation_id=c.get("conversation_id") or "")
+        if c.get("place"):
+            args["what"] = c["place"]
+        # how it ended (a person's answer, or nobody's) is kept on the connection: a program ended
+        # because nobody was there is told differently from one a person refused
+        from .policy import _ASKED
+        how: dict = {}
+        tok = _ASKED.set(how)
+        # A tool server that starts with the machine asks with nobody at a screen. Two minutes later
+        # it was ended, so after every restart and every update the account's tool servers were
+        # gone. It waits, stopped, for somebody to be there: the card is on their screen when they
+        # open Bento. Code inside a turn keeps the short wait: a turn must not hang for hours.
+        wait = netwatch.ASK_S if (c.get("kind") != "mcp" or _someone_here(c.get("uid") or "")) \
+            else netwatch.AWAY_S
+        try:
+            # the card's first line says who, where and that it waits; the reason would only repeat it
+            return await request_approval("net_connect", args, "",
+                                          offer=netwatch.offer_for(c), timeout=wait,
+                                          conversation_id=c.get("conversation_id") or "")
+        finally:
+            _ASKED.reset(tok)
+            c["how"] = how.get("how") or "timeout"
 
 
 _NW_MODE = {"mtime": -1.0, "mode": None}
@@ -11699,7 +11751,16 @@ async def api_oversight_connections_rule(body: dict):
         netwatch._signal(netwatch._tree(c["top"]), _sig.SIGKILL)
         c["state"] = "blocked"
     elif effect == "allow" and c.get("state") in ("unapproved", "blocked"):
+        was_ended = c.get("state") == "blocked"
+        for x in netwatch.same_place(c):          # the rows the list folds into this one
+            if x.get("state") in ("unapproved", "blocked"):
+                x["state"], x["rule"] = "allowed", o["resource"]
         c["state"] = "allowed"
+        if was_ended and c.get("kind") == "mcp" and c.get("program"):
+            # its program was ended over this connection: with the rule written it starts again,
+            # or the person allowed it and the server still sat in error
+            with usersmod.as_user(c.get("uid") or ""), contextlib.suppress(Exception):
+                await state["mcp"].reload(restart=(c["program"],))
     c["rule"] = o["resource"]
     return {"ok": True, "grant": gid, "connection": {k: v for k, v in c.items() if k not in ("key", "token")}}
 
@@ -13461,6 +13522,45 @@ def _lend_seal(resp, request, uid: str, token: str, priv: bytes | None) -> None:
     if sid:
         _set_seal_cookie(resp, request, sealmod.lend_cookie(uid, sid, priv))
         sealmod.note_sign_in(uid)
+        _mcp_retry(uid)         # its keys can be opened again: what failed at start is tried again
+
+
+_MCP_RETRIED: dict[str, float] = {}
+
+
+def _mcp_now():
+    """The tool-server manager of whoever this is running as."""
+    return state["mcp"]
+
+
+def _mcp_retry(uid: str, delay: float = 3.0) -> None:
+    """Somebody is here for this account now (they signed in, or their page connected): its tool
+    servers that failed when the server started are tried again.
+
+    Reported as "when Bento restarts it loses all the MCP connections for the user". A server whose
+    key or sign-in is kept for while you're signed in can't be opened at start, with nobody signed
+    in. It failed, and nothing tried it again when the person arrived: it sat in error until they
+    saved its settings by hand. One ended by the connection watcher is left alone (Review decides
+    that); at most once every 30 seconds per account."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+
+    async def go():
+        await asyncio.sleep(delay)          # the page that can lend the key is connecting now
+        if time.time() - _MCP_RETRIED.get(uid, 0) < 30:
+            return
+        with usersmod.as_user(uid or ""), contextlib.suppress(Exception):
+            mgr = _mcp_now()
+            failed = [n for n, srv in mgr.servers.items() if srv.status == "error" and not srv.held]
+            if not failed:
+                return
+            _MCP_RETRIED[uid] = time.time()
+            with contextlib.suppress(Exception):     # the line is for the diary; the retry is the point
+                state["store"].log("mcp", "trying again now that you're here: " + ", ".join(failed)[:300])
+            await mgr.reload()
+    loop.create_task(go())
 
 
 async def _seal_ask(uid: str, ticket: str, why: str) -> bool:
@@ -13883,6 +13983,8 @@ WS_EVENTS = {
         "build {prompt, app_id?, model?}",
         "approval {id, approved, remember?}", "abort {}",
         "queue_remove {conversation_id, id} (drop a queued message)",
+        "queue_now {conversation_id, id} (send a queued message into the run now; chat {now:true} "
+        "does it at once)",
     ],
 }
 
@@ -15679,6 +15781,27 @@ async def api_seal_status():
     return out
 
 
+@app.get("/api/vault")
+async def api_vault_list():
+    """What this person's vault keeps: names, what each is for, when it was put away and
+    whether it is revoked. Never a value: nothing here can read one."""
+    return {"items": await asyncio.to_thread(vaultmod.listing), "status": await asyncio.to_thread(vaultmod.status)}
+
+
+@app.put("/api/vault/item")
+async def api_vault_switch(body: dict):
+    """Revoke one secret (kept, and used by nothing) or reinstate it. The person's own act
+    on their own vault; no agent tool reaches this."""
+    name = str((body or {}).get("name") or "")
+    on = bool((body or {}).get("on"))
+    ok = await asyncio.to_thread(vaultmod.reinstate if on else vaultmod.revoke, name)
+    if not ok:
+        return JSONResponse({"error": f"there is no secret called {name!r}"}, status_code=404)
+    _ledger("vault.reinstate" if on else "vault.revoke", f"vault:{name}",
+            f"{vaultmod.label(name)}: " + ("in use again" if on else "revoked, kept and used by nothing"))
+    return {"ok": True, "items": await asyncio.to_thread(vaultmod.listing)}
+
+
 @app.put("/api/seal/away")
 async def api_seal_away(body: dict):
     """The person's choice for one secret: only while signed in, until revoked, for some days,
@@ -16359,7 +16482,9 @@ def _security_alert(alert: dict) -> None:
         # to do about it (_hold_phones), so the phone isn't told twice.
         # A new sign-in place is the account's own news, told to its own phone by the login route.
         if alert["kind"] not in ("integrity.dev", "integrity.changed", "login.new_place"):
-            await _security_phone(f"⚠ Bento security: {alert['words']}. See Settings → Permissions.")
+            where = "Oversight → Connections" if alert["kind"].startswith(("net.blocked", "net.unapproved")) \
+                else "Settings → Permissions"
+            await _security_phone(f"⚠ Bento security: {alert['words']}. See {where}.")
 
     with contextlib.suppress(RuntimeError):
         loop.call_soon_threadsafe(lambda: loop.create_task(tell()))
@@ -18321,6 +18446,7 @@ def _world_cast(store) -> list[str]:
 async def api_worlds():
     store = state["store"]
     return {"worlds": [{k: w.get(k) for k in ("id", "name", "kit", "blurb", "builtin")}
+                       | {"scene_custom": bool(w.get("scene_custom"))}
                        | {"emotions": [{k: e[k] for k in ("name", "emoji", "valence")}
                                        for e in w["emotions"]],
                           "ladder": [s["name"] for s in w["growth"]["ladder"]]}
@@ -19408,8 +19534,15 @@ async def api_company_todo_drop(tid: str):
 @app.get("/api/companies")
 async def api_companies():
     from . import company as companymod
+    # the worlds a company on the World scene may open, by name only. The World's own routes
+    # stay the scene's alone (test_world: nothing else on the page reads /api/world).
+    try:
+        worlds = [{"id": w["id"], "name": w["name"], "builtin": bool(w.get("builtin"))}
+                  for w in worldmod.worlds(state["store"])]
+    except Exception:                                             # noqa: BLE001
+        worlds = []
     return {"companies": companymod.companies(state["cfg"]),
-            "max": companymod.MAX_COMPANIES}
+            "max": companymod.MAX_COMPANIES, "worlds": worlds}
 
 
 @app.get("/api/companies/people")
@@ -19605,6 +19738,77 @@ async def api_industry_install(pid: str, body: dict):
     return {"ok": True, "company": made["company"], "made": made.get("made") or [],
             "desks": made.get("desks") or [], "renamed": made["renamed"], "asks": made["asks"],
             "lands": made["lands"], "companies": companymod.companies(cfg)}
+
+
+@app.put("/api/companies/person")
+async def api_companies_person(body: dict):
+    """Seat one of your agents in a department of one of your companies, open or parked
+    (company.add_person): `{id, agent, department, title?, move?}`. Somebody who works in
+    another company comes back 409 with that company's name, and moves only with `move`.
+    The department's desk takes them on its roster. A person's door, and a ledger row."""
+    from . import company as companymod, teamlink
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    cid = str(b.get("id") or "")[:16]
+    try:
+        got = companymod.add_person(cfg, store, cid, teamlink.plain(b.get("agent"), 60, newlines=False),
+                                    teamlink.plain(b.get("department"), 40, newlines=False),
+                                    move=bool(b.get("move")), title=teamlink.plain(b.get("title"), 60, newlines=False))
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except companymod.WorksElsewhere as e:
+        return JSONResponse({"error": str(e), "elsewhere": {"company": e.company, "id": e.cid, "agent": e.agent}},
+                            status_code=409)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    companymod.record(store, f"{got['agent']} joined {got['department']} in {got['company'] or 'your company'}"
+                      + ("".join(f"; {m}" for m in got["moved"])), action="company.people")
+    await _company_changed()
+    return {"ok": True, **got}
+
+
+@app.post("/api/companies/person/remove")
+async def api_companies_person_remove(body: dict):
+    """Take an agent out of a company (company.remove_person). They stay your agent."""
+    from . import company as companymod, teamlink
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    try:
+        got = companymod.remove_person(cfg, store, str(b.get("id") or "")[:16],
+                                       teamlink.plain(b.get("agent"), 60, newlines=False))
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    companymod.record(store, f"{got['agent']} left {got['department']}", action="company.people")
+    await _company_changed()
+    return {"ok": True, **got}
+
+
+@app.put("/api/companies/desktop")
+async def api_companies_desktop(body: dict):
+    """A company's own scene and theme (company.set_desktop): `{id, scene?, theme?, world?}`, ''
+    or "desktop" to hand either back to the desktop. `world` is which World it opens when its
+    scene is the World: one of the person's own worlds, checked here. The page shows the open company's as soon
+    as it hears. A person's door: no agent tool sets it."""
+    from . import company as companymod, teamlink
+    cfg, b = state["cfg"], body or {}
+    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world") if k in b}
+    if not fields:
+        return JSONResponse({"error": "say what to change: scene, theme or world"}, status_code=400)
+    if fields.get("world") and not worldmod.world(state["store"], fields["world"].lower()):
+        return JSONResponse({"error": "you have no world by that id"}, status_code=404)
+    try:
+        got = companymod.set_desktop(cfg, str(b.get("id") or "")[:16], fields)
+    except KeyError:
+        return JSONResponse({"error": "you keep no company with that id"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in fields)
+    companymod.record(state["store"], f"{got.get('name') or 'company'} desktop ({said})", action="company.desktop")
+    await _company_changed()
+    return {"ok": True, "company": got, "companies": companymod.companies(cfg)}
 
 
 @app.put("/api/companies/active")
@@ -23577,7 +23781,13 @@ async def api_jobs(request: Request):
     wizard that renders in three waves is a wizard that flickers."""
     cfg = state["cfg"]
     persona = jobsmod.persona_of(cfg)
-    return {"recipes": [r.as_dict() for r in jobsmod.recipes_for(persona)],
+    recipes = [r.as_dict() for r in jobsmod.recipes_for(persona)]
+    kept = jobsmod.recording_choices()      # this person's recordings, for the recipe that replays one
+    for r in recipes:
+        for n in r["needs"]:
+            if n["key"] == "recording":
+                n["choices"] = kept
+    return {"recipes": recipes,
             "personas": jobsmod.PERSONAS,
             "persona": persona,
             "deliveries": jobsmod.deliveries(cfg),
@@ -23864,6 +24074,15 @@ async def api_delete_flow(name: str):
     await state["broadcast"]({"type": "fabric_defs"})
     await state["broadcast"]({"type": "grants"})
     return {**res, "linked": await _announce_linked(None, before, deleted=True)}
+
+
+@app.get("/api/flows/{name}/db")
+async def api_flow_db(name: str):
+    """A mission's own database as a person may see it: the tables it declares, how many
+    rows each holds and the file's size. Never the rows (flows.db_info)."""
+    if not state["store"].get_flow(name):
+        return JSONResponse({"error": f"no flow '{name}'"}, status_code=404)
+    return await asyncio.to_thread(flowsmod.db_info, state["store"], name)
 
 
 @app.post("/api/flows/{name}/run")
@@ -24830,6 +25049,115 @@ async def api_handoff_close():
     return {"ok": True, "closed": await _handoff.close(usersmod.current() or "")}
 
 
+# ---------------------------------------------------------------------------
+# Bento's own browser (ownbrowser.py): a Chromium this machine fetches for Bento on an
+# admin's yes and keeps in Bento's own folder. The machine's (machineroutes.py), and no
+# agent tool reaches it. The download runs off the loop and says how far it is.
+# ---------------------------------------------------------------------------
+from . import ownbrowser as _ownb  # noqa: E402
+
+_OWNB = {"task": None, "got": 0, "total": 0, "last": None}
+
+
+def _ownb_status() -> dict:
+    st = _ownb.status(system=_cdpb.system_binary(), setting=_cdpb._named(state.machine_cfg()))
+    busy = bool(_OWNB["task"] and not _OWNB["task"].done())
+    st["auto"] = _ownb.auto_wanted(state.machine_cfg())
+    return {**st, "busy": busy, "got": _OWNB["got"] if busy else 0, "total": _OWNB["total"] if busy else 0,
+            "last": _OWNB["last"]}
+
+
+@app.get("/api/browser/own")
+async def api_browser_own():
+    """Which browser Bento uses, whether it has its own, and whether one is coming down."""
+    return _ownb_status()
+
+
+async def _ownb_install(uid: str, force: bool):
+    loop = asyncio.get_running_loop()
+    told = {"at": 0.0}
+
+    def progress(got, total):
+        _OWNB["got"], _OWNB["total"] = got, total
+        if time.time() - told["at"] > 1.0:
+            told["at"] = time.time()
+            asyncio.run_coroutine_threadsafe(
+                state["broadcast_user"]({"type": "browser_own", "phase": "progress", "got": got, "total": total}, uid), loop)
+    try:
+        res = await asyncio.to_thread(_ownb.install, progress, force)
+    except Exception as e:      # a sentence from ownbrowser, or the network's own
+        res = {"ok": False, "words": str(e) or type(e).__name__, "version": "", "missing": []}
+    _OWNB["last"] = {"ok": bool(res.get("ok")), "words": res.get("words", ""), "at": time.time()}
+    with usersmod.as_user(uid):
+        _ledger("browser.own", "browser:own", ("fetched " + str(res.get("version") or "")) if res.get("ok")
+                else "not fetched: " + str(res.get("words") or "")[:300])
+        with contextlib.suppress(Exception):
+            state["store"].log("browser", f"Bento's own browser: {res.get('words')}"[:300])
+    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")),
+                                   "words": res.get("words", "")}, uid)
+
+
+async def _ownb_auto():
+    """Chromium ships with Bento: a machine that has none of its own fetches it once, a
+    little after it starts (ownbrowser.auto_due). Said in Logs and to the admins' screens."""
+    await asyncio.sleep(25)         # the start comes first
+    try:
+        if not _ownb.auto_due(state.machine_cfg()) or (_OWNB["task"] and not _OWNB["task"].done()):
+            return
+        _ownb.note_try()
+        _OWNB["got"] = _OWNB["total"] = 0
+        _OWNB["task"] = asyncio.create_task(_ownb_install("", False))
+    except Exception as e:      # noqa: BLE001  a start never fails on this
+        with contextlib.suppress(Exception):
+            state["store"].log("browser", f"Bento's own browser was not fetched: {e}"[:300])
+
+
+@app.put("/api/browser/own/auto")
+async def api_browser_own_auto(body: dict):
+    """Whether a start may fetch Bento's browser by itself. The machine's setting."""
+    on = bool((body or {}).get("on"))
+    mcfg = state.machine_cfg()
+    mcfg.setdefault("browser", {})["auto"] = on
+    await asyncio.to_thread(cfgmod.save_config, mcfg)
+    _ledger("browser.own", "browser:own", "fetch at start: " + ("on" if on else "off"))
+    return _ownb_status()
+
+
+@app.post("/api/browser/own/install")
+async def api_browser_own_install(body: dict | None = None):
+    """Fetch Bento's own browser, or a newer one. Answers at once; progress and the end
+    come over the socket (`browser_own`)."""
+    st = _ownb.status()
+    if not st["can_install"]:
+        return JSONResponse({"error": st["why_not"]}, status_code=409)
+    if _OWNB["task"] and not _OWNB["task"].done():
+        return {"ok": True, "busy": True}
+    _OWNB["got"] = _OWNB["total"] = 0
+    _OWNB["task"] = asyncio.create_task(_ownb_install(usersmod.current() or "", bool((body or {}).get("force"))))
+    return {"ok": True, "started": True}
+
+
+@app.post("/api/browser/own/recheck")
+async def api_browser_own_recheck():
+    """After its libraries were installed: does it start now?"""
+    await asyncio.to_thread(_ownb.recheck)
+    return _ownb_status()
+
+
+@app.delete("/api/browser/own")
+async def api_browser_own_remove():
+    """Remove Bento's own browser. Each account's profile (its sign-ins) is left alone."""
+    if _OWNB["task"] and not _OWNB["task"].done():
+        return JSONResponse({"error": "it is still coming down"}, status_code=409)
+    for b in list(_cdpb._BROWSERS.values()):
+        with contextlib.suppress(Exception):
+            if b.running:
+                await b.stop()
+    had = await asyncio.to_thread(_ownb.remove)
+    _ledger("browser.own", "browser:own", "removed" if had else "nothing to remove")
+    return _ownb_status()
+
+
 @app.get("/api/browser")
 async def api_browser():
     """Whether the shared browser can run here, and what it shows if it is running."""
@@ -24837,6 +25165,293 @@ async def api_browser():
     st = _cdpb.status(state["cfg"])
     b = _cdpb.current(uid)
     return {**st, "running": bool(b), **({"state": b.snapshot_state()} if b else {})}
+
+
+# ---------------------------------------------------------------------------
+# Recordings (recordings.py): a browser task done once, kept, and replayed with no model.
+# The person records in the Web window, or keeps what their agent just did (an offer in the
+# chat after a turn that used the browser). Replaying from here is the PERSON's act: every
+# step still goes through the gate as their own agent's step (one Agent per replay, so the
+# ledger, the site rules, a deny row and the pause all see it), and what the gate says must
+# be a person's is asked on their screens. No route here is reachable by an agent's tool.
+# ---------------------------------------------------------------------------
+from . import recordings as _recs  # noqa: E402
+
+_REC_DRAFTS: dict[str, dict] = {}       # token -> {"uid", "steps", "by", "at"}: steps not yet named
+_REC_RUNS: dict[str, asyncio.Task] = {}  # uid -> the replay running for that person
+REC_DRAFT_TTL = 30 * 60
+
+
+def _rec_home() -> Path:
+    return usersmod.home_for(usersmod.current() or "")
+
+
+def _rec_draft(uid: str, steps: list, by: str) -> dict | None:
+    """Steps that were just made, held until the person names them (or doesn't)."""
+    rec, dropped = _recs.clean({"steps": steps, "by": by})
+    if not rec["steps"]:
+        return None
+    now = time.time()
+    for k in [k for k, d in _REC_DRAFTS.items() if now - d["at"] > REC_DRAFT_TTL]:
+        _REC_DRAFTS.pop(k, None)
+    tok = secrets.token_urlsafe(12)
+    _REC_DRAFTS[tok] = {"uid": uid, "steps": rec["steps"], "by": rec["by"], "at": now}
+    return {"draft": tok, "by": rec["by"], "dropped": dropped, "sites": _recs.sites_of(rec),
+            "commits": _recs.commits(rec),
+            "items": [{"words": _recs.step_words(st), "kind": st["kind"], "secret": bool(st.get("secret")),
+                       "can_ask": st["kind"] == "type" and not st.get("secret")} for st in rec["steps"]]}
+
+
+async def _recordings_changed(uid: str):
+    with contextlib.suppress(Exception):
+        await state["broadcast_user"]({"type": "recordings"}, uid)
+
+
+@app.get("/api/recordings")
+async def api_recordings():
+    """This person's recordings, whether one is being made, and whether one is replaying."""
+    uid = usersmod.current() or ""
+    b = _cdpb.current(uid)
+    st = _cdpb.status(state["cfg"])
+    return {"recordings": [_recs.summary(r) for r in _recs.all_(_rec_home())],
+            "recording": bool(b and b.rec is not None),
+            "replaying": ({k: b.replaying.get(k) for k in ("name", "i", "n", "words")} if b and b.replaying else None),
+            "can": bool(st.get("ok")), "why": st.get("why", "")}
+
+
+@app.post("/api/recordings/record")
+async def api_recordings_record(body: dict):
+    """Start writing down what happens in this person's browser, or stop and hand back the
+    steps to name. Nothing is kept until they are named (`POST /api/recordings`)."""
+    uid = usersmod.current() or ""
+    on = bool((body or {}).get("on"))
+    try:
+        b = await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
+    except Exception as e:
+        return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
+    if on:
+        if b.replaying:
+            return JSONResponse({"error": "a recording is replaying; wait for it to end"}, status_code=409)
+        b.rec_start()
+        url = b.tab().get("url", "")
+        if url and url != "about:blank" and not _cdpb.allowed(url):
+            # the page it starts on is its first step, so a replay begins in the same place
+            await b._rec_note({"kind": "open", "url": url, "mine": True})
+        await b._state()
+        return {"ok": True, "recording": True}
+    got = await b.rec_stop()
+    await b._state()
+    draft = _rec_draft(uid, got["steps"], got["by"])
+    return {"ok": True, "recording": False, **(draft or {"empty": True})}
+
+
+@app.post("/api/recordings")
+async def api_recordings_save(body: dict):
+    """Name the steps of a draft and keep them. `ask` maps a step's number to the name of a
+    value asked for each time; `drop` leaves steps out."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    d = _REC_DRAFTS.get(str(body.get("draft") or ""))
+    if not d or d["uid"] != uid:
+        return JSONResponse({"error": "those steps are no longer here; record them again"}, status_code=404)
+    drop = {int(i) for i in (body.get("drop") or []) if str(i).isdigit()}
+    ask = {int(k): str(v) for k, v in (body.get("ask") or {}).items() if str(k).isdigit() and str(v).strip()}
+    steps = []
+    for i, st in enumerate(d["steps"]):
+        if i in drop:
+            continue
+        st = dict(st)
+        if i in ask and st.get("kind") == "type" and not st.get("secret"):
+            st["var"] = re.sub(r"[^a-z0-9_]", "_", ask[i].strip().lower())[:24].strip("_") or "value"
+        steps.append(st)
+    rec, dropped, why = _recs.save(_rec_home(), {"name": body.get("name"), "steps": steps, "by": d["by"],
+                                                 "say": body.get("say") or []})
+    if not rec:
+        return JSONResponse({"error": why}, status_code=400)
+    _REC_DRAFTS.pop(str(body.get("draft")), None)
+    _ledger("recording.save", f"recording:{rec['id']}", f"kept “{rec['name']}” ({len(rec['steps'])} steps)")
+    state["store"].log("browser", f"recording kept: {rec['name']} ({len(rec['steps'])} steps)", {"recording": rec["id"]})
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(rec), "dropped": dropped}
+
+
+@app.put("/api/recordings/{rid}")
+async def api_recordings_edit(rid: str, body: dict):
+    """Rename it, change the phrases it answers to, or say it may run without asking first."""
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    body = body or {}
+    for k in ("name", "say"):
+        if k in body:
+            rec[k] = body[k]
+    if "trusted" in body:
+        rec["trusted"] = bool(body["trusted"])
+    got, _dropped, why = _recs.save(_rec_home(), rec)
+    if not got:
+        return JSONResponse({"error": why}, status_code=400)
+    _ledger("recording.save", f"recording:{got['id']}",
+            f"“{got['name']}”" + (" may run without asking first" if got["trusted"] else " asks before it posts or sends"))
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.put("/api/recordings/{rid}/secret")
+async def api_recordings_keep(rid: str, body: dict):
+    """Keep what goes into one password or code step in this person's vault, so a replay
+    types it for them. The value arrives here once, goes straight to the vault and is in no
+    answer, log line or ledger row. No agent tool reaches this."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    try:
+        step = int(body.get("step"))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "which step?"}, status_code=400)
+    got, why = await asyncio.to_thread(_recs.keep_secret, _rec_home(), rid, step, str(body.get("value") or ""))
+    if not got:
+        return JSONResponse({"error": why}, status_code=404 if why == "no such recording" else 400)
+    _ledger("recording.secret", f"recording:{got['id']}",
+            f"“{got['name']}”: step {step + 1} is kept in the vault and typed on a replay")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.delete("/api/recordings/{rid}/secret/{step}")
+async def api_recordings_unkeep(rid: str, step: int):
+    uid = usersmod.current() or ""
+    got, why = await asyncio.to_thread(_recs.drop_secret, _rec_home(), rid, step)
+    if not got:
+        return JSONResponse({"error": why}, status_code=404 if why == "no such recording" else 400)
+    _ledger("recording.secret", f"recording:{got['id']}",
+            f"“{got['name']}”: step {step + 1} is no longer kept; a replay asks you")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.delete("/api/recordings/{rid}")
+async def api_recordings_delete(rid: str):
+    uid = usersmod.current() or ""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec or not _recs.delete(_rec_home(), rec["id"]):
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    _ledger("recording.delete", f"recording:{rec['id']}", f"removed “{rec['name']}”")
+    await _recordings_changed(uid)
+    return {"ok": True}
+
+
+async def _recording_replay(uid: str, rec: dict, steps: list, surface: str = "gui") -> dict:
+    """Replay for the person who pressed it. Their own agent's principal, a fresh Agent, and
+    an approver that says yes to the steps they asked for and asks them about anything the
+    gate says must be a person's."""
+    from .policy import needs_person
+    with usersmod.as_user(uid):
+        home = usersmod.home_for(uid)
+        b = await _cdpb.get(uid, state["cfg"], home)
+
+        async def quiet(_ev):
+            return None
+
+        async def approver(name, args, reason, offer=None):
+            if not needs_person():
+                return True             # they pressed Replay on these very steps
+            return await request_approval(name, args, reason, offer=None)
+        agent = Agent(state["cfg"], state["toolbox"], "", quiet, approver, principal=MAIN, surface=surface)
+
+        async def door(n, a):
+            agent.taint = []            # no model reads a step's answer, so nothing carries over
+            out, ok, _img, _unt = await agent.call_tool(n, dict(a or {}), offered=True)
+            out = str(out or "")
+            from .cdpbrowser import _inner
+            return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))
+
+        async def on_step(i, n, words):
+            await state["broadcast_user"]({"type": "recording_run", "phase": "step", "id": rec["id"],
+                                           "name": rec["name"], "i": i, "n": n, "words": words}, uid)
+        await state["broadcast_user"]({"type": "recording_run", "phase": "start", "id": rec["id"],
+                                       "name": rec["name"], "n": len(steps)}, uid)
+        try:
+            res = await _cdpb.replay(b, rec["name"], steps, door, on_step=on_step)
+        except Exception as e:      # the browser went away mid-replay
+            res = {"ok": False, "done": 0, "total": len(steps), "ms": 0, "url": "", "title": "",
+                   "stopped": {"step": 0, "words": "", "why": str(e) or type(e).__name__}}
+        _recs.note_run(home, rec["id"], res)
+        words = _recs.result_words(rec["name"], res)
+        with contextlib.suppress(Exception):
+            state["store"].audit_add(uid=uid, principal_kind="user", principal_id="", surface=surface,
+                                     action="recording.replay", resource=f"recording:{rec['id']}",
+                                     effect="allow", rule="person", reason=words[:400],
+                                     outcome="ok" if res["ok"] else "stopped")
+            state["store"].log("browser", words[:300], {"recording": rec["id"], "ok": res["ok"], "ms": res["ms"]})
+        await state["broadcast_user"]({"type": "recording_run", "phase": "end", "id": rec["id"], "name": rec["name"],
+                                       "ok": res["ok"], "ms": res["ms"], "done": res["done"], "n": res["total"],
+                                       "words": words, "stopped": res.get("stopped")}, uid)
+        await _recordings_changed(uid)
+        return res
+
+
+@app.post("/api/recordings/{rid}/run")
+async def api_recordings_run(rid: str, body: dict):
+    """Replay one. A recording that posts, sends or pays answers 409 with what it presses
+    until the person confirms (or has said it may run without asking). `wait` holds the
+    answer until it ends (the terminal); otherwise it returns at once and says so over the
+    socket as it goes."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    steps, why = _recs.fill(rec, body.get("values") if isinstance(body.get("values"), dict) else {})
+    if why:
+        return JSONResponse({"error": why, "values": _recs.needs(rec)["values"]}, status_code=400)
+    press = _recs.commits(rec)
+    if press and not rec.get("trusted") and not body.get("confirm"):
+        return JSONResponse({"error": "it presses " + ", ".join(press) + "; say yes first",
+                             "confirm": {"presses": press, "name": rec["name"]}}, status_code=409)
+    t = _REC_RUNS.get(uid)
+    if t and not t.done():
+        return JSONResponse({"error": "a recording is already replaying"}, status_code=409)
+    try:
+        # started here, where this request can lend a sealed profile its key
+        await _cdpb.get(uid, state["cfg"], usersmod.home_for(uid))
+    except Exception as e:
+        return JSONResponse({"error": str(e) or "the browser could not start"}, status_code=409)
+    task = _REC_RUNS[uid] = asyncio.create_task(_recording_replay(uid, rec, steps))
+    if body.get("wait"):
+        res = await task
+        return {"ok": res["ok"], "result": res, "words": _recs.result_words(rec["name"], res)}
+    return {"ok": True, "started": True, "steps": len(steps)}
+
+
+@app.post("/api/recordings/stop")
+async def api_recordings_stop():
+    """Stop the replay after the step it is on."""
+    b = _cdpb.current(usersmod.current() or "")
+    if b and b.replaying:
+        b.replaying["stop"] = True
+        return {"ok": True}
+    return {"ok": True, "idle": True}
+
+
+@app.post("/api/recordings/draft/{tok}/discard")
+async def api_recordings_discard(tok: str):
+    d = _REC_DRAFTS.get(tok)
+    if d and d["uid"] == (usersmod.current() or ""):
+        _REC_DRAFTS.pop(tok, None)
+    return {"ok": True}
+
+
+async def _recording_offer(uid: str, cid: str):
+    """After a chat turn in which the agent worked in the browser: offer to keep what it
+    did, so the next time is a replay. The steps wait as a draft; the chat shows the offer."""
+    steps = _cdpb.trail_steps(uid)
+    acts = sum(1 for st in steps if st.get("kind") in ("click", "type", "key"))
+    if acts < 2:
+        return
+    _cdpb.trail_begin(uid)
+    draft = _rec_draft(uid, steps, "agent")
+    if draft:
+        await state["broadcast_user"]({"type": "recording_offer", "conversation_id": cid, **draft}, uid)
 
 
 @app.get("/api/sites")
@@ -25263,11 +25878,16 @@ def _steer_hook(cid: str):
     """Given to the running agent: it reports each triage decision here, and the
     queue — the thing the user can see and edit — is updated to match."""
     async def hook(item: dict, mode: str, reason: str):
+        if item.get("saved"):
+            # somebody read it already (a specialist took it with Send now, then the lead reached
+            # its own step): it is filed once, and it is not put back on the waiting list
+            return
         item["reason"] = reason
         if mode == "now":
             # folded into the live turn: it is a real user message in this
             # conversation now, so persist it here (the turn it would have
             # started, and would have persisted it, never happens)
+            item["saved"] = True
             meta = {"steered": True}
             if item.get("stage_at"):
                 meta["stage_at"] = item["stage_at"]
@@ -25283,8 +25903,40 @@ def _steer_hook(cid: str):
     return hook
 
 
+def _send_now(cid: str, item: dict, owner: str) -> None:
+    """The person wants this in the run now (asides.py). The chat's built-in lead folds it in at
+    its next step without deciding whether it belongs; everyone else working for the chat, the
+    specialists a hand-over started and a lead on a CLI, reads it at their own next step."""
+    from . import asides
+    item["force"] = True
+    item["status"] = "sending"
+    item["reason"] = "goes in at the next step of whoever is working"
+    if item.get("text"):
+        asides.add(owner, cid, item["id"], item["text"], to="all")
+
+
+async def _aside_told(uid: str, cid: str, note: dict, who: str):
+    """The first agent to read a note the person sent into a running chat (asides.py): the message
+    is filed in the chat and leaves the waiting list, and the screens say who has it."""
+    with usersmod.as_user(uid or ""):
+        item = next((i for i in state["queues"].get(cid) or [] if i["id"] == note["id"]), None)
+        reason = f"{who} has it"
+        if item is not None and not item.get("saved"):
+            await _steer_hook(cid)(item, "now", reason)
+        await state["broadcast_user"]({"type": "steer", "conversation_id": cid, "id": note["id"],
+                                       "mode": "now", "text": note["text"], "reason": reason,
+                                       "who": who}, uid or "")
+
+
+from . import asides as _asides_mod  # noqa: E402
+_asides_mod.bind(told=_aside_told)
+
+
 async def _queue_flush(cid: str):
     """A turn just ended: start the next queued message as its own turn."""
+    from . import asides
+    # a note nobody read is still a queued message; it runs as its own turn, never twice
+    asides.end(cid)
     q = state["queues"].get(cid) or []
     if not q or cid in state["turns"]:
         return
@@ -25366,8 +26018,14 @@ async def run_chat(cid: str, data: dict):
         home = Path(state["store"].path).parent
         with contextlib.suppress(Exception):
             turnresume.mark(home, cid, data)
+        with contextlib.suppress(Exception):
+            _cdpb.trail_begin(str(data.get("uid", "") or ""))
         try:
-            return await _run_chat(cid, data)
+            out = await _run_chat(cid, data)
+            # the agent worked in the browser: offer to keep the steps (recordings.py)
+            with contextlib.suppress(Exception):
+                await _recording_offer(str(data.get("uid", "") or ""), cid)
+            return out
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -27600,6 +28258,7 @@ async def ws_endpoint(ws: WebSocket):
     # its owner's sessions (see `broadcast_user`). Registered here rather than at
     # `.add()` above because the uid is not known until the cookie is resolved.
     state["client_uids"][ws] = ws_uid
+    _mcp_retry(ws_uid)      # a page of theirs is open: tool servers that failed at start try again
     # And the rest of this handler runs AS that account, as an HTTP request does
     # after `resolve_user`. The loop below reads `state["store"]` and `state["cfg"]`
     # itself before any turn starts: a new chat's conversation row (titled with the
@@ -27708,6 +28367,9 @@ async def ws_endpoint(ws: WebSocket):
                         continue
                     item = _queue_add(cid, data)
                     ag = turns[cid].get("agent")
+                    owner = str(turns[cid].get("uid", "") or "")
+                    if data.get("now"):
+                        _send_now(cid, item, owner)     # before the offer: no triage for it
                     if ag is not None:
                         ag.offer(item)   # triage starts now, not at the boundary
                     await _queue_broadcast(cid, added=item["id"])
@@ -27721,6 +28383,12 @@ async def ws_endpoint(ws: WebSocket):
                         await send({"type": "steer", "conversation_id": cid, "id": item["id"],
                                     "mode": "now", "text": item["text"],
                                     "reason": "sent to the running turn"})
+                    elif ag is None and item["text"] and not item["images"] and not data.get("now"):
+                        # A lead on a CLI that reads one prompt (Codex, Gemini CLI): it hears the
+                        # message with the answer to its next Bento tool call. It stayed queued
+                        # until the whole turn was over.
+                        from . import asides
+                        asides.add(owner, cid, item["id"], item["text"], to="lead")
                     continue
                 if not cid:
                     title = (data.get("title") or "").strip()[:60] or text[:60] or "(image)"
@@ -27776,11 +28444,33 @@ async def ws_endpoint(ws: WebSocket):
             elif t == "price":
                 await resolve_price(data.get("id", ""), str(data.get("action") or "cancel"),
                                     float(data.get("in") or 0), float(data.get("out") or 0), uid=ws_uid)
+            elif t == "queue_now":
+                # Send now on a waiting message: into the run, for whoever is working (asides.py)
+                cid = data.get("conversation_id")
+                if cid and not (_queue_mine(cid, ws_uid) and _turn_mine(turns.get(cid) or {}, ws_uid, gone=True)):
+                    secevents.flag("ws.foreign_turn", "queue_now", source="ws", uid=ws_uid)
+                    continue
+                item = next((i for i in state["queues"].get(cid or "") or []
+                             if i["id"] == str(data.get("id") or "")), None)
+                if item is None or cid not in turns:
+                    continue        # it ran, was removed, or the turn is over: nothing to send into
+                _send_now(cid, item, str(turns[cid].get("uid", "") or ""))
+                ex = turns[cid].get("executor")
+                if turns[cid].get("agent") is None and ex is not None and not item["images"] \
+                        and ex.steer(item["text"]):
+                    await _steer_hook(cid)(item, "now", "sent to the running turn")
+                    await send({"type": "steer", "conversation_id": cid, "id": item["id"], "mode": "now",
+                                "text": item["text"], "reason": "sent to the running turn"})
+                else:
+                    await _queue_broadcast(cid, sending=item["id"])
             elif t == "queue_remove":
                 cid = data.get("conversation_id")
                 if cid and not _queue_mine(cid, ws_uid):
                     secevents.flag("ws.foreign_turn", "queue_remove", source="ws", uid=ws_uid)
                     continue
+                if cid and str(data.get("id") or ""):
+                    from . import asides
+                    asides.drop(ws_uid or "", cid, str(data.get("id")))     # taken back: nobody reads it
                 if cid and _queue_drop(cid, str(data.get("id") or "")):
                     ag = (turns.get(cid) or {}).get("agent")
                     if ag is not None:   # never triage a message the user took back
@@ -27796,6 +28486,8 @@ async def ws_endpoint(ws: WebSocket):
                 elif cid:  # stop one conversation's turn
                     # stop means stop: the backlog goes with it, or the next queued
                     # message would start the instant this turn dies
+                    from . import asides
+                    asides.end(cid)          # stop means stop: nobody reads what was waiting
                     if _queue_drop(cid):
                         ag = (turns.get(cid) or {}).get("agent")
                         if ag is not None:

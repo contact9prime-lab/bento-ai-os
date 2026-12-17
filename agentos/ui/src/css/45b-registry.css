@@ -315,3 +315,18 @@
 /* A push the registry's own review is holding for a person (registryhub.review_words) */
 .reg-held{border-color:color-mix(in srgb,var(--warn,#e0a000) 55%,var(--line));background:color-mix(in srgb,var(--warn,#e0a000) 8%,var(--bg2))}
 .reg-held > b{display:block;margin-bottom:4px}
+/* A scene from the registry (regSceneGet): a strip of its own colours, then what it is in words.
+   The strip is the closed set's choices (sky, lights, water, hour), never a picture from the package. */
+.reg-scene{display:grid;gap:10px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--bg2)}
+.reg-scene-strip{position:relative;height:96px;border-radius:10px;overflow:hidden;background:var(--sky)}
+.reg-scene-strip i{position:absolute;display:block}
+.reg-scene-strip .rs-sky{inset:0;background:linear-gradient(180deg,rgba(8,10,28,var(--dark)),rgba(8,10,28,calc(var(--dark)*.55)))}
+.reg-scene-strip .rs-ground{left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,var(--water),color-mix(in srgb,var(--water) 70%,#0b1020))}
+.reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
+.reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
+.reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-scene-t{display:grid;gap:3px}
+.reg-scene-t>b{font-size:var(--fs-lg,17px)}
+.reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
+.reg-scene-e{display:flex;flex-wrap:wrap;gap:6px}
+.reg-scene-e span{padding:3px 9px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.25));font-size:var(--fs-sm,13px);white-space:nowrap}

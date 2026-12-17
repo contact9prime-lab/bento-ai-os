@@ -398,11 +398,16 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
-function applyTheme(name,boot){
+function applyTheme(name,boot,keep){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
   applyThemeObj(t);CURRENT_THEME=name;
-  try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+  // `keep`: shown for the open company (companyThemeApply), so the browser's own choice is
+  // left as it is. A pick made while the company has a theme of its own is the company's.
+  const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
+  if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut({theme:name})}
+  else if(!keep)try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence
@@ -419,9 +424,11 @@ async function loadThemes(){
     for(const k in CUSTOM_THEMES)delete CUSTOM_THEMES[k];
     (d.themes||[]).forEach(t=>{CUSTOM_THEMES[t.name]=t});
   }catch(e){}
-  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true);   // re-apply if it's a custom theme
+  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true,true);   // re-apply if it's a custom theme
+  if(typeof companyThemeApply==='function')companyThemeApply();          // the company's may be a custom one
 }
 applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true);
+if(typeof companyThemeApply==='function')companyThemeApply();
 if(THEME_MOVED_LIGHT)setTimeout(()=>{try{toast('Bento now starts in Porcelain, a light theme. Nova is still in Settings → Appearance.')}catch(e){}},2500);
 
 /* ================= fullscreen ================= */

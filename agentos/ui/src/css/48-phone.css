@@ -237,3 +237,36 @@ body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:non
 .phs-list.no li::before{background:var(--err,#e5484d)}
 .phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 body.phone .phs-btns button{min-height:48px}
+
+/* MCP Servers: a server's words take the whole width and its state and buttons go under them. In
+   one row the words had about 150px beside four controls, and "it was ended because…" ran to
+   nine lines. */
+body.phone .mcp-row{flex-wrap:wrap;row-gap:8px}
+body.phone .mcp-row>.grow{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+
+/* a waiting message's Send now and its remove button are fingertip sized, and the words wrap */
+body.phone #queue .qnow{min-height:44px;padding:0 14px}
+body.phone #queue .qx{width:44px;height:44px}
+body.phone #queue .qitem{flex-wrap:wrap}
+body.phone #queue .qt{flex:1 0 100%;white-space:normal}
+
+/* recordings in the Web window: every control a fingertip's size (04h-recordings.js) */
+body.phone .bw-bar .bw-b,body.phone .bw-panel button,body.phone .bw-recbar button{min-width:44px;min-height:44px}
+body.phone .bw-panel input:not([type=checkbox]){min-height:44px}
+body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22px;height:22px}
+/* seven controls do not fit beside an address on a phone: the address takes its own row */
+body.phone .bw-bar{flex-wrap:wrap}
+body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
+body.phone .ownb-btns button{min-height:44px}
+
+/* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
+body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
+body.phone #seal-card .seal-item .pc{justify-content:flex-start}
+/* the people dialog and the company's scene tick, at a fingertip */
+body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .dlg-b button{min-height:44px}
+body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
+body.phone #deskmenu .dkm-own{min-height:44px}
+body.phone #deskmenu .dkm-own input{width:22px;height:22px}
+/* Store → Registry on a phone: the button that adds what you just read (a scene, a skill, a tool)
+   measured 40px in the live run. */
+body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}

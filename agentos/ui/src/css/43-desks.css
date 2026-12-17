@@ -102,3 +102,6 @@ body.dev-touch .vp-only{min-height:var(--tap)}
 /* in Settings the block lines up with the card's rows (16px), like every other row there */
 #s-vp{padding:0 16px 14px}
 #s-vp .vp{margin-top:0}
+/* "Keep this scene for <company>": the open company owns the scene (companyDesktopPut) */
+#deskmenu .dkm-own{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:32px;font-size:var(--fs-sm);cursor:pointer}
+#deskmenu .dkm-own input{width:18px;height:18px;flex:none;margin:0}

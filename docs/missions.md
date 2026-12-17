@@ -203,6 +203,41 @@ while you're away goes to your phone. The whole story is in [Websites you're sig
 
 ![The mission's consent: what it may do on the site, that it isn't signed in yet, and the site's warning](screenshots/missions-site-consent.png)
 
+## A mission with a database of its own
+
+A mission can keep tables of its own between runs, so each run carries on from what the last one
+left: what it already published, which items it has seen, how each one did. That is what lets a
+daily mission work like a loop instead of starting from nothing every morning.
+
+- **You declare the tables** in the mission. In Missions → Build, open the mission and fill
+  **Tables it keeps between runs**, one table a line: `songs: day date, title text, plays integer`.
+  Types are text, integer, real, boolean, date and json. Every table has an `id` already. A wrong
+  name or type is refused before anything is saved. "Describe your own" adds tables when the
+  mission you describe has to remember things.
+- **It is the mission's own file**, apart from Bento's database and every other mission's, and it
+  is encrypted and backed up like the rest. It holds rows only: no agent can add a table, read
+  another mission's, or reach anything of Bento's through it.
+- **Its agents read and write it** with two tools they get only inside that mission. They are told
+  the tables, and to read what earlier runs left before deciding and to record what this run did.
+  Every read and write is in the ledger.
+- A new table or column you add later appears the next time the mission runs. Nothing is dropped
+  by a save. Deleting the mission deletes its database.
+
+From a terminal: `bento flow add NAME --agents … --table "songs: day date, title text"` makes one,
+and `bento flow db NAME` shows its tables and how many rows each holds. It never prints the rows.
+
+![The mission editor with Tables it keeps between runs filled in: entries with a day, a note and a number](screenshots/mission-db-editor-desk.png)
+
+<img src="screenshots/mission-db-editor-phone.png" alt="The same tables box in the mission editor on a 390px phone, under the files it may read and write" width="300">
+
+## Missions that replay something you recorded
+
+A task you did once in the Web window can be kept as a [recording](recordings.md) and replayed by
+a mission every day: *Run one of my recordings on a schedule*, or **Schedule…** on the recording
+itself. The replay takes a second or two and no model is called for its steps. The mission's
+agent then reads the page it ended on and does what you asked with it. The consent is for the
+recording's steps as they were when you set the mission up.
+
 ## Missions that read your mail and calendar
 
 Four missions need an account (`docs/accounts.md`): triage my inbox, brief me

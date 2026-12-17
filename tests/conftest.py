@@ -31,6 +31,11 @@ if not os.environ.get("AGENTOS_HOME") or os.environ.get("AGENTOS_HOME") == str(P
     os.environ["AGENTOS_HOME"] = tempfile.mkdtemp(prefix="bento-suite-home-")
 # the tests' stand-in relay listens on loopback; a real relay is never there (cfrelay.relay_refusal)
 os.environ.setdefault("AGENTOS_RELAY_LOCAL", "1")
+# No test fetches Bento's browser from Google: the list of builds is an address nothing
+# answers, and a folder of the suite's own. A test that means to fetch one points both at a
+# stand-in (tests/test_own_browser.py). One test that forgot reached for the real host.
+os.environ.setdefault("AGENTOS_BROWSER_INDEX", "http://127.0.0.1:9/no-builds.json")
+os.environ.setdefault("AGENTOS_BROWSER_DIR", tempfile.mkdtemp(prefix="bento-suite-browser-"))
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 

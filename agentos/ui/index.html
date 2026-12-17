@@ -859,6 +859,10 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #queue .qitem{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--line);
   border-radius:var(--r-md);padding:6px 6px 6px 11px;font-size:var(--fs-sm)}
 #queue .qitem.deferred{border-style:dashed}
+#queue .qitem.sending{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+#queue .qnow{flex:none;min-height:26px;padding:0 10px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
+  background:var(--acc-grad);color:var(--on-acc);white-space:nowrap}
+#queue .qnow:disabled{opacity:.55}
 #queue .qt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 #queue .qs{flex:none;font-size:var(--fs-xs);color:var(--dim2);opacity:.8}
 #queue .qx{flex:none;width:22px;height:22px;border-radius:var(--r-md);color:var(--dim2);
@@ -5228,7 +5232,10 @@ body.has-win #world-ui *{pointer-events:none!important}
 .wd-why{margin:6px 0;color:var(--txt2);font-size:12px}
 .wd-h{margin:12px 0 6px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--txt2)}
 .wd-worlds{display:grid;gap:6px}
-.wd-wrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}
+.wd-wrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:stretch}
+.wd-wrow>.wd-w:only-child{grid-column:1/-1}
+/* Publish this world as a scene (regPublishFrom): the row's second button, same box as delete */
+.wd-wdel.wd-wpub:hover,.wd-wdel.wd-wpub:focus-visible{color:var(--acc);border-color:var(--acc)}
 .wd-wdel{width:var(--tap,36px);min-height:var(--tap,32px);border-radius:12px;cursor:pointer;font:inherit;color:var(--txt2);
   border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .wd-wdel:hover,.wd-wdel:focus-visible{color:var(--err,#f87171);border-color:var(--err,#f87171)}
@@ -6042,6 +6049,70 @@ body.zero-face .of-co{display:none}
 /* the launcher's "In a window" tick: box and words on one line. .apptop input stretches every input to 90px+, so the box is pinned here */
 .na-inwin{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:var(--tap,34px);font-size:13px;cursor:pointer}
 .apptop .na-inwin input{margin:0;width:18px;min-width:0;height:18px;flex:0 0 auto}
+/* recordings in the Web window (04h-recordings.js): the Record button, the strip that says
+   what is being recorded or replayed, and the panel over the page */
+.bw-rec.on{color:#ef4444;background:color-mix(in srgb,#ef4444 14%,transparent)}
+.bw-recbar{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;flex-wrap:wrap;
+  background:color-mix(in srgb,#ef4444 12%,var(--bg2));border-bottom:1px solid color-mix(in srgb,#ef4444 40%,transparent)}
+.bw-recbar.replay{background:color-mix(in srgb,var(--acc) 14%,var(--bg2));border-bottom-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.bw-recbar[hidden]{display:none}
+.rcd-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none;animation:rcdPulse 1.2s ease-in-out 3}
+.rcd-dot.play{width:auto;height:auto;background:none;color:var(--acc);animation:none}
+@keyframes rcdPulse{50%{opacity:.35}}
+.rcd-say{flex:1;min-width:140px;display:flex;flex-direction:column;gap:1px}
+.rcd-say span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bw-recbar button{min-height:var(--tap,34px)}
+.bw-view{position:relative}
+.bw-panel{position:absolute;top:0;right:0;bottom:0;width:min(360px,100%);overflow:hidden;z-index:3;padding:12px 14px 14px;
+  background:var(--bg2);border-left:1px solid var(--bdr,rgba(128,128,128,.25));box-shadow:-10px 0 28px rgba(0,0,0,.18);
+  display:flex;flex-direction:column;gap:10px;font-size:13px}
+.bw-panel[hidden]{display:none}
+.rcd-h{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.rcd-p{margin:0;color:var(--dim);line-height:1.45}
+.rcd-warn{color:var(--txt)}
+.rcd-list{display:flex;flex-direction:column;gap:8px}
+.rcd-none{padding:14px;border:1px dashed var(--bdr,rgba(128,128,128,.35));border-radius:12px;color:var(--dim);line-height:1.45}
+.rcd-row{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.rcd-top{display:flex;gap:10px;align-items:center}
+.rcd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-nm b{overflow-wrap:anywhere}.rcd-nm span{color:var(--dim);font-size:12px}
+.rcd-row .pact,.rcd-row .endbtn,.bw-panel .pact,.bw-panel .endbtn{min-height:var(--tap,34px)}
+.rcd-acts{display:flex;gap:8px}
+.rcd-vals{display:flex;flex-direction:column;gap:6px}.rcd-vals:empty{display:none}
+.rcd-vals label,.rcd-f{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:12px}
+.rcd-vals input,.rcd-f input{min-height:var(--tap,34px);font-size:14px}
+.rcd-more ol,.rcd-items{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
+.rcd-items li label{display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
+.rcd-items input[type=checkbox],.rcd-trust input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.rcd-ask{color:var(--dim);font-size:12px;flex-wrap:wrap;align-items:center!important;margin-top:2px}
+.rcd-ask input:not([type=checkbox]){min-height:30px;flex:1;min-width:120px}
+.rcd-trust{display:flex;gap:6px;margin-top:8px;color:var(--dim)}
+.rcd-btns{display:flex;gap:8px}
+body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
+/* the panel's middle scrolls; its title and its Keep / Discard stay where they are */
+.rcd-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.rcd-ic{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ef4444;vertical-align:-1px}
+.bw-rec.on .rcd-ic{border-radius:3px}
+.pact .rcd-ic{background:currentColor;margin-right:4px}
+.bw-recs{font-size:14px}
+
+/* a password or code step: kept in the vault, or typed each time */
+.rcd-sec{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rcd-secsay{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
+.rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
+.rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}
+/* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
+.ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
+.ownb-line{margin:0;line-height:1.45}
+.ownb-small{margin:0;color:var(--dim);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ownb-err{color:var(--txt);border-left:3px solid var(--warn,#b45309);padding-left:8px}
+.ownb-auto{display:flex;align-items:center;gap:8px;min-height:var(--tap,28px)}
+.ownb-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ownb-btns button{min-height:var(--tap,34px)}
+.ownb-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--txt) 12%,transparent);overflow:hidden}
+.ownb-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.ownb-web{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;background:var(--bg2);text-align:left}
 /* The Stage (24l-stage.js): answers shown as scenes. Every colour comes from the theme's
    tokens, so it holds on Nova and on a light theme alike. Motion is CSS only and stops
    under reduced motion (`.still`). */
@@ -8204,6 +8275,9 @@ body.dev-touch .vp-only{min-height:var(--tap)}
 /* in Settings the block lines up with the card's rows (16px), like every other row there */
 #s-vp{padding:0 16px 14px}
 #s-vp .vp{margin-top:0}
+/* "Keep this scene for <company>": the open company owns the scene (companyDesktopPut) */
+#deskmenu .dkm-own{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:32px;font-size:var(--fs-sm);cursor:pointer}
+#deskmenu .dkm-own input{width:18px;height:18px;flex:none;margin:0}
 /* `.whotab`, never `.ctab`: that is Chat's pill tabs, and on a phone it drew a 999px oval round the table.
    Who may talk to the agent: Telegram's people and groups, WhatsApp's people (16b-chantables.js).
    A table on a wide window; under 560px of its own width each row is a card with labelled values,
@@ -8365,6 +8439,10 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .seal-awayh{display:flex;align-items:center;gap:6px;margin:14px 16px 0;font-size:13px}
 .seal-away{max-width:100%;padding:8px 10px;font:inherit;font-size:13px;border-radius:9px;
   border:1px solid var(--line,var(--bg3));background:var(--bg2);color:var(--txt);min-height:var(--tap,32px)}
+
+/* what the vault keeps: one row per secret, revoked ones dimmed */
+.seal-item .pc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.seal-item.off .pl b{color:var(--dim);text-decoration:line-through}
 /* Token Analytics: by LLM, everyone, and the shared LLMs with their daily quotas (19-tokens…js). */
 .usg-llm{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md,10px);margin-bottom:8px;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
 .usg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -9023,6 +9101,21 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* A push the registry's own review is holding for a person (registryhub.review_words) */
 .reg-held{border-color:color-mix(in srgb,var(--warn,#e0a000) 55%,var(--line));background:color-mix(in srgb,var(--warn,#e0a000) 8%,var(--bg2))}
 .reg-held > b{display:block;margin-bottom:4px}
+/* A scene from the registry (regSceneGet): a strip of its own colours, then what it is in words.
+   The strip is the closed set's choices (sky, lights, water, hour), never a picture from the package. */
+.reg-scene{display:grid;gap:10px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--bg2)}
+.reg-scene-strip{position:relative;height:96px;border-radius:10px;overflow:hidden;background:var(--sky)}
+.reg-scene-strip i{position:absolute;display:block}
+.reg-scene-strip .rs-sky{inset:0;background:linear-gradient(180deg,rgba(8,10,28,var(--dark)),rgba(8,10,28,calc(var(--dark)*.55)))}
+.reg-scene-strip .rs-ground{left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,var(--water),color-mix(in srgb,var(--water) 70%,#0b1020))}
+.reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
+.reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
+.reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-scene-t{display:grid;gap:3px}
+.reg-scene-t>b{font-size:var(--fs-lg,17px)}
+.reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
+.reg-scene-e{display:flex;flex-wrap:wrap;gap:6px}
+.reg-scene-e span{padding:3px 9px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.25));font-size:var(--fs-sm,13px);white-space:nowrap}
 /* New versions on the registry (25c-regupdates.js). Colours from the theme's tokens. */
 .reg-upd{display:flex;flex-direction:column;gap:12px}
 .reg-upd:empty{display:none}
@@ -9310,6 +9403,30 @@ body.dev-touch #co-hand .co-hand-route button{width:var(--tap,40px);height:var(-
 .co-ways-every{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .co-ways-note{margin-top:6px;font-size:var(--fs-xs,12px)}
 @media (max-width:560px){.co-ways-add>*,.co-ways-add select,.co-ways-add #co-ways-t{flex:1 1 100%}.co-ways-add .co-ways-every{flex:0 0 auto}}
+
+/* ＋ People on a department, and the dialog it opens (spcoPeople) */
+.spco-dh .spco-add{margin-left:auto;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--d,var(--acc)) 35%,var(--line));
+  background:transparent;color:var(--txt);font:inherit;font-size:var(--fs-xs,12px);cursor:pointer;white-space:nowrap}
+.spco-dh .spco-add:hover,.spco-dh .spco-add:focus-visible{background:color-mix(in srgb,var(--d,var(--acc)) 12%,var(--bg))}
+.spco-dh{align-items:center}
+.dlg.spco-dlg{width:480px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;text-align:left;padding:20px 18px 14px}
+.spco-dlg .dlg-t{margin-bottom:10px}
+.spco-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:6px}
+.spco-pick label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs,12px);color:var(--dim);flex:1 1 180px}
+/* the select sits in a column (its label): a flex-basis there is a HEIGHT, and it drew 300px tall */
+.spco-pick select,.spco-pick input{height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;min-width:0;box-sizing:border-box}
+.spco-pick label select{flex:none;width:100%}
+.spco-pick>input{flex:1 1 180px}
+.spco-rows{overflow:auto;flex:1 1 auto;min-height:80px;margin:0 -6px;padding:0 6px}
+.spco-rows h4{margin:14px 0 6px;font-size:var(--fs-xs,12px);color:var(--dim);font-weight:600;text-transform:none}
+.spco-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.spco-row .spco-rf{flex:none;display:flex}
+.spco-row .spco-rf .spco-av{width:32px;height:32px;border-radius:9px}
+.spco-row .spco-rt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.spco-row .spco-rt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row .spco-rt small{color:var(--dim);font-size:var(--fs-xs,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spco-row button{flex:none;min-height:34px;padding:0 14px}
+.spco-dlg .dlg-b{margin-top:12px}
 /* Oversight (27c-oversight.js): what is working, who can reach what, what needs you.
    A rail and a pane, as in Train. Every state and level is an icon and a word; the colour
    only repeats what they say. Colours are the theme's tokens, mixed, never written out.
@@ -10072,6 +10189,39 @@ body.phone #attach-btn,body.phone #mic,body.phone #send{position:static;flex:non
 .phs-list.no li::before{background:var(--err,#e5484d)}
 .phs-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 body.phone .phs-btns button{min-height:48px}
+
+/* MCP Servers: a server's words take the whole width and its state and buttons go under them. In
+   one row the words had about 150px beside four controls, and "it was ended because…" ran to
+   nine lines. */
+body.phone .mcp-row{flex-wrap:wrap;row-gap:8px}
+body.phone .mcp-row>.grow{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+
+/* a waiting message's Send now and its remove button are fingertip sized, and the words wrap */
+body.phone #queue .qnow{min-height:44px;padding:0 14px}
+body.phone #queue .qx{width:44px;height:44px}
+body.phone #queue .qitem{flex-wrap:wrap}
+body.phone #queue .qt{flex:1 0 100%;white-space:normal}
+
+/* recordings in the Web window: every control a fingertip's size (04h-recordings.js) */
+body.phone .bw-bar .bw-b,body.phone .bw-panel button,body.phone .bw-recbar button{min-width:44px;min-height:44px}
+body.phone .bw-panel input:not([type=checkbox]){min-height:44px}
+body.phone .rcd-items input[type=checkbox],body.phone .rcd-trust input{width:22px;height:22px}
+/* seven controls do not fit beside an address on a phone: the address takes its own row */
+body.phone .bw-bar{flex-wrap:wrap}
+body.phone .bw-bar .bw-url{order:9;flex:1 1 100%}
+body.phone .ownb-btns button{min-height:44px}
+
+/* Your secrets: Revoke, Reinstate, Open, New code and the away picker are a fingertip tall */
+body.phone #seal-card .endbtn,body.phone #seal-card select{min-height:44px}
+body.phone #seal-card .seal-item .pc{justify-content:flex-start}
+/* the people dialog and the company's scene tick, at a fingertip */
+body.phone .spco-dh .spco-add,body.phone .spco-row button,body.phone .spco-dlg .dlg-b button{min-height:44px}
+body.phone .spco-pick select,body.phone .spco-pick input{height:44px;font-size:16px}
+body.phone #deskmenu .dkm-own{min-height:44px}
+body.phone #deskmenu .dkm-own input{width:22px;height:22px}
+/* Store → Registry on a phone: the button that adds what you just read (a scene, a skill, a tool)
+   measured 40px in the live run. */
+body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}
 </style>
 </head>
 <body>
@@ -10279,15 +10429,22 @@ function jarvisListen(){
   rec.lang=(VOICE&&VOICE.lang)||'en-IN';rec.interimResults=true;rec.continuous=false;
   let finalText='';
   jarvisSetPhase('listening','listening…');
+  let acted=false;
   rec.onresult=e=>{
     let interim='';finalText='';
     for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalText+=r[0].transcript;else interim+=r[0].transcript}
-    $('#j-transcript').textContent=(finalText||interim).trim();
+    const heard=(finalText||interim).trim();
+    $('#j-transcript').textContent=heard;
+    // a name this desktop can act on by itself (04h-recordings.js): done as soon as it has
+    // been said, without the pause that ends a sentence and without a model
+    if(!acted&&typeof quickHear==='function')quickHear(heard,!!finalText,hit=>{
+      acted=true;$('#j-reply').textContent='↯ '+hit.label;try{rec.abort()}catch(err){}});
   };
   rec.onerror=ev=>{if(ev.error==='no-speech'&&JARVIS.on){jarvisListen()}};
   rec.onend=()=>{
     const t=$('#j-transcript').textContent.trim();
     if(!JARVIS.on)return;
+    if(acted){setTimeout(jarvisListen,500);return}   // done here, nothing to ask the agent
     if(t){jarvisAsk(t)}else{jarvisListen()}   // nothing heard → keep listening
   };
   try{rec.start()}catch(e){setTimeout(jarvisListen,400)}
@@ -10315,6 +10472,7 @@ const RUNNING=new Set();   // conversation_ids with a live turn (several may run
 const STREAMS={};          // conversation_id -> {html, text}: buffered stream for chats not on screen
 const QUEUES={};           // conversation_id -> [{id,text,status,reason}]: typed while a turn ran.
                            // The server owns it; this is the mirror the composer renders as "Up next".
+var STEER_SEEN={};           // ids of mid-run messages already drawn as taken in (several agents may read one)
 let APPS_READY=false;   // APPS (const) is in the temporal dead zone until its definition — gate on this
 let curBody=null, curThink=null, curText='';
 let feed=null, chatEl=null, input=null, sendBtn=null;   // bound when the Chat window is open
@@ -12327,6 +12485,60 @@ function deviceHub(){
   if(p&&typeof p.device_hub==='boolean')return p.device_hub;
   try{return localStorage.getItem('screen.devhub')==='1'}catch(e){return false}
 }
+/* The open company's own desktop (company.set_desktop): a scene and a theme it carries, or
+   '' for either, which means this desktop's own. Asked for as "when I change the company in
+   gui or sui the looks should change … a company with the scene of the mind but another one
+   with the scene of Office". The server's answer arrives after the first paint, so the last
+   one heard is kept (the liteScreen trick): a reload opens on the company's scene with no
+   flash of the browser's. A company that never chose changes nothing here.
+   `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
+var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
+function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+/* Which World the open company opens, when its scene is the World and it named one (a world
+   the person built, or a scene from the registry). '' means this browser's own choice. */
+function companyWorld(){return companyScene()==='world'&&COLOOK&&COLOOK.world?String(COLOOK.world):''}
+function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
+/* Show the theme this desktop should be in: the open company's when it has one and this
+   browser knows it, else the browser's own. Never written down as the person's choice. */
+function companyThemeApply(){
+  let all={},cur='',own='';
+  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem('theme')||''}catch(e){return}
+  const want=COLOOK&&COLOOK.theme;
+  const name=want&&all[want]?want:(all[own]?own:DEFAULT_THEME);
+  if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);
+}
+/* What the server says the open company's desktop is. Redraws only what changed. */
+function companyLookSet(co){
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||''}:{};
+  const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'',worldWas=companyWorld();
+  COLOOK=next;
+  try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
+  if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
+    if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
+  if((next.theme||'')!==themeWas)companyThemeApply();
+  // both companies show the World, each its own: the scene stays and the world changes
+  try{if(IMMERSIVE.on&&immersiveSceneNow()==='world'&&was==='world'&&companyWorld()&&companyWorld()!==worldWas
+      &&typeof WORLD!=='undefined'&&WORLD.on&&WORLD.id!==companyWorld())worldGo(companyWorld())}catch(e){}
+  if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
+}
+var COLOOK_T=0;
+function companyLookLoad(){
+  clearTimeout(COLOOK_T);
+  COLOOK_T=setTimeout(async()=>{
+    try{const r=await fetch('/api/companies',{quiet:true});if(!r.ok)return;
+      const j=await r.json();companyLookSet((j.companies||[]).find(c=>c.active)||null)}catch(e){}
+  },250);
+}
+/* The person picked a scene or a theme while the open company has one of its own: that pick
+   is the company's, so it goes to the company and every screen of the account follows. */
+async function companyDesktopPut(fields,id){
+  try{const r=await fetch('/api/companies/desktop',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:id===undefined?(COLOOK.id||''):id,...fields})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){if(typeof toast==='function')toast(j.error||'could not change the company’s desktop',{kind:'err'});return null}
+    return j}
+  catch(e){if(typeof toast==='function')toast('could not change the company’s desktop',{kind:'err'});return null}
+}
 function immersiveSceneKey(n){let s=null;try{s=localStorage.getItem(n===1?'immersive.scene':'immersive.scene.d'+n)}catch(e){}
   return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:null}
 function immersiveSceneOf(n){
@@ -12343,6 +12555,8 @@ function immersiveSceneNow(){
   const n=deskNow();
   let s=immersiveSceneOf(n);
   if(!IMMERSIVE.chosen&&zeroScreen()&&!immersiveSceneKey(n))s='aurora';
+  // the open company's own scene comes before the desktop's (companyLookSet)
+  const co=companyScene();if(co)s=co;
   // the phone layout covers the scene with its own Home, so nothing is drawn under it
   if(typeof phoneOn==='function'&&phoneOn())return 'aurora';
   return liteScreen()&&!LITE_SCENES[s]?'aurora':s;
@@ -12433,6 +12647,16 @@ var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','i
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){
   scene=IMMERSIVE_SCENES.indexOf(scene)<0?'aurora':scene;
+  if(companyScene()){
+    // the scene showing is the open company's, so the pick is the company's too
+    COLOOK={...COLOOK,scene};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut({scene});
+    applyImmersive();
+    if(typeof buildPager==='function')buildPager();
+    if(typeof loadWallpaper==='function')loadWallpaper();
+    if(typeof refreshApp==='function')refreshApp('settings');
+    return;
+  }
   const n=deskNow(),put=(i,v)=>{try{localStorage.setItem(i===1?'immersive.scene':'immersive.scene.d'+i,v)}catch(e){}};
   if(!IMMERSIVE.chosen)for(let i=1;i<=deskCount();i++)if(i!==n)put(i,immersiveSceneOf(i));
   put(n,scene);
@@ -13462,8 +13686,20 @@ if(typeof IMMERSIVE!=='undefined'&&IMMERSIVE.on&&immersiveSceneNow()==='crew')cr
 var WORLD={on:false,id:'',v:null,T:null,r:null,scene:null,cam:null,kit:null,chars:{},host:null,ui:null,
   raf:0,last:0,beatT:0,fetchT:0,snooze:0,flat:false,still:false,t0:0,moods:{},bubbles:{},open:'',menu:false,
   busyAsk:false,fx:[],waterT:0,why:''};
-function worldId(){try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
-function worldSetId(id){try{localStorage.setItem('immersive.world',id)}catch(e){}}
+/* Which world this desktop opens: the open company's, when its scene is the World and it named
+   one (companyWorld in 01b), else this browser's own. A world picked while the company owns
+   the scene is the company's pick, as a scene picked then is (setImmersiveScene). */
+function worldId(){
+  try{const co=typeof companyWorld==='function'?companyWorld():'';if(co)return co}catch(e){}
+  try{return localStorage.getItem('immersive.world')||'lantern-canal'}catch(e){return 'lantern-canal'}}
+function worldSetId(id){
+  let owns=false;try{owns=typeof companyScene==='function'&&companyScene()==='world'}catch(e){}
+  if(owns){
+    if((COLOOK.world||'')!==id){COLOOK={...COLOOK,world:id};
+      try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+      companyDesktopPut({world:id})}
+    return}
+  try{localStorage.setItem('immersive.world',id)}catch(e){}}
 
 async function worldStart(){
   if(WORLD.on)return;
@@ -13972,7 +14208,9 @@ function worldMenuHTML(){
     <div class="wd-h">Worlds</div>
     <div class="wd-worlds">${list.map(w=>`<div class="wd-wrow"><button class="wd-w${w.id===WORLD.id?' on':''}" onclick="worldGo('${jsq(w.id)}')">
         <b>${esc(w.name)}</b><span>${esc(w.emotions.slice(0,6).map(e=>e.emoji).join(' '))}</span>
-        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin?'':
+        <small>${esc(w.ladder.join(' → '))}</small></button>${w.builtin&&!w.scene_custom?'':
+        /* a world you built, or a built-in one you redesigned, can go to the registry as a scene */
+        `<button class="wd-wdel wd-wpub" title="Publish ${esc(w.name)} as a scene" aria-label="Publish ${esc(w.name)} as a scene" data-id="${esc(w.id)}" onclick="worldPublish(this.dataset.id)">⇪</button>`}${w.builtin?'':
         /* your own worlds are deleted from their row: at the bottom of a long menu the
            button was below the fold, and reported as "I am not able to delete the world" */
         `<button class="wd-wdel" title="Delete ${esc(w.name)}" aria-label="Delete ${esc(w.name)}" data-id="${esc(w.id)}" data-name="${esc(w.name)}" onclick="worldDelete(this.dataset.id,this.dataset.name)">✕</button>`}</div>`).join('')||'<small>loading…</small>'}</div>
@@ -13997,6 +14235,11 @@ function worldMenuHTML(){
       <button class="endbtn" onclick="setImmersiveScene('aurora')">Leave the world</button></div>
     <p class="wd-note">Feelings here come from what your agents really did. Leave this scene and all of it sleeps until you come back.</p>
   </div>`;
+}
+/* A world goes to the registry through the Publish window, like anything else (scenepack.py). */
+function worldPublish(id){
+  WORLD.menu=false;worldChip();
+  if(typeof regPublishFrom==='function')regPublishFrom('scene',id);
 }
 function pInfoSafe(t){return typeof pInfo==='function'?pInfo(t):''}
 async function worldGo(id){
@@ -16913,11 +17156,16 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
-function applyTheme(name,boot){
+function applyTheme(name,boot,keep){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
   applyThemeObj(t);CURRENT_THEME=name;
-  try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+  // `keep`: shown for the open company (companyThemeApply), so the browser's own choice is
+  // left as it is. A pick made while the company has a theme of its own is the company's.
+  const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
+  if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut({theme:name})}
+  else if(!keep)try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence
@@ -16934,9 +17182,11 @@ async function loadThemes(){
     for(const k in CUSTOM_THEMES)delete CUSTOM_THEMES[k];
     (d.themes||[]).forEach(t=>{CUSTOM_THEMES[t.name]=t});
   }catch(e){}
-  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true);   // re-apply if it's a custom theme
+  if(allThemes()[CURRENT_THEME])applyTheme(CURRENT_THEME,true,true);   // re-apply if it's a custom theme
+  if(typeof companyThemeApply==='function')companyThemeApply();          // the company's may be a custom one
 }
 applyTheme(THEMES[CURRENT_THEME]?CURRENT_THEME:DEFAULT_THEME,true);
+if(typeof companyThemeApply==='function')companyThemeApply();
 if(THEME_MOVED_LIGHT)setTimeout(()=>{try{toast('Bento now starts in Porcelain, a light theme. Nova is still in Settings → Appearance.')}catch(e){}},2500);
 
 /* ================= fullscreen ================= */
@@ -17110,6 +17360,21 @@ function deskMenu(){
       const rest=IMMERSIVE_SCENES.filter(s=>DESK_MAIN_SCENES.indexOf(s)<0&&ok(s));
       if(rest.length){m.append(el('h4','','More scenes'),row(rest,'dkm-more'))}
       if(lite)m.append(el('p','dkm-note','This small machine draws only the light scenes on its own screen.'));
+      // the open company may keep this scene as its own: it then shows wherever that company is open
+      const co=typeof COLOOK!=='undefined'&&COLOOK&&COLOOK.name?COLOOK:null;
+      if(co){
+        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
+        cb.onchange=async()=>{cb.disabled=true;
+          // the World scene is kept with the world it shows now
+          const keep={scene:cb.checked?now:''};
+          if(cb.checked&&now==='world'){try{if(typeof WORLD!=='undefined'&&WORLD.id)keep.world=WORLD.id}catch(e){}}
+          const j=await companyDesktopPut(keep);
+          if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
+          paint()};
+        lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
+        m.append(lab,el('p','dkm-note',companyScene()?`${co.name} opens on ${IMMERSIVE_NAMES[companyScene()]||companyScene()} on every desktop and screen of yours.`
+          :'Each company can open on a scene of its own.'));
+      }
     }
     if(DESKCO.list.length>1){
       m.append(el('h4','','Company'));
@@ -19193,11 +19458,14 @@ async function renderBrowser(body,w){
       <button class="bw-b" data-op="forward" title="Forward" aria-label="Forward">›</button>
       <button class="bw-b" data-op="reload" title="Reload" aria-label="Reload">⟳</button>
       <input class="bw-url" placeholder="Search or type an address" aria-label="Address" autocapitalize="off" spellcheck="false">
+      <button class="bw-b bw-rec" title="Record what you do here" aria-label="Record what you do here" aria-pressed="false"><i class="rcd-ic" aria-hidden="true"></i></button>
+      <button class="bw-b bw-recs" title="Recordings: replay something you did before" aria-label="Recordings">▶</button>
       <button class="bw-b bw-kb" title="Keyboard" aria-label="Open the keyboard">⌨</button>
       <button class="bw-b bw-ext" title="Open this page in your own browser" aria-label="Open in your own browser">↗</button>
     </div>
     <div class="bw-tabs" role="tablist"></div>
     <div class="bw-ask" hidden></div>
+    <div class="bw-recbar" hidden></div>
     <div class="bw-view"></div>
     <div class="bw-foot mut"><span class="bw-who"></span></div>
   </div>`;
@@ -19207,6 +19475,11 @@ async function renderBrowser(body,w){
     onMessage:m=>{if(m.type==='state')browserPaint(w,m)},
     onError:t=>{view.innerHTML=emptyBox('The browser could not start',esc(t))}});
   w.sv=sv;
+  // recordings (04h-recordings.js): the panel sits over the page, inside the view
+  const pn=document.createElement('div');pn.className='bw-panel';pn.hidden=true;view.appendChild(pn);
+  q('.bw-rec').onclick=()=>{q('.bw-rec').classList.contains('on')?rcdStop(w,true):rcdStart(w)};
+  q('.bw-recs').onclick=()=>rcdPanel(w,RCD.panel[w.id]==='list'?null:'list');
+  if(RCD.draft)setTimeout(()=>{if(RCD.draft)rcdPanel(w,'save',RCD.draft)},200);
   body.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>sv.send({type:b.dataset.op}));
   url.addEventListener('keydown',e=>{if(e.key==='Enter'){sv.send({type:'navigate',url:url.value});view.querySelector('.sv-cv')?.focus()}});
   q('.bw-kb').onclick=()=>sv.keyboard();
@@ -19243,6 +19516,7 @@ function browserPaint(w,m){
       <button class="endbtn bw-hand-x">Close it</button></div>`);
   }
   winNeedsYou('browser',!!a,a&&(a.site||''));
+  rcdPaint(w,m);
   const who=q('.bw-who');if(who)who.textContent=m.title?m.title:'';
 }
 /* What a chat's step row says while the agent waits for the person in the browser.
@@ -19400,6 +19674,352 @@ function menubarFitSoon(){if(!MBFIT.raf)MBFIT.raf=requestAnimationFrame(menubarF
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(menubarFitSoon);
   menubarFitSoon();
 })();
+/* ---------------- recordings: do it once in the Web window, replay it with no AI ----------------
+   agentos/recordings.py. A thing done in the shared browser (by you, by your agent, or by
+   both) is kept as named steps and replayed in a second or two: nothing is read or decided
+   along the way, each step is found on the page and done. This file is the Web window's
+   Record button, the list, the card that names a new one, the offer in a chat after your
+   agent worked in the browser, and the quick matching that lets a spoken or typed name
+   start one without a model in between.
+
+   State lives here (`RCD`), created once: the palette and the voice ask for the list before
+   the Web window was ever opened.
+
+   Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
+   `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:''};
+function rcdLoad(force){
+  if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
+  if(RCD.loading)return RCD.loading;
+  RCD.loading=apiJSON('/api/recordings').then(r=>{RCD.list=r.recordings||[];RCD.can=r.can!==false;RCD.at=Date.now();return RCD.list})
+    .catch(()=>RCD.list).finally(()=>{RCD.loading=null});
+  return RCD.loading;
+}
+function rcdTook(ms){ms=ms|0;return ms>=1000?(ms/1000).toFixed(1)+' s':ms+' ms'}
+function rcdBrowserWin(){const ws=typeof winsOf==='function'?winsOf('browser'):[];return ws[0]||null}
+
+/* The strip under the address bar: what is being recorded, or what is replaying. */
+function rcdPaint(w,m){
+  const body=w.el.querySelector('.wbody');if(!body)return;
+  const bar=body.querySelector('.bw-recbar'),btn=body.querySelector('.bw-rec');if(!bar)return;
+  const rec=m.rec,rp=m.replay;
+  if(btn){btn.classList.toggle('on',!!rec);btn.setAttribute('aria-pressed',rec?'true':'false');
+    btn.title=rec?'Stop recording':'Record what you do here'}
+  bar.hidden=!(rec||rp);
+  bar.className='bw-recbar'+(rp?' replay':'');
+  if(rp){
+    bar.innerHTML=`<span class="rcd-dot play" aria-hidden="true">▶</span><div class="rcd-say"><b></b><span></span></div>
+      <button class="endbtn rcd-stop">Stop</button>`;
+    bar.querySelector('b').textContent=`Replaying “${rp.name||''}”`;
+    bar.querySelector('.rcd-say span').textContent=`Step ${(rp.i|0)+1} of ${rp.n|0}${rp.words?': '+rp.words:''}`;
+    bar.querySelector('.rcd-stop').onclick=()=>fetch('/api/recordings/stop',{method:'POST'});
+  }else if(rec){
+    bar.innerHTML=`<span class="rcd-dot" aria-hidden="true"></span><div class="rcd-say"><b></b><span></span></div>
+      <button class="pact rcd-keep">Stop and keep</button><button class="endbtn rcd-drop">Discard</button>`;
+    bar.querySelector('b').textContent=`Recording · ${rec.count|0} step${rec.count===1?'':'s'}`;
+    bar.querySelector('.rcd-say span').textContent=rec.last||'Do the task in the page. Passwords and codes are never kept.';
+    bar.querySelector('.rcd-keep').onclick=()=>rcdStop(w,true);
+    bar.querySelector('.rcd-drop').onclick=()=>rcdStop(w,false);
+  }
+}
+async function rcdStart(w){
+  try{await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});
+    rcdPanel(w,null)}
+  catch(e){toast('Could not start recording: '+e.message,{kind:'err'})}
+}
+async function rcdStop(w,keep){
+  let r;
+  try{r=await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})})}
+  catch(e){return toast('Could not stop recording: '+e.message,{kind:'err'})}
+  if(!keep){if(r.draft)fetch('/api/recordings/draft/'+encodeURIComponent(r.draft)+'/discard',{method:'POST'});return}
+  if(r.empty||!r.draft)return toast('Nothing was recorded. Press, type or open something in the page first.',{kind:'warn'});
+  rcdPanel(w,'save',r);
+}
+/* The panel over the page: the list, or the card that names a new recording. */
+function rcdPanel(w,mode,data){
+  const body=w.el.querySelector('.wbody'),pn=body&&body.querySelector('.bw-panel');if(!pn)return;
+  RCD.panel[w.id]=mode||'';
+  if(!mode){pn.hidden=true;pn.innerHTML='';return}
+  pn.hidden=false;
+  if(mode==='save')return rcdSaveCard(w,pn,data);
+  pn.innerHTML=`<div class="rcd-h"><b>Recordings</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><p class="rcd-p">Do something here once and replay it in a second or two, with no AI in between.</p>
+    <button class="pact rcd-new"><i class="rcd-ic" aria-hidden="true"></i> Record what I do</button><div class="rcd-list" role="list"></div></div>`;
+  pn.querySelector('.rcd-x').onclick=()=>rcdPanel(w,null);
+  pn.querySelector('.rcd-new').onclick=()=>rcdStart(w);
+  const paint=list=>{
+    const box=pn.querySelector('.rcd-list');if(!box)return;
+    if(!list.length){box.innerHTML=`<div class="rcd-none">Nothing kept yet. Press Record, do the task in the page, then Stop and keep.</div>`;return}
+    box.innerHTML='';list.forEach(r=>box.appendChild(rcdRow(w,r)));
+  };
+  paint(RCD.list);rcdLoad(true).then(l=>{if(RCD.panel[w.id]==='list')paint(l)});
+}
+function rcdRow(w,r){
+  const el=document.createElement('div');el.className='rcd-row';el.setAttribute('role','listitem');
+  const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
+  el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
+    <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
+  el.querySelector('b').textContent=r.name;
+  el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
+    r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
+  const vals=el.querySelector('.rcd-vals');
+  Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
+    const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
+    lab.appendChild(inp);vals.appendChild(lab)});
+  el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
+  el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+      if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
+        cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
+      (r.secrets||[]).forEach(x=>m.appendChild(rcdSecretRow(r,x)))}
+    RCD.steps=m.hidden?'':r.id};
+  if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
+  el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
+  el.querySelector('.rcd-del').onclick=async()=>{
+    if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
+  return el;
+}
+/* One password or code step: kept in your vault and typed for you on a replay, or typed by
+   you each time. The value goes from this field to the vault and nowhere else; the box is
+   text drawn as dots (secretField), never a password field, or the browser's own password
+   manager offers to fill and save it. */
+function rcdSecretRow(r,x){
+  const el=document.createElement('div');el.className='rcd-sec';
+  const say=document.createElement('div');say.className='rcd-secsay';
+  const b=document.createElement('b');b.textContent=`Step ${x.step+1}: ${x.field||'a password or a code'}`;
+  const sm=document.createElement('small');
+  sm.textContent=x.kept?'Your vault keeps it and a replay types it for you.':'A replay stops here for you to type it.';
+  say.append(b,sm);el.appendChild(say);
+  const acts=document.createElement('div');acts.className='rcd-secacts';
+  const url='/api/recordings/'+encodeURIComponent(r.id)+'/secret';
+  if(x.kept){
+    const f=document.createElement('button');f.className='endbtn';f.textContent='Forget it';
+    f.onclick=async()=>{f.disabled=true;
+      try{await apiJSON(url+'/'+x.step,{method:'DELETE'});toast('Forgotten. A replay asks you again.')}
+      catch(e){toast(e.message,{kind:'err'});f.disabled=false}};
+    acts.appendChild(f);
+  }else{
+    const id='rcd-sec-'+r.id+'-'+x.step;
+    acts.innerHTML=secretField(id,'Type it once to keep it','rcd-secin');
+    const inp=acts.querySelector('input');inp.setAttribute('aria-label','What goes into '+(x.field||'this step'));
+    const k=document.createElement('button');k.className='pact';k.textContent='Keep in my vault';
+    k.onclick=async()=>{
+      if(!inp.value){inp.focus();return}
+      k.disabled=true;
+      try{await apiJSON(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:x.step,value:inp.value})});
+        inp.value='';toast('✓ Kept in your vault. A replay types it for you.',{kind:'ok'})}
+      catch(e){toast(e.message,{kind:'err'});k.disabled=false}};
+    inp.onkeydown=e=>{if(e.key==='Enter')k.click()};
+    acts.appendChild(k);
+  }
+  el.appendChild(acts);
+  return el;
+}
+/* A recording as a mission: Missions opens on the recipe that replays one on a schedule,
+   with this recording chosen (jobPickable reads JOBS.want). The consent there lists the
+   recording's steps, the sites and who presses what it posts; nothing is saved here. */
+function rcdSchedule(r){
+  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.pick='';
+  openApp('jobs');refreshApp('jobs');
+}
+function rcdSaveCard(w,pn,d){
+  pn.innerHTML=`<div class="rcd-h"><b>Keep these steps?</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><label class="rcd-f">Name<input class="rcd-name" maxlength="80" placeholder="What you’d call it, like “Download the invoices”"></label>
+    <ol class="rcd-items"></ol>
+    <p class="rcd-p rcd-warn" hidden></p>
+    <p class="rcd-p">Passwords and codes are never kept: a replay stops there for you to type them.</p></div>
+    <div class="rcd-btns"><button class="pact rcd-save">Keep</button><button class="endbtn rcd-cancel">Discard</button></div>`;
+  const ol=pn.querySelector('.rcd-items');
+  (d.items||[]).forEach((it,i)=>{
+    const li=document.createElement('li');
+    const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.dataset.i=i;cb.className='rcd-keepstep';
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+it.words));li.appendChild(lab);
+    if(it.can_ask){const a=document.createElement('label');a.className='rcd-ask';const ac=document.createElement('input');ac.type='checkbox';ac.dataset.ask=i;
+      const nm=document.createElement('input');nm.placeholder='what to call it';nm.hidden=true;nm.maxLength=24;nm.dataset.askname=i;nm.setAttribute('aria-label','what to call this value');
+      ac.onchange=()=>{nm.hidden=!ac.checked;if(ac.checked)nm.focus()};
+      a.appendChild(ac);a.appendChild(document.createTextNode(' ask me each time '));a.appendChild(nm);li.appendChild(a)}
+    ol.appendChild(li)});
+  const warn=pn.querySelector('.rcd-warn');
+  if((d.commits||[]).length){warn.hidden=false;warn.textContent='It presses '+d.commits.join(', ')+', which may post, send, pay or delete as you. A replay asks you first.'}
+  const done=()=>{RCD.draft=null;rcdPanel(w,'list')};
+  pn.querySelector('.rcd-x').onclick=pn.querySelector('.rcd-cancel').onclick=()=>{
+    fetch('/api/recordings/draft/'+encodeURIComponent(d.draft)+'/discard',{method:'POST'});RCD.draft=null;rcdPanel(w,null)};
+  pn.querySelector('.rcd-save').onclick=async()=>{
+    const name=pn.querySelector('.rcd-name').value.trim();
+    if(!name){pn.querySelector('.rcd-name').focus();return toast('Give it a name first')}
+    const drop=[],ask={};
+    pn.querySelectorAll('.rcd-keepstep').forEach(c=>{if(!c.checked)drop.push(+c.dataset.i)});
+    pn.querySelectorAll('[data-ask]').forEach(c=>{if(c.checked){const n=pn.querySelector(`[data-askname="${c.dataset.ask}"]`);ask[c.dataset.ask]=(n&&n.value.trim())||'value'}});
+    try{const r=await apiJSON('/api/recordings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:d.draft,name,drop,ask})});
+      toast(`Kept “${r.recording.name}”. Replay it from here, the prompt bar, or by saying its name.`,{kind:'ok'});done()}
+    catch(e){toast(e.message,{kind:'err'})}
+  };
+  setTimeout(()=>{const n=pn.querySelector('.rcd-name');n&&n.focus()},60);
+}
+/* Replay one. Opens the Web window so the replay is seen; a recording that posts or sends
+   asks first unless you said it needn't. */
+async function rcdRun(id,values,confirm){
+  const r=(RCD.list||[]).find(x=>x.id===id);
+  const need=r?Object.keys(r.values||{}).filter(k=>!(values||{})[k]):[];
+  if(need.length){openApp('browser');const w=rcdBrowserWin();if(w)setTimeout(()=>rcdPanel(w,'list'),150);
+    return toast('“'+r.name+'” needs '+need.join(', ')+'. Fill it in and press Replay.',{kind:'warn'})}
+  let res;
+  try{res=await fetch('/api/recordings/'+encodeURIComponent(id)+'/run',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({values:values||{},confirm:!!confirm})});}
+  catch(e){return toast('Could not start the replay: '+e.message,{kind:'err'})}
+  let j={};try{j=await res.json()}catch(e){}
+  if(res.status===409&&j.confirm){
+    if(await osDialog({title:'Replay “'+j.confirm.name+'”?',message:'It presses '+j.confirm.presses.join(', ')+', which may post, send, pay or delete as you.',confirmText:'Replay'}))
+      return rcdRun(id,values,true);
+    return;
+  }
+  if(!res.ok)return toast(j.error||'The replay could not start',{kind:'err'});
+  if(!rcdBrowserWin())openApp('browser');
+}
+/* What the socket says: the list changed, a replay moved on or ended, the agent's steps are on offer. */
+function rcdEvent(ev){
+  if(ev.type==='recordings'){
+    rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')})});
+  }else if(ev.type==='recording_run'&&ev.phase==='end'){
+    toast(ev.words||'The replay ended',ev.ok?{kind:'ok'}:{kind:'warn',label:'Show',go:()=>openApp('browser')});
+  }else if(ev.type==='recording_offer'){
+    RCD.draft=ev;
+    const n=(ev.items||[]).length,what=`Keep those ${n} browser steps?`;
+    const note='Next time they replay in a second or two, with no AI.';
+    const here=typeof currentConv!=='undefined'&&ev.conversation_id&&currentConv===ev.conversation_id&&typeof feed!=='undefined'&&feed;
+    if(here){
+      const el=document.createElement('div');el.className='handoff rcd-offer';
+      el.innerHTML=`<span class="ho-what"></span><span class="ho-note"></span><button class="ho-go">Keep as a recording</button>`;
+      el.querySelector('.ho-what').textContent=what;el.querySelector('.ho-note').textContent=note;
+      el.querySelector('.ho-go').onclick=()=>rcdOfferOpen(ev);
+      feed.appendChild(el);
+      // under the answer and in view: the feed's own follow only moves for a message
+      // the chat's own follow (its scroller is not the feed), and never scrollIntoView,
+      // which moves every ancestor: it shifted the whole window
+      if(typeof scrollDown==='function'){scrollDown();setTimeout(scrollDown,80)}
+    }else toast(what+' '+note,{label:'Keep',go:()=>rcdOfferOpen(ev)});
+  }
+}
+function rcdOfferOpen(ev){
+  openApp('browser');
+  let n=0;const go=()=>{const w=rcdBrowserWin();if(w&&w.el.querySelector('.bw-panel'))rcdPanel(w,'save',ev);else if(n++<30)setTimeout(go,100)};
+  go();
+}
+
+/* ---------------- quick actions: a name that is said or typed starts the thing, no model ----------------
+   Asked for as "live audio transcription and quick actions … the response has to be super
+   quick". A turn through a model is seconds. So before words go to the agent they are
+   matched HERE, against what this desktop can already do by name: your recordings, the apps
+   and places the prompt bar opens, and a few window actions. Whole names only, as the
+   prompt bar's launcher: half a name starts nothing. Anything else goes to the agent as
+   before. Jarvis calls this on the words as they arrive, so a match acts when the name has
+   been said, without waiting for the pause that ends a sentence. */
+var QUICK_OPEN=/^(?:please )?(?:open|show|go to|launch|bring up) (?:the |my )?(.+?)(?: app| settings| please)?$/;
+var QUICK_ACTS=/^(minimi[sz]e all windows|bring the windows back|new chat|toggle voice)$/i;
+function quickNorm(s){
+  let t=String(s||'').toLowerCase();
+  try{t=t.replace(/[^\p{L}\p{N}\s]/gu,' ')}catch(e){t=t.replace(/[^\w\s]/g,' ')}
+  return t.replace(/\s+/g,' ').trim();
+}
+function quickFind(text){
+  const said=quickNorm(text);
+  if(!said||said.split(' ').length>9)return null;
+  let bare=said;
+  for(let i=0;i<2;i++)bare=bare.replace(/^(please )?(replay|run|do|start|play) (the |my )?/,'').replace(/ (recording|again|please|now)$/,'').trim();
+  for(const r of (RCD.list||[])){
+    const names=[r.name].concat(r.say||[]).map(quickNorm).filter(Boolean);
+    if(names.includes(said)||names.includes(bare))return {kind:'recording',label:'Replay “'+r.name+'”',run:()=>rcdRun(r.id)};
+  }
+  const items=typeof palActions==='function'?palActions():[];
+  const named=(it,want)=>quickNorm(it.label)===want||(it.words||[]).some(x=>quickNorm(x)===want);
+  const m=said.match(QUICK_OPEN);
+  if(m){const it=items.find(it=>!it.nat&&(it.id||it.place)&&named(it,m[1]));if(it)return {kind:'open',label:'Open '+it.label,run:it.run}}
+  const act=items.find(it=>!it.nat&&!it.id&&!it.place&&QUICK_ACTS.test(it.label)&&named(it,said));
+  if(act)return {kind:'action',label:act.label,run:act.run};
+  return null;
+}
+/* Jarvis's ear: act on a name the moment it has been said and has stopped changing. */
+var QUICK={t:0,last:'',hold:320};
+function quickHear(text,isFinal,onAct){
+  const hit=quickFind(text);
+  clearTimeout(QUICK.t);
+  if(!hit)return false;
+  const fire=()=>{QUICK.last=quickNorm(text);try{hit.run()}catch(e){};onAct&&onAct(hit)};
+  if(isFinal){fire();return true}
+  QUICK.t=setTimeout(fire,QUICK.hold);
+  return false;
+}
+/* ---------------- Bento's own browser (agentos/ownbrowser.py) ----------------
+   A Chromium that this machine fetches for Bento on an admin's yes and keeps in Bento's own
+   folder, so the Web window, recordings and pictures of pages work on a machine that has no
+   browser. One card, drawn wherever it is needed: the Web window when it can't open, and
+   Settings → System. Built with text nodes: a library's name or an error is not ours.
+
+   Faces: GUI and SUI are this card. TUI: `bento browser`, and the installer asks once. */
+var OWNB={st:null};
+async function ownbLoad(){
+  try{OWNB.st=await apiJSON('/api/browser/own')}catch(e){OWNB.st={line:e.message||'could not read it',can_install:false}}
+  return OWNB.st;
+}
+function ownbPaintAll(){document.querySelectorAll('.ownb-box').forEach(ownbPaint)}
+function ownbMB(n){return Math.round((n||0)/1048576)}
+function ownbPaint(el){
+  const s=OWNB.st||{},own=s.own||null;
+  const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+  // in the Web window the sentence above the card already says there is none: once is enough
+  const said=el.classList.contains('ownb-web')&&!own&&!s.busy&&s.can_install;
+  const kids=said?[]:[mk('p','ownb-line',s.busy?(own?'Getting the newer browser. The one Bento has keeps working until it is here.':'Getting Bento’s browser.'):(s.line||''))];
+  if(s.busy){
+    const pct=s.total?Math.min(100,Math.round(100*s.got/s.total)):0;
+    const bar=mk('div','ownb-bar');const fill=mk('i');fill.style.width=pct+'%';bar.append(fill);
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',pct);
+    kids.push(bar,mk('p','ownb-small',s.total?`Downloading: ${ownbMB(s.got)} of ${ownbMB(s.total)} MB`:'Starting the download…'));
+  }else{
+    const row=mk('div','ownb-btns');
+    if(own&&(own.missing||[]).length){
+      const b=mk('button','pact','Check again');b.onclick=async()=>{b.disabled=true;
+        try{OWNB.st=await apiJSON('/api/browser/own/recheck',{method:'POST'})}catch(e){toast(e.message,{kind:'err'})}
+        ownbPaintAll();if(typeof BROWSER_STATE!=='undefined'){BROWSER_STATE.status=null;refreshApp('browser')}};
+      row.append(b);
+    }else if(s.can_install){
+      const b=mk('button',own&&!s.stale?'endbtn':'pact',own?'Update it':`Download Bento’s browser (${s.size||'about 170 MB'})`);
+      b.onclick=()=>ownbGo(!!own);row.append(b);
+    }
+    if(own){const r=mk('button','endbtn','Remove');r.onclick=ownbRemove;row.append(r)}
+    if(row.children.length)kids.push(row);
+    if(s.can_install&&!own)kids.push(mk('p','ownb-small',`${s.source||''}. ${s.licence||''}. It goes into Bento’s own folder and needs no admin password.`));
+    if(s.can_install&&!el.classList.contains('ownb-web')){
+      // the machine's switch: may a start fetch it by itself (ownbrowser.auto_due)
+      const lab=mk('label','ownb-small ownb-auto');const cb=document.createElement('input');cb.type='checkbox';cb.checked=s.auto!==false;
+      cb.onchange=async()=>{try{OWNB.st=await apiJSON('/api/browser/own/auto',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:cb.checked})})}
+        catch(e){toast(e.message,{kind:'err'});cb.checked=!cb.checked}};
+      lab.append(cb,document.createTextNode(' Get it by itself when Bento has none'));kids.push(lab);
+    }
+    if(s.last&&!s.last.ok&&s.last.words){const w=String(s.last.words);
+      kids.push(mk('p','ownb-small ownb-err','Last try: '+w+(/[.!?]$/.test(w)?'':'.')))}
+  }
+  el.replaceChildren(...kids);
+}
+async function ownbGo(force){
+  try{await apiJSON('/api/browser/own/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({force:!!force})})}
+  catch(e){return toast(e.message||'It could not start',{kind:'err'})}
+  if(OWNB.st)Object.assign(OWNB.st,{busy:true,got:0,total:0});
+  ownbPaintAll();
+}
+async function ownbRemove(){
+  if(!await osDialog({title:'Remove Bento’s browser?',message:'Bento goes back to the browser installed on this machine, if there is one. Your sign-ins are kept.',confirmText:'Remove',danger:true}))return;
+  try{OWNB.st=await apiJSON('/api/browser/own',{method:'DELETE'})}catch(e){return toast(e.message,{kind:'err'})}
+  ownbPaintAll();if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
+}
+function ownbEvent(ev){
+  if(ev.phase==='progress'){if(OWNB.st){Object.assign(OWNB.st,{busy:true,got:ev.got,total:ev.total});ownbPaintAll()}return}
+  toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
+  if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
+  ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
+}
 /* ================= apps ================= */
 const APPS={
   chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
@@ -23309,6 +23929,7 @@ function handle(ev){
   }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
+      if(typeof companyLookLoad==='function')companyLookLoad();
       RUNNING.clear();
       for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
       BUILD_CONV=ev.build_conv||'';
@@ -23560,9 +24181,14 @@ function handle(ev){
       if(ev.added&&!_cur)toast('queued in another chat');
       break;}
     case 'steer':{ // the running turn decided what to do with a queued message
+      // one message may be read by several agents (Send now); it is drawn once
+      if(ev.mode==='now'&&ev.id){
+        if(STEER_SEEN[ev.id]){if(ev.who&&_cur)toast(ev.who+' has it too');break}
+        STEER_SEEN[ev.id]=1;const ks=Object.keys(STEER_SEEN);if(ks.length>200)ks.slice(0,100).forEach(k=>delete STEER_SEEN[k]);
+      }
       if(_sk&&_sk.steer)_sk.steer(ev);
       if(ev.mode==='now'){
-        const line='took in: '+ev.text;
+        const line=(ev.who?ev.who+' took in: ':'took in: ')+ev.text;
         if(_s){if(_s.text.trim()){_s.html+='<div class="body">'+md(_s.text)+'</div>';_s.text=''}
           _s.html+='<div class="steer">'+esc(line)+'</div>';}
         if(_cur){
@@ -23571,7 +24197,7 @@ function handle(ev){
             const d=document.createElement('div');d.className='steer';d.textContent=line;
             d.title=ev.reason||'';curBody.parentNode.insertBefore(d,curBody);scrollDown()}
         }
-        toast('folded into the running turn');
+        toast(ev.who?ev.who+' has it':'folded into the running turn');
       }else if(_cur)toast('queued for after this turn');
       break;}
     case 'task_started': toast('background task running…'); break;
@@ -23637,6 +24263,8 @@ function handle(ev){
     // the desktop scene (Office HQ, the town) holds OFFICE itself and must load it again,
     // or asking Aria for a castle changed nothing on the screen you were looking at.
     case 'office': refreshApp('office');
+      // a company was opened or its desktop changed: the scene and theme follow (01b)
+      if(typeof companyLookLoad==='function')companyLookLoad();
       if(typeof OFFICE!=='undefined'&&OFFICE.w&&OFFICE.w.scene)officeLoad(); break;
     // the community of machines changed, or somebody asks to join it (pool.py)
     case 'pool': if(typeof poolPaint==='function')poolPaint();
@@ -23678,7 +24306,12 @@ function handle(ev){
     // already on screen changes in place, and the Crew stage re-reads its sheets
     // the server noticed something: its own sentence, and what it was given shown as text by toast
     case 'security_alert':{
-      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
+      // a program ended over a connection is decided in Oversight → Connections: Review opened
+      // Settings → Permissions, where nothing about it could be allowed
+      const netAlert=/^net\.(blocked|unapproved)/.test(ev.kind||'');
+      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{
+        if(netAlert&&typeof ovGo==='function')return ovGo('oversight:connections');
+        if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
     case 'security_hold':{
@@ -23827,6 +24460,8 @@ function handle(ev){
     case 'timetravel': if(TT.w)refreshApp('timetravel'); break;
     case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
+    case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
+    case 'browser_own': ownbEvent(ev); break;
     case 'appstream': if(typeof showAppWindow==='function')showAppWindow(ev.id,ev.title); break;
     case 'snapshots': refreshApp('snapshots'); break;
     case 'toast': toast(ev.text||''); break;   // the server has something short to say
@@ -24025,17 +24660,27 @@ function liveFlush(){
 }
 
 /* Too many repaints too fast is a loop, not news: stop for LIVE_REST_MS and say so in the console. */
-function liveGuard(w){
-  const now = Date.now();
-  if((LIVE.rest.get(w) || 0) > now) return false;
+function liveGuard(w, redo){
+  const now = Date.now(), rest = LIVE.rest.get(w) || 0;
+  if(rest > now){ liveOwed(w, rest - now, redo); return false }
   const times = (LIVE.seen.get(w) || []).filter(t => now - t < LIVE_SPAN_MS);
   times.push(now); LIVE.seen.set(w, times);
   if(times.length > LIVE_MAX){
     LIVE.rest.set(w, now + LIVE_REST_MS);
     console.warn('live refresh: '+(w.id||'a window')+' repainted '+times.length+' times in '+(LIVE_SPAN_MS/1000)+' s; resting');
+    liveOwed(w, LIVE_REST_MS, redo);
     return false;
   }
   return true;
+}
+/* News that arrived while a window rested is owed to it: ONE repaint when the rest ends. Without it a
+   window that stopped listening during a burst stayed on whatever the burst's middle looked like
+   (found live: MCP Servers read "waiting for your answer" for a server that had been ended). */
+function liveOwed(w, ms, redo){
+  if(typeof redo !== 'function') return;
+  LIVE.owed = LIVE.owed || new WeakMap();
+  if(LIVE.owed.get(w)) return;
+  LIVE.owed.set(w, setTimeout(() => { LIVE.owed.delete(w); LIVE.seen.set(w, []); redo() }, ms + 60));
 }
 
 function liveRepaint(w){
@@ -24048,7 +24693,7 @@ function liveRepaint(w){
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;
   }
-  if(!liveGuard(el)) return;
+  if(!liveGuard(el, () => liveRepaint(w))) return;
   const back = liveKeepScroll(body);
   Promise.resolve().then(() => w.app.render(body, w)).then(back, back);
 }
@@ -24138,7 +24783,8 @@ function renderChat(body){
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
   sendBtn.onclick=send;
-  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+  // Enter sends. While a turn runs, Ctrl+Enter (⌘ on a Mac) sends it INTO the run: whoever is working reads it at their next step
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(running&&(e.ctrlKey||e.metaKey))sendNow();else send()}});
   input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';syncSend();
     draftSave(currentConv,input.value)});   // a half-typed message is work too
   // paste, drop, or the ▣ button — the same three doors every agent surface has
@@ -24191,7 +24837,7 @@ function syncSend(){
   const stop=running&&!has;
   sendBtn.classList.toggle('stop',stop);
   sendBtn.textContent=stop?'◼':'➤';
-  sendBtn.title=stop?'Stop the agent':(running?'Queue this — it runs next, or gets folded into what\'s running':'Send');
+  sendBtn.title=stop?'Stop the agent':(running?'Send it. It joins this run or waits its turn. '+(/Mac|iP/.test(navigator.platform||'')?'⌘':'Ctrl')+'+Enter sends it into the run now, to whoever is working':'Send');
   sendBtn.disabled=!(has||stop);
 }
 /* the queue strip above the composer: this conversation's visible to-do list */
@@ -24204,11 +24850,19 @@ function renderQueue(){
   const h=document.createElement('div');h.className='qhead';
   h.textContent='Up next · '+q.length;box.appendChild(h);
   q.forEach(i=>{
-    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'');
-    el.innerHTML='<span class="qt"></span><span class="qs"></span><button class="qx" title="remove">✕</button>';
+    const sending=i.status==='sending';
+    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'')+(sending?' sending':'');
+    // Send now: into the run, for whoever is working (the lead, and the people it handed work to).
+    // Only while a turn runs and the message has words; a picture waits for its own turn.
+    el.innerHTML='<span class="qt"></span><span class="qs"></span>'+(running&&!sending&&i.text?'<button class="qnow" title="Send it into the run now. Whoever is working on this chat reads it at their next step.">Send now</button>':'')+'<button class="qx" title="remove" aria-label="Remove">✕</button>';
     el.querySelector('.qt').textContent=i.text||'(image)';
-    el.querySelector('.qs').textContent=i.status==='deferred'?'after this turn':'queued';
+    el.querySelector('.qs').textContent=sending?'going in at the next step':i.status==='deferred'?'after this turn':'queued';
     if(i.reason)el.title=i.reason;
+    const nb=el.querySelector('.qnow');
+    if(nb)nb.onclick=()=>{
+      if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_now',conversation_id:currentConv,id:i.id}));
+      nb.disabled=true;
+    };
     el.querySelector('.qx').onclick=()=>{
       if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_remove',conversation_id:currentConv,id:i.id}));
     };
@@ -24246,6 +24900,9 @@ function chatBuildHere(){
   if(!input.value.trim()&&!pics){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
   return false;
 }
+/* Send it INTO the run (Ctrl+Enter while a turn works): whoever is working reads it at their next step. */
+var SEND_NOW=false;
+function sendNow(){SEND_NOW=true;try{send()}finally{SEND_NOW=false}}
 function send(){
   if(chatBuildHere())return;
   const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
@@ -24257,7 +24914,7 @@ function send(){
   // agent triages it at its next step boundary — folded into the live run, or kept
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
   if(!wasRunning)userBubble(text,imgs);
-  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:''}));
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:'',now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
@@ -26386,6 +27043,12 @@ function setTab(body,all){
       '<div id="ar-box" class="ar-box"><span class="mut">…</span></div>',
     ],{f:'encrypted encryption at rest database disk luks filevault bitlocker sqlcipher key stolen'}));
     setTimeout(paintAtRest,0);
+    /* Bento's own browser (ownbrowser.py): which browser it drives, and one of its own on a yes.
+       Terminal: bento browser. */
+    P.push(pGroup('Bento’s browser',[
+      '<div class="ownb-box"><span class="mut">…</span></div>',
+    ],{f:'browser chromium chrome web window recordings download own install update pictures screenshots'}));
+    setTimeout(()=>ownbLoad().then(ownbPaintAll),0);
     P.push(pGroup('Machine',[
       pRow('System Settings','<button class="endbtn" onclick="openApp(\'syssettings\')">Open</button>',
         {desc:'Network, Bluetooth, displays, sound, power, session and optional components.',f:'system settings network displays'}),
@@ -29931,6 +30594,7 @@ async function coSetPaint(){
   const box=document.getElementById('co-set');if(!box)return;
   try{
     const [l,b]=await Promise.all([apiJSON('/api/companies'),apiJSON('/api/brief').catch(()=>({}))]);
+    COSET.worlds=l.worlds||[];      // names only, from the companies route: the World's routes are the scene's
     COSET.list=l.companies||[];COSET.max=l.max||8;COSET.brief=b.companies||[];
     COSET.briefOn=!(b.schedule&&b.schedule.on===false);
     if(COSET.sel!==CO_DEFAULT){
@@ -30000,11 +30664,24 @@ function coSetDraw(){
       <div class="ghint">When your agent could do a job itself or with an extension, it asks you once and keeps your answer here.</div>
       <div id="co-ways"><p class="mut">loading…</p></div></div>`;
   const depts=d?`<div class="pgroup" data-f="company departments people heads design office"><h3>Departments</h3>
-      <div class="ghint">Who works in each department. You design them in the Office.</div>
+      <div class="ghint">Who works in each department. Add or move people under Its people. You design the rooms in the Office.</div>
       ${d.departments.length?d.departments.map(x=>`<div class="prow"><div class="pl"><b>${esc(x.name)}</b>
         <div class="pdesc">${x.head?'Head '+esc(x.head)+' · ':''}${people(x.people)}${x.about?' · '+esc(x.about):''}</div></div></div>`).join('')
         :`<p class="mut">${esc(d.name)} has no departments yet.</p>`}
       <div class="co-set-go"><button class="endbtn" id="co-d-go">${d.active?'Design departments in the Office':'Open '+esc(d.name)+' and design its departments'}</button></div></div>`:'';
+  // Its desktop: the scene behind the windows and the theme, when this company is open
+  const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
+  let themes={};try{themes=allThemes()}catch(e){}
+  const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const coWorld=d?(d.world||((COSET.list||[]).find(c=>c.id===d.id)||{}).world||''):'';
+  const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
+      <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
+      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
+        {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${d.scene==='world'&&(COSET.worlds||[]).length?pRow('World',`<select id="co-s-world" aria-label="World for ${esc(d.name)}">${opt('','Whichever this browser last opened',coWorld)}${COSET.worlds.map(w=>opt(w.id,w.name+(w.builtin?'':' (yours)'),coWorld)).join('')}</select>`,
+        {desc:coWorld?'It opens this world.':'It opens the world this browser showed last.',more:'A world you built, or a scene you got from the registry, shows here once it is in the World’s list.',f:'company world scene registry lantern canal'}):''}
+      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
+        {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
       <div class="ghint">The folders ${esc(d.name)}’s departments and missions may read and write. Your own agent keeps your account’s folders.</div>
       ${companyFoldersHTML(d.folders,COSET.ferr,false)}</div>`:'';
@@ -30027,7 +30704,7 @@ function coSetDraw(){
       ${pRow('What it does',`<input id="co-n-about" maxlength="200" placeholder="e.g. three rented apartments" aria-label="What it does">`,{f:'new company about'})}
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
-  box.innerHTML=coSetTop()+about+talk+hand+ways+depts+folders+brief+add;
+  box.innerHTML=coSetTop()+about+desk+talk+hand+ways+depts+folders+brief+add;
   coSetWire(box);
   coHandPaint();
   coWaysPaint();
@@ -30116,6 +30793,8 @@ function coSetWire(box){
   box.querySelectorAll('[data-co-del]').forEach(b=>b.onclick=()=>coSetRemove(b.dataset.coDel,b.dataset.coName,b));
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
   ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
+  const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
+  look('co-s-scene','scene');look('co-s-theme','theme');look('co-s-world','world');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
   const dg=box.querySelector('#co-d-go');if(dg)dg.onclick=()=>coSetDesign(dg);
   box.querySelectorAll('[data-co-brief]').forEach(c=>c.onchange=()=>coSetBrief(c.dataset.coBrief,c.checked,c));
@@ -30136,6 +30815,15 @@ async function coSetEdit(fields,ctl){
     COSET.cerr='';toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
     if(fields.name)await coSetPaint()}
   catch(e){COSET.cerr=e.message||String(e);toast('could not save: '+COSET.cerr,{kind:'err'});coSetDraw()}
+}
+/* A company's own scene or theme. The open company's shows at once (companyLookSet). */
+async function coSetDesktop(fields,ctl){
+  try{const j=await coSetCall('/api/companies/desktop','PUT',{id:COSET.sel,...fields},ctl);
+    toast('✓ Saved');if(typeof setSavedMark==='function')setSavedMark(true);
+    const open=(j.companies||[]).find(c=>c.active);
+    if(open&&typeof companyLookSet==='function')companyLookSet(open);
+    await coSetPaint()}
+  catch(e){toast('could not save: '+(e.message||e),{kind:'err'});coSetDraw()}
 }
 async function coSetOpen(id,ctl){
   try{const j=await coSetCall('/api/companies/active','PUT',{id},ctl);
@@ -30303,7 +30991,7 @@ var SETSUBS={
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
   voice:[['Speech','Speech'],['Listening','Listening']],
   look:[['Look','Look'],['Characters','Characters'],['Office','Office'],['This screen','On this screen']],
-  system:[['Version','Version'],['People','People'],['Setup','Footprint'],['Backup & cloud','Backup'],['Encryption','Encrypted at rest'],['Machine','Machine']],
+  system:[['Version','Version'],['People','People'],['Setup','Footprint'],['Backup & cloud','Backup'],['Encryption','Encrypted at rest'],['Browser','Bento’s browser'],['Machine','Machine']],
 };
 function setSubKey(tab){return 'setsub.'+tab}
 function setSubGet(tab){try{return localStorage.getItem(setSubKey(tab))||''}catch(e){return ''}}
@@ -30865,12 +31553,31 @@ async function sitesForget(site){
    Faces: GUI and SUI, this card and the sign-in page (login.html). TUI: `bento vault`, which
    says the vault is sealed and that it opens from a signed-in browser.
    `var`, not `let`: the bundle's TDZ trap. */
-var SEAL={st:null,told:false};
+var SEAL={st:null,told:false,items:[]};
 
 async function sealLoad(){
   try{SEAL.st=await apiJSON('/api/seal')}catch(e){SEAL.st=null}
+  // what the vault keeps, by name (never a value): on a machine with no accounts too
+  try{SEAL.items=(await apiJSON('/api/vault')).items||[]}catch(e){SEAL.items=[]}
   return SEAL.st;
 }
+
+/* Revoke one secret (kept, and used by nothing) or put it back in use. */
+function sealSwitch(x){
+  const b=document.createElement('button');b.className='endbtn seal-sw';b.textContent=x.revoked?'Reinstate':'Revoke';
+  b.setAttribute('aria-label',(x.revoked?'Reinstate ':'Revoke ')+x.label);
+  b.onclick=async()=>{
+    if(!x.revoked&&!await osDialog({title:'Revoke “'+x.label+'”?',
+      message:'Nothing can use it until you reinstate it. It stays in your vault, so you won’t have to type it in again.',confirmText:'Revoke'}))return;
+    b.disabled=true;
+    try{await apiJSON('/api/vault/item',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:x.name,on:!!x.revoked})});
+      toast(x.revoked?'✓ '+x.label+' is in use again':'✓ '+x.label+' is revoked. Nothing uses it until you reinstate it.')}
+    catch(e){toast(e.message||'could not change it',{kind:'err'})}
+    renderSeal();
+  };
+  return b;
+}
+function sealWhen(t){return t?new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}
 
 /* One step of a mission needs the key and this page is the person's: lend this browser's half
    (the cookie goes with the request; script never reads it). Said in a quiet toast. */
@@ -30916,9 +31623,9 @@ async function renderSeal(){
   const g=mk('div','pgroup chan');g.dataset.f='secrets sealed vault password recovery code encrypted';
   g.append(mk('h3','','Your secrets'));
   const hint=mk('div','ghint',st.detail||'');g.append(hint);
+  const row=(title,sub,ctl,cls)=>{const r=mk('div','prow'+(cls?' '+cls:''));const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
+    const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
   if(st.sealed){
-    const row=(title,sub,ctl)=>{const r=mk('div','prow');const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
-      const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
     if(!st.open){
       const pw=document.createElement('input');pw.type='password';pw.placeholder='Your password';pw.autocomplete='current-password';
       const b=mk('button','endbtn','Open');
@@ -30940,12 +31647,26 @@ async function renderSeal(){
         await sealShowCode(d.recovery_code,'This replaces your old recovery code. If you forget your password, it is the only way back to your saved passwords and website sign-ins.');
         renderSeal()}catch(e){toast(e.message||'could not make a new code',{kind:'err'})}};
     g.append(row('Recovery code',when?'Made '+when+'. Shown once, never kept on this machine.':'Shown once, never kept on this machine.',[nb]));
-    if((st.secrets||[]).length){
-      const h=mk('div','seal-awayh');h.append(mk('b','','While you’re away'));
-      h.append(pInfoEl(st.away_cost||''));
-      g.append(h,mk('div','ghint','Missions, schedules and your phone bots use these with nobody signed in. Pick how long each one may.'));
-      st.secrets.forEach(x=>g.append(row(x.label,x.words,[sealAwaySelect(x)])));
-    }
+  }
+  // What the vault keeps: names and what each is for, never a value. A sealed account also
+  // picks how long each works with nobody signed in. Revoked is kept and used by nothing.
+  const away={};(st.secrets||[]).forEach(x=>{away[x.name]=x});
+  const items=SEAL.items||[];
+  if(items.length){
+    const h=mk('div','seal-awayh');h.append(mk('b','','What your vault keeps'));
+    h.append(pInfoEl('Names only. Nothing here, and nothing in Bento, can show you or an agent what one holds.'
+      +(st.sealed&&st.away_cost?' '+st.away_cost:'')));
+    g.append(h,mk('div','ghint',st.sealed
+      ?'Pick how long each one works with nobody signed in. Revoke one and nothing uses it until you reinstate it.'
+      :'Revoke one and nothing uses it until you reinstate it.'));
+    items.forEach(x=>{
+      const a=away[x.name];
+      const sub=x.revoked?'Revoked '+sealWhen(x.revoked_at)+'. Kept, and used by nothing.'
+        :(a?a.words:(x.at?'Put away '+sealWhen(x.at)+'.':''));
+      g.append(row(x.label,sub,(a&&!x.revoked?[sealAwaySelect(a)]:[]).concat([sealSwitch(x)]),'seal-item'+(x.revoked?' off':'')));
+    });
+  }else if(!st.sealed){
+    g.append(mk('div','ghint','Nothing is kept yet. A password or a key you give Bento is put here, and config keeps only its name.'));
   }
   box.replaceChildren(g);
 }
@@ -31275,12 +31996,14 @@ function spcoCompany(c,cur){
   return `<section class="spco" style="${spcoStyle(c)}">
     ${spcoBand(c)}
     <div class="spco-depts">${depts.length?depts.map(d=>`<div class="spco-d" style="--d:${esc(d.hex)}">
-        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span></div>
+        <div class="spco-dh"><b>${esc(d.name)}</b><span>${d.people.length} ${d.people.length===1?'person':'people'}</span>
+          <button class="spco-add" onclick="spcoPeople('${jsq(c.id||'')}','${jsq(d.name)}')" aria-label="Add or remove people in ${esc(d.name)}">＋ People</button></div>
         ${d.about?`<div class="spco-da">${esc(d.about)}</div>`:''}
         <div class="spco-ps">${d.people.map(spcoPerson).join('')||'<span class="mut">Nobody here yet.</span>'}</div>
       </div>`).join(''):`<div class="spco-none">No departments yet. Open the office and use Company to set them up, or describe the company and let your agent draft them.</div>`}</div>
     <div class="spco-acts">
       ${here?'<span class="spco-here">You are working here</span>':`<button class="pact" onclick="spcoOpen('${jsq(c.id||c.name)}','${jsq(c.name)}')">Work here</button>`}
+      <button onclick="spcoPeople('${jsq(c.id||'')}','')">＋ Add someone</button>
       <button onclick="agentEdit('')">＋ New agent</button>
       <button onclick="spcoOffice('${jsq(c.id||c.name)}',${c.active?'true':'false'},'${jsq(c.name)}')">Departments in the office</button>
       <button onclick="placeSettings('companies')()">Settings</button>
@@ -31292,10 +32015,88 @@ function spcoFree(list){
   if(!list.length)return '';
   return `<section class="spco spco-plain">
     <div class="spco-dh"><b>Agents in no company</b><span>${list.length}</span></div>
-    <div class="spco-da">They work for you directly. Add them to a department in a company's office.</div>
+    <div class="spco-da">They work for you directly. Use ＋ People on a department to seat one there.</div>
     <div class="spco-ps">${list.map(spcoPerson).join('')}</div>
     <div class="spco-acts"><button onclick="agentEdit('')">＋ New agent</button></div>
   </section>`;
+}
+/* Add, move or take out people of one company, open or parked (company.add_person). A
+   dialog over the Companies app: who is in the department, and everyone who could join it,
+   with where they are now. Somebody in another company is moved only after a yes that names
+   it. Built with text nodes: names and titles are the person's words. */
+function spcoPeople(cid,dept){
+  const d=SPCO.data||{},cos=d.companies||[];
+  const co=cos.find(c=>(c.id||'')===(cid||''))||cos.find(c=>c.active);if(!co)return;
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  const scr=mk('div','dlg-scrim'),dlg=mk('div','dlg spco-dlg');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+  dlg.setAttribute('aria-label','People in '+co.name);
+  const close=()=>{scr.remove();document.removeEventListener('keydown',key,true)};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let room=dept||((co.departments_list||[])[0]||{}).name||'';
+  const call=async(url,body)=>{
+    const r=await fetch(url,{method:url.endsWith('/remove')?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j}};
+  const again=async()=>{try{SPCO.data=await fetch('/api/companies/people').then(r=>r.json())}catch(e){}
+    if(typeof avatarsLoad==='function')try{await avatarsLoad()}catch(e){};paint();refreshApp('spaces')};
+  const add=async(name,btn)=>{
+    if(!room.trim())return toast('Say which department first');
+    btn.disabled=true;
+    let r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim()});
+    if(r.status===409&&r.j.elsewhere){
+      if(!await osDialog({title:`Move ${name} to ${co.name}?`,message:`${name} works in ${r.j.elsewhere.company} and leaves it. Its desk there stops handing them work.`,confirmText:'Move'})){btn.disabled=false;return}
+      r=await call('/api/companies/person',{id:co.id||'',agent:name,department:room.trim(),move:true});
+    }
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not add them',{kind:'err'})}
+    toast(`✓ ${r.j.agent} is in ${r.j.department}`+(r.j.on_desk?', and on its desk':''));again();
+  };
+  const drop=async(name,btn)=>{btn.disabled=true;
+    const r=await call('/api/companies/person/remove',{id:co.id||'',agent:name});
+    if(!r.ok){btn.disabled=false;return toast(r.j.error||'could not take them out',{kind:'err'})}
+    toast(`✓ ${name} left ${r.j.department}`+(r.j.desk?'. '+r.j.desk:''));again();
+  };
+  const row=(name,sub,label,fn,cls)=>{const el=mk('div','spco-row');
+    const face=mk('span','spco-rf');face.innerHTML=spcoFace(name);
+    const tx=mk('span','spco-rt');tx.append(mk('b','',name),mk('small','',sub||''));
+    const b=mk('button',cls||'endbtn',label);b.type='button';b.onclick=()=>fn(name,b);
+    el.append(face,tx,b);return el};
+  const paint=()=>{
+    const data=SPCO.data||{},me=(data.companies||[]).find(c=>(c.id||'')===(co.id||''))||co;
+    const depts=me.departments_list||[];
+    dlg.textContent='';
+    dlg.append(mk('div','dlg-t','People in '+me.name));
+    const pick=mk('div','spco-pick');
+    const lab=mk('label','','Department');const sel=document.createElement('select');sel.setAttribute('aria-label','Department');
+    depts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x.name;sel.append(o)});
+    const nw=document.createElement('option');nw.value='\u0000new';nw.textContent='A new department…';sel.append(nw);
+    const inp=document.createElement('input');inp.maxLength=24;inp.placeholder='Its name, like Support';inp.setAttribute('aria-label','New department’s name');
+    const known=depts.some(x=>x.name===room);
+    sel.value=known?room:'\u0000new';inp.hidden=known;inp.value=known?'':room;
+    sel.onchange=()=>{if(sel.value==='\u0000new'){room='';inp.hidden=false;inp.focus()}else{room=sel.value;inp.hidden=true}list()};
+    inp.oninput=()=>{room=inp.value};
+    lab.append(sel);pick.append(lab,inp);dlg.append(pick);
+    const body=mk('div','spco-rows');dlg.append(body);
+    const list=()=>{
+      body.textContent='';
+      const here=(depts.find(x=>x.name===room)||{people:[]}).people;
+      if(here.length){body.append(mk('h4','','In '+room));here.forEach(p=>body.append(row(p.name,p.title||p.about,'Take out',drop)))}
+      const inHere=new Set(here.map(p=>p.name.toLowerCase()));
+      const rest=[];
+      depts.forEach(x=>{if(x.name!==room)x.people.forEach(p=>rest.push([p.name,'In '+x.name+' here']))});
+      (data.free||[]).forEach(p=>rest.push([p.name,p.about||'In no company']));
+      (data.companies||[]).forEach(c=>{if((c.id||'')!==(me.id||''))(c.departments_list||[]).forEach(x=>x.people.forEach(p=>rest.push([p.name,'Works in '+c.name])))});
+      const can=rest.filter(r=>!inHere.has(r[0].toLowerCase()));
+      body.append(mk('h4','',room?'Add to '+room:'Add to the new department'));
+      if(!can.length)body.append(mk('p','mut','Every agent you have is already here. Make a new one with ＋ New agent.'));
+      can.forEach(r=>body.append(row(r[0],r[1],r[1].startsWith('Works in')?'Move here':'Add',add,'pact')));
+    };
+    list();
+    const foot=mk('div','dlg-b');const nb=mk('button','dlg-cancel','＋ New agent');nb.onclick=()=>{close();agentEdit('')};
+    const ok=mk('button','dlg-ok','Done');ok.onclick=close;foot.append(nb,ok);dlg.append(foot);
+  };
+  paint();
+  scr.append(dlg);scr.addEventListener('pointerdown',e=>{if(e.target===scr)close()});
+  document.body.append(scr);document.addEventListener('keydown',key,true);
+  const f=dlg.querySelector('select');if(f)f.focus();
 }
 async function spcoOpen(id,name){
   try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},
@@ -32735,6 +33536,12 @@ function flwDropNewAgent(nm){
   FLW.d.roster=(FLW.d.roster||[]).filter(r=>r.subagent!==nm);
   flwCollect();drawFLW();
 }
+/* A mission's own tables, as the lines a person types: `songs: day date, title text`. */
+function flwDbLines(db){
+  if(typeof db==='string')return db;
+  const t=(db&&db.tables)||{};
+  return Object.keys(t).map(n=>n+': '+Object.keys(t[n]).map(c=>c+' '+t[n][c]).join(', ')).join('\n');
+}
 function flwToggle(list,v,on){const a=FLW.d.permissions[list];
   if(on&&!a.includes(v))a.push(v);if(!on)FLW.d.permissions[list]=a.filter(x=>x!==v);flwPreview()}
 function flwRoster(nm,on){
@@ -32854,6 +33661,8 @@ function flwCollect(){
   d.permissions.net=lines(g('#flw-net'));
   d.permissions.fs_read=lines(g('#flw-fsr'));
   d.permissions.fs_write=lines(g('#flw-fsw'));
+  // its own tables: sent as the lines typed (flows.clean_db reads them); empty means none
+  if($('#flw-db')){const t=g('#flw-db').trim();if(t)d.permissions.db=t;else delete d.permissions.db}
   if($('#flw-devr'))d.permissions.devices={read:lines(g('#flw-devr')),set:lines(g('#flw-devs'))};
   d.permissions.memory=g('#flw-mem')||'read-space';
   {const t=document.querySelector('#flw-talk');if(t)d.permissions.talk=!!t.checked;}
@@ -32986,6 +33795,8 @@ function drawFLW(){
       <div style="flex:1"><label>Files it may read</label><textarea id="flw-fsr" rows="2" placeholder="~/Documents/launch/*">${esc((p.fs_read||[]).join('\n'))}</textarea></div>
       <div style="flex:1"><label>Files it may write</label><textarea id="flw-fsw" rows="2">${esc((p.fs_write||[]).join('\n'))}</textarea></div>
     </div>
+    <div><label>Tables it keeps between runs ${pInfo('A database of the mission’s own, apart from Bento’s, so the next run carries on from what this one left. One table a line: name, then its columns with a type (text, integer, real, boolean, date, json). Every table has an id already.')}</label>
+      <textarea id="flw-db" rows="2" onchange="flwPreview()" placeholder="songs: day date, title text, plays integer" spellcheck="false">${esc(flwDbLines(p.db))}</textarea></div>
     ${(FLW.devices||[]).length||(p.devices&&((p.devices.read||[]).length||(p.devices.set||[]).length))?`<div class="row" style="gap:8px">
       <div style="flex:1"><label>Devices it may read ${pInfo('One per line, as machine/thing, or machine/* for everything that machine lets agents read. Its agents also need device_get in their tools.')}</label>
         <textarea id="flw-devr" rows="2" placeholder="zone-cold/*">${esc(((p.devices||{}).read||[]).join('\n'))}</textarea></div>
@@ -33694,7 +34505,11 @@ async function jobConsent(r){
     const sites=(d.sites||[]).map(s=>`<li>${esc(s.words)}${s.signed_in?' · <span class="job-ok">signed in</span>'
       :` · <span class="job-warn">not signed in yet</span> <button class="endbtn job-signin" data-site="${esc(s.site)}">Sign in</button>`}
       ${s.warn?`<div class="job-warn">${esc(s.warn)}</div>`:''}</li>`).join('');
-    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}
+    // a recording it replays: what it may press, where, and whether you are signed in there
+    const recs=(d.recordings||[]).map(r=>{const out=Object.keys(r.signed_in||{}).filter(h=>!r.signed_in[h]);
+      return `<li>${esc(r.words)}${out.map(h=>` · <span class="job-warn">not signed in on ${esc(h)} yet</span> <button class="endbtn job-signin" data-site="${esc(h)}">Sign in</button>`).join('')}
+      ${r.warn?`<div class="job-warn">${esc(r.warn)}</div>`:''}</li>`}).join('');
+    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}${recs}
       <li>delivers by: ${esc((d.delivery||{}).label||'report')}</li>
       <li>${d.grants.length} permission${d.grants.length===1?'':'s'}, all revocable in Permissions</li></ul>`;
     box.querySelectorAll('.job-signin').forEach(b=>b.onclick=e=>{e.preventDefault();sitesSignIn(b.dataset.site)});
@@ -33742,6 +34557,16 @@ function jobPickable(box,after){
     jobWire(slot,r,res=>after(slot,res));
     slot.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
+  // somebody came here to set one up with an answer already given (a recording's Schedule
+  // button: rcdSchedule in 04h-recordings.js): open that recipe with it filled in, once
+  // Kept for a few seconds, never used once and dropped: opening Missions paints it twice
+  // (the window opening, then its refresh), and the second paint emptied the form the
+  // first had just opened. Found by the live run: Schedule… landed on a bare catalogue.
+  if(JOBS.want&&JOBS.want.at&&Date.now()-JOBS.want.at>4000)JOBS.want=null;
+  if(JOBS.want){const wnt=JOBS.want,b=box.querySelector('.job-card[data-job="'+wnt.recipe+'"]');
+    if(b&&!b.dataset.needs){wnt.at=wnt.at||Date.now();b.click();
+      Object.keys(wnt.answers||{}).forEach(k=>{const el=document.getElementById('jf-'+k);
+        if(el){el.value=wnt.answers[k];el.dispatchEvent(new Event('change'))}})}}
 }
 function jobRedrawCards(box){
   const cards=box.querySelector('.job-catalogue');if(!cards)return;
@@ -35973,15 +36798,17 @@ async function renderMCP(body){
   const badge=s=>s.status==='authorizing'?`<span class="badge run">waiting for sign-in</span>`
     :s.status==='connected'?`<span class="badge ok">● connected</span>`
     :s.status==='connecting'?`<span class="badge run">connecting…</span>`
+    :s.status==='asking'?`<span class="badge run">waiting for your answer</span>`
+    :s.held?`<span class="badge err">ended</span>`
     :s.status==='disabled'?`<span class="badge">disabled</span>`
     :`<span class="badge err">error</span>`;
   const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
   const items=d.servers.map(s=>{
     const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
-    return `<div class="item" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
+    return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
     <div class="grow">
       <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
-      ${s.error?`<div class="sub" style="color:var(--err)">${esc(s.error)}</div>`:''}
+      ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
       ${tools.length?`<details class="mtools"><summary>${tools.length} tools — what each one does</summary>
         ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
         ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span></div>`).join('')}
@@ -35990,6 +36817,7 @@ async function renderMCP(body){
     ${s.auth==='oauth'?(s.authorized
         ?`<button title="sign out and forget the tokens" ${doAttrs('mcpSignOut',s.name)}>Sign out</button>`
         :`<button class="pact" title="sign in with your browser" ${doAttrs('mcpSignIn',s.name)}>Sign in</button>`):''}
+    ${s.held||s.status==='asking'?`<button class="pact" title="see where it connected and allow or refuse it" onclick="ovGo('oversight:connections')">Review</button>`:''}
     ${REG[s.name]&&REG[s.name].doc_file?`<button title="open this server's generated manual in Docs" onclick="docsCur='${jsq(REG[s.name].doc_file)}';openApp('docs');refreshApp('docs')">📖</button>`:''}
     <button title="enable/disable" ${doAttrs('mcpToggle',s.name)}>${s.enabled?'⏸':'▶'}</button>
     <button title="remove" ${doAttrs('mcpDel',s.name)}>✕</button></div>`}).join('');
@@ -38186,6 +39014,7 @@ function renderWebLauncher(body,w,why){
       <p class="mut" style="margin-top:4px">Opens pages in your real system browser (Chrome/Firefox): full sites, logins, extensions.</p>
       ${why?`<p class="mut" style="margin-top:6px">The shared browser, which your agent can use with you, is not available here. ${esc(why)}</p>`:''}
     </div>
+    ${why?'<div class="ownb-box ownb-web"><span class="mut">…</span></div>':''}
     <div class="apptop" style="border:none;padding:0">
       <input id="wb-url" placeholder="Search or type a URL, then Enter…" style="flex:1">
       <button class="save" style="margin:0;flex:0 0 90px" id="wb-go">Open ↗</button>
@@ -38195,6 +39024,7 @@ function renderWebLauncher(body,w,why){
       ${links.map(([n,u])=>`<button class="catcard" data-u="${esc(u)}"><span class="cn">${esc(n)}</span><span class="cd">${esc(u.replace(/^https?:\/\//,''))}</span></button>`).join('')}
     </div>
   </div>`;
+  if(why)ownbLoad().then(ownbPaintAll);   // Bento can fetch a browser of its own (04i-ownbrowser.js)
   const norm=u=>{u=u.trim();if(!u)return'';
     if(/^https?:\/\//i.test(u))return u;
     if(/^[\w-]+(\.[\w-]+)+(\/|$|:)/.test(u))return'https://'+u;
@@ -54149,17 +54979,17 @@ function galPick(){
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
     <header class="reg-hero">
       <span class="reg-mark" aria-hidden="true">◈</span>
       <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, whole companies, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
+        <p>Apps, agents, whole companies, scenes, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
     </header>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
@@ -54175,7 +55005,7 @@ async function renderStoreRegistry(box){
     <div id="ags-fork"></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -54438,7 +55268,7 @@ function regReportHTML(rep, title){
     ${(rep.warnings||[]).map(w=>row('warn','!',w)).join('')}
     ${sec.map(f=>`<div class="reg-f note"><b aria-hidden="true">·</b> <span>line ${esc(f.line)}: ${esc(f.note)}</span></div>`).join('')}
     ${(rep.permissions||[]).length&&!(rep.needs_words||[]).length?`<div class="reg-f note"><b aria-hidden="true">·</b> <span>asks for ${esc(rep.permissions.slice(0,10).join(', '))}${rep.permissions.length>10?' …':''}</span></div>`:''}
-  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regDocsShownHTML(rep)}`;
+  </div>${regAiHTML(rep.security&&rep.security.ai, rep.kind)}${regNeedsHTML(rep.needs_words, rep.changes, rep.latest)}${regReqHTML(rep.requirements)}${regClaimsShownHTML(rep)}${regCompanyShownHTML(rep)}${regSceneShownHTML(rep)}${regDocsShownHTML(rep)}`;
 }
 function regClaimsShownHTML(rep){
   if(rep.kind!=='dataset' || !(rep.claims_words||[]).length) return '';
@@ -54560,6 +55390,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
     ? `<pre class="reg-pre">${esc(JSON.stringify(p.mcp,null,1))}</pre>${it.update?'':'<p class="sub mut">It arrives switched off, with any keys for you to fill in.</p>'}`
@@ -54647,7 +55478,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -55151,6 +55982,71 @@ function regCoDonePaint(){
     <div class="prow"><button class="pact" id="reg-co-office">Open its Office</button></div></div>`;
   out.querySelector('#reg-co-office').onclick = ()=>{ REG.coDone = null; openApp('office') };
 }
+
+/* ---- scenes: a World somebody designed, as data ----
+   Asked for as "I should be able to create scenes and publish the scenes to registry" (scenepack.py).
+   A scene is one World: a setting, its look, the feelings it names. Every part is a choice from
+   lists Bento already draws, so nothing in a scene runs. Getting one adds it to the World's list
+   as a new world; it never replaces one of yours and never opens by itself. Drawn with the
+   server's own sentences and a strip of the scene's colours, read from the closed set. */
+var REG_SCENE_SKY = {natural:'#7fb2d9', rose:'#e79ab0', violet:'#8f7fd6', teal:'#3fb7b0', gold:'#e4b454', storm:'#5b6472'};
+var REG_SCENE_ACC = {red:'#d8483f', amber:'#e59a2e', gold:'#e2c044', blue:'#4a86e0', violet:'#8a63d2', green:'#4aa66a', white:'#f1efe8'};
+var REG_SCENE_WATER = {teal:'#2f9c98', blue:'#3d78c9', jade:'#3f9a78', violet:'#6d58b8', amber:'#c98b3a', ink:'#2a3246'};
+var REG_SCENE_NIGHT = {dawn:.25, day:0, dusk:.4, night:.7, live:.15};
+function regSceneStripHTML(pv){
+  const sc = pv.scene||{}, dark = REG_SCENE_NIGHT[sc.time]||0;
+  const sky = REG_SCENE_SKY[sc.sky]||REG_SCENE_SKY.natural, acc = REG_SCENE_ACC[sc.accent]||REG_SCENE_ACC.amber,
+        water = REG_SCENE_WATER[sc.water]||REG_SCENE_WATER.teal;
+  return `<div class="reg-scene-strip" aria-hidden="true" style="--sky:${sky};--acc2:${acc};--water:${water};--dark:${dark}">
+    <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
+}
+function regSceneShownHTML(rep){
+  if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
+  return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+    <p class="sub mut">Only the scene travels. What happened in it here stays here.</p></div>`;
+}
+function regSceneGet(d, it, out, head){
+  const pv = d.preview||{};
+  const can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene">${regSceneStripHTML(pv)}
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b><span class="mut">${esc(pv.kit_name||'')}</span>
+        ${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).filter(w=>!/^Feelings:/.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+      <div class="reg-scene-e">${(pv.emotions||[]).map(e=>`<span>${esc(e.emoji)} ${esc(e.name)}</span>`).join('')}</div>
+      ${pv.question?`<p class="sub">It asks you: ${esc(pv.question)}</p>`:''}
+    </div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a world by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the scene you got from this listing. What happened in that world is kept.'
+      :'It joins the World’s list as a new world. Yours are kept, and nothing opens by itself.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update the scene':'Add the scene'}</button>`
+      :`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const w = r.world||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(w.name||'the scene')}</b>
+      <p class="sub">It’s in the World’s list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-scene-open">Open it on this desktop</button></div></div>`;
+    const o = out.querySelector('#reg-scene-open');
+    if(o) o.onclick = ()=>regSceneOpen(w.id);
+  };
+}
+/* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
+function regSceneOpen(id){
+  if(!id) return;
+  try{ worldSetId(id) }catch(e){}
+  try{
+    if(typeof immersiveSceneNow==='function' && immersiveSceneNow()==='world' && typeof WORLD!=='undefined' && WORLD.on) worldGo(id);
+    else setImmersiveScene('world');
+  }catch(e){}
+  if(typeof minimiseAll==='function') try{ minimiseAll() }catch(e){}
+}
 /* New versions on the Bento Registry, from both ends (appupdates.py, /api/store/registry/updates).
 
    The publisher: an app published from here that has changed since is offered as its next
@@ -55165,7 +56061,7 @@ function regCoDonePaint(){
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
 var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
-var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent'};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene'};
 
 /* Update starts the checked download for that one thing. Update all puts every waiting update
    in a queue and opens them one after another: each still shows its own consent screen or
@@ -58653,7 +59549,7 @@ async function ovChange(e){                 /* the schedule saves itself */
    decides, and the answer is drawn with text nodes because it is a model's words. */
 OV_IC.connections='<path d="M4 12h4l2-5 4 10 2-5h4"/>';
 var NW_STATE={asking:['warn','Waiting for you'],allowed:['ok','Allowed'],blocked:['bad','Ended'],
-  unapproved:['warn','Nobody allowed it'],shown:['note','Shown']};
+  unapproved:['warn','Nobody allowed it'],shown:['note','Shown'],gone:['note','Closed before an answer']};
 var NW={ex:{},open:{}};
 
 function nwChip(st){const [k,w]=NW_STATE[st]||['unknown','Seen'];return `<span class="ov-st ov-st-${k}">${ovIc(k)}<b>${w}</b></span>`}
@@ -58718,7 +59614,7 @@ function nwRow(c){
     <span class="ov-stc">${nwChip(c.state)}</span>
     <div class="grow"><b>${esc(to)}${c.name&&c.name!==c.ip?` <span class="mut">${esc(c.ip)}</span>`:''}</b>
       <span>${esc(c.who||'')} · ${esc(nwPort(c.port,c.proto))} · ${esc(c.where||'')}</span>
-      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
+      <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.times>1?` · ${c.times|0} times`:''}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
       ${open?nwMore(c,asks):''}</div>
     <button class="endbtn nw-tog" data-ov="nw-open" data-id="${esc(c.id)}" aria-expanded="${open?'true':'false'}">${open?'Less':'More'}</button></div>`;
 }
@@ -59437,6 +60333,9 @@ function palActions(){
     hint:a.steps.map(automationStepLabel).join(' → ').slice(0,90)||'automation',
     run:()=>runAutomation(a),
   }));
+  // recordings (04h-recordings.js): a browser task kept, replayed by typing or saying its name
+  if(typeof RCD!=='undefined'){rcdLoad();(RCD.list||[]).forEach(r=>items.push({rcd:r.id,icon:'▶',label:r.name,
+    hint:'replay · '+r.count+' steps'+((r.sites||[]).length?' · '+r.sites[0]:''),words:(r.say||[]).concat(['replay '+r.name]),run:()=>rcdRun(r.id)}))}
   NATIVEAPPS.forEach(a=>items.push({nat:a,label:a.name,hint:(a.comment||'')+(a.comment?' · ':'')+'system app',run:()=>launchNative(a.id,a.name)}));
   return items;
 }

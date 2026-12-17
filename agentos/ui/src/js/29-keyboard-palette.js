@@ -184,6 +184,9 @@ function palActions(){
     hint:a.steps.map(automationStepLabel).join(' → ').slice(0,90)||'automation',
     run:()=>runAutomation(a),
   }));
+  // recordings (04h-recordings.js): a browser task kept, replayed by typing or saying its name
+  if(typeof RCD!=='undefined'){rcdLoad();(RCD.list||[]).forEach(r=>items.push({rcd:r.id,icon:'▶',label:r.name,
+    hint:'replay · '+r.count+' steps'+((r.sites||[]).length?' · '+r.sites[0]:''),words:(r.say||[]).concat(['replay '+r.name]),run:()=>rcdRun(r.id)}))}
   NATIVEAPPS.forEach(a=>items.push({nat:a,label:a.name,hint:(a.comment||'')+(a.comment?' · ':'')+'system app',run:()=>launchNative(a.id,a.name)}));
   return items;
 }

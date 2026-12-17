@@ -293,6 +293,8 @@ def put(name: str, secret: str) -> str:
         meta = _carry_away(uid, name, (items.get(name) or {}).get("away"), plain)
         if meta:
             item["away"] = meta
+        if (items.get(name) or {}).get("note"):
+            item["note"] = items[name]["note"]      # what it is for outlives a new value
         items[name] = item
         _write_file(data)
         return REF + name
@@ -303,8 +305,11 @@ def put(name: str, secret: str) -> str:
     items = data.setdefault("items", {})
     nonce = os.urandom(12)
     ct = _aead(key).encrypt(nonce, str(secret).encode(), name.encode())
+    old = items.get(name) or {}
     items[name] = {"n": base64.b64encode(nonce).decode(), "c": base64.b64encode(ct).decode(),
                    "at": time.time()}
+    if old.get("note"):
+        items[name]["note"] = old["note"]
     _write_file(data)
     return REF + name
 
@@ -315,8 +320,8 @@ def get(ref_or_name: str, actor: str = "") -> str:
     name = _clean(ref_or_name[len(REF):] if is_ref(ref_or_name) else ref_or_name)
     data = _read_file()
     item = (data.get("items") or {}).get(name)
-    if not item:
-        return ""
+    if not item or item.get("off"):
+        return ""           # none, or revoked: kept, and answering nobody until reinstated
     if data.get("key") == "sealed":
         uid = _uid()
         out = _open_sealed(uid, name, data, item)
@@ -363,6 +368,55 @@ def forget(name: str) -> bool:
 
 def names() -> list[str]:
     return sorted((_read_file().get("items") or {}).keys())
+
+
+def revoke(name: str) -> bool:
+    """Stop a secret being used without throwing it away. It stays in the vault, locked as
+    it was, and `get` answers nothing for it until `reinstate`. Asked for as "manageable …
+    not read the tokens but revoke and reinstate": forgetting one means typing it in again,
+    and somebody who only wants a mission or a bot to stop for a while should not have to."""
+    name = _clean(name[len(REF):] if is_ref(name) else name)
+    data = _read_file()
+    item = (data.get("items") or {}).get(name)
+    if not item:
+        return False
+    item["off"] = time.time()
+    _write_file(data)
+    for k in [k for k in _CACHE if k[2] == REF + name]:
+        _CACHE.pop(k, None)
+    forget_held()
+    return True
+
+
+def reinstate(name: str) -> bool:
+    name = _clean(name[len(REF):] if is_ref(name) else name)
+    data = _read_file()
+    item = (data.get("items") or {}).get(name)
+    if not item:
+        return False
+    item.pop("off", None)
+    _write_file(data)
+    return True
+
+
+def note(name: str, text: str) -> None:
+    """What a secret is for, in the person's words (a recording's field). Never a secret."""
+    name = _clean(name[len(REF):] if is_ref(name) else name)
+    data = _read_file()
+    item = (data.get("items") or {}).get(name)
+    if item is not None:
+        item["note"] = " ".join(str(text or "").split())[:120]
+        _write_file(data)
+
+
+def listing() -> list[dict]:
+    """Everything this vault keeps, for a person to manage: its name, what it is for, when
+    it was put away and whether it is revoked. Never a value: there is no field for one."""
+    out = []
+    for name, it in sorted((_read_file().get("items") or {}).items()):
+        out.append({"name": name, "label": it.get("note") or label(name), "at": it.get("at") or 0,
+                    "revoked": bool(it.get("off")), "revoked_at": it.get("off") or 0})
+    return out
 
 
 def has(ref_or_name: str) -> bool:
@@ -442,6 +496,8 @@ def label(name: str) -> str:
         parts = name.split(".")
         if len(parts) >= 4:
             return f"MCP {parts[1]}: {'.'.join(parts[3:])}"
+    if name.startswith("rec."):
+        return "A recording's password or code"
     if name.startswith("esp."):
         return f"ESP32 {name[4:]}"
     return name

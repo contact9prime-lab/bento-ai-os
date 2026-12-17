@@ -1,0 +1,278 @@
+/* ---------------- recordings: do it once in the Web window, replay it with no AI ----------------
+   agentos/recordings.py. A thing done in the shared browser (by you, by your agent, or by
+   both) is kept as named steps and replayed in a second or two: nothing is read or decided
+   along the way, each step is found on the page and done. This file is the Web window's
+   Record button, the list, the card that names a new one, the offer in a chat after your
+   agent worked in the browser, and the quick matching that lets a spoken or typed name
+   start one without a model in between.
+
+   State lives here (`RCD`), created once: the palette and the voice ask for the list before
+   the Web window was ever opened.
+
+   Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
+   `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:''};
+function rcdLoad(force){
+  if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
+  if(RCD.loading)return RCD.loading;
+  RCD.loading=apiJSON('/api/recordings').then(r=>{RCD.list=r.recordings||[];RCD.can=r.can!==false;RCD.at=Date.now();return RCD.list})
+    .catch(()=>RCD.list).finally(()=>{RCD.loading=null});
+  return RCD.loading;
+}
+function rcdTook(ms){ms=ms|0;return ms>=1000?(ms/1000).toFixed(1)+' s':ms+' ms'}
+function rcdBrowserWin(){const ws=typeof winsOf==='function'?winsOf('browser'):[];return ws[0]||null}
+
+/* The strip under the address bar: what is being recorded, or what is replaying. */
+function rcdPaint(w,m){
+  const body=w.el.querySelector('.wbody');if(!body)return;
+  const bar=body.querySelector('.bw-recbar'),btn=body.querySelector('.bw-rec');if(!bar)return;
+  const rec=m.rec,rp=m.replay;
+  if(btn){btn.classList.toggle('on',!!rec);btn.setAttribute('aria-pressed',rec?'true':'false');
+    btn.title=rec?'Stop recording':'Record what you do here'}
+  bar.hidden=!(rec||rp);
+  bar.className='bw-recbar'+(rp?' replay':'');
+  if(rp){
+    bar.innerHTML=`<span class="rcd-dot play" aria-hidden="true">▶</span><div class="rcd-say"><b></b><span></span></div>
+      <button class="endbtn rcd-stop">Stop</button>`;
+    bar.querySelector('b').textContent=`Replaying “${rp.name||''}”`;
+    bar.querySelector('.rcd-say span').textContent=`Step ${(rp.i|0)+1} of ${rp.n|0}${rp.words?': '+rp.words:''}`;
+    bar.querySelector('.rcd-stop').onclick=()=>fetch('/api/recordings/stop',{method:'POST'});
+  }else if(rec){
+    bar.innerHTML=`<span class="rcd-dot" aria-hidden="true"></span><div class="rcd-say"><b></b><span></span></div>
+      <button class="pact rcd-keep">Stop and keep</button><button class="endbtn rcd-drop">Discard</button>`;
+    bar.querySelector('b').textContent=`Recording · ${rec.count|0} step${rec.count===1?'':'s'}`;
+    bar.querySelector('.rcd-say span').textContent=rec.last||'Do the task in the page. Passwords and codes are never kept.';
+    bar.querySelector('.rcd-keep').onclick=()=>rcdStop(w,true);
+    bar.querySelector('.rcd-drop').onclick=()=>rcdStop(w,false);
+  }
+}
+async function rcdStart(w){
+  try{await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});
+    rcdPanel(w,null)}
+  catch(e){toast('Could not start recording: '+e.message,{kind:'err'})}
+}
+async function rcdStop(w,keep){
+  let r;
+  try{r=await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})})}
+  catch(e){return toast('Could not stop recording: '+e.message,{kind:'err'})}
+  if(!keep){if(r.draft)fetch('/api/recordings/draft/'+encodeURIComponent(r.draft)+'/discard',{method:'POST'});return}
+  if(r.empty||!r.draft)return toast('Nothing was recorded. Press, type or open something in the page first.',{kind:'warn'});
+  rcdPanel(w,'save',r);
+}
+/* The panel over the page: the list, or the card that names a new recording. */
+function rcdPanel(w,mode,data){
+  const body=w.el.querySelector('.wbody'),pn=body&&body.querySelector('.bw-panel');if(!pn)return;
+  RCD.panel[w.id]=mode||'';
+  if(!mode){pn.hidden=true;pn.innerHTML='';return}
+  pn.hidden=false;
+  if(mode==='save')return rcdSaveCard(w,pn,data);
+  pn.innerHTML=`<div class="rcd-h"><b>Recordings</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><p class="rcd-p">Do something here once and replay it in a second or two, with no AI in between.</p>
+    <button class="pact rcd-new"><i class="rcd-ic" aria-hidden="true"></i> Record what I do</button><div class="rcd-list" role="list"></div></div>`;
+  pn.querySelector('.rcd-x').onclick=()=>rcdPanel(w,null);
+  pn.querySelector('.rcd-new').onclick=()=>rcdStart(w);
+  const paint=list=>{
+    const box=pn.querySelector('.rcd-list');if(!box)return;
+    if(!list.length){box.innerHTML=`<div class="rcd-none">Nothing kept yet. Press Record, do the task in the page, then Stop and keep.</div>`;return}
+    box.innerHTML='';list.forEach(r=>box.appendChild(rcdRow(w,r)));
+  };
+  paint(RCD.list);rcdLoad(true).then(l=>{if(RCD.panel[w.id]==='list')paint(l)});
+}
+function rcdRow(w,r){
+  const el=document.createElement('div');el.className='rcd-row';el.setAttribute('role','listitem');
+  const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
+  el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
+    <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
+    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-del">Remove</button></div>`;
+  el.querySelector('b').textContent=r.name;
+  el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
+    r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
+  const vals=el.querySelector('.rcd-vals');
+  Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
+    const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
+    lab.appendChild(inp);vals.appendChild(lab)});
+  el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
+  el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
+    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;ol.appendChild(li)});m.appendChild(ol);
+      if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
+        cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
+      (r.secrets||[]).forEach(x=>m.appendChild(rcdSecretRow(r,x)))}
+    RCD.steps=m.hidden?'':r.id};
+  if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
+  el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
+  el.querySelector('.rcd-del').onclick=async()=>{
+    if(!await osDialog({title:'Remove “'+r.name+'”?',message:'The recording goes. Nothing it did is undone.',confirmText:'Remove',danger:true}))return;
+    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
+  return el;
+}
+/* One password or code step: kept in your vault and typed for you on a replay, or typed by
+   you each time. The value goes from this field to the vault and nowhere else; the box is
+   text drawn as dots (secretField), never a password field, or the browser's own password
+   manager offers to fill and save it. */
+function rcdSecretRow(r,x){
+  const el=document.createElement('div');el.className='rcd-sec';
+  const say=document.createElement('div');say.className='rcd-secsay';
+  const b=document.createElement('b');b.textContent=`Step ${x.step+1}: ${x.field||'a password or a code'}`;
+  const sm=document.createElement('small');
+  sm.textContent=x.kept?'Your vault keeps it and a replay types it for you.':'A replay stops here for you to type it.';
+  say.append(b,sm);el.appendChild(say);
+  const acts=document.createElement('div');acts.className='rcd-secacts';
+  const url='/api/recordings/'+encodeURIComponent(r.id)+'/secret';
+  if(x.kept){
+    const f=document.createElement('button');f.className='endbtn';f.textContent='Forget it';
+    f.onclick=async()=>{f.disabled=true;
+      try{await apiJSON(url+'/'+x.step,{method:'DELETE'});toast('Forgotten. A replay asks you again.')}
+      catch(e){toast(e.message,{kind:'err'});f.disabled=false}};
+    acts.appendChild(f);
+  }else{
+    const id='rcd-sec-'+r.id+'-'+x.step;
+    acts.innerHTML=secretField(id,'Type it once to keep it','rcd-secin');
+    const inp=acts.querySelector('input');inp.setAttribute('aria-label','What goes into '+(x.field||'this step'));
+    const k=document.createElement('button');k.className='pact';k.textContent='Keep in my vault';
+    k.onclick=async()=>{
+      if(!inp.value){inp.focus();return}
+      k.disabled=true;
+      try{await apiJSON(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:x.step,value:inp.value})});
+        inp.value='';toast('✓ Kept in your vault. A replay types it for you.',{kind:'ok'})}
+      catch(e){toast(e.message,{kind:'err'});k.disabled=false}};
+    inp.onkeydown=e=>{if(e.key==='Enter')k.click()};
+    acts.appendChild(k);
+  }
+  el.appendChild(acts);
+  return el;
+}
+/* A recording as a mission: Missions opens on the recipe that replays one on a schedule,
+   with this recording chosen (jobPickable reads JOBS.want). The consent there lists the
+   recording's steps, the sites and who presses what it posts; nothing is saved here. */
+function rcdSchedule(r){
+  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.pick='';
+  openApp('jobs');refreshApp('jobs');
+}
+function rcdSaveCard(w,pn,d){
+  pn.innerHTML=`<div class="rcd-h"><b>Keep these steps?</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
+    <div class="rcd-scroll"><label class="rcd-f">Name<input class="rcd-name" maxlength="80" placeholder="What you’d call it, like “Download the invoices”"></label>
+    <ol class="rcd-items"></ol>
+    <p class="rcd-p rcd-warn" hidden></p>
+    <p class="rcd-p">Passwords and codes are never kept: a replay stops there for you to type them.</p></div>
+    <div class="rcd-btns"><button class="pact rcd-save">Keep</button><button class="endbtn rcd-cancel">Discard</button></div>`;
+  const ol=pn.querySelector('.rcd-items');
+  (d.items||[]).forEach((it,i)=>{
+    const li=document.createElement('li');
+    const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.dataset.i=i;cb.className='rcd-keepstep';
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+it.words));li.appendChild(lab);
+    if(it.can_ask){const a=document.createElement('label');a.className='rcd-ask';const ac=document.createElement('input');ac.type='checkbox';ac.dataset.ask=i;
+      const nm=document.createElement('input');nm.placeholder='what to call it';nm.hidden=true;nm.maxLength=24;nm.dataset.askname=i;nm.setAttribute('aria-label','what to call this value');
+      ac.onchange=()=>{nm.hidden=!ac.checked;if(ac.checked)nm.focus()};
+      a.appendChild(ac);a.appendChild(document.createTextNode(' ask me each time '));a.appendChild(nm);li.appendChild(a)}
+    ol.appendChild(li)});
+  const warn=pn.querySelector('.rcd-warn');
+  if((d.commits||[]).length){warn.hidden=false;warn.textContent='It presses '+d.commits.join(', ')+', which may post, send, pay or delete as you. A replay asks you first.'}
+  const done=()=>{RCD.draft=null;rcdPanel(w,'list')};
+  pn.querySelector('.rcd-x').onclick=pn.querySelector('.rcd-cancel').onclick=()=>{
+    fetch('/api/recordings/draft/'+encodeURIComponent(d.draft)+'/discard',{method:'POST'});RCD.draft=null;rcdPanel(w,null)};
+  pn.querySelector('.rcd-save').onclick=async()=>{
+    const name=pn.querySelector('.rcd-name').value.trim();
+    if(!name){pn.querySelector('.rcd-name').focus();return toast('Give it a name first')}
+    const drop=[],ask={};
+    pn.querySelectorAll('.rcd-keepstep').forEach(c=>{if(!c.checked)drop.push(+c.dataset.i)});
+    pn.querySelectorAll('[data-ask]').forEach(c=>{if(c.checked){const n=pn.querySelector(`[data-askname="${c.dataset.ask}"]`);ask[c.dataset.ask]=(n&&n.value.trim())||'value'}});
+    try{const r=await apiJSON('/api/recordings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:d.draft,name,drop,ask})});
+      toast(`Kept “${r.recording.name}”. Replay it from here, the prompt bar, or by saying its name.`,{kind:'ok'});done()}
+    catch(e){toast(e.message,{kind:'err'})}
+  };
+  setTimeout(()=>{const n=pn.querySelector('.rcd-name');n&&n.focus()},60);
+}
+/* Replay one. Opens the Web window so the replay is seen; a recording that posts or sends
+   asks first unless you said it needn't. */
+async function rcdRun(id,values,confirm){
+  const r=(RCD.list||[]).find(x=>x.id===id);
+  const need=r?Object.keys(r.values||{}).filter(k=>!(values||{})[k]):[];
+  if(need.length){openApp('browser');const w=rcdBrowserWin();if(w)setTimeout(()=>rcdPanel(w,'list'),150);
+    return toast('“'+r.name+'” needs '+need.join(', ')+'. Fill it in and press Replay.',{kind:'warn'})}
+  let res;
+  try{res=await fetch('/api/recordings/'+encodeURIComponent(id)+'/run',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({values:values||{},confirm:!!confirm})});}
+  catch(e){return toast('Could not start the replay: '+e.message,{kind:'err'})}
+  let j={};try{j=await res.json()}catch(e){}
+  if(res.status===409&&j.confirm){
+    if(await osDialog({title:'Replay “'+j.confirm.name+'”?',message:'It presses '+j.confirm.presses.join(', ')+', which may post, send, pay or delete as you.',confirmText:'Replay'}))
+      return rcdRun(id,values,true);
+    return;
+  }
+  if(!res.ok)return toast(j.error||'The replay could not start',{kind:'err'});
+  if(!rcdBrowserWin())openApp('browser');
+}
+/* What the socket says: the list changed, a replay moved on or ended, the agent's steps are on offer. */
+function rcdEvent(ev){
+  if(ev.type==='recordings'){
+    rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')})});
+  }else if(ev.type==='recording_run'&&ev.phase==='end'){
+    toast(ev.words||'The replay ended',ev.ok?{kind:'ok'}:{kind:'warn',label:'Show',go:()=>openApp('browser')});
+  }else if(ev.type==='recording_offer'){
+    RCD.draft=ev;
+    const n=(ev.items||[]).length,what=`Keep those ${n} browser steps?`;
+    const note='Next time they replay in a second or two, with no AI.';
+    const here=typeof currentConv!=='undefined'&&ev.conversation_id&&currentConv===ev.conversation_id&&typeof feed!=='undefined'&&feed;
+    if(here){
+      const el=document.createElement('div');el.className='handoff rcd-offer';
+      el.innerHTML=`<span class="ho-what"></span><span class="ho-note"></span><button class="ho-go">Keep as a recording</button>`;
+      el.querySelector('.ho-what').textContent=what;el.querySelector('.ho-note').textContent=note;
+      el.querySelector('.ho-go').onclick=()=>rcdOfferOpen(ev);
+      feed.appendChild(el);
+      // under the answer and in view: the feed's own follow only moves for a message
+      // the chat's own follow (its scroller is not the feed), and never scrollIntoView,
+      // which moves every ancestor: it shifted the whole window
+      if(typeof scrollDown==='function'){scrollDown();setTimeout(scrollDown,80)}
+    }else toast(what+' '+note,{label:'Keep',go:()=>rcdOfferOpen(ev)});
+  }
+}
+function rcdOfferOpen(ev){
+  openApp('browser');
+  let n=0;const go=()=>{const w=rcdBrowserWin();if(w&&w.el.querySelector('.bw-panel'))rcdPanel(w,'save',ev);else if(n++<30)setTimeout(go,100)};
+  go();
+}
+
+/* ---------------- quick actions: a name that is said or typed starts the thing, no model ----------------
+   Asked for as "live audio transcription and quick actions … the response has to be super
+   quick". A turn through a model is seconds. So before words go to the agent they are
+   matched HERE, against what this desktop can already do by name: your recordings, the apps
+   and places the prompt bar opens, and a few window actions. Whole names only, as the
+   prompt bar's launcher: half a name starts nothing. Anything else goes to the agent as
+   before. Jarvis calls this on the words as they arrive, so a match acts when the name has
+   been said, without waiting for the pause that ends a sentence. */
+var QUICK_OPEN=/^(?:please )?(?:open|show|go to|launch|bring up) (?:the |my )?(.+?)(?: app| settings| please)?$/;
+var QUICK_ACTS=/^(minimi[sz]e all windows|bring the windows back|new chat|toggle voice)$/i;
+function quickNorm(s){
+  let t=String(s||'').toLowerCase();
+  try{t=t.replace(/[^\p{L}\p{N}\s]/gu,' ')}catch(e){t=t.replace(/[^\w\s]/g,' ')}
+  return t.replace(/\s+/g,' ').trim();
+}
+function quickFind(text){
+  const said=quickNorm(text);
+  if(!said||said.split(' ').length>9)return null;
+  let bare=said;
+  for(let i=0;i<2;i++)bare=bare.replace(/^(please )?(replay|run|do|start|play) (the |my )?/,'').replace(/ (recording|again|please|now)$/,'').trim();
+  for(const r of (RCD.list||[])){
+    const names=[r.name].concat(r.say||[]).map(quickNorm).filter(Boolean);
+    if(names.includes(said)||names.includes(bare))return {kind:'recording',label:'Replay “'+r.name+'”',run:()=>rcdRun(r.id)};
+  }
+  const items=typeof palActions==='function'?palActions():[];
+  const named=(it,want)=>quickNorm(it.label)===want||(it.words||[]).some(x=>quickNorm(x)===want);
+  const m=said.match(QUICK_OPEN);
+  if(m){const it=items.find(it=>!it.nat&&(it.id||it.place)&&named(it,m[1]));if(it)return {kind:'open',label:'Open '+it.label,run:it.run}}
+  const act=items.find(it=>!it.nat&&!it.id&&!it.place&&QUICK_ACTS.test(it.label)&&named(it,said));
+  if(act)return {kind:'action',label:act.label,run:act.run};
+  return null;
+}
+/* Jarvis's ear: act on a name the moment it has been said and has stopped changing. */
+var QUICK={t:0,last:'',hold:320};
+function quickHear(text,isFinal,onAct){
+  const hit=quickFind(text);
+  clearTimeout(QUICK.t);
+  if(!hit)return false;
+  const fire=()=>{QUICK.last=quickNorm(text);try{hit.run()}catch(e){};onAct&&onAct(hit)};
+  if(isFinal){fire();return true}
+  QUICK.t=setTimeout(fire,QUICK.hold);
+  return false;
+}

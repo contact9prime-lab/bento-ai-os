@@ -1,0 +1,11 @@
+/* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
+.ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
+.ownb-line{margin:0;line-height:1.45}
+.ownb-small{margin:0;color:var(--dim);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ownb-err{color:var(--txt);border-left:3px solid var(--warn,#b45309);padding-left:8px}
+.ownb-auto{display:flex;align-items:center;gap:8px;min-height:var(--tap,28px)}
+.ownb-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ownb-btns button{min-height:var(--tap,34px)}
+.ownb-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--txt) 12%,transparent);overflow:hidden}
+.ownb-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.ownb-web{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;background:var(--bg2);text-align:left}

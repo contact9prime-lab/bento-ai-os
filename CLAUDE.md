@@ -3480,6 +3480,59 @@ Six rules:
   for up to two seconds; addresses, not packets; no root. Measured: 0.04 ms a look with nothing running, 6.6 ms with five
   programs and 25 connections.
 
+**A tool server is a standing program, and the watcher treats it as one** (`netwatch.hosts_for`/`REGISTRIES`/
+`expected_name`/`granted_hosts`/`asking`/`ended`/`_TOLD`/`AWAY_S`/`same_place`, `MCPServer._patient`/`_watch`/`held`/
+`snap`, `MCPManager.reload(restart=, force=)`, `server._mcp_retry`/`_netwatch_ask`; `docs/oversight.md`,
+`tests/test_netwatch.py`, live run `packaging/dev/netwatch-mcp/run.py`). Reported with a screenshot of "A program Bento
+started was ended for connecting somewhere nobody allowed (filesystem)": "I don't know why the bottom popup comes in
+time and again", then "when Bento restarts why does it lose all the MCP connections". Measured on a copy of master with
+two stand-in servers: both were ended 15 s after a start with nobody there, saving one server's settings three times
+started the other three times too, and a server ended after it connected went on reading "connected". Nine rules:
+- **An address is named by what the program is expected to reach**, when a forward lookup confirms it: its package
+  runner's registry (`npx` → registry.npmjs.org), an address in its own settings, a name in a rule already written for
+  it. A CDN's address has no reverse name. A name allows nothing; it is what the card and the rule say.
+- **The rule names what the card says** (`offer_for`: the name when there is one). It was written for the one address
+  while the words said the name, so the next start at another address of the same name asked again.
+- **With nobody at a screen an MCP program waits** (`AWAY_S`, 12 h), stopped, and the card is there when somebody
+  arrives. Code inside a turn keeps `ASK_S`: a turn must not hang for hours.
+- **Whoever waits on a stopped program waits too.** `_patient` holds the first answer while `netwatch.asking`, and
+  `_watch` notices a connected program being asked about or ended. Found by the live run: the unit tests passed while a
+  program ended after its handshake read "connected" for good.
+- **An ended server is held**: its error is `netwatch.ended`'s sentence, and no reload starts it again unless it is
+  named (`restart=`), forced, or its settings changed. Allowing its connection in Oversight restarts it.
+- **`reload()` restarts only what changed** (a snapshot of the settings each server started with). A caller that
+  changes something the settings don't show (a sign-in, a key behind the same vault reference) passes `restart=`.
+  A save that changed nothing is the person asking to try again (`force`).
+- **One alert per program and place a day** (`_TOLD`, cleared when a person answers about that program); the ledger
+  keeps every row, and the list folds them into one with a count. A new writer of an MCP start must go through
+  `stdio_launch` so the program carries its mark and its hosts.
+- **A question goes with its program** (`decide` polls `_there`; state `gone`, no alert, no ledger row). Found live: a
+  server restarted while its question was open left a card about a program that no longer existed, for as long as the
+  question could wait, which is now twelve hours.
+- **A server's state change is news** (`mcp_client._tell` → `livetopics.changed(("mcp",))`), and a window that rested
+  through a burst repaints once when the rest ends (`liveOwed` in 09c-live.js). Before, only a save told MCP Servers to
+  look again, and three saves in twelve seconds left it on the burst's middle for good.
+
+**What the person adds mid-run reaches whoever is working** (`agentos/asides.py`, `Agent._take_asides`/`aside_reader`,
+`mcpbridge._asides_for`, `server._send_now`/`_aside_told`, ws `queue_now` and `chat {now}`, Send now in `renderQueue`;
+`docs/agent.md`, `tests/test_send_now.py`, live run `packaging/dev/send-now/run.py`). Reported with the lead on Codex
+inside a department hand-over and "use INDmoney for the datasource" queued: "I should also be able to immediately send
+my message to the agent loop". Measured: before, the specialist heard nothing and the message ran as its own turn
+afterwards; after, it followed the note at its next step, 1 s after it was sent. Six rules:
+- **A note is the chat owner's own message**, written only by the server (`asides.add` appears nowhere else; the test
+  greps). It is not outside content and taints nothing. No tool writes one.
+- **`to` says who reads it**: "lead" is the person's own agent (a CLI lead that reads one prompt gets an ordinary
+  message this way, with the answer to its next Bento tool call); "all" is Send now, and only then do specialists
+  read it. Never push an ordinary message onto a specialist: an unrelated question derails half-done work.
+- **Between steps, never inside one**: the built-in loop reads at its step boundary and before it finishes; a CLI
+  hears it after a tool's result. The chat's own built-in lead reads its inbox, never the notes (`on_steer_decision`),
+  and a forced item skips the triage call.
+- **Filed once** (`item["saved"]` in `_steer_hook`): several agents may read one message, and the lead reaching its own
+  step afterwards must not save it again or put it back on the list. The page draws it once (`STEER_SEEN`).
+- **Unread at the turn's end it is a queued message again** (`asides.end` in `_queue_flush` and at Stop).
+- The first live run "passed" with the lead doing the specialist's work: the lead's prompt quotes each specialist's
+  soul, so a stand-in model must tell them apart by their tools, never by the soul.
+
 **The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
 perimeter. What it changed, for whoever touches these next:
 - **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never
@@ -5667,6 +5720,192 @@ per mission" for publishing and "browser first" for Instagram (the Graph API roa
   mission to file a `needs_you` Brief item.
 - **Upload only from `outputs.roots`** (`browser_upload`, `DOM.setFileInputFiles`); it is `browser.act`, so a commit
   after it still asks. The approval card names the label (`approvalcard.body`), never a bare ref.
+
+**A browser task done once is kept and replayed with no model** (`agentos/recordings.py`, the recorder and
+`replay`/`_find`/`LOCATE_JS`/`DESCRIBE_JS`/`FAST`/`OWN_ADDRESS` in cdpbrowser.py, `Agent._replay_door`,
+`tools.REPLAY_STEP`, `list_recordings`/`replay_recording`/`save_recording`, `/api/recordings*`, `04h-recordings.js`,
+`30b-recordings.css`, `bento recordings`; `docs/recordings.md`, `tests/test_recordings.py`, live run
+`packaging/dev/recordings/run.py`). Asked for as "it tracks the set of the flow what the user did and basically
+creates workflow … a headful flow for the user or headless if the user is not logged in. The response has to be
+super quick", after OpenAI's Skydive. A browser agent is slow because every click is a model call. Measured with a
+stand-in site and a model that answers at once: six steps one at a time 3.3 s and 7 model calls, replayed 0.8 s and
+2, replayed by the person or by saying its name 0.7 to 0.8 s and none. Ten rules:
+- **A step names its target in words** (tag, role, type, the label a person reads, a short selector as a hint),
+  never a point. `LOCATE_JS` scores candidates and needs a name, selector, attribute or link match before what the
+  thing IS breaks a tie. A field's name never comes from what is typed in it. A redesigned page replays; a missing
+  button stops at that step in a sentence.
+- **A replayed step is the agent's own browser step through the gate.** The engine only finds and waits; `call` is
+  `Agent.call_tool` on `browser_click`/`browser_type`/`browser_key`/`browser_open`, with the target marked
+  `data-bento-ref="replay"` and put in `b.seen`, so `commit_of` reads the same label. Never click from the engine.
+- **The replay's yes covers its ordinary steps, and nothing a person must decide** (`_replay_door`'s `covered`,
+  the same in `_recording_replay`): a step the gate would merely ask about was on the card; one with
+  `needs_person()` goes to the real approver with no remember. Each step is decided under the taint the caller had
+  when the replay began, because no model reads a step's answer; the replay's own answer is UNTRUSTED.
+- **WHICH recording is the loop's** (`_rec`, from the name) and the door is a contextvar set by `call_tool`, never
+  an argument: with no door (`/api/tool`, a test) nothing replays.
+- **A secret is never kept** (`secret_field`: the field's type, autocomplete and own names). The step says "you
+  type this" and a replay stops on `browser_wait_for_person`. `safe_url` drops sign-in parts of an address.
+- **Steps never come from a caller.** The save route takes a draft the server holds (the recorder's, or the agent's
+  trail after a turn); `save_recording` keeps the trail; no route or tool accepts steps, and none marks a recording
+  trusted but the person's PUT.
+- **`mine` on an open step is the recorder's** (the person typed that address): only then may a replay open an app
+  on this machine, as their own typing could (`OWN_ADDRESS`). An agent's trail never has it.
+- **A replay never sleeps a fixed time**: `after_act` waits for a page only when the step led to one when recorded
+  (`nav`, from `Page.frameNavigated` counts) or one starts anyway; `FAST` makes the browser tools skip settle and read.
+- **Quick actions match whole names** (`quickFind`, Python's `match`): a recording's name or phrase, "open" plus an
+  app or place, three window actions. Jarvis acts on interim words once they stop changing (`quickHear`, 320 ms).
+  An action that wipes something is never run by voice.
+- Found by the live run: the gate fences a browser tool's answer (`_inner` reads past it); `risk_of` has a local
+  `usersmod` further up, so a branch above it must import its own; the agent's click by words landed on a button
+  inside a hidden panel (`FIND_JS` filters on visible now, and finds a div that acts as a button).
+Not built: other apps on the real screen (needs the owner's decision on how an agent may drive it), streaming
+speech-to-text on the server, a schedule button for a recording, following a second tab.
+
+**A mission keeps a database of its own, and it is appdb's sandbox again** (`flows.clean_db`/`db_from_lines`/
+`db_id`/`db_words`/`db_note`/`db_info`, `permissions.db`, tools `mission_db_query`/`mission_db_run`
+(`MISSION_DB_TOOL_SCHEMAS`, `Toolbox._mission_db`), the loop's `_flow` injection, `GET /api/flows/{name}/db`,
+`#flw-db` in 13-fabric.js, `bento flow add --table`, `bento flow db`; `docs/missions.md`, `tests/test_mission_db.py`,
+live run `packaging/dev/mission-db/run.py`). Asked for as "the flow … is like an app with permissions so to say and may
+have a db and may look into the db to innerself and execution and may come back with result and work on it like a
+loop". Measured live: three runs, each reading the rows the last one left, 0.5 s each with a stand-in model. Seven rules:
+- **No second database engine.** The file is `<home>/appdb/mission-<flow>/app.db` through appdb.py: its authorizer
+  (rows only, declared tables), its ceilings, and dbcrypt already knows the folder, so it is encrypted and backed up.
+- **The tables are the mission's declaration**, read by `appdb.clean` at the save; anything it would drop is a
+  ValueError there. Lines (`songs: day date, title text`) and a dict are both taken.
+- **WHICH mission is the loop's** (`_flow` from `Agent.flow`, kept by `Toolbox.execute` for these two tools only). A
+  forged name is dropped; the test sends one and checks no file was made for it.
+- **Offered only inside a mission that declares one**: `_tools()` hides them when there is no flow, `run_subagent`
+  adds them for the roster and `run_flow` for the master, and both are told the tables and to read before deciding
+  (`db_note`). That reading is the loop.
+- **Safe to the gate** (the `update_app_data` argument: as risky, a mission that had read a page could not record
+  what it found without a person). Reading is free in paranoid mode; writing is asked there.
+- **Made on first use, added to and never dropped by a save**; `flows.delete` drops the file.
+- **A person sees tables and counts, never rows** (`db_info`, the route, the CLI).
+Easy to get wrong: the set in policy.py that holds `brief_item`, `finish` and `note` is PARANOID_FREE, never a list of
+safe tools. Putting a writing tool there was made twice in this work and caught by a test each time.
+Not built: an app or a person reading a mission's rows, and a mission's tables travelling in a shared agent bundle.
+
+**A company owns a scene and a theme, and people are added to it from anywhere** (`company.SCENES`/`desktop_of`/
+`set_desktop`/`_put_company`, `add_person`/`remove_person`/`where_is`/`WorksElsewhere`/`_desk_roster`,
+`/api/companies/desktop`, `/api/companies/person`, `/api/companies/person/remove`, `COLOOK`/`companyScene`/
+`companyLookSet`/`companyLookLoad`/`companyThemeApply`/`companyDesktopPut` in 01b, `applyTheme(name,boot,keep)`,
+the desk menu's `.dkm-own`, `coSetDesktop` in 11k, `spcoPeople` in 12a, `bento company add|leave|look`;
+`docs/company.md`, `tests/test_company_people_look.py`, live run `packaging/dev/company-look/run.py`). Asked for as "I
+should be able to add the agents to the company and when I change the company in gui or sui the looks should change
+and the scene may be setup per company too". Measured live: the scene and theme follow a switch in about 0.3 s. Eight
+rules:
+- **The desktop is the company's own dict** (`cfg["company"]["desktop"]`: `scene`, `theme`), so it parks and comes
+  back with it. '' means the desktop's own, which is what every company said before. `SCENES` is the page's
+  `IMMERSIVE_SCENES` (the test compares them); a theme is a name, and a browser that hasn't got it keeps its own.
+- **The page asks the company first** (`immersiveSceneNow`: `companyScene()` before the desktop's, with the phone
+  layout and a small screen still having the last word). The last answer heard is kept in `company.look`, so a
+  reload opens on the company's scene with no flash.
+- **A theme shown for a company is never the person's stored choice** (`keep`). `theme` and `theme.chosen` in
+  localStorage are untouched, and `loadThemes` re-applies with `keep` too.
+- **A pick made while the company has one is the company's** (`setImmersiveScene`, `applyTheme`): it goes to
+  `/api/companies/desktop`, and the browser's own is left as it was.
+- **The page learns on `office` and `state_sync`** (every company change broadcasts `office`), never on a timer.
+- **`add_person` is one function for every door**, open or parked. People belong to one company: somebody in
+  another raises `WorksElsewhere` (a 409 with the company's name) and moves only with `move`. The auditor sits in
+  none.
+- **The desk follows the room** (`_desk_roster`: the flow's row, then `reconcile_grants`, as `set_enabled` does).
+  A desk is never left with nobody. Before this a desk's roster was written once at set-up.
+- **No agent tool** sets a company's desktop or seats people (`set_office` still moves people in the open
+  company's rooms, as it did); each change is a `company.desktop` or `company.people` ledger row.
+Found by looking at the pictures: the department picker drew 300px tall, because a flex-basis on a select inside a
+column label is a height. A harness trap: the terminal's company verbs find the server by the CONFIGURED port, so a
+throwaway server on another port needs `"port"` in its config or the verb writes the files under it.
+
+**A scene is a registry kind, and it is one World as data** (`agentos/scenepack.py`, kind `scene` / `bento-scene/1` in
+`registryhub.KINDS`, `package`/`report`/`install_checked`'s scene branches, `_hub_scenes`, `regSceneGet`/
+`regSceneStripHTML`/`regSceneOpen` in 25b-registry.js, `worldPublish` in 01e, `bento registry push scene WORLD`,
+`get scene/…`; the company's `desktop.world`, `companyWorld` in 01b, `co-s-world` in 11k; `docs/registry.md#scenes`,
+`tests/test_scenepack.py`, live run `packaging/dev/scenes/run.py`). Asked for as "I should be able to create scenes and
+publish the scenes to registry". A scene a person creates is a World (world.py), so nothing new is drawn or stored.
+Measured live against the stand-in registry: publish 0.3 s, a company switch moves the World in about a second. Seven rules:
+- **One reader.** `scenepack.read` is `world.validate`, the reader a world built here goes through, on the publisher's
+  machine and again where it lands. A package's own `id` is never taken. The publish check BLOCKS a field the reader
+  would drop (a hand-made file can't promise more than arrives).
+- **Only the definition travels** (`FIELDS`): never the `worlds.state` column, so no feelings, growth or answers.
+- **A built-in world is Bento's**: published only once the person redesigned its look, under another name.
+- **Preview and install are one computation** (`_plan`). A new world, a taken name gets a number, never opened by
+  itself, `MAX_WORLDS` refused in a sentence in both. An update replaces only the world the pin's `local` names and
+  keeps its state and the name the person sees.
+- **The card's colours are looked up, never taken**: the strip reads sky, accent and water through the page's own
+  tables with a fallback, and every word from a package is escaped.
+- **A company names its world only with the World scene** (`desktop_of` drops it otherwise; `_WORLD_ID`; the route
+  checks the world is the account's). `worldId()` asks `companyWorld()` first, and a world picked while the company
+  owns the scene is the company's pick, as a scene picked then is.
+- **The registry's own server is not in this repo**: it needs the `scene` kind and `bento-scene/1` before a publish
+  there works. A registry the person adds carries it already (regsources reads `KINDS`), and the stand-in hub lists
+  Snow Lanterns. The stand-in now answers `slug=eq.`/`in.()`: unfiltered, `own_address` read every address as taken
+  and published scene/night-bakery as night-bakery-ada, found by the live run.
+A harness trap: Playwright's `wait_for_function` with a bare expression is an eval the page's CSP refuses; pass an
+arrow function. The phone's 44px floor is a literal: `--tap` is 40px on a touch screen.
+
+**A recording runs as a mission, and its password can be the vault's to type** (`flows.clean_recordings`/
+`recording_words`/`RECORDINGS_MAX`, `recordings.digest`/`keep_secret`/`drop_secret`/`kept_name`, the `_pin` the loop
+injects for `replay_recording`, `cdpbrowser.KEPT`, `browser_type(from_vault=)`, jobs recipe `replay-recording` and the
+`runner` specialist, `vault.revoke`/`reinstate`/`note`/`listing`, `/api/recordings/{rid}/secret`, `/api/vault`,
+`/api/vault/item`, `rcdSecretRow`/`rcdSchedule` in 04h, `sealSwitch` in 11o-seal.js, `bento vault revoke|reinstate`,
+`bento job add replay-recording`; `docs/recordings.md`, `docs/vault.md`, `tests/test_recording_missions.py`, live run
+`packaging/dev/recordings/mission.py`). Asked for as "play the flow as a mission or standalone … the password storage
+for repeat can be stored in the vault. User vault should be manageable … not read the tokens but revoke and reinstate".
+Measured live: a sign-in with a password and a token typed from the vault replays in about 0.6 s, the mission around it
+answers in 1.3 s. Nine rules:
+- **A mission names its recordings** (`permissions.recordings`), looked up in the account at the save and refused
+  there when not kept. What the consent shows (sites, steps, what it presses, what the vault types) is read off the
+  recording, never the caller.
+- **The consent is for the steps** (`pin` = `recordings.digest`). The loop injects `_pin` from the flow's definition
+  and the tool refuses a mismatch. A rename or a kept password is the same recording (`digest` leaves `kept` out).
+- **Grants are the recording, its sites and no posting** (`recording.replay`, `browser.read`/`act`); `browser.commit`
+  only for `publish: auto` on a recording that presses something.
+- **A kept secret is a vault item named by the recording** (`rec.<rid>.<step>`, `_KEPT`): `clean_step` drops any
+  other name, and the mark only on a secret step. Deleting the recording or Forget empties the vault.
+- **WHICH item is typed is a contextvar set by the replay** (`KEPT`), never an argument: a model that sends
+  `from_vault` gets an error, and the schema doesn't mention it. The value is read after the gate decided the step.
+- **Nobody is shown it**: the tool answers "typed what the vault keeps", viewers get dots, the field is marked
+  `data-bento-kept` and drawn as dots, and `SNAPSHOT_JS`/`BOX_JS`/`FIND_JS` never use a held field's value as its
+  name or value. That last one was a leak before this work: a password field with no label was NAMED by its contents.
+- **Revoked is kept and answers nobody** (`off` on the item, checked first in `vault.get`); a replay that finds it
+  revoked asks the person. `put` keeps the item's `note` (what it is for). The listing has no field for a value.
+- **No agent tool** keeps a password, revokes or reinstates; each is a ledger row (`recording.secret`,
+  `vault.revoke`, `vault.reinstate`), and `/api/vault` is the account's own route.
+- Found by the live run: Stop didn't end a replay waiting for the person (the wait never read the flag); `_why` of a
+  bare tag was '' and the replay carried on past a step nobody did; Missions paints twice as it opens, so
+  `JOBS.want` is kept four seconds, never used once and dropped.
+Not run: a real site with a real model, and a sealed account's vault typing while its owner is away.
+
+**Chromium ships with Bento as a browser of its own** (`agentos/ownbrowser.py`, `cdpbrowser.binary`/`system_binary`/
+`status`, `/api/browser/own*` in `machineroutes`, `04i-ownbrowser.js`, `30c-ownbrowser.css`, Settings → System → Browser,
+`bento browser`, install.sh's question, the Dockerfile's `BROWSER=1`; `docs/live-windows.md#bentos-own-browser`,
+`tests/test_own_browser.py`, stand-in `packaging/dev/own-browser/standin.py`, live run `packaging/dev/own-browser/run.py`).
+Asked for as "we would need chromium inside the bento": a server, a container and a fresh machine have no browser, so the
+Web window, recordings, Stage pictures, app screenshots and printed pages all said so. Eight rules:
+- **It ships with Bento, fetched and never in the repository** (the owner's call after the first cut asked before
+  every download: "the browser in the bento must be chromium and should be shipped with it"). install.sh gets it as a
+  step (`--no-browser`), the image is built with it and its build fails if it can't start (`BROWSER=0`), and a machine
+  with none fetches it 25 s after a start (`auto_due`/`_ownb_auto`, at most every `AUTO_EVERY`, only under
+  `bento serve`; `browser.auto: false`, `bento browser auto off`). Google's Chrome for Testing build, into
+  `~/.local/share/bento/browser` (`AGENTOS_BROWSER_DIR`), no root. Chromium's source is BSD; the build comes under
+  Google's terms, every face says both, and an image published with it passes Google's build on.
+- **Order is one function** (`cdpbrowser.binary`): a browser named in settings, Bento's own, then the system's.
+- **Two hosts, named in `HOSTS`.** An address from the list of builds is taken only when it is https on one of them
+  and ends `.zip`; a version is digits and dots. `AGENTOS_BROWSER_INDEX`/`AGENTOS_BROWSER_HOSTS` stand a test's server in.
+- **Unpacked as somebody else's archive** (no absolute path, no `..`, no link out, ceilings), into `<version>.new`,
+  tried THERE (`--version`), and only then swapped in. The first cut removed the working build before trying the new one.
+- **A build that won't start names the missing libraries** (`missing_libs` reads the loader) and the one command
+  (`deps`: t64 names by release). `status()` says when it is older than `STALE_DAYS`.
+- **The machine's, admin only, no agent tool.** One copy per OS user, every account's profile still its own.
+- **Linux on ARM has no such build**: the answer there is the system's `chromium`, in a sentence. Windows isn't driven.
+- `AGENTOS_NO_SYSTEM_BROWSER=1` stands a machine with no browser in for this one (the live run's pictures).
+- **No test fetches it**: `tests/conftest.py` points the list of builds at an address nothing answers and the folder at
+  the suite's own. A test that forgot its stand-in reached for Google's host.
+Not run: the real download (this session's network refuses Google's host) and the macOS build.
+
+**A tab is named by asking the page** (`Browser._title`, from `_on_dom`; `_on_target` never lets the address replace
+a title the page gave). Measured with a raw CDP probe on headless Chrome 153: the only `targetInfoChanged` after a load
+carried the address, so every tab in the Web window read as one.
 
 ## Several tasks at once: a desktop per running task, and Telegram side by side
 

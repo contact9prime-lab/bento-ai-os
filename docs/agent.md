@@ -62,6 +62,30 @@ a small model configured for that, and falls back to the message's wording — d
 if no model answers in time. Set `steer_queued_messages: false` in the config to skip the judgement
 entirely and have every queued message simply wait its turn.
 
+### Send now
+
+Sometimes what you add can't wait for that decision: your agent has handed the work to a department, two
+specialists are busy, and you remember they should use a different data source. Your agent is inside the
+hand-over, so it has no next step for minutes.
+
+Press **Send now** on the waiting message. Everyone working on this chat reads it at their own next step:
+the specialists the work was handed to, and your agent when it comes back. The chat says who took it in
+first. On a keyboard, Ctrl+Enter (⌘+Enter on a Mac) while a turn runs sends a message this way at once.
+
+<img src="screenshots/send-now-waiting-desk.png" alt="Chat while a specialist works: the message waits under Up next with a Send now button" width="66%"> <img src="screenshots/send-now-waiting-phone.png" alt="A 390px phone while a specialist works: the waiting message with a fingertip-sized Send now button under it" width="28%">
+
+![The chat after Send now: a line says @analyst took it in, and the answer follows what was added](screenshots/send-now-answer-desk.png)
+
+- It reaches an agent between two of its steps, never in the middle of one. A step that takes a minute is
+  a minute's wait.
+- A message you didn't send this way is never pushed onto a specialist. An unrelated question would derail
+  work that is half done.
+- If nobody reaches a next step before the turn ends, the message runs as its own turn, as before.
+- With Codex or Gemini CLI as the brain, an ordinary message now reaches your agent with the answer to its
+  next Bento tool call. It used to wait until the whole turn was over. Claude Code reads it between steps,
+  as it did.
+- A message with a picture waits for its own turn.
+
 Stopping a turn (`◼`, `Ctrl+.`) drops its backlog too — stop means stop. You can also drop a single
 queued message with the `✕` beside it.
 

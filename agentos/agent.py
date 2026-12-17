@@ -65,6 +65,8 @@ UNTRUSTED_TOOLS = {
     "browser_open", "browser_read", "browser_click", "browser_type", "browser_key",
     "browser_scroll", "browser_screenshot", "browser_tabs", "browser_wait_for_person", "browser_sign_in",
     "browser_upload",
+    # a replay ends on a page and says where: its title and what it shows are that page's words
+    "replay_recording",
     "pool_task",          # what another machine's worker wrote
     "linked_teams",       # names another machine chose
     # found by the 2026-12 audit: each hands back words nobody here wrote
@@ -712,6 +714,8 @@ class Agent:
         # from and is told each decision through on_steer_decision(item, mode, reason).
         self.inbox: list[dict] = []
         self.on_steer_decision: Callable[[dict, str, str], Awaitable[None]] | None = None
+        # notes the person sent into this chat while it works, read once each (asides.py)
+        self._aside_seen: set = set()
         self._task_text = ""      # what this turn was asked to do — context for triage
         self._dispatch: dict | None = None   # who does this request (dispatch.py), the lead's turns only
         self._needs: dict | None = None      # the kind of work, when it needs an account (needs.py)
@@ -933,10 +937,16 @@ class Agent:
         while self.inbox and not self.aborted:
             item = self.inbox.pop(0)
             pending = item.pop("_triage", None)
-            # already decided (or deciding) since it arrived — it is bounded by its
-            # own timeout, so awaiting it here cannot hang the turn
-            mode, why = await (pending if pending is not None
-                               else self._triage_steer(item, task, steps))
+            if item.get("force"):
+                # the person pressed Send now: it belongs to this run because they said so
+                if pending is not None:
+                    pending.cancel()
+                mode, why = "now", "you sent it into the run"
+            else:
+                # already decided (or deciding) since it arrived — it is bounded by its
+                # own timeout, so awaiting it here cannot hang the turn
+                mode, why = await (pending if pending is not None
+                                   else self._triage_steer(item, task, steps))
             if mode == "now":
                 folded = True
                 msg = {"role": "user", "content": _STEER_PREFACE + str(item.get("text") or "")}
@@ -950,6 +960,33 @@ class Agent:
                 with contextlib.suppress(Exception):
                     await self.on_steer_decision(item, mode, why)
         return folded
+
+    def aside_reader(self) -> tuple[str, bool]:
+        """(what this agent is called to the person, is it the person's own agent). The chat's
+        own built-in lead has its inbox for this and reads no notes ('' means none)."""
+        if not self.conversation_id or self.on_steer_decision is not None:
+            return "", False
+        lead = self.principal is MAIN
+        return ("your agent" if lead else "@" + str(self.principal.id or "an agent")), lead
+
+    async def _take_asides(self, messages: list, steps: list) -> bool:
+        """Step boundary: what the person sent into this chat while it works (asides.py). A
+        specialist reads only what they sent with Send now; the person's own agent on a CLI reads
+        it through its door instead (mcpbridge.handle)."""
+        who, lead = self.aside_reader()
+        if not who:
+            return False
+        from . import asides
+        from . import users as usersmod
+        uid = usersmod.current() or ""
+        notes = asides.take(uid, self.conversation_id, self._aside_seen, lead)
+        if not notes:
+            return False
+        for n in notes:
+            messages.append({"role": "user", "content": asides.PREFACE + n["text"]})
+            steps.append({"type": "steer", "text": n["text"], "reason": "sent into the run by the person"})
+        await asides.told(uid, self.conversation_id, notes, who)
+        return True
 
     def _tools(self) -> list:
         schemas = self.toolbox.schemas()
@@ -965,6 +1002,9 @@ class Agent:
             # ask_agent is a specialist's way to reach a colleague; your agent has
             # delegate and huddle, and offering it a third door would only confuse it
             schemas = [t for t in schemas if t["name"] != "ask_agent"]
+        if not self.flow:
+            # a mission's own database exists only inside that mission's run
+            schemas = [t for t in schemas if t["name"] not in ("mission_db_query", "mission_db_run")]
         if self._withheld:
             # firm hand-over (dispatch.py): a department clearly owns this request, so the
             # lead's own work tools are off for the turn and handing over is the way to do it
@@ -1090,6 +1130,15 @@ class Agent:
             # shows when asked. A turn with no chat has nowhere to show anything.
             from . import stage as _stage
             mem_text += "\n\n" + _stage.note(self.cfg)
+        if self.principal is MAIN and self.tool_filter is None:
+            # the person's recordings, by name (recordings.py): replayed instead of redone
+            with contextlib.suppress(Exception):
+                from . import recordings as _recs
+                from . import users as _users
+                _note = _recs.lead_note(_users.home_for(_users.current() or ""))
+                if _note:
+                    mem_text += _note
+                    self._pinned_tools |= {"replay_recording", "list_recordings"}
         if self.principal is MAIN:
             # The World scene's "agents feel it" (experimental): empty unless this
             # person's world is live AND they turned it on. world.py says why.
@@ -1220,11 +1269,55 @@ class Agent:
         # Each call keeps the words it was made with: calls run side by side (PARALLEL_TOOLS),
         # and the first to finish clears `_said`, which left the next one's card with none.
         tok_said = _CALL_SAID.set(self._said or "")
+        # a recording's steps are this agent's own browser steps, one at a time through the
+        # gate (recordings.py): the tool gets the door, never a way round it
+        tok_step = tools_mod.REPLAY_STEP.set(self._replay_door()) if name == "replay_recording" else None
         try:
             return await self._call_tool(name, args, call_id, offered)
         finally:
+            if tok_step is not None:
+                tools_mod.REPLAY_STEP.reset(tok_step)
             _CALL_SAID.reset(tok_said)
             ethicsctx.leave(tok)
+
+    def _replay_door(self):
+        """`step(tool, args) -> (output, done)` for a recording being replayed for this agent.
+
+        Each step is a `browser_click`, `browser_type`, `browser_key` or `browser_open` decided
+        for this agent's principal, on its surface, in its flow: the site's rules, the hands'
+        web list, a deny row, the pause, ethics and the ledger all see it as they see the
+        agent's own click. Two things differ, and both are stated:
+
+        - The yes to the replay covers its ordinary steps. A step the gate would only ASK
+          about at this autonomy was shown on the replay's card, so it is not asked again.
+          A step the gate says must be a PERSON's (a post or a payment by anyone but the
+          person's own agent, anything after untrusted content, an ethics caution) still
+          goes to a person, through this agent's own approver.
+        - What a step returns is read by no model, so it taints nothing: each step is
+          decided under the taint this agent had when the replay began. The replay's own
+          answer is untrusted like any page (UNTRUSTED_TOOLS)."""
+        real, base = self.approver, list(self.taint)
+
+        async def covered(n, a, reason, offer=None):
+            from .policy import needs_person
+            if needs_person():
+                return await real(n, a, reason, None)
+            return True
+        ag = Agent(self.cfg, self.toolbox, self.model_id, self.emit, covered,
+                   conversation_id=self.conversation_id, principal=self.principal,
+                   surface=self.surface, space_id=self.space_id, flow=self.flow)
+        ag.root_run, ag.chain = self.root_run, list(getattr(self, "chain", []) or [])
+        if hasattr(self, "run_id"):
+            ag.run_id = self.run_id
+        ag._task_text = self._task_text
+
+        async def step(n: str, a: dict):
+            ag.taint = list(base)
+            out, ok, _img, _unt = await ag.call_tool(n, dict(a or {}), offered=True)
+            out = str(out or "")
+            from .cdpbrowser import _inner
+            return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))
+        return step
 
     async def _call_tool(self, name: str, args: dict, call_id: str = "", offered: bool = False) -> tuple:
         """ONE tool call through the whole gate: scope injection, risk, the PDP
@@ -1266,6 +1359,31 @@ class Agent:
             # which surface moves and which chat goes with it: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if not str(k).startswith("_")},
                     "_surface": self.surface or "gui", "_conv": self.conversation_id or ""}
+        if name == "replay_recording":
+            # WHICH recording: looked up here from the name, so the gate decides the one that
+            # runs and the card shows its real steps (a model that could name an id could have
+            # one recording approved and another replayed)
+            from . import recordings as _rec
+            from . import users as _um
+            args = {k: v for k, v in args.items() if k != "_rec"}
+            try:
+                got = _rec.get(_um.home_for(_um.current() or ""), str(args.get("name") or ""))
+            except Exception:
+                got = None
+            args["_rec"] = got["id"] if got else ""
+            # inside a mission: what its consent was given for (flows.clean_recordings). The
+            # tool refuses a recording whose steps changed since, so the grant can't be spent
+            # on steps nobody was shown.
+            args.pop("_pin", None)
+            if got and self.flow:
+                try:
+                    fdef = self.toolbox.store.get_flow(self.flow) or {}
+                    listed = next((r for r in ((fdef.get("permissions") or {}).get("recordings") or [])
+                                   if r.get("id") == got["id"]), None)
+                    if listed:
+                        args["_pin"] = str(listed.get("pin") or "?")
+                except Exception:
+                    args["_pin"] = "?"
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
@@ -1351,6 +1469,10 @@ class Agent:
             args = {**gate_fields(name, args, self.principal.id or self.cfg.get("agent_name") or "your agent",
                                   self._said_now()),
                     **({"space_id": self.space_id} if self.space_id else {})}
+        elif name in ("mission_db_query", "mission_db_run"):
+            # WHICH mission's database: the run's own, injected here and never an argument,
+            # so a model cannot read or write another mission's tables by naming it
+            args = {**{k: v for k, v in args.items() if k != "_flow"}, "_flow": self.flow or ""}
         elif name == "brief_item":
             # which mission and run wrote it: injected from the agent, never an
             # argument — a model must not be able to write into another mission's items
@@ -1868,6 +1990,7 @@ class Agent:
                 await self._drain_inbox(messages, steps, last_user)
                 if self.aborted:
                     break
+            await self._take_asides(messages, steps)
             text_parts: list[str] = []
             self._text_buf = text_parts  # live buffer for partial_text
             tool_calls: list[dict] = []
@@ -2036,6 +2159,12 @@ class Agent:
                 if self.inbox and not self.aborted:
                     messages.append({"role": "assistant", "content": text})
                     if await self._drain_inbox(messages, steps, last_user):
+                        continue
+                elif not self.aborted and self.aside_reader()[0]:
+                    # the same for a note sent into the run: read it before closing the job
+                    held = [{"role": "assistant", "content": text}]
+                    if await self._take_asides(held, steps):
+                        messages.extend(held)
                         continue
                 break
 

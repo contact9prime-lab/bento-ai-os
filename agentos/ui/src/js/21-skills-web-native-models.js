@@ -105,6 +105,7 @@ function renderWebLauncher(body,w,why){
       <p class="mut" style="margin-top:4px">Opens pages in your real system browser (Chrome/Firefox): full sites, logins, extensions.</p>
       ${why?`<p class="mut" style="margin-top:6px">The shared browser, which your agent can use with you, is not available here. ${esc(why)}</p>`:''}
     </div>
+    ${why?'<div class="ownb-box ownb-web"><span class="mut">…</span></div>':''}
     <div class="apptop" style="border:none;padding:0">
       <input id="wb-url" placeholder="Search or type a URL, then Enter…" style="flex:1">
       <button class="save" style="margin:0;flex:0 0 90px" id="wb-go">Open ↗</button>
@@ -114,6 +115,7 @@ function renderWebLauncher(body,w,why){
       ${links.map(([n,u])=>`<button class="catcard" data-u="${esc(u)}"><span class="cn">${esc(n)}</span><span class="cd">${esc(u.replace(/^https?:\/\//,''))}</span></button>`).join('')}
     </div>
   </div>`;
+  if(why)ownbLoad().then(ownbPaintAll);   // Bento can fetch a browser of its own (04i-ownbrowser.js)
   const norm=u=>{u=u.trim();if(!u)return'';
     if(/^https?:\/\//i.test(u))return u;
     if(/^[\w-]+(\.[\w-]+)+(\/|$|:)/.test(u))return'https://'+u;

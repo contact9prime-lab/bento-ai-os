@@ -2136,7 +2136,9 @@ LINKED_LEAD_TOOLS = ("delegate", "huddle", "department_task", "linked_teams")
 # with. Each call is the gate's, so a click asks and a wall hands the window to the person.
 WORKSPACE_DOOR_TOOLS = ("browser_open", "browser_read", "browser_click", "browser_type", "browser_key",
                         "browser_scroll", "browser_tabs", "browser_screenshot", "browser_wait_for_person",
-                        "browser_sign_in", "browser_sites", "browser_upload", "terminal_sessions", "terminal_read", "terminal_send",
+                        "browser_sign_in", "browser_sites", "browser_upload",
+                        "list_recordings", "replay_recording", "save_recording",
+                        "terminal_sessions", "terminal_read", "terminal_send",
                         "app_windows", "app_window_open", "app_window_look", "app_window_act")
 # Finding and connecting a capability through this OS, so a forwarded lead does not reach
 # for its own MCP settings or a pip install, which this machine's permissions never see.
@@ -2292,6 +2294,17 @@ def workspace_note(prefix: str = "mcp__bento__") -> str:
             f"they are signed in to, which a mission can then use (permissions.sites). "
             f"{prefix}terminal_read/send use the terminal sessions they have open; "
             f"{prefix}app_window_open/look/act open and use an installed app in a window.")
+
+
+def _recordings_note(door: tuple) -> str:
+    """The person's recordings by name, for a forwarded lead whose door can replay them."""
+    if "replay_recording" not in door:
+        return ""
+    try:
+        from . import recordings, users
+        return recordings.lead_note(users.home_for(users.current() or ""), prefix="mcp__bento__")
+    except Exception:
+        return ""
 
 
 def _at_once() -> str:
@@ -2521,7 +2534,7 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         + team_note(subs, in_departments=grouped) + _twin_note(cfg) + _self_note(cfg, store, door) \
         + linked_note(cfg, store) + _zero_note(cfg) \
         + _pool_note(door) \
-        + workspace_note() + capability_note() + mind
+        + workspace_note() + _recordings_note(door) + capability_note() + mind
     return token
 
 

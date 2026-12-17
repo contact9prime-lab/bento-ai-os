@@ -155,6 +155,55 @@ no company are listed under the companies, and plain spaces are listed last.
 
 <img src="screenshots/companies-home-phone.png" alt="The same company card on a 390px phone, departments one under another" width="300">
 
+### Add people, or move them
+
+**＋ People** on a department opens the people in it and everyone who could join: agents in no
+company, people in other departments, and people in your other companies. **Add** seats somebody
+there. **Move here** takes somebody out of another company, after a yes that names the company
+they leave. **Take out** leaves them your agent, in no company. A new department is the last
+choice in the Department list. It works for a company you aren't in, without opening it.
+
+- The department's desk takes a new person on, so the desk hands them work from then on. Before,
+  somebody dragged into a room afterwards sat there and was never given any.
+- People belong to one company. The auditor sits in none.
+- The last person on a desk stays on its roster until somebody else joins, and that is said.
+
+From a terminal: `bento company add AGENT DEPARTMENT [--company NAME] [--title "…"] [--move]` and
+`bento company leave AGENT [--company NAME]`.
+
+![The people dialog for a department: who is in Sales with Take out, and everyone who could join with Add](screenshots/company-people-desk.png)
+
+<img src="screenshots/company-people-phone.png" alt="The same people dialog on a 390px phone, with the department picker and 44px buttons" width="300">
+
+### A scene and a theme of its own
+
+A company can open on a scene of its own, and in a theme of its own: one on the Mind, another on
+the Office. Open the company and it shows on every desktop and every screen of yours. A company
+that has neither shows whatever the desktop shows, as before.
+
+- **On the desktop:** open the company, press the scene button beside the desktop numbers, pick a
+  scene and tick **Keep this scene for** the company. Untick it to hand the scene back.
+- **In Settings → Companies → Its desktop:** a Scene and a Theme for any company, open or not.
+- While a company has a scene or a theme of its own, picking another one changes the company's.
+  Your browser's own choice is left as it was.
+- **Which World.** A company on the World scene can name the world it opens: one you built, or a
+  scene you got from the [registry](registry.md#scenes). Settings → Companies → Its desktop shows a
+  World row once the scene is World, and **Keep this scene** keeps the world showing at that moment.
+  Two companies on the World scene each open their own.
+- A phone's layout and a small machine's own screen still draw only what they can.
+
+From a terminal: `bento company look` lists them, and
+`bento company look scene Mind theme nova --company NAME` sets them (`scene desktop` for none).
+`bento company look scene world world night-bakery` is the World scene on that world.
+
+![Settings, Companies, Its desktop for Brightdesk: Scene is World and World is Snow Lanterns](screenshots/scene-company-desktop-desk.png)
+
+![The desktop's menu with Mind picked and Keep this scene for Brightdesk ticked, over the Mind scene](screenshots/company-scene-menu-desk.png)
+
+![Settings, Companies, Its desktop: a Scene and a Theme for the company Forgeline](screenshots/company-desktop-settings-desk.png)
+
+![The other company open: the desktop is now the Office scene in the dark Nova theme, with Forgeline's departments at their desks](screenshots/company-forgeline-desk.png)
+
 Settings → Companies opens on the same card. Each agent's model is chosen on its card in
 Settings → Agents → Your agents, the same choice Agents → Models gives.
 
@@ -652,6 +701,8 @@ desks and missions arrive switched off. See [the registry guide](registry.md#com
   agents stay as they are.
 - **Rename, recolour or move people:** Office → ✎ Design, as before. The head, the
   mandate and the desk stay with the department.
+- **Add somebody, or move them between companies:** Companies & spaces → **＋ People** on the
+  department. See [Add people, or move them](#add-people-or-move-them).
 - **Change a person:** Missions → Build → Agents, or Settings → Agents.
 - **Remove a department:** Design → ✕ next to it. Its people move to the open floor; the
   agents and the desk are not deleted.

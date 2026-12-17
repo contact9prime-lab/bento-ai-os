@@ -132,6 +132,78 @@ Things to know:
 - **It doesn't offer to save passwords.** Sign-ins last as cookies. The browser's own
   password and autofill pop-ups are off, because a pop-up can't be shown in a window like
   this one.
+- A tab is named by its page. It used to show the address.
+
+## Bento's own browser
+
+The Web window, [recordings](recordings.md), the Stage's pictures and files, app screenshots and
+printed pages all need a Chromium-family browser. A server, a container or a fresh machine often
+has none, and Ubuntu's `chromium` is a snap that can't keep its profile where Bento keeps yours.
+So Chromium comes with Bento.
+
+- **The installer downloads it** as one of its steps. `--no-browser` leaves it out.
+- **The cloud image is built with it.**
+- **An install that has none gets it at its next start**, in the background. This is how a
+  machine that updated into this version gets it. Settings → System → Browser has the switch,
+  and so does `bento browser auto off`.
+
+If that download didn't happen (no network at the time, or you switched it off), the Web window
+offers it:
+
+![The Web window on a machine with no browser, offering to download Bento's own](screenshots/own-browser-offer-desk.png)
+
+Press **Download Bento's browser** and it is fetched, checked and used. The Web window opens by
+itself when it's ready.
+
+![The Web window showing a page with the browser Bento just downloaded](screenshots/own-browser-web-desk.png)
+
+- **What it is.** Google's Chrome for Testing build of Chromium, about 170 MB, downloaded by
+  your machine from Google. Chromium's source is open (BSD-3-Clause and others); the build is
+  Google's and comes under Google's terms. It isn't in Bento's repository.
+- **Where it goes.** `~/.local/share/bento/browser`, in your own user folder. No admin password.
+  Every account on the machine uses the same copy; each account's sign-ins stay in its own
+  sealed profile, as before.
+- **Which browser Bento uses.** Its own. Until it has one it uses Chrome, Chromium, Edge or
+  Brave if one is installed. Settings → System → Browser says which.
+- **A new build is tried before it replaces the old one.** One that won't start is thrown
+  away and the working one stays.
+- **It tells you when it's old.** After 45 days Settings and `bento doctor` offer the update.
+  A browser that holds your sign-ins should be current.
+- **On a bare server it may need a few system libraries.** Bento reads which are missing
+  and prints the one command that installs them (that one needs `sudo`). **Check again** when
+  you've run it.
+- **Only an admin changes it**, and no agent can install, update or remove it.
+
+![Settings → System → Browser, with Update it and Remove](screenshots/own-browser-settings-desk.png)
+
+On a phone the same card is in the Web app:
+
+![The Web app on a 390px phone, offering to download Bento's own browser](screenshots/own-browser-offer-phone.png)
+
+From a terminal:
+
+```bash
+bento browser            # which browser Bento uses, and whether it runs
+bento browser install    # download Bento's own
+bento browser update     # get the newest build
+bento browser check      # does it start, and what is missing if not
+bento browser remove     # go back to the machine's browser
+bento browser auto off   # don't fetch it at a start
+```
+
+**Where it can't.** There is no such build for Linux on ARM, so a Raspberry Pi uses the system's
+`chromium` package (`sudo apt install chromium`), and Bento says so. Windows isn't driven yet.
+
+**In the cloud image.** The image is built with it, and the build fails if the browser can't
+start there. `docker build --build-arg BROWSER=0 .` leaves it out. An image with the browser
+holds Google's build, so whoever publishes that image is passing it on under Google's terms.
+The browser only uses memory while a page is open; give a machine that uses it 1 GB.
+
+**Tested.** Everything above was run on a real server against a stand-in for Google's download
+(`packaging/dev/own-browser/run.py`): offer, download, the Web window opening a page, update,
+remove, a build that won't start, the phone, and a start that fetches it unasked. The download
+from Google itself and the macOS build have not been run yet. The image with the browser is built
+and its browser started by the project's own build check.
 
 ## Terminal sessions that stay
 

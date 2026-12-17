@@ -66,6 +66,8 @@ GOALS = {
     "run_python": "Run Python code",
     "install_mcp_server": "Install a tool server",
     "install_skill": "Install a skill from the internet",
+    "replay_recording": "Replay a recording in your browser",
+    "save_recording": "Keep these browser steps as a recording",
     "registry_publish": "Publish to the Bento Registry",
     "registry_install": "Install from a registry",
     "create_theme": "Change how the whole desktop looks",
@@ -162,7 +164,8 @@ def body(name: str, args: dict) -> str:
         # where it went, then which program: the connection id and the raw fields are the page's
         to = str(args.get("address") or args.get("ip") or "")
         ip = str(args.get("ip") or "")
-        lines = [f"{to}{' (' + ip + ')' if ip and ip != to else ''} · port {args.get('port')}"
+        what = str(args.get("what") or "")
+        lines = [f"{to}{' (' + ip + ')' if ip and ip != to else ''}{', ' + what if what else ''} · port {args.get('port')}"
                  f"{' over UDP' if args.get('protocol') == 'udp' else ''} · {args.get('where') or ''}",
                  f"program: {args.get('program') or ''}"]
         if args.get("process"):
@@ -191,6 +194,27 @@ def body(name: str, args: dict) -> str:
         # the command that will run, with its version: the name alone says nothing about that
         from . import mcp_store
         return mcp_store.card_text(str(args.get("registry_name") or ""), str(args.get("env") or ""))
+    if name == "replay_recording":
+        # every step that will run, in order, read from the recording the gate decided
+        from . import recordings, users as _um
+        rec = recordings.get(_um.home_for(_um.current() or ""), str(args.get("_rec") or ""))
+        if rec:
+            text = recordings.card_text(rec)
+            vals = args.get("values") if isinstance(args.get("values"), dict) else {}
+            if vals:
+                text += "\nWith: " + ", ".join(f"{k} = {str(v)[:60]}" for k, v in list(vals.items())[:8])
+            return text
+    if name == "save_recording":
+        # what would be kept: the steps the agent took in the browser in this task
+        from . import cdpbrowser, recordings, users as _um
+        steps = cdpbrowser.trail_steps(_um.current() or "")
+        rec, _dropped = recordings.clean({"name": args.get("name"), "steps": steps})
+        lines = [f"Keeps these {len(rec['steps'])} browser steps as “{rec['name']}”, to replay later with no AI:"]
+        lines += [f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(rec["steps"])]
+        ask = args.get("ask") if isinstance(args.get("ask"), dict) else {}
+        if ask:
+            lines.append("Asked for each time: " + ", ".join(str(k) for k in ask))
+        return "\n".join(lines)
     if name == "install_skill":
         # what is installed is the text read earlier, so that text is the body
         from . import skillhub
@@ -467,8 +491,10 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         lines.append(f"{who} wants to change {path} on this computer.")
     elif name == "net_connect":
         to = args.get("address") or args.get("ip") or "an address"
-        lines.append(f"{args.get('by') or who} opened a connection to {to} on port {args.get('port')}, on "
-                     f"{args.get('where') or 'the internet'}. It is paused until you answer.")
+        what = str(args.get("what") or "")
+        lines.append(f"{args.get('by') or who} opened a connection to {to}{' (' + what + ')' if what else ''} "
+                     f"on port {args.get('port')}, on {args.get('where') or 'the internet'}. It is paused "
+                     "until you answer.")
         lines.append("A connection can carry anything the program has, so allow it only if you expect "
                      "this program to talk to that place. Ask AI what it means if you're not sure.")
     elif name == "run_python":

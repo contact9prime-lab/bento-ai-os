@@ -1315,6 +1315,12 @@ function flwDropNewAgent(nm){
   FLW.d.roster=(FLW.d.roster||[]).filter(r=>r.subagent!==nm);
   flwCollect();drawFLW();
 }
+/* A mission's own tables, as the lines a person types: `songs: day date, title text`. */
+function flwDbLines(db){
+  if(typeof db==='string')return db;
+  const t=(db&&db.tables)||{};
+  return Object.keys(t).map(n=>n+': '+Object.keys(t[n]).map(c=>c+' '+t[n][c]).join(', ')).join('\n');
+}
 function flwToggle(list,v,on){const a=FLW.d.permissions[list];
   if(on&&!a.includes(v))a.push(v);if(!on)FLW.d.permissions[list]=a.filter(x=>x!==v);flwPreview()}
 function flwRoster(nm,on){
@@ -1434,6 +1440,8 @@ function flwCollect(){
   d.permissions.net=lines(g('#flw-net'));
   d.permissions.fs_read=lines(g('#flw-fsr'));
   d.permissions.fs_write=lines(g('#flw-fsw'));
+  // its own tables: sent as the lines typed (flows.clean_db reads them); empty means none
+  if($('#flw-db')){const t=g('#flw-db').trim();if(t)d.permissions.db=t;else delete d.permissions.db}
   if($('#flw-devr'))d.permissions.devices={read:lines(g('#flw-devr')),set:lines(g('#flw-devs'))};
   d.permissions.memory=g('#flw-mem')||'read-space';
   {const t=document.querySelector('#flw-talk');if(t)d.permissions.talk=!!t.checked;}
@@ -1566,6 +1574,8 @@ function drawFLW(){
       <div style="flex:1"><label>Files it may read</label><textarea id="flw-fsr" rows="2" placeholder="~/Documents/launch/*">${esc((p.fs_read||[]).join('\n'))}</textarea></div>
       <div style="flex:1"><label>Files it may write</label><textarea id="flw-fsw" rows="2">${esc((p.fs_write||[]).join('\n'))}</textarea></div>
     </div>
+    <div><label>Tables it keeps between runs ${pInfo('A database of the mission’s own, apart from Bento’s, so the next run carries on from what this one left. One table a line: name, then its columns with a type (text, integer, real, boolean, date, json). Every table has an id already.')}</label>
+      <textarea id="flw-db" rows="2" onchange="flwPreview()" placeholder="songs: day date, title text, plays integer" spellcheck="false">${esc(flwDbLines(p.db))}</textarea></div>
     ${(FLW.devices||[]).length||(p.devices&&((p.devices.read||[]).length||(p.devices.set||[]).length))?`<div class="row" style="gap:8px">
       <div style="flex:1"><label>Devices it may read ${pInfo('One per line, as machine/thing, or machine/* for everything that machine lets agents read. Its agents also need device_get in their tools.')}</label>
         <textarea id="flw-devr" rows="2" placeholder="zone-cold/*">${esc(((p.devices||{}).read||[]).join('\n'))}</textarea></div>

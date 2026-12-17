@@ -1,0 +1,53 @@
+/* recordings in the Web window (04h-recordings.js): the Record button, the strip that says
+   what is being recorded or replayed, and the panel over the page */
+.bw-rec.on{color:#ef4444;background:color-mix(in srgb,#ef4444 14%,transparent)}
+.bw-recbar{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;flex-wrap:wrap;
+  background:color-mix(in srgb,#ef4444 12%,var(--bg2));border-bottom:1px solid color-mix(in srgb,#ef4444 40%,transparent)}
+.bw-recbar.replay{background:color-mix(in srgb,var(--acc) 14%,var(--bg2));border-bottom-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.bw-recbar[hidden]{display:none}
+.rcd-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none;animation:rcdPulse 1.2s ease-in-out 3}
+.rcd-dot.play{width:auto;height:auto;background:none;color:var(--acc);animation:none}
+@keyframes rcdPulse{50%{opacity:.35}}
+.rcd-say{flex:1;min-width:140px;display:flex;flex-direction:column;gap:1px}
+.rcd-say span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bw-recbar button{min-height:var(--tap,34px)}
+.bw-view{position:relative}
+.bw-panel{position:absolute;top:0;right:0;bottom:0;width:min(360px,100%);overflow:hidden;z-index:3;padding:12px 14px 14px;
+  background:var(--bg2);border-left:1px solid var(--bdr,rgba(128,128,128,.25));box-shadow:-10px 0 28px rgba(0,0,0,.18);
+  display:flex;flex-direction:column;gap:10px;font-size:13px}
+.bw-panel[hidden]{display:none}
+.rcd-h{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.rcd-p{margin:0;color:var(--dim);line-height:1.45}
+.rcd-warn{color:var(--txt)}
+.rcd-list{display:flex;flex-direction:column;gap:8px}
+.rcd-none{padding:14px;border:1px dashed var(--bdr,rgba(128,128,128,.35));border-radius:12px;color:var(--dim);line-height:1.45}
+.rcd-row{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.rcd-top{display:flex;gap:10px;align-items:center}
+.rcd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-nm b{overflow-wrap:anywhere}.rcd-nm span{color:var(--dim);font-size:12px}
+.rcd-row .pact,.rcd-row .endbtn,.bw-panel .pact,.bw-panel .endbtn{min-height:var(--tap,34px)}
+.rcd-acts{display:flex;gap:8px}
+.rcd-vals{display:flex;flex-direction:column;gap:6px}.rcd-vals:empty{display:none}
+.rcd-vals label,.rcd-f{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:12px}
+.rcd-vals input,.rcd-f input{min-height:var(--tap,34px);font-size:14px}
+.rcd-more ol,.rcd-items{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
+.rcd-items li label{display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
+.rcd-items input[type=checkbox],.rcd-trust input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.rcd-ask{color:var(--dim);font-size:12px;flex-wrap:wrap;align-items:center!important;margin-top:2px}
+.rcd-ask input:not([type=checkbox]){min-height:30px;flex:1;min-width:120px}
+.rcd-trust{display:flex;gap:6px;margin-top:8px;color:var(--dim)}
+.rcd-btns{display:flex;gap:8px}
+body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
+/* the panel's middle scrolls; its title and its Keep / Discard stay where they are */
+.rcd-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.rcd-ic{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ef4444;vertical-align:-1px}
+.bw-rec.on .rcd-ic{border-radius:3px}
+.pact .rcd-ic{background:currentColor;margin-right:4px}
+.bw-recs{font-size:14px}
+
+/* a password or code step: kept in the vault, or typed each time */
+.rcd-sec{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rcd-secsay{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
+.rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
+.rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}

@@ -292,6 +292,11 @@ Two things this OS already does with a cloud machine:
 Want people to have their own sign-in instead of one shared password? Add accounts in the Users
 app. Accounts replace the password once there is one. [Users →](users.md)
 
+**The Web window in the cloud.** The image comes with
+[Bento's own browser](live-windows.md#bentos-own-browser), so the Web window, recordings and
+pictures of pages work there. Give a machine that uses them 1 GB of memory. To build an image
+without it: `--build-arg BROWSER=0`.
+
 ## Other ways
 
 **Fly.io**, four commands in a terminal, also with HTTPS and a disk. About $3 a month for a 512 MB

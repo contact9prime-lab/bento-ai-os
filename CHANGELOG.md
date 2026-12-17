@@ -1,6 +1,67 @@
 # Changelog
 
 
+## 0.100.95 — 2026-12-16
+
+- **A scene can go to the registry.** A World you built has a ⇪ on its row in the World's menu: it opens the publish card on Scene with that world chosen. A scene is the setting, its look, the feelings it names and its growth ladder, all choices from lists Bento already draws, so nothing in one runs. What happened in the world on your machine never goes with it. `bento registry push scene WORLD` from a terminal.
+- **Get somebody else's scene.** Store → Registry → Scenes shows what each is in words. Adding one puts it in the World's list as a new world; yours are kept and nothing opens by itself. `bento registry get scene/NAME` at a terminal.
+- **A company can open on a World of its own.** With World as a company's scene, Settings → Companies → Its desktop has a World row, and Keep this scene keeps the world showing. Two companies on the World scene each open their own. `bento company look scene world world ID`.
+- The Bento Registry's own server needs its update before it lists scenes. Until then a scene travels through a registry you add.
+
+## 0.100.94 — 2026-12-16
+
+- **A mission can keep a database of its own.** Declare its tables in the mission (Missions → Build → Tables it keeps between runs, or `bento flow add … --table`), and each run reads what earlier runs left and records what it did. So a daily mission carries on from yesterday instead of starting again.
+- It is the mission's own file, apart from Bento's and every other mission's, encrypted and backed up like the rest. It holds rows only, and only that mission's own run reaches it. `bento flow db NAME` shows its tables and row counts.
+
+## 0.100.93 — 2026-12-16
+
+- **A company can open on a scene and a theme of its own.** One company on the Mind, another on the Office in a dark theme. Open the company and the desktop follows, on every screen of yours. Set it from the desktop's own menu (Keep this scene for the company), in Settings → Companies → Its desktop, or with `bento company look`. A company that never chose shows what the desktop shows, as before.
+- **Add people to a company from anywhere.** ＋ People on a department in Companies & spaces lists who is in it and everyone who could join. Add seats somebody, Move here takes them out of another company after a yes, Take out leaves them your agent. It works for a company you aren't in. `bento company add` and `bento company leave` from a terminal.
+- **A department's desk takes on whoever joins.** Somebody put in a room after the company was set up was never handed work, because the desk's list of people was written once.
+
+## 0.100.92 — 2026-12-16
+
+- **A recording can run as a mission.** Schedule… on a recording opens Missions with it chosen: say what to do with the result, when, and where the answer goes. The mission replays it, reads the page it ended on and does what you said. Any mission can list recordings its agents may replay. `bento job add replay-recording --recording NAME --then "…"` from a terminal.
+- **The consent is for the recording's steps.** A recording changed after the mission was set up is refused until the mission is saved again. A step that posts, sends, pays or deletes asks you each time unless you chose otherwise for that mission.
+- **Your vault can type a recording's password.** Under a recording's Steps, type a password once and press Keep in my vault. A replay then types it for you, so it can run while you're away. Your agent, the Web window, a page read and a picture of the page never show it.
+- **Your secrets lists what the vault keeps.** Settings → Accounts → Your secrets shows each secret by what it is for and when it was put away, never its value. Revoke stops one being used without throwing it away, and Reinstate puts it back. `bento vault revoke|reinstate NAME` from a terminal.
+- **Stop ends a replay that is waiting for you.** It kept asking for five minutes after Stop was pressed.
+- **A password field's contents are never read back as its name.** A sign-in field with no label could show what was typed in it to an agent reading the page.
+- A replay whose step was refused with nothing but a tag carried on as if the step had been done. It stops now.
+
+## 0.100.91 — 2026-12-16
+
+- **Chromium comes with Bento.** The Web window, recordings, Stage pictures, app screenshots and printed pages need a Chromium browser, and a server, a container or a fresh machine often has none, so the Web window fell back to a page that only opened links somewhere else. Now the installer downloads Bento's own browser as one of its steps, the cloud image is built with it, and an install that has none gets it at its next start. It is Google's Chrome for Testing build of Chromium (about 170 MB), fetched from Google into `~/.local/share/bento/browser` with no admin password, and Bento uses it ahead of any other browser on the machine.
+- **You can leave it out:** `--no-browser` for the installer, `--build-arg BROWSER=0` for the image, and Settings → System → Browser or `bento browser auto off` for the fetch at a start.
+- `bento browser` shows which browser Bento uses and has `install`, `update`, `check`, `remove` and `auto`. The Web window offers the download when Bento has none.
+- **A new build is tried before it replaces the one that works.** One that won't start is thrown away and said in a sentence. On a bare server Bento reads which system libraries are missing and prints the command that installs them.
+- **It says when it's old.** After 45 days Settings → System → Browser and `bento doctor` offer the update.
+- On a Raspberry Pi there is no such build, so Bento points to the system's `chromium` package.
+- **A tab in the Web window is named by its page.** Every tab used to show its address.
+- Not run yet: the download from Google itself (this was tested against a stand-in) and the macOS build.
+
+## 0.100.90 — 2026-12-16
+
+- **Recordings: do a browser task once and replay it in a second, with no AI steps.** In the Web window press Record, do the task, and name it. A replay finds each step on the page and does it, so it survives a page whose layout moved and stops with a sentence when a button is gone. Six steps across three pages replayed in 0.7 to 0.8 s here; an agent doing the same steps one at a time took 3.3 s and seven model calls before any model time. See [Recordings](docs/recordings.md).
+- **Your agent's browser work is offered as a recording.** After a turn in which it worked in the browser, the chat offers to keep the steps. Next time it replays them (two model calls where there were seven), and you can replay them yourself with none.
+- **Say or type a name and it starts.** A recording's name, "open" plus an app or a place, and a few window actions are matched on your desktop before anything goes to a model. In Jarvis this happens as soon as the name has been said.
+- **Passwords and codes are never kept.** A replay stops at that field and the Web window asks you. An address is kept without its sign-in parts.
+- **A replayed step is decided like any browser step.** Each one is in the ledger. A replay that posts, sends or pays asks first, and at the default autonomy your agent's replay is one card listing every step.
+- **Your agent's click by words now only lands on what can be seen.** It used to click a button inside a hidden panel and report that it had. It also finds a plain element that acts as a button.
+- `bento recordings` lists, shows, replays and removes them.
+
+## 0.100.89 — 2026-12-16
+
+- **The "a program was ended" security popup no longer keeps coming back.** A tool server started with `npx` or `uvx` fetches from a registry at every start, and a registry answers at many addresses. Always remembered one address, so the next start asked again, nobody saw the card for two minutes, the program was ended and the alert was raised. The card now names the registry ("registry.npmjs.org, where npm packages come from") and Always covers the name. The same program ended for the same place is said once a day, and Review on the alert opens Oversight → Connections, where it can be allowed.
+- **Tool servers survive a restart and an update.** After a start with nobody at a screen, a tool server that asks where it may connect now waits for you, paused, with the card on your screen when you open Bento. It used to be ended after two minutes, so every restart lost them. Every account's tool servers start with the machine, and one whose key only opens while you're signed in is tried again when you sign in.
+- **Changing one tool server no longer restarts all of them.** Only the one you changed starts again. A save used to drop every server's session, mid-task included.
+- **A tool server says what happened to it.** In MCP Servers it reads *waiting for your answer* while it's paused, and *ended* with the reason and a Review button when it was stopped. One that was ended after it had connected used to go on reading "connected" while every call to it hung.
+- **Send now: a message you add reaches whoever is working.** When your agent has handed work to a department, press Send now on the waiting message (or Ctrl+Enter, ⌘+Enter on a Mac) and the specialists read it at their next step. The chat says who took it in. Measured on a real server: a specialist followed it 1 second after it was sent, at its next step; before, it heard nothing and the message ran as a separate turn afterwards.
+- With Codex or Gemini CLI as the brain, a message sent while it works reaches your agent with the answer to its next Bento tool call. It used to wait until the whole turn was over.
+- A question about a program that has since gone (its tool server was restarted or switched off) leaves the screen at once. It used to stay until its time ran out.
+- An open MCP Servers window follows a server's state by itself. It used to change only when something was saved.
+- Oversight → Connections shows the same program reaching the same place as one row with a count.
+
 ## 0.100.88 — 2026-12-16
 
 - **Your agent searches for the services a job needs, then asks which you have.** Some work needs an account somewhere: trading needs a broker, a video needs a video model, invoices need your accounting software. Asked "I would like to trade in the stock with AI", it named one broker. It now names the services people in your country use, searches for each one in Bento's checked list, the public MCP registry, npm and GitHub, and asks which you have an account with, saying for each whether it is ready to connect, written by somebody else, or not found. Chat shows a button for each. Measured with the real Claude Code in India: it searched for ten brokers in one step and listed Kite, INDmoney and Upstox as ready, Angel One, Dhan, Groww, Fyers, ICICI Direct and Kotak Neo as written by others, and 5paisa as not found, in 9 seconds. Connecting INDmoney then took 5 seconds and one card, where it had taken 40 seconds, eleven tool calls and four cards.

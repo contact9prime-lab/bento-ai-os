@@ -12,7 +12,7 @@
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
 var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
-var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent'};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene'};
 
 /* Update starts the checked download for that one thing. Update all puts every waiting update
    in a queue and opens them one after another: each still shows its own consent screen or

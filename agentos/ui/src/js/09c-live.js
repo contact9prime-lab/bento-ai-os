@@ -77,17 +77,27 @@ function liveFlush(){
 }
 
 /* Too many repaints too fast is a loop, not news: stop for LIVE_REST_MS and say so in the console. */
-function liveGuard(w){
-  const now = Date.now();
-  if((LIVE.rest.get(w) || 0) > now) return false;
+function liveGuard(w, redo){
+  const now = Date.now(), rest = LIVE.rest.get(w) || 0;
+  if(rest > now){ liveOwed(w, rest - now, redo); return false }
   const times = (LIVE.seen.get(w) || []).filter(t => now - t < LIVE_SPAN_MS);
   times.push(now); LIVE.seen.set(w, times);
   if(times.length > LIVE_MAX){
     LIVE.rest.set(w, now + LIVE_REST_MS);
     console.warn('live refresh: '+(w.id||'a window')+' repainted '+times.length+' times in '+(LIVE_SPAN_MS/1000)+' s; resting');
+    liveOwed(w, LIVE_REST_MS, redo);
     return false;
   }
   return true;
+}
+/* News that arrived while a window rested is owed to it: ONE repaint when the rest ends. Without it a
+   window that stopped listening during a burst stayed on whatever the burst's middle looked like
+   (found live: MCP Servers read "waiting for your answer" for a server that had been ended). */
+function liveOwed(w, ms, redo){
+  if(typeof redo !== 'function') return;
+  LIVE.owed = LIVE.owed || new WeakMap();
+  if(LIVE.owed.get(w)) return;
+  LIVE.owed.set(w, setTimeout(() => { LIVE.owed.delete(w); LIVE.seen.set(w, []); redo() }, ms + 60));
 }
 
 function liveRepaint(w){
@@ -100,7 +110,7 @@ function liveRepaint(w){
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;
   }
-  if(!liveGuard(el)) return;
+  if(!liveGuard(el, () => liveRepaint(w))) return;
   const back = liveKeepScroll(body);
   Promise.resolve().then(() => w.app.render(body, w)).then(back, back);
 }

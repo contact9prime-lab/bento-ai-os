@@ -305,6 +305,10 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 #queue .qitem{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--line);
   border-radius:var(--r-md);padding:6px 6px 6px 11px;font-size:var(--fs-sm)}
 #queue .qitem.deferred{border-style:dashed}
+#queue .qitem.sending{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+#queue .qnow{flex:none;min-height:26px;padding:0 10px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
+  background:var(--acc-grad);color:var(--on-acc);white-space:nowrap}
+#queue .qnow:disabled{opacity:.55}
 #queue .qt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 #queue .qs{flex:none;font-size:var(--fs-xs);color:var(--dim2);opacity:.8}
 #queue .qx{flex:none;width:22px;height:22px;border-radius:var(--r-md);color:var(--dim2);

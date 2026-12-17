@@ -10,12 +10,31 @@
    Faces: GUI and SUI, this card and the sign-in page (login.html). TUI: `bento vault`, which
    says the vault is sealed and that it opens from a signed-in browser.
    `var`, not `let`: the bundle's TDZ trap. */
-var SEAL={st:null,told:false};
+var SEAL={st:null,told:false,items:[]};
 
 async function sealLoad(){
   try{SEAL.st=await apiJSON('/api/seal')}catch(e){SEAL.st=null}
+  // what the vault keeps, by name (never a value): on a machine with no accounts too
+  try{SEAL.items=(await apiJSON('/api/vault')).items||[]}catch(e){SEAL.items=[]}
   return SEAL.st;
 }
+
+/* Revoke one secret (kept, and used by nothing) or put it back in use. */
+function sealSwitch(x){
+  const b=document.createElement('button');b.className='endbtn seal-sw';b.textContent=x.revoked?'Reinstate':'Revoke';
+  b.setAttribute('aria-label',(x.revoked?'Reinstate ':'Revoke ')+x.label);
+  b.onclick=async()=>{
+    if(!x.revoked&&!await osDialog({title:'Revoke “'+x.label+'”?',
+      message:'Nothing can use it until you reinstate it. It stays in your vault, so you won’t have to type it in again.',confirmText:'Revoke'}))return;
+    b.disabled=true;
+    try{await apiJSON('/api/vault/item',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:x.name,on:!!x.revoked})});
+      toast(x.revoked?'✓ '+x.label+' is in use again':'✓ '+x.label+' is revoked. Nothing uses it until you reinstate it.')}
+    catch(e){toast(e.message||'could not change it',{kind:'err'})}
+    renderSeal();
+  };
+  return b;
+}
+function sealWhen(t){return t?new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}
 
 /* One step of a mission needs the key and this page is the person's: lend this browser's half
    (the cookie goes with the request; script never reads it). Said in a quiet toast. */
@@ -61,9 +80,9 @@ async function renderSeal(){
   const g=mk('div','pgroup chan');g.dataset.f='secrets sealed vault password recovery code encrypted';
   g.append(mk('h3','','Your secrets'));
   const hint=mk('div','ghint',st.detail||'');g.append(hint);
+  const row=(title,sub,ctl,cls)=>{const r=mk('div','prow'+(cls?' '+cls:''));const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
+    const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
   if(st.sealed){
-    const row=(title,sub,ctl)=>{const r=mk('div','prow');const l=mk('div','pl');l.append(mk('b','',title),mk('small','',sub));
-      const c=mk('div','pc');if(ctl)c.append(...ctl);r.append(l,c);return r};
     if(!st.open){
       const pw=document.createElement('input');pw.type='password';pw.placeholder='Your password';pw.autocomplete='current-password';
       const b=mk('button','endbtn','Open');
@@ -85,12 +104,26 @@ async function renderSeal(){
         await sealShowCode(d.recovery_code,'This replaces your old recovery code. If you forget your password, it is the only way back to your saved passwords and website sign-ins.');
         renderSeal()}catch(e){toast(e.message||'could not make a new code',{kind:'err'})}};
     g.append(row('Recovery code',when?'Made '+when+'. Shown once, never kept on this machine.':'Shown once, never kept on this machine.',[nb]));
-    if((st.secrets||[]).length){
-      const h=mk('div','seal-awayh');h.append(mk('b','','While you’re away'));
-      h.append(pInfoEl(st.away_cost||''));
-      g.append(h,mk('div','ghint','Missions, schedules and your phone bots use these with nobody signed in. Pick how long each one may.'));
-      st.secrets.forEach(x=>g.append(row(x.label,x.words,[sealAwaySelect(x)])));
-    }
+  }
+  // What the vault keeps: names and what each is for, never a value. A sealed account also
+  // picks how long each works with nobody signed in. Revoked is kept and used by nothing.
+  const away={};(st.secrets||[]).forEach(x=>{away[x.name]=x});
+  const items=SEAL.items||[];
+  if(items.length){
+    const h=mk('div','seal-awayh');h.append(mk('b','','What your vault keeps'));
+    h.append(pInfoEl('Names only. Nothing here, and nothing in Bento, can show you or an agent what one holds.'
+      +(st.sealed&&st.away_cost?' '+st.away_cost:'')));
+    g.append(h,mk('div','ghint',st.sealed
+      ?'Pick how long each one works with nobody signed in. Revoke one and nothing uses it until you reinstate it.'
+      :'Revoke one and nothing uses it until you reinstate it.'));
+    items.forEach(x=>{
+      const a=away[x.name];
+      const sub=x.revoked?'Revoked '+sealWhen(x.revoked_at)+'. Kept, and used by nothing.'
+        :(a?a.words:(x.at?'Put away '+sealWhen(x.at)+'.':''));
+      g.append(row(x.label,sub,(a&&!x.revoked?[sealAwaySelect(a)]:[]).concat([sealSwitch(x)]),'seal-item'+(x.revoked?' off':'')));
+    });
+  }else if(!st.sealed){
+    g.append(mk('div','ghint','Nothing is kept yet. A password or a key you give Bento is put here, and config keeps only its name.'));
   }
   box.replaceChildren(g);
 }

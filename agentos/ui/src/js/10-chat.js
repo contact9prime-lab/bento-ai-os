@@ -69,7 +69,8 @@ function renderChat(body){
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
   sendBtn.onclick=send;
-  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+  // Enter sends. While a turn runs, Ctrl+Enter (⌘ on a Mac) sends it INTO the run: whoever is working reads it at their next step
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(running&&(e.ctrlKey||e.metaKey))sendNow();else send()}});
   input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';syncSend();
     draftSave(currentConv,input.value)});   // a half-typed message is work too
   // paste, drop, or the ▣ button — the same three doors every agent surface has
@@ -122,7 +123,7 @@ function syncSend(){
   const stop=running&&!has;
   sendBtn.classList.toggle('stop',stop);
   sendBtn.textContent=stop?'◼':'➤';
-  sendBtn.title=stop?'Stop the agent':(running?'Queue this — it runs next, or gets folded into what\'s running':'Send');
+  sendBtn.title=stop?'Stop the agent':(running?'Send it. It joins this run or waits its turn. '+(/Mac|iP/.test(navigator.platform||'')?'⌘':'Ctrl')+'+Enter sends it into the run now, to whoever is working':'Send');
   sendBtn.disabled=!(has||stop);
 }
 /* the queue strip above the composer: this conversation's visible to-do list */
@@ -135,11 +136,19 @@ function renderQueue(){
   const h=document.createElement('div');h.className='qhead';
   h.textContent='Up next · '+q.length;box.appendChild(h);
   q.forEach(i=>{
-    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'');
-    el.innerHTML='<span class="qt"></span><span class="qs"></span><button class="qx" title="remove">✕</button>';
+    const sending=i.status==='sending';
+    const el=document.createElement('div');el.className='qitem'+(i.status==='deferred'?' deferred':'')+(sending?' sending':'');
+    // Send now: into the run, for whoever is working (the lead, and the people it handed work to).
+    // Only while a turn runs and the message has words; a picture waits for its own turn.
+    el.innerHTML='<span class="qt"></span><span class="qs"></span>'+(running&&!sending&&i.text?'<button class="qnow" title="Send it into the run now. Whoever is working on this chat reads it at their next step.">Send now</button>':'')+'<button class="qx" title="remove" aria-label="Remove">✕</button>';
     el.querySelector('.qt').textContent=i.text||'(image)';
-    el.querySelector('.qs').textContent=i.status==='deferred'?'after this turn':'queued';
+    el.querySelector('.qs').textContent=sending?'going in at the next step':i.status==='deferred'?'after this turn':'queued';
     if(i.reason)el.title=i.reason;
+    const nb=el.querySelector('.qnow');
+    if(nb)nb.onclick=()=>{
+      if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_now',conversation_id:currentConv,id:i.id}));
+      nb.disabled=true;
+    };
     el.querySelector('.qx').onclick=()=>{
       if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'queue_remove',conversation_id:currentConv,id:i.id}));
     };
@@ -177,6 +186,9 @@ function chatBuildHere(){
   if(!input.value.trim()&&!pics){if(ws)ws.send(JSON.stringify({type:'build_abort'}));return true}
   return false;
 }
+/* Send it INTO the run (Ctrl+Enter while a turn works): whoever is working reads it at their next step. */
+var SEND_NOW=false;
+function sendNow(){SEND_NOW=true;try{send()}finally{SEND_NOW=false}}
 function send(){
   if(chatBuildHere())return;
   const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
@@ -188,7 +200,7 @@ function send(){
   // agent triages it at its next step boundary — folded into the live run, or kept
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
   if(!wasRunning)userBubble(text,imgs);
-  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:''}));
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:'',now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);

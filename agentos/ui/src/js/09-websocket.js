@@ -486,6 +486,7 @@ function handle(ev){
   }
   switch(ev.type){
     case 'state_sync':{ // sent on every (re)connect: what is actually still running
+      if(typeof companyLookLoad==='function')companyLookLoad();
       RUNNING.clear();
       for(const k in ACT)if(!(ev.running||[]).includes(k)&&k!==ev.build_conv)actDone(k);
       BUILD_CONV=ev.build_conv||'';
@@ -737,9 +738,14 @@ function handle(ev){
       if(ev.added&&!_cur)toast('queued in another chat');
       break;}
     case 'steer':{ // the running turn decided what to do with a queued message
+      // one message may be read by several agents (Send now); it is drawn once
+      if(ev.mode==='now'&&ev.id){
+        if(STEER_SEEN[ev.id]){if(ev.who&&_cur)toast(ev.who+' has it too');break}
+        STEER_SEEN[ev.id]=1;const ks=Object.keys(STEER_SEEN);if(ks.length>200)ks.slice(0,100).forEach(k=>delete STEER_SEEN[k]);
+      }
       if(_sk&&_sk.steer)_sk.steer(ev);
       if(ev.mode==='now'){
-        const line='took in: '+ev.text;
+        const line=(ev.who?ev.who+' took in: ':'took in: ')+ev.text;
         if(_s){if(_s.text.trim()){_s.html+='<div class="body">'+md(_s.text)+'</div>';_s.text=''}
           _s.html+='<div class="steer">'+esc(line)+'</div>';}
         if(_cur){
@@ -748,7 +754,7 @@ function handle(ev){
             const d=document.createElement('div');d.className='steer';d.textContent=line;
             d.title=ev.reason||'';curBody.parentNode.insertBefore(d,curBody);scrollDown()}
         }
-        toast('folded into the running turn');
+        toast(ev.who?ev.who+' has it':'folded into the running turn');
       }else if(_cur)toast('queued for after this turn');
       break;}
     case 'task_started': toast('background task running…'); break;
@@ -814,6 +820,8 @@ function handle(ev){
     // the desktop scene (Office HQ, the town) holds OFFICE itself and must load it again,
     // or asking Aria for a castle changed nothing on the screen you were looking at.
     case 'office': refreshApp('office');
+      // a company was opened or its desktop changed: the scene and theme follow (01b)
+      if(typeof companyLookLoad==='function')companyLookLoad();
       if(typeof OFFICE!=='undefined'&&OFFICE.w&&OFFICE.w.scene)officeLoad(); break;
     // the community of machines changed, or somebody asks to join it (pool.py)
     case 'pool': if(typeof poolPaint==='function')poolPaint();
@@ -855,7 +863,12 @@ function handle(ev){
     // already on screen changes in place, and the Crew stage re-reads its sheets
     // the server noticed something: its own sentence, and what it was given shown as text by toast
     case 'security_alert':{
-      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
+      // a program ended over a connection is decided in Oversight → Connections: Review opened
+      // Settings → Permissions, where nothing about it could be allowed
+      const netAlert=/^net\.(blocked|unapproved)/.test(ev.kind||'');
+      toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{
+        if(netAlert&&typeof ovGo==='function')return ovGo('oversight:connections');
+        if(typeof settingsGo==='function')settingsGo('permissions');else openApp('settings')}});
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
     case 'security_hold':{
@@ -1004,6 +1017,8 @@ function handle(ev){
     case 'timetravel': if(TT.w)refreshApp('timetravel'); break;
     case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
+    case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
+    case 'browser_own': ownbEvent(ev); break;
     case 'appstream': if(typeof showAppWindow==='function')showAppWindow(ev.id,ev.title); break;
     case 'snapshots': refreshApp('snapshots'); break;
     case 'toast': toast(ev.text||''); break;   // the server has something short to say
