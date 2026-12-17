@@ -1848,7 +1848,7 @@ Found by reading `server._run_chat` and both phone bridges, then measured live w
   `MIND_DOOR_TOOLS` (remember, recall, forget, kg_add, kg_query) are on the team door, so each is the
   gate's decision and a ledger row. `mind_rule` is short and near the top; the memory itself goes last
   (data needs no priority, and `MAX_CONTEXT` cuts from the end). A linked team's or a Zero's task
-  (`taint`/`only`) is given none of it; a schedule reads it and has no tool.
+  (`taint`/`only`) is given none of it; a schedule reads it and has only the schedule door.
 - **Both leads are told to finish** (`executors.finish_line`, in `SYSTEM_PROMPT` and the door's context
   after the identity). Measured on the owner's record: 21 of 133 Claude Code replies ended on an offer
   ("message me at 9:45 and I'll…") with `schedule_task` in reach. The WhatsApp note said "keep it short".
@@ -1982,6 +1982,13 @@ list the built-in lead's `_system` gets (`prefix=""`). The chat relay drops the 
 an `mcp__bento__*` tool event, because the gate already emits one. `delegate`/`huddle` are in
 `toolscope.CORE`, so a narrowed set never names people the lead cannot reach. A scheduled
 turn gets no door: nobody is there to approve a hand-over.
+
+**A scheduled job on an agent CLI gets the schedule door** (`executors.SCHEDULE_DOOR_TOOLS`, `forward`'s `job`, the
+team dict in `Scheduler.run_prompt`; `tests/test_schedule_door.py`). Reported with a trace: a 5-minute Nifty schedule on
+Codex never sent anything, because a job was forwarded with no door at all while its own prompt told it to call
+`telegram_send`. The door is `open_team_door(only=…)` with the scheduler's headless approver and surface `task`: delivery
+(own Telegram/WhatsApp, notify, save_report, brief_item), recall, kg_query, find_tools and `use_connected_tool`. Never a
+hand-over or a write to memory: nobody is there, and a mission is how a job gets a team. A job for an app keeps the app door.
 
 **A chat's own specialist asks the chat's person** (`_escalate`, set by the loop from `agent.PERSON_SURFACES`;
 `tests/test_chat_delegate_asks.py`). It ran with the headless approver, so at the default autonomy its write was

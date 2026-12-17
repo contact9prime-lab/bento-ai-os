@@ -188,6 +188,14 @@ row says *for Volume Compression Tracker* with **Open app**, App Studio lists it
 
 ![Missions → Schedule with a schedule set up for an app, and its Open app button](screenshots/missions-schedule-app.png)
 
+**What a schedule can reach when it runs.** On the built-in brain a run has your tools, each step
+through the gate. On Claude Code, Gemini CLI or Codex a run gets a small door: it can send to your
+own Telegram or WhatsApp, notify you, save a report, file a Brief item, read what you told the
+machine, and use the services you connected (like INDmoney). It can't hand work to your team: a
+mission does that. Nobody is there to say yes, so a step that would ask you is refused, and the
+run says so. Mark a service's lookups as **Only reads** in MCP Servers, or say **Always** on its
+approval card, and a schedule can use them.
+
 ## When a device does something
 
 A mission can also start because of a device: a cold room going above -15 °C for two minutes, a dock

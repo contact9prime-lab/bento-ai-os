@@ -667,13 +667,15 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     # Telegram or scheduled turn otherwise arrives believing it owns the desktop.
     env.context = context_for(context)
     # A phone channel's turn is the person's own; a linked team's or a Zero's is not (its
-    # surface is "team" and it carries taint), and neither is a schedule, which has no team.
+    # surface is "team" and it carries taint), and neither is a schedule's (surface "task").
     env.person = bool(team) and not team.get("taint") and team.get("surface") in ("telegram", "whatsapp")
     # `team`: {toolbox, store, approver, conversation_id, surface} from a phone
     # channel, so a turn sent from Telegram or WhatsApp can hand over too
     # the person's own turn (a phone) reads and writes their memory; a linked team's or a
     # Zero's task (tainted, or narrowed with `only`) is given none of it here
     mine = bool(team) and not team.get("taint") and not team.get("only")
+    # a scheduled job's door (Scheduler.run_prompt): its few tools, and the memory note it had
+    job = bool(team) and team.get("surface") == "task"
     mind = await mind_note(cfg, team.get("toolbox"), team.get("store"), team.get("space_id", ""),
                            team.get("conversation_id", ""), text) if mine else ""
     token = open_team_door(env, cfg, team.get("toolbox"), team.get("store"), sink,
@@ -682,12 +684,13 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
                            taint=team.get("taint"), only=team.get("only"),
                            space_id=team.get("space_id", ""), mind=mind) if team else ""
     if not token:
-        # no team door (a schedule, a board's refresh, an app's run): it still speaks as
-        # the person's agent, for their company
+        # no team door (a board's refresh, an app's run): it still speaks as the person's
+        # agent, for their company
         env.context += identity_note(cfg, _store_of(cfg))
-        if tools is None and not app and not team:
+    if not token or job:
+        if tools is None and not app and (not team or job):
             # a scheduled prompt is the person's own work: it reads what they told the
-            # machine (read only: it has none of this OS's tools). A draft, a designer or a
+            # machine (read only: its door has no memory writes). A draft, a designer or a
             # ballot (`tools=()`) asks one closed question and is given no memory.
             env.context += "\n\n" + finish_line("a line saying what to schedule") \
                 + await mind_note(cfg, None, _store_of(cfg), "", "", text, door=False)
@@ -2455,8 +2458,9 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     what. Sets `env.team_mcp` and `env.context`; returns the token for the caller to
     `mcpbridge.close_session` when the turn ends ('' when there is no team or no door).
 
-    Chat, Telegram and WhatsApp call this; a scheduled turn does not (nobody is there
-    to approve a hand-over, and a mission is the way to give a schedule a team)."""
+    Chat, Telegram and WhatsApp call this. A scheduled job calls it with `only` set to
+    SCHEDULE_DOOR_TOOLS: delivery and reading, never a hand-over (nobody is there to
+    approve one, and a mission is the way to give a schedule a team)."""
     subs = [sa for sa in (store.list_subagents() if store else []) if sa.get("enabled") is not False]
     # Where the person is asking from, for a `bento …` run by an agent an admin let out of the
     # jail: a company started from Telegram moves Telegram to it, not the desktop.
@@ -2587,6 +2591,14 @@ def linked_note(cfg: dict, store=None, prefix: str = "mcp__bento__") -> str:
                "when it needs more than you." if not mine else ""))
 
 
+# What a scheduled job forwarded to an agent CLI may call: deliver what it found (the person's
+# own Telegram or WhatsApp, a notification, a report, a Brief item), read what the person told
+# the machine, and find the services they connected (`use_connected_tool` comes with every
+# door). Reported with a trace: "send me Nifty insights every 5 minutes" on Codex was forwarded
+# with none of this, so every run could neither read INDmoney nor send a message, and nothing
+# said so. No hand-overs: nobody is there to approve one, and a mission is how a job gets a team.
+SCHEDULE_DOOR_TOOLS = ("telegram_send", "whatsapp_send", "notify", "save_report", "brief_item",
+                       "recall", "kg_query", "find_tools")
 APP_DOOR_TOOLS = ("read_app_data", "update_app_data")
 
 

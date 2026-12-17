@@ -15,6 +15,7 @@
 - **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
 - **Private registries.** A registry you add can need a sign-in: its token is kept in your vault and sent only to that registry's own host. An admin can add one on the company's own network. `bento registry add-source WHERE --sign-in --own-network` from a terminal.
 - On a phone, the Store's row of kinds no longer squeezes its words together ("AgentsSkills").
+- **A schedule on Claude Code, Gemini CLI or Codex can deliver.** A scheduled job was forwarded with none of Bento's tools, so "send me Nifty insights every 5 minutes" on Codex could neither read INDmoney nor send the Telegram message, and nothing said so. A job now gets a small door: your own Telegram or WhatsApp, a notification, a report, a Brief item, your memory, and the services you connected, each step through the gate. No hand-overs.
 
 ## 0.100.95 — 2026-12-16
 

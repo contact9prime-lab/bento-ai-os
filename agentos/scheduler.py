@@ -281,10 +281,19 @@ class Scheduler(usersmod.Scoped):
                     # Scheduled and proactive turns are work this machine was asked to
                     # do, so a forwarder forwards them too — otherwise "forward
                     # everything" would quietly exclude everything that runs unattended.
+                    # A job that belongs to an app gets that app's door; any other job gets
+                    # the schedule door (deliver, read, the person's connected services), every
+                    # step through the gate with the headless approver above. With none, a job
+                    # on an agent CLI could not send the message it was scheduled to send.
                     result_text, _run = await execmod.forward(
                         engine, prompt, self.cfg, execmod.default_workspace(self.cfg),
                         app={"toolbox": self.toolbox, "app_id": app_id,
-                             "approver": approver} if app_id else None, model=exec_model)
+                             "approver": approver} if app_id else None,
+                        team=None if app_id else {
+                            "toolbox": self.toolbox, "store": self.store, "approver": approver,
+                            "surface": "task", "space_id": space_id,
+                            "only": execmod.SCHEDULE_DOOR_TOOLS},
+                        model=exec_model)
                     if _run is not None:
                         tokens = {"input": _run.tokens_in, "output": _run.tokens_out}
                         cost_usd = _run.cost_usd or None

@@ -188,7 +188,8 @@ def test_missions_the_studio_and_the_terminal_show_the_app(tmp_path):
     txt = runlog.schedules_text(runlog.schedules(store), app="stock tracker")
     assert "fetch the prices" in txt and "for the app Stock Tracker" in txt and "tidy" not in txt
     main = (ROOT / "agentos/__main__.py").read_text()
-    assert '"schedules"])' in main and "runlog.schedules_text" in main
+    # `bento job schedules` is a verb (the list grew `show` after it)
+    assert '"schedules", ' in main and "runlog.schedules_text" in main
     tui = (ROOT / "agentos/tui_app.py").read_text()
     assert 'tk.get("app_name")' in tui
     tasks = (JS / "15-scheduler-taskmgr.js").read_text()
