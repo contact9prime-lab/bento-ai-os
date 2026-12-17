@@ -311,3 +311,27 @@ turn. It is its own guide: [brief.md](brief.md).
 No mission sends mail. `mail_send` exists as a tool for the person's own agent,
 always asks, and is never granted by a recipe: a drafted reply is a draft on
 the Brief item, and *Send draft…* sends it as you, through the gate that asks.
+
+## What runs where
+
+Open a mission's Details and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
+
+A mission's X-ray: what runs where, what is off, and how its last run went.
+
+![A mission's X-ray on the Stage](screenshots/blocks-mission-xray-desk.png)
+
+A flow's X-ray: its steps in order, and where each runs.
+
+![A flow's X-ray on the Stage](screenshots/blocks-flow-xray-desk.png)
+
+A mission's executor, one switch per permission, in words.
+
+![A mission's executor with one permission off](screenshots/blocks-mission-executor-off-desk.png)
+
+A chat's mode, in Chat's header.
+
+![Chat's header with the mode select set to Ask](screenshots/blocks-chat-mode-ask-desk.png)
+
+An app that brings its own team: a company of its own, a brain for each.
+
+![An app bringing its own team at import](screenshots/blocks-app-team-desk.png)

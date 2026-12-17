@@ -173,24 +173,5 @@ it doesn't run and waits for you in the Brief.
 | Seeing what runs where | Built: ⌖ X-ray on a mission (Missions → Details) or a flow (Web → Recordings) draws it on the Stage from its definition. Each part says where it runs (the sandbox here, an agent's brain, an app's own executor, a server through the gate, your phone), what is turned off, and how the last run went. `bento stage xray NAME` in a terminal. |
 | Chat building on missions and flows | Built: chat creates, enables and runs missions (`create_flow`, `enable_flow`, `run_flow`), reads one apart (`mission_xray`), keeps and replays flows (`save_recording`, `replay_recording`) and adds a step to one (`flow_add_step`, asked on a card that shows the step). The same tools reach Claude Code, Gemini CLI and Codex through Bento's bridge, so each is the gate's decision and a ledger row. |
 
-## What it looks like
 
-A mission's X-ray: what runs where, what is off, and how its last run went.
-
-![A mission's X-ray on the Stage](../screenshots/blocks-mission-xray-desk.png)
-
-A flow's X-ray: its steps in order, and where each runs.
-
-![A flow's X-ray on the Stage](../screenshots/blocks-flow-xray-desk.png)
-
-A mission's executor, one switch per permission, in words.
-
-![A mission's executor with one permission off](../screenshots/blocks-mission-executor-off-desk.png)
-
-A chat's mode, in Chat's header.
-
-![Chat's mode select](../screenshots/blocks-chat-mode-ask-desk.png)
-
-An app that brings its own team: a company of its own, a brain for each.
-
-![An app bringing its own team at import](../screenshots/blocks-app-team-desk.png)
+Pictures of each, from a live run, are in [Missions](../missions.md#what-runs-where).
