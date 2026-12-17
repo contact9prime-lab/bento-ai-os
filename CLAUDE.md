@@ -3956,7 +3956,9 @@ white on each stop of `--acc-grad`). Bento always starts light (owner, 2026-12):
 the name on every load, so a stored `nova` was usually the old default, not a choice. A stored
 `nova` without `theme.chosen` moves to Porcelain ONCE, with a toast; a person's pick (any
 `applyTheme` but the two boot calls, which pass `boot`, or the agent's `theme_apply`) writes
-`theme.chosen` and is never moved again. Never migrate a theme that carries that mark. Its `body.immersive`
+`theme.chosen` and is never moved again. Never migrate a theme that carries that mark. The theme is the
+ACCOUNT's (`cfg.desktop.theme`, a USER_KEY; `theme:<uid>` in the browser; `themeAccount` when the config
+answers, `themeKeep` on a pick; `tests/test_theme_per_account.py`): one browser key gave every account the last pick. Its `body.immersive`
 `--el-*` override is load-bearing, because the immersive look sets black shadows on body, which
 outrank the theme's tokens on `:root`. Nova stays the dark choice (deep ink, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
 text on it is `--on-acc` (`00-tokens-base.css`): `#04211c` was written into two dozen rules for a

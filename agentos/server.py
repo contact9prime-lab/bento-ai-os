@@ -5512,6 +5512,8 @@ def _keep_masked(new, old, key: str = ""):
 @app.get("/api/config")
 async def api_get_config():
     cfg = json.loads(json.dumps(state["cfg"]))
+    # whose view this is, so the page keeps per-account choices (its theme) apart in one browser
+    cfg["_uid"] = usersmod.current() or ""
     for p in cfg["providers"].values():
         if p.get("api_key"):
             # a vault reference says only that a key is set; an old clear one shows its last four
@@ -5942,6 +5944,11 @@ async def api_put_config(patch: dict):
         for k in ("idle_lock_secs", "idle_screen_off_secs"):
             if isinstance(patch["desktop"].get(k), (int, float)):
                 desk[k] = max(0, int(patch["desktop"][k]))
+        # the theme is the ACCOUNT's (desktop is a USER_KEY): reported as "if I change the theme
+        # of the user it changes for all the users", when it lived in the browser under one key
+        th = patch["desktop"].get("theme")
+        if isinstance(th, str) and re.fullmatch(r"[A-Za-z0-9 _.\-]{1,60}", th):
+            desk["theme"] = th
     for name, pconf in (patch.get("providers") or {}).items():
         if name not in cfg["providers"]:
             continue

@@ -597,6 +597,7 @@ async function chatPickModel(v){
 function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
+  if(typeof themeAccount==='function')themeAccount(cfg);      // the theme is this account's
   if(typeof chatModeAccount==='function')chatModeAccount(cfg.autonomy);
   // wallpaper presets live in config, so the wallpaper may only be resolvable now
   if(cfg&&cfg.desktop&&cfg.desktop.wallpaper_preset&&!$('#wall').classList.contains('has'))loadWallpaper();
