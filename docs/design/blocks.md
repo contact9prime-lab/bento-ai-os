@@ -31,7 +31,7 @@ app.
 
 **The executor says whether it may.** An executor, also called hands, is what a block may do
 on this computer and with its tools: tools, MCP servers, folders, sites, credentials kept in
-the vault, and a run limit. "May this mission
+the vault, the other blocks it may call, and a run limit. "May this mission
 write that file" and "may this flow call that server" are answered there. A mission, a flow
 and an agent each have one of their own. A mission doesn't have to go through an agent to run
 its code. When it does ask an agent, that agent works with the agent's own executor.
@@ -121,11 +121,25 @@ it asks.
 "at most this many runs a day". What a run can spend is decided underneath, by the quota on
 the model that answers. That quota is the account's, and Usage shows it.
 
-**Credentials are used by name.** The account's own is used first. When the account has none
-and the machine holds one for everyone, that one is used. An MCP server you signed in to is
-kept for your account, and it outlasts the chat it was signed in from. It stays until you
-revoke it, until it expires, or you chose to allow it once. A mission running on its own uses
-the same credentials under the same choice.
+**Credentials are an account's.** Every token is kept in one account's vault and used by name.
+An MCP server you signed in to is kept for your account, and it outlasts the chat it was signed
+in from. It stays until you revoke it, until it expires, or you chose to allow it once. A
+mission running on its own uses the same credentials under the same choice.
+
+A new Bento has no accounts added. The machine itself is then the one owner, and its tokens
+are that owner's. When the first account is made, they become that account's. The only keys
+kept for the whole machine are the AI and voice keys an admin sets for everyone, and those are
+there from the moment the machine starts.
+
+## Quarantine
+
+The gate also counts. A block that calls too fast is held: nothing it asks for runs until you
+release it in Permissions → Quarantine. Model calls and tool calls are counted apart, so a
+loop that spends money is caught sooner than a page that refreshes.
+
+The same is agreed for a single permission. When one permission is asked for or refused again
+and again, that permission is held on its own, the rest of the block keeps working, and you are
+told once instead of being asked each time.
 
 ## One run, start to finish
 
@@ -155,6 +169,8 @@ it doesn't run and waits for you in the Brief.
 | Each block uses only its own executor | Built for apps and agents: each is decided as itself, and an app's call is decided as the app. Next: the same rule for a mission's and a flow's own executor. |
 | A run limit | Today a mission has a time and step budget and a wait between starts. Next: shown in its executor as a run limit. |
 | The LLM quota | Built. Daily quotas per account and per model, in Usage. |
-| Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds the AI and voice keys for everyone. Next: one rule for falling back to a machine credential. |
+| Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds only the AI and voice keys an admin sets for everyone. |
+| "May call" as a permission | Built for agents and apps (asking an agent and calling your agent are each decided). Next: listed in the executor, and the same for calling an app's action. |
+| Quarantine | Built for a whole block: an app, an agent or a mission that calls too fast is held, and Oversight flags one that keeps being refused. Next: holding one permission on its own. |
 | Remembered approvals, listed and removable | Built, in Permissions → Approvals. Next: shown in the executor they belong to. |
 | Mode | Today one setting for the account (Paranoid, Balanced, Full), plus Auto in the sandbox for one chat. Next: Ask, Auto or Don't ask for each chat. A mission has no mode. |

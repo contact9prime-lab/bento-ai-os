@@ -120,9 +120,10 @@
     <rect x="248" y="710" width="76" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="286" y="729" text-anchor="middle">Folders</text>
     <rect x="334" y="710" width="60" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="364" y="729" text-anchor="middle">Sites</text>
     <rect x="404" y="710" width="176" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="492" y="729" text-anchor="middle">Credentials, in the vault</text>
-    <rect x="590" y="710" width="92" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="636" y="729" text-anchor="middle">A run limit</text>
+    <rect x="590" y="710" width="140" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="660" y="729" text-anchor="middle">Blocks it may call</text>
+    <rect x="740" y="710" width="92" height="28" rx="14" fill="#ffffff" stroke="#d6d2c9"/><text x="786" y="729" text-anchor="middle">A run limit</text>
   </g>
-  <text x="702" y="729" fill="#4f4c5a" font-size="12">A yes you remember shows here as turned on, and you can turn it off.</text>
+  <text x="850" y="729" fill="#4f4c5a" font-size="12">A remembered yes shows here, turned on.</text>
   <text x="60" y="760" fill="#4f4c5a" font-size="12">Each block uses only its own, and calling another block never lends it. It belongs to your account and is never exported. It holds no brain: the brain is the agent's.</text>
 
   <!-- to gate -->

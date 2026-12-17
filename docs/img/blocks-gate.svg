@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
   <title>How one step is decided</title>
   <desc>A step passes five checks in order: hard lines, the executor, whether the run read something from outside, what was already agreed, and what happens when nothing was decided. In chat the mode decides the last one. A mission or a flow running on its own has no mode, so the step waits for you. The answer is runs, asks you, or refused, and it is written to the ledger.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f4c5a"/></marker>
   </defs>
-  <rect width="1200" height="470" rx="16" fill="#f5f4f0"/>
+  <rect width="1200" height="500" rx="16" fill="#f5f4f0"/>
   <text x="40" y="40" fill="#16151d" font-size="19" font-weight="650">How one step is decided</text>
   <text x="40" y="60" fill="#4f4c5a" font-size="12.5">The same checks for every block. Only the last one differs: chat has a mode, and a mission running on its own has none.</text>
 
@@ -78,4 +78,5 @@
   <rect x="40" y="368" width="1120" height="66" rx="12" fill="#ffffff" stroke="#d6d2c9"/>
   <text x="60" y="394" fill="#16151d" font-size="14" font-weight="650">Ledger</text>
   <text x="60" y="416" fill="#4f4c5a" font-size="12.5">One row for each decision: who asked, what, on what, the answer, and which check gave it. A yes you remember, something you turn off and a change of mode are rows too.</text>
+  <text x="40" y="464" fill="#4f4c5a" font-size="12.5"><tspan fill="#16151d" font-weight="650">Quarantine.</tspan> A block that calls too fast is held until you release it. Next: one permission that is asked for or refused again and again is held the same way, on its own.</text>
 </svg>
