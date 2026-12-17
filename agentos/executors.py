@@ -35,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -325,6 +326,9 @@ class Run:
     # RESULT with only the id, so without this the end of a call is anonymous —
     # which is how a ten-minute build read as ten minutes of nothing.
     calls: dict = field(default_factory=dict)
+    # A CLI numbers its calls per run ("item_3", "step-3"), so two turns of one chat sent the
+    # same id and the page updated the older turn's card. What leaves here carries this tag.
+    tag: str = field(default_factory=lambda: uuid.uuid4().hex[:6])
     steps: int = 0                 # tool calls started, for a live "step N" line
     last: str = ""                 # what it is doing right now, in words
     dropped: int = 0               # stream events too large to read (see STREAM_LINE_LIMIT)
@@ -3441,15 +3445,16 @@ def translate_antigravity(event: dict, run: Run) -> list[dict]:
                 run.steps += 1
                 run.last = f"{name}{' · ' + detail if detail else ''}"
                 run.calls[cid] = (name, detail)
-                out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
-                            "detail": detail, "step": run.steps, "pending_approval": False})
+                out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name,
+                            "args": args, "detail": detail, "step": run.steps,
+                            "pending_approval": False})
             if state == "DONE":
                 cname, cdetail = run.calls.pop(cid, (name, detail))
                 err = info.get("error")
                 ok = not err
                 output = info.get("output") if ok else (
                     err.get("message") if isinstance(err, dict) else err)
-                out.append({"type": "tool_end", "call_id": cid, "name": cname or name,
+                out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": cname or name,
                             "detail": cdetail or detail,
                             "output": str(output or "")[:4000], "ok": ok})
     elif kind == "error":
@@ -3527,13 +3532,16 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
         run.last = f"{name}{' · ' + detail if detail else ''}"
         cid = str(item.get("id") or "")
         run.calls[cid] = (name, detail)
-        out.append({"type": "tool_start", "call_id": cid, "name": name, "args": args,
+        out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name, "args": args,
                     "detail": detail, "step": run.steps, "pending_approval": False})
     elif kind == "item.completed":
         cid = str(item.get("id") or "")
         if itype == "agent_message" and item.get("text"):
+            # each message is whole: a second one is a new paragraph, never glued to the
+            # last word of the one before ("…remains disabled.### Bento")
+            out.append({"type": "text_delta",
+                        "text": ("\n\n" if run.saw_text else "") + str(item["text"])})
             run.saw_text = True
-            out.append({"type": "text_delta", "text": str(item["text"])})
         elif itype == "reasoning" and item.get("text"):
             out.append({"type": "thinking_delta", "text": str(item["text"])})
         elif itype in ("command_execution", "mcp_tool_call", "web_search"):
@@ -3541,15 +3549,15 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
             ok = item.get("status") not in ("failed", "declined") and \
                 item.get("exit_code") in (None, 0)
             output = item.get("aggregated_output") or item.get("result") or item.get("error") or ""
-            out.append({"type": "tool_end", "call_id": cid, "name": name, "detail": detail,
-                        "output": str(output)[:4000], "ok": ok})
+            out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": name,
+                        "detail": detail, "output": str(output)[:4000], "ok": ok})
         elif itype == "file_change":
             paths = ", ".join(str(c.get("path", "")) for c in (item.get("changes") or [])
                               if isinstance(c, dict))[:200]
             run.steps += 1
-            out.append({"type": "tool_start", "call_id": cid, "name": "edit", "args": {},
-                        "detail": paths, "step": run.steps, "pending_approval": False})
-            out.append({"type": "tool_end", "call_id": cid, "name": "edit", "detail": paths,
+            out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": "edit",
+                        "args": {}, "detail": paths, "step": run.steps, "pending_approval": False})
+            out.append({"type": "tool_end", "call_id": f"{run.tag}-{cid}", "name": "edit", "detail": paths,
                         "output": "", "ok": item.get("status") != "failed"})
         elif itype == "error" and item.get("message"):
             out.append({"type": "status", "message": str(item["message"])[:300]})

@@ -221,6 +221,21 @@ What already happened stays in your own database, asleep, and comes back when yo
 to that world. **Reset this world** wipes its feelings, growth and check-ins; a world you
 built can also be deleted.
 
+### Readable in a dark room
+
+The World is a lit room whatever theme you use, so the words over it are white on a shade:
+the greeting, the date, the suggestions and the line about your Brief. The prompt bar is
+solid, and it keeps clear of the world's chip and your lead's question. When people stand in
+a row, a name that would touch the one beside it moves up a line, never under the dock.
+
+Before, on the same screen, in the default theme:
+
+![Before: the greeting dark on the dark room, the suggestions faint, names in the row on top of each other and one under the dock](screenshots/world-night-kitchen-before.png)
+
+After:
+
+![The Night Kitchen at night on a 1300-wide screen: a white greeting, dark glass suggestions, a solid prompt bar clear of the lead's question, and nine chefs in a row whose names don't touch](screenshots/world-night-kitchen-after.png)
+
 ## On a phone, and without 3D
 
 On a phone the team gathers just under the prompt bar with the canal behind them, and the

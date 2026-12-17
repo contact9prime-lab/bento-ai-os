@@ -790,7 +790,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 /* a card floated because the one placed in a feed is hidden (the prompt bar's card
    under an open window, a chat you are not looking at) — never off a phone's edge */
 .ap-review{margin-left:auto;flex:0 0 auto;min-height:var(--tap,32px);padding:0 16px;align-self:center}
-.approval.ap-float{position:fixed;right:18px;top:52px;z-index:11001;max-width:440px;width:calc(100vw - 36px);
+.approval.ap-float{position:fixed;right:18px;top:52px;z-index:12011;max-width:440px;width:calc(100vw - 36px);
   background:var(--bg2);box-shadow:0 18px 50px rgba(0,0,0,.5);
   /* never taller than the screen: the card scrolls and its buttons stay in view */
   max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
@@ -1447,6 +1447,34 @@ body.dev-mobile .st-sched .endbtn{max-width:100%;white-space:normal}
 #j-mic:hover{border-color:var(--acc)}
 #jarvis-ov.listening #j-mic{background:var(--err);border-color:var(--err);animation:jpulse 1.2s infinite}
 
+/* The full screen is always dark, whatever the theme: its words are light. Porcelain's
+   indigo "listening…" on near black was hard to read. */
+#jarvis-ov:not(.compact) #j-status{color:#8ff3df}
+#jarvis-ov:not(.compact) #j-transcript{color:#fff}
+#jarvis-ov:not(.compact) #j-reply{color:rgba(255,255,255,.8)}
+#jarvis-ov:not(.compact) .jbtns .endbtn{color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
+/* Small, in the corner, above the dock: nothing else on the screen is covered or blurred,
+   and only the panel takes taps. Drawn in the theme's own colours. */
+/* bottom left: toasts and floating approvals use the right-hand side. Above the prompt bar's
+   layer (1000002), whose suggestions showed through it on a phone. */
+#jarvis-ov.compact{inset:auto auto calc(var(--tbh,140px) - 40px) 16px;z-index:1000003;width:min(360px,calc(100vw - 32px));
+  background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);border-radius:20px;box-shadow:var(--el-4,0 14px 40px rgba(0,0,0,.35))}
+#jarvis-ov.compact.show{display:block;animation:wdPop .22s var(--ease-out,ease)}
+#jarvis-ov.compact .jbox{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 14px 12px;max-width:none}
+#jarvis-ov.compact .jorb{grid-row:span 3;width:56px;height:56px;align-self:start}
+#jarvis-ov.compact .jorb .jcore{width:24px;height:24px;box-shadow:0 0 18px 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+#jarvis-ov.compact .jring.r1{width:36px;height:36px}#jarvis-ov.compact .jring.r2{width:46px;height:46px}
+#jarvis-ov.compact .jring.r3{width:56px;height:56px}
+#jarvis-ov.compact #j-status{font-size:var(--fs-sm);color:var(--acc)}
+#jarvis-ov.compact #j-transcript{font-size:var(--fs-base);min-height:0;color:var(--txt)}
+#jarvis-ov.compact #j-transcript:empty,#jarvis-ov.compact #j-reply:empty{display:none}
+#jarvis-ov.compact #j-reply{font-size:var(--fs-sm);color:var(--txt2,var(--dim));max-height:24vh;line-height:1.45}
+#jarvis-ov.compact .jbtns{grid-column:1/-1;justify-content:flex-end;gap:8px;margin-top:8px}
+#jarvis-ov.compact #j-mic{width:44px;height:44px;font-size:var(--fs-lg);margin-right:auto}
+#jarvis-ov.compact .jbtns .endbtn{min-height:40px}
+body.dev-mobile #jarvis-ov.compact{right:12px;left:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}
 
 /* ---- Executors: the tool checkboxes are the envelope, so they read as a list
    of grants rather than a row of anonymous boxes ---- */
@@ -1914,7 +1942,9 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
    the kind's colour — toastKind in 00-core.js), can be dismissed, and shows its time
    running out as a bar that pauses while the pointer is on it. The stack itself lets
    clicks through; only the cards take them. */
-#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:11000;display:flex;flex-direction:column;gap:8px;
+/* Above a dialog's backdrop (.dlg-scrim, 12000): a toast said while a dialog is open is about
+   what that dialog just did, and under the blur nobody could read it. */
+#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:12010;display:flex;flex-direction:column;gap:8px;
   align-items:flex-end;pointer-events:none}
 #toasts .toast{position:relative;inset:auto;animation:none;pointer-events:auto;display:flex;align-items:center;gap:10px;
   max-width:min(420px,calc(100vw - 28px));padding:9px 8px 9px 11px;overflow:hidden}
@@ -5304,6 +5334,29 @@ body.imm-world.dev-mobile .hm-chips,body.imm-world.dev-mobile .hm-now{display:no
 .wd-tag .wd-dots:hover{border-color:var(--acc)}
 @keyframes wdDot{0%,60%,100%{opacity:.3}30%{opacity:.95}}
 @media (prefers-reduced-motion:reduce){.wd-tag .wd-dots i{animation:none;opacity:.7}}
+
+/* The World is a lit 3D room, whatever the theme. Porcelain's ink greeting vanished over the
+   night kitchen, the glass chips and the bar showed the room through them, and the lead's
+   question sat over the end of the bar. The words over the scene are white on the shade,
+   the chips are dark glass, and the bar is solid enough to read. */
+body.imm-world .hm-hi{color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.55),0 4px 28px rgba(0,0,0,.55)}
+body.imm-world .hm-date{color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.65)}
+body.imm-world .hm-chip,body.imm-world .hm-link{color:#fff;background:rgba(12,14,26,.66);
+  border-color:rgba(255,255,255,.2);border-top-color:rgba(255,255,255,.3)}
+body.imm-world .hm-chip:hover,body.imm-world .hm-link:hover{background:rgba(12,14,26,.82)}
+body.imm-world .hm-now{padding:6px 14px;border-radius:999px;color:#fff;background:rgba(12,14,26,.66);text-shadow:none}
+body.imm-world .hm-now *{color:inherit}
+body.imm-world:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 16%,transparent)}
+/* the bar keeps clear of the world's chip (left) and the lead's question (right) */
+body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,calc(100vw - 760px))}
+body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,calc(100vw - 760px))}
+@media (max-width:1240px){body.imm-world:not(.dev-mobile) .wd-side{top:auto;bottom:112px}
+  body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,88vw)}
+  body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,88vw)}}
+/* a name that would touch its neighbour drops a line (worldTagsApart) */
+.wd-tag .wd-name,.wd-tag .wd-dept{translate:0 var(--nl,0px)}
+body.imm-world .hm-now:empty{display:none}
 /* ================= the Mind scene (01g-mind.js) =================
    The drawing fills the wallpaper layer; the pill, the panels, the cluster names and the
    card sit in the desktop layer above it, below every window, and step back while a
@@ -10365,6 +10418,7 @@ body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}
   <div id="j-reply"></div>
   <div class="jbtns">
     <button id="j-mic" title="talk"></button>
+    <button id="j-size" class="endbtn" type="button" title="Full screen">⤢</button>
     <button id="j-close" class="endbtn">✕ Exit voice</button>
   </div>
 </div></div>
@@ -10409,7 +10463,7 @@ function jarvisMode(on){
   const ov=$('#jarvis-ov');if(!ov)return;
   if(on){
     if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window))return toast('speech recognition not available in this browser');
-    JARVIS.on=true;ov.classList.add('show');
+    JARVIS.on=true;ov.classList.add('show');jarvisFit();
     $('#j-transcript').textContent='';$('#j-reply').textContent='';
     JARVIS.cid=JARVIS.cid||currentConv;
     if(typeof voiceAgentsLoad==='function')voiceAgentsLoad();   // the names a spoken request may open with
@@ -10421,6 +10475,17 @@ function jarvisMode(on){
     jarvisSetPhase('idle');
   }
 }
+/* Listening is a small panel in the corner by default, so the screen stays yours (a game, a
+   window you are working in). It was a full-screen blur, reported as "it takes the whole
+   screen, I should be able to have the recording along with other things". The full screen
+   is one tap (⤢) and remembered per browser. The Mind keeps its own: its core is the orb. */
+function jarvisIsBig(){try{return localStorage.getItem('jarvis.big')==='1'}catch(e){return false}}
+function jarvisFit(){const ov=$('#jarvis-ov');if(!ov)return;
+  const big=jarvisIsBig()||document.body.classList.contains('imm-mind');
+  ov.classList.toggle('compact',!big);
+  const b=$('#j-size');if(b){b.textContent=big?'⤡':'⤢';b.title=big?'Small, in the corner':'Full screen';
+    b.setAttribute('aria-label',b.title)}}
+function jarvisBig(on){try{localStorage.setItem('jarvis.big',on?'1':'0')}catch(e){}jarvisFit()}
 function jarvisListen(){
   if(!JARVIS.on)return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -14169,7 +14234,7 @@ function worldFx(kind,at,o){
    under the feet and a bubble above the crystal: tapping the person opens the card. */
 function worldPlaceTags(){
   const box=WORLD.ui&&WORLD.ui.querySelector('.wd-tags');if(!box||!WORLD.cam)return;
-  const T=WORLD.T,v=new T.Vector3();
+  const T=WORLD.T,v=new T.Vector3(),placed=[];
   Object.entries(WORLD.chars).forEach(([name,c])=>{
     const el=box.querySelector(`[data-wa="${CSS.escape(name)}"]`);if(!el)return;
     // anchored where the agent stands, not where it hops or paces: a tag that jumps
@@ -14183,6 +14248,30 @@ function worldPlaceTags(){
     if(el._x!==x||el._y!==yh||el._hg!==hgt){el.style.transform=`translate(${x}px,${yh}px) translateX(-50%)`;
       el.style.setProperty('--ch',hgt+'px');el._x=x;el._y=yh;el._hg=hgt}
     el.hidden=off;
+    if(!off)placed.push({el,x,y:yf});
+  });
+  worldTagsApart(placed);
+}
+/* Names in a row of people sat on top of each other ("human-welfare-advoca" over
+   "options-vol-analyst"). Each name's real box is compared with the ones already placed, and
+   one that would touch moves up a line, then two (over its own person's legs, never down into
+   the dock); the tag itself stays where the person stands. Only redone when someone moved. */
+function worldTagsApart(placed){
+  const moved=placed.some(p=>p.el._seen!==p.el._x+','+p.el._y);
+  if(!moved&&!WORLD._tagsDirty)return;WORLD._tagsDirty=false;
+  const gap=6,line=24,steps=[0,-line,-2*line,-3*line],done=[];
+  // the dock is a box no name may sit under (the lead's, front and centre, was hidden by it)
+  const dk=document.getElementById('dock'),dr=dk&&dk.getBoundingClientRect();
+  if(dr&&dr.width&&getComputedStyle(dk).visibility!=='hidden')done.push({l:dr.left,r:dr.right,t:dr.top,b:dr.bottom});
+  placed.sort((a,b)=>a.x-b.x).forEach(p=>{
+    p.el._seen=p.el._x+','+p.el._y;
+    const n=p.el.querySelector('.wd-name');if(!n)return;
+    const r=n.getBoundingClientRect(),off=p.el._lv||0;
+    const top=r.top-off,h=r.height,l=r.left-gap,rt=r.right+gap;
+    const hits=dy=>done.some(o=>l<o.r&&rt>o.l&&top+dy<o.b&&top+dy+h>o.t);
+    const dy=steps.find(d=>!hits(d));const use=dy===undefined?0:dy;
+    done.push({l,r:rt,t:top+use,b:top+use+h});
+    if(p.el._lv!==use){p.el._lv=use;p.el.style.setProperty('--nl',use+'px')}
   });
 }
 
@@ -18404,12 +18493,12 @@ function miniFeed(box,opts){
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
       card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },
     toolEnd(ev){
-      const card=box.querySelector(`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(box,`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         const t0=+st.dataset.t0||0;st.removeAttribute('data-t0');
         st.className='tstat '+(ev.ok?'ok':'fail');
         st.textContent=(ev.ok?'done':'failed')+(t0?' · '+actDur(Date.now()-t0):'');
@@ -23639,6 +23728,21 @@ function approvalReveal(id){
   box.scrollIntoView({block:'center',behavior:'smooth'});
   box.classList.remove('ap-flash');void box.offsetWidth;box.classList.add('ap-flash');
 }
+/* A step card opens on a tap. Until it answers, what opens is what it was asked to do (it
+   was empty, so a running or waiting step showed nothing); a step waiting on you brings up
+   its approval card instead. Reported as "when I click on the bubble it should show more". */
+function toolCardWire(card,ev){
+  const out=card.querySelector('.out');
+  if(out&&!out.textContent){const b=apCard({name:ev.name,args:ev.args||{}}).body;
+    out.textContent=b?'Asked to do:\n'+b:'(no details)';}
+  const head=card.querySelector('.head');if(!head)return;
+  head.title='Tap for details';
+  head.onclick=()=>{const ap=card.dataset.ap;
+    if(ap&&APPROVALS[ap]){approvalReveal(ap);return}
+    card.classList.toggle('open')};
+}
+/* the newest card for a step: an older turn may have drawn one under the same id */
+function toolCardOf(root,sel){const l=(root||document).querySelectorAll(sel);return l.length?l[l.length-1]:null}
 /* What the card says: what the step is FOR, then exactly what it does. The server sends
    it (approvalcard.py, one answer for every surface); this is the same shape for an
    event from an older server. A long command or an app's whole HTML used to be the
@@ -24050,7 +24154,7 @@ function handle(ev){
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
       card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
       // An agent CLI wrote an app into its checkout and the server installed it. No
@@ -24071,8 +24175,8 @@ function handle(ev){
       // is showing the turn — chat feed, omnibar card, copilot panel.
       if(typeof handoffEmit==='function')handoffEmit(ev,_cid,_sk,_cur);
       if(!_cur)break;
-      const card=$('#tc-'+ev.call_id);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(feed,'[id="tc-'+CSS.escape(ev.call_id)+'"]');
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         // how long it took stays on the card: the record of the wait outlives it
         const t0=+st.dataset.t0||0;
         st.removeAttribute('data-t0');       // stop ageing it — this one is finished
@@ -24119,6 +24223,9 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      // the step it is for: tapping that card brings this one up
+      if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
+        .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
       if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
@@ -60919,6 +61026,7 @@ async function powerDo(action,confirmMsg){
 $('#j-mic').innerHTML=svgMic(22);
 $('#j-mic').onclick=()=>{if(JARVIS.phase==='listening'){try{JARVIS.rec.stop()}catch(e){}}else jarvisListen()};
 $('#j-close').onclick=()=>jarvisMode(false);
+$('#j-size').onclick=()=>jarvisBig(!jarvisIsBig());
 $('#tray-bell').onclick=e=>{e.stopPropagation();openNotifPanel()};
 updateTray();setInterval(updateTray,15000);
 // Polling is the fallback; the first compositor 'wm' event switches the

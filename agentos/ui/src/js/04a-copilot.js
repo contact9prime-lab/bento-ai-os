@@ -204,12 +204,12 @@ function miniFeed(box,opts){
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
       card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },
     toolEnd(ev){
-      const card=box.querySelector(`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(box,`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         const t0=+st.dataset.t0||0;st.removeAttribute('data-t0');
         st.className='tstat '+(ev.ok?'ok':'fail');
         st.textContent=(ev.ok?'done':'failed')+(t0?' · '+actDur(Date.now()-t0):'');

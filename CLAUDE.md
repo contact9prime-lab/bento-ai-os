@@ -4239,6 +4239,10 @@ all evaporated, and it comes back when I switch to that world. Scene matters." F
 - **A world of your own moves setting when the words name one** (`kit_named`, in the scene
   route), because a world designed as a kitchen before `izakaya` existed was stuck as a canal. A
   built-in world keeps its setting and the answer names the built-in world that has it.
+- **The World's words are light whatever the theme, and names never touch** (25-world.css `body.imm-world …`,
+  `worldTagsApart` in 01e; `tests/test_look_fixes.py`, live `packaging/dev/look-fixes/run.py`). Porcelain's ink greeting
+  vanished in the night kitchen. Names are placed by their real boxes after each move, up a line at a time, with the dock
+  as a box nobody sits under. Measured at the owner's 1300x740: 4 overlapping before, 0 after.
 - **Alive at rest is small and quiet**: a breath (`sx`/`sy`), a blink on each figure's own period
   (`c.phase`), a lean towards `a.friend`, and a step's bob while walking. A lean, never a flip:
   the sprite faces front, and mirrored it looks the same.
@@ -5925,6 +5929,17 @@ steerable=)`; `tests/test_task_desktops.py`. Four rules:
 
 ## Window chrome: the rules that keep a stack readable
 
+- **A step's id is unique across turns, and its card opens on a tap** (`mcpbridge.Session.tag`, `executors.Run.tag`,
+  `policy.call_id` on `approval_request`, `toolCardWire`/`toolCardOf` in 09-websocket.js; `tests/test_step_cards.py`).
+  Reported with a Codex chat whose recalls read "running · 3m" and a granted step "awaiting approval": the bridge and
+  each CLI numbered steps from 1 every turn, so `$('#tc-'+id)` updated an OLDER turn's card. A new id source must carry
+  a per-run tag. A waiting step's tap brings up its approval card (the approval names its step's `call_id`).
+- **Toasts and a floating approval sit above a dialog's backdrop** (`#toasts` 12010, `.ap-float` 12011, `.dlg-scrim`
+  12000; `tests/test_toast_layer.py`). A toast said while the people dialog was open landed under its blur.
+- **Listening is a corner panel by default** (`jarvisFit`/`jarvisBig`, `#jarvis-ov.compact`, `jarvis.big` per browser;
+  `tests/test_look_fixes.py`): "it takes the whole screen, I should be able to play games". Bottom left (toasts are on the
+  right), z above the prompt bar, a SOLID `--bg2`: a 97% mix let the phone's text through in Chromium. The full screen
+  is dark in every theme, so its words are light. The Mind keeps its own.
 - **Every key is a row in ONE table** (`SC_DEFAULTS` in 29-keyboard-palette.js; `tests/test_shortcuts.py`). The keydown
   handler, the Shortcuts app (29b) and Settings → Shortcuts all read it, so the app cannot list a key that does nothing.
   `Ctrl` is ⌘-or-Ctrl, `Control` is the physical key (⌃ on a Mac: ⌘Tab is the Mac's own switcher, so the window

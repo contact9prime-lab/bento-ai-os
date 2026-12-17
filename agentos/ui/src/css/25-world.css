@@ -139,3 +139,26 @@ body.imm-world.dev-mobile .hm-chips,body.imm-world.dev-mobile .hm-now{display:no
 .wd-tag .wd-dots:hover{border-color:var(--acc)}
 @keyframes wdDot{0%,60%,100%{opacity:.3}30%{opacity:.95}}
 @media (prefers-reduced-motion:reduce){.wd-tag .wd-dots i{animation:none;opacity:.7}}
+
+/* The World is a lit 3D room, whatever the theme. Porcelain's ink greeting vanished over the
+   night kitchen, the glass chips and the bar showed the room through them, and the lead's
+   question sat over the end of the bar. The words over the scene are white on the shade,
+   the chips are dark glass, and the bar is solid enough to read. */
+body.imm-world .hm-hi{color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.55),0 4px 28px rgba(0,0,0,.55)}
+body.imm-world .hm-date{color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.65)}
+body.imm-world .hm-chip,body.imm-world .hm-link{color:#fff;background:rgba(12,14,26,.66);
+  border-color:rgba(255,255,255,.2);border-top-color:rgba(255,255,255,.3)}
+body.imm-world .hm-chip:hover,body.imm-world .hm-link:hover{background:rgba(12,14,26,.82)}
+body.imm-world .hm-now{padding:6px 14px;border-radius:999px;color:#fff;background:rgba(12,14,26,.66);text-shadow:none}
+body.imm-world .hm-now *{color:inherit}
+body.imm-world:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);
+  border-color:color-mix(in srgb,var(--txt) 16%,transparent)}
+/* the bar keeps clear of the world's chip (left) and the lead's question (right) */
+body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,calc(100vw - 760px))}
+body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,calc(100vw - 760px))}
+@media (max-width:1240px){body.imm-world:not(.dev-mobile) .wd-side{top:auto;bottom:112px}
+  body.imm-world:not(.has-win):not(.deck-full):not(.dev-mobile) #omnibar{width:min(720px,88vw)}
+  body.imm-world:not(.dev-mobile) .hm-chips{max-width:min(760px,88vw)}}
+/* a name that would touch its neighbour drops a line (worldTagsApart) */
+.wd-tag .wd-name,.wd-tag .wd-dept{translate:0 var(--nl,0px)}
+body.imm-world .hm-now:empty{display:none}

@@ -1,6 +1,15 @@
 # Changelog
 
 
+## 0.100.96 — 2026-12-17
+
+- **A step in Chat updates its own card.** With an agent app as your brain (Codex, Claude Code), a chat with several turns showed steps as "running" for minutes and a granted one as "awaiting approval": each turn numbered its steps from 1 again, so a finished step updated an older turn's card. Every step's id is now its own.
+- **Tap a step to see more.** A running step opens to what it was asked to do, a finished one to what it did, and one waiting on you brings up its approval card. A waiting step says "awaiting approval · tap".
+- **Codex's messages are separate paragraphs.** Two of its messages in one reply were glued together ("…remains disabled.### Bento").
+- **Toasts show above dialogs.** Adding an agent to a company said "✓ added" under the people dialog's blur. A floating approval card is above dialogs too.
+- **The World reads in a dark room.** The greeting, the date, the suggestions and the Brief line are white on a shade whatever your theme, the prompt bar is solid and keeps clear of your lead's question, and names in a row of people no longer lie on top of each other.
+- **Listening keeps out of the way.** Jarvis mode listens from a small panel at the bottom left, so you can keep using the screen. ⤢ makes it full screen, and your browser remembers which.
+
 ## 0.100.95 — 2026-12-16
 
 - **A scene can go to the registry.** A World you built has a ⇪ on its row in the World's menu: it opens the publish card on Scene with that world chosen. A scene is the setting, its look, the feelings it names and its growth ladder, all choices from lists Bento already draws, so nothing in one runs. What happened in the world on your machine never goes with it. `bento registry push scene WORLD` from a terminal.

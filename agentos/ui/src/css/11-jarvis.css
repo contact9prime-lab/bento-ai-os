@@ -25,3 +25,31 @@
 #j-mic:hover{border-color:var(--acc)}
 #jarvis-ov.listening #j-mic{background:var(--err);border-color:var(--err);animation:jpulse 1.2s infinite}
 
+/* The full screen is always dark, whatever the theme: its words are light. Porcelain's
+   indigo "listening…" on near black was hard to read. */
+#jarvis-ov:not(.compact) #j-status{color:#8ff3df}
+#jarvis-ov:not(.compact) #j-transcript{color:#fff}
+#jarvis-ov:not(.compact) #j-reply{color:rgba(255,255,255,.8)}
+#jarvis-ov:not(.compact) .jbtns .endbtn{color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
+/* Small, in the corner, above the dock: nothing else on the screen is covered or blurred,
+   and only the panel takes taps. Drawn in the theme's own colours. */
+/* bottom left: toasts and floating approvals use the right-hand side. Above the prompt bar's
+   layer (1000002), whose suggestions showed through it on a phone. */
+#jarvis-ov.compact{inset:auto auto calc(var(--tbh,140px) - 40px) 16px;z-index:1000003;width:min(360px,calc(100vw - 32px));
+  background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);border-radius:20px;box-shadow:var(--el-4,0 14px 40px rgba(0,0,0,.35))}
+#jarvis-ov.compact.show{display:block;animation:wdPop .22s var(--ease-out,ease)}
+#jarvis-ov.compact .jbox{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 14px 12px;max-width:none}
+#jarvis-ov.compact .jorb{grid-row:span 3;width:56px;height:56px;align-self:start}
+#jarvis-ov.compact .jorb .jcore{width:24px;height:24px;box-shadow:0 0 18px 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+#jarvis-ov.compact .jring.r1{width:36px;height:36px}#jarvis-ov.compact .jring.r2{width:46px;height:46px}
+#jarvis-ov.compact .jring.r3{width:56px;height:56px}
+#jarvis-ov.compact #j-status{font-size:var(--fs-sm);color:var(--acc)}
+#jarvis-ov.compact #j-transcript{font-size:var(--fs-base);min-height:0;color:var(--txt)}
+#jarvis-ov.compact #j-transcript:empty,#jarvis-ov.compact #j-reply:empty{display:none}
+#jarvis-ov.compact #j-reply{font-size:var(--fs-sm);color:var(--txt2,var(--dim));max-height:24vh;line-height:1.45}
+#jarvis-ov.compact .jbtns{grid-column:1/-1;justify-content:flex-end;gap:8px;margin-top:8px}
+#jarvis-ov.compact #j-mic{width:44px;height:44px;font-size:var(--fs-lg);margin-right:auto}
+#jarvis-ov.compact .jbtns .endbtn{min-height:40px}
+body.dev-mobile #jarvis-ov.compact{right:12px;left:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}

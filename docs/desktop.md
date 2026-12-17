@@ -830,6 +830,18 @@ In a terminal, `bento help keys` lists the TUI's own keys.
 
 ![Chat on a phone: searching "orders" finds the Pi's chat under Devices](screenshots/chat-search-phone.png)
 
+### A step in Chat
+
+Each step your agent takes is a card in the reply. Tap one to see more: what it was asked to
+do while it runs, what it did once it's done. A step waiting on you says "awaiting approval ·
+tap", and tapping it brings up its approval card.
+
+![A department hand-over waiting in Chat: its step says awaiting approval · tap, with the approval card for it below](screenshots/step-cards-desk.png)
+
+A toast that a dialog causes (adding someone to a company, say) shows above the dialog.
+
+![The people dialog of a company with its toast above the backdrop: sales-lead is in Research](screenshots/toast-over-people-dialog-desk.png)
+
 ## App catalog
 
 | App | Purpose |
@@ -869,7 +881,12 @@ In **Settings → Voice** you can turn on:
 - **Speak replies aloud.** Voice in Chat's toolbar toggles it too.
 - **Dictation.** The mic in the composer types what you say.
 - **Jarvis mode.** The mic in the menu bar or the prompt bar: you talk, your lead answers out
-  loud, and it listens again.
+  loud, and it listens again. It listens from a small panel at the bottom left, so the rest of
+  the screen stays yours while it does. ⤢ makes it full screen, and your browser remembers which.
+
+![Listening from a small panel at the bottom left of the World, the question it heard on one line, with the full-screen and Exit voice buttons beside the mic](screenshots/listening-corner-desk.png)
+
+<img src="screenshots/listening-corner-phone.png" alt="Listening on a phone: a panel above the tabs with the question it heard, the mic, full screen and Exit voice" width="300">
 - **Each agent speaks in its own voice.** When agents talk to each other (a huddle, a free
   talk, one asking another), you hear each of them in a different voice. See
   [The team](team.md#hearing-them-a-voice-for-each-agent).

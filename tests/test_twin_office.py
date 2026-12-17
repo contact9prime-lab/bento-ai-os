@@ -60,7 +60,7 @@ def test_the_office_draws_a_copy_that_steps_out_of_the_lead():
 
 def test_codex_calls_to_bentos_door_are_named_as_the_relays_drop_them():
     run = executors.Run.__new__(executors.Run)
-    run.steps, run.calls, run.last, run.saw_text = 0, {}, "", False
+    run.steps, run.calls, run.last, run.saw_text, run.tag = 0, {}, "", False, "t1"
     ev = executors.translate_codex({"type": "item.started", "item": {
         "id": "c1", "type": "mcp_tool_call", "server": "bento", "tool": "delegate", "arguments": {}}}, run)
     assert ev[0]["name"] == "mcp__bento__delegate"

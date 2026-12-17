@@ -1027,6 +1027,15 @@ def said() -> str:
     return _SAID.get()
 
 
+# Which step card the approval is for. Chat drew "awaiting approval" on a step with no way to
+# reach its card; with the id, tapping the step brings the card up.
+_CALL: "_cv.ContextVar[str]" = _cv.ContextVar("approval_call", default="")
+
+
+def call_id() -> str:
+    return _CALL.get()
+
+
 # How the approval being waited on ended. The agent loop puts an empty dict here around the
 # approver; whichever card settles it first writes into it (server.request_approval's desk,
 # Telegram, WhatsApp), and every other card and the agent read it. Reported as "it said

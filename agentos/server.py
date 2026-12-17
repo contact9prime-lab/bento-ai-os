@@ -11048,6 +11048,9 @@ async def _desk_approval(name: str, args: dict, reason: str, offer: dict | None 
     state["pending_approvals"][aid] = entry
     ev = {"type": "approval_request", "id": aid, "name": name, "args": args,
           "reason": reason, "offer": offer, "run_id": run_id, "flow": flow, "card": card}
+    from .policy import call_id as _approval_call
+    if _approval_call():
+        ev["call_id"] = _approval_call()      # the step card it belongs to (Chat links them)
     if conversation_id:
         # the chat this step belongs to: the page draws the card there (Chat, or the
         # Office's chat), and floats it when that place is not on screen

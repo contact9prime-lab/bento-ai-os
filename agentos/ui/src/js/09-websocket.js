@@ -196,6 +196,21 @@ function approvalReveal(id){
   box.scrollIntoView({block:'center',behavior:'smooth'});
   box.classList.remove('ap-flash');void box.offsetWidth;box.classList.add('ap-flash');
 }
+/* A step card opens on a tap. Until it answers, what opens is what it was asked to do (it
+   was empty, so a running or waiting step showed nothing); a step waiting on you brings up
+   its approval card instead. Reported as "when I click on the bubble it should show more". */
+function toolCardWire(card,ev){
+  const out=card.querySelector('.out');
+  if(out&&!out.textContent){const b=apCard({name:ev.name,args:ev.args||{}}).body;
+    out.textContent=b?'Asked to do:\n'+b:'(no details)';}
+  const head=card.querySelector('.head');if(!head)return;
+  head.title='Tap for details';
+  head.onclick=()=>{const ap=card.dataset.ap;
+    if(ap&&APPROVALS[ap]){approvalReveal(ap);return}
+    card.classList.toggle('open')};
+}
+/* the newest card for a step: an older turn may have drawn one under the same id */
+function toolCardOf(root,sel){const l=(root||document).querySelectorAll(sel);return l.length?l[l.length-1]:null}
 /* What the card says: what the step is FOR, then exactly what it does. The server sends
    it (approvalcard.py, one answer for every surface); this is the same shape for an
    event from an older server. A long command or an app's whole HTML used to be the
@@ -607,7 +622,7 @@ function handle(ev){
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
       card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
-      card.querySelector('.head').onclick=()=>card.classList.toggle('open');
+      toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
       // An agent CLI wrote an app into its checkout and the server installed it. No
@@ -628,8 +643,8 @@ function handle(ev){
       // is showing the turn — chat feed, omnibar card, copilot panel.
       if(typeof handoffEmit==='function')handoffEmit(ev,_cid,_sk,_cur);
       if(!_cur)break;
-      const card=$('#tc-'+ev.call_id);
-      if(card){const st=card.querySelector('.tstat');
+      const card=toolCardOf(feed,'[id="tc-'+CSS.escape(ev.call_id)+'"]');
+      if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         // how long it took stays on the card: the record of the wait outlives it
         const t0=+st.dataset.t0||0;
         st.removeAttribute('data-t0');       // stop ageing it — this one is finished
@@ -676,6 +691,9 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      // the step it is for: tapping that card brings this one up
+      if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
+        .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
       if(typeof phoneNews==='function')phoneNews();
       const box=buildApprovalBox(ev,_cur);
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }

@@ -511,7 +511,7 @@ function worldFx(kind,at,o){
    under the feet and a bubble above the crystal: tapping the person opens the card. */
 function worldPlaceTags(){
   const box=WORLD.ui&&WORLD.ui.querySelector('.wd-tags');if(!box||!WORLD.cam)return;
-  const T=WORLD.T,v=new T.Vector3();
+  const T=WORLD.T,v=new T.Vector3(),placed=[];
   Object.entries(WORLD.chars).forEach(([name,c])=>{
     const el=box.querySelector(`[data-wa="${CSS.escape(name)}"]`);if(!el)return;
     // anchored where the agent stands, not where it hops or paces: a tag that jumps
@@ -525,6 +525,30 @@ function worldPlaceTags(){
     if(el._x!==x||el._y!==yh||el._hg!==hgt){el.style.transform=`translate(${x}px,${yh}px) translateX(-50%)`;
       el.style.setProperty('--ch',hgt+'px');el._x=x;el._y=yh;el._hg=hgt}
     el.hidden=off;
+    if(!off)placed.push({el,x,y:yf});
+  });
+  worldTagsApart(placed);
+}
+/* Names in a row of people sat on top of each other ("human-welfare-advoca" over
+   "options-vol-analyst"). Each name's real box is compared with the ones already placed, and
+   one that would touch moves up a line, then two (over its own person's legs, never down into
+   the dock); the tag itself stays where the person stands. Only redone when someone moved. */
+function worldTagsApart(placed){
+  const moved=placed.some(p=>p.el._seen!==p.el._x+','+p.el._y);
+  if(!moved&&!WORLD._tagsDirty)return;WORLD._tagsDirty=false;
+  const gap=6,line=24,steps=[0,-line,-2*line,-3*line],done=[];
+  // the dock is a box no name may sit under (the lead's, front and centre, was hidden by it)
+  const dk=document.getElementById('dock'),dr=dk&&dk.getBoundingClientRect();
+  if(dr&&dr.width&&getComputedStyle(dk).visibility!=='hidden')done.push({l:dr.left,r:dr.right,t:dr.top,b:dr.bottom});
+  placed.sort((a,b)=>a.x-b.x).forEach(p=>{
+    p.el._seen=p.el._x+','+p.el._y;
+    const n=p.el.querySelector('.wd-name');if(!n)return;
+    const r=n.getBoundingClientRect(),off=p.el._lv||0;
+    const top=r.top-off,h=r.height,l=r.left-gap,rt=r.right+gap;
+    const hits=dy=>done.some(o=>l<o.r&&rt>o.l&&top+dy<o.b&&top+dy+h>o.t);
+    const dy=steps.find(d=>!hits(d));const use=dy===undefined?0:dy;
+    done.push({l,r:rt,t:top+use,b:top+use+h});
+    if(p.el._lv!==use){p.el._lv=use;p.el.style.setProperty('--nl',use+'px')}
   });
 }
 

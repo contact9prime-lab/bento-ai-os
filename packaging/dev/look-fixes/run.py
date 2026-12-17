@@ -1,0 +1,268 @@
+"""Four things the owner reported on screen, photographed on a real server.
+
+    .venv/bin/python packaging/dev/look-fixes/run.py OUT_DIR [TREE]
+
+1. The World over a dark room (The Night Kitchen at night): the greeting, the suggestions,
+   the Brief line and the bar read, the lead's question keeps off the bar, names don't overlap.
+2. Listening is a panel in the corner, and the full screen is one tap.
+3. A toast said while the company people dialog is open is above its backdrop.
+4. A step card opens on a tap: what it was asked to do, and a waiting one brings up its card.
+A throwaway home, Porcelain (the default theme), twelve specialists so a row of names forms.
+TREE is the code to run (this checkout by default; run it from a frozen copy)."""
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+TREE = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/look-fixes")
+OUT.mkdir(parents=True, exist_ok=True)
+PY = sys.executable
+PORT = 18911
+BASE = f"http://127.0.0.1:{PORT}"
+FINDINGS: list[str] = []
+
+# The World stands everybody up to WORLD_CROWD (9): the lead and eight in a row, the owner's
+# screenshot, where two names lay on top of each other.
+SEED_ROW = r'''
+from agentos.memory import Store
+store = Store()
+for n in ["validator", "ethics-harm-auditor", "human-welfare-advocate", "options-vol-analyst",
+          "geopolitics-analyst", "writer", "market-risk-analyst", "stock-signal-analyst"]:
+    store.save_subagent({"name": n, "description": n.replace("-", " "), "soul": "You help.",
+                         "tools": ["recall"]})
+print("ok")
+'''
+
+SEED = r'''
+from agentos import company, config as cfgmod, fabric, tools
+from agentos.memory import Store
+cfg = cfgmod.load_config(); store = Store()
+fabric.seed_builtins(cfg, store)
+for n in ["validator", "ethics-harm-auditor", "human-welfare-advocate", "options-vol-analyst",
+          "geopolitics-analyst", "writer", "market-risk-analyst", "stock-signal-analyst"]:
+    store.save_subagent({"name": n, "description": n.replace("-", " "), "soul": "You help.",
+                         "tools": ["recall"]})
+names = [t["name"] for t in tools.TOOL_SCHEMAS]
+raw = company.from_words("a trading desk", ["research", "sales"])
+raw["company"].update(name="Quant Trading", about="a trading desk")
+plan, _ = company.normalize(raw, names)
+company.apply(cfg, store, plan, {"mail": False, "calendar": False}, talk=False)
+cfgmod.save_config(cfg)
+print("ok")
+'''
+
+
+def call(method, path, body=None, t=60):
+    r = urllib.request.Request(BASE + path, method=method,
+                               data=None if body is None else json.dumps(body).encode(),
+                               headers={"Content-Type": "application/json", "Origin": BASE})
+    return json.loads(urllib.request.urlopen(r, timeout=t).read())
+
+
+def wait(fn, t=30.0, every=0.2):
+    end = time.time() + t
+    while time.time() < end:
+        try:
+            got = fn()
+            if got:
+                return got
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(every)
+    return None
+
+
+def check(ok, words):
+    print(("  ok   " if ok else "  FAIL ") + words, flush=True)
+    if not ok:
+        FINDINGS.append(words)
+
+
+def up(home, seed=None):
+    shutil.rmtree(home, ignore_errors=True)
+    (home / "work").mkdir(parents=True)
+    (home / "config.json").write_text(json.dumps({
+        "agent_name": "Bento", "setup_complete": True, "permissions_migrated": True, "port": PORT,
+        "workspace": str(home / "work"), "memory": {"inject_facts": 0, "auto_learn": False},
+        "browser": {"auto": False}}))
+    env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper() and not k.startswith("AGENTOS_")}
+    env.update(AGENTOS_HOME=str(home), AGENTOS_VAULT_KEYRING="0", NO_PROXY="127.0.0.1,localhost",
+               PYTHONPATH=str(TREE))
+    seeded = subprocess.run([PY, "-c", seed or SEED], env=env, cwd=TREE, capture_output=True, text=True, timeout=120)
+    assert seeded.returncode == 0, seeded.stderr[-1500:]
+    proc = subprocess.Popen([PY, "-m", "agentos", "serve", "--port", str(PORT), "--no-browser",
+                             "--if-running", "fail"], env=env, cwd=TREE,
+                            stdout=open(home / "server.log", "w"), stderr=subprocess.STDOUT)
+    assert wait(lambda: call("GET", "/api/platform", t=3), 60), "the server did not start"
+    return proc
+
+
+async def page_for(pw, phone=False, motion=True, size=(1440, 900)):
+    b = await pw.chromium.launch()
+    kw = ({"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True} if phone
+          else {"viewport": {"width": size[0], "height": size[1]}})
+    ctx = await b.new_context(device_scale_factor=2, reduced_motion="no-preference" if motion else "reduce", **kw)
+    p = await ctx.new_page()
+    errs = []
+    p.on("pageerror", lambda e: errs.append(str(e)))
+    await p.goto(BASE + "/")
+    await p.wait_for_function("()=>typeof openApp === 'function' && typeof worldGo === 'function'", timeout=30000)
+    await p.wait_for_timeout(2500)
+    await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove();"
+                     "document.querySelectorAll('#toasts .toast').forEach(t=>t.remove())}")
+    return b, p, errs
+
+
+def contrast(rgb1, rgb2):
+    def lum(c):
+        def ch(v):
+            v /= 255
+            return v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
+        r, g, b = (ch(x) for x in c[:3])
+        return .2126 * r + .7152 * g + .0722 * b
+    a, b = sorted([lum(rgb1), lum(rgb2)], reverse=True)
+    return (a + .05) / (b + .05)
+
+
+async def world(pw, tag, phone=False, size=(1440, 900)):
+    b, p, errs = await page_for(pw, phone, size=size)
+    await p.evaluate("()=>setImmersiveScene('world')")
+    await p.wait_for_function("()=>typeof WORLD!=='undefined' && WORLD.on && !!WORLD.v", timeout=30000)
+    await p.evaluate("()=>worldGo('night-kitchen')")
+    await p.wait_for_function("()=>WORLD.id==='night-kitchen'", timeout=20000)
+    await p.wait_for_timeout(5000)
+    shot = OUT / f"world-night-kitchen-{tag}.png"
+    await p.screenshot(path=str(shot))
+    # the greeting's colour against the darkest the room gets behind it
+    # read through a canvas: a mixed colour comes back as color(srgb …), not rgb()
+    col = await p.evaluate("()=>{const e=document.querySelector('.hm-hi');if(!e)return null;"
+                           "const x=document.createElement('canvas').getContext('2d');x.fillStyle=getComputedStyle(e).color;"
+                           "x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data]}")
+    if col and not phone:
+        check(contrast(col, (20, 16, 18)) >= 7, f"the greeting is light over a dark room (rgb {col[:3]})")
+    over = await p.evaluate("""()=>{const t=[...document.querySelectorAll('.wd-tag:not([hidden]) .wd-name')]
+        .map(n=>n.getBoundingClientRect()).filter(r=>r.width);let n=0;
+        for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i],b=t[j];
+          if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)n++}return [t.length,n]}""")
+    if not phone:
+        check(over[1] == 0, f"{over[0]} name tags drawn, {over[1]} overlapping")
+        clash = await p.evaluate("""()=>{const a=document.getElementById('omnibar').getBoundingClientRect();
+          const s=document.querySelector('.wd-side');if(!s)return false;
+          return [...s.children].filter(c=>!c.hidden&&c.getBoundingClientRect().width).some(c=>{const b=c.getBoundingClientRect();
+            return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom})}""")
+        check(not clash, "the lead's question keeps off the prompt bar")
+    check(not errs, f"no page errors in the World ({tag}): {errs[:2]}")
+    return b, p
+
+
+async def listening(p, tag):
+    await p.evaluate("""()=>{if(!('webkitSpeechRecognition' in window)){window.webkitSpeechRecognition=function(){
+        this.start=()=>{};this.stop=()=>{};this.abort=()=>{}}}
+      jarvisMode(true);document.getElementById('j-transcript').textContent='What did the night shift finish?'}""")
+    await p.wait_for_timeout(700)
+    r = await p.evaluate("()=>{const b=document.getElementById('jarvis-ov').getBoundingClientRect();return [b.width,b.height,innerWidth,innerHeight]}")
+    check(r[1] < r[3] * .5 and (r[0] < r[2] * .6 or r[2] < 600), f"listening is a panel ({int(r[0])}x{int(r[1])} on {r[2]}x{r[3]})")
+    hit = await p.evaluate("()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e && !e.closest('#jarvis-ov')}")
+    check(hit, "the middle of the screen is still the desktop's, not the listening panel's")
+    await p.screenshot(path=str(OUT / f"listening-corner-{tag}.png"))
+    await p.click("#j-size")
+    await p.wait_for_timeout(500)
+    full = await p.evaluate("()=>{const b=document.getElementById('jarvis-ov').getBoundingClientRect();return b.width>=innerWidth-2}")
+    check(full, "⤢ makes it the full screen")
+    await p.screenshot(path=str(OUT / f"listening-full-{tag}.png"))
+    await p.click("#j-size")
+    await p.click("#j-close")
+
+
+async def toast_over_dialog(pw):
+    b, p, errs = await page_for(pw, motion=False)
+    await p.evaluate("()=>openApp('spaces')")
+    await p.wait_for_timeout(2500)
+    await p.evaluate("""async()=>{SPCO.data=await fetch('/api/companies/people').then(r=>r.json());
+      const co=(SPCO.data.companies||[])[0];spcoPeople(co.id||'','Research')}""")
+    await p.wait_for_selector(".spco-dlg", timeout=15000)
+    btn = p.locator(".spco-dlg .spco-row button", has_text="Add").first
+    await btn.click()
+    await p.wait_for_selector("#toasts .toast", timeout=15000)
+    await p.wait_for_timeout(400)
+    top = await p.evaluate("""()=>{const t=document.querySelector('#toasts .toast');const r=t.getBoundingClientRect();
+      const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [t.textContent, !!(e&&t.contains(e))]}""")
+    check(top[1], f"the toast is on top of the dialog: {top[0][:60]!r}")
+    await p.screenshot(path=str(OUT / "toast-over-people-dialog-desk.png"))
+    await b.close()
+
+
+async def step_cards(pw):
+    b, p, errs = await page_for(pw, motion=False)
+    await p.evaluate("()=>openApp('chat')")
+    await p.wait_for_timeout(1500)
+    await p.evaluate("""async()=>{await newChat();const cid=currentConv||'c-look';currentConv=cid;
+      const s=ev=>handle(Object.assign({conversation_id:cid},ev));
+      s({type:'turn_start',model:'codex'});
+      s({type:'text_delta',text:'Checking what we know first.'});
+      s({type:'tool_start',call_id:'mcp-a1-1',name:'recall',args:{query:'INDmoney'},detail:'INDmoney'});
+      s({type:'tool_end',call_id:'mcp-a1-1',name:'recall',output:'INDmoney is connected through its MCP server.',ok:true});
+      s({type:'tool_start',call_id:'mcp-a1-2',name:'department_task',args:{department:'Research',task:'Validate the stock signals on the last 90 days and say which hold up.'},detail:'Research',pending_approval:true});
+      s({type:'approval_request',id:'ap1',call_id:'mcp-a1-2',name:'department_task',conversation_id:cid,
+         args:{department:'Research',task:'Validate the stock signals on the last 90 days and say which hold up.'},
+         reason:'Hand this to the Research desk',offer:null});
+    }""")
+    await p.wait_for_timeout(800)
+    # open the finished step: its output shows; the waiting one brings up its card
+    await p.locator("#feed .tool .head", has_text="recall").click()
+    await p.wait_for_timeout(300)
+    opened = await p.evaluate("()=>{const c=[...document.querySelectorAll('#feed .tool')].find(c=>c.textContent.includes('recall'));"
+                              "return c.classList.contains('open') && c.querySelector('.out').textContent}")
+    check(bool(opened) and "connected" in opened, "a tap on a step shows what it did")
+    st = await p.evaluate("()=>[...document.querySelectorAll('#feed .tool .tstat')].map(s=>s.textContent)")
+    check(any("awaiting approval · tap" in s for s in st), f"the waiting step says tap: {st}")
+    await p.locator("#feed .tool .head", has_text="department_task").click()
+    await p.wait_for_timeout(600)
+    seen = await p.evaluate("()=>approvalVisible('ap1')")
+    check(seen, "a tap on the waiting step brings its approval card into view")
+    await p.screenshot(path=str(OUT / "step-cards-desk.png"))
+    await b.close()
+
+
+async def main():
+    home = Path(os.environ.get("LOOK_HOME", "/tmp/look-fixes-home"))
+    from playwright.async_api import async_playwright
+    proc = up(Path(str(home) + "-row"), SEED_ROW)
+    try:
+        async with async_playwright() as pw:
+            print("\n1. The World over a dark room, nine people in a row", flush=True)
+            b, p = await world(pw, "row", size=(1300, 740))      # the owner's screen
+            await b.close()
+    finally:
+        proc.terminate()
+        proc.wait(10)
+    proc = up(home)
+    try:
+        async with async_playwright() as pw:
+            print("\n1b. The World with a company", flush=True)
+            b, p = await world(pw, "desk")
+            print("\n2. Listening in the corner", flush=True)
+            await listening(p, "desk")
+            await b.close()
+            # a phone is a phone app (tabs, no World scene): listening over its Home
+            b, p, _ = await page_for(pw, phone=True)
+            await listening(p, "phone")
+            await b.close()
+            print("\n3. A toast over the people dialog", flush=True)
+            await toast_over_dialog(pw)
+            print("\n4. Step cards", flush=True)
+            await step_cards(pw)
+    finally:
+        proc.terminate()
+        proc.wait(10)
+    print("\nFINDINGS", json.dumps(FINDINGS))
+
+
+asyncio.run(main())

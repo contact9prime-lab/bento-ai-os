@@ -1544,8 +1544,9 @@ class Agent:
             await self.emit({"type": "tool_start", "call_id": call_id, "name": name,
                              "args": args, "detail": tool_detail(name, args),
                              "pending_approval": True})
-            from .policy import _ASKED, _NEEDS_PERSON, _SAID
+            from .policy import _ASKED, _CALL, _NEEDS_PERSON, _SAID
             tok = _NEEDS_PERSON.set(must_person) if must_person else None
+            tok_call = _CALL.set(call_id or "")
             # how the card ended, written by whichever card settled it (policy.note_outcome):
             # a person's no, nobody answering and a Stop are three different things to say
             asked: dict = {}
@@ -1563,6 +1564,7 @@ class Agent:
             finally:
                 _ASKED.reset(tok_asked)
                 _SAID.reset(tok_said)
+                _CALL.reset(tok_call)
                 if tok is not None:
                     _NEEDS_PERSON.reset(tok)
                 if eth_ctx is not None:
