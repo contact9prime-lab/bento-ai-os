@@ -931,9 +931,26 @@ def sandbox_conf(cfg: dict) -> tuple[bool, str]:
     root = os.path.realpath(os.path.expanduser(sb.get("root") or cfg["workspace"]))
     # `sandbox.root` is the machine's, and an account that is not an admin starts from its
     # own folder: `_files_root` and the jail both begin here
-    if usersmod.workspace_problem(cfg.get("_uid"), root):
+    if usersmod.workspace_problem(cfg.get("_uid"), root) or _root_not_theirs(cfg, root):
         root = os.path.realpath(usersmod.workspace_of(cfg))
     return bool(sb.get("enabled")), root
+
+
+def _root_not_theirs(cfg: dict, root: str) -> bool:
+    """The machine's sandbox root is another account's folder, for this account.
+
+    Reported with a trace: a second admin's sandbox root was the machine's `~/AgentOS`, shared
+    read-write with the first account only. The tenant rule refused every write there ("belongs
+    to another account") and the sandbox refused the account's own workspace, so its agents could
+    write nowhere and every report failed. An account works in its own workspace unless the root
+    is inside its home or a folder shared with it read-write."""
+    uid = cfg.get("_uid") or ""
+    if not uid or not usersmod.enabled():
+        return False
+    home = os.path.realpath(str(usersmod.home_for(uid)))
+    if root == home or root.startswith(home + os.sep):
+        return False
+    return not _under_any(root, safe_folders(cfg, write=True))
 
 
 # A person said yes to this one step knowing there are no walls (agent.py sets it around the call).

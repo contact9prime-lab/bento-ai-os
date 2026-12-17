@@ -248,3 +248,31 @@ def test_the_envelope_keeps_only_sane_shares(raw):
     env = ex.Envelope(workspace="/tmp/ws", shares=tuple(raw)).sanitized()
     assert all(p.startswith("/") for p, _ in env.shares)
     assert len({p for p, _ in env.shares}) == len(env.shares)
+
+
+# ------------------------------------------------------------ a root that is somebody else's
+
+def test_an_account_whose_sandbox_root_is_another_accounts_folder_writes_in_its_own(tmp_path):
+    """Reported with a trace: the machine's sandbox root was ~/AgentOS, shared read-write with the
+    first account only. A second admin's agents were refused there ("belongs to another account")
+    and refused in their own workspace ("only paths inside ~/AgentOS are writable"): nowhere to
+    write, so every report failed."""
+    ada = usersmod.create("ada", "ada-password-1", role="admin")
+    bob = usersmod.create("bob", "bob-password-1", role="admin")
+    machine_root = tmp_path / "AgentOS"
+    machine_root.mkdir()
+    bob_ws = usersmod.home_for(bob["id"]) / "workspace"
+    bob_ws.mkdir(parents=True, exist_ok=True)
+    shares = [{"path": str(machine_root), "mode": "rw", "users": [ada["id"]]}]
+    cfg = {"workspace": str(bob_ws), "autonomy": "balanced", "policies": [], "default_model": "m",
+           "_uid": bob["id"], "sandbox": {"enabled": True, "root": str(machine_root), "folders": shares}}
+    with usersmod.as_user(bob["id"]):
+        tb = toolsmod.Toolbox(cfg, None)
+        assert toolsmod.sandbox_conf(cfg)[1] == str(bob_ws.resolve())
+        assert tb._sandbox_deny(str(bob_ws / "reports" / "nifty.html"), write=True) is None
+        assert tb._sandbox_deny(str(machine_root / "x.txt"), write=True), "still not bob's folder"
+    # the account it is shared with keeps the machine's root
+    cfg_ada = {**cfg, "_uid": ada["id"], "workspace": str(machine_root)}
+    with usersmod.as_user(ada["id"]):
+        assert toolsmod.sandbox_conf(cfg_ada)[1] == str(machine_root.resolve())
+        assert toolsmod.Toolbox(cfg_ada, None)._sandbox_deny(str(machine_root / "x.txt"), write=True) is None

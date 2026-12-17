@@ -278,6 +278,11 @@ detect them", and it was five gaps, so check all five when you touch sharing:
   files after they approved the write. Only an admin's workspace is shared: a non-admin
   choosing a workspace must never be a way to reach a folder.
 
+**An account's sandbox root is a folder it can reach** (`tools._root_not_theirs`, in `sandbox_conf`;
+`tests/test_shared_folders_reach.py`). The machine's `sandbox.root` shared read-write with the first account only left a
+second admin with nowhere to write: the tenant rule refused the root, the sandbox refused its workspace. When the root is
+neither in the account's home nor shared with it read-write, the account's own workspace is its root.
+
 **A tenant decides whose LLM keys an account spends, and nothing else** (`users.TENANT_KEYS`,
 `tenant_of`/`is_tenant_admin`/`can_manage`/`set_scope`/`tenant_cfg`/`save_tenant_cfg`, `vault.in_tenant`,
 the Users app's scope, `bento user scope|tenants`; `docs/users.md`, `tests/test_tenants.py`). Asked for as
