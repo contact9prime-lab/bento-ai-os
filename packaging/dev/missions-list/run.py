@@ -102,7 +102,29 @@ def main():
                 check(len(heads) == 2 and heads[0].startswith("Acme"), "grouped by company, the open one first")
                 pg.wait_for_timeout(500)
                 pg.screenshot(path=str(OUT / f"missions-list-{name}.png"))
+                pg.screenshot(path=str(OUT / f"missions-list-full-{name}.png"), full_page=True)
+                # two views: the list holds nothing for making a new one (reported as "scattered,
+                # things in the bottom"), and ＋ New mission opens the way to make one
+                check(pg.locator(".job-catalogue, #job-ai-in").count() == 0,
+                      f"{name}: Your missions has no catalogue or draft box under it")
+                if pg.locator("#job-new").count() == 0:
+                    FINDINGS.append(f"{name}: no ＋ New mission button")
+                    ctx.close()
+                    continue
+                pg.click("#job-new")
+                pg.wait_for_selector(".job-new #job-ai-in", timeout=10000)
+                check(pg.locator(".job-row").count() == 0, f"{name}: New mission shows no list")
+                check(pg.locator(".job-catalogue .job-card").count() > 0, f"{name}: New mission has the catalogue")
+                pg.wait_for_timeout(400)
+                pg.screenshot(path=str(OUT / f"missions-new-{name}.png"))
+                pg.click("#job-back")
+                pg.wait_for_selector("#job-new", timeout=10000)
+                check(pg.locator(".job-row").count() >= 3, f"{name}: ← Your missions comes back to the list")
                 if name == "desk":
+                    pg.locator(".job-row", has_text="morning").first.locator("button", has_text="Details").click()
+                    pg.wait_for_selector(".job-flow .jf", timeout=15000)
+                    pg.wait_for_timeout(500)
+                    pg.screenshot(path=str(OUT / "missions-details-desk.png"))
                     row = pg.locator(".job-row", has_text="sales-desk")
                     row.locator("button", has_text="Edit").click()
                     got = wait(lambda: pg.evaluate("() => (typeof FLW!=='undefined'&&FLW&&FLW.d&&FLW.d.name)||''"), 10)

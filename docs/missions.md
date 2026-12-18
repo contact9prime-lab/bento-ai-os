@@ -64,18 +64,27 @@ ConnectError` — not softened.
 
 ### One list of every mission
 
-The Missions tab lists every mission on the machine: the ones you took from the catalogue,
-each company's department desks, the one that comes with Bento and any you wrote yourself.
-They are grouped by the company they belong to, the open company first. **Edit** on a row
-opens that mission in the editor, and the Edit tab shows the same missions in more detail.
+The Missions tab has two views. **Your missions** lists every mission on the machine: the ones
+you took from the catalogue, each company's department desks, the one that comes with Bento and
+any you wrote yourself, then your agent on a schedule and your flows. They are grouped by the
+company they belong to, the open company first. **Details** opens a mission under its own row,
+and **Edit** opens it in the editor.
+
+**＋ New mission** opens the other view: describe your own first, then the ready-made ones for
+who you are. **← Your missions** goes back, and so does a mission you've just made. With no
+missions yet, the tab opens on New mission.
 
 ![The Missions tab: Acme's Sales desk under Acme, then the missions in no company](screenshots/missions-list-desk.png)
 
 ![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
 
+![New mission: Describe your own at the top, then the ready-made missions by who you are](screenshots/missions-new-desk.png)
+
 On a phone the rows stack and the buttons sit under each one.
 
 ![The Missions tab on a phone, grouped by company](screenshots/missions-list-phone.png)
+
+<img src="screenshots/missions-new-phone.png" alt="New mission on a phone: Describe your own, then the ready-made missions" width="300">
 
 ### Everything inside a mission
 

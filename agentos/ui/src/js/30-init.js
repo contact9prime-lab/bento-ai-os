@@ -66,7 +66,7 @@ async function powerDo(action,confirmMsg){
   }catch(e){toast(action+': '+e)}
 }
 $('#j-mic').innerHTML=svgMic(22);
-$('#j-mic').onclick=()=>{if(JARVIS.phase==='listening'){try{JARVIS.rec.stop()}catch(e){}}else jarvisListen()};
+$('#j-mic').onclick=jarvisMicTap;
 $('#j-close').onclick=()=>jarvisMode(false);
 $('#j-size').onclick=()=>jarvisBig(!jarvisIsBig());
 $('#tray-bell').onclick=e=>{e.stopPropagation();openNotifPanel()};

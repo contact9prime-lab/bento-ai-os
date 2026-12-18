@@ -302,15 +302,30 @@ and this machine turns it into text, with one of:
   in your home folder, plus its base model of about 150 MB. Bento also finds one you installed
   yourself in `~/.cache/whisper`, `~/whisper.cpp/models` or `/usr/share/whisper.cpp/models`, or the
   model named in `speech.hear.whisper_model`.
+- **A free Groq or Gemini key**, under AI providers. Both give a daily allowance with no card,
+  and the key may already be your brain's. Groq runs Whisper and answers in about a second for a
+  sentence. Gemini hears the recording sent with a short question; on its free plan Google may use
+  what it hears to improve its products. When the day's allowance runs out, the kiosk says so.
 - **The voice service under Settings → Voice.** The key that gives your agents their voices also
   hears you: ElevenLabs (Scribe), OpenAI (or the key under AI providers) or Google Cloud (its project
   needs the Speech-to-Text API turned on). Each costs a little per minute of audio.
 - **This browser**, where its own recogniser works.
 
-**Auto** uses whisper.cpp when it is here, then the service you chose for speaking, then any other
-key that can hear. You choose it in *Settings → Voice → Listening*. With none of them, Settings and the setup step offer both fixes side by side:
-*Add a voice key* and *Install whisper.cpp here*. The kiosk shows the sentence that says what to
-add, and no microphone.
+**Auto** uses whisper.cpp when it is here, then the service you chose for speaking, then a free
+Groq or Gemini key, then any other key that can hear. You choose it in *Settings → Voice →
+Listening*. With none of them, Settings and the setup step show one key box (Groq and Gemini first,
+checked before they're saved, and your brain left as it is) and *Install whisper.cpp here*. The kiosk
+shows the sentence that says what to add, and no microphone.
+
+An agent app such as Claude Code, Codex or Gemini CLI can't turn a recording into words for Bento.
+When one is your brain and nothing else can hear, the sentence says so.
+
+It's an utterance at a time: the kiosk records until you pause, then sends that. Words don't stream
+in while you're still talking.
+
+![Settings, Voice, Listening on a machine that can't hear yet: one key box with Groq and Gemini first](screenshots/hear-free-key-desk.png)
+
+![After a Groq key is added: Speech is understood by Groq, with the key under AI providers](screenshots/hear-free-key-after-desk.png)
 
 ![With an ElevenLabs key under Voice, the kiosk hears with it](screenshots/kiosk-hears-with-voice.png)
 
@@ -334,7 +349,7 @@ bento face kiosk on|off
 bento face wake name|always
 bento face word Hey Bento             # a wake word of your own; the name still works
 bento face test                       # record, understand, check the wake word
-bento face hear auto|whisper.cpp|elevenlabs|openai|google|browser
+bento face hear auto|whisper.cpp|groq|gemini|elevenlabs|openai|google|browser
 ```
 
 A terminal has no office to draw, so here you only set it.

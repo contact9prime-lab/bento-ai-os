@@ -17325,7 +17325,8 @@ async def api_setup_check_key(body: dict):
 
     `free` is the free way (the model with the most room in the free allowance). `backup` keeps the
     key's model as a brain to fall back on instead of the one it thinks with, so a second free key
-    takes over when the first one's allowance runs out for the day."""
+    takes over when the first one's allowance runs out for the day. `brain: false` saves the key
+    and nothing else (a free key added under Listening hears; it doesn't change who answers)."""
     from . import brainsetup
     from . import setup as setupmod
     b = body or {}
@@ -17342,14 +17343,16 @@ async def api_setup_check_key(body: dict):
         # a backup needs a brain to back up: with none yet, this key becomes the brain
         backup = bool(b.get("backup")) and bool(cfg.get("default_model")) \
             and not str(cfg.get("default_model")).startswith(pid + "/")
+        key_only = b.get("brain") is False
         choices = {"providers": {pid: {"api_key": brainsetup.clean_key(b.get("key"))}}}
-        if not backup:
+        if not backup and not key_only:
             choices["default_model"] = f"{pid}/{model}"
         report = setupmod.apply_setup(cfg, choices)
         if backup:
             cfg["brain_fallbacks"] = brainsetup.add_backup(cfg, pid, model)
             cfgmod.save_config(cfg)
-        state["store"].log("system", f"brain {'backup' if backup else 'set up'}: {pid}/{model}, key checked",
+        what = "key saved" if key_only else "backup" if backup else "set up"
+        state["store"].log("system", f"brain {what}: {pid}/{model}, key checked",
                            {"applied": report.get("applied")})
         got["backup"] = backup
         providers.forget_models()

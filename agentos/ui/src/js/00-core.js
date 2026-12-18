@@ -14,19 +14,19 @@ function jarvisSetPhase(p,status){
   document.body.classList.remove('js-listening','js-thinking','js-speaking');
   if(p!=='idle')document.body.classList.add('js-'+p);       // animate the Jarvis-experience orb too
   if(status){const st=$('#j-status');if(st)st.textContent=status;const jv=$('#js-voice');if(jv)jv.textContent=status}
+  jarvisWave(p==='listening');
 }
 function jarvisMode(on){
   const ov=$('#jarvis-ov');if(!ov)return;
   if(on){
-    if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window))return toast('speech recognition not available in this browser');
-    JARVIS.on=true;ov.classList.add('show');jarvisFit();
+    JARVIS.on=true;JARVIS.srBroken='';JARVIS.quiet=0;ov.classList.add('show');jarvisFit();
     $('#j-transcript').textContent='';$('#j-reply').textContent='';
     JARVIS.cid=JARVIS.cid||currentConv;
     if(typeof voiceAgentsLoad==='function')voiceAgentsLoad();   // the names a spoken request may open with
     jarvisListen();
   }else{
     JARVIS.on=false;ov.classList.remove('show');
-    try{JARVIS.rec&&JARVIS.rec.stop()}catch(e){}
+    jarvisHush();
     try{typeof speechStop==='function'?speechStop():speechSynthesis.cancel()}catch(e){}
     jarvisSetPhase('idle');
   }
@@ -42,13 +42,68 @@ function jarvisFit(){const ov=$('#jarvis-ov');if(!ov)return;
   const b=$('#j-size');if(b){b.textContent=big?'⤡':'⤢';b.title=big?'Small, in the corner':'Full screen';
     b.setAttribute('aria-label',b.title)}}
 function jarvisBig(on){try{localStorage.setItem('jarvis.big',on?'1':'0')}catch(e){}jarvisFit()}
+
+/* Who turns the voice into words. Reported as "when I am on the mic it is not transcribing":
+   the browser's recogniser failed (no permission, its service off or unreachable) and every
+   error but "nothing said" was ignored, so it started again in silence and read "listening…"
+   for ever. Now the browser's own recogniser is used when it works, this machine's hearing
+   (hearing.py: whisper.cpp, a free Groq or Gemini key, a voice key) when it doesn't or when
+   Settings → Voice → Listening chose one, and a failure is a sentence with its fix. */
+function jarvisHear(){let h={};try{h=(kioskFace().hear)||{}}catch(e){}return h}
+function jarvisEar(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,h=jarvisHear();
+  const server=!!h.engine&&h.engine!=='browser';
+  const chosen=!!h.setting&&h.setting!=='auto'&&h.setting!=='browser';
+  if(server&&(chosen||!SR||JARVIS.srBroken))return 'server';
+  if(SR&&!JARVIS.srBroken)return 'browser';
+  return server?'server':'';
+}
+var JV_FIX='Add a free Groq or Gemini key under Settings → Voice → Listening, and Bento will understand you itself.';
+function jarvisErrWords(er){
+  const mac=/Mac/.test(navigator.platform||navigator.userAgent||'');
+  if(er==='not-allowed')return 'The microphone is blocked for this page. Allow it from the icon in the address bar, then tap the mic.';
+  if(er==='service-not-allowed')return 'This browser’s speech service is turned off.'
+    +(mac?' On a Mac, turn on Dictation in System Settings → Keyboard.':'')+' Or: '+JV_FIX;
+  if(er==='network')return 'This browser can’t reach its speech service. '+JV_FIX;
+  if(er==='audio-capture')return 'No microphone was found. Plug one in, or check it isn’t muted.';
+  if(er==='language-not-supported')return 'This browser can’t understand that language. '+JV_FIX;
+  return 'The browser stopped listening ('+er+'). '+JV_FIX;
+}
+/* Stop listening and say why, with the way to fix it one tap away. The mic starts it again. */
+function jarvisHalt(why,fix){
+  jarvisHush();
+  jarvisSetPhase('idle','not listening');
+  const r=$('#j-reply');if(!r)return;
+  r.textContent=why;
+  if(fix!==false&&/Settings → Voice/.test(why)){
+    const b=document.createElement('button');b.className='endbtn j-fix';b.type='button';b.textContent='Listening settings';
+    b.onclick=()=>{openApp('settings');setTimeout(()=>{try{settingsGo('voice','Listening')}catch(e){}},150)};
+    r.appendChild(document.createElement('br'));r.appendChild(b);
+  }
+}
+function jarvisHush(){
+  try{JARVIS.rec&&JARVIS.rec.abort()}catch(e){}
+  try{JARVIS.mic&&JARVIS.mic.stop&&JARVIS.mic.stop()}catch(e){}
+  JARVIS.mic=null;
+}
+function jarvisMicTap(){
+  if(JARVIS.phase==='listening'){
+    if(JARVIS.mic){jarvisHalt('Tap the mic to talk.',false);return}   // this machine's ear: stop
+    try{JARVIS.rec.stop()}catch(e){}                                    // the browser's: finish now
+  }else{$('#j-reply').textContent='';jarvisListen()}
+}
 function jarvisListen(){
   if(!JARVIS.on)return;
+  const ear=jarvisEar();
+  if(!window.isSecureContext)return jarvisHalt('The browser won’t give this page the microphone, because it is plain http. '
+    +'Open Bento at its https address, or at localhost on this computer.');
+  if(!ear)return jarvisHalt('This browser can’t understand speech, and nothing on this machine can yet. '+JV_FIX);
+  if(ear==='server')return jarvisServerListen();
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   try{JARVIS.rec&&JARVIS.rec.abort()}catch(e){}
   const rec=new SR();JARVIS.rec=rec;
   rec.lang=(VOICE&&VOICE.lang)||'en-IN';rec.interimResults=true;rec.continuous=false;
-  let finalText='';
+  let finalText='',halt='';
   jarvisSetPhase('listening','listening…');
   let acted=false;
   rec.onresult=e=>{
@@ -61,14 +116,115 @@ function jarvisListen(){
     if(!acted&&typeof quickHear==='function')quickHear(heard,!!finalText,hit=>{
       acted=true;$('#j-reply').textContent='↯ '+hit.label;try{rec.abort()}catch(err){}});
   };
-  rec.onerror=ev=>{if(ev.error==='no-speech'&&JARVIS.on){jarvisListen()}};
+  rec.onerror=ev=>{
+    const er=String(ev.error||'');
+    if(er==='no-speech'||er==='aborted')return;          // onend listens again
+    if(typeof pageReport==='function')pageReport('voice','speech recogniser: '+er);
+    // the browser's own service can't: this machine's hearing takes over when it has one
+    if(er==='network'||er==='service-not-allowed'||er==='language-not-supported'){
+      JARVIS.srBroken=er;if(jarvisEar()==='server')return}
+    halt=jarvisErrWords(er);
+  };
   rec.onend=()=>{
+    if(!JARVIS.on||JARVIS.rec!==rec)return;
+    if(halt)return jarvisHalt(halt);
     const t=$('#j-transcript').textContent.trim();
-    if(!JARVIS.on)return;
     if(acted){setTimeout(jarvisListen,500);return}   // done here, nothing to ask the agent
     if(t){jarvisAsk(t)}else{jarvisListen()}   // nothing heard → keep listening
   };
   try{rec.start()}catch(e){setTimeout(jarvisListen,400)}
+}
+/* This machine's ear: one utterance recorded here (micOnce, cut at the pause) and turned into
+   words by /api/speech/hear, the kiosk's way. The wave is fed from the same recording. */
+async function jarvisServerListen(){
+  jarvisWave(false);                                     // the recording below gives the level
+  const ctl={};JARVIS.mic=ctl;
+  jarvisSetPhase('listening','listening…');
+  let wav;
+  try{wav=await micOnce({wait:12000,ctl,onLevel:jarvisLevel})}
+  catch(e){
+    if(JARVIS.mic!==ctl||!JARVIS.on)return;               // stopped on purpose
+    JARVIS.mic=null;
+    const m=String(e.message||e);
+    // a quiet room is not an error: listen again, and say so after a few
+    if(/did not hear anything/.test(m)&&++JARVIS.quiet<3)return jarvisListen();
+    if(/too short/.test(m))return jarvisListen();
+    return jarvisHalt(m);
+  }
+  if(JARVIS.mic!==ctl||!JARVIS.on)return;
+  JARVIS.mic=null;JARVIS.quiet=0;
+  jarvisSetPhase('thinking','understanding…');
+  const lang=String((typeof VOICE!=='undefined'&&VOICE.lang)||'').slice(0,5);
+  let d={};
+  try{const r=await fetch('/api/speech/hear?lang='+encodeURIComponent(lang),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav});
+    d=await r.json().catch(()=>({}));if(!r.ok)return jarvisHalt(d.error||('this machine could not understand that ('+r.status+')'))}
+  catch(e){return jarvisHalt('This machine could not be reached.')}
+  if(!JARVIS.on)return;
+  const t=String(d.text||'').trim();
+  if(!t)return jarvisListen();
+  $('#j-transcript').textContent=t;
+  jarvisAsk(t);
+}
+
+/* The sound wave. Reported as "it should show a sound wave, a blip when a voice is recorded,
+   as tall as it is loud". A flat line in a quiet room; each bar is a moment's loudness, newest
+   on the right. With the browser's recogniser (which gives no sound of its own) the page opens
+   the microphone too and reads its level; with this machine's ear the level comes from the
+   recording itself. Drawn only while listening, and the microphone is closed after. */
+var JWAVE={levels:[],raf:0,last:0,stream:null,ctx:null,an:null,buf:null};
+var JWAVE_BARS=40,JWAVE_STEP_MS=60;
+function jarvisLevel(v){
+  const now=performance.now();
+  if(now-JWAVE.last<JWAVE_STEP_MS){const i=JWAVE.levels.length-1;if(i>=0)JWAVE.levels[i]=Math.max(JWAVE.levels[i],v);return}
+  JWAVE.last=now;JWAVE.levels.push(Math.max(0,Math.min(1,v)));
+  while(JWAVE.levels.length>JWAVE_BARS)JWAVE.levels.shift();
+}
+function jarvisWave(on){
+  if(!on){
+    cancelAnimationFrame(JWAVE.raf);JWAVE.raf=0;
+    try{JWAVE.stream&&JWAVE.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+    try{JWAVE.ctx&&JWAVE.ctx.close()}catch(e){}
+    JWAVE.stream=JWAVE.ctx=JWAVE.an=null;JWAVE.levels=[];return;
+  }
+  if(!JWAVE.raf)JWAVE.raf=requestAnimationFrame(jarvisWaveDraw);
+  // the browser's recogniser hears without telling the page how loud: listen alongside it
+  if(JARVIS.mic||JWAVE.stream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  JWAVE.stream='opening';
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(st=>{
+    if(JARVIS.phase!=='listening'||JWAVE.stream!=='opening'){st.getTracks().forEach(t=>t.stop());if(JWAVE.stream==='opening')JWAVE.stream=null;return}
+    const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+    const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(st).connect(an);
+    JWAVE.stream=st;JWAVE.ctx=ctx;JWAVE.an=an;JWAVE.buf=new Float32Array(an.fftSize);
+    try{if(ctx.state==='suspended')ctx.resume()}catch(e){}
+  }).catch(()=>{JWAVE.stream=null});
+}
+function jarvisWaveDraw(){
+  JWAVE.raf=0;
+  if(JARVIS.phase!=='listening')return;
+  if(JWAVE.an){
+    JWAVE.an.getFloatTimeDomainData(JWAVE.buf);let sum=0;
+    for(let i=0;i<JWAVE.buf.length;i++)sum+=JWAVE.buf[i]*JWAVE.buf[i];
+    jarvisLevel(Math.min(1,Math.sqrt(sum/JWAVE.buf.length)*12));      // micOnce's scale
+  }else if(!JARVIS.mic)jarvisLevel(0);
+  const cv=document.getElementById('j-wave');
+  if(cv&&cv.offsetParent!==null){
+    const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    const col=getComputedStyle(document.getElementById('j-status')||document.body).color;
+    g.fillStyle=col;
+    const gap=w/JWAVE_BARS,bw=Math.max(2,gap*.55),mid=h/2,L=JWAVE.levels,off=JWAVE_BARS-L.length;
+    for(let i=0;i<JWAVE_BARS;i++){
+      const v=i<off?0:L[i-off];
+      // a floor of two pixels is the flat line; loudness raises the bar on both sides
+      const bh=Math.max(2,Math.min(h,Math.pow(v,.7)*h));
+      const x=i*gap+(gap-bw)/2;
+      g.globalAlpha=v>0.06?1:.45;
+      if(g.roundRect){g.beginPath();g.roundRect(x,mid-bh/2,bw,bh,bw/2);g.fill()}else g.fillRect(x,mid-bh/2,bw,bh);
+    }
+    g.globalAlpha=1;
+  }
+  JWAVE.raf=requestAnimationFrame(jarvisWaveDraw);
 }
 function jarvisAsk(text){
   if(!ws||ws.readyState!==1){jarvisSetPhase('idle','not connected');return}

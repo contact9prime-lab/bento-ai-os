@@ -657,14 +657,32 @@ def _voice_print(cfg, word: str) -> None:
 
 
 def _hear_fix(cfg, st) -> dict:
-    """Nothing here understands speech: offer the two fixes the screen offers. A voice key
-    (saved under Voice, so it also makes the agents speak) or whisper.cpp built here."""
+    """Nothing here understands speech: offer the fixes the screen offers. A free Groq or Gemini
+    key (saved under AI providers, checked first, the brain left alone), a voice key (saved under
+    Voice, so it also makes the agents speak), or whisper.cpp built here."""
+    import asyncio
+
+    from . import brainsetup as bs
     from . import hearing, speech
-    print(_wrap("Nothing here understands speech yet. A voice service key (ElevenLabs, OpenAI or "
-                "Google Cloud) hears as well as speaks, or whisper.cpp understands it on this machine "
-                "for free."))
-    pick = _ask("1 = paste a voice key, 2 = install whisper.cpp, Enter = skip", "")
+    print(_wrap("Nothing here understands speech yet. A free Groq or Gemini key is the quickest way "
+                "(no card). A voice service key (ElevenLabs, OpenAI or Google Cloud) hears as well as "
+                "speaks, and whisper.cpp understands it on this machine for free."))
+    pick = _ask("1 = a free Groq or Gemini key, 2 = a voice key, 3 = install whisper.cpp, Enter = skip", "")
     if pick == "1":
+        pid = {"1": "groq", "2": "google"}.get(_ask("Which? 1 Groq, 2 Gemini", "1"), "groq")
+        g = bs.entry(pid)
+        print(f"  Get a key: {g['key_url']}")
+        key = bs.clean_key(getpass.getpass(f"  {g['name']} API key (not shown): "))
+        if key:
+            got = asyncio.run(bs.check_key(pid, key, cfg))
+            if got.get("ok"):
+                p = cfg.setdefault("providers", {}).setdefault(got["provider"], {})
+                p["api_key"], p["enabled"] = key, True
+                _save(cfg)
+                print(f"  ✓ saved under AI providers. {bs.entry(got['provider'])['name']} understands speech now.")
+            else:
+                print(f"  ✗ {got.get('error')}")
+    elif pick == "2":
         eng = {"1": "elevenlabs", "2": "openai", "3": "google"}.get(
             _ask("Which service? 1 ElevenLabs, 2 OpenAI, 3 Google Cloud", "1"), "elevenlabs")
         key = getpass.getpass(f"  {hearing.TITLES[eng]} API key (not shown): ").strip()
@@ -672,7 +690,7 @@ def _hear_fix(cfg, st) -> dict:
             speech.save(cfg, {"engine": eng, "keys": {eng: key}})
             _save(cfg)
             print(f"  ✓ saved under Voice. Your agents speak with {hearing.TITLES[eng]} too.")
-    elif pick == "2":
+    elif pick == "3":
         _offer_component("whisper-cpp")
     st = hearing.status(cfg)
     print("  " + st["line"])

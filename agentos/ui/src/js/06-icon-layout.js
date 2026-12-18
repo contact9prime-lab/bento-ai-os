@@ -205,6 +205,7 @@ function buildDesktop(){
       <button data-x="arr-grid">Auto arrange icons</button>
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
+      <button data-x="addwidget">Add a widget…</button>
       <button data-x="arrange">Arrange widgets</button><hr>
       ${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
@@ -212,6 +213,7 @@ function buildDesktop(){
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
       const x=b.dataset.x;
       if(x==='arrange')arrangeWidgets();
+      else if(x==='addwidget')widgetPicker(e);
       else if(x==='arr-grid')arrangeIcons(false);
       else if(x==='arr-name')arrangeIcons(true);
       else if(x==='arr-bento')arrangeBento();

@@ -460,6 +460,30 @@ def _judge_delete(words: list[str], cwd: str, cfg: dict, exact: bool) -> Verdict
     return None
 
 
+_FIND_DELETES = re.compile(r"(?:^|\s)-delete\b|-(?:exec|execdir|ok|okdir)\s+\S*\b(?:rm|shred|srm|wipe|unlink)\b")
+
+
+def _deletes(words: list[str], line: str = "") -> bool:
+    """Does this command delete at all? `find` only lists unless it is told to delete (-delete, or
+    -exec/-execdir/-ok/-okdir with a deleting program). Reported with a card that called
+    `ls; find /opt … -iname "*scene*" 2>/dev/null | head` a delete Bento couldn't see: every
+    find on a line the reader couldn't read exactly was counted as one."""
+    prog = os.path.basename(words[0]) if words else ""
+    if prog != "find":
+        return True
+    args = words[1:]
+    # a substitution splits the line before the reader sees it (`find $(cat list) -exec rm …`
+    # comes apart at the `$(`), so the whole line is read too
+    if "-delete" in args or (line and _FIND_DELETES.search(line)):
+        return True
+    for i, a in enumerate(args):
+        if a in ("-exec", "-execdir", "-ok", "-okdir"):
+            nxt = next((w for w in args[i + 1:] if w not in (";", "\\;", "+")), "")
+            if os.path.basename(nxt) in ("rm", "shred", "srm", "wipe", "unlink"):
+                return True
+    return False
+
+
 def _wreck_of(words: list[str], tops: list[str], cwd: str) -> str:
     """A delete that takes out the system, a disk or a whole home: the root itself, or a
     wildcard over everything in one (`/*`, `~/*`, `~/.*`)."""
@@ -625,7 +649,7 @@ def judge_command(line: str, cfg: dict, cwd: str = "") -> Verdict:
             v = _judge_delete(words, cwd, cfg, exact)
             if v:
                 found.append(v)
-            elif not exact and prog in ("rm", "shred", "srm", "wipe", "find", "unlink"):
+            elif not exact and prog in ("rm", "shred", "srm", "wipe", "find", "unlink") and _deletes(words, line):
                 hidden = True
         elif prog == "xargs" and any(os.path.basename(w) in ("rm", "shred") for w in words[1:]):
             found.append(Verdict("caution", "unread",

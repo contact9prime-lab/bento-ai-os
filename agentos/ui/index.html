@@ -1451,6 +1451,11 @@ body.dev-mobile .st-sched .endbtn{max-width:100%;white-space:normal}
 @keyframes jspin{to{transform:rotate(360deg)}}
 @keyframes jspeak{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 #j-status{font-size:var(--fs-base);color:var(--acc);font-weight:600;letter-spacing:.4px}
+/* the sound wave: a flat line in a quiet room, a bar as tall as the voice is loud. Shown only
+   while listening; drawn by jarvisWaveDraw from the microphone's level. */
+#j-wave{display:none;width:min(320px,80vw);height:36px}
+#jarvis-ov.listening #j-wave{display:block}
+#jarvis-ov.compact #j-wave{width:100%;max-width:260px;height:28px}
 #j-transcript{font-size:var(--fs-xl);color:var(--txt);min-height:28px;font-weight:500}
 #j-reply{font-size:var(--fs-base);color:var(--dim);line-height:1.6;max-height:34vh;overflow-y:auto;user-select:text}
 .jbtns{display:flex;gap:12px;align-items:center;margin-top:6px}
@@ -1473,7 +1478,7 @@ body.dev-mobile .st-sched .endbtn{max-width:100%;white-space:normal}
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);border-radius:20px;box-shadow:var(--el-4,0 14px 40px rgba(0,0,0,.35))}
 #jarvis-ov.compact.show{display:block;animation:wdPop .22s var(--ease-out,ease)}
 #jarvis-ov.compact .jbox{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 14px 12px;max-width:none}
-#jarvis-ov.compact .jorb{grid-row:span 3;width:56px;height:56px;align-self:start}
+#jarvis-ov.compact .jorb{grid-row:span 4;width:56px;height:56px;align-self:start}
 #jarvis-ov.compact .jorb .jcore{width:24px;height:24px;box-shadow:0 0 18px 3px color-mix(in srgb,var(--acc) 45%,transparent)}
 #jarvis-ov.compact .jring.r1{width:36px;height:36px}#jarvis-ov.compact .jring.r2{width:46px;height:46px}
 #jarvis-ov.compact .jring.r3{width:56px;height:56px}
@@ -1486,6 +1491,9 @@ body.dev-mobile .st-sched .endbtn{max-width:100%;white-space:normal}
 #jarvis-ov.compact .jbtns .endbtn{min-height:40px}
 body.dev-mobile #jarvis-ov.compact{right:12px;left:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}
+
+/* A fix the sentence names (Settings → Voice → Listening), one tap away */
+#j-reply .j-fix{margin-top:8px}
 
 /* ---- Executors: the tool checkboxes are the envelope, so they read as a list
    of grants rather than a row of anonymous boxes ---- */
@@ -3292,6 +3300,13 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 
 /* the mission's X-ray button sits above its steps (xray.mission) */
 .jf>.jf-xray{list-style:none;margin:0 0 10px}
+
+/* Missions: two views. The head row holds the title and the one way to the other view. */
+.job-head{display:flex;align-items:center;gap:var(--sp-3);margin:4px 0 var(--sp-2)}
+.job-head h3{margin:0}
+.job-head .pact{margin-left:auto}
+.job-new .job-or{margin-top:var(--sp-5)}
+.job-none .linkbtn{font:inherit}
 /* ================= onboarding =================
    Two columns: a rail you can move around in freely, and one pane at a time. The
    rail is the point — a linear wizard hides how much is left and gives you nowhere
@@ -8492,6 +8507,15 @@ body.dev-touch .vp-only{min-height:var(--tap)}
    would draw the same widget a second time behind it (reported with a screenshot: one widget,
    twice). On this scene the board is where widgets live. */
 body.imm-apps #widgets{display:none}
+
+/* Plain: the wallpaper, the search bar and your widgets. The greeting and its chips go. */
+body.imm-plain #home{display:none}
+#widgets .plain-hint{position:absolute;left:50%;top:58%;transform:translateX(-50%);pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5);
+  border-radius:16px;background:color-mix(in srgb,var(--bg2) 86%,transparent);
+  border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:var(--el-2,0 6px 18px rgba(0,0,0,.18))}
+#widgets .plain-hint p{margin:0;color:var(--txt2,var(--dim));font-size:var(--fs-sm)}
+body.has-win #widgets .plain-hint{display:none}
 /* `.whotab`, never `.ctab`: that is Chat's pill tabs, and on a phone it drew a 999px oval round the table.
    Who may talk to the agent: Telegram's people and groups, WhatsApp's people (16b-chantables.js).
    A table on a wide window; under 560px of its own width each row is a card with labelled values,
@@ -10580,6 +10604,7 @@ body.phone .reg .save,body.phone .reg #reg-scene-open{min-height:44px}
 <div id="jarvis-ov"><div class="jbox">
   <div class="jorb" id="j-orb"><span class="jring r1"></span><span class="jring r2"></span><span class="jring r3"></span><span class="jcore"></span></div>
   <div id="j-status">tap the mic to talk</div>
+  <canvas id="j-wave" width="240" height="36" aria-hidden="true"></canvas>
   <div id="j-transcript"></div>
   <div id="j-reply"></div>
   <div class="jbtns">
@@ -10624,19 +10649,19 @@ function jarvisSetPhase(p,status){
   document.body.classList.remove('js-listening','js-thinking','js-speaking');
   if(p!=='idle')document.body.classList.add('js-'+p);       // animate the Jarvis-experience orb too
   if(status){const st=$('#j-status');if(st)st.textContent=status;const jv=$('#js-voice');if(jv)jv.textContent=status}
+  jarvisWave(p==='listening');
 }
 function jarvisMode(on){
   const ov=$('#jarvis-ov');if(!ov)return;
   if(on){
-    if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window))return toast('speech recognition not available in this browser');
-    JARVIS.on=true;ov.classList.add('show');jarvisFit();
+    JARVIS.on=true;JARVIS.srBroken='';JARVIS.quiet=0;ov.classList.add('show');jarvisFit();
     $('#j-transcript').textContent='';$('#j-reply').textContent='';
     JARVIS.cid=JARVIS.cid||currentConv;
     if(typeof voiceAgentsLoad==='function')voiceAgentsLoad();   // the names a spoken request may open with
     jarvisListen();
   }else{
     JARVIS.on=false;ov.classList.remove('show');
-    try{JARVIS.rec&&JARVIS.rec.stop()}catch(e){}
+    jarvisHush();
     try{typeof speechStop==='function'?speechStop():speechSynthesis.cancel()}catch(e){}
     jarvisSetPhase('idle');
   }
@@ -10652,13 +10677,68 @@ function jarvisFit(){const ov=$('#jarvis-ov');if(!ov)return;
   const b=$('#j-size');if(b){b.textContent=big?'⤡':'⤢';b.title=big?'Small, in the corner':'Full screen';
     b.setAttribute('aria-label',b.title)}}
 function jarvisBig(on){try{localStorage.setItem('jarvis.big',on?'1':'0')}catch(e){}jarvisFit()}
+
+/* Who turns the voice into words. Reported as "when I am on the mic it is not transcribing":
+   the browser's recogniser failed (no permission, its service off or unreachable) and every
+   error but "nothing said" was ignored, so it started again in silence and read "listening…"
+   for ever. Now the browser's own recogniser is used when it works, this machine's hearing
+   (hearing.py: whisper.cpp, a free Groq or Gemini key, a voice key) when it doesn't or when
+   Settings → Voice → Listening chose one, and a failure is a sentence with its fix. */
+function jarvisHear(){let h={};try{h=(kioskFace().hear)||{}}catch(e){}return h}
+function jarvisEar(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,h=jarvisHear();
+  const server=!!h.engine&&h.engine!=='browser';
+  const chosen=!!h.setting&&h.setting!=='auto'&&h.setting!=='browser';
+  if(server&&(chosen||!SR||JARVIS.srBroken))return 'server';
+  if(SR&&!JARVIS.srBroken)return 'browser';
+  return server?'server':'';
+}
+var JV_FIX='Add a free Groq or Gemini key under Settings → Voice → Listening, and Bento will understand you itself.';
+function jarvisErrWords(er){
+  const mac=/Mac/.test(navigator.platform||navigator.userAgent||'');
+  if(er==='not-allowed')return 'The microphone is blocked for this page. Allow it from the icon in the address bar, then tap the mic.';
+  if(er==='service-not-allowed')return 'This browser’s speech service is turned off.'
+    +(mac?' On a Mac, turn on Dictation in System Settings → Keyboard.':'')+' Or: '+JV_FIX;
+  if(er==='network')return 'This browser can’t reach its speech service. '+JV_FIX;
+  if(er==='audio-capture')return 'No microphone was found. Plug one in, or check it isn’t muted.';
+  if(er==='language-not-supported')return 'This browser can’t understand that language. '+JV_FIX;
+  return 'The browser stopped listening ('+er+'). '+JV_FIX;
+}
+/* Stop listening and say why, with the way to fix it one tap away. The mic starts it again. */
+function jarvisHalt(why,fix){
+  jarvisHush();
+  jarvisSetPhase('idle','not listening');
+  const r=$('#j-reply');if(!r)return;
+  r.textContent=why;
+  if(fix!==false&&/Settings → Voice/.test(why)){
+    const b=document.createElement('button');b.className='endbtn j-fix';b.type='button';b.textContent='Listening settings';
+    b.onclick=()=>{openApp('settings');setTimeout(()=>{try{settingsGo('voice','Listening')}catch(e){}},150)};
+    r.appendChild(document.createElement('br'));r.appendChild(b);
+  }
+}
+function jarvisHush(){
+  try{JARVIS.rec&&JARVIS.rec.abort()}catch(e){}
+  try{JARVIS.mic&&JARVIS.mic.stop&&JARVIS.mic.stop()}catch(e){}
+  JARVIS.mic=null;
+}
+function jarvisMicTap(){
+  if(JARVIS.phase==='listening'){
+    if(JARVIS.mic){jarvisHalt('Tap the mic to talk.',false);return}   // this machine's ear: stop
+    try{JARVIS.rec.stop()}catch(e){}                                    // the browser's: finish now
+  }else{$('#j-reply').textContent='';jarvisListen()}
+}
 function jarvisListen(){
   if(!JARVIS.on)return;
+  const ear=jarvisEar();
+  if(!window.isSecureContext)return jarvisHalt('The browser won’t give this page the microphone, because it is plain http. '
+    +'Open Bento at its https address, or at localhost on this computer.');
+  if(!ear)return jarvisHalt('This browser can’t understand speech, and nothing on this machine can yet. '+JV_FIX);
+  if(ear==='server')return jarvisServerListen();
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   try{JARVIS.rec&&JARVIS.rec.abort()}catch(e){}
   const rec=new SR();JARVIS.rec=rec;
   rec.lang=(VOICE&&VOICE.lang)||'en-IN';rec.interimResults=true;rec.continuous=false;
-  let finalText='';
+  let finalText='',halt='';
   jarvisSetPhase('listening','listening…');
   let acted=false;
   rec.onresult=e=>{
@@ -10671,14 +10751,115 @@ function jarvisListen(){
     if(!acted&&typeof quickHear==='function')quickHear(heard,!!finalText,hit=>{
       acted=true;$('#j-reply').textContent='↯ '+hit.label;try{rec.abort()}catch(err){}});
   };
-  rec.onerror=ev=>{if(ev.error==='no-speech'&&JARVIS.on){jarvisListen()}};
+  rec.onerror=ev=>{
+    const er=String(ev.error||'');
+    if(er==='no-speech'||er==='aborted')return;          // onend listens again
+    if(typeof pageReport==='function')pageReport('voice','speech recogniser: '+er);
+    // the browser's own service can't: this machine's hearing takes over when it has one
+    if(er==='network'||er==='service-not-allowed'||er==='language-not-supported'){
+      JARVIS.srBroken=er;if(jarvisEar()==='server')return}
+    halt=jarvisErrWords(er);
+  };
   rec.onend=()=>{
+    if(!JARVIS.on||JARVIS.rec!==rec)return;
+    if(halt)return jarvisHalt(halt);
     const t=$('#j-transcript').textContent.trim();
-    if(!JARVIS.on)return;
     if(acted){setTimeout(jarvisListen,500);return}   // done here, nothing to ask the agent
     if(t){jarvisAsk(t)}else{jarvisListen()}   // nothing heard → keep listening
   };
   try{rec.start()}catch(e){setTimeout(jarvisListen,400)}
+}
+/* This machine's ear: one utterance recorded here (micOnce, cut at the pause) and turned into
+   words by /api/speech/hear, the kiosk's way. The wave is fed from the same recording. */
+async function jarvisServerListen(){
+  jarvisWave(false);                                     // the recording below gives the level
+  const ctl={};JARVIS.mic=ctl;
+  jarvisSetPhase('listening','listening…');
+  let wav;
+  try{wav=await micOnce({wait:12000,ctl,onLevel:jarvisLevel})}
+  catch(e){
+    if(JARVIS.mic!==ctl||!JARVIS.on)return;               // stopped on purpose
+    JARVIS.mic=null;
+    const m=String(e.message||e);
+    // a quiet room is not an error: listen again, and say so after a few
+    if(/did not hear anything/.test(m)&&++JARVIS.quiet<3)return jarvisListen();
+    if(/too short/.test(m))return jarvisListen();
+    return jarvisHalt(m);
+  }
+  if(JARVIS.mic!==ctl||!JARVIS.on)return;
+  JARVIS.mic=null;JARVIS.quiet=0;
+  jarvisSetPhase('thinking','understanding…');
+  const lang=String((typeof VOICE!=='undefined'&&VOICE.lang)||'').slice(0,5);
+  let d={};
+  try{const r=await fetch('/api/speech/hear?lang='+encodeURIComponent(lang),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav});
+    d=await r.json().catch(()=>({}));if(!r.ok)return jarvisHalt(d.error||('this machine could not understand that ('+r.status+')'))}
+  catch(e){return jarvisHalt('This machine could not be reached.')}
+  if(!JARVIS.on)return;
+  const t=String(d.text||'').trim();
+  if(!t)return jarvisListen();
+  $('#j-transcript').textContent=t;
+  jarvisAsk(t);
+}
+
+/* The sound wave. Reported as "it should show a sound wave, a blip when a voice is recorded,
+   as tall as it is loud". A flat line in a quiet room; each bar is a moment's loudness, newest
+   on the right. With the browser's recogniser (which gives no sound of its own) the page opens
+   the microphone too and reads its level; with this machine's ear the level comes from the
+   recording itself. Drawn only while listening, and the microphone is closed after. */
+var JWAVE={levels:[],raf:0,last:0,stream:null,ctx:null,an:null,buf:null};
+var JWAVE_BARS=40,JWAVE_STEP_MS=60;
+function jarvisLevel(v){
+  const now=performance.now();
+  if(now-JWAVE.last<JWAVE_STEP_MS){const i=JWAVE.levels.length-1;if(i>=0)JWAVE.levels[i]=Math.max(JWAVE.levels[i],v);return}
+  JWAVE.last=now;JWAVE.levels.push(Math.max(0,Math.min(1,v)));
+  while(JWAVE.levels.length>JWAVE_BARS)JWAVE.levels.shift();
+}
+function jarvisWave(on){
+  if(!on){
+    cancelAnimationFrame(JWAVE.raf);JWAVE.raf=0;
+    try{JWAVE.stream&&JWAVE.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+    try{JWAVE.ctx&&JWAVE.ctx.close()}catch(e){}
+    JWAVE.stream=JWAVE.ctx=JWAVE.an=null;JWAVE.levels=[];return;
+  }
+  if(!JWAVE.raf)JWAVE.raf=requestAnimationFrame(jarvisWaveDraw);
+  // the browser's recogniser hears without telling the page how loud: listen alongside it
+  if(JARVIS.mic||JWAVE.stream||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  JWAVE.stream='opening';
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(st=>{
+    if(JARVIS.phase!=='listening'||JWAVE.stream!=='opening'){st.getTracks().forEach(t=>t.stop());if(JWAVE.stream==='opening')JWAVE.stream=null;return}
+    const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+    const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(st).connect(an);
+    JWAVE.stream=st;JWAVE.ctx=ctx;JWAVE.an=an;JWAVE.buf=new Float32Array(an.fftSize);
+    try{if(ctx.state==='suspended')ctx.resume()}catch(e){}
+  }).catch(()=>{JWAVE.stream=null});
+}
+function jarvisWaveDraw(){
+  JWAVE.raf=0;
+  if(JARVIS.phase!=='listening')return;
+  if(JWAVE.an){
+    JWAVE.an.getFloatTimeDomainData(JWAVE.buf);let sum=0;
+    for(let i=0;i<JWAVE.buf.length;i++)sum+=JWAVE.buf[i]*JWAVE.buf[i];
+    jarvisLevel(Math.min(1,Math.sqrt(sum/JWAVE.buf.length)*12));      // micOnce's scale
+  }else if(!JARVIS.mic)jarvisLevel(0);
+  const cv=document.getElementById('j-wave');
+  if(cv&&cv.offsetParent!==null){
+    const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    const col=getComputedStyle(document.getElementById('j-status')||document.body).color;
+    g.fillStyle=col;
+    const gap=w/JWAVE_BARS,bw=Math.max(2,gap*.55),mid=h/2,L=JWAVE.levels,off=JWAVE_BARS-L.length;
+    for(let i=0;i<JWAVE_BARS;i++){
+      const v=i<off?0:L[i-off];
+      // a floor of two pixels is the flat line; loudness raises the bar on both sides
+      const bh=Math.max(2,Math.min(h,Math.pow(v,.7)*h));
+      const x=i*gap+(gap-bw)/2;
+      g.globalAlpha=v>0.06?1:.45;
+      if(g.roundRect){g.beginPath();g.roundRect(x,mid-bh/2,bw,bh,bw/2);g.fill()}else g.fillRect(x,mid-bh/2,bw,bh);
+    }
+    g.globalAlpha=1;
+  }
+  JWAVE.raf=requestAnimationFrame(jarvisWaveDraw);
 }
 function jarvisAsk(text){
   if(!ws||ws.readyState!==1){jarvisSetPhase('idle','not connected');return}
@@ -12690,7 +12871,7 @@ function immersiveOn(){return IMMERSIVE.on}
    stays the person's (IMMERSIVE.scene); only what this screen draws changes, and
    `bento profile full` lifts it. PLATFORM is a `let` in a later file and arrives later
    still, so until it does the last answer this browser heard is used (screen.lite). */
-var LITE_SCENES={aurora:1,office:1,devices:1};
+var LITE_SCENES={aurora:1,office:1,devices:1,plain:1};
 function liteScreen(){
   let p=null;try{p=PLATFORM}catch(e){}
   if(p&&typeof p.small==='boolean')return p.small&&!p.remote_client;
@@ -12708,7 +12889,7 @@ function zeroScreen(){
    the Devices scene (01h-devscene.js), and on a browser that never chose, desktop 1 does and
    desktop 2 is the Town. Desktop 1's choice is still `immersive.scene`, as before desktops had
    scenes; the others are `immersive.scene.d<n>`. curDesk and DESKS are `let`s in a later file. */
-var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub'};
+var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub',plain:'Plain'};
 function deskNow(){try{return curDesk}catch(e){try{return +localStorage.getItem('curDesk')||1}catch(e2){return 1}}}
 function deskCount(){try{return DESKS}catch(e){try{return +localStorage.getItem('desks')||2}catch(e2){return 2}}}
 function deviceHub(){
@@ -12839,6 +13020,9 @@ function applyImmersive(){
   document.body.classList.toggle('imm-mind',IMMERSIVE.on&&scene==='mind');
   document.body.classList.toggle('imm-devices',IMMERSIVE.on&&scene==='devices');
   document.body.classList.toggle('imm-apps',IMMERSIVE.on&&scene==='apps');
+  // Plain: your wallpaper, the search bar and the widgets you pin, nothing else (07-widgets.js)
+  document.body.classList.toggle('imm-plain',IMMERSIVE.on&&scene==='plain');
+  if(typeof plainHint==='function')plainHint();
   immersiveParallax(IMMERSIVE.on);
   immersiveIcons(IMMERSIVE.on);
   homeRender();
@@ -12873,7 +13057,7 @@ function applyImmersive(){
    this value comes out of localStorage, which outlives any release that renames a
    scene, and a desktop that fails to paint because of a stale string is not a
    trade worth making. */
-var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps'];
+var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps','plain'];
 /* The scene of the desktop in front. A browser choosing for the first time keeps what every other
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){
@@ -17535,7 +17719,7 @@ function buildPager(){
     a.onclick=()=>deskAdd();p.appendChild(a)}
   deskBtnPaint();
 }
-var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',aurora:'✦',movement:'◷',crew:'☺',office:'▤',hq:'▤',world:'❀',mind:'✺'};
+var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',plain:'□',aurora:'✦',movement:'◷',crew:'☺',office:'▤',hq:'▤',world:'❀',mind:'✺'};
 /* ---- what a desktop shows, chosen on the desktop ----
    Asked for as "every desktop I add, I can change the scene of the desktop: Town, Device, App Hub
    (with widgets). That option should be available on the desktop itself. Also I should be able to
@@ -17546,7 +17730,7 @@ var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',aurora:'✦',movemen
    browser's). The open company is the account's, so another browser signed in as you moves too.
    TUI: not applicable, a terminal has no desktops or scenes; `bento company open` switches
    companies there. SUI: a page control inside the menu-bar band, whose height it never changes. */
-var DESK_MAIN_SCENES=['island','devices','apps'];
+var DESK_MAIN_SCENES=['island','devices','apps','plain'];
 var DESKCO={list:[],at:0};
 function deskCompanyOf(n){try{return localStorage.getItem('desk.company.d'+n)||''}catch(e){return ''}}
 function deskCompanyName(id){const c=DESKCO.list.find(x=>x.id===id);return c?c.name:''}
@@ -21513,6 +21697,7 @@ function buildDesktop(){
       <button data-x="arr-grid">Auto arrange icons</button>
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
+      <button data-x="addwidget">Add a widget…</button>
       <button data-x="arrange">Arrange widgets</button><hr>
       ${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
@@ -21520,6 +21705,7 @@ function buildDesktop(){
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
       const x=b.dataset.x;
       if(x==='arrange')arrangeWidgets();
+      else if(x==='addwidget')widgetPicker(e);
       else if(x==='arr-grid')arrangeIcons(false);
       else if(x==='arr-name')arrangeIcons(true);
       else if(x==='arr-bento')arrangeBento();
@@ -23246,6 +23432,7 @@ function renderWidgets(){
   const here=WIDGETS.filter(w=>(apps[w.app_id]||routineOf(w))&&!w.place&&(w.desk||1)===curDesk);
   const want=new Set(here.map(w=>w.app_id));
   Object.keys(widgetEls).forEach(id=>{if(!want.has(id)){widgetEls[id].remove();delete widgetEls[id]}});
+  plainHint(here.length);
   here.forEach(wd=>{
     const a=apps[wd.app_id],rt=routineOf(wd);
     let el=widgetEls[wd.app_id];
@@ -23317,7 +23504,8 @@ async function saveWidgets(){
 function pinWidget(appId){
   if(WIDGETS.some(w=>w.app_id===appId&&(w.desk||1)===curDesk))return toast('already on this desktop');
   const n=WIDGETS.filter(w=>(w.desk||1)===curDesk).length,dim=widgetSizeOf(appId);
-  WIDGETS.push({app_id:appId,desk:curDesk,x:170+(n%3)*320,y:40+(n%2)*235,w:dim.w,h:dim.h});
+  const at=plainSpot(n,dim);
+  WIDGETS.push({app_id:appId,desk:curDesk,x:at?at.x:170+(n%3)*320,y:at?at.y:40+(n%2)*235,w:dim.w,h:dim.h});
   renderWidgets();saveWidgets();toast('pinned to Desktop '+curDesk);
 }
 function unpinWidget(appId){
@@ -23328,7 +23516,8 @@ function arrangeWidgets(){
   const desk=$('#desktop'),cols=Math.max(1,Math.floor((desk.clientWidth-180)/320));
   WIDGETS.filter(w=>(w.desk||1)===curDesk).forEach((w,i)=>{
     const dim=widgetSizeOf(w.app_id);
-    w.w=dim.w;w.h=dim.h;w.x=170+(i%cols)*315;w.y=20+Math.floor(i/cols)*225});
+    const at=plainSpot(i,dim);
+    w.w=dim.w;w.h=dim.h;w.x=at?at.x:170+(i%cols)*315;w.y=at?at.y:20+Math.floor(i/cols)*225});
   renderWidgets();saveWidgets();toast('▦ widgets arranged on Desktop '+curDesk);
 }
 
@@ -23361,6 +23550,52 @@ function createRoutineWidgetEl(wd,rt){
   el.querySelector('.x').onclick=()=>unpinWidget(wd.app_id);
   widgetDrag(el,el.querySelector('.wgh'),wd.app_id);
   return el;
+}
+
+/* ---- the Plain scene: your wallpaper, the search bar, and the widgets you pin ----
+   Asked for as "a very simple scene which has nothing but the desktop with the search bar, and I
+   should be able to stick apps' widgets to it". The widgets are the desktop's own (this file); the
+   scene only clears everything else away (body.imm-plain). A desktop with none says how to add one,
+   with the button, because an empty screen with nothing to press reads as broken. */
+function plainHint(count){
+  const box=$('#widgets');if(!box)return;
+  let h=box.querySelector('.plain-hint');
+  let n=count;
+  // 01b applies the scene at first paint, before this file's `let WIDGETS` exists: reading it
+  // there would throw and stop the whole bundle. renderWidgets calls this again once it runs.
+  if(n===undefined)try{n=WIDGETS.filter(w=>!w.place&&(w.desk||1)===curDesk).length}catch(e){return}
+  const want=document.body.classList.contains('imm-plain')&&!n;
+  if(!want){if(h)h.remove();return}
+  if(h)return;
+  h=document.createElement('div');h.className='plain-hint';
+  const p=document.createElement('p');p.textContent='Pin your apps here as widgets.';
+  const b=document.createElement('button');b.className='pact';b.type='button';b.textContent='＋ Add a widget';
+  b.onclick=ev=>widgetPicker(ev);
+  h.append(p,b);box.appendChild(h);
+}
+/* Which app goes on this desktop: every app of yours not already here. Also on right-click. */
+function widgetPicker(ev){
+  const here=new Set((WIDGETS||[]).filter(w=>(w.desk||1)===curDesk).map(w=>w.app_id));
+  const list=(USERAPPS||[]).filter(a=>!here.has(a.id));
+  if(!list.length){
+    toast((USERAPPS||[]).length?'Every app of yours is already on this desktop.'
+      :'No apps yet. Make one in App Studio or get one from the Store.',
+      (USERAPPS||[]).length?{}:{label:'Store',go:()=>openApp('store')});return}
+  const items=list.slice(0,24).map(a=>({label:a.name,fn:()=>pinWidget(a.id)}));
+  if(ev&&ev.clientX===undefined&&ev.target){const r=ev.target.getBoundingClientRect();ev={clientX:r.left,clientY:r.bottom+4,preventDefault(){}}}
+  showCtxItems(ev||{clientX:innerWidth/2,clientY:innerHeight/2,preventDefault(){}},items);
+}
+/* In Plain the search bar sits in the upper middle of the desktop, so widgets go in rows under
+   it, centred, never over it (the first picture had the first widget under the bar). */
+function plainSpot(i,dim){
+  if(!document.body.classList.contains('imm-plain'))return null;
+  const desk=$('#desktop'),bar=$('#omnibar');if(!desk)return null;
+  const top=desk.getBoundingClientRect().top;
+  const below=bar?Math.max(0,bar.getBoundingClientRect().bottom-top):80;
+  const gap=16,cw=(dim.w||300)+gap,W=desk.clientWidth;
+  const cols=Math.max(1,Math.min(4,Math.floor((W-48)/cw)));
+  const x0=Math.max(16,Math.round((W-cols*cw+gap)/2));
+  return {x:x0+(i%cols)*cw,y:Math.round(below+28+Math.floor(i/cols)*((dim.h||220)+gap))};
 }
 /* ================= wallpaper =================
    Four sources, most-specific first:
@@ -27485,7 +27720,7 @@ function setTab(body,all){
          stated in the row, and so is the terminal's answer: none. */
       /* A small machine's own screen offers only the scenes it draws (01b-immersive.js
          liteScreen): a choice that changes nothing would be a dead control. */
-      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub']]
+      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub'],['plain','Plain']]
             .filter(o=>!liteScreen()||LITE_SCENES[o[0]]),
           (typeof IMMERSIVE!=='undefined'&&immersiveSceneNow())||'aurora'),
         {desc:liteScreen()?'This small machine shows Aurora, Office or Devices on its own screen.':'What this desktop shows behind your windows. Each desktop has its own, and the menu bar changes it too.',
@@ -34937,7 +35172,7 @@ document.addEventListener('click', e => {
 
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
-var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all'};
+var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:''};
 var JOB_TABS=['run','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
@@ -35412,17 +35647,52 @@ async function renderJobs(body,w){
   }
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await jobsLoad();
+  /* Two views, never one long page. Reported as "the mission page is completely scattered,
+     why does it have things in the bottom; you can have existing missions and the new mission
+     option". YOUR MISSIONS is what this machine already does (missions, your agent on a schedule,
+     flows), Details opening under the row. NEW MISSION is how to add one: describe it, or pick
+     from the catalogue for who you are. Somebody arriving to set one up (a recipe picked
+     elsewhere, a draft, a recording's Schedule…) lands on New mission; nothing standing yet
+     lands there too. */
+  const arriving=!!(JOBS.pick||JOBS.aiDraft||JOBS.want);
+  if(arriving)JOBS.view='new';
+  else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
+  if(JOBS.view==='new')return jobNewView(body);
   const rows=jobGroups(JOBS.installed);
-  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}
-    <h3>What this machine does for you</h3>
+    <div class="job-head"><h3>Your missions</h3>
+      <button class="pact" id="job-new">＋ New mission</button></div>
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
-    ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
+    ${rows||`<p class="mut job-none">No missions yet. <button class="linkbtn" id="job-new2">Add your first</button>.</p>`}
     <div class="job-sched" id="job-sched"></div>
-    <div class="job-flows"></div>
-    <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
+    <div class="job-flows"></div></div>`;
+  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
+     one word (docs/design/blocks.md). The old Schedule tab is this section. */
+  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
+  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
+  jobFlows(body.querySelector('.job-flows'));
+  const toNew=()=>{JOBS.view='new';renderJobs(body)};
+  body.querySelector('#job-new').onclick=toNew;
+  const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
+  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
+  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
+    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
+    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
+}
+/* New mission: describe your own first (the brain drafts it, switched off, with what it may
+   use), then the catalogue for who you are. Back goes to Your missions, and so does a mission
+   that was just made. */
+function jobNewView(body){
+  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
+  const any=JOBS.installed.length;
+  body.innerHTML=`<div class="pad job-app job-new">
+    ${jobTabs()}
+    <div class="job-head">
+      ${any?`<button class="endbtn" id="job-back">← Your missions</button>`:''}
+      <h3>New mission</h3></div>
+    ${jobReadyLine()}
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
       <div class="job-ai-row"><textarea id="job-ai-in" rows="2" maxlength="2000"
@@ -35430,25 +35700,19 @@ async function renderJobs(body,w){
         <button class="pact" id="job-ai-go">Draft it</button></div>
       <div class="job-ai-out" aria-live="polite">${JOBS.aiDraft?jobAIDraftHTML(JOBS.aiDraft):''}</div>
     </div>
-    <p class="mut job-whoq">${who?`Missions for a ${esc(who.label.toLowerCase())} first. Not you? Pick again.`:'Who are you? The catalogue opens on your missions from then on.'}</p>
+    <h3 class="job-or">Or start from one that's ready</h3>
+    <p class="mut job-whoq">${who?`Missions for a ${esc(who.label.toLowerCase())} first. Not you? Pick again.`:'Who are you? The list opens on your missions from then on.'}</p>
     ${jobPersonaBar()}
     <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
     <div class="job-slot"></div></div>`;
-  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
-     one word (docs/design/blocks.md). The old Schedule tab is this section. */
-  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
-  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
-  jobFlows(body.querySelector('.job-flows'));
+  const back=body.querySelector('#job-back');
+  if(back)back.onclick=()=>{JOBS.view='list';JOBS.pick='';JOBS.aiDraft=null;renderJobs(body)};
   body._jobAfter=(slot,res)=>{
-    JOBS.pick='';
+    JOBS.pick='';JOBS.view='list';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
     renderJobs(body);
   };
   jobPickable(body,body._jobAfter);
-  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
-  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
-    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
-    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
   jobWirePersona(body,()=>renderJobs(body));
   const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
   go.onclick=()=>jobDraftAI(body);
@@ -35511,7 +35775,7 @@ function jobGrantWords(g){
 function jobAIWire(body){
   const out=body.querySelector('.job-ai-out'),r=JOBS.aiDraft;if(!out||!r)return;
   const f=r.flow,q=s=>out.querySelector(s);
-  if(q('[data-on]'))q('[data-on]').onclick=async()=>{JOBS.aiDraft=null;await enableFlow(f.name,true);renderJobs(body)};
+  if(q('[data-on]'))q('[data-on]').onclick=async()=>{JOBS.aiDraft=null;JOBS.view='list';await enableFlow(f.name,true);renderJobs(body)};
   if(q('[data-build]'))q('[data-build]').onclick=()=>{JOBS.aiDraft=null;FLOW_FOCUS=f.name;JOBS.tab='build';renderJobs(body)};
   if(q('[data-x]'))q('[data-x]').onclick=()=>{JOBS.aiDraft=null;out.innerHTML=''};
 }
@@ -36487,13 +36751,7 @@ var OB_WIRE={
         <select id="ob-hear">${hearChoices()
           .map(([v,l])=>`<option value="${v}" ${(hear.setting||'auto')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
         <em id="ob-hear-line">${esc(hear.line||'')}</em></label>
-      ${hear.engine?'':`<div class="ob-hear-fix">
-        <div class="sp-row"><select id="ob-hkey-eng">${[['elevenlabs','ElevenLabs'],['openai','OpenAI'],['google','Google Cloud']]
-          .map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>
-          ${typeof secretField==='function'?secretField('ob-hkey','paste its API key'):'<input id="ob-hkey" placeholder="paste its API key">'}
-          <button class="endbtn" id="ob-hkey-go">Use it</button></div>
-        ${(hear.install||[]).includes('whisper-cpp')?`<div class="sp-row"><button class="endbtn" id="ob-whisper">Install whisper.cpp here</button>
-          <span class="mut">free, private, about 150 MB</span></div>`:''}</div>`}
+      ${hear.engine?'':`<div class="ob-hear-fix">${hearFixHTML(hear,'ob-h')}</div>`}
       <div class="ob-voice-try">
         <p>Press the button and say: <b id="ob-voice-say">“${esc(first)}, what time is it?”</b></p>
         <div class="ob-meter"><i id="ob-voice-meter"></i></div>
@@ -36517,20 +36775,9 @@ var OB_WIRE={
       if(d){const w=(d.wake_words||[])[0]||agentName();$('#ob-voice-say').textContent=`“${w}, what time is it?”`;obMsg('✓ saved','ok')}};
     $('#ob-hear').onchange=async e=>{const d=await put({hear:e.target.value});
       if(d)OB_WIRE.voice()};
-    /* A key typed here is the Voice pane's key: it makes the agents speak too, and
-       the engine follows it so the step and the voice agree. */
-    const hk=$('#ob-hkey-go');
-    if(hk)hk.onclick=async()=>{
-      const eng=$('#ob-hkey-eng').value,k=($('#ob-hkey').value||'').trim();
-      if(!k)return obMsg('paste the key first','warn');
-      try{await apiJSON('/api/speech',{method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({engine:eng,keys:{[eng]:k}})})}catch(e){return obMsg(e.message,'warn')}
-      if(typeof SPEECH!=='undefined'){SPEECH.loaded=false;SPEECH.warned=false}
-      obMsg('✓ saved under Voice','ok');OB_WIRE.voice();
-    };
-    const wb=$('#ob-whisper');
-    if(wb)wb.onclick=async()=>{wb.disabled=true;wb.textContent='Installing… (a few minutes)';
-      try{await installComponent('whisper-cpp')}finally{OB_WIRE.voice()}};
+    // a free key goes under AI providers, a voice key under Voice: hearFixWire knows which
+    const fix=box.querySelector('.ob-hear-fix');
+    if(fix)hearFixWire(fix,'ob-h',()=>OB_WIRE.voice(),obMsg);
     $('#ob-voice-go').onclick=async()=>{
       const b=$('#ob-voice-go');b.disabled=true;
       const d=await voiceWakeTest($('#ob-voice-out'),$('#ob-voice-meter'));
@@ -46034,6 +46281,8 @@ function micOnce(opts){
     const t0=performance.now();
     const stop=()=>{done=true;try{node.disconnect();src.disconnect()}catch(e){}
       try{stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ctx.close()}catch(e){}};
+    // the caller may stop it (Jarvis's mic button, Exit voice): the promise is left unsettled
+    if(opts.ctl)opts.ctl.stop=()=>{if(!done)stop()};
     node.onaudioprocess=e=>{
       if(done)return;
       const data=e.inputBuffer.getChannelData(0);let sum=0;
@@ -46245,10 +46494,10 @@ async function hearSettingsPaint(){
   box.innerHTML=[
     pRow('Understanding speech',pSelect('s-face-hear',hearChoices(),hear.setting||'auto'),
       {desc:esc(hear.line||''),
-       more:'Auto uses whisper.cpp when it is here, then the voice service above. ElevenLabs, OpenAI and Google Cloud can all hear with the same key.',
-       f:'speech to text whisper openai elevenlabs google transcribe hearing stt'}),
+       more:'Auto uses whisper.cpp when it is here, then the voice service above, then a free Groq or Gemini key under AI providers. Claude Code, Codex and the other agent apps can\u2019t turn speech into words for Bento.',
+       f:'speech to text whisper openai elevenlabs google groq gemini free transcribe hearing stt'}),
     hear.engine?'':pRow('Make it hear',hearFixHTML(hear,'s-hear'),
-      {desc:'Add a voice key above, or understand speech on this machine.',f:'install whisper voice key hear'}),
+      {desc:'A free Groq or Gemini key is the quickest way.',f:'install whisper voice key hear groq gemini free'}),
     '<div class="ghint" id="s-vp"></div>',
   ].join('');
   // your voice print (voiceprint.py): the same block the setup step draws
@@ -46270,25 +46519,52 @@ addEventListener('hashchange',()=>{if(location.hash==='#kiosk')try{sessionStorag
 /* What understands speech, one list for Settings and the setup step. The voice
    services are the ones under Settings → Voice: a key that speaks also hears. */
 function hearChoices(){
-  return [['auto','Auto'],['whisper.cpp','whisper.cpp on this machine'],['elevenlabs','ElevenLabs'],
-          ['openai','OpenAI'],['google','Google Cloud'],['browser','This browser']];
+  return [['auto','Auto'],['whisper.cpp','whisper.cpp on this machine'],['groq','Groq (free)'],
+          ['gemini','Gemini (free)'],['elevenlabs','ElevenLabs'],['openai','OpenAI'],['google','Google Cloud'],
+          ['browser','This browser']];
 }
+/* The keys that hear. Groq and Gemini are AI providers with a free allowance (saved there,
+   checked first, the brain left alone); the rest are voice services (saved under Voice,
+   where the same key makes the agents speak). */
+var HEAR_KEYS=[['groq','Groq (free)','groq'],['gemini','Gemini (free)','google'],
+  ['elevenlabs','ElevenLabs',''],['openai','OpenAI',''],['google','Google Cloud','']];
 /* The two fixes for a machine that cannot hear, side by side: a voice key (the Voice
    engine in AI providers, where the same key makes the agents speak) and whisper.cpp installed here
    (components.py, with its licence and command shown before anything runs). */
 function hearFixHTML(hear,pre){
   const inst=(hear.install||[]).includes('whisper-cpp');
-  return `<div class="sp-row"><button class="endbtn" id="${pre}-voicekey">Add a voice key</button>
-    ${inst?`<button class="endbtn" id="${pre}-whisper">Install whisper.cpp here</button>`:''}</div>`;
+  return `<div class="sp-row"><select id="${pre}-keng" aria-label="Which service">${HEAR_KEYS
+      .map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>
+    ${typeof secretField==='function'?secretField(pre+'-key','paste its API key'):`<input id="${pre}-key" placeholder="paste its API key">`}
+    <button class="endbtn" id="${pre}-keygo">Use it</button></div>
+    <p class="mut" id="${pre}-keyhow">Get a free key at console.groq.com/keys or aistudio.google.com/apikey. No card.</p>
+    ${inst?`<div class="sp-row"><button class="endbtn" id="${pre}-whisper">Install whisper.cpp here</button>
+      <span class="mut">free, private, about 150 MB</span></div>`:''}`;
 }
-function hearFixWire(box,pre,after){
-  const k=box.querySelector('#'+pre+'-voicekey');
-  if(k)k.onclick=()=>{
-    // already on Voice: the key box is just above, so go to it
-    const eng=document.getElementById('v-engine-box');
-    if(eng){eng.scrollIntoView({block:'center',behavior:'smooth'});return}
-    // the engine and its key are with the other providers (Settings → AI providers → Voice)
-    openApp('settings');setTimeout(()=>settingsGo('ai','Voice'),150)};
+function hearFixWire(box,pre,after,say){
+  say=say||((t,k)=>toast(t,{kind:k==='warn'?'warn':'ok'}));
+  const g=box.querySelector('#'+pre+'-keygo');
+  if(g)g.onclick=async()=>{
+    const eng=box.querySelector('#'+pre+'-keng').value,k=(box.querySelector('#'+pre+'-key').value||'').trim();
+    if(!k)return say('paste the key first','warn');
+    const row=HEAR_KEYS.find(x=>x[0]===eng)||[];
+    g.disabled=true;g.textContent='Checking…';
+    try{
+      if(row[2]){
+        const d=await apiJSON('/api/setup/check-key',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({provider:row[2],key:k,save:true,brain:false})});
+        if(!d.ok)return say(d.error||'that key didn\u2019t work','warn');
+        say('\u2713 saved under AI providers. '+row[1].replace(' (free)','')+' understands speech now.','ok');
+      }else{
+        await apiJSON('/api/speech',{method:'PUT',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({engine:eng,keys:{[eng]:k}})});
+        if(typeof SPEECH!=='undefined'){SPEECH.loaded=false;SPEECH.warned=false}
+        say('\u2713 saved under Voice. Your agents speak with it too.','ok');
+      }
+    }catch(e){return say(String(e.message||e),'warn')}
+    finally{g.disabled=false;g.textContent='Use it'}
+    if(typeof loadPlatform==='function')try{await loadPlatform()}catch(e){}   // the voice panel reads it
+    if(typeof after==='function')after()};
   const w=box.querySelector('#'+pre+'-whisper');
   if(w)w.onclick=async()=>{w.disabled=true;w.textContent='Installing… (a few minutes)';
     try{await installComponent('whisper-cpp')}finally{if(typeof after==='function')after()}};
@@ -61919,7 +62195,7 @@ async function powerDo(action,confirmMsg){
   }catch(e){toast(action+': '+e)}
 }
 $('#j-mic').innerHTML=svgMic(22);
-$('#j-mic').onclick=()=>{if(JARVIS.phase==='listening'){try{JARVIS.rec.stop()}catch(e){}}else jarvisListen()};
+$('#j-mic').onclick=jarvisMicTap;
 $('#j-close').onclick=()=>jarvisMode(false);
 $('#j-size').onclick=()=>jarvisBig(!jarvisIsBig());
 $('#tray-bell').onclick=e=>{e.stopPropagation();openNotifPanel()};

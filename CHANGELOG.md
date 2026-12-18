@@ -6,6 +6,11 @@
 - **Setup starts with your account.** Every new setup begins with Make your account, for one agent as well as for a company, and the first account is always an admin. It can't be skipped, and Finish later only appears once it's made. `bento setup` starts there too.
 - **Older machines are asked for an account once they update.** A machine that finished setup without one opens setup on the account step alone, `bento update` asks for it in the terminal, and `bento serve` says so when it starts. A machine set up from a hub, or a Zero, is never asked.
 - **The account step reads plainly.** It says what changes when you make it, in three short lines.
+- **A free Groq or Gemini key understands speech.** Settings → Voice → Listening and the setup step offer one key box, with Groq and Gemini first. The key is checked, saved under AI providers, and your brain stays as it is. `bento setup` offers it too. When an agent app like Claude Code is the brain and nothing can hear, Bento says it can't.
+- **Voice mode says why it isn't listening.** When the browser's speech recogniser was blocked or switched off, voice mode sat on "listening…" and heard nothing. Now it stops and says what's wrong and how to fix it, and this machine's own hearing (a free Groq or Gemini key, whisper.cpp or a voice key) takes over when the browser's can't. A sound wave shows how loud you are while it listens.
+- **Missions has two views.** Your missions is the list; ＋ New mission opens describing your own and the ready-made ones. Nothing for making a mission sits under the list any more.
+- **The Plain scene.** Your wallpaper, the search bar and the widgets you pin. Right-click → Add a widget pins one of your apps on any scene.
+- **A `find` that only lists files no longer asks for typed confirmation.** The ethics reader counted any `find` on a line it couldn't read exactly as a hidden delete. Now only one with `-delete` or `-exec rm` counts.
 - **Text boxes look lighter in the light theme.** Fields in Settings had a dark outline and the dropdowns had lost their arrow. They now have a soft line and a warm fill, the arrow is back, and the box you're typing in is outlined in the accent.
 
 ## 0.100.97 — 2026-12-17

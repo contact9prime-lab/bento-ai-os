@@ -69,6 +69,7 @@ function renderWidgets(){
   const here=WIDGETS.filter(w=>(apps[w.app_id]||routineOf(w))&&!w.place&&(w.desk||1)===curDesk);
   const want=new Set(here.map(w=>w.app_id));
   Object.keys(widgetEls).forEach(id=>{if(!want.has(id)){widgetEls[id].remove();delete widgetEls[id]}});
+  plainHint(here.length);
   here.forEach(wd=>{
     const a=apps[wd.app_id],rt=routineOf(wd);
     let el=widgetEls[wd.app_id];
@@ -140,7 +141,8 @@ async function saveWidgets(){
 function pinWidget(appId){
   if(WIDGETS.some(w=>w.app_id===appId&&(w.desk||1)===curDesk))return toast('already on this desktop');
   const n=WIDGETS.filter(w=>(w.desk||1)===curDesk).length,dim=widgetSizeOf(appId);
-  WIDGETS.push({app_id:appId,desk:curDesk,x:170+(n%3)*320,y:40+(n%2)*235,w:dim.w,h:dim.h});
+  const at=plainSpot(n,dim);
+  WIDGETS.push({app_id:appId,desk:curDesk,x:at?at.x:170+(n%3)*320,y:at?at.y:40+(n%2)*235,w:dim.w,h:dim.h});
   renderWidgets();saveWidgets();toast('pinned to Desktop '+curDesk);
 }
 function unpinWidget(appId){
@@ -151,7 +153,8 @@ function arrangeWidgets(){
   const desk=$('#desktop'),cols=Math.max(1,Math.floor((desk.clientWidth-180)/320));
   WIDGETS.filter(w=>(w.desk||1)===curDesk).forEach((w,i)=>{
     const dim=widgetSizeOf(w.app_id);
-    w.w=dim.w;w.h=dim.h;w.x=170+(i%cols)*315;w.y=20+Math.floor(i/cols)*225});
+    const at=plainSpot(i,dim);
+    w.w=dim.w;w.h=dim.h;w.x=at?at.x:170+(i%cols)*315;w.y=at?at.y:20+Math.floor(i/cols)*225});
   renderWidgets();saveWidgets();toast('▦ widgets arranged on Desktop '+curDesk);
 }
 
@@ -184,4 +187,50 @@ function createRoutineWidgetEl(wd,rt){
   el.querySelector('.x').onclick=()=>unpinWidget(wd.app_id);
   widgetDrag(el,el.querySelector('.wgh'),wd.app_id);
   return el;
+}
+
+/* ---- the Plain scene: your wallpaper, the search bar, and the widgets you pin ----
+   Asked for as "a very simple scene which has nothing but the desktop with the search bar, and I
+   should be able to stick apps' widgets to it". The widgets are the desktop's own (this file); the
+   scene only clears everything else away (body.imm-plain). A desktop with none says how to add one,
+   with the button, because an empty screen with nothing to press reads as broken. */
+function plainHint(count){
+  const box=$('#widgets');if(!box)return;
+  let h=box.querySelector('.plain-hint');
+  let n=count;
+  // 01b applies the scene at first paint, before this file's `let WIDGETS` exists: reading it
+  // there would throw and stop the whole bundle. renderWidgets calls this again once it runs.
+  if(n===undefined)try{n=WIDGETS.filter(w=>!w.place&&(w.desk||1)===curDesk).length}catch(e){return}
+  const want=document.body.classList.contains('imm-plain')&&!n;
+  if(!want){if(h)h.remove();return}
+  if(h)return;
+  h=document.createElement('div');h.className='plain-hint';
+  const p=document.createElement('p');p.textContent='Pin your apps here as widgets.';
+  const b=document.createElement('button');b.className='pact';b.type='button';b.textContent='＋ Add a widget';
+  b.onclick=ev=>widgetPicker(ev);
+  h.append(p,b);box.appendChild(h);
+}
+/* Which app goes on this desktop: every app of yours not already here. Also on right-click. */
+function widgetPicker(ev){
+  const here=new Set((WIDGETS||[]).filter(w=>(w.desk||1)===curDesk).map(w=>w.app_id));
+  const list=(USERAPPS||[]).filter(a=>!here.has(a.id));
+  if(!list.length){
+    toast((USERAPPS||[]).length?'Every app of yours is already on this desktop.'
+      :'No apps yet. Make one in App Studio or get one from the Store.',
+      (USERAPPS||[]).length?{}:{label:'Store',go:()=>openApp('store')});return}
+  const items=list.slice(0,24).map(a=>({label:a.name,fn:()=>pinWidget(a.id)}));
+  if(ev&&ev.clientX===undefined&&ev.target){const r=ev.target.getBoundingClientRect();ev={clientX:r.left,clientY:r.bottom+4,preventDefault(){}}}
+  showCtxItems(ev||{clientX:innerWidth/2,clientY:innerHeight/2,preventDefault(){}},items);
+}
+/* In Plain the search bar sits in the upper middle of the desktop, so widgets go in rows under
+   it, centred, never over it (the first picture had the first widget under the bar). */
+function plainSpot(i,dim){
+  if(!document.body.classList.contains('imm-plain'))return null;
+  const desk=$('#desktop'),bar=$('#omnibar');if(!desk)return null;
+  const top=desk.getBoundingClientRect().top;
+  const below=bar?Math.max(0,bar.getBoundingClientRect().bottom-top):80;
+  const gap=16,cw=(dim.w||300)+gap,W=desk.clientWidth;
+  const cols=Math.max(1,Math.min(4,Math.floor((W-48)/cw)));
+  const x0=Math.max(16,Math.round((W-cols*cw+gap)/2));
+  return {x:x0+(i%cols)*cw,y:Math.round(below+28+Math.floor(i/cols)*((dim.h||220)+gap))};
 }

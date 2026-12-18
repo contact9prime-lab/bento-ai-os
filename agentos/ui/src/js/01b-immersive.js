@@ -36,7 +36,7 @@ function immersiveOn(){return IMMERSIVE.on}
    stays the person's (IMMERSIVE.scene); only what this screen draws changes, and
    `bento profile full` lifts it. PLATFORM is a `let` in a later file and arrives later
    still, so until it does the last answer this browser heard is used (screen.lite). */
-var LITE_SCENES={aurora:1,office:1,devices:1};
+var LITE_SCENES={aurora:1,office:1,devices:1,plain:1};
 function liteScreen(){
   let p=null;try{p=PLATFORM}catch(e){}
   if(p&&typeof p.small==='boolean')return p.small&&!p.remote_client;
@@ -54,7 +54,7 @@ function zeroScreen(){
    the Devices scene (01h-devscene.js), and on a browser that never chose, desktop 1 does and
    desktop 2 is the Town. Desktop 1's choice is still `immersive.scene`, as before desktops had
    scenes; the others are `immersive.scene.d<n>`. curDesk and DESKS are `let`s in a later file. */
-var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub'};
+var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub',plain:'Plain'};
 function deskNow(){try{return curDesk}catch(e){try{return +localStorage.getItem('curDesk')||1}catch(e2){return 1}}}
 function deskCount(){try{return DESKS}catch(e){try{return +localStorage.getItem('desks')||2}catch(e2){return 2}}}
 function deviceHub(){
@@ -185,6 +185,9 @@ function applyImmersive(){
   document.body.classList.toggle('imm-mind',IMMERSIVE.on&&scene==='mind');
   document.body.classList.toggle('imm-devices',IMMERSIVE.on&&scene==='devices');
   document.body.classList.toggle('imm-apps',IMMERSIVE.on&&scene==='apps');
+  // Plain: your wallpaper, the search bar and the widgets you pin, nothing else (07-widgets.js)
+  document.body.classList.toggle('imm-plain',IMMERSIVE.on&&scene==='plain');
+  if(typeof plainHint==='function')plainHint();
   immersiveParallax(IMMERSIVE.on);
   immersiveIcons(IMMERSIVE.on);
   homeRender();
@@ -219,7 +222,7 @@ function applyImmersive(){
    this value comes out of localStorage, which outlives any release that renames a
    scene, and a desktop that fails to paint because of a stale string is not a
    trade worth making. */
-var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps'];
+var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps','plain'];
 /* The scene of the desktop in front. A browser choosing for the first time keeps what every other
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){

@@ -24,7 +24,7 @@
 
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
-var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all'};
+var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:''};
 var JOB_TABS=['run','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
@@ -499,17 +499,52 @@ async function renderJobs(body,w){
   }
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await jobsLoad();
+  /* Two views, never one long page. Reported as "the mission page is completely scattered,
+     why does it have things in the bottom; you can have existing missions and the new mission
+     option". YOUR MISSIONS is what this machine already does (missions, your agent on a schedule,
+     flows), Details opening under the row. NEW MISSION is how to add one: describe it, or pick
+     from the catalogue for who you are. Somebody arriving to set one up (a recipe picked
+     elsewhere, a draft, a recording's Schedule…) lands on New mission; nothing standing yet
+     lands there too. */
+  const arriving=!!(JOBS.pick||JOBS.aiDraft||JOBS.want);
+  if(arriving)JOBS.view='new';
+  else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
+  if(JOBS.view==='new')return jobNewView(body);
   const rows=jobGroups(JOBS.installed);
-  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}
-    <h3>What this machine does for you</h3>
+    <div class="job-head"><h3>Your missions</h3>
+      <button class="pact" id="job-new">＋ New mission</button></div>
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
-    ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
+    ${rows||`<p class="mut job-none">No missions yet. <button class="linkbtn" id="job-new2">Add your first</button>.</p>`}
     <div class="job-sched" id="job-sched"></div>
-    <div class="job-flows"></div>
-    <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
+    <div class="job-flows"></div></div>`;
+  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
+     one word (docs/design/blocks.md). The old Schedule tab is this section. */
+  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
+  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
+  jobFlows(body.querySelector('.job-flows'));
+  const toNew=()=>{JOBS.view='new';renderJobs(body)};
+  body.querySelector('#job-new').onclick=toNew;
+  const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
+  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
+  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
+    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
+    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
+}
+/* New mission: describe your own first (the brain drafts it, switched off, with what it may
+   use), then the catalogue for who you are. Back goes to Your missions, and so does a mission
+   that was just made. */
+function jobNewView(body){
+  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
+  const any=JOBS.installed.length;
+  body.innerHTML=`<div class="pad job-app job-new">
+    ${jobTabs()}
+    <div class="job-head">
+      ${any?`<button class="endbtn" id="job-back">← Your missions</button>`:''}
+      <h3>New mission</h3></div>
+    ${jobReadyLine()}
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
       <div class="job-ai-row"><textarea id="job-ai-in" rows="2" maxlength="2000"
@@ -517,25 +552,19 @@ async function renderJobs(body,w){
         <button class="pact" id="job-ai-go">Draft it</button></div>
       <div class="job-ai-out" aria-live="polite">${JOBS.aiDraft?jobAIDraftHTML(JOBS.aiDraft):''}</div>
     </div>
-    <p class="mut job-whoq">${who?`Missions for a ${esc(who.label.toLowerCase())} first. Not you? Pick again.`:'Who are you? The catalogue opens on your missions from then on.'}</p>
+    <h3 class="job-or">Or start from one that's ready</h3>
+    <p class="mut job-whoq">${who?`Missions for a ${esc(who.label.toLowerCase())} first. Not you? Pick again.`:'Who are you? The list opens on your missions from then on.'}</p>
     ${jobPersonaBar()}
     <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
     <div class="job-slot"></div></div>`;
-  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
-     one word (docs/design/blocks.md). The old Schedule tab is this section. */
-  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
-  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
-  jobFlows(body.querySelector('.job-flows'));
+  const back=body.querySelector('#job-back');
+  if(back)back.onclick=()=>{JOBS.view='list';JOBS.pick='';JOBS.aiDraft=null;renderJobs(body)};
   body._jobAfter=(slot,res)=>{
-    JOBS.pick='';
+    JOBS.pick='';JOBS.view='list';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
     renderJobs(body);
   };
   jobPickable(body,body._jobAfter);
-  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
-  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
-    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
-    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
   jobWirePersona(body,()=>renderJobs(body));
   const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
   go.onclick=()=>jobDraftAI(body);
@@ -598,7 +627,7 @@ function jobGrantWords(g){
 function jobAIWire(body){
   const out=body.querySelector('.job-ai-out'),r=JOBS.aiDraft;if(!out||!r)return;
   const f=r.flow,q=s=>out.querySelector(s);
-  if(q('[data-on]'))q('[data-on]').onclick=async()=>{JOBS.aiDraft=null;await enableFlow(f.name,true);renderJobs(body)};
+  if(q('[data-on]'))q('[data-on]').onclick=async()=>{JOBS.aiDraft=null;JOBS.view='list';await enableFlow(f.name,true);renderJobs(body)};
   if(q('[data-build]'))q('[data-build]').onclick=()=>{JOBS.aiDraft=null;FLOW_FOCUS=f.name;JOBS.tab='build';renderJobs(body)};
   if(q('[data-x]'))q('[data-x]').onclick=()=>{JOBS.aiDraft=null;out.innerHTML=''};
 }

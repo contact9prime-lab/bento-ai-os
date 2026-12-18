@@ -87,7 +87,7 @@ def test_the_scene_is_chosen_on_the_desktop_and_a_new_desktop_asks():
     vd = (JS / "03-virtual-desktops.js").read_text()
     shell = (ROOT / "agentos/ui/src/shell.html").read_text()
     assert 'id="deskbtn"' in shell and 'aria-haspopup="dialog"' in shell
-    assert "var DESK_MAIN_SCENES=['island','devices','apps'];" in vd
+    assert "var DESK_MAIN_SCENES=['island','devices','apps','plain'];" in vd
     add = vd.split("function deskAdd(){")[1].split("\n}")[0]
     assert "switchDesk(DESKS)" in add and "deskMenu()" in add
     assert "localStorage.removeItem('immersive.scene.d'+DESKS)" in add, "a reused number starts clean"
@@ -158,3 +158,24 @@ function deskCompanyOf(n){return store['desk.company.d'+n]||''}
     rm = kp.split("function removeDesk(n){")[1].split("\n}")[0]
     assert "if((w.desk||1)>n)w.desk=(w.desk||1)-1" in rm, "a window on a later desktop is never left on a number that is gone"
     assert re.search(r"deskShift\(n\);\s*DESKS--", rm)
+
+
+def test_plain_is_the_wallpaper_the_search_bar_and_your_widgets():
+    """Asked for as "a very simple scene which has nothing but the desktop with the search bar, and
+    I should be able to stick apps' widgets to it"."""
+    imm = (JS / "01b-immersive.js").read_text()
+    assert "'plain'" in imm.split("var IMMERSIVE_SCENES=")[1].split("\n")[0]
+    assert "plain:'Plain'" in imm and "plain:1" in imm.split("var LITE_SCENES=")[1].split("\n")[0]
+    assert "toggle('imm-plain'" in imm
+    from agentos import company
+    assert "plain" in company.SCENES and company.SCENE_NAMES["plain"] == "Plain"
+    css = (ROOT / "agentos/ui/src/css/43-desks.css").read_text()
+    assert "body.imm-plain #home{display:none}" in css
+    w = (JS / "07-widgets.js").read_text()
+    assert "function plainHint(" in w and "function widgetPicker(" in w
+    # applyImmersive runs at first paint, before 07's `let WIDGETS`: the read is guarded
+    hint = w.split("function plainHint(")[1].split("\n}")[0]
+    assert "try{n=WIDGETS" in hint
+    assert "＋ Add a widget" in w, "an empty Plain desktop says how to add one, with the button"
+    ctx = (JS / "06-icon-layout.js").read_text()
+    assert 'data-x="addwidget"' in ctx and "widgetPicker(e)" in ctx, "right-click adds a widget anywhere"

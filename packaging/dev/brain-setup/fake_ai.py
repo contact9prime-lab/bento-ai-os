@@ -4,7 +4,8 @@ brain step can be walked through with no real key. Point Bento at it with AGENTO
     python fake_ai.py PORT
 
 A key containing "good" works, one containing "nocredit" is refused for credit (402), anything
-else is refused (401). An OpenRouter key containing "free" is a free-tier key, and OpenRouter's model
+else is refused (401). It also hears: Groq's /openai/v1/audio/transcriptions and Gemini's
+generateContent answer a recording with HEARD, for packaging/dev/hear-free. An OpenRouter key containing "free" is a free-tier key, and OpenRouter's model
 list answers anybody, as the real one does. Every request is kept in `app.state.seen` so a test can check what was sent.
 """
 import sys
@@ -34,9 +35,27 @@ OR_MODELS = {"data": [
 ]}
 
 
+HEARD = "Bento, what time is it"
+
+
 def make_app():
     app = FastAPI()
     app.state.seen = []
+
+    @app.post("/{path:path}")
+    async def any_post(path: str, request: Request):
+        p = "/" + path
+        key = (request.headers.get("x-goog-api-key")
+               or (request.headers.get("authorization") or "").removeprefix("Bearer ").strip())
+        body = await request.body()
+        app.state.seen.append({"path": p, "key": key, "bytes": len(body)})
+        if "good" not in key:
+            return JSONResponse({"error": {"message": "invalid api key"}}, status_code=401)
+        if p == "/openai/v1/audio/transcriptions" and b"RIFF" in body:
+            return {"text": HEARD}
+        if p.startswith("/v1beta/models/") and p.endswith(":generateContent") and b"audio/wav" in body:
+            return {"candidates": [{"content": {"parts": [{"text": HEARD}]}}]}
+        return JSONResponse({"error": "not found"}, status_code=404)
 
     @app.get("/{path:path}")
     async def any_get(path: str, request: Request):

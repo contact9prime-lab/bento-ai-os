@@ -182,11 +182,13 @@ def test_a_recorder_is_a_component_for_the_terminal_check():
 
 def test_setup_offers_the_fixes_on_every_face():
     page = (JS / "14b-onboarding.js").read_text()
-    assert "installComponent('whisper-cpp')" in page and "'/api/speech'" in page
+    # the setup step and Settings draw the same key form (one helper, in 24h-kiosk.js)
+    assert "hearFixHTML(hear,'ob-h')" in page and "hearFixWire(fix,'ob-h'" in page
     assert "hearChoices()" in page
     kiosk = (JS / "24h-kiosk.js").read_text()
     assert "function hearChoices" in kiosk and "'elevenlabs','ElevenLabs'" in kiosk
     assert "hearFixHTML" in kiosk
+    assert "installComponent('whisper-cpp')" in kiosk and "'/api/speech'" in kiosk
     tui = (ROOT / "agentos/setup_tui.py").read_text()
     assert '_offer_component("whisper-cpp")' in tui and '_offer_component("alsa-utils")' in tui
 
@@ -194,7 +196,7 @@ def test_setup_offers_the_fixes_on_every_face():
 def test_the_terminal_step_saves_a_voice_key_and_then_hears(tmp_path, monkeypatch):
     from agentos import setup_tui
     cfg = {"agent_name": "Aria"}
-    answers = iter(["", "1", "1"])
+    answers = iter(["", "2", "1"])
     monkeypatch.setattr("builtins.input", lambda *_: next(answers))
     monkeypatch.setattr(setup_tui.getpass, "getpass", lambda *_: "xi-typed")
     monkeypatch.setattr(setup_tui, "_save", lambda c: None)

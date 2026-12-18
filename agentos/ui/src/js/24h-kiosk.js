@@ -411,6 +411,8 @@ function micOnce(opts){
     const t0=performance.now();
     const stop=()=>{done=true;try{node.disconnect();src.disconnect()}catch(e){}
       try{stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ctx.close()}catch(e){}};
+    // the caller may stop it (Jarvis's mic button, Exit voice): the promise is left unsettled
+    if(opts.ctl)opts.ctl.stop=()=>{if(!done)stop()};
     node.onaudioprocess=e=>{
       if(done)return;
       const data=e.inputBuffer.getChannelData(0);let sum=0;
@@ -622,10 +624,10 @@ async function hearSettingsPaint(){
   box.innerHTML=[
     pRow('Understanding speech',pSelect('s-face-hear',hearChoices(),hear.setting||'auto'),
       {desc:esc(hear.line||''),
-       more:'Auto uses whisper.cpp when it is here, then the voice service above. ElevenLabs, OpenAI and Google Cloud can all hear with the same key.',
-       f:'speech to text whisper openai elevenlabs google transcribe hearing stt'}),
+       more:'Auto uses whisper.cpp when it is here, then the voice service above, then a free Groq or Gemini key under AI providers. Claude Code, Codex and the other agent apps can\u2019t turn speech into words for Bento.',
+       f:'speech to text whisper openai elevenlabs google groq gemini free transcribe hearing stt'}),
     hear.engine?'':pRow('Make it hear',hearFixHTML(hear,'s-hear'),
-      {desc:'Add a voice key above, or understand speech on this machine.',f:'install whisper voice key hear'}),
+      {desc:'A free Groq or Gemini key is the quickest way.',f:'install whisper voice key hear groq gemini free'}),
     '<div class="ghint" id="s-vp"></div>',
   ].join('');
   // your voice print (voiceprint.py): the same block the setup step draws
@@ -647,25 +649,52 @@ addEventListener('hashchange',()=>{if(location.hash==='#kiosk')try{sessionStorag
 /* What understands speech, one list for Settings and the setup step. The voice
    services are the ones under Settings → Voice: a key that speaks also hears. */
 function hearChoices(){
-  return [['auto','Auto'],['whisper.cpp','whisper.cpp on this machine'],['elevenlabs','ElevenLabs'],
-          ['openai','OpenAI'],['google','Google Cloud'],['browser','This browser']];
+  return [['auto','Auto'],['whisper.cpp','whisper.cpp on this machine'],['groq','Groq (free)'],
+          ['gemini','Gemini (free)'],['elevenlabs','ElevenLabs'],['openai','OpenAI'],['google','Google Cloud'],
+          ['browser','This browser']];
 }
+/* The keys that hear. Groq and Gemini are AI providers with a free allowance (saved there,
+   checked first, the brain left alone); the rest are voice services (saved under Voice,
+   where the same key makes the agents speak). */
+var HEAR_KEYS=[['groq','Groq (free)','groq'],['gemini','Gemini (free)','google'],
+  ['elevenlabs','ElevenLabs',''],['openai','OpenAI',''],['google','Google Cloud','']];
 /* The two fixes for a machine that cannot hear, side by side: a voice key (the Voice
    engine in AI providers, where the same key makes the agents speak) and whisper.cpp installed here
    (components.py, with its licence and command shown before anything runs). */
 function hearFixHTML(hear,pre){
   const inst=(hear.install||[]).includes('whisper-cpp');
-  return `<div class="sp-row"><button class="endbtn" id="${pre}-voicekey">Add a voice key</button>
-    ${inst?`<button class="endbtn" id="${pre}-whisper">Install whisper.cpp here</button>`:''}</div>`;
+  return `<div class="sp-row"><select id="${pre}-keng" aria-label="Which service">${HEAR_KEYS
+      .map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>
+    ${typeof secretField==='function'?secretField(pre+'-key','paste its API key'):`<input id="${pre}-key" placeholder="paste its API key">`}
+    <button class="endbtn" id="${pre}-keygo">Use it</button></div>
+    <p class="mut" id="${pre}-keyhow">Get a free key at console.groq.com/keys or aistudio.google.com/apikey. No card.</p>
+    ${inst?`<div class="sp-row"><button class="endbtn" id="${pre}-whisper">Install whisper.cpp here</button>
+      <span class="mut">free, private, about 150 MB</span></div>`:''}`;
 }
-function hearFixWire(box,pre,after){
-  const k=box.querySelector('#'+pre+'-voicekey');
-  if(k)k.onclick=()=>{
-    // already on Voice: the key box is just above, so go to it
-    const eng=document.getElementById('v-engine-box');
-    if(eng){eng.scrollIntoView({block:'center',behavior:'smooth'});return}
-    // the engine and its key are with the other providers (Settings → AI providers → Voice)
-    openApp('settings');setTimeout(()=>settingsGo('ai','Voice'),150)};
+function hearFixWire(box,pre,after,say){
+  say=say||((t,k)=>toast(t,{kind:k==='warn'?'warn':'ok'}));
+  const g=box.querySelector('#'+pre+'-keygo');
+  if(g)g.onclick=async()=>{
+    const eng=box.querySelector('#'+pre+'-keng').value,k=(box.querySelector('#'+pre+'-key').value||'').trim();
+    if(!k)return say('paste the key first','warn');
+    const row=HEAR_KEYS.find(x=>x[0]===eng)||[];
+    g.disabled=true;g.textContent='Checking…';
+    try{
+      if(row[2]){
+        const d=await apiJSON('/api/setup/check-key',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({provider:row[2],key:k,save:true,brain:false})});
+        if(!d.ok)return say(d.error||'that key didn\u2019t work','warn');
+        say('\u2713 saved under AI providers. '+row[1].replace(' (free)','')+' understands speech now.','ok');
+      }else{
+        await apiJSON('/api/speech',{method:'PUT',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({engine:eng,keys:{[eng]:k}})});
+        if(typeof SPEECH!=='undefined'){SPEECH.loaded=false;SPEECH.warned=false}
+        say('\u2713 saved under Voice. Your agents speak with it too.','ok');
+      }
+    }catch(e){return say(String(e.message||e),'warn')}
+    finally{g.disabled=false;g.textContent='Use it'}
+    if(typeof loadPlatform==='function')try{await loadPlatform()}catch(e){}   // the voice panel reads it
+    if(typeof after==='function')after()};
   const w=box.querySelector('#'+pre+'-whisper');
   if(w)w.onclick=async()=>{w.disabled=true;w.textContent='Installing… (a few minutes)';
     try{await installComponent('whisper-cpp')}finally{if(typeof after==='function')after()}};

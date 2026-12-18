@@ -500,6 +500,13 @@ MACHINE's brain. Asking only `default_model` said "no model configured" on a Cla
 
 **The Missions tab is every flow** (`jobs.installed(every=True, cfg=)`, `kind` mission/desk/builtin/flow and `company` per row, `jobGroups`/`jobEdit` in 14a-jobs.js; `tests/test_missions_one_list.py`, live run `packaging/dev/missions-list/run.py`). Asked as "how is this different from Edit": Edit listed every flow and Missions only the recipes. `installed()` with no argument stays recipe-only for `bento job list`. Edit loads `/api/flows` before `openFLW`, or a Missions tab opened first opened an empty new mission.
 
+**The Missions tab is two views, never one long page** (`JOBS.view`, `jobNewView`, `#job-new`/`#job-back` in 14a-jobs.js;
+live run `packaging/dev/missions-list/run.py`). Reported as "the mission page is
+completely scattered, why does it have things in the bottom". **Your missions** is what exists (missions by company, your
+agent on a schedule, flows) and Details opens under its own row; **＋ New mission** is describe-your-own, then the catalogue
+by persona. Arriving to make one (`JOBS.pick`, `aiDraft`, `want`) or having none opens New mission; a mission just made goes
+back to the list. Never put the catalogue or the draft box under the list again.
+
 Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the same
 catalogue and the same install on a headless Pi, which is where a standing job earns its
 keep and where there is no wizard.
@@ -3693,6 +3700,11 @@ for after the OpenAI/Hugging Face breach as "not whether the user rejects rm -rf
 - **Said, not hidden**: it reads what a step names (the jail keeps the network, so code can open its own sockets),
   not intent, not a CLI's own native tools, not a person's terminal. Keep `docs/security.md` saying so.
 
+- **`find` is a delete only when it deletes** (`ethics._deletes`, `_FIND_DELETES`; `test_a_find_that_only_lists_is_not_a_hidden_delete`).
+  `find` is on the delete list for `-delete`/`-exec rm`, and on a line the reader couldn't read exactly every `find` was a
+  "hidden delete" with a typed card (reported over `ls; find … 2>/dev/null | head`). A `$(…)` splits the line before the
+  reader sees it, so the whole line is read for `-delete`/`-exec rm` too.
+
 **It builds up: a library, flags, a score, and a reviewer that can only raise** (`agentos/ethicslib.py`,
 `ethics_library.json`, `ethicsctx.py`, `ethicseval.py`, `PDP._ethics_context`, `Agent._ethics_review`/`_ethics_note`,
 the chat's `#ethchip`, `/api/ethics/score|flags|report|clear|library`, `bento ethics flags|report|score|clear|library|
@@ -4512,6 +4524,14 @@ never calls its `done`, and Jarvis waits on that. On a phone it sits under the m
 it covered the composer's attach button, seen in the first screenshot. A headless browser has no voice and
 finishes a line at once, so the picture holds one open with a stand-in.
 
+**Voice mode never listens in silence, and shows how loud you are** (`jarvisEar`/`jarvisHalt`/`jarvisServerListen`/
+`jarvisWave` in 00-core.js, `#j-wave`, `micOnce(ctl)`; live run `packaging/dev/hear-free/run.py`). Reported as "when I am
+on the mic it is not transcribing": the browser recogniser's errors other than no-speech were ignored and it restarted for
+ever. Every error is a sentence with its fix (`jarvisErrWords`; plain http, a blocked mic, Dictation off, no mic), and
+`network`/`service-not-allowed` hand over to this machine's hearing (`/api/speech/hear`, the kiosk's recorder) when it has
+one, or when Listening names an engine. The wave reads the recording's level, or a second mic stream beside the browser
+recogniser, and is closed when listening stops. `kioskFace().hear` is what decides; a key saved under Listening reloads it.
+
 **A voice per agent, on any engine, and it never cuts anyone off.** Every line goes through ONE
 door on the page, `speakAs(name, text)` (08-wallpaper-jarvis-voice.js): the Jarvis reply, huddle,
 ask and free-talk lines (`voiceAgentLine`) and the Mind's Tell me. It asks `/api/speech/say` for
@@ -5320,6 +5340,11 @@ different desktops. Check if the devices are locked to the company". Six rules:
 - **Removing a desktop moves the later ones down** with windows, scene and company (`deskShift`). Before, a window on
   a later desktop kept a number that no longer existed.
 
+- **Plain is a scene of nothing but the wallpaper, the search bar and your widgets** (`imm-plain`, `plainHint`,
+  `widgetPicker`, `plainSpot` in 07-widgets.js; right-click → Add a widget on every scene). It is in `LITE_SCENES` and
+  company `SCENES`. 01b applies the scene before 07's `let WIDGETS` exists, so `plainHint` reads it in a try: reading it
+  bare stopped the whole bundle. New widgets go in rows under the search bar.
+
 **A device is its owner's, and another account sees it only when shared** (`agentos/devshare.py`, `shares` on
 the link, `server._link_machine`/`_shared_machines`, `PUT /api/devices/share`, `devShareHTML` in 01h-devscene.js,
 `bento network share`; `tests/test_device_sharing.py`). Reported with two screenshots: the owner's three Pis showed on
@@ -5630,6 +5655,11 @@ be on and agents would be working in the office". Five rules:
   list). The wizard, Settings' Test it and `bento face test` (arecord) all use that one route
   or `_step_voice`. A wake word of the person's own (`face.wake_word`) never replaces the
   agent's name.
+
+- **A free key hears** (`hearing.FREE`, `_groq_run`, `_gemini_run`, `_free_key`; `tests/test_hearing_free.py`). Groq's
+  Whisper and Gemini read the key under AI providers, after the chosen voice service and before the paid ones. Listening's
+  key box checks a key with `/api/setup/check-key` `brain: false`, which saves it and never changes the brain. An agent app
+  as the brain is named as unable to hear. Gemini's free plan may use what it hears: the line says so.
 
 **A voice print filters who can wake the screen, per signed-in person, and the agent is named Bento**
 (`agentos/voiceprint.py`, components `voice-print`, `/api/voiceprint*`, the `voice` verdict on `/api/speech/hear`,
