@@ -2,14 +2,15 @@
 
 Several people on one machine, isolated by **directory**, not by query.
 
-AgentOS ships single-user and stays that way until somebody adds an account.
-Nothing about this document applies to a machine that never does: it keeps using
-exactly the files it always used, there is no login screen, and there is nothing
-to migrate.
+A new setup ends by making the first account (**Make your account**, the last step,
+not skippable). A machine that finished setup before that step was required kept
+working single-user: nothing about this document applies to it until somebody adds
+an account, it keeps using exactly the files it always used, there is no login
+screen, and there is nothing to migrate.
 
-The offer is the last step of setup, and it says what it costs before the button:
+The last step of setup says what an account changes before the button:
 
-![The last onboarding step, "Add the people who will use it": a bordered note listing the three things that happen the moment you add the first account, the line "It is the same sign-in from anywhere", and username / display name / password fields](screenshots/onboarding-4-account.png)
+![The last onboarding step: a bordered note listing the three things that happen the moment you add the first account, the line "It is the same sign-in from anywhere", and username / display name / password fields](screenshots/onboarding-4-account.png)
 
 Creating the first one is a decision with a confirmation on it, because it changes
 how this machine behaves for everybody at it:

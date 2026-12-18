@@ -14,13 +14,24 @@ The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens 
 **setup**. It asks one thing first: **one agent, or a company?**, and what it's mostly for
 (just you, a founder, a coder or a consultant). The answer decides the steps down the left:
 
-- **One agent** is ten steps: the question, a name, a brain, a first answer, an app, a mission on
+- **One agent** is eleven steps: the question, a name, a brain, a first answer, an app, a mission on
   a schedule, your phone, the look, joining the [Bento Registry](registry.md) if you'll publish
-  (skip it otherwise), and a copy kept somewhere else.
+  (skip it otherwise), a copy kept somewhere else, and your account.
 - **A company** swaps building a specialist and a flow by hand for **Set up your company**: you say
   what it does in a sentence, the departments, their people and a desk each are drafted for you to
-  look over, and **Make it** creates them. It adds your crew's office and the accounts step.
+  look over, and **Make it** creates them. It adds your crew's office.
 - A machine with **a small screen of its own** (a kiosk, a Pi) adds the screen and wake-word steps.
+
+Every setup ends with **Make your account**: a username and password that are yours on this machine
+and from your phone. It can't be skipped. You can leave setup before it (**Finish later**), and setup
+opens again next time until the account is made. A machine that finished setup before this kept
+working without one. In a terminal, `bento setup` asks for it the same way.
+
+![The last setup step, Make your account: the steps on the left with Make your account highlighted, and on the right what changes when you make it, then Username, Display name and Password boxes and Create the first account](screenshots/setup-account-desk.png)
+
+![The same step on a phone: the steps as a row across the top, then Make your account and the Username box](screenshots/setup-account-phone.png)
+
+![After the account is made: Make your account is ticked with "ada" under it, and the step now lists 1 account, ada, admin](screenshots/setup-account-done-desk.png)
 
 ![The first setup step, "One agent, or a company?": two cards, One agent and A company, then "Mostly for" with Just me, A founder, A coder and A consultant, and a box for a machine with a small screen of its own](screenshots/onboarding-0-question.png)
 
@@ -51,7 +62,7 @@ anything:
 | Let it run without you | something on the clock, with a next run time |
 | Reach it from your phone | a paired chat that answers as your agent |
 | Make it yours | a desktop that looks like your machine |
-| Add the people who will use it | an account that can sign in, here and from anywhere |
+| Make your account | an account that can sign in, here and from anywhere |
 
 ### Giving it a brain, if you've never set up an AI
 
@@ -164,7 +175,7 @@ $ bento setup
   ○  6  Let it run without you            needs flow
   –  7  Reach it from your phone
   ○  8  Make it yours
-  ○  9  Add the people who will use it
+  ○  9  Make your account
 
   next: 3. Watch it answer
   a number to do a step · s<n> to skip one · q to finish

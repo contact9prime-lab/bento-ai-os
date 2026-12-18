@@ -48,7 +48,17 @@ def test_the_account_step_is_last_because_the_first_one_inherits_everything(stor
     yet do anything, and then handing the result to an account nobody had a reason
     to want. So it comes after there is something worth owning."""
     assert ob.STEPS[-1].id == "account"
-    assert ob.BY_ID["account"].optional
+
+
+def test_every_new_setup_ends_with_an_account():
+    """The owner's call: setup always makes an account. It is in both plans and can't be
+    skipped; a machine that finished setup before keeps working without one."""
+    assert not ob.BY_ID["account"].optional
+    for plan in ob.PLANS.values():
+        assert plan[-1] == "account"
+    cfg: dict = {}
+    with pytest.raises(ValueError):
+        ob.skip(cfg, "account")
 
 
 def test_an_account_ticks_the_step_and_removing_it_unticks_it(store, tmp_path,
@@ -70,7 +80,7 @@ def test_the_two_steps_the_machine_cannot_work_without_are_not_skippable():
     assert not ob.BY_ID["name"].optional
     assert not ob.BY_ID["model"].optional
     assert not ob.BY_ID["shape"].optional, "the first answer decides the rest"
-    assert all(s.optional for s in ob.STEPS if s.id not in ("shape", "name", "model"))
+    assert all(s.optional for s in ob.STEPS if s.id not in ("shape", "name", "model", "account"))
 
 
 def test_prerequisites_point_at_steps_that_exist():
@@ -206,7 +216,7 @@ def test_unskipping_offers_it_again(store):
     assert by_id(ob.state(cfg, store))["look"]["status"] == "todo"
 
 
-def test_everything_answered_counts_as_finished(store):
+def test_everything_answered_counts_as_finished(store, monkeypatch):
     cfg = {"agent_name": "Juno", "default_model": "ollama/x",
            "telegram": {"enabled": True, "bot_token": "t", "owner_chat_id": 1},
            "desktop": {"theme": "bento"},
@@ -214,9 +224,8 @@ def test_everything_answered_counts_as_finished(store):
            "office": {"style": "space", "name": "Orbit HQ"},
            # the screen step: the desktop is a decision, written down like the kiosk
            "face": {"kiosk": False}}
-    # A machine that stays single-user is a finished machine, not an unfinished
-    # one — which is the whole reason the account step is optional.
-    ob.skip(cfg, "account")
+    # a new setup ends with an account (it can't be skipped): somebody made theirs
+    monkeypatch.setattr("agentos.users.list_users", lambda: [{"name": "ada", "role": "admin"}])
     # Same shape: a machine that built everything itself never forked anybody's
     # agent, and that is a finished life for the step, said deliberately.
     ob.skip(cfg, "fork")
@@ -423,7 +432,7 @@ def test_one_agent_is_a_short_setup_and_the_rest_is_one_tap_away(store):
     ids = [s["id"] for s in st["steps"]]
     assert ids == list(ob.PLANS["one"])
     assert st["total"] == len(ob.PLANS["one"])
-    assert {"company", "agent", "flow", "account"} <= {m["id"] for m in st["more"]}
+    assert {"company", "agent", "flow"} <= {m["id"] for m in st["more"]}
     # a mission brings its own people, so it is not held behind "build a specialist"
     assert by_id(st)["schedule"]["blocked"] == []
     assert cfg["persona"] == "coder", "the answer orders the missions offered later"
@@ -471,3 +480,34 @@ def test_every_plan_names_real_steps_and_the_terminal_can_walk_them():
     for steps in list(ob.PLANS.values()) + [ob.SCREEN_STEPS]:
         assert set(steps) <= set(ob.BY_ID)
     assert set(ob.BY_ID) <= set(setup_tui.HANDLERS)
+
+
+def test_setup_is_not_done_until_the_account_is_made(tmp_path, monkeypatch):
+    """`needs_account` is the one answer: the wizard's Finish, `bento setup`'s q and the
+    server's mark-complete all ask it."""
+    from agentos import config as cfgmod, users as usersmod
+    monkeypatch.setattr(cfgmod, "AGENTOS_HOME", tmp_path / "m")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", tmp_path / "m" / "config.json")
+    usersmod.reset_caches()
+    try:
+        assert ob.needs_account({}) is False, "nothing asked yet: the plan is the first question"
+        cfg: dict = {}
+        ob.set_shape(cfg, "one")
+        assert ob.needs_account(cfg) is True
+        assert ob.needs_account({**cfg, "setup_complete": True}) is False, "an older finished setup"
+        usersmod.create("ada", "hunter2hunter")
+        assert ob.needs_account(cfg) is False
+    finally:
+        usersmod.reset_caches()
+
+
+def test_the_faces_refuse_to_finish_without_the_account():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    server = (root / "agentos/server.py").read_text()
+    i = server.index('@app.post("/api/setup")')
+    assert "needs_account" in server[i:i + 900]
+    tui = (root / "agentos/setup_tui.py").read_text()
+    assert "ob.needs_account(cfg)" in tui
+    js = (root / "agentos/ui/src/js/14b-onboarding.js").read_text()
+    assert "It finishes with your account" in js

@@ -798,8 +798,10 @@ def _step_account(cfg, store) -> None:
         print("    · the first account is an admin, whatever you ask for")
     print(_wrap("The username and password below are also the remote sign-in — "
                 "there is no separate passphrase to invent or share."))
-    name = _ask("Username (blank to leave it single-user)")
+    name = _ask("Username" if not people else "Username (blank to add nobody)")
     if not name:
+        if not people:
+            print("  Setup needs your account before it's done. `bento setup` asks again.")
         return
     problem = usersmod.name_problem(name)
     if problem:
@@ -927,6 +929,10 @@ def run(cfg=None, store=None) -> None:
         except Exception as e:                               # pragma: no cover
             print(f"  that did not work: {type(e).__name__}: {e}")
 
+    if ob.needs_account(cfg):
+        print("\n  Setup isn't finished: it needs your account (the last step). "
+              "`bento setup` picks it up again.")
+        return
     cfgmod.mark_setup_complete(cfg)
     st = ob.state(cfg, store)
     print(f"\n✓ {st['done']} of {st['total']} done. `bento setup` picks this up again "

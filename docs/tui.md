@@ -95,7 +95,7 @@ $ bento setup
   ○  6  Let it run without you            needs flow
   –  7  Reach it from your phone
   ○  8  Make it yours
-  ○  9  Add the people who will use it
+  ○  9  Make your account
 
   next: 5. Give the specialist a mission
   a number to do a step · s<n> to skip one · q to finish

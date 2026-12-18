@@ -166,6 +166,10 @@ function obRender(){
      machine still half configured, silently never saw the first-run screen again. */
   rail.querySelector('#ob-leave').onclick=()=>{
     if(!inWin)markSetupComplete();
+    // a new setup ends with an account (onboarding.needs_account): leaving before it is "later"
+    const acct=S.steps.find(s=>s.id==='account'&&!s.extra);
+    if(!inWin&&acct&&acct.status!=='done')
+      toast('Setup comes back next time. It finishes with your account.',{kind:'info'});
     OB.done();
   };
   const full=rail.querySelector('#ob-full');
@@ -793,21 +797,18 @@ var OB_WIRE={
           <span>${list.map(u=>esc(u.name)+' · '+(u.role==='admin'?'admin':'executor')).join('<br>')}</span>
         </div>`:''}
       ${first?`<div class="usr-note">
-        <b>Three things happen the moment you add the first account.</b>
+        <b>What changes when you make it</b>
         <ul>
-          <li>Everything you just set up becomes <em>that</em> account's — the agent,
-            the specialist, the flow, the schedule. Nothing is lost.</li>
-          <li>This desktop starts asking who you are, at the keyboard as well as from
-            a phone. So do not forget the password.</li>
-          <li>It is an admin, whatever you pick — a machine whose only account cannot
-            administer it is a machine nobody can administer.</li>
+          <li>Everything you just set up becomes yours: the agent, its memory and
+            anything it made. Nothing is lost.</li>
+          <li>Bento asks who you are from now on, here and from a phone. Keep the
+            password somewhere safe.</li>
+          <li>This first account looks after the machine, so it's an admin.</li>
         </ul></div>`
-       :`<p class="mut">Each account is its own home: own memory, own agents, own
-          channels, own credentials. Settings stay shared, and agents and apps can be
-          handed over deliberately, as copies.</p>`}
-      <p class="mut"><b>It is the same sign-in from anywhere.</b> The username and
-        password below are what this person types on their phone too — there is no
-        separate remote passphrase to invent or share.</p>
+       :`<p class="mut">Each account is its own home, with its own memory, agents,
+          channels and passwords. Agents and apps can be handed over as copies.</p>`}
+      <p class="mut">You'll sign in with the same username and password from your
+        phone too.</p>
       <form class="usr-form" id="ob-acct-form" autocomplete="off">
         <label><span>Username</span><input id="ob-u-name" placeholder="ada"
           autocapitalize="none" spellcheck="false"></label>

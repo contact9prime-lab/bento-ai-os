@@ -6500,6 +6500,11 @@ an LLM it's very difficult". Five rules:
   `error` line in Ollama's stream stops the pull before that, so a failed download never becomes the brain.
 - `AGENTOS_KEYCHECK_BASE` points every check at one host with the real paths, for tests and screenshots.
 
+**Every new setup ends with the first account** (`onboarding` Step `account` with `optional=False`, last in both
+`PLANS`, `needs_account`, the 409 from `POST /api/setup`, `setup_tui.run`; `tests/test_onboarding.py`, live run
+`packaging/dev/setup-account/run.py`). The owner's call (2026-12). Finish later leaves without finishing, and the wizard
+comes back. A machine that finished setup before this (`setup_complete`) is never asked: `needs_account` is false there.
+
 **Setup asks one agent or a company first, and the answer decides the rest** (`onboarding.PLANS`,
 `shape_of`/`set_shape`/`plan`, `/api/onboarding/shape`, the wizard's `shape` and `company` panes,
 `setup_tui._step_shape`/`_step_company`; `tests/test_onboarding.py`). Asked for as "ask if they need a

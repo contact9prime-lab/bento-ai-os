@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.100.98 — 2026-12-18
+
+- **Setup always makes your account.** A new machine's setup now ends with Make your account, for one agent as well as for a company, and it can't be skipped. You can leave before it with Finish later, and setup opens again next time until the account is made. `bento setup` asks for it the same way. A machine that already finished setup keeps working as it does.
+- **The account step reads plainly.** It says what changes when you make it, in three short lines.
+
 ## 0.100.97 — 2026-12-17
 
 - **The AI drafts a flow's steps, and your agent does the web parts.** Under a flow's steps, ✦ Draft the steps with AI proposes steps from your words, and you add the ones you want. A part in a web page goes to your agent, which does it in the Web window, stops for you to sign in, and adds what it did to the flow on a card. Your sign-in isn't kept.

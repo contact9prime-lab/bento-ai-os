@@ -202,10 +202,12 @@ STEPS: list[Step] = [
     # the first account inherits all of it — so asking this first would mean
     # asking "who are you?" of a machine that does not yet do anything, and then
     # handing the result to an account nobody had a reason to want yet.
-    Step("account", "Add the people who will use it", icon="◱",
-         blurb="An account gives somebody their own home on this machine — their "
-               "own memory, agents, channels and credentials — and it is the same "
-               "username and password they will use from their phone.",
+    # Not optional, and in both plans (the owner's call, 2026-12): a new setup always
+    # ends with an account, so the machine knows who it belongs to and the same
+    # password works from a phone. `needs_account` is the one answer every face asks.
+    Step("account", "Make your account", icon="◱", optional=False,
+         blurb="Your own home on this machine: your memory, agents, channels and "
+               "passwords. The same username and password work from your phone.",
          produces="an account that can sign in, here and from anywhere",
          panel="users"),
 ]
@@ -221,7 +223,7 @@ SHAPES = ("one", "company")
 #: `bento setup` and the tests read one table.
 PLANS = {
     "one": ("shape", "name", "model", "hello", "app", "schedule", "channel", "look", "registry",
-            "copy"),
+            "copy", "account"),
     "company": ("shape", "name", "model", "hello", "company", "crew", "schedule",
                 "channel", "look", "registry", "copy", "account"),
 }
@@ -248,6 +250,20 @@ def plan(cfg: dict) -> list[str]:
         return [s.id for s in STEPS] if (cfg or {}).get("setup_complete") else ["shape"]
     want = set(PLANS[sh["shape"]]) | (set(SCREEN_STEPS) if sh["screen"] else set())
     return [s.id for s in STEPS if s.id in want]
+
+
+def needs_account(cfg: dict) -> bool:
+    """True while this setup still has to make the first account: the step is in its plan
+    and nobody has an account yet. The wizard's Finish, `bento setup`'s q and the server's
+    mark-complete all ask this, so setup can be left and come back, but never done without
+    one. A machine that finished setup earlier, or was set up from a hub, is not asked."""
+    if (cfg or {}).get("setup_complete") or "account" not in plan(cfg):
+        return False
+    try:
+        from . import users as usersmod
+        return not usersmod.enabled()
+    except Exception:
+        return False
 
 
 def set_shape(cfg: dict, shape: str, use: str = "", screen: bool = False) -> dict:
@@ -385,9 +401,9 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             live = _live_channels(cfg)
             return ("done", ", ".join(live)) if live else ("todo", "")
         if sid == "account":
-            # Probed like everything else: accounts exist or they do not. The
-            # single-user machine this ships as is a legitimate finished state,
-            # which is why the step is optional and skipping it is remembered.
+            # Probed like everything else: accounts exist or they do not. A machine
+            # that finished setup before the step was required keeps working without
+            # one; a new setup can't finish until it has one (needs_account).
             try:
                 from . import users as usersmod
                 people = usersmod.list_users()

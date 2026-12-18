@@ -17270,8 +17270,14 @@ async def api_setup_state():
 
 @app.post("/api/setup")
 async def api_setup_apply(body: dict):
-    from . import setup as setupmod
+    from . import setup as setupmod, onboarding as obmod
     choices = dict(body or {})
+    if obmod.needs_account(state["cfg"]):
+        # a new setup ends with an account (onboarding.needs_account); leaving the wizard
+        # before it is "later", and the wizard comes back on the next visit
+        return JSONResponse({"ok": False, "needs_account": True,
+                             "error": "Setup finishes with your account. Make it in the last step."},
+                            status_code=409)
     held = []
     # Every new account walks this wizard, so the route stays open. A provider key and the
     # machine's autostart are the machine's, and they are the two things it may not set.
