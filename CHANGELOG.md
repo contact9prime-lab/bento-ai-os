@@ -1,6 +1,25 @@
 # Changelog
 
 
+## 0.100.97 — 2026-12-17
+
+- **The AI drafts a flow's steps, and your agent does the web parts.** Under a flow's steps, ✦ Draft the steps with AI proposes steps from your words, and you add the ones you want. A part in a web page goes to your agent, which does it in the Web window, stops for you to sign in, and adds what it did to the flow on a card. Your sign-in isn't kept.
+- **Codex runs your missions.** With Codex CLI as your brain, missions, your specialists and your agent's other self now run on Codex, walled off: it starts in an empty folder, can't see your files, and can reach only its own model and Bento's tools. Before, all of them fell back to whatever provider model was left in settings, without saying so. On a machine that can't wall it off, the Missions tab says why and which model runs them instead.
+- **Updates never offer an older version.** If updates follow a branch that is behind the copy you run (a test branch you followed once), About and Settings say so and offer "Follow master", instead of "0.100.77 available" on 0.100.96.
+- **Build a flow in Bento.** Missions → Flows: name a flow and add its steps (code, a question for an agent, an app, a message), then **Record browser steps here** at any place. The Web window opens and what you do there goes into the flow at that spot. ⌖ X-ray shows the whole flow. `bento recordings new NAME`; your agent can make one with `flow_add_step`, on a card.
+- **The Web window says why the browser won't start.** It used to say "the browser has closed". It now names the cause from Chromium's own words, and on Ubuntu 23.10 and newer, where AppArmor blocks Chromium's sandbox for Bento's own browser, **Let Bento's browser run** adds the one rule it needs (with your password). `bento browser allow`.
+- **Each account keeps its own theme.** Picking a theme changed it for everyone who used that browser. It is kept with your account now, so it also follows you to another browser.
+- **Several other selves, each with backups.** Settings → Agents → Other selves: add up to three, each on its own agent CLI, each with up to two brains it answers on when its CLI can't run. `@both` asks them all, and a choice is counted as a vote, as advice. `bento twin add|backup|drop`.
+- **The Ledger reads in words.** Apps by name instead of ids, where each step came from instead of "via unknown", the chat and the question that led to it (tap to open), how far a remembered yes reaches, and connections the watcher ended.
+- **The agent says Bento.** Prompts still said the old name, AgentOS, and a reply repeated it. A security notice is now mentioned only when you ask about security or it explains what happened, not tacked onto an answer about something else.
+- **Connections say what is paused and what is only shown.** With Ask me on, code an agent runs, a tool server and an agent's terminal wait for your yes. An agent app like Codex and the shared browser are listed, not paused, and their rows say so.
+- **Oversight can close a door.** On Exposure, a port other machines can reach has **This computer only** (Bento's page, linked teams) or **Stop listening** (new machines and device names), and a way back. `bento oversight doors`.
+- **App Studio opens on a start page.** Every app is a card, with a box to describe a new one. The editor's panel tabs read in sentence case, and the change box is no longer squeezed by the model picker.
+- **Missions is one list.** The Missions tab now lists every mission, department desks and ones you wrote included, grouped by company. Edit opens that mission, and the Edit tab calls them missions too (it said Flows).
+- **Right-click the desktop to change its scene.** The menu has a Scene on this desktop row (Town, Devices, App Hub) and More scenes… for the rest.
+- **Shortcuts are called shortcuts.** The tab, its heading and its button all say Shortcuts (they said Routines and New automation).
+- **The App Hub shows a pinned widget once.** It was drawn on the hub's board and again on the desktop behind it.
+
 ## 0.100.96 — 2026-12-17
 
 - **Each chat has a mode: Ask, Auto or Don't ask.** It's the select in Chat's header, and a new chat starts on your account's mode (Auto unless you changed it in Settings → Permissions → Chat mode). In Auto, code your agent runs in the sealed sandbox runs without asking, even after it read something from outside. Ask asks before each step that changes something; Don't ask lets it do what it may. Each change is a ledger row. `bento mode CHAT ask|auto|dont`.

@@ -59,15 +59,15 @@ function automationStepLabel(s){
    turn had read goes along with each step (tools.automation_ticket). Pressing Run has none. */
 async function runAutomationStep(s,a,run){
   switch(s.kind){
-    case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('automation: no app "'+s.app+'"'); break;
+    case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('shortcut: no app "'+s.app+'"'); break;
     case 'place':    {const p=(typeof placesAll==='function'?placesAll():[]).find(x=>x.label===s.place);
-                      if(p)p.go(); else toast('automation: no place "'+s.place+'"'); break}
-    case 'action':   if(!scRun(s.action))toast('automation: unknown action "'+s.action+'"'); break;
-    case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('automation: no theme "'+s.theme+'"'); break;
+                      if(p)p.go(); else toast('shortcut: no place "'+s.place+'"'); break}
+    case 'action':   if(!scRun(s.action))toast('shortcut: unknown action "'+s.action+'"'); break;
+    case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('shortcut: no theme "'+s.theme+'"'); break;
     case 'wallpaper':await setBuiltinWallpaper(s.wallpaper); break;
     case 'desktop':  switchDesk(Math.max(1,Math.min(DESKS,+s.desk||1))); break;
     case 'wait':     await new Promise(r=>setTimeout(r,Math.min(60000,+s.ms||0))); break;
-    case 'agent':    palAsk(s.prompt,{name:(a&&a.name)||'a routine',run:run||''}); break;
+    case 'agent':    palAsk(s.prompt,{name:(a&&a.name)||'a shortcut',run:run||''}); break;
     // tool and python go to the server, where the permission gate lives — an
     // automation gets no more reach than the agent does, it just skips the model
     case 'tool':     await runAutomationTool(s.tool,s.args,run); break;
@@ -83,7 +83,7 @@ function automationView(app,view){
 }
 async function runAutomationTool(name,args,run){
   let parsed={};
-  try{parsed=args?JSON.parse(args):{}}catch(e){return toast('automation: '+name+' args are not valid JSON')}
+  try{parsed=args?JSON.parse(args):{}}catch(e){return toast('shortcut: '+name+' args are not valid JSON')}
   try{
     const r=await fetch('/api/tool',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({name,args:parsed,...(run?{automation_run:run}:{})})});
@@ -108,8 +108,8 @@ function automationOutput(name,out){
 let AUTO_RUNNING=false;
 async function runAutomation(a,run){
   if(typeof a==='string')a=automationByName(a)||AUTOMATIONS.find(x=>x.id===a);
-  if(!a)return toast('no such automation');
-  if(AUTO_RUNNING)return toast('an automation is already running');
+  if(!a)return toast('no such shortcut');
+  if(AUTO_RUNNING)return toast('a shortcut is already running');
   AUTO_RUNNING=true;
   document.body.classList.add('auto-running');
   toast('▶ '+a.name);
@@ -120,7 +120,7 @@ async function runAutomation(a,run){
       // transition — firing the next step mid-flight looks (and feels) broken
       if(s.kind!=='wait')await new Promise(r=>setTimeout(r,160));
     }
-  }catch(e){toast('automation "'+a.name+'" failed: '+e.message)}
+  }catch(e){toast('shortcut "'+a.name+'" failed: '+e.message)}
   AUTO_RUNNING=false;
   document.body.classList.remove('auto-running');
 }
@@ -144,7 +144,7 @@ async function saveAutomation(name,steps,icon){
   return d;
 }
 async function deleteAutomation(id){
-  if(!await osConfirm('Delete this automation?','Anything bound to it — a hot corner, a schedule — stops firing.',{confirmText:'Delete',danger:true}))return;
+  if(!await osConfirm('Delete this shortcut?','Anything bound to it — a hot corner, a schedule — stops firing.',{confirmText:'Delete',danger:true}))return;
   await fetch('/api/automations/'+encodeURIComponent(id),{method:'DELETE'});
   await loadAutomations();refreshApp('automations');
   if(typeof hcRender==='function')hcRender();
@@ -157,15 +157,15 @@ async function renderAutomations(body){
   await loadAutomations();
   const d=AUTO_DRAFT;
   body.innerHTML=`<div class="phead">
-      <span class="pt">Routines</span>
-      <span class="ps">name a sequence once — run it the same way forever</span>
+      <span class="pt">Shortcuts</span>
+      <span class="ps">a few steps you run with one click or a hot corner</span>
       <span class="sp"></span>
-      <button class="pact" onclick="autoEdit(null)">＋ New automation</button>
+      <button class="pact" onclick="autoEdit(null)">＋ New shortcut</button>
     </div>
     <div class="pbody pad">
       ${d?autoBuilderHTML(d):''}
       ${AUTOMATIONS.length?`<div class="auto-grid">${AUTOMATIONS.map(autoCardHTML).join('')}</div>`:
-        (d?'':`<div class="empty"><div class="eh">Nothing saved yet. Build a sequence above, or just tell ${esc(agentName())}:
+        (d?'':`<div class="empty"><div class="eh">Nothing saved yet. Press New shortcut, or just tell ${esc(agentName())}:
           <i>"whenever I start work, open chat and the terminal, switch to the minimal theme, and summarise my day —
           call it Start work"</i>.</div></div>`)}
       ${hcCardHTML()}
@@ -197,7 +197,7 @@ function autoEdit(id){
 function autoBuilderHTML(d){
   const wallOpts=(BUILTIN_WALLS||[]).map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('');
   return `<div class="provbox auto-builder">
-    <div class="ptitle">${d.id?'Edit automation':'New automation'}</div>
+    <div class="ptitle">${d.id?'Edit shortcut':'New shortcut'}</div>
     <div class="row" style="margin-top:10px;gap:8px">
       <input id="auto-name" placeholder="Name it — e.g. Start work" value="${esc(d.name)}" style="flex:1">
       <input id="auto-icon" placeholder="🌅" value="${esc(d.icon)}" style="flex:0 0 68px;text-align:center">
@@ -227,7 +227,7 @@ function autoBuilderHTML(d){
       <button class="endbtn" onclick="autoAdd()">Add step</button>
     </div>
     <div class="row" style="margin-top:14px;gap:8px">
-      <button class="save" style="margin:0;width:auto;padding:10px 18px" onclick="autoSaveDraft()">Save automation</button>
+      <button class="save" style="margin:0;width:auto;padding:10px 18px" onclick="autoSaveDraft()">Save shortcut</button>
       <button class="endbtn" onclick="autoRunDraft()">Test run</button>
       <button class="endbtn" onclick="AUTO_DRAFT=null;refreshApp('automations')">Cancel</button>
     </div>
@@ -240,7 +240,7 @@ function autoBuilderHTML(d){
       <select id="auto-val" style="flex:1;min-width:0">${(TOOLNAMES||[]).map(t=>`<option value="${esc(t)}" title="${esc((TOOLDESCS[t]||'').slice(0,140))}">${esc(t)}</option>`).join('')}</select>
       <input id="auto-args" placeholder='{"arg": "value"}' value="{}" style="flex:1;min-width:0;font-family:var(--mono)">
     </span></template>
-    <template id="auto-opts-python"><textarea id="auto-val" rows="4" placeholder="print('hello from your automation')" style="font-family:var(--mono);width:100%"></textarea></template>
+    <template id="auto-opts-python"><textarea id="auto-val" rows="4" placeholder="print('hello from your shortcut')" style="font-family:var(--mono);width:100%"></textarea></template>
     <template id="auto-opts-wait"><input id="auto-val" type="number" min="0" max="60000" step="100" value="500" placeholder="milliseconds"></template>
   </div>`;
 }

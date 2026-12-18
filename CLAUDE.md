@@ -498,6 +498,8 @@ output box is looked up again after the await. Writing into the element captured
 how the card vanished. Drafts (`flows.compose`, `compose_subagent`) ask `executors.ask_brain`, the
 MACHINE's brain. Asking only `default_model` said "no model configured" on a Claude Code machine.
 
+**The Missions tab is every flow** (`jobs.installed(every=True, cfg=)`, `kind` mission/desk/builtin/flow and `company` per row, `jobGroups`/`jobEdit` in 14a-jobs.js; `tests/test_missions_one_list.py`, live run `packaging/dev/missions-list/run.py`). Asked as "how is this different from Edit": Edit listed every flow and Missions only the recipes. `installed()` with no argument stays recipe-only for `bento job list`. Edit loads `/api/flows` before `openFLW`, or a Missions tab opened first opened an empty new mission.
+
 Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the same
 catalogue and the same install on a headless Pi, which is where a standing job earns its
 keep and where there is no wizard.
@@ -556,6 +558,18 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous
   step's answer. Steps are added only through the routes and the CLI (`insert_step`), never from a caller's list.
   A flow with no browser step never starts a browser (`has_browser`).
+- **A flow is built in Bento, and the recorder is one way to add steps** (`recordings.save(empty_ok=)`/`splice`,
+  `POST /api/recordings/new`, the `draft` branch of `POST /api/recordings/{rid}/steps`, `jobFlows`/`rcdNew`/
+  `rcdRecordInto` in 04h, `bento recordings new`, `flow_add_step` making a new flow; `tests/test_flow_builder.py`, live
+  run `packaging/dev/flow-builder/run.py`). A flow may be empty; a recorder draft that kept nothing is still refused.
+  Recorded steps reach a flow only by the server's draft (`_REC_DRAFTS`, the uid checked, used once), never a list
+  from the page. The X-ray counts the steps, never its parts ("What it answers" is not a step).
+- **The AI only proposes a flow's steps, and a web part is the agent's own trail** (`recordings.plan_prompt`/`read_plan`/
+  `browse_task`, `POST /api/recordings/{rid}/plan|browse`, `rcdPlanBox` in 04h, `flow_add_browser_steps`, `bento recordings
+  plan`; `tests/test_flow_ai_steps.py`, live run `packaging/dev/flow-ai-steps/run.py`). A model's click or typed value is
+  dropped and named: a page part is words the person hands to their agent ("Do it in the browser" sends `browse_task` as
+  their message), it signs in through `browser_wait_for_person`, and `flow_add_browser_steps` (ALWAYS_ASK, `recording.write`)
+  splices `cdpbrowser.trail_steps` on a card that lists them. Nothing proposed is saved until the person adds it.
 - **A mission or a flow is X-rayed from its definition** (`xray.mission`/`recording`/`where`/`words`,
   `/api/stage/xray?mission=|recording=`, ⌖ in 14a-jobs.js and 04h-recordings.js, `bento stage xray NAME`,
   the `mission_xray` tool). Every part is something the definition names, its role is where it runs
@@ -1972,14 +1986,35 @@ audit rows. Five things are load-bearing:
 `executors.MCP_ENGINES` (Claude Code, Gemini CLI, Codex) is who can be handed the bridge;
 `FENCED_ENGINES` (Claude Code, Gemini CLI) is who can have ALL their own tools switched off
 for the run, and `runs_missions()` asks that one, because a mission promises what every step
-can reach. Codex is bridged but not fenced: `unified_exec` stays on through `--disable`,
-`features.*=false` and the legacy key (0.157), so a read-only shell remains. A Codex-pinned
-specialist therefore works at the desk, and inside a mission runs on the machine's brain with
-a log line saying why. Gemini CLI is fenced by `tools.core: []` (an empty allow-list
+can reach. Codex is fenced by the JAIL (`executors.fenced`, below), and only where the jail can
+give it a network of its own; elsewhere it is bridged but not fenced, and a Codex-pinned
+specialist inside a mission runs on the machine's brain with a log line saying why. Gemini CLI is fenced by `tools.core: []` (an empty allow-list
 registers no built-in tool, read from its tool registry) and `--allowed-mcp-server-names`.
 Whether a Gemini or Codex run reached the bridge is read from the bridge (`Session.listed`,
 set on `tools/list`), since neither names its MCP servers at start; a run that never asked
 for its tools is an error, never "ok" with prose as its result.
+
+**Codex runs missions walled off, because no flag removes its own tools on every version** (`agentos/netfence.py`,
+`executors.fenced`/`CODEX_OFF`/`codex_provider`/`_strict_roots`/`CERT_VARS`, `jail_cli(strict=, net=, prefix=)`,
+`jobs.readiness`; `tests/test_codex_fence.py`, live run `packaging/dev/codex-fence/run.py` with `fake_responses.py`).
+Reported as "Missions run on ollama/qwen3.5:9b … Codex CLI answers your chats but does not run missions" and the owner's
+"if I selected Codex we need to jail it and run missions too": every hand-over and mission on a Codex machine fell back
+to a leftover provider model without a word. Five rules:
+- **The jail is the fence**: the strict jail (system folders only), an empty working folder, and `--unshare-net`. The
+  only ways out are loopback ports opened inside by `RELAY` (the system's python, `-I`), each a unix socket this process
+  serves: a CONNECT proxy allowing `HOSTS["codex"]` on 443 only (chained through the machine's own HTTPS_PROXY), the
+  bridge, and a loopback gateway named by `AGENTOS_CODEX_BASE`. Socket paths are capped at 107 bytes, so the folder is
+  `/tmp/bento-net-*`, never the run's scratch (found live: "AF_UNIX path too long").
+- **`fenced(engine)` is the one answer** (runs_missions, `_bridge_refusal`, `agent_brain`'s `fenced`, `fenced_brain` for
+  apps, `run_on_bridge`). Codex counts only when `jail_ready()` and `netfence.ready()`; a machine that can't build it
+  says why (`why_not`) in the Missions line and keeps the old fallback.
+- **Its own tools go off too** (`CODEX_OFF`, `web_search="disabled"`, each tried on 0.178: only asking the person a
+  question is left). The jail holds whatever a later version keeps.
+- **The strict jail binds the program's own install** (`_strict_roots`: `/opt/node22`, its package) and a certificate
+  bundle the machine names (`CERT_VARS`, public files), or Codex can't start or can't reach its model.
+- **Said, not hidden**: inside, its shell (if a version keeps one) can read the system's folders and its own sign-in and
+  reach OpenAI's hosts. Codex 0.178 doesn't read OPENAI_BASE_URL and sends no tools without a known model name: a
+  stand-in needs `AGENTOS_CODEX_BASE` and a model set.
 
 **Antigravity CLI calls Bento's tools by its own names, and only a rule in its spelling admits them**
 (`executors.AGY_MCP_ALLOW`, `AGY_SERVER`/`AGY_TOOLS_LINE`/`agy_words`, `agy_model_refused`/`agy_pick_model`,
@@ -2009,6 +2044,7 @@ opinion, split work, addressed by name and takes over when down. Four rules:
 - **A second opinion is a hand-over**: `@both` (or `opinion: always`) is stripped before routing and `opinion_note` goes in
   front of the lead's prompt (both loops, and `phoneturn`), telling it to `delegate` the same question and show both. The
   stored message stays as typed.
+- **Several selves are one setting** (`twin.selves`/`names`/`MAX_SELVES`/`MAX_BACKUPS`, `cfg["twin"]["more"]`, `backups` per self; `tests/test_twin_many.py`, live run `packaging/dev/twin-many/run.py`). A self's backups are the specialist's own `backups` list, so `fabric.agent_brain` walks them; each is checked as a pin (`fabric._check_model`). Two selves on one CLI are refused. With several, `opinion_note` asks them all at once and counts a choice as a vote that is advice only. `twin.name` is still the first self's (the Office, the takeover).
 - **It is drawn as the lead's copy, never a stranger** (`office.view`'s lead room `twin`, `officeTwinSeat`/`officeTwinSprite`/
   `officeTwinLink` in 24d, `of3TwinSeat` in 24k, `avatarIsTwin` in 00e, `twin` on `/api/avatars`; `tests/test_twin_office.py`).
   Every face door paints its name as `@agent` with `av-twin`; the Office seats it beside the lead (3D and the Town: its own desk),
@@ -3528,6 +3564,12 @@ ports Bento is listening on, the folders it has access and deny to all, strict j
   /24 or /48 and the browser's family, never the full address or user-agent; the first sign-in and loopback are
   only recorded; the account's own screens and paired phones hear it, admins' phones do not (`_security_alert`).
 
+**The Ledger is read back in words, never stored in words** (`agentos/ledgerwords.py`, `annotate` in `/api/audit`, `audChat` and `sd.*` in 19a-audit.js; `tests/test_ledger_words.py`, live run `packaging/dev/ledger-words/run.py`). The row keeps its ids (the chain covers them); names, the surface in words and the chat's question come from the account's own apps and messages at read time. An admin's Ledger adds the machine's `net.connect` rows, marked.
+
+**A model reads "Bento"** (`brand.words`, applied in `Agent._system`, `Agent._tools` descriptions, `executors._private_file` for `.md` prompt files and `_prompt_for`'s context; `tests/test_bento_in_replies.py`). Prompts written over years say AgentOS and a reply repeated it. Never applied to the person's words, a file's contents or a tool's answer. `secevents.agent_note` says to raise a notice only when it is asked about or explains what happened: "Mention it to the person" put the same alert into every answer for an hour.
+
+**A door is moved to this computer only from its own row** (`exposure.fix_for`/`kind_of`/`LOCAL`, `PUT /api/oversight/exposure` in MACHINE_ONLY, `bento oversight doors`; `tests/test_exposure_doors.py`, live run `packaging/dev/exposure-doors/run.py`). The page's port is `remote.bind` and a restart, asked only at the computer (`_local_admin_refusal`), and the route sets `AGENTOS_BOUND_HOST` first, because a re-exec restart passes the old bind back as `--host`. The team listener reads `team.bind`. The two that listen for new machines are stopped (`provision` watch False), never bound to loopback, which would hear nothing. A way back only for what Bento moved.
+
 **Where the programs Bento started connect is watched, and a new place is the person's yes** (`agentos/netwatch.py`,
 `_netwatch_loop`/`_netwatch_ask`/`_netwatch_mode`, `/api/oversight/connections*`, Oversight → Connections
 (`27d-netwatch.js`), the `net_connect` card, `bento oversight connections`; `docs/oversight.md`, `tests/test_netwatch.py`).
@@ -3929,7 +3971,9 @@ white on each stop of `--acc-grad`). Bento always starts light (owner, 2026-12):
 the name on every load, so a stored `nova` was usually the old default, not a choice. A stored
 `nova` without `theme.chosen` moves to Porcelain ONCE, with a toast; a person's pick (any
 `applyTheme` but the two boot calls, which pass `boot`, or the agent's `theme_apply`) writes
-`theme.chosen` and is never moved again. Never migrate a theme that carries that mark. Its `body.immersive`
+`theme.chosen` and is never moved again. Never migrate a theme that carries that mark. The theme is the
+ACCOUNT's (`cfg.desktop.theme`, a USER_KEY; `theme:<uid>` in the browser; `themeAccount` when the config
+answers, `themeKeep` on a pick; `tests/test_theme_per_account.py`): one browser key gave every account the last pick. Its `body.immersive`
 `--el-*` override is load-bearing, because the immersive look sets black shadows on body, which
 outrank the theme's tokens on `:root`. Nova stays the dark choice (deep ink, its own `nova.svg`). The accent as a FILL is `--acc-grad` and the
 text on it is `--on-acc` (`00-tokens-base.css`): `#04211c` was written into two dozen rules for a

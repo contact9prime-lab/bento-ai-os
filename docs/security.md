@@ -639,6 +639,18 @@ python3 packaging/audit-vulns.py           # the same check, on your machine
 
 ### The ledger
 
+Permissions → Ledger lists every decision, in words. Each row names who did it (an app by its name, a
+specialist, a mission, you), where it came from (the desktop, Telegram, a schedule, an app, the connection
+watcher, or Bento itself when no person asked at that moment), and, when it happened in a chat, the chat with
+the question that led to it. Tap the chat to open it. A remembered yes says how far it reaches (one chat only,
+from an approval card, a mission's definition). A connection the watcher ended is a row too, and an admin also
+sees the ones from programs the machine started, marked **the machine**. The ids are still in the row and in
+search; the words are read back from your apps and chats each time.
+
+![The Ledger: an ended connection and an app's tool call, each with the chat and the question that led to it](screenshots/ledger-words.png)
+
+<img src="screenshots/ledger-words-phone.png" alt="The Ledger on a phone: a denied connection with its chat and question" width="300">
+
 Each ledger row is an HMAC chained to the one before it, under `ledger.key` beside that home's database. `outcome`,
 `detail` and `duration_ms` have a MAC of their own, because the OS stamps them later. The newest row's sequence and
 hash are also written to `ledger.anchor`, outside the database, so deleting the newest rows shows. It is verified at

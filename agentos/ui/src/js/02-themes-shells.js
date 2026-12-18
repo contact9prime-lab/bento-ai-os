@@ -271,8 +271,13 @@ var DEFAULT_THEME='porcelain';
 // picked it, so a stored 'nova' with no 'theme.chosen' mark is the old default, not a choice:
 // it moves to Porcelain once. A theme a person picks after this sets the mark and is kept.
 var THEME_MOVED_LIGHT=false;
+/* The theme is each ACCOUNT's (cfg.desktop.theme on the server, `theme:<uid>` in this browser),
+   reported as "if I change the theme of the user it changes for all the users": it lived under one
+   browser key. Before the config answers, the last account seen here decides (`theme.uid`). */
+var THEME_UID=(()=>{try{return localStorage.getItem('theme.uid')||''}catch(e){return ''}})();
+function themeKey(){return 'theme'+(THEME_UID?':'+THEME_UID:'')}
 let CURRENT_THEME=(()=>{try{
-  let t=localStorage.getItem('theme');
+  let t=localStorage.getItem(themeKey())||localStorage.getItem('theme');
   if(t==='nova'&&!localStorage.getItem('theme.chosen')){t=DEFAULT_THEME;localStorage.setItem('theme',t);THEME_MOVED_LIGHT=true}
   return t}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
@@ -398,6 +403,28 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
+/* A pick is the account's: kept on the server, so it follows them to another browser. */
+var THEME_SAVE_T=0;
+function themeKeep(name){
+  clearTimeout(THEME_SAVE_T);
+  THEME_SAVE_T=setTimeout(()=>{fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({desktop:{theme:name}})}).catch(()=>{})},400);
+}
+/* The config answered: whose page this is, and the theme that account chose. Another account in
+   this browser gets its own theme back, never the last person's. */
+function themeAccount(c){
+  if(!c)return;
+  const uid=String(c._uid||''),mine=c.desktop&&c.desktop.theme;
+  const prev=THEME_UID,moved=uid!==prev;
+  THEME_UID=uid;try{localStorage.setItem('theme.uid',uid)}catch(e){}
+  // the first load after this change: the browser's one theme becomes this account's, once
+  let want='';try{want=mine||localStorage.getItem(themeKey())||(!prev?localStorage.getItem('theme')||'':'')||(moved?'':CURRENT_THEME)}
+  catch(e){want=mine||''}
+  want=want||DEFAULT_THEME;
+  if(typeof companyOwns==='function'&&companyOwns('theme'))return;      // the open company's look wins
+  if(want!==CURRENT_THEME&&allThemes()[want])applyTheme(want,true);
+  else if(want&&!mine&&!moved)themeKeep(want);                         // an older pick reaches the server once
+}
 function applyTheme(name,boot,keep){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
@@ -407,7 +434,8 @@ function applyTheme(name,boot,keep){
   const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
   if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
     companyDesktopPut({theme:name})}
-  else if(!keep)try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+  else if(!keep){try{localStorage.setItem(themeKey(),name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+    if(!boot)themeKeep(name)}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence

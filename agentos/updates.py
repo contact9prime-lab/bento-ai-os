@@ -562,8 +562,13 @@ async def check(cfg: dict, force: bool = False) -> dict:
     # EITHER source may say yes. A version bump is the release; commits waiting on
     # the tracked branch are the code — and between releases only the second one
     # moves, which is most of the time.
+    # ...but never backwards. A tracked branch whose version is OLDER than this copy (a test
+    # branch followed once, while master moved on) has commits this copy lacks, and taking
+    # them is a downgrade: reported on 0.100.96 as "0.100.77 available".
+    state["older"] = bool(latest and is_newer(current(), latest))
+    c["last_older"] = state["older"]
     state["update_available"] = bool((latest and is_newer(latest, current()))
-                                     or state["behind"])
+                                     or (state["behind"] and not state["older"]))
     # Two half-failures, reported rather than blended: the version file could not
     # be read, or the checkout could not be fetched. Either alone still leaves a
     # usable answer, so the check does not bail on the first one.

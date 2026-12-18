@@ -69,6 +69,7 @@ GOALS = {
     "replay_recording": "Replay a recording in your browser",
     "save_recording": "Keep these browser steps as a recording",
     "flow_add_step": "Add a step to one of your flows",
+    "flow_add_browser_steps": "Add what your agent did in the browser to one of your flows",
     "registry_publish": "Publish to the Bento Registry",
     "registry_install": "Install from a registry",
     "create_theme": "Change how the whole desktop looks",
@@ -211,7 +212,10 @@ def body(name: str, args: dict) -> str:
         st, why = recordings.clean_step({k: v for k, v in args.items() if not str(k).startswith("_")})
         if not st:
             return f"Not a step that can be added: {why}"
-        body = [f"Adds to the flow “{str(args.get('flow') or '?')[:60]}”"
+        from . import users as _um
+        known = recordings.get(_um.home_for(_um.current() or ""), str(args.get("flow") or "").strip())
+        verb = "Adds to the flow" if known else "Makes a new flow"
+        body = [f"{verb} “{str(args.get('flow') or '?')[:60]}”"
                 + (f" at place {int(args['at']) + 1}" if isinstance(args.get("at"), int) else " at the end") + ":",
                 recordings.step_words(st)]
         if st.get("kind") == "code":
@@ -219,6 +223,19 @@ def body(name: str, args: dict) -> str:
         elif st.get("text") or st.get("task") or st.get("input"):
             body.append(str(st.get("text") or st.get("task") or st.get("input")))
         return "\n".join(body)
+    if name == "flow_add_browser_steps":
+        # the steps that would go in: the browser's own trail of this task, in words
+        from . import cdpbrowser, recordings, users as _um
+        steps = cdpbrowser.trail_steps(_um.current() or "")
+        rec, _dropped = recordings.clean({"name": "x", "steps": steps})
+        known = recordings.get(_um.home_for(_um.current() or ""), str(args.get("flow") or "").strip())
+        verb = "Adds to the flow" if known else "Makes a new flow"
+        lines = [f"{verb} “{str((known or {}).get('name') or args.get('flow') or '?')[:60]}”"
+                 + (f" at place {int(args['at']) + 1}" if isinstance(args.get("at"), int) else " at the end")
+                 + f", {len(rec['steps'])} browser steps:"]
+        lines += [f"{i + 1}. {recordings.step_words(s)}" for i, s in enumerate(rec["steps"])]
+        lines.append("Your own sign-in isn't kept. A replay that meets the sign-in page again stops and asks you.")
+        return "\n".join(lines)
     if name == "save_recording":
         # what would be kept: the steps the agent took in the browser in this task
         from . import cdpbrowser, recordings, users as _um

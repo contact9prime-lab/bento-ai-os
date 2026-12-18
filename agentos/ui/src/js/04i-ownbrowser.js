@@ -35,6 +35,11 @@ function ownbPaint(el){
       b.onclick=()=>ownbGo(!!own);row.append(b);
     }
     if(own){const r=mk('button','endbtn','Remove');r.onclick=ownbRemove;row.append(r)}
+    // Ubuntu's AppArmor blocks Chromium's sandbox for Bento's browser until it has a rule
+    if(s.sandbox&&s.sandbox.needed){
+      kids.push(mk('p','ownb-small ownb-err',s.sandbox.line||''));
+      const a=mk('button','pact',"Let Bento’s browser run");a.onclick=()=>ownbSandbox(a);row.prepend(a);
+    }
     if(row.children.length)kids.push(row);
     if(s.can_install&&!own)kids.push(mk('p','ownb-small',`${s.source||''}. ${s.licence||''}. It goes into Bento’s own folder and needs no admin password.`));
     if(s.can_install&&!el.classList.contains('ownb-web')){
@@ -65,4 +70,15 @@ function ownbEvent(ev){
   toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
   if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
   ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
+}
+/* One AppArmor rule for Bento's browser, written as root (it asks for the password where it can,
+   else says the commands). The same door the Web window's error offers. */
+async function ownbSandbox(btn){
+  if(btn)btn.disabled=true;
+  try{const r=await fetch('/api/browser/own/sandbox',{method:'POST'});const d=await r.json().catch(()=>({}));
+    if(r.ok){toast(d.words||'Done',{kind:'ok'});OWNB.st=null;await ownbLoad();ownbPaintAll();
+      if(typeof BROWSER_STATE!=='undefined'){BROWSER_STATE.status=null;refreshApp('browser')}}
+    else await osDialog({title:'It needs your password',message:d.error||'It could not be added from here.',confirmText:'OK'})}
+  catch(e){toast(e.message,{kind:'err'})}
+  if(btn)btn.disabled=false;
 }

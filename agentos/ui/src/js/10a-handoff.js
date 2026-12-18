@@ -47,7 +47,7 @@ function handoffFor(name,args){
       return {app:'fabric',label:'Open in Missions',what:nm||'the flow',
               note:args.enabled===false?'switched off':'switched on'};
     case 'save_automation':
-      return {app:'automations',label:'Open in Missions',what:nm||'the routine',note:'under Routines'};
+      return {app:'automations',label:'Open in Missions',what:nm||'the shortcut',note:'under Shortcuts'};
     case 'create_subagent':
       // a specialist built for this job: a temporary one is offered to keep, and goes in a
       // day otherwise; a lasting one is a door to where agents are edited

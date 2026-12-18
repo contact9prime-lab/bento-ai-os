@@ -218,6 +218,92 @@ def _work_step(kind: str, s: dict) -> tuple[dict | None, str]:
     return ({"kind": "send", "to": to, "text": text}, "") if text else (None, "a send step with nothing to send")
 
 
+# ---- AI-drafted steps ----------------------------------------------------------------------
+# Asked for as "the flow steps could also be made by AI, and that AI may open the browser to record
+# further and ask the user to log in". A model PROPOSES; nothing it says becomes a step until the
+# person adds it. Work steps are read with clean_step (the closed set). A part that happens in a
+# web page is never a browser step written by a model: it is a `browse` item in words, and when
+# the person says go, their agent does it in the shared browser (asking them to sign in on the way)
+# and its own steps are added to the flow on a card (tools.flow_add_browser_steps).
+PLAN_MAX = 12
+BROWSE_MAX = 300
+
+PLAN_PROMPT = """Plan the steps of a flow that a person wants to run again and again.
+
+What it should do, in their words:
+{request}
+
+Steps it has already (keep them, plan what comes next or around them):
+{have}
+
+The kinds of step you may use, one JSON object each:
+- {{"kind": "browse", "what": "what to do in a web page, in one sentence: which site, what to open, what to press or fill"}}
+- {{"kind": "code", "code": "Python that runs on this computer; the previous step's answer is the string `last`"}}
+- {{"kind": "ask", "agent": "one of: {agents}", "task": "what to ask; write {{last}} for the previous answer"}}
+- {{"kind": "app", "app": "one of: {apps}", "input": "what to give it"}}
+- {{"kind": "send", "to": "telegram, whatsapp or notify", "text": "the message; {{last}} for the previous answer"}}
+
+Rules: use browse for anything done in a web page, never invent clicks. Use only the agents and apps
+listed. At most {most} steps. Answer with JSON only: {{"steps": [...]}}"""
+
+
+def plan_prompt(rec: dict, request: str, agents: list[str], apps: list[str]) -> str:
+    have = "\n".join(f"{i + 1}. {step_words(s)}" for i, s in enumerate(rec.get("steps") or [])) or "none yet"
+    return PLAN_PROMPT.format(request=_text(request, 2000).strip() or "(not said)", have=have,
+                              agents=", ".join(agents[:30]) or "none (don't use ask)",
+                              apps=", ".join(apps[:30]) or "none (don't use app)", most=PLAN_MAX)
+
+
+def read_plan(data, agents: list[str] = (), apps: list[str] = ()) -> tuple[list[dict], list[str]]:
+    """The proposed steps read field by field: (items, what was dropped and why). An item is a work
+    step from the closed set, or {"kind": "browse", "what": words}. An agent or app the person
+    doesn't have is dropped and named; nothing here is saved."""
+    raw = data.get("steps") if isinstance(data, dict) else data
+    items, dropped = [], []
+    have_agents = {a.lower() for a in agents}
+    have_apps = {a.lower() for a in apps}
+    for s in list(raw or [])[:PLAN_MAX * 2]:
+        if len(items) >= PLAN_MAX:
+            dropped.append(f"steps past the first {PLAN_MAX}")
+            break
+        if not isinstance(s, dict):
+            dropped.append("a step that wasn't a step")
+            continue
+        kind = str(s.get("kind") or "").strip().lower()
+        if kind == "browse":
+            what = _text(s.get("what"), BROWSE_MAX).strip()
+            if what:
+                items.append({"kind": "browse", "what": what, "words": "In the browser: " + what})
+            else:
+                dropped.append("a browser part that didn't say what to do")
+            continue
+        if kind in BROWSER_KINDS:
+            dropped.append("a click or a typed value the AI made up (browser parts are done by your agent)")
+            continue
+        st, why = clean_step(s)
+        if not st:
+            dropped.append(why)
+            continue
+        if st["kind"] == "ask" and have_agents and st["agent"].lower() not in have_agents:
+            dropped.append(f"a question for “{st['agent']}”, who isn't one of your agents")
+            continue
+        if st["kind"] == "app" and st["app"].lower() not in have_apps:
+            dropped.append(f"a step for the app “{st['app']}”, which you don't have")
+            continue
+        items.append({**st, "words": step_words(st)})
+    return items, dropped
+
+
+def browse_task(rec: dict, what: str, at: int) -> str:
+    """What the person's agent is asked when they hand it a browser part of a flow."""
+    return (f"In the shared browser: {_text(what, BROWSE_MAX).strip()}\n\n"
+            "Use the browser tools and do it step by step. If a page asks you to sign in, or shows a "
+            "code or a check you can't do, call browser_wait_for_person and tell me what to do there; "
+            "I'll do it and say done. Don't type a password yourself.\n"
+            f"When it worked, add what you did to my flow “{rec.get('name', '')}” with "
+            f"flow_add_browser_steps(flow=\"{rec.get('id', '')}\", at={int(at)}). I'll see the steps on a card.")
+
+
 def has_browser(steps: list[dict]) -> bool:
     """Does any step need the browser? A flow of only code, agents, apps and messages doesn't."""
     return any(s.get("kind") in BROWSER_KINDS for s in steps or [])
@@ -276,13 +362,28 @@ def insert_step(rec: dict, at: int, step: dict) -> tuple[dict | None, str]:
     return {**rec, "steps": steps}, ""
 
 
+def splice(rec: dict, at: int, steps: list) -> tuple[dict | None, str]:
+    """Browser steps the RECORDER wrote, put into a flow at a place (`Record browser steps here`).
+    The caller hands over a draft the server holds, never steps from a page; each is read again."""
+    got = []
+    for s in steps or []:
+        st, _why = clean_step(s)
+        if st is not None:
+            got.append(st)
+    if not got:
+        return None, "nothing was recorded"
+    have = list(rec.get("steps") or [])
+    if len(have) + len(got) > MAX_STEPS:
+        return None, f"a flow keeps {MAX_STEPS} steps at most"
+    at = max(0, min(len(have), int(at)))
+    return {**rec, "steps": have[:at] + got + have[at:]}, ""
+
+
 def remove_step(rec: dict, at: int) -> tuple[dict | None, str]:
-    """A person taking one step out. A recording must keep at least one."""
+    """A person taking one step out. A flow may be left empty and filled again."""
     steps = list(rec.get("steps") or [])
     if not 0 <= at < len(steps):
         return None, "there's no such step"
-    if len(steps) == 1:
-        return None, "a recording needs at least one step"
     steps.pop(at)
     return {**rec, "steps": steps}, ""
 
@@ -528,7 +629,7 @@ def _read(p: Path) -> dict | None:
         rec, _ = clean(json.loads(p.read_text("utf-8")))
     except (OSError, ValueError):
         return None
-    return rec if rec["id"] and rec["steps"] else None
+    return rec if rec["id"] else None          # a flow made in Bento may have no steps yet
 
 
 def all_(home) -> list[dict]:
@@ -548,12 +649,15 @@ def get(home, key: str) -> dict | None:
     return next((r for r in all_(home) if norm(r["name"]) == want), None) if want else None
 
 
-def save(home, rec: dict) -> tuple[dict | None, list[str], str]:
-    """Write a recording. (recording, what was dropped, '') or (None, [], why not)."""
+def save(home, rec: dict, empty_ok: bool = False) -> tuple[dict | None, list[str], str]:
+    """Write a recording. (recording, what was dropped, '') or (None, [], why not).
+
+    `empty_ok`: a flow made in Bento starts with no steps (`/api/recordings/new`), and a person
+    may take its last step out. A draft from the recorder that kept nothing is still refused."""
     rec, dropped = clean(rec)
     if not rec["name"]:
         return None, dropped, "a recording needs a name"
-    if not rec["steps"]:
+    if not rec["steps"] and not empty_ok:
         return None, dropped, "nothing in it can be replayed"
     others = [r for r in all_(home) if r["id"] != rec["id"]]
     if any(norm(r["name"]) == norm(rec["name"]) for r in others):

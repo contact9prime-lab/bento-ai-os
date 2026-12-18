@@ -964,14 +964,11 @@ def recipes_for(persona: str = "") -> list[Recipe]:
 def readiness(cfg: dict) -> dict:
     """Whether a mission can run here, and if not, the sentence and the fix.
 
-    A mission is a flow, and a flow is run by the BUILT-IN loop on a provider
-    model — never forwarded to an executor such as Claude Code — because that is
-    the only loop whose every step passes this PDP, which is what the consent
-    screen promises ("reads this folder and nothing else"). So a machine whose
-    brain is Claude Code with no provider model set can chat, and cannot run a
-    mission: found by installing one on exactly such a machine and watching the
-    row say 'ConnectError'. This is the sentence the surfaces show BEFORE that,
-    in place of a Run button that fails.
+    A mission promises what every step can reach, so it runs where every step passes this PDP:
+    on the machine's agent CLI when that CLI has nothing of its own to reach (Claude Code and
+    Antigravity CLI switch their tools off, Codex is walled off by the jail), or on the built-in
+    loop with a provider model. This is the sentence the surfaces show BEFORE a run, in place of a
+    Run button that fails: first found as 'ConnectError' on a Claude Code machine with no model.
     """
     from . import executors
     model = str(cfg.get("default_model") or "").strip()
@@ -980,31 +977,34 @@ def readiness(cfg: dict) -> dict:
     engine = executors.resolve_engine(cfg)
     title = next((e["title"] for e in executors.EXECUTOR_CATALOGUE if e["id"] == engine), engine)
     if executors.runs_missions(engine):
-        # The bridge (mcpbridge.py): the executor is started with its own tools off
-        # and this OS's tools served to it over MCP, so every call passes the PDP.
+        # The bridge (mcpbridge.py): the executor is started with its own tools off, or, for
+        # Codex, walled off by the jail (netfence.py), and this OS's tools are served to it over
+        # MCP, so every call passes the PDP.
+        from . import netfence
+        walled = engine in netfence.FENCED_BY_JAIL
         return {"ok": True, "model": executors.executor_model(cfg, engine), "engine": engine,
-                "note": (f"Missions run on {title} — its own tools are switched off and "
-                         f"every tool it uses is this OS's, over MCP, so every step passes "
-                         f"the permission gate and lands in the ledger."),
+                "note": (f"Missions run on {title}, walled off: it can't see your files and reaches "
+                         f"only its own model and Bento's tools." if walled else
+                         f"Missions run on {title}. Its own tools are off, so every step goes "
+                         f"through the mission's permissions."),
                 "fix": ""}
+    cant = ""
+    if engine != "aria":
+        from . import netfence
+        if engine in netfence.FENCED_BY_JAIL:
+            cant = f"{title} can't be walled off here ({netfence.why_not()})"
+        else:
+            cant = (f"{title} can't be limited to a mission's permissions yet (Claude Code, "
+                    f"Antigravity CLI and Codex can)")
     if model and prov_on:
         return {"ok": True, "model": model, "engine": engine,
-                "note": (f"Missions run on {model} through the built-in loop, so every "
-                         f"step is checked against their permissions"
-                         + (f" — {title} answers your chats but does not run missions." if engine != "aria" else ".")),
+                "note": (f"Missions run on {model}" + (f", because {cant}, so it only answers your chats."
+                                                       if cant else ".")),
                 "fix": ""}
     why = ("No provider model is set" if not model else
            f"The model '{model}' belongs to a provider that is not enabled")
-    if engine == "codex":
-        why += (f", and {title} (your brain) answers chats but cannot run a mission: it "
-                f"keeps a read-only shell of its own that cannot be switched off, and a "
-                f"mission promises what every step can reach (Claude Code and Antigravity CLI can "
-                f"run one)")
-    elif engine != "aria":
-        why += (f", and {title} — your brain — answers chats but cannot run a mission "
-                f"yet: a mission is a flow, run step by step through this OS's "
-                f"permissions, which needs an agent that can take this OS's tools over "
-                f"MCP (Claude Code and Antigravity CLI can; {title} cannot yet)")
+    if cant:
+        why += f", and {cant}"
     return {"ok": False, "model": model, "engine": engine,
             "note": why + ".",
             "fix": "Settings → AI providers: enable a provider (Ollama is free and local) "
@@ -1568,10 +1568,16 @@ def _outcome(run: dict | None) -> dict:
             "said": text[:220]}
 
 
-def installed(store, now: float | None = None) -> list[dict]:
+def installed(store, now: float | None = None, every: bool = False,
+              cfg: dict | None = None) -> list[dict]:
     """Every flow that came from a recipe, newest first, with what it has done —
     the 'what have I got running, and is it worth it?' answer, for the Missions
     app and for `bento job list`.
+
+    `every` lists every flow, a company's desks and the ones written by hand too, each
+    with its `kind` (mission, desk, flow) and, given `cfg`, the company it belongs to.
+    That is the Missions tab: asked as "how is this different from Edit", because Edit
+    listed every flow and Missions only the recipes, so one thing had two lists.
 
     Tokens are counted, cost is not claimed: a flow run records its tokens, and the
     price depends on the model each child actually woke up on — that sum lives in
@@ -1581,9 +1587,16 @@ def installed(store, now: float | None = None) -> list[dict]:
     since = now - WEEK
     grants = store.list_grants()
     out = []
+    of_flow = None
+    if every and cfg is not None:
+        try:
+            from . import company as companymod
+            of_flow = companymod.of_flow
+        except Exception:
+            of_flow = None
     for f in store.list_flows():
         rid = f.get("job") or ""
-        if not rid:
+        if not rid and not every:
             continue
         runs = store.fabric_runs_for(f["name"], limit=60)
         week = [r for r in runs if (r.get("started_at") or 0) >= since]
@@ -1604,14 +1617,27 @@ def installed(store, now: float | None = None) -> list[dict]:
                     "grants": len(held),
                     "running": any(r.get("status") == "running" for r in runs[:3]),
                     "waiting": sum(1 for r in runs if r.get("status") == "parked")})
+        if every:
+            co = None
+            if of_flow:
+                try:
+                    co = of_flow(cfg, f)
+                except Exception:
+                    co = None
+            out[-1]["kind"] = ("mission" if rid else "desk" if f["name"].endswith("-desk")
+                              else "builtin" if f.get("builtin") else "flow")
+            out[-1]["company"] = (co or {}).get("name") or ""
+            out[-1]["company_open"] = bool((co or {}).get("active")) if co else False
+            if not rid:
+                out[-1]["title"] = f.get("description") or ""
     return out
 
 
-def summary(store, now: float | None = None) -> dict:
+def summary(store, now: float | None = None, every: bool = False) -> dict:
     """The week in one line: how many missions, how many times they ran, how many
     delivered, how many failed, what they held. Derived from `installed()` so the
-    header and the rows can never disagree."""
-    rows = installed(store, now)
+    header and the rows can never disagree (pass the same `every`)."""
+    rows = installed(store, now, every=every)
     return {"missions": len(rows),
             "enabled": sum(1 for r in rows if r["enabled"]),
             "runs_7d": sum(r["runs_7d"] for r in rows),

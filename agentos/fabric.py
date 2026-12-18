@@ -188,7 +188,7 @@ def agent_brain(cfg: dict, defn: dict | None, override: str = "") -> dict:
             # which of the agent's list answers: 0 its first choice, n its n-th backup
             "backup": backup_n, "backups": backups,
             # can this brain be given ONLY this OS's tools (what a mission needs)?
-            "fenced": engine == "aria" or engine in executors.FENCED_ENGINES,
+            "fenced": engine == "aria" or executors.fenced(engine),
             "provider": provider, "provider_name": provider_name,
             "short": (model.split("/", 1)[1] if "/" in model else model) or "not set",
             "note": note}
@@ -4130,7 +4130,7 @@ def parse_mention(store, text: str, cfg: dict | None = None):
     if not defn and cfg is not None:
         from . import twin as twinmod
         if twinmod.is_name(cfg, m.group(1)):
-            defn = twinmod.defn(cfg, store)
+            defn = twinmod.defn(cfg, store, m.group(1))
     return (defn, m.group(2).strip()) if defn else None
 
 

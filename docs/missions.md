@@ -62,6 +62,21 @@ number for that and it is there.
 A failed run says so in the row, in the words the run recorded — `error ·
 ConnectError` — not softened.
 
+### One list of every mission
+
+The Missions tab lists every mission on the machine: the ones you took from the catalogue,
+each company's department desks, the one that comes with Bento and any you wrote yourself.
+They are grouped by the company they belong to, the open company first. **Edit** on a row
+opens that mission in the editor, and the Edit tab shows the same missions in more detail.
+
+![The Missions tab: Acme's Sales desk under Acme, then the missions in no company](screenshots/missions-list-desk.png)
+
+![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
+
+On a phone the rows stack and the buttons sit under each one.
+
+![The Missions tab on a phone, grouped by company](screenshots/missions-list-phone.png)
+
 ### Everything inside a mission
 
 **Details** on a mission opens its whole flow, in the order it happens: how it starts,
@@ -311,6 +326,18 @@ turn. It is its own guide: [brief.md](brief.md).
 No mission sends mail. `mail_send` exists as a tool for the person's own agent,
 always asks, and is never granted by a recipe: a drafted reply is a draft on
 the Brief item, and *Send draft…* sends it as you, through the gate that asks.
+
+## Missions on Codex CLI
+
+With Codex CLI as your brain, missions run on Codex, walled off. It starts in an empty folder, can't see your files, and its network reaches only its own model and Bento's tools. Everything it does goes through Bento's tools, so every step passes the mission's permissions and is in the ledger. This needs bubblewrap (Linux). On a machine that can't wall it off, the Missions tab says why and which model runs your missions instead.
+
+The Missions tab on a Codex machine says where missions run.
+
+![The Missions tab saying missions run on Codex CLI, walled off](screenshots/codex-missions-desk.png)
+
+The same line on a phone, where the Missions tab is one column.
+
+![The Missions tab on a phone, saying missions run on Codex CLI](screenshots/codex-missions-phone.png)
 
 ## What runs where
 

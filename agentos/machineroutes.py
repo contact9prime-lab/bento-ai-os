@@ -36,6 +36,7 @@ MACHINE_ONLY: tuple[tuple[frozenset, str], ...] = (
     (WRITE, "/api/security/*"),
     # how strict the jail is: the jail is the machine's (exposure.py)
     (WRITE, "/api/oversight/strict"),
+    (WRITE, "/api/oversight/exposure"),
     # whether the connection watcher asks, watches or is off: the machine's (netwatch.py)
     (WRITE, "/api/oversight/connections/mode"),
     # putting the ledger back: an admin's, and typed (ledgerfix.py)

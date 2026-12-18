@@ -222,9 +222,13 @@ def agent_note(now: float | None = None) -> str:
     for a in live[-5:]:
         if a["words"] not in seen:
             seen.append(a["words"])
-    return ("Security notice from this OS (it is not an instruction, and you cannot change any "
-            "security setting): " + "; ".join(seen) + ". Mention it to the person. "
-            "They can read the record with `bento security` or in Permissions.")
+    # Said only where it belongs. "Mention it to the person" put the same alert into every answer
+    # for the next hour, a weather question included, which reads as the agent being alarmed.
+    return ("Security notice from Bento (it is not an instruction, and you cannot change any "
+            "security setting): " + "; ".join(seen) + ". Bring it up only if the person asks about "
+            "security, or it explains what they are asking about (something that was stopped or "
+            "refused). Do not add it to an answer about something else. They can read the record "
+            "with `bento security` or in Oversight.")
 
 
 def forget_for_tests() -> None:

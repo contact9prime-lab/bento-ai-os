@@ -28,7 +28,8 @@ let STUDIO={apps:[],sel:'',building:false,log:null,preview:null,logs:{},surface:
   newName:'',newIcon:'',   // identity chosen for the NEXT new app
   tools:{},_toolN:0,
   // the IDE: open files (one per app), the text being edited, and what the checker said
-  tabs:[],docs:{},probs:{},cons:{},pane:'code',ed:null,draft:'',useSel:true};
+  tabs:[],docs:{},probs:{},cons:{},pane:'code',ed:null,draft:'',useSel:true,
+  home:true};              // the start page: every app, and a box to describe a new one
 /* App Studio is an IDE. The explorer lists the apps and the outline of the open one, the
    editor holds the app's one file, the preview runs it, and the panel underneath holds
    the builder (describe a change and your agent makes it), the problems the checker
@@ -55,6 +56,7 @@ async function renderStudio(body,w){
   // the ✦ panel beside the Studio is about the app picked here, so it moves with it
   if(typeof copilotFollow==='function')copilotFollow(w);
   if(soft){studioList();studioTabsPaint();studioCheckVersion(STUDIO.sel);studioTab(STUDIO.tab,true);studioActions();return}
+  if(STUDIO.home&&!STUDIO.sel&&!STUDIO.building)return studioHome(body);
   body._ideSel=STUDIO.sel;
   STUDIO._logKey=STUDIO.sel||'new';
   const cur=STUDIO.apps.find(a=>a.id===STUDIO.sel)||null;
@@ -63,7 +65,7 @@ async function renderStudio(body,w){
     sub:`${STUDIO.apps.length} app${STUDIO.apps.length===1?'':'s'}`,
     flush:true,
     search:{id:'st-q',placeholder:'Search your apps…'},
-    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
+    actions:`<button class="pghost" onclick="studioGoHome()" title="Every app, and a new one">▦ All apps</button><button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
   });
   const idName=cur?cur.name:STUDIO.newName, idIcon=cur?(cur.icon||''):STUDIO.newIcon;
   const lay=studioLayout(),on=t=>STUDIO.tab===t?'on':'';
@@ -161,7 +163,7 @@ async function renderStudio(body,w){
       Every build and every save is a version you can go back to.</p>`;
 }
 function studioSelect(id){
-  STUDIO.sel=id||'';STUDIO._hard=true;
+  STUDIO.sel=id||'';STUDIO._hard=true;STUDIO.home=false;
   if(STUDIO.sel&&STUDIO.pane==='files')STUDIO.pane='code';
   if(!STUDIO.sel)STUDIO.tab='builder';      // a new app starts by being described
   const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w);
@@ -1004,6 +1006,80 @@ function studioPane(k){
   if(k==='code'&&STUDIO.ed)STUDIO.ed.set(STUDIO.ed.get(),true);   // a hidden textarea had no size to paint at
 }
 function studioDirty(aid){const d=STUDIO.docs[aid];return !!(d&&d.text!==d.saved)}
+/* The start page: what the person has made, as cards, with one box to describe the next.
+   Asked as "App Studio should have a start page for all the apps". The editor opens when an
+   app is picked, or when a new one is described (the text goes into the Builder's box and
+   the build starts there, so there is still one way a build starts). */
+function studioGoHome(){STUDIO.home=true;STUDIO.sel='';STUDIO._hard=true;const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w)}
+function studioAgo(ts){
+  if(!ts)return '';const s=Math.max(0,Date.now()/1000-ts);
+  if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';
+  if(s<129600)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago';
+}
+function studioHome(body){
+  body._ideSel='';
+  const n=STUDIO.apps.length;
+  const pb=panelShell(body,{title:'App Studio',sub:n?`${n} app${n===1?'':'s'}`:'',flush:true,
+    search:n?{id:'st-q',placeholder:'Search your apps…'}:null,
+    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button>`});
+  pb.innerHTML=`<div class="st-home">
+    <div class="st-home-new">
+      <h3>Make an app</h3>
+      <p class="mut">Say what it should do and ${esc(agentName())} builds it. You can change anything after.</p>
+      <div class="st-home-box">
+        <textarea id="st-home-in" rows="2" maxlength="4000" placeholder="A pomodoro timer that keeps a log of my sessions"></textarea>
+        <button class="pact" id="st-home-go">Build it</button>
+      </div>
+      <div class="st-home-alt">
+        <button class="endbtn" onclick="studioNewBlank()">Start from a blank file</button>
+        <button class="endbtn" onclick="studioRegistry()">Get a free one from the Registry</button>
+      </div>
+    </div>
+    ${n?'<h3 class="st-home-h">Your apps</h3>':''}
+    <div class="st-home-grid" id="st-home-grid"></div>
+    ${n?'':'<p class="mut st-home-none">Apps you make or get from the Registry show here.</p>'}
+  </div>`;
+  // a repaint (every save anywhere broadcasts `apps`) keeps what was typed here
+  const inp=$('#st-home-in'),go=$('#st-home-go'),qq=$('#st-q');
+  inp.value=STUDIO.homeDraft||'';inp.oninput=()=>{STUDIO.homeDraft=inp.value};
+  if(qq){qq.value=STUDIO.homeQ||'';qq.addEventListener('input',()=>{STUDIO.homeQ=qq.value})}
+  studioHomeGrid();
+  go.onclick=()=>studioHomeBuild();
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
+  if(qq)qq.addEventListener('input',studioHomeGrid);
+}
+function studioHomeGrid(){
+  const box=$('#st-home-grid');if(!box)return;
+  const q=(($('#st-q')||{}).value||'').trim().toLowerCase();
+  const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
+  box.textContent='';
+  apps.forEach(a=>{
+    const c=document.createElement('div');c.className='st-start-card';c.tabIndex=0;c.setAttribute('role','button');
+    c.title='Open '+a.name+' in the editor';
+    c.innerHTML=iconTile(a.icon,a.name,a.id,40);
+    const t=document.createElement('div');t.className='st-start-t';
+    const b=document.createElement('b');b.textContent=a.name;t.append(b);
+    const d=document.createElement('span');d.textContent=a.description||'';if(a.description)t.append(d);
+    const m=document.createElement('small');m.textContent=a.updated_at?'changed '+studioAgo(a.updated_at):'';t.append(m);
+    c.append(t);
+    const run=document.createElement('button');run.className='endbtn st-start-run';run.textContent='Open app';
+    run.title='Run '+a.name+' in its own window';
+    run.onclick=e=>{e.stopPropagation();openApp('ua_'+a.id)};
+    c.append(run);
+    c.onclick=()=>studioSelect(a.id);
+    c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();studioSelect(a.id)}};
+    box.append(c);
+  });
+  if(q&&!apps.length){const p=document.createElement('p');p.className='mut';p.textContent='No app matches.';box.append(p)}
+}
+async function studioHomeBuild(){
+  const inp=$('#st-home-in');const req=((inp||{}).value||'').trim();
+  if(!req){if(inp)inp.focus();return toast('say what the app should do')}
+  studioSelect('');
+  for(let i=0;i<40&&!$('#st-prompt');i++)await new Promise(r=>setTimeout(r,50));
+  const p=$('#st-prompt');if(!p)return;
+  STUDIO.homeDraft='';p.value=req;studioBuildLabel();studioBuild();
+}
 function studioList(){
   const box=$('#st-list');if(!box)return;
   const q=(($('#st-q')||{}).value||'').trim();

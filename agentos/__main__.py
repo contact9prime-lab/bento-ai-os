@@ -4752,6 +4752,54 @@ def _twin_cli(args):
         save()
         print("✓ No other self now. Your agent answers on one brain.")
         return
+    if args.action in ("add", "drop", "backup"):
+        t = twinmod.conf(cfg)
+        if not t:
+            print("✗ set its first other self first: bento twin set ENGINE")
+            raise SystemExit(1)
+        more = list(t["more"])
+        backups = None
+        if args.action == "add":
+            if not args.engine:
+                print("  bento twin add ENGINE [MODEL] [--name NAME] [--backup BRAIN]")
+                raise SystemExit(2)
+            if len(more) + 1 >= twinmod.MAX_SELVES:
+                print(f"✗ {twinmod.MAX_SELVES} other selves at most: each one asked is a whole model turn")
+                raise SystemExit(1)
+            more.append({"engine": args.engine, "model": args.model or "", "name": args.name or "",
+                         "backups": args.backup or []})
+        elif args.action == "drop":
+            who = (args.engine or "").lstrip("@").lower()
+            ss = twinmod.selves(cfg)
+            idx = next((i for i, x in enumerate(ss) if x["name"].lower() == who), -1)
+            if idx < 1:
+                print("✗ name one of the others to drop (bento twin off removes them all): "
+                      + ", ".join(x["name"] for x in ss[1:]))
+                raise SystemExit(1)
+            more.pop(idx - 1)
+        else:
+            who = (args.engine or "").lstrip("@").lower()
+            ss = twinmod.selves(cfg)
+            idx = next((i for i, x in enumerate(ss) if x["name"].lower() == who), 0 if not who else -1)
+            if idx < 0:
+                print("✗ no other self called " + who)
+                raise SystemExit(1)
+            if idx == 0:
+                backups = args.backup or []
+            else:
+                more[idx - 1] = {**more[idx - 1], "backups": args.backup or []}
+        try:
+            twinmod.set_twin(cfg, t["engine"], t["model"], t["opinion"], t["fallback"], t["name"],
+                             backups=backups, more=more)
+        except ValueError as e:
+            print(f"✗ {e}")
+            raise SystemExit(1)
+        save()
+        print(f"✓ {twinmod.words(cfg)}")
+        for x in twinmod.selves(cfg):
+            if x["backups"]:
+                print(f"  {x['name']} falls back to: " + ", ".join(x["backups"]))
+        return
     if args.action == "set":
         if not args.engine:
             print("  bento twin set ENGINE [MODEL] [--every] [--no-fallback] [--name NAME]")
@@ -4759,7 +4807,7 @@ def _twin_cli(args):
             raise SystemExit(2)
         try:
             twinmod.set_twin(cfg, args.engine, args.model or "", "always" if args.every else "asked",
-                             not args.no_fallback, args.name or "")
+                             not args.no_fallback, args.name or "", backups=args.backup)
         except ValueError as e:
             print(f"✗ {e}")
             raise SystemExit(1)
@@ -4772,7 +4820,8 @@ def _twin_cli(args):
         why = twinmod.problem(cfg, e)
         title = execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)
         print(f"    {e:<16} {title:<16} {'can be its other self' if not why else why}")
-    print("\n  bento twin set codex [gpt-5]   ·   bento twin off")
+    print("\n  bento twin set codex [gpt-5]   ·   bento twin add claude-code   ·   "
+          "bento twin backup NAME --backup openai/MODEL   ·   bento twin off")
 
 
 def _self_save(cfg):
@@ -4948,6 +4997,21 @@ def _browser_cli(args):
     from . import ownbrowser as own
     act = args.action
     cfg = cfgmod.load_config()
+    if act == "allow":
+        # Ubuntu's AppArmor blocks Chromium's sandbox for Bento's own browser until it has a rule
+        st = own.sandbox_state(cdpbrowser.binary(cfg) or "")
+        if not st["restricted"]:
+            print("  This machine doesn't restrict Chromium's sandbox. Nothing to add.")
+            return
+        if st["allowed"]:
+            print(f"  The rule is already there ({own.APPARMOR_FILE}).")
+            return
+        print("  Adds one AppArmor rule so Bento's browser may start its sandbox:")
+        print("  " + st["rule"].replace("\n", "\n  "))
+        from . import session as _sess
+        ok, words = own.sandbox_allow(cdpbrowser.binary(cfg) or "", _sess._run_root)
+        print(("✓ " if ok else "✗ ") + words)
+        raise SystemExit(0 if ok else 1)
     if act == "deps":
         print(" ".join(own.deps()))
         return
@@ -5052,6 +5116,54 @@ def _recordings_cli(args):
                   + (" · posts or sends" if sm["commits"] else ""))
         print("\n  bento recordings show NAME   ·   bento recordings run NAME [--value name=text]")
         return
+    if act == "plan":
+        # the AI proposes steps from your words; nothing is added here. Work steps are added with
+        # `bento recordings step`, and a part in a web page is handed to your agent in a chat
+        # (it works in the shared browser and adds its steps on a card).
+        want = (getattr(args, "want", "") or "").strip()
+        rec = recs.get(home, name) if name else None
+        if not rec or not want:
+            raise SystemExit("✗ bento recordings plan NAME --want \"what it should do\"")
+        import asyncio
+        from . import executors as ex, knowledge as kn
+        agents = [str(a.get("name")) for a in store.list_subagents() if a.get("name")]
+        apps = [str(a.get("name")) for a in store.list_apps() if a.get("name")]
+        text, who, why = asyncio.run(ex.ask_brain(cfg, "You plan flows. Answer with JSON only.",
+                                                  recs.plan_prompt(rec, want, agents, apps), timeout=180))
+        if not text:
+            raise SystemExit("✗ " + (why or "no AI answered"))
+        items, dropped = recs.read_plan(kn._parse_json(text), agents, apps)
+        if not items:
+            raise SystemExit("✗ the AI proposed no steps I could use" + (f": {'; '.join(dropped[:3])}" if dropped else ""))
+        print(f"  Proposed by {who} for “{rec['name']}”. Nothing is added until you add it.\n")
+        for i, it in enumerate(items, 1):
+            print(f"  {i}. {it['words']}")
+        n = len(rec.get("steps") or [])
+        if any(it["kind"] == "browse" for it in items):
+            print("\n  A part in a web page is done by your agent. Say this to it in a chat (bento chat):")
+            for it in items:
+                if it["kind"] == "browse":
+                    print("\n    " + recs.browse_task(rec, it["what"], n).replace("\n", "\n    "))
+        if any(it["kind"] != "browse" for it in items):
+            print("\n  Add a step with: bento recordings step NAME --code … | --ask AGENT --task … | --app APP --input … | --send telegram --text …")
+        if dropped:
+            print("\n  Left out: " + "; ".join(dropped[:5]))
+        return
+    if act == "new":
+        # a flow made here, not in the browser: steps follow with `step`, and browser steps
+        # are recorded into it from the Web window (Record browser steps here)
+        if not name:
+            raise SystemExit("✗ give it a name: bento recordings new NAME")
+        got, _dropped, why = recs.save(home, {"name": name, "steps": [], "by": "you"}, empty_ok=True)
+        if not got:
+            raise SystemExit("✗ " + why)
+        from . import users as usersmod
+        store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="cli",
+                        action="recording.save", resource=f"recording:{got['id']}", effect="allow",
+                        rule="person", reason=f"made the flow “{got['name']}”", outcome="ok")
+        print(f"✓ made the flow {got['name']!r}, with no steps yet")
+        print(f"  bento recordings step {got['name']!r} --code … | --ask AGENT --task … | --app APP | --send telegram --text …")
+        return
     if act in ("step", "unstep"):
         rec = recs.get(home, name) if name else None
         if not rec:
@@ -5076,7 +5188,7 @@ def _recordings_cli(args):
             verb_words = "added “" + (recs.step_words(new["steps"][at]) if new else "") + "”"
         if not new:
             raise SystemExit("✗ " + why)
-        got, _dropped, why = recs.save(home, new)
+        got, _dropped, why = recs.save(home, new, empty_ok=True)
         if not got:
             raise SystemExit("✗ " + why)
         from . import users as usersmod
@@ -11154,6 +11266,46 @@ def _oversight_cli(args) -> int:
 
     if act == "connections":
         return _connections_cli(args, rest, many, uid, admin, ledger)
+    if act == "doors":
+        # Oversight → Exposure's "This computer only", from a terminal at the machine.
+        ok = {("web", "local"), ("web", "network"), ("team", "local"), ("team", "network"),
+              ("discovery", "off"), ("discovery", "on")}
+        if len(rest) != 2 or (rest[0], rest[1]) not in ok:
+            raise SystemExit("usage: bento oversight doors web|team local|network\n"
+                             "       bento oversight doors discovery off|on")
+        if many and not usersmod.is_admin(admin):
+            raise SystemExit("✗ the machine's doors are an admin's")
+        kind, to = rest
+        from . import exposure
+        mcfg = cfgmod.load_config()
+        if kind == "discovery":
+            from . import provision as provmod
+            d = provmod.load()
+            d["watch"] = False if to == "off" else None
+            provmod.save(d)
+            said = "stopped listening for new machines" if to == "off" else "listens for new machines again"
+        else:
+            sec = mcfg.setdefault("remote" if kind == "web" else "team", {})
+            if to == "local":
+                sec["bind"] = exposure.LOCAL
+            else:
+                sec.pop("bind", None)
+            cfgmod.save_config(mcfg)
+            said = (("Bento's page" if kind == "web" else "the linked-teams port")
+                    + (" answers only on this computer" if to == "local" else " answers on the network again"))
+        ledger(admin, "exposure.write", "port:" + kind, said + " (from the terminal)")
+        print("✓ " + said[:1].upper() + said[1:] + ".")
+        if kind == "web" and not (mcfg.get("remote") or {}).get("enabled"):
+            print("  Remote access is off, so the page already answered only on this computer.")
+        elif kind != "discovery":
+            from . import desktop
+            port = int(os.environ.get("AGENTOS_PORT") or mcfg.get("port") or 8321)
+            if desktop._listening_pid(port):
+                okr, words = desktop.service_restart()
+                print(("  " if okr else "  ✗ ") + words)
+        else:
+            print("  A running server picks it up at its next heartbeat.")
+        return 0
     if act == "strict":
         if many and not usersmod.is_admin(admin):
             raise SystemExit("✗ the jail is the machine's; an admin sets it")
@@ -13465,8 +13617,10 @@ def main():
     p_ov = verb("oversight", help="what is working, who can reach what, findings; hold one thing or pause every agent")
     p_ov.add_argument("action", nargs="?", default="status",
                       choices=["status", "access", "findings", "report", "reports", "hold", "release", "pause",
-                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict", "connections"],
+                               "resume", "ack", "unack", "schedule", "export", "exposure", "strict", "connections",
+                               "doors"],
                       help="status (default) | access | findings | exposure | strict [on|off] | "
+                           "doors web|team local|network, doors discovery off|on | "
                            "connections [ask|watch|off|explain ID] | report | reports [NAME] | hold KIND NAME | "
                            "release HOLD_ID | pause | resume | ack ID | unack ID | schedule [off|daily|weekly] | export")
     p_ov.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
@@ -14271,12 +14425,14 @@ def main():
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
     p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
-    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off"])
+    p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off", "add", "drop", "backup"])
     p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")
     p_twin.add_argument("model", nargs="?", default="", help="set: that CLI's model, or leave it out for its own setting")
     p_twin.add_argument("--every", action="store_true", help="set: a second opinion on every question, not only @both")
     p_twin.add_argument("--no-fallback", action="store_true", help="set: don't let it answer when your agent's brain is down")
     p_twin.add_argument("--name", default="", help="set: what it is called (default: your agent's name and the CLI)")
+    p_twin.add_argument("--backup", action="append", default=None,
+                        help="set/add/backup: a brain it answers on when its CLI can't run (codex/default, openai/MODEL); up to 2")
     p_twin.add_argument("--user", default="", help="an account's other self (admins)")
     p_self = verb("self", help="what this Bento can do here, where it fell short lately, and its self-check")
     p_self.add_argument("action", nargs="?", default="show",
@@ -14296,13 +14452,14 @@ def main():
     p_svc.add_argument("--user", default="", help="an account's (admins)")
     p_brw = verb("browser", help="the browser Bento drives, and getting it one of its own")
     p_brw.add_argument("action", nargs="?", default="status",
-                       choices=["status", "install", "update", "check", "remove", "deps", "auto"])
+                       choices=["status", "install", "update", "check", "remove", "deps", "auto", "allow"])
     p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
-    p_recs = verb("recordings", help="browser tasks done once and kept: list, show, replay with no AI, remove")
-    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep"])
+    p_recs = verb("recordings", help="flows: steps kept to replay with no AI (new, list, show, run, step, plan, remove)")
+    p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep", "new", "plan"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
+    p_recs.add_argument("--want", default="", help="plan: what the flow should do, in your words (the AI proposes steps)")
     p_recs.add_argument("--value", action="append", help="run: a value it asks for, as name=text (repeatable)")
     p_recs.add_argument("--yes", action="store_true", help="don't ask before a replay that posts or sends, or a remove")
     p_recs.add_argument("--user", default="", help="an account's recordings (admins)")

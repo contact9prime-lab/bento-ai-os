@@ -478,4 +478,62 @@ def status(system: str = "", setting: str = "") -> dict:
                 "don't work yet. " + ("Bento can fetch its own." if key else why_not))
     return {"using": using, "own": got, "system": system, "can_install": bool(key), "why_not": why_not,
             "stale": stale(got), "line": line, "size": SIZE_WORDS, "licence": LICENCE,
-            "source": "It is Google's Chrome for Testing build of Chromium, downloaded by this machine from Google"}
+            "source": "It is Google's Chrome for Testing build of Chromium, downloaded by this machine from Google",
+            # Ubuntu's AppArmor and Chromium's sandbox: only Bento's own browser needs the rule
+            "sandbox": sandbox_state((got or {}).get("exe", "")) if using == "own" else {}}
+
+
+# ---- Ubuntu's AppArmor and Chromium's own sandbox ------------------------------------------
+# Ubuntu 23.10 and newer refuse unprivileged user namespaces to any program without an AppArmor
+# rule that allows them, and Chromium's sandbox is built on them: Bento's own browser (not the
+# distribution's, which ships its rule) stops as it starts. The fix is the same kind of rule
+# Ubuntu ships for Chrome, written once with the person's password. Nothing else is changed.
+
+#: The switch Ubuntu added; "1" means programs need a rule.
+USERNS_KNOB = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"
+#: Where the rule goes.
+APPARMOR_FILE = "/etc/apparmor.d/bento-browser"
+#: Said wherever the fix is offered.
+SANDBOX_FIX = "Settings → System → Browser → Let Bento's browser run, or bento browser allow"
+
+
+def userns_restricted() -> bool:
+    try:
+        return Path(USERNS_KNOB).read_text().strip() == "1"
+    except OSError:
+        return False
+
+
+def apparmor_rule(exe: str = "") -> str:
+    """The rule: Bento's own browser (any version under its folder) may make the namespaces its
+    sandbox needs, and is otherwise unconfined, as Ubuntu's own rule for Chrome is."""
+    target = f"{home()}/**/chrome" if not exe or str(Path(exe).resolve()).startswith(str(home())) else str(Path(exe).resolve())
+    return ("abi <abi/4.0>,\ninclude <tunables/global>\n\n"
+            f"profile bento-browser {target} flags=(unconfined) {{\n  userns,\n\n"
+            "  include if exists <local/bento-browser>\n}\n")
+
+
+def sandbox_state(exe: str = "") -> dict:
+    """Whether this machine blocks Chromium's sandbox, and whether the rule is in place."""
+    restricted = userns_restricted()
+    have = Path(APPARMOR_FILE).exists()
+    return {"restricted": restricted, "allowed": have, "needed": restricted and not have,
+            "file": APPARMOR_FILE, "rule": apparmor_rule(exe),
+            "line": ("" if not restricted else
+                     "AppArmor allows Bento's browser its sandbox." if have else
+                     "This machine's AppArmor blocks Chromium's sandbox for Bento's browser until it has a rule.")}
+
+
+def sandbox_allow(exe: str, run_root) -> tuple[bool, str]:
+    """Write the rule and load it, as root, through the privilege ladder the caller hands in
+    (`session._run_root`: passwordless sudo, a password prompt, then the exact commands handed
+    back). Taken as an argument so this module stays free of the rest of Bento."""
+    import shlex
+    rule = apparmor_rule(exe)
+    cmd = (f"printf '%s' {shlex.quote(rule)} > {APPARMOR_FILE} && "
+           f"apparmor_parser -r {APPARMOR_FILE}")
+    ok, why = run_root(["sh", "-c", cmd], "Bento's browser needs an AppArmor rule to start its sandbox")
+    if ok:
+        return True, "Done. Bento's browser may start its sandbox now."
+    return False, (f"It needs root, and this couldn't ask for it ({why}). Run these in a terminal:\n"
+                   f"  sudo tee {APPARMOR_FILE} <<'EOF'\n{rule}EOF\n  sudo apparmor_parser -r {APPARMOR_FILE}")

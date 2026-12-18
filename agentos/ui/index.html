@@ -543,6 +543,11 @@ body.exp-jarvis.js-speaking #js-orb .core{animation:jspeak .5s ease-in-out infin
 #ctxmenu button:hover{background:var(--bg4)}
 #ctxmenu hr{border:none;border-top:1px solid var(--line);margin:4px 6px}
 
+/* the desktop's scene, from a right-click (ctxSceneHTML): a row of the main scenes */
+#ctxmenu .ctx-h{padding:6px 10px 2px;font-size:var(--fs-2xs);color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+#ctxmenu .ctx-scenes{display:flex;gap:4px;padding:2px 4px 4px}
+#ctxmenu .ctx-scenes button{flex:1;justify-content:center;text-align:center;border:1px solid var(--line);padding:6px 8px;width:auto}
+#ctxmenu .ctx-scenes button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
 /* ================= boot splash ================= */
 #boot{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity var(--d-slower) var(--ease-out)}
 #boot.off{opacity:0;pointer-events:none}
@@ -3145,6 +3150,10 @@ body.glass-off .win{background:var(--bg)!important}
 .job-last.ok b{color:var(--ok)}
 .job-last q{quotes:"“" "”";color:var(--txt);opacity:.85}
 .job-name{font-family:var(--mono);font-size:var(--fs-xs);color:var(--dim2);margin-left:6px}
+.job-kind{white-space:nowrap;display:inline-block;font-size:var(--fs-xs);color:var(--dim);margin-left:8px;padding:1px 7px;border:1px solid var(--line);border-radius:999px}
+.job-co{margin:10px 0 4px}
+.job-co h4{margin:12px 0 6px;font-size:var(--fs-sm);font-weight:600;color:var(--dim);display:flex;align-items:center;gap:8px}
+.job-co-open{font-size:var(--fs-xs);font-weight:500;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:0 7px}
 .job-live{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
   color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);animation:jobpulse 1.6s ease-in-out infinite}
 @keyframes jobpulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -6159,6 +6168,10 @@ body.zero-face .of-co{display:none}
 /* the launcher's "In a window" tick: box and words on one line. .apptop input stretches every input to 90px+, so the box is pinned here */
 .na-inwin{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:var(--tap,34px);font-size:13px;cursor:pointer}
 .apptop .na-inwin input{margin:0;width:18px;min-width:0;height:18px;flex:0 0 auto}
+/* a view that failed says so across the whole view: no "starting…" cover, the card in the middle */
+.sv.sv-failed::after{content:none}
+.bw-view.sv-failed{align-items:center;justify-content:center;background:var(--bg)}
+.bw-view.sv-failed .empty{max-width:560px;margin:auto}
 /* recordings in the Web window (04h-recordings.js): the Record button, the strip that says
    what is being recorded or replayed, and the panel over the page */
 .bw-rec.on{color:#ef4444;background:color-mix(in srgb,#ef4444 14%,transparent)}
@@ -6221,6 +6234,18 @@ body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
 .rcd-addf{display:grid;gap:6px}
 .rcd-addf input,.rcd-addf textarea,.rcd-addf select{width:100%;min-height:var(--tap,32px);box-sizing:border-box}
 .rcd-add .pact{justify-self:start;min-height:var(--tap,32px)}
+/* a flow named here and built step by step (jobFlows, the Web window's list) */
+.job-flow-new{display:flex;gap:8px;align-items:center;margin:8px 0}
+.job-flow-new input{flex:1;min-width:0;min-height:var(--tap,34px)}
+.job-flow-new button{min-height:var(--tap,34px);flex:none}
+.job-flows .rcd-list{margin-top:8px}
+.rcd-here{margin-top:6px;display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,34px)}
+.rcd-plan textarea{width:100%;box-sizing:border-box;min-height:56px}
+.rcd-plan-list{margin:0;padding-left:20px;display:grid;gap:6px}
+.rcd-plan-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rcd-plan-list li span{flex:1 1 200px;min-width:0}
+.rcd-plan-list .endbtn{min-height:var(--tap,32px)}
+.rcd-plan-note{font-size:var(--fs-sm,12px)}
 /* Bento's own browser (04i-ownbrowser.js): one card, in the Web window and in Settings */
 .ownb-box{display:flex;flex-direction:column;gap:8px;padding:12px 16px;font-size:13px}
 .ownb-line{margin:0;line-height:1.45}
@@ -6838,6 +6863,8 @@ body.dev-mobile .perm-q{max-width:none;margin-left:0}
 .aud-row{align-items:flex-start}
 .aud-when{flex:0 0 64px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding-top:1px}
 .aud-when b{font-size:13px;font-variant-numeric:tabular-nums}
+.aud-chat{font-size:var(--fs-sm);margin:3px 0 1px;color:var(--txt);overflow-wrap:anywhere}
+.aud-chat q{color:var(--dim)}
 .aud-when span{font-size:10.5px;color:var(--dim)}
 .pa-name{display:flex;align-items:center;gap:8px;min-width:0}
 .pa-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -8136,6 +8163,47 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .st-mappane>.zm{flex:1;height:auto;min-height:300px;border:0;border-radius:0}
 .st-mapempty{font-size:12px;padding:10px 12px}
 .zm-n.stmapg .zm-c{fill:color-mix(in srgb,var(--acc) 10%,var(--bg3))}
+
+/* The start page (studioHome): one box to make an app, then every app as a card. */
+.st-home{padding:20px 24px 28px;overflow:auto;height:100%;box-sizing:border-box;container-type:inline-size}
+.st-home h3{margin:0 0 4px;font-size:var(--fs-lg);font-weight:600;text-transform:none;letter-spacing:0;color:var(--txt)}
+.st-home-new{max-width:760px;padding:18px;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--bg2)}
+.st-home-new p{margin:0 0 12px}
+.st-home-box{display:flex;gap:8px;align-items:stretch}
+.st-home-box textarea{flex:1;min-width:0;resize:vertical;font:inherit;font-size:var(--fs-md)}
+.st-home-box .pact{flex:none;padding:0 18px}
+.st-home-alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.st-home-h{margin-top:24px!important}
+.st-home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px}
+.st-start-card{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--r-lg,14px);
+  background:var(--bg2);cursor:pointer;min-width:0}
+.st-start-card:hover,.st-start-card:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.st-start-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.st-start-t b{font-size:var(--fs-md);font-weight:600}
+.st-start-t span{color:var(--dim);font-size:var(--fs-sm);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.st-start-t small{color:var(--dim2);font-size:var(--fs-xs)}
+.st-start-run{align-self:flex-start}
+.st-home-none{margin-top:14px}
+@container (max-width:560px){
+  .st-home{padding:14px}
+  .st-home-box{flex-direction:column}
+  .st-home-box .pact{min-height:var(--tap,40px)}
+  .st-home-grid{grid-template-columns:1fr}
+  .st-start-card{flex-direction:row;align-items:center}
+  .st-start-run{align-self:center;min-height:var(--tap,40px)}
+}
+
+/* The panel under the editor: its tabs in sentence case like every other tab row, and the
+   change box taking the width, with the model a compact choice beside it. The tabs were
+   upper case with letter spacing and the model select was wider than the box. */
+.stide .sttabs button{text-transform:none;letter-spacing:0;font-size:var(--fs-sm);font-weight:500}
+.stide .sttabs button.on{font-weight:600}
+.stide .stcompose{align-items:center}
+@container stide (min-width:761px){
+  .stide .stcompose input{flex:1 1 auto;min-width:0}
+  .stide .stcompose .stmodel{flex:0 0 auto;width:auto;min-width:0;max-width:170px}
+}
+.ide-sec{letter-spacing:.04em}
 /* App Studio's ready-made apps (26c-studio-registry.js): in the Preview pane while no app is picked,
    and in the Builder's log before a new build. */
 #st-prev>.streg{height:100%;overflow:auto;padding:16px;box-sizing:border-box}
@@ -8200,6 +8268,14 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .twin-row select{min-width:0;flex:1 1 180px;max-width:100%}
 .twin-fb{display:flex;gap:6px;align-items:center;font-size:12.5px}
 .twin-words{margin:0;font-size:12px}
+/* several selves, each with backups (twin.py selves) */
+.twin-bk{margin-top:6px}
+.twin-bk .mut{font-size:12.5px;flex:0 0 auto}
+.twin-bk select{flex:1 1 150px}
+.twin-more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.twin-n{font-size:var(--fs-sm);flex:0 0 auto}
+.twin-add{margin-top:10px}
+@media (max-width:560px){.twin-drop{min-height:var(--tap,40px)}}
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of
    light over a projector. The controls sit on the drawing and take the look's own ink, so they
@@ -8410,6 +8486,10 @@ body.dev-touch .vp-only{min-height:var(--tap)}
 /* "Keep this scene for <company>": the open company owns the scene (companyDesktopPut) */
 #deskmenu .dkm-own{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:32px;font-size:var(--fs-sm);cursor:pointer}
 #deskmenu .dkm-own input{width:18px;height:18px;flex:none;margin:0}
+/* The App Hub draws every pinned widget on its own board, so the desktop's free widget layer
+   would draw the same widget a second time behind it (reported with a screenshot: one widget,
+   twice). On this scene the board is where widgets live. */
+body.imm-apps #widgets{display:none}
 /* `.whotab`, never `.ctab`: that is Chat's pill tabs, and on a phone it drew a 999px oval round the table.
    Who may talk to the agent: Telegram's people and groups, WhatsApp's people (16b-chantables.js).
    A table on a wide window; under 560px of its own width each row is a card with labelled values,
@@ -9839,10 +9919,12 @@ body.kiosk #ov-paused{top:calc(var(--safe-t,0px) + 8px)}
 }
 /* ---- Exposure ---- */
 .ov-ports{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--ov-soft);overflow:hidden;margin-bottom:8px}
-.ov-prow{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;font-size:var(--fs-sm)}
+.ov-prow{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 14px;font-size:var(--fs-sm)}
 .ov-prow+.ov-prow{border-top:1px solid var(--line)}
 .ov-phead{color:var(--dim);font-size:var(--fs-xs,11px);text-transform:uppercase;letter-spacing:.05em;padding-top:8px;padding-bottom:8px}
 .ov-prow b{font-variant-numeric:tabular-nums}
+.ov-pfix{justify-self:end}
+.ov-pfix button{white-space:nowrap}
 .ov-cmd{margin:8px 0 0;padding:10px 12px;border-radius:var(--r-md,10px);background:var(--bg);border:1px solid var(--line);font:var(--fs-sm)/1.5 var(--mono,ui-monospace,monospace);white-space:pre-wrap;overflow-wrap:anywhere}
 .ov-jail{display:flex;gap:12px;align-items:flex-start}
 .ov-jail .grow{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -9857,6 +9939,9 @@ body.kiosk #ov-paused{top:calc(var(--safe-t,0px) + 8px)}
 @container ov (max-width:600px){
   .ov-prow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
   .ov-prow>span:nth-child(2){grid-column:1/-1;grid-row:2;color:var(--dim)}
+  .ov-prow>.ov-pfix{grid-column:1/-1;grid-row:3}
+  .ov-pfix:empty{display:none}
+  .ov-pfix button{min-height:var(--tap,40px)}
   .ov-phead{display:none}
   .ov-jail .ov-row button{flex:1;min-height:var(--tap,40px)}
 }
@@ -12646,7 +12731,7 @@ function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||comp
    browser knows it, else the browser's own. Never written down as the person's choice. */
 function companyThemeApply(){
   let all={},cur='',own='';
-  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem('theme')||''}catch(e){return}
+  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem(themeKey())||localStorage.getItem('theme')||''}catch(e){return}
   const want=COLOOK&&COLOOK.theme;
   const name=want&&all[want]?want:(all[own]?own:DEFAULT_THEME);
   if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);
@@ -17197,8 +17282,13 @@ var DEFAULT_THEME='porcelain';
 // picked it, so a stored 'nova' with no 'theme.chosen' mark is the old default, not a choice:
 // it moves to Porcelain once. A theme a person picks after this sets the mark and is kept.
 var THEME_MOVED_LIGHT=false;
+/* The theme is each ACCOUNT's (cfg.desktop.theme on the server, `theme:<uid>` in this browser),
+   reported as "if I change the theme of the user it changes for all the users": it lived under one
+   browser key. Before the config answers, the last account seen here decides (`theme.uid`). */
+var THEME_UID=(()=>{try{return localStorage.getItem('theme.uid')||''}catch(e){return ''}})();
+function themeKey(){return 'theme'+(THEME_UID?':'+THEME_UID:'')}
 let CURRENT_THEME=(()=>{try{
-  let t=localStorage.getItem('theme');
+  let t=localStorage.getItem(themeKey())||localStorage.getItem('theme');
   if(t==='nova'&&!localStorage.getItem('theme.chosen')){t=DEFAULT_THEME;localStorage.setItem('theme',t);THEME_MOVED_LIGHT=true}
   return t}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
@@ -17324,6 +17414,28 @@ async function jarvisShellRefresh(){
     if(s)s.innerHTML=(d.logs||[]).slice(0,8).map(l=>`<div class="ln"><span class="t">${new Date(l.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${esc((l.kind+' · '+l.message).slice(0,60))}</span></div>`).join('');
   }catch(e){}
 }
+/* A pick is the account's: kept on the server, so it follows them to another browser. */
+var THEME_SAVE_T=0;
+function themeKeep(name){
+  clearTimeout(THEME_SAVE_T);
+  THEME_SAVE_T=setTimeout(()=>{fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({desktop:{theme:name}})}).catch(()=>{})},400);
+}
+/* The config answered: whose page this is, and the theme that account chose. Another account in
+   this browser gets its own theme back, never the last person's. */
+function themeAccount(c){
+  if(!c)return;
+  const uid=String(c._uid||''),mine=c.desktop&&c.desktop.theme;
+  const prev=THEME_UID,moved=uid!==prev;
+  THEME_UID=uid;try{localStorage.setItem('theme.uid',uid)}catch(e){}
+  // the first load after this change: the browser's one theme becomes this account's, once
+  let want='';try{want=mine||localStorage.getItem(themeKey())||(!prev?localStorage.getItem('theme')||'':'')||(moved?'':CURRENT_THEME)}
+  catch(e){want=mine||''}
+  want=want||DEFAULT_THEME;
+  if(typeof companyOwns==='function'&&companyOwns('theme'))return;      // the open company's look wins
+  if(want!==CURRENT_THEME&&allThemes()[want])applyTheme(want,true);
+  else if(want&&!mine&&!moved)themeKeep(want);                         // an older pick reaches the server once
+}
 function applyTheme(name,boot,keep){
   const t=allThemes()[name];if(!t)return;
   const changed=name!==CURRENT_THEME;
@@ -17333,7 +17445,8 @@ function applyTheme(name,boot,keep){
   const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
   if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
     companyDesktopPut({theme:name})}
-  else if(!keep)try{localStorage.setItem('theme',name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+  else if(!keep){try{localStorage.setItem(themeKey(),name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
+    if(!boot)themeKeep(name)}
   // a theme can ship a wallpaper; picking the theme should dress the desktop for
   // it too, unless the user's own wallpaper (a file, or a built-in they chose)
   // already outranks it — loadWallpaper owns that precedence
@@ -19641,7 +19754,11 @@ async function renderBrowser(body,w){
   const start=w._pending||'';w._pending=null;
   const sv=streamView(view,{path:'/ws/browser',label:'the shared browser',hello:start?{url:start}:{},
     onMessage:m=>{if(m.type==='state')browserPaint(w,m)},
-    onError:t=>{view.innerHTML=emptyBox('The browser could not start',esc(t))}});
+    onError:t=>{
+      // the whole view says it (the "starting…" cover goes), and an AppArmor block gets its fix
+      view.classList.add('sv-failed');
+      const fix=/AppArmor stops/.test(t||'')?`<button class="pact" onclick="ownbSandbox(this)">Let Bento’s browser run</button>`:'';
+      const said=String(t||'');view.innerHTML=emptyBox('The browser could not start',esc(said.charAt(0).toUpperCase()+said.slice(1)),fix)}});
   w.sv=sv;
   // recordings (04h-recordings.js): the panel sits over the page, inside the view
   const pn=document.createElement('div');pn.className='bw-panel';pn.hidden=true;view.appendChild(pn);
@@ -19695,7 +19812,7 @@ function browserPaint(w,m){
 function browserNeedHTML(name,args){
   if(String(name||'').replace(/^mcp__bento__/,'')!=='browser_wait_for_person')return '';
   const why=String((args||{}).reason||'').trim();
-  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(why):''}. Do it there, then press Done.</span>`
+  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(String(why).replace(/[.\s]+$/,'')):''}. Do it there, then press Done.</span>`
     +`<button type="button" class="pact" onclick="event.stopPropagation();openApp('browser')">Open the browser</button></div>`;
 }
 /* The browser needs the person and its window may not be open: open it, or offer to. */
@@ -19855,7 +19972,7 @@ function menubarFitSoon(){if(!MBFIT.raf)MBFIT.raf=requestAnimationFrame(menubarF
 
    Faces: GUI and SUI are this. A phone gets the same panel as a sheet over the page. TUI:
    `bento recordings` lists, shows, replays and removes; recording itself needs the picture. */
-var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:''};
+var RCD={list:[],at:0,loading:null,draft:null,can:true,panel:{},steps:'',into:null};
 function rcdLoad(force){
   if(!force&&RCD.at&&Date.now()-RCD.at<20000)return Promise.resolve(RCD.list);
   if(RCD.loading)return RCD.loading;
@@ -19884,7 +20001,7 @@ function rcdPaint(w,m){
   }else if(rec){
     bar.innerHTML=`<span class="rcd-dot" aria-hidden="true"></span><div class="rcd-say"><b></b><span></span></div>
       <button class="pact rcd-keep">Stop and keep</button><button class="endbtn rcd-drop">Discard</button>`;
-    bar.querySelector('b').textContent=`Recording · ${rec.count|0} step${rec.count===1?'':'s'}`;
+    bar.querySelector('b').textContent=(RCD.into?'Recording into “'+RCD.into.name+'” · ':'Recording · ')+`${rec.count|0} step${rec.count===1?'':'s'}`;
     bar.querySelector('.rcd-say span').textContent=rec.last||'Do the task in the page. Passwords and codes are never kept.';
     bar.querySelector('.rcd-keep').onclick=()=>rcdStop(w,true);
     bar.querySelector('.rcd-drop').onclick=()=>rcdStop(w,false);
@@ -19899,8 +20016,19 @@ async function rcdStop(w,keep){
   let r;
   try{r=await apiJSON('/api/recordings/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})})}
   catch(e){return toast('Could not stop recording: '+e.message,{kind:'err'})}
+  const into=RCD.into;RCD.into=null;
   if(!keep){if(r.draft)fetch('/api/recordings/draft/'+encodeURIComponent(r.draft)+'/discard',{method:'POST'});return}
   if(r.empty||!r.draft)return toast('Nothing was recorded. Press, type or open something in the page first.',{kind:'warn'});
+  if(into){
+    // "Record browser steps here": the steps go into that flow at that place, by the draft the
+    // server holds (never a list from this page)
+    try{const got=await apiJSON('/api/recordings/'+encodeURIComponent(into.id)+'/steps',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:r.draft,at:into.at})});
+      RCD.steps=into.id;
+      toast('✓ Added '+got.added+' browser step'+(got.added===1?'':'s')+' to “'+into.name+'”',{kind:'ok',label:'Open Missions',go:()=>openApp('jobs')})}
+    catch(e){toast('Could not add them: '+e.message,{kind:'err'})}
+    return;
+  }
   rcdPanel(w,'save',r);
 }
 /* The panel over the page: the list, or the card that names a new recording. */
@@ -19912,9 +20040,12 @@ function rcdPanel(w,mode,data){
   if(mode==='save')return rcdSaveCard(w,pn,data);
   pn.innerHTML=`<div class="rcd-h"><b>Recordings</b><button class="bw-b rcd-x" aria-label="Close">✕</button></div>
     <div class="rcd-scroll"><p class="rcd-p">Do something here once and replay it in a second or two, with no AI in between.</p>
-    <button class="pact rcd-new"><i class="rcd-ic" aria-hidden="true"></i> Record what I do</button><div class="rcd-list" role="list"></div></div>`;
+    <button class="pact rcd-new"><i class="rcd-ic" aria-hidden="true"></i> Record what I do</button>
+    <div class="job-flow-new"><input class="rcd-newname" maxlength="60" placeholder="Or name a flow and build it step by step" aria-label="New flow's name"><button class="endbtn rcd-make">＋ New flow</button></div>
+    <div class="rcd-list" role="list"></div></div>`;
   pn.querySelector('.rcd-x').onclick=()=>rcdPanel(w,null);
   pn.querySelector('.rcd-new').onclick=()=>rcdStart(w);
+  pn.querySelector('.rcd-make').onclick=async()=>{const i=pn.querySelector('.rcd-newname');if(await rcdNew(i.value))rcdPanel(w,'list')};
   const paint=list=>{
     const box=pn.querySelector('.rcd-list');if(!box)return;
     if(!list.length){box.innerHTML=`<div class="rcd-none">Nothing kept yet. Press Record, do the task in the page, then Stop and keep.</div>`;return}
@@ -19935,15 +20066,18 @@ function rcdRow(w,r){
   Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
     const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
     lab.appendChild(inp);vals.appendChild(lab)});
+  if(!r.count){const g=el.querySelector('.rcd-go');g.disabled=true;g.title='Add a step first'}
   el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
   el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
     if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach((s,i)=>{const li=document.createElement('li');
         const t=document.createElement('span');t.textContent=s;li.appendChild(t);
         // a step a person added (code, ask, app, send) can be taken out again
-        if((r.work||[]).includes(i)){li.className='rcd-work';const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
+        if((r.work||[]).includes(i))li.className='rcd-work';
+        {const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
           x.setAttribute('aria-label','Take out step '+(i+1));x.onclick=()=>rcdDropStep(r,i);li.appendChild(x)}
         ol.appendChild(li)});m.appendChild(ol);
       m.appendChild(rcdAddStep(r));
+      m.appendChild(rcdPlanBox(r));
       if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
         cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
         lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
@@ -19990,6 +20124,13 @@ function rcdAddStep(r){
       body:JSON.stringify({at:+at.value,step})});toast('✓ Added. A mission that replays it needs saving again.',{kind:'ok'});RCD.steps=r.id}
     catch(e){toast(e.message,{kind:'err'});go.disabled=false}};
   box.appendChild(go);
+  // or record what you do in the Web window, put in at the place chosen above
+  const rec=document.createElement('button');rec.className='endbtn rcd-here';
+  {const ic=document.createElement('i');ic.className='rcd-ic';ic.setAttribute('aria-hidden','true');
+    rec.append(ic,document.createTextNode(' Record browser steps here'))}
+  rec.title='Opens the Web window. What you do there goes into this flow at the place chosen above.';
+  rec.onclick=()=>rcdRecordInto(r,+at.value);
+  box.appendChild(rec);
   return box;
 }
 async function rcdDropStep(r,i){
@@ -20096,7 +20237,8 @@ async function rcdRun(id,values,confirm){
 /* What the socket says: the list changed, a replay moved on or ended, the agent's steps are on offer. */
 function rcdEvent(ev){
   if(ev.type==='recordings'){
-    rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')})});
+    rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')});
+      document.querySelectorAll('.job-flows').forEach(b=>{if(!b.contains(document.activeElement))jobFlows(b)})});
   }else if(ev.type==='recording_run'&&ev.phase==='end'){
     toast(ev.words||'The replay ended',ev.ok?{kind:'ok'}:{kind:'warn',label:'Show',go:()=>openApp('browser')});
   }else if(ev.type==='recording_offer'){
@@ -20166,6 +20308,119 @@ function quickHear(text,isFinal,onAct){
   QUICK.t=setTimeout(fire,QUICK.hold);
   return false;
 }
+/* Open the Web window and record into a flow at a place: what is kept goes there, not into a
+   new recording (rcdStop). */
+async function rcdRecordInto(r,at){
+  RCD.into={id:r.id,at:at|0,name:r.name};
+  let w=rcdBrowserWin();
+  if(!w){openApp('browser');for(let i=0;i<40&&!(w=rcdBrowserWin());i++)await new Promise(f=>setTimeout(f,150))}
+  if(!w){RCD.into=null;return toast('The Web window did not open',{kind:'err'})}
+  if(typeof focusWin==='function')try{focusWin(w)}catch(e){}
+  await rcdStart(w);
+  toast('Recording into “'+r.name+'”. Do the steps in the page, then Stop and keep.',{kind:'info'});
+}
+/* A flow made here, not in the browser (POST /api/recordings/new): a name, then its steps. The
+   Missions tab's Flows section and the Web window's list both offer it. */
+async function rcdNew(name){
+  name=String(name||'').trim();
+  if(!name)return toast('Give the flow a name first',{kind:'warn'}),null;
+  try{const got=await apiJSON('/api/recordings/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    RCD.steps=got.recording.id;await rcdLoad(true);
+    toast('✓ Made “'+got.recording.name+'”. Add its first step.',{kind:'ok'});return got.recording}
+  catch(e){toast(e.message,{kind:'err'});return null}
+}
+/* Missions → Missions: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). */
+async function jobFlows(box){
+  if(!box)return;
+  box.innerHTML=`<h3 style="margin-top:18px">Flows</h3>
+    <p class="mut">Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.</p>
+    <div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
+      <button class="pact job-flow-go">＋ New flow</button></div>
+    <div class="rcd-list job-flow-list" role="list"></div>`;
+  const inp=box.querySelector('.job-flow-name'),go=box.querySelector('.job-flow-go');
+  const make=async()=>{go.disabled=true;const got=await rcdNew(inp.value);go.disabled=false;if(got){inp.value='';jobFlows(box)}};
+  go.onclick=make;inp.onkeydown=e=>{if(e.key==='Enter')make()};
+  const list=await rcdLoad(true),l=box.querySelector('.job-flow-list');if(!l)return;
+  if(!list.length){l.innerHTML='<div class="rcd-none">No flows yet. Name one above and add its steps, or record one in the Web window.</div>';return}
+  l.innerHTML='';list.forEach(r=>l.appendChild(rcdRow(null,r)));
+}
+/* ✦ Draft the steps: the AI proposes steps from the person's words (POST /api/recordings/{id}/plan,
+   recordings.read_plan), and nothing is saved until the person adds each one. A part in a web page
+   comes back as words, never as clicks: "Do it in the browser" hands it to their agent in Chat as
+   their own message, the agent works in the shared browser, stops at a sign-in for them
+   (browser_wait_for_person), and adds what it did to this flow on a card (flow_add_browser_steps).
+   The state is RCD.plan[id]: the list repaints on every change, so a draft must outlive it. */
+function rcdPlanState(id){RCD.plan=RCD.plan||{};return RCD.plan[id]||(RCD.plan[id]={q:'',items:[],dropped:[],busy:false,by:''})}
+function rcdPlanBox(r){
+  const st=rcdPlanState(r.id);
+  const box=document.createElement('div');box.className='rcd-add rcd-plan';
+  const head=document.createElement('b');head.textContent='✦ Draft the steps with AI';box.appendChild(head);
+  const q=document.createElement('textarea');q.rows=2;q.maxLength=2000;q.value=st.q;
+  q.placeholder='What should this flow do? Like: every morning, get yesterday’s orders from the shop’s admin page and send me the total';
+  q.setAttribute('aria-label','What the flow should do');q.oninput=()=>{st.q=q.value};box.appendChild(q);
+  const go=document.createElement('button');go.className='pact';go.textContent=st.busy?'Drafting…':'Draft the steps';go.disabled=st.busy;
+  go.onclick=()=>rcdPlanAsk(r,st);box.appendChild(go);
+  if(st.items.length){
+    const note=document.createElement('div');note.className='mut rcd-plan-note';
+    note.textContent='Proposed'+(st.by?' by '+st.by:'')+'. Nothing is added until you add it.';box.appendChild(note);
+    const ol=document.createElement('ol');ol.className='rcd-plan-list';
+    st.items.forEach((it,i)=>{const li=document.createElement('li');
+      const t=document.createElement('span');t.textContent=it.words||it.what||'';li.appendChild(t);
+      const b=document.createElement('button');b.className='endbtn';
+      if(it.done){b.textContent=it.done;b.disabled=true}
+      else if(it.kind==='browse'){b.textContent='Do it in the browser';b.title='Your agent does this in the Web window and asks you to sign in where a page needs it. Then it adds its steps to this flow, on a card you answer.';b.onclick=()=>rcdPlanBrowse(r,st,i)}
+      else{b.textContent='Add';b.onclick=()=>rcdPlanAdd(r,st,i)}
+      li.appendChild(b);ol.appendChild(li)});
+    box.appendChild(ol)}
+  if(st.dropped.length){const d=document.createElement('div');d.className='mut rcd-plan-note';
+    d.textContent='Left out: '+st.dropped.slice(0,4).join('; ');box.appendChild(d)}
+  return box;
+}
+async function rcdPlanAsk(r,st){
+  if(!st.q.trim())return toast('Say what the flow should do',{kind:'warn'});
+  st.busy=true;st.items=[];st.dropped=[];RCD.steps=r.id;rcdPlanRepaint();
+  try{const d=await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:st.q})});
+    st.items=d.items||[];st.dropped=d.dropped||[];st.by=d.by||''}
+  catch(e){toast(e.message,{kind:'err'})}
+  st.busy=false;rcdPlanRepaint();
+}
+/* a proposed step goes in at its place in the proposal (never past the end), through the same
+   route a person's typed step does */
+async function rcdPlanAdd(r,st,i){
+  const it=st.items[i];if(!it)return;
+  const step={};Object.keys(it).forEach(k=>{if(k!=='words'&&k!=='done')step[k]=it[k]});
+  const cur=(RCD.list||[]).find(x=>x.id===r.id)||r;
+  try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({at:Math.min(i,cur.count||0),step})});
+    it.done='✓ Added';RCD.steps=r.id;rcdPlanRepaint()}
+  catch(e){toast(e.message,{kind:'err'})}
+}
+async function rcdPlanBrowse(r,st,i){
+  const it=st.items[i];if(!it)return;
+  const cur=(RCD.list||[]).find(x=>x.id===r.id)||r;
+  let task='';
+  try{task=(await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/browse',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({what:it.what,at:Math.min(i,cur.count||0)})})).task}
+  catch(e){return toast(e.message,{kind:'err'})}
+  it.done='Handed to your agent';rcdPlanRepaint();
+  rcdHandToAgent(task);
+}
+/* the person's own message in a new chat: their agent's turn, gated as theirs */
+async function rcdHandToAgent(task){
+  openApp('chat');
+  let i=null;for(let k=0;k<40&&!(i=$('#input'));k++)await new Promise(f=>setTimeout(f,100));
+  if(!i)return toast('Chat did not open',{kind:'err'});
+  if(typeof newChat==='function')newChat();
+  await new Promise(f=>setTimeout(f,120));
+  i.value=task;i.dispatchEvent(new Event('input'));
+  for(let k=0;k<30&&!(ws&&ws.readyState===1);k++)await new Promise(f=>setTimeout(f,100));
+  if(typeof send==='function')send();
+  toast('Your agent is doing it in the Web window. Sign in there when it asks.',{kind:'info'});
+}
+function rcdPlanRepaint(){
+  document.querySelectorAll('.rcd-plan').forEach(b=>{const row=b.closest('.rcd-row');if(!row)return;
+    const r=(RCD.list||[]).find(x=>x.id===RCD.steps);if(r&&row.querySelector('.rcd-more')&&!row.querySelector('.rcd-more').hidden)b.replaceWith(rcdPlanBox(r))});
+}
 /* ---------------- Bento's own browser (agentos/ownbrowser.py) ----------------
    A Chromium that this machine fetches for Bento on an admin's yes and keeps in Bento's own
    folder, so the Web window, recordings and pictures of pages work on a machine that has no
@@ -20203,6 +20458,11 @@ function ownbPaint(el){
       b.onclick=()=>ownbGo(!!own);row.append(b);
     }
     if(own){const r=mk('button','endbtn','Remove');r.onclick=ownbRemove;row.append(r)}
+    // Ubuntu's AppArmor blocks Chromium's sandbox for Bento's browser until it has a rule
+    if(s.sandbox&&s.sandbox.needed){
+      kids.push(mk('p','ownb-small ownb-err',s.sandbox.line||''));
+      const a=mk('button','pact',"Let Bento’s browser run");a.onclick=()=>ownbSandbox(a);row.prepend(a);
+    }
     if(row.children.length)kids.push(row);
     if(s.can_install&&!own)kids.push(mk('p','ownb-small',`${s.source||''}. ${s.licence||''}. It goes into Bento’s own folder and needs no admin password.`));
     if(s.can_install&&!el.classList.contains('ownb-web')){
@@ -20233,6 +20493,17 @@ function ownbEvent(ev){
   toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
   if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
   ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
+}
+/* One AppArmor rule for Bento's browser, written as root (it asks for the password where it can,
+   else says the commands). The same door the Web window's error offers. */
+async function ownbSandbox(btn){
+  if(btn)btn.disabled=true;
+  try{const r=await fetch('/api/browser/own/sandbox',{method:'POST'});const d=await r.json().catch(()=>({}));
+    if(r.ok){toast(d.words||'Done',{kind:'ok'});OWNB.st=null;await ownbLoad();ownbPaintAll();
+      if(typeof BROWSER_STATE!=='undefined'){BROWSER_STATE.status=null;refreshApp('browser')}}
+    else await osDialog({title:'It needs your password',message:d.error||'It could not be added from here.',confirmText:'OK'})}
+  catch(e){toast(e.message,{kind:'err'})}
+  if(btn)btn.disabled=false;
 }
 /* ================= apps ================= */
 const APPS={
@@ -20647,7 +20918,7 @@ var PLACES=[
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
   ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
-  ['Routines','jobs','Missions → Routines',['automation','automations','routine','routines','hot corner','hot corners','macro','sequence'],placeFold('automations')],
+  ['Shortcuts','jobs','Missions → Shortcuts',['shortcut','shortcuts','automation','automations','routine','routines','hot corner','hot corners','macro','sequence'],placeFold('automations')],
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
   ['Soul','profile','Profile → Soul',['soul','identity','personality','who it is'],placeFold('soul')],
@@ -21238,8 +21509,9 @@ function buildDesktop(){
       <button data-x="arr-name">Sort icons by name</button>
       <button data-x="arr-bento">Group icons (bento)</button>
       <button data-x="arrange">Arrange widgets</button><hr>
+      ${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
-      <button data-a="settings">Settings</button><button data-a="about">About AgentOS</button>`;
+      <button data-a="settings">Settings</button><button data-a="about">About Bento</button>`;
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
       const x=b.dataset.x;
       if(x==='arrange')arrangeWidgets();
@@ -21249,9 +21521,23 @@ function buildDesktop(){
       else if(x==='shot-full')takeScreenshot('full');
       else if(x==='shot-sel')takeScreenshot('select');
       else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
+      else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
+      else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
+}
+/* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
+   menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
+function ctxSceneHTML(){
+  let on=false,now='',list=[];
+  try{on=IMMERSIVE.on;now=on?immersiveSceneNow():'';
+    const lite=typeof liteScreen==='function'&&liteScreen();
+    list=DESK_MAIN_SCENES.filter(x=>!lite||LITE_SCENES[x])}catch(e){on=false}
+  if(!on||!list.length)return '';
+  return `<div class="ctx-h">Scene on this desktop</div><div class="ctx-scenes">${list.map(x=>
+    `<button data-scene="${esc(x)}" class="${x===now?'on':''}" aria-pressed="${x===now}">${esc(IMMERSIVE_NAMES[x]||x)}</button>`).join('')}</div>
+    <button data-x="scenes">More scenes…</button><hr>`;
 }
 function toggleStart(force){
   const sm=$('#startmenu');
@@ -24712,7 +24998,7 @@ function handle(ev){
     // desktop does, so a schedule, the agent's tool and the palette all land in
     // the same runner
     case 'automation.run': onAutomationBroadcast(ev); break;
-    case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;localStorage.setItem('theme',t.name);localStorage.setItem('theme.chosen','1')}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
+    case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;try{localStorage.setItem(themeKey(),t.name);localStorage.setItem('theme.chosen','1')}catch(e){}themeKeep(t.name)}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
     case 'train': if(typeof trainPulse==='function')trainPulse(ev); break;
     // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
     // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
@@ -25552,6 +25838,7 @@ async function chatPickModel(v){
 function openModelSettings(){placeSettings('agent','Lead agent')()}
 async function loadConfig(){
   const r=await fetch('/api/config');cfg=await r.json();
+  if(typeof themeAccount==='function')themeAccount(cfg);      // the theme is this account's
   if(typeof chatModeAccount==='function')chatModeAccount(cfg.autonomy);
   // wallpaper presets live in config, so the wallpaper may only be resolvable now
   if(cfg&&cfg.desktop&&cfg.desktop.wallpaper_preset&&!$('#wall').classList.contains('has'))loadWallpaper();
@@ -25703,7 +25990,7 @@ function handoffFor(name,args){
       return {app:'fabric',label:'Open in Missions',what:nm||'the flow',
               note:args.enabled===false?'switched off':'switched on'};
     case 'save_automation':
-      return {app:'automations',label:'Open in Missions',what:nm||'the routine',note:'under Routines'};
+      return {app:'automations',label:'Open in Missions',what:nm||'the shortcut',note:'under Shortcuts'};
     case 'create_subagent':
       // a specialist built for this job: a temporary one is offered to keep, and goes in a
       // day otherwise; a lasting one is a door to where agents are edited
@@ -26939,10 +27226,10 @@ function setTab(body,all){
          more:'A usage limit, a lapsed sign-in or a service that is down sends the same message to the next one. A turn you stopped, or one the rules refused, is never retried.',
          f:'fallback fallbacks pool backup backups priority order if not available next model brain failover'}),
       // its other self on another agent CLI (agentos/twin.py): one soul, two brains
-      pRow('Other self','<div id="s-twin" class="twin-set"><span class="mut">…</span></div>',
-        {desc:'Your agent again, on another agent CLI. Ask both with @both, or talk to it by name.',stack:true,
-         more:'It shares the soul, memory and company. Your agent can hand it work, and it can answer when your agent’s brain is down.',
-         f:'twin other self alter ego second opinion both codex claude code gemini antigravity cli two brains'}),
+      pRow('Other selves','<div id="s-twin" class="twin-set"><span class="mut">…</span></div>',
+        {desc:'Your agent again, on other agent CLIs. Ask them all with @both, or talk to one by name.',stack:true,
+         more:'They share the soul, memory and company. Each can have backups for when its CLI can’t run. With more than one, a choice put to them all is counted as a vote, and the decision stays yours.',
+         f:'twin other self selves alter ego second opinion both codex claude code gemini antigravity cli two brains vote council democracy backup'}),
       pRow('Available','<span id="s-model-count" class="mut">…</span>',
         {desc:'What your providers can run right now.',more:'Refresh after you pull a model or add a key.',
          f:'available models count refresh providers'})]),
@@ -27465,7 +27752,7 @@ async function paintVersion(check){
        "0.2.0 → 0.2.0 available" is what a machine says when it is behind by
        COMMITS and the version file has not moved. The version bump is a release;
        the commits are the code. */
-    const bumped=d.latest&&d.latest!==d.current;
+    const bumped=d.latest&&d.latest!==d.current&&verNewer(d.latest,d.current);
     const n=d.behind||0;
     const head=bumped
       ? `<b>${esc(d.current)}</b> → <b style="color:var(--acc)">${esc(d.latest)}</b> available`
@@ -27487,7 +27774,7 @@ async function paintVersion(check){
       ? `up to date with ${esc(d.tracks||'')}, but this copy is on ${esc(d.on_branch||'another branch')}`
       : (d.latest?`up to date with ${esc(d.tracks||'')}`:'not checked yet');
     el.innerHTML=`<b>${esc(d.current||'?')}</b>${d.build?` <code class="mut">${esc(d.build)}</code>`:''} `
-      +`<span class="mut">${d.error?esc(d.error):where}</span>`+btn+verRollback(d);
+      +(d.older&&!d.error?updOlderHTML(d):`<span class="mut">${d.error?esc(d.error):where}</span>`)+btn+verRollback(d);
   }
 }
 /* A 32-bit Pi is told it is deprecated, or that this is the last version it can run (oldpi.py). */
@@ -28581,30 +28868,51 @@ async function paintFallbacks(){
 async function paintTwin(){
   const box=document.getElementById('s-twin');if(!box)return;
   let d;try{d=await apiJSON('/api/twin')}catch(e){box.innerHTML=`<span class="mut">${esc(String(e.message||e))}</span>`;return}
-  const t=d.twin||{},on=!!t.engine,ch=d.choices||[];
+  const t=d.twin||{},on=!!t.engine,ch=d.choices||[],ss=d.selves||[],bc=d.backup_choices||[],mb=d.max_backups||2;
   const cur=ch.find(c=>c.id===t.engine);
-  box.innerHTML=`<div class="twin-row">
+  const many=ss.length>1;
+  /* a self's backups: the brains it answers on, in order, when its own CLI can't run here */
+  const bkHTML=(i,list)=>`<div class="twin-row twin-bk" data-i="${i}"><span class="mut">If it can't run here:</span>${
+    Array.from({length:mb},(_,k)=>`<select class="twin-b" data-k="${k}" aria-label="Backup ${k+1}"><option value="">${k?'then nothing':'nothing'}</option>${
+      bc.map(c=>`<option value="${esc(c.pin)}" ${(list||[])[k]===c.pin?'selected':''}>${k?'then ':''}${esc(c.title)}</option>`).join('')}</select>`).join('')}</div>`;
+  const taken=new Set([t.engine,...(t.more||[]).map(m=>m.engine)]);
+  const moreHTML=(t.more||[]).map((m,i)=>{
+    const c=ch.find(x=>x.id===m.engine)||{};
+    return `<div class="twin-more" data-i="${i}">
+      <div class="twin-row"><b class="twin-n">@${esc((ss[i+1]||{}).name||'')}</b>
+        <select class="twin-me" aria-label="Runs on">${ch.map(x=>`<option value="${esc(x.id)}" ${x.id===m.engine?'selected':''} ${(x.why||taken.has(x.id))&&x.id!==m.engine?'disabled':''}>${esc(x.title)}</option>`).join('')}</select>
+        <select class="twin-mm" aria-label="Model">${(c.models||[]).map(([v,l])=>`<option value="${esc(v)}" ${v===(m.model||'')?'selected':''}>${esc(v?l:'Its own setting')}</option>`).join('')}</select>
+        <button class="endbtn twin-drop" data-i="${i}" title="Remove this self">✕</button></div>
+      ${bkHTML(i+1,m.backups)}</div>`}).join('');
+  const free=ch.filter(c=>!c.why&&!taken.has(c.id));
+  box.innerHTML=`<div class="twin-row">${on&&ss[0]?`<b class="twin-n">@${esc(ss[0].name)}</b>`:''}
       <select id="twin-engine" aria-label="Its other self runs on">
         <option value="">None</option>
         ${ch.map(c=>`<option value="${esc(c.id)}" ${c.id===t.engine?'selected':''} ${c.why&&c.id!==t.engine?'disabled':''}>${esc(c.title)}${c.why&&c.id!==t.engine?' (not here)':''}</option>`).join('')}
       </select>
       ${on?`<select id="twin-model" aria-label="Model">${((cur&&cur.models)||[]).map(([v,l])=>`<option value="${esc(v)}" ${v===(t.model||'')?'selected':''}>${esc(v?l:'Its own setting')}</option>`).join('')}</select>`:''}
     </div>
-    ${on?`<div class="twin-row">
+    ${on?`${bkHTML(0,t.backups)}${moreHTML}
+    ${ss.length<(d.max||3)?`<button class="endbtn twin-add" ${free.length?'':'disabled title="No other agent CLI here can be another self"'}>＋ Add another self</button>`:''}
+    <div class="twin-row">
       <select id="twin-opinion" aria-label="Second opinion">
-        <option value="asked" ${t.opinion!=='always'?'selected':''}>Second opinion on @both</option>
-        <option value="always" ${t.opinion==='always'?'selected':''}>Second opinion every time</option>
+        <option value="asked" ${t.opinion!=='always'?'selected':''}>${many?'Everyone answers on @both':'Second opinion on @both'}</option>
+        <option value="always" ${t.opinion==='always'?'selected':''}>${many?'Everyone answers every time':'Second opinion every time'}</option>
       </select>
-      <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> Answers when your agent’s brain is down</label>
+      <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> ${esc((ss[0]||{}).name||'It')} answers when your agent’s brain is down</label>
     </div>
-    <p class="mut twin-words">${esc(d.words||'')} Talk to it as <b>@${esc(d.name||'')}</b>.</p>`
+    <p class="mut twin-words">${esc(d.words||'')} Talk to ${many?'one':'it'} as ${ss.map(x=>'<b>@'+esc(x.name)+'</b>').join(', ')}.${many?' With @both everyone answers, and a choice is counted as a vote. The decision stays yours.':''}</p>`
     :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':esc((ch[0]||{}).why||'No agent CLI here can be its other self.')}</p>`}`;
-  const save=async()=>{
+  const bks=i=>[...box.querySelectorAll(`.twin-bk[data-i="${i}"] .twin-b`)].map(x=>x.value).filter(Boolean);
+  const moreRows=()=>[...box.querySelectorAll('.twin-more')].map(r=>{const i=+r.dataset.i,m=(t.more||[])[i]||{};
+    const e=r.querySelector('.twin-me').value;return {engine:e,model:e===m.engine?(r.querySelector('.twin-mm')||{}).value||'':'',name:m.name||'',backups:bks(i+1)}});
+  const save=async(extra)=>{
     const engine=(box.querySelector('#twin-engine')||{}).value||'';
     const body={engine,model:(box.querySelector('#twin-model')||{}).value||'',
       opinion:(box.querySelector('#twin-opinion')||{}).value||'asked',
-      fallback:(box.querySelector('#twin-fallback')||{checked:true}).checked};
-    if(engine!==(t.engine||''))body.model='';
+      fallback:(box.querySelector('#twin-fallback')||{checked:true}).checked,
+      backups:bks(0),more:extra||moreRows()};
+    if(engine!==(t.engine||'')){body.model='';body.backups=[];body.more=[]}
     const r=await fetch('/api/twin',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
       .then(x=>x.json()).catch(e=>({error:String(e)}));
     if(r.error)toast('✗ '+r.error);else toast(engine?'✓ '+(r.words||'Saved'):'Your agent answers on one brain now');
@@ -28612,7 +28920,10 @@ async function paintTwin(){
     // its face is the lead's, and it has a desk in the Office: both read the new name
     if(!r.error){if(typeof avatarsChanged==='function')avatarsChanged();if(typeof refreshApp==='function')refreshApp('office')}
   };
-  box.querySelectorAll('select,input').forEach(el=>el.onchange=save);
+  box.querySelectorAll('select,input').forEach(el=>el.onchange=()=>save());
+  box.querySelectorAll('.twin-drop').forEach(bt=>bt.onclick=()=>{const rows=moreRows();rows.splice(+bt.dataset.i,1);save(rows)});
+  const add=box.querySelector('.twin-add');
+  if(add)add.onclick=()=>{if(!free.length)return;save([...moreRows(),{engine:free[0].id,model:'',name:'',backups:[]}])};
 }
 async function fbSave(){
   const r=await fetch('/api/brain/fallbacks',{method:'PUT',headers:{'content-type':'application/json'},
@@ -32515,7 +32826,7 @@ async function renderFabric(body,w){
   return renderFabFlows(body,w);
 }
 function fabTabs(){
-  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Flows','Agents','Runs'],
+  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Missions','Agents','Runs'],
     Math.max(0,FAB_TABS.indexOf(fabTab)),'fabSetTab')}</div>`;
 }
 function fabSetTab(i){fabTab=FAB_TABS[i]||'flows';refreshApp('jobs')}
@@ -33319,16 +33630,16 @@ async function renderFabFlows(body,w){
     <div class="row two-pane${detailView?' detail':''}" style="align-items:flex-start;gap:14px">
       <div class="tp-list" style="flex:0 0 210px;min-width:180px">
         <textarea id="flw-ask" rows="3" placeholder="Every morning check my disk and tell me on Telegram if it is filling up"></textarea>
-        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a flow</button>
+        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a mission</button>
         <button style="width:100%;margin-top:4px" onclick="openFLW()">＋ Build one by hand</button>
         <div id="flw-ask-status" class="sub" style="margin:4px 0"></div>
-        <div class="sawgrp">Flows</div>
+        <div class="sawgrp">Missions</div>
         ${list}
       </div>
       <div class="tp-detail" style="flex:1;min-width:0" id="flow-detail">
-        <button class="tp-back" onclick="flowBack()">‹ Flows</button>
+        <button class="tp-back" onclick="flowBack()">‹ Missions</button>
         ${sel?flowDetail(sel,latest[sel.name]):
-        `<p class="mut">No flows yet. A flow is a standing mission: what you want, who may work on it,
+        `<p class="mut">No missions yet. A mission is standing work: what you want, who may work on it,
          what it may touch, and what starts it. The orchestrator picks the agents and the order while it runs.</p>`}</div>
     </div></div>`;
 }
@@ -34036,10 +34347,9 @@ function drawFLW(){
       border:1px solid var(--line,#232a35);border-radius:16px;padding:22px 24px;display:flex;gap:18px"
       onclick="event.stopPropagation()">
    <div class="flw-l" style="flex:1.35;min-width:0;overflow:auto;max-height:82vh;padding-right:4px">
-    <div class="sawh">${FLW.exists?'Edit':(FLW.draft?'Review this draft':'New flow')}</div>
-    <div class="sawsub">A standing mission. The master orchestrator plans it, picks from the roster while it runs,
-      and stitches what comes back. What it may touch and what starts it are part of this definition — saving writes
-      the permissions, editing reconciles them.</div>
+    <div class="sawh">${FLW.exists?'Edit mission':(FLW.draft?'Review this draft':'New mission')}</div>
+    <div class="sawsub">Work that runs on its own. Its lead picks who does each part while it runs.
+      Saving writes what it may use and what starts it.</div>
     ${FLW.draft?`<div class="provbox" style="margin:8px 0">
       <div class="sub">✦ Drafted by <b>${esc((FLW.draft.model||'').split('/').pop()||'the model')}</b>.
         Nothing has been created yet — change anything, then Save.</div>
@@ -34050,12 +34360,12 @@ function drawFLW(){
       ${FLW.draft.request?`<button class="sawchip" style="margin-top:6px" onclick="flwDraftAgain()">✦ Draft again</button>`:''}
       </div>`:''}
     <label>Name</label><input id="flw-name" value="${esc(d.name)}" placeholder="e.g. vendor-digest" ${FLW.exists?'disabled':''}>
-    <label>Mission — what it is for, in your own words</label>
+    <label>What it is for, in your own words</label>
     <textarea id="flw-mission" rows="3" placeholder="Summarise this week's vendor mentions and send me the top three.">${esc(d.mission||'')}</textarea>
     <label>Description (optional)</label><input id="flw-desc" value="${esc(d.description||'')}">
     <label>Orchestrator brain</label><select id="flw-model">${mopts}</select>
 
-    <div class="sawgrp">Roster — the only agents it may use</div>
+    <div class="sawgrp">Who may work on it</div>
     <div style="max-height:180px;overflow:auto">${roster}</div>
     <button class="sawchip" style="margin-top:6px" onclick="flwNewAgent()">＋ New agent</button>
     <button class="sawchip" style="margin-top:6px" onclick="flwAiOpen()">✦ Change it with AI</button>
@@ -34110,11 +34420,11 @@ function drawFLW(){
     <p class="mut" style="font-size:12px">Working seconds exclude time spent waiting for you to answer an approval.</p>
    </div>
    <div class="flw-r" style="flex:1;min-width:300px;display:flex;flex-direction:column;gap:8px;max-height:82vh">
-    <div class="sawgrp" style="margin-top:0">The flow</div>
+    <div class="sawgrp" style="margin-top:0">How it runs</div>
     <div id="flw-chart" style="border:1px solid var(--line,#232a35);border-radius:10px;padding:6px;
       overflow-x:auto">${fgPredictSvg(d)}</div>
-    <p class="mut" style="font-size:12px;margin:0">There are no steps to draw — the master picks who
-      to call while it runs. This is who it may call, and it redraws as you change the roster.</p>
+    <p class="mut" style="font-size:12px;margin:0">Its lead picks who to call while it runs.
+      This is who it may call, and it changes as you tick people.</p>
     <div class="sawgrp">Change it with AI</div>
     <textarea id="flw-ai" rows="2" placeholder="also send the result to Telegram · drop the validator · run it hourly instead"></textarea>
     <div class="row" style="gap:6px">
@@ -34126,7 +34436,7 @@ function drawFLW(){
     <div class="row">
       <div class="grow"></div>
       <button onclick="FLW=null;drawFLW()">Cancel</button>
-      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save flow</button>
+      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save mission</button>
     </div>
    </div></div>`;
   flwPreview();
@@ -34200,7 +34510,7 @@ async function flwAiApply(){
       +esc(dr.warnings.join(' · '))+'</span>':'')
     +(dr.notes?'<br><span class="mut">'+esc(dr.notes)+'</span>':'');
   const st2=$('#flw-ai-status');
-  if(st2)st2.innerHTML='<span class="mut">not saved yet — review, then Save flow</span>';
+  if(st2)st2.innerHTML='<span class="mut">not saved yet. Review it, then Save mission</span>';
 }
 async function flwSave(){
   flwCollect();
@@ -34634,7 +34944,7 @@ var JOB_TABS=['run','history','build','routines'];
 var JOB_TAB_WORDS={
   run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
   history:'Every time something ran without you.',
-  build:'Change a mission: who works on it, what it may use, and when it starts.',
+  build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
 /* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
 if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
@@ -34947,17 +35257,43 @@ function jobRow(j){
   const cls=st==='ok'?'ok':st==='parked'?'':st?'bad':'';
   const lastLine=!st?'<span class="job-last mut">has not run yet</span>'
     :`<span class="job-last ${cls}"><b>${esc(st==='parked'?'waiting for you':st)}</b> · ${esc(jobAgo(last.at))}${last.said?` · <q>${esc(last.said)}</q>`:''}</span>`;
+  const kind=j.kind==='desk'?'<span class="job-kind">a department\u2019s desk</span>'
+    :j.kind==='flow'?'<span class="job-kind">your own</span>'
+    :j.kind==='builtin'?'<span class="job-kind">comes with Bento</span>':'';
   return `<div class="item job-row${j.enabled?'':' off'}${j.running?' live':''}">
     <div class="grow">
-      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
+      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${kind}${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
     <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
-    <button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>
+    ${j.kind==='desk'?'':`<button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>`}
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
-    <button class="endbtn" onclick="openFLW('${jsq(j.name)}')">Edit</button>
+    <button class="endbtn" onclick="jobEdit('${jsq(j.name)}')">Edit</button>
   </div>`;
+}
+/* Every flow is a mission, so the Missions tab is the one list. Grouped by the company each
+   belongs to (company.of_flow), the open company first, then the others, then no company. */
+function jobGroups(rows){
+  const named=[...new Set(rows.map(j=>j.company||''))];
+  if(named.length<2&&!named[0])return rows.map(jobRow).join('');
+  const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
+  named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  return named.map(c=>{
+    const mine=rows.filter(j=>(j.company||'')===c);
+    const open=mine.some(j=>j.company_open);
+    return `<div class="job-co"><h4>${c?esc(c):'Not in a company'}${c&&open?'<span class="job-co-open">open now</span>':''}</h4>${mine.map(jobRow).join('')}</div>`;
+  }).join('');
+}
+/* Edit opens the editor for that mission. The editor reads the flows it knows, so a
+   Missions tab opened first (Edit never shown) loads them before opening, or Edit
+   opened an empty new mission. */
+async function jobEdit(name){
+  if(typeof FLOWS_CACHE!=='undefined'&&!FLOWS_CACHE.some(f=>f.name===name)){
+    try{const fl=await apiJSON('/api/flows');FLOWS_CACHE=fl.flows||[]}catch(e){return toast(String(e.message||e))}
+  }
+  if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
+  openFLW(name);
 }
 /* A mission taken apart, in the order it happens (missionview.py, GET
    /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
@@ -35071,7 +35407,7 @@ async function renderJobs(body,w){
   }
   body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
   await jobsLoad();
-  const rows=JOBS.installed.map(jobRow).join('');
+  const rows=jobGroups(JOBS.installed);
   const who=JOBS.personas.find(x=>x.id===JOBS.persona);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}
@@ -35080,6 +35416,7 @@ async function renderJobs(body,w){
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut">Nothing standing yet. Say who you are, pick a mission, and it starts today — inside exactly the permissions it prints.</p>`}
     <div class="job-sched" id="job-sched"></div>
+    <div class="job-flows"></div>
     <h3 style="margin-top:18px">${rows?'Give it another mission':'Give it a mission'}</h3>
     <div class="job-ai">
       <label for="job-ai-in">✦ Describe your own</label>
@@ -35095,6 +35432,8 @@ async function renderJobs(body,w){
   /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
      one word (docs/design/blocks.md). The old Schedule tab is this section. */
   const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
+  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
+  jobFlows(body.querySelector('.job-flows'));
   body._jobAfter=(slot,res)=>{
     JOBS.pick='';
     toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
@@ -36719,15 +37058,15 @@ function automationStepLabel(s){
    turn had read goes along with each step (tools.automation_ticket). Pressing Run has none. */
 async function runAutomationStep(s,a,run){
   switch(s.kind){
-    case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('automation: no app "'+s.app+'"'); break;
+    case 'app':      if(APPS[s.app]){openApp(s.app);if(s.view)automationView(s.app,s.view)} else toast('shortcut: no app "'+s.app+'"'); break;
     case 'place':    {const p=(typeof placesAll==='function'?placesAll():[]).find(x=>x.label===s.place);
-                      if(p)p.go(); else toast('automation: no place "'+s.place+'"'); break}
-    case 'action':   if(!scRun(s.action))toast('automation: unknown action "'+s.action+'"'); break;
-    case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('automation: no theme "'+s.theme+'"'); break;
+                      if(p)p.go(); else toast('shortcut: no place "'+s.place+'"'); break}
+    case 'action':   if(!scRun(s.action))toast('shortcut: unknown action "'+s.action+'"'); break;
+    case 'theme':    if(allThemes()[s.theme])applyTheme(s.theme); else toast('shortcut: no theme "'+s.theme+'"'); break;
     case 'wallpaper':await setBuiltinWallpaper(s.wallpaper); break;
     case 'desktop':  switchDesk(Math.max(1,Math.min(DESKS,+s.desk||1))); break;
     case 'wait':     await new Promise(r=>setTimeout(r,Math.min(60000,+s.ms||0))); break;
-    case 'agent':    palAsk(s.prompt,{name:(a&&a.name)||'a routine',run:run||''}); break;
+    case 'agent':    palAsk(s.prompt,{name:(a&&a.name)||'a shortcut',run:run||''}); break;
     // tool and python go to the server, where the permission gate lives — an
     // automation gets no more reach than the agent does, it just skips the model
     case 'tool':     await runAutomationTool(s.tool,s.args,run); break;
@@ -36743,7 +37082,7 @@ function automationView(app,view){
 }
 async function runAutomationTool(name,args,run){
   let parsed={};
-  try{parsed=args?JSON.parse(args):{}}catch(e){return toast('automation: '+name+' args are not valid JSON')}
+  try{parsed=args?JSON.parse(args):{}}catch(e){return toast('shortcut: '+name+' args are not valid JSON')}
   try{
     const r=await fetch('/api/tool',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({name,args:parsed,...(run?{automation_run:run}:{})})});
@@ -36768,8 +37107,8 @@ function automationOutput(name,out){
 let AUTO_RUNNING=false;
 async function runAutomation(a,run){
   if(typeof a==='string')a=automationByName(a)||AUTOMATIONS.find(x=>x.id===a);
-  if(!a)return toast('no such automation');
-  if(AUTO_RUNNING)return toast('an automation is already running');
+  if(!a)return toast('no such shortcut');
+  if(AUTO_RUNNING)return toast('a shortcut is already running');
   AUTO_RUNNING=true;
   document.body.classList.add('auto-running');
   toast('▶ '+a.name);
@@ -36780,7 +37119,7 @@ async function runAutomation(a,run){
       // transition — firing the next step mid-flight looks (and feels) broken
       if(s.kind!=='wait')await new Promise(r=>setTimeout(r,160));
     }
-  }catch(e){toast('automation "'+a.name+'" failed: '+e.message)}
+  }catch(e){toast('shortcut "'+a.name+'" failed: '+e.message)}
   AUTO_RUNNING=false;
   document.body.classList.remove('auto-running');
 }
@@ -36804,7 +37143,7 @@ async function saveAutomation(name,steps,icon){
   return d;
 }
 async function deleteAutomation(id){
-  if(!await osConfirm('Delete this automation?','Anything bound to it — a hot corner, a schedule — stops firing.',{confirmText:'Delete',danger:true}))return;
+  if(!await osConfirm('Delete this shortcut?','Anything bound to it — a hot corner, a schedule — stops firing.',{confirmText:'Delete',danger:true}))return;
   await fetch('/api/automations/'+encodeURIComponent(id),{method:'DELETE'});
   await loadAutomations();refreshApp('automations');
   if(typeof hcRender==='function')hcRender();
@@ -36817,15 +37156,15 @@ async function renderAutomations(body){
   await loadAutomations();
   const d=AUTO_DRAFT;
   body.innerHTML=`<div class="phead">
-      <span class="pt">Routines</span>
-      <span class="ps">name a sequence once — run it the same way forever</span>
+      <span class="pt">Shortcuts</span>
+      <span class="ps">a few steps you run with one click or a hot corner</span>
       <span class="sp"></span>
-      <button class="pact" onclick="autoEdit(null)">＋ New automation</button>
+      <button class="pact" onclick="autoEdit(null)">＋ New shortcut</button>
     </div>
     <div class="pbody pad">
       ${d?autoBuilderHTML(d):''}
       ${AUTOMATIONS.length?`<div class="auto-grid">${AUTOMATIONS.map(autoCardHTML).join('')}</div>`:
-        (d?'':`<div class="empty"><div class="eh">Nothing saved yet. Build a sequence above, or just tell ${esc(agentName())}:
+        (d?'':`<div class="empty"><div class="eh">Nothing saved yet. Press New shortcut, or just tell ${esc(agentName())}:
           <i>"whenever I start work, open chat and the terminal, switch to the minimal theme, and summarise my day —
           call it Start work"</i>.</div></div>`)}
       ${hcCardHTML()}
@@ -36857,7 +37196,7 @@ function autoEdit(id){
 function autoBuilderHTML(d){
   const wallOpts=(BUILTIN_WALLS||[]).map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('');
   return `<div class="provbox auto-builder">
-    <div class="ptitle">${d.id?'Edit automation':'New automation'}</div>
+    <div class="ptitle">${d.id?'Edit shortcut':'New shortcut'}</div>
     <div class="row" style="margin-top:10px;gap:8px">
       <input id="auto-name" placeholder="Name it — e.g. Start work" value="${esc(d.name)}" style="flex:1">
       <input id="auto-icon" placeholder="🌅" value="${esc(d.icon)}" style="flex:0 0 68px;text-align:center">
@@ -36887,7 +37226,7 @@ function autoBuilderHTML(d){
       <button class="endbtn" onclick="autoAdd()">Add step</button>
     </div>
     <div class="row" style="margin-top:14px;gap:8px">
-      <button class="save" style="margin:0;width:auto;padding:10px 18px" onclick="autoSaveDraft()">Save automation</button>
+      <button class="save" style="margin:0;width:auto;padding:10px 18px" onclick="autoSaveDraft()">Save shortcut</button>
       <button class="endbtn" onclick="autoRunDraft()">Test run</button>
       <button class="endbtn" onclick="AUTO_DRAFT=null;refreshApp('automations')">Cancel</button>
     </div>
@@ -36900,7 +37239,7 @@ function autoBuilderHTML(d){
       <select id="auto-val" style="flex:1;min-width:0">${(TOOLNAMES||[]).map(t=>`<option value="${esc(t)}" title="${esc((TOOLDESCS[t]||'').slice(0,140))}">${esc(t)}</option>`).join('')}</select>
       <input id="auto-args" placeholder='{"arg": "value"}' value="{}" style="flex:1;min-width:0;font-family:var(--mono)">
     </span></template>
-    <template id="auto-opts-python"><textarea id="auto-val" rows="4" placeholder="print('hello from your automation')" style="font-family:var(--mono);width:100%"></textarea></template>
+    <template id="auto-opts-python"><textarea id="auto-val" rows="4" placeholder="print('hello from your shortcut')" style="font-family:var(--mono);width:100%"></textarea></template>
     <template id="auto-opts-wait"><input id="auto-val" type="number" min="0" max="60000" step="100" value="500" placeholder="milliseconds"></template>
   </div>`;
 }
@@ -38432,8 +38771,8 @@ async function renderAudit(body,w){
       </select>
       <select onchange="audSet('surface',this.value)" style="flex:0 0 auto">
         <option value="">any way in</option>
-        ${['gui','tui','telegram','whatsapp','api','task','webhook','team'].map(k=>
-          `<option value="${k}" ${audFilter.surface===k?'selected':''}>${k}</option>`).join('')}
+        ${[['gui','the desktop'],['tui','the terminal app'],['telegram','Telegram'],['whatsapp','WhatsApp'],['api','an app'],['task','a schedule'],['webhook','a webhook'],['team','a linked team'],['netwatch','the connection watcher']].map(([k,w])=>
+          `<option value="${k}" ${audFilter.surface===k?'selected':''}>${w}</option>`).join('')}
       </select>
       ${typeof activeSpace==='function'&&activeSpace()?`<span class="seg" title="Which space's decisions to show"><button class="${audFilter.here?'':'on'}" onclick="audSet('here',false)">Every space</button><button class="${audFilter.here?'on':''}" onclick="audSet('here',true)">This space</button></span>`:''}
       <button class="endbtn" onclick="audVerify(this)" title="Every row is chained to the one before it, so an edited or deleted row shows up here">Check the chain</button>`,
@@ -38448,7 +38787,10 @@ async function renderAudit(body,w){
     // a permission change records the rule it wrote; it is not a decision allowed or refused
     const change=String(a.action||'').startsWith('grant.');
     const cls=change?'':a.effect==='deny'?'audden':a.effect==='ask'?'audask':'audok';
-    const who=a.principal_id?`${a.principal_kind}:${a.principal_id}`:a.principal_kind;
+    // the row in words (ledgerwords.py): names for ids, where it came from, the chat that asked
+    const sd=a.said||{};
+    const who=sd.who||(a.principal_id?`${a.principal_kind}:${a.principal_id}`:a.principal_kind);
+    const chat=sd.chat?`<div class="aud-chat">In <a href="#" onclick="audChat(event,'${jsq(sd.chat.id)}')">${esc(sd.chat.title)}</a>${sd.chat.asked?`: <q>${esc(sd.chat.asked)}</q>`:''}</div>`:'';
     const out=a.outcome&&a.outcome!=='ok'?`<span class="badge">${esc(a.outcome)}</span>`:'';
     const t=new Date(a.ts*1000),today=new Date().toDateString()===t.toDateString();
     const yest=new Date(Date.now()-864e5).toDateString()===t.toDateString();
@@ -38457,12 +38799,12 @@ async function renderAudit(body,w){
     return `<div class="item aud-row">
       <div class="aud-when" title="${esc(t.toLocaleString())}"><b>${esc(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</b><span>${esc(day)}</span></div>
       <span class="audpill ${cls}"${change?` title="a ${esc(a.effect||'')} rule was ${a.action==='grant.revoke'?'removed':'written'}"`:''}>${change?'changed':esc(a.effect||'?')}</span>
-      <div class="grow"><code>${esc(a.action||'')}</code> ${esc(a.resource||'')} ${out} ${where}
-        <div class="sub">${esc(who)} · via ${esc(a.surface||'unknown')} · ${a.stage
+      <div class="grow"><code>${esc(a.action||'')}</code> <span title="${esc(a.resource||'')}">${esc(sd.resource||a.resource||'')}</span> ${out} ${where}${a.machine?'<span class="badge" title="A program the machine started, not an account">the machine</span>':''}
+        ${chat}<div class="sub">${esc(who)} · from ${esc(sd.where||a.surface||'Bento itself')}${sd.for?' · '+esc(sd.for):''} · ${a.stage
           ?`<a href="#" class="aud-at" onclick="audPath(event,'${jsq(a.id)}')" title="see the path it took through the gate">decided at ${esc(audStage(a.stage))}</a>`
           :'rule '+esc(a.rule||'default')}
           ${a.duration_ms?' · '+a.duration_ms+'ms':''}
-          ${a.reason?'<br>'+esc(a.reason):''}${a.detail?'<br>'+esc(a.detail.slice(0,200)):''}</div></div></div>`;
+          ${(sd.reason||a.reason)?'<br>'+esc(sd.reason||a.reason):''}${a.detail&&!(change&&sd.who)?'<br>'+esc(a.detail.slice(0,200)):''}</div></div></div>`;
   }).join('');
   const denied=(sum.top_denied||[]).slice(0,5);
   pb.innerHTML=`
@@ -38478,6 +38820,7 @@ async function renderAudit(body,w){
   if(w)winTick(w,()=>refreshApp('audit'),10000,{key:'audit',now:false});
 }
 function audSet(k,v){audFilter[k]=v;refreshApp('audit')}
+function audChat(e,cid){e.preventDefault();openApp('chat');setTimeout(()=>{if(typeof openConv==='function')openConv(cid)},200)}
 function audRange(h){audFilter.since=h;refreshApp('audit')}
 var _audT=null;
 function audSearch(ev){clearTimeout(_audT);const v=ev.target.value;
@@ -39089,7 +39432,7 @@ function pfWhy(){
   const label=(PF.stages.find(s=>s.key===stage)||{}).label||stage;
   const reason=(t?t.reason:a.reason)||{allow:'Nothing stopped it.',ask:'A person is asked first.',deny:'It was refused.'}[eff]||'';
   const what=t?`${esc(t.action)} <code>${esc(t.resource)}</code> · risk ${esc(t.risk)}${t.autonomy?' · autonomy '+esc(t.autonomy):''}`
-    :`${esc(a.action)} <code>${esc(a.resource)}</code> · via ${esc(a.surface||'?')} · ${new Date(a.ts*1000).toLocaleString()}`;
+    :`${esc(a.action)} <code>${esc((a.said||{}).resource||a.resource)}</code> · from ${esc((a.said||{}).where||a.surface||'Bento itself')} · ${new Date(a.ts*1000).toLocaleString()}`;
   let doors='';
   const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:'');
   if(gid){
@@ -56787,7 +57130,8 @@ let STUDIO={apps:[],sel:'',building:false,log:null,preview:null,logs:{},surface:
   newName:'',newIcon:'',   // identity chosen for the NEXT new app
   tools:{},_toolN:0,
   // the IDE: open files (one per app), the text being edited, and what the checker said
-  tabs:[],docs:{},probs:{},cons:{},pane:'code',ed:null,draft:'',useSel:true};
+  tabs:[],docs:{},probs:{},cons:{},pane:'code',ed:null,draft:'',useSel:true,
+  home:true};              // the start page: every app, and a box to describe a new one
 /* App Studio is an IDE. The explorer lists the apps and the outline of the open one, the
    editor holds the app's one file, the preview runs it, and the panel underneath holds
    the builder (describe a change and your agent makes it), the problems the checker
@@ -56814,6 +57158,7 @@ async function renderStudio(body,w){
   // the ✦ panel beside the Studio is about the app picked here, so it moves with it
   if(typeof copilotFollow==='function')copilotFollow(w);
   if(soft){studioList();studioTabsPaint();studioCheckVersion(STUDIO.sel);studioTab(STUDIO.tab,true);studioActions();return}
+  if(STUDIO.home&&!STUDIO.sel&&!STUDIO.building)return studioHome(body);
   body._ideSel=STUDIO.sel;
   STUDIO._logKey=STUDIO.sel||'new';
   const cur=STUDIO.apps.find(a=>a.id===STUDIO.sel)||null;
@@ -56822,7 +57167,7 @@ async function renderStudio(body,w){
     sub:`${STUDIO.apps.length} app${STUDIO.apps.length===1?'':'s'}`,
     flush:true,
     search:{id:'st-q',placeholder:'Search your apps…'},
-    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
+    actions:`<button class="pghost" onclick="studioGoHome()" title="Every app, and a new one">▦ All apps</button><button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button><button class="pghost" onclick="studioSelect('')">＋ New app</button>`,
   });
   const idName=cur?cur.name:STUDIO.newName, idIcon=cur?(cur.icon||''):STUDIO.newIcon;
   const lay=studioLayout(),on=t=>STUDIO.tab===t?'on':'';
@@ -56920,7 +57265,7 @@ async function renderStudio(body,w){
       Every build and every save is a version you can go back to.</p>`;
 }
 function studioSelect(id){
-  STUDIO.sel=id||'';STUDIO._hard=true;
+  STUDIO.sel=id||'';STUDIO._hard=true;STUDIO.home=false;
   if(STUDIO.sel&&STUDIO.pane==='files')STUDIO.pane='code';
   if(!STUDIO.sel)STUDIO.tab='builder';      // a new app starts by being described
   const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w);
@@ -57763,6 +58108,80 @@ function studioPane(k){
   if(k==='code'&&STUDIO.ed)STUDIO.ed.set(STUDIO.ed.get(),true);   // a hidden textarea had no size to paint at
 }
 function studioDirty(aid){const d=STUDIO.docs[aid];return !!(d&&d.text!==d.saved)}
+/* The start page: what the person has made, as cards, with one box to describe the next.
+   Asked as "App Studio should have a start page for all the apps". The editor opens when an
+   app is picked, or when a new one is described (the text goes into the Builder's box and
+   the build starts there, so there is still one way a build starts). */
+function studioGoHome(){STUDIO.home=true;STUDIO.sel='';STUDIO._hard=true;const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w)}
+function studioAgo(ts){
+  if(!ts)return '';const s=Math.max(0,Date.now()/1000-ts);
+  if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';
+  if(s<129600)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago';
+}
+function studioHome(body){
+  body._ideSel='';
+  const n=STUDIO.apps.length;
+  const pb=panelShell(body,{title:'App Studio',sub:n?`${n} app${n===1?'':'s'}`:'',flush:true,
+    search:n?{id:'st-q',placeholder:'Search your apps…'}:null,
+    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button>`});
+  pb.innerHTML=`<div class="st-home">
+    <div class="st-home-new">
+      <h3>Make an app</h3>
+      <p class="mut">Say what it should do and ${esc(agentName())} builds it. You can change anything after.</p>
+      <div class="st-home-box">
+        <textarea id="st-home-in" rows="2" maxlength="4000" placeholder="A pomodoro timer that keeps a log of my sessions"></textarea>
+        <button class="pact" id="st-home-go">Build it</button>
+      </div>
+      <div class="st-home-alt">
+        <button class="endbtn" onclick="studioNewBlank()">Start from a blank file</button>
+        <button class="endbtn" onclick="studioRegistry()">Get a free one from the Registry</button>
+      </div>
+    </div>
+    ${n?'<h3 class="st-home-h">Your apps</h3>':''}
+    <div class="st-home-grid" id="st-home-grid"></div>
+    ${n?'':'<p class="mut st-home-none">Apps you make or get from the Registry show here.</p>'}
+  </div>`;
+  // a repaint (every save anywhere broadcasts `apps`) keeps what was typed here
+  const inp=$('#st-home-in'),go=$('#st-home-go'),qq=$('#st-q');
+  inp.value=STUDIO.homeDraft||'';inp.oninput=()=>{STUDIO.homeDraft=inp.value};
+  if(qq){qq.value=STUDIO.homeQ||'';qq.addEventListener('input',()=>{STUDIO.homeQ=qq.value})}
+  studioHomeGrid();
+  go.onclick=()=>studioHomeBuild();
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
+  if(qq)qq.addEventListener('input',studioHomeGrid);
+}
+function studioHomeGrid(){
+  const box=$('#st-home-grid');if(!box)return;
+  const q=(($('#st-q')||{}).value||'').trim().toLowerCase();
+  const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
+  box.textContent='';
+  apps.forEach(a=>{
+    const c=document.createElement('div');c.className='st-start-card';c.tabIndex=0;c.setAttribute('role','button');
+    c.title='Open '+a.name+' in the editor';
+    c.innerHTML=iconTile(a.icon,a.name,a.id,40);
+    const t=document.createElement('div');t.className='st-start-t';
+    const b=document.createElement('b');b.textContent=a.name;t.append(b);
+    const d=document.createElement('span');d.textContent=a.description||'';if(a.description)t.append(d);
+    const m=document.createElement('small');m.textContent=a.updated_at?'changed '+studioAgo(a.updated_at):'';t.append(m);
+    c.append(t);
+    const run=document.createElement('button');run.className='endbtn st-start-run';run.textContent='Open app';
+    run.title='Run '+a.name+' in its own window';
+    run.onclick=e=>{e.stopPropagation();openApp('ua_'+a.id)};
+    c.append(run);
+    c.onclick=()=>studioSelect(a.id);
+    c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();studioSelect(a.id)}};
+    box.append(c);
+  });
+  if(q&&!apps.length){const p=document.createElement('p');p.className='mut';p.textContent='No app matches.';box.append(p)}
+}
+async function studioHomeBuild(){
+  const inp=$('#st-home-in');const req=((inp||{}).value||'').trim();
+  if(!req){if(inp)inp.focus();return toast('say what the app should do')}
+  studioSelect('');
+  for(let i=0;i<40&&!$('#st-prompt');i++)await new Promise(r=>setTimeout(r,50));
+  const p=$('#st-prompt');if(!p)return;
+  STUDIO.homeDraft='';p.value=req;studioBuildLabel();studioBuild();
+}
 function studioList(){
   const box=$('#st-list');if(!box)return;
   const q=(($('#st-q')||{}).value||'').trim();
@@ -59809,10 +60228,11 @@ function ovExposure(d){
     h+=`<h2 class="ov-sec">What the network sees ${ports.known?`<span class="mut">${rows.length}</span>`:''}</h2>`;
     if(!ports.known)h+=`<p class="mut">${esc(ports.why||'Not known here.')}</p>`;
     else h+=`<div class="ov-ports" role="table" aria-label="Ports Bento listens on">
-      <div class="ov-prow ov-phead" role="row"><span role="columnheader">Port</span><span role="columnheader">What it is</span><span role="columnheader">Who can reach it</span></div>
+      <div class="ov-prow ov-phead" role="row"><span role="columnheader">Port</span><span role="columnheader">What it is</span><span role="columnheader">Who can reach it</span><span role="columnheader"></span></div>
       ${rows.map(p=>`<div class="ov-prow" role="row"><span role="cell"><b>${esc(String(p.proto).toUpperCase())} ${p.port|0}</b></span>
         <span role="cell">${esc(p.name||'')}</span>
-        <span role="cell">${p.scope==='network'?`<span class="ov-st ov-st-warn">${ovIc('warn')}<b>${p.addr==='0.0.0.0'||p.addr==='::'?'Every network':esc(p.addr)}</b></span>`:`<span class="ov-st ov-st-ok">${ovIc('ok')}<b>This computer</b></span>`}</span></div>`).join('')}</div>
+        <span role="cell">${p.scope==='network'?`<span class="ov-st ov-st-warn">${ovIc('warn')}<b>${p.addr==='0.0.0.0'||p.addr==='::'?'Every network':esc(p.addr)}</b></span>`:`<span class="ov-st ov-st-ok">${ovIc('ok')}<b>This computer</b></span>`}</span>
+        <span role="cell" class="ov-pfix">${p.fix?`<button class="${p.fix.to==='local'||p.fix.to==='off'?'pact':'endbtn'}" data-ov="door" data-k="${esc(p.fix.kind)}" data-to="${esc(p.fix.to)}" title="${esc(p.fix.words||'')}" ${OVERSIGHT.busy?'disabled':''}>${OVERSIGHT.busy==='door:'+p.fix.kind?'Changing…':esc(p.fix.label)}</button>`:''}</span></div>`).join('')}</div>
       <p class="mut">${net.length?`${ovN(net.length,'port')} other machines can reach. Anything they send still has to get past the sign-in.`:'Nothing here can be reached from another machine.'}</p>`;
   }
   if(fw){
@@ -60047,6 +60467,14 @@ async function ovClick(e){
     const on=b.dataset.on==='1';
     return ovDo('strict',async()=>{await ovApi('/api/oversight/strict','PUT',{on});
       toast(on?'Strict. Commands see only their folders and the system\u2019s programs.':'Open. Commands can read the disk outside the homes again.',{kind:'ok'})})}
+  if(act==='door'){
+    /* One of Bento's own doors to this computer only, or back (exposure.fix_for). The page's own port
+       restarts the server; the page comes back by itself. */
+    const kind=b.dataset.k||'',to=b.dataset.to||'',port=(((d.exposure||{}).ports||{}).ports||[]).find(p=>p.fix&&p.fix.kind===kind);
+    const words=(port&&port.fix&&port.fix.words)||'';
+    if(!await osConfirm(b.textContent.trim()+'?',words,{confirmText:b.textContent.trim()}))return;
+    return ovDo('door:'+kind,async()=>{const r=await ovApi('/api/oversight/exposure','PUT',{kind,to});
+      toast((r.said?r.said[0].toUpperCase()+r.said.slice(1):'Done')+(r.restarting?'. Restarting…':'.'),{kind:'ok'})})}
   if(act==='rep-close'){OVERSIGHT.rep=null;return ovPaint()}
   if(act==='rep-open'){
     const name=b.dataset.n||'';
@@ -60081,7 +60509,7 @@ async function ovChange(e){                 /* the schedule saves itself */
    decides, and the answer is drawn with text nodes because it is a model's words. */
 OV_IC.connections='<path d="M4 12h4l2-5 4 10 2-5h4"/>';
 var NW_STATE={asking:['warn','Waiting for you'],allowed:['ok','Allowed'],blocked:['bad','Ended'],
-  unapproved:['warn','Nobody allowed it'],shown:['note','Shown'],gone:['note','Closed before an answer']};
+  unapproved:['warn','Nobody allowed it'],shown:['note','Shown, not paused'],gone:['note','Closed before an answer']};
 var NW={ex:{},open:{}};
 
 function nwChip(st){const [k,w]=NW_STATE[st]||['unknown','Seen'];return `<span class="ov-st ov-st-${k}">${ovIc(k)}<b>${w}</b></span>`}
@@ -60146,9 +60574,18 @@ function nwRow(c){
     <span class="ov-stc">${nwChip(c.state)}</span>
     <div class="grow"><b>${esc(to)}${c.name&&c.name!==c.ip?` <span class="mut">${esc(c.ip)}</span>`:''}</b>
       <span>${esc(c.who||'')} · ${esc(nwPort(c.port,c.proto))} · ${esc(c.where||'')}</span>
+      ${c.state==='shown'?`<span class="mut nw-why">${esc(nwShownWhy(c))}</span>`:''}
       <span class="mut">${c.open?'<i class="nw-live" aria-hidden="true"></i>Open now':'Closed'} · first ${esc(ovAgo(c.first))}${c.times>1?` · ${c.times|0} times`:''}${c.rule?` · rule ${esc(c.rule)}`:''}</span>
       ${open?nwMore(c,asks):''}</div>
     <button class="endbtn nw-tog" data-ov="nw-open" data-id="${esc(c.id)}" aria-expanded="${open?'true':'false'}">${open?'Less':'More'}</button></div>`;
+}
+/* Why a row was only shown. Asked over a CLI's web lookup that read "Ask me" on this tab while
+   nothing asked: an agent app's own tools are fenced by its own rules, so its connections are
+   listed here and never paused. */
+function nwShownWhy(c){
+  return c.kind==='cli'?'An agent app connected on its own. Its connections are listed here, not paused.'
+    :c.kind==='person'?'Your own terminal. Bento lists it and never pauses it.'
+    :'Listed here, not paused.';
 }
 function nwMore(c,asks){
   const sel=(c.scopes||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
@@ -60291,6 +60728,7 @@ async function aboutVersion(){
     if(u.update_available)
       v.innerHTML+=` <span class="ab-new">${esc(updWord(u))}</span>`
         +` <button class="endbtn" onclick="openApp('settings');SETTAB='system';localStorage.setItem('settab','system');refreshApp('settings')">Update…</button>`;
+    else if(u.older)v.innerHTML+=updOlderHTML(u);
     else v.innerHTML+=` <span class="mut">· <a href="#" onclick="aboutCheck(this);return false">check for updates</a></span>`;
   }catch(e){}
 }
@@ -60298,8 +60736,33 @@ async function aboutVersion(){
    tracked branch are the code — and between releases only the second one moves,
    so "0.2.0 available" while running 0.2.0 was the panel's way of saying nothing
    had happened when eight commits had. */
+function verNewer(a,b){
+  const p=x=>String(x||'').split('.').map(n=>parseInt(n,10)||0);
+  const A=p(a),B=p(b);
+  for(let i=0;i<Math.max(A.length,B.length);i++){if((A[i]||0)!==(B[i]||0))return (A[i]||0)>(B[i]||0)}
+  return false;
+}
+/* The branch updates follow is OLDER than this copy (a test branch followed once while master
+   moved on): never call that an update. Say it, and offer to follow master again. */
+function updOlderHTML(u){
+  const back=u.on_branch&&u.on_branch!==u.tracks?u.on_branch:'master';
+  return ` <span class="mut">· updates follow ${esc(u.tracks||'')} (${esc(u.latest||'')}), older than this copy</span>`
+    +` <button class="endbtn" onclick="updFollow(${esc(JSON.stringify(back))},this)">Follow ${esc(back)}</button>`;
+}
+async function updFollow(branch,btn){
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({updates:{branch}})});
+    if(!r.ok)throw new Error(((await r.json().catch(()=>({}))).error)||'could not save');
+    toast(`Updates now follow ${branch}`,{kind:'ok'});
+    const u=await (await fetch('/api/update?check=true')).json();
+    if(btn&&btn.parentElement)btn.parentElement.innerHTML=`<b>${esc(u.current||'')}</b> <span class="mut">· `
+      +esc(u.update_available?updWord(u):`up to date with ${u.tracks||branch}`)+`</span>`;
+  }catch(e){toast('Could not change it: '+e.message,{kind:'err'});if(btn)btn.disabled=false}
+}
 function updWord(u){
-  const bumped=u.latest&&u.latest!==u.current;
+  const bumped=u.latest&&u.latest!==u.current&&verNewer(u.latest,u.current);
   if(bumped)return `${u.latest} available`;
   const n=u.behind||0;
   return `${n} change${n===1?'':'s'} waiting on ${u.tracks||'the update branch'}`;
@@ -60310,6 +60773,7 @@ async function aboutCheck(a){
     const u=await (await fetch('/api/update?check=true')).json();
     a.parentElement.innerHTML=u.update_available
       ? `· <b style="color:var(--acc)">${esc(updWord(u))}</b>`
+      : u.older?updOlderHTML(u)
       // Up to date WITH WHAT — and a checkout on another branch says so, because
       // that is the commonest reason a push looks like it did nothing.
       : `· ${esc(u.error||(u.mismatch

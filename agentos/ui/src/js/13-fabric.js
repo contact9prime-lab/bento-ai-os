@@ -15,7 +15,7 @@ async function renderFabric(body,w){
   return renderFabFlows(body,w);
 }
 function fabTabs(){
-  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Flows','Agents','Runs'],
+  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Missions','Agents','Runs'],
     Math.max(0,FAB_TABS.indexOf(fabTab)),'fabSetTab')}</div>`;
 }
 function fabSetTab(i){fabTab=FAB_TABS[i]||'flows';refreshApp('jobs')}
@@ -819,16 +819,16 @@ async function renderFabFlows(body,w){
     <div class="row two-pane${detailView?' detail':''}" style="align-items:flex-start;gap:14px">
       <div class="tp-list" style="flex:0 0 210px;min-width:180px">
         <textarea id="flw-ask" rows="3" placeholder="Every morning check my disk and tell me on Telegram if it is filling up"></textarea>
-        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a flow</button>
+        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a mission</button>
         <button style="width:100%;margin-top:4px" onclick="openFLW()">＋ Build one by hand</button>
         <div id="flw-ask-status" class="sub" style="margin:4px 0"></div>
-        <div class="sawgrp">Flows</div>
+        <div class="sawgrp">Missions</div>
         ${list}
       </div>
       <div class="tp-detail" style="flex:1;min-width:0" id="flow-detail">
-        <button class="tp-back" onclick="flowBack()">‹ Flows</button>
+        <button class="tp-back" onclick="flowBack()">‹ Missions</button>
         ${sel?flowDetail(sel,latest[sel.name]):
-        `<p class="mut">No flows yet. A flow is a standing mission: what you want, who may work on it,
+        `<p class="mut">No missions yet. A mission is standing work: what you want, who may work on it,
          what it may touch, and what starts it. The orchestrator picks the agents and the order while it runs.</p>`}</div>
     </div></div>`;
 }
@@ -1536,10 +1536,9 @@ function drawFLW(){
       border:1px solid var(--line,#232a35);border-radius:16px;padding:22px 24px;display:flex;gap:18px"
       onclick="event.stopPropagation()">
    <div class="flw-l" style="flex:1.35;min-width:0;overflow:auto;max-height:82vh;padding-right:4px">
-    <div class="sawh">${FLW.exists?'Edit':(FLW.draft?'Review this draft':'New flow')}</div>
-    <div class="sawsub">A standing mission. The master orchestrator plans it, picks from the roster while it runs,
-      and stitches what comes back. What it may touch and what starts it are part of this definition — saving writes
-      the permissions, editing reconciles them.</div>
+    <div class="sawh">${FLW.exists?'Edit mission':(FLW.draft?'Review this draft':'New mission')}</div>
+    <div class="sawsub">Work that runs on its own. Its lead picks who does each part while it runs.
+      Saving writes what it may use and what starts it.</div>
     ${FLW.draft?`<div class="provbox" style="margin:8px 0">
       <div class="sub">✦ Drafted by <b>${esc((FLW.draft.model||'').split('/').pop()||'the model')}</b>.
         Nothing has been created yet — change anything, then Save.</div>
@@ -1550,12 +1549,12 @@ function drawFLW(){
       ${FLW.draft.request?`<button class="sawchip" style="margin-top:6px" onclick="flwDraftAgain()">✦ Draft again</button>`:''}
       </div>`:''}
     <label>Name</label><input id="flw-name" value="${esc(d.name)}" placeholder="e.g. vendor-digest" ${FLW.exists?'disabled':''}>
-    <label>Mission — what it is for, in your own words</label>
+    <label>What it is for, in your own words</label>
     <textarea id="flw-mission" rows="3" placeholder="Summarise this week's vendor mentions and send me the top three.">${esc(d.mission||'')}</textarea>
     <label>Description (optional)</label><input id="flw-desc" value="${esc(d.description||'')}">
     <label>Orchestrator brain</label><select id="flw-model">${mopts}</select>
 
-    <div class="sawgrp">Roster — the only agents it may use</div>
+    <div class="sawgrp">Who may work on it</div>
     <div style="max-height:180px;overflow:auto">${roster}</div>
     <button class="sawchip" style="margin-top:6px" onclick="flwNewAgent()">＋ New agent</button>
     <button class="sawchip" style="margin-top:6px" onclick="flwAiOpen()">✦ Change it with AI</button>
@@ -1610,11 +1609,11 @@ function drawFLW(){
     <p class="mut" style="font-size:12px">Working seconds exclude time spent waiting for you to answer an approval.</p>
    </div>
    <div class="flw-r" style="flex:1;min-width:300px;display:flex;flex-direction:column;gap:8px;max-height:82vh">
-    <div class="sawgrp" style="margin-top:0">The flow</div>
+    <div class="sawgrp" style="margin-top:0">How it runs</div>
     <div id="flw-chart" style="border:1px solid var(--line,#232a35);border-radius:10px;padding:6px;
       overflow-x:auto">${fgPredictSvg(d)}</div>
-    <p class="mut" style="font-size:12px;margin:0">There are no steps to draw — the master picks who
-      to call while it runs. This is who it may call, and it redraws as you change the roster.</p>
+    <p class="mut" style="font-size:12px;margin:0">Its lead picks who to call while it runs.
+      This is who it may call, and it changes as you tick people.</p>
     <div class="sawgrp">Change it with AI</div>
     <textarea id="flw-ai" rows="2" placeholder="also send the result to Telegram · drop the validator · run it hourly instead"></textarea>
     <div class="row" style="gap:6px">
@@ -1626,7 +1625,7 @@ function drawFLW(){
     <div class="row">
       <div class="grow"></div>
       <button onclick="FLW=null;drawFLW()">Cancel</button>
-      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save flow</button>
+      <button class="save" style="margin:0;flex:0 0 130px" onclick="flwSave()">Save mission</button>
     </div>
    </div></div>`;
   flwPreview();
@@ -1700,7 +1699,7 @@ async function flwAiApply(){
       +esc(dr.warnings.join(' · '))+'</span>':'')
     +(dr.notes?'<br><span class="mut">'+esc(dr.notes)+'</span>':'');
   const st2=$('#flw-ai-status');
-  if(st2)st2.innerHTML='<span class="mut">not saved yet — review, then Save flow</span>';
+  if(st2)st2.innerHTML='<span class="mut">not saved yet. Review it, then Save mission</span>';
 }
 async function flwSave(){
   flwCollect();

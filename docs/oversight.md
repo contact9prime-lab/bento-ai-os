@@ -43,6 +43,24 @@ commands to switch one on and doesn't run them, because a wrong rule can lock yo
 
 Bento listening on the network with no firewall on is a **high** finding.
 
+**Moving a door to this computer only.** A port other machines can reach has a button on its row:
+
+- **Bento's page and API**: **This computer only** restarts Bento so its page answers on `127.0.0.1`.
+  Remote access keeps working through a tunnel (Tailscale Serve, Cloudflare). You have to be at the
+  computer to press it, because from anywhere else it would cut your browser off.
+- **Linked teams and machines**: **This computer only** moves the listener to `127.0.0.1`. Machines that
+  dial this one directly can't, and a Cloudflare relay still carries them.
+- **New machines and device names** (UDP 8620 and 5353): these can't usefully listen on this computer
+  only, so the button is **Stop listening**. Settings → Network turns it back on.
+
+Each one has a way back on the same row (**Let the network reach it**). Every change is an admin's and a
+ledger row, and no agent can make it. From a terminal: `bento oversight doors web|team local|network`
+and `bento oversight doors discovery off|on`.
+
+![Exposure: Stop listening on UDP 5353 and This computer only on the linked-teams port](screenshots/oversight-doors.png)
+
+<img src="screenshots/oversight-doors-phone.png" alt="The ports on a phone after the linked-teams port moved to this computer, with Let the network reach it" width="300">
+
 ![The Exposure tab: three ports with who can reach each, ufw on, the open jail with Make it strict, and the folders allowed and never shown](screenshots/oversight-exposure.png)
 
 **What agents reach on the disk.** The folders the file tools and commands may use (the workspace and any
@@ -89,6 +107,11 @@ Every couple of seconds Bento looks at the programs it started and the connectio
 out. Bento knows who each program is because it started it: code an agent ran, an MCP program, an agent's
 terminal, an agent app like Claude Code, the shared browser. A program you start in your own terminal, outside
 Bento, isn't watched.
+
+An agent app like Claude Code or Codex, and the shared browser, are shown and never paused: their rows read
+**Shown, not paused**. An agent app's own tools are fenced by its own settings, so if one of them looked
+something up on the web, the row is there to see it, and no card asked. When an agent app runs a mission, its
+web access is already limited by the jail it runs in.
 
 When code an agent ran, an MCP program or an agent's terminal connects somewhere it hasn't been allowed to
 go, Bento pauses that program and asks the account it runs for. The question comes on the same card as a

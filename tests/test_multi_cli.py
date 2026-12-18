@@ -61,7 +61,9 @@ def installed(monkeypatch):
 
 # ------------------------------------------------------------------ one answer: agent_brain
 
-def test_an_agent_pinned_to_a_cli_answers_there(installed):
+def test_an_agent_pinned_to_a_cli_answers_there(installed, monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     for pin, title, fenced in (("antigravity-cli/gemini-4-neon-high", "Antigravity CLI", True),
                                ("codex/gpt-6.3-astra", "Codex CLI", False),
                                ("claude-code/default", "Claude Code", True)):
@@ -208,6 +210,8 @@ def test_three_specialists_on_three_clis_each_answer_on_their_own(tmp_path, inst
 
 def test_a_mission_runs_a_codex_agent_on_the_machines_brain_and_says_so(tmp_path, installed,
                                                                          monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     c, store, tb, cp, events = _world(tmp_path)
     store.save_subagent({"name": "coder", "soul": "codes", "tools": ["recall"], "model": "codex/gpt-6.3-astra"})
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "antigravity-cli")
@@ -222,6 +226,8 @@ def test_a_mission_runs_a_codex_agent_on_the_machines_brain_and_says_so(tmp_path
 
 def test_a_company_with_its_own_folders_runs_a_codex_agent_on_the_machines_brain(
         tmp_path, installed, monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     # a company's folder list is a promise like a mission's, and Codex keeps a shell of its own
     c, store, tb, cp, events = _world(tmp_path)
     (tmp_path / "clients").mkdir()

@@ -106,7 +106,8 @@ def test_chat_can_read_an_xray_freely_and_adding_a_step_is_the_persons_card():
     # both reach a CLI brain through the bridge, as MCP tools
     assert {"mission_xray", "flow_add_step"} <= set(executors.WORKSPACE_DOOR_TOOLS)
     body = approvalcard.body("flow_add_step", {"flow": "Orders count", "kind": "code", "code": "print(last)"})
-    assert "Adds to the flow “Orders count” at the end" in body and "print(last)" in body
+    # no flow by that name here: the card says it makes one (test_flow_builder has the other case)
+    assert "Makes a new flow “Orders count” at the end" in body and "print(last)" in body
 
 
 def test_the_tools_read_and_add(tmp_path, monkeypatch):

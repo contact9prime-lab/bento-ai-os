@@ -20,6 +20,56 @@ You can make a recording two ways:
 
 ![The card that names a new recording: six steps listed, each with a tick, and a note that it presses Send reminder](screenshots/recordings-keep-desk.png)
 
+## Build a flow in Bento
+
+A flow doesn't have to start in the browser. On the Missions tab, under **Flows**, type a name and press **＋ New flow**. Then add its steps in order: run code, ask one of your agents, ask one of your apps, or send a message. Each step can use what the one before it answered (`{last}`).
+
+When part of it happens in a browser, choose where it goes and press **Record browser steps here**. The Web window opens and its bar says which flow you are recording into. Do the steps in the page and press **Stop and keep**: they go into the flow at that place. Any step can be taken out again.
+
+A flow built on the Missions tab, with a code step and the place for browser steps.
+
+![A flow called Morning orders on the Missions tab, with Add a step and Record browser steps here](screenshots/flow-build-steps-desk.png)
+
+The Web window while it records into that flow.
+
+![The Web window's bar saying Recording into Morning orders, with Stop and keep](screenshots/flow-build-recording-desk.png)
+
+The whole flow on the Stage with ⌖ X-ray: the browser step, then the code step, and where each runs.
+
+![The X-ray of Morning orders: open a page in the shared browser, then run code in the sandbox](screenshots/flow-build-xray-desk.png)
+
+On a phone the Flows section is one column.
+
+![The Flows section of the Missions tab on a phone](screenshots/flow-build-phone.png)
+
+From a terminal: `bento recordings new NAME`, then `bento recordings step NAME --code …`. Your agent can do it too: `flow_add_step` with a new name makes the flow, and you say yes on a card that shows the step.
+
+## Let the AI draft the steps
+
+Under a flow's steps, **✦ Draft the steps with AI** takes what you want in your own words ("every Monday, get my statement from the Ledger, sum it up in two lines and tell me") and proposes the steps. Nothing goes in until you press **Add** on a step. Your machine's brain proposes them, and only from the kinds of step a flow has: code, one of your agents, one of your apps, a message. A question for an agent you don't have, or an app you don't have, is left out and said.
+
+A part that happens in a web page comes back in words, never as clicks the AI made up. Press **Do it in the browser** and your agent does it in the Web window, in a chat of its own. When a page asks you to sign in, or shows a code, it stops and asks you; you do that part, and it carries on. Then it asks to add what it did to your flow, on a card that lists each step. Your sign-in isn't kept, so a replay that meets the sign-in page again stops there for you.
+
+The AI's proposal, with the web part in words and a made-up click left out.
+
+![Draft the steps with AI on a flow: a browser part with Do it in the browser, a question for an agent and a message, each with Add](screenshots/flow-ai-draft-desk.png)
+
+The agent waits for you in the chat, and the Web window asks you to sign in.
+
+![The chat saying it waits for you in the browser to sign in to the Ledger, with Open the browser](screenshots/flow-ai-waiting-desk.png)
+
+![The Web window on a sign-in page with Bento needs you here and Done, carry on](screenshots/flow-ai-signin-desk.png)
+
+The card that adds the agent's browser steps to the flow.
+
+![An approval card: adds to the flow Statement digest at place 1 two browser steps, open the sign-in page and click Download statement; your sign-in isn't kept](screenshots/flow-ai-card-desk.png)
+
+On a phone it is one column, with finger-sized buttons.
+
+![Draft the steps with AI on a phone](screenshots/flow-ai-draft-phone.png)
+
+From a terminal: `bento recordings plan NAME --want "what it should do"` prints the proposal, and what to say to your agent for a web part.
+
 ## Replaying one
 
 - In the Web window, press **▶** for the list and then **Replay**.

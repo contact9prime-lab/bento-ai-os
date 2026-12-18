@@ -4,3 +4,11 @@
 .twin-row select{min-width:0;flex:1 1 180px;max-width:100%}
 .twin-fb{display:flex;gap:6px;align-items:center;font-size:12.5px}
 .twin-words{margin:0;font-size:12px}
+/* several selves, each with backups (twin.py selves) */
+.twin-bk{margin-top:6px}
+.twin-bk .mut{font-size:12.5px;flex:0 0 auto}
+.twin-bk select{flex:1 1 150px}
+.twin-more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.twin-n{font-size:var(--fs-sm);flex:0 0 auto}
+.twin-add{margin-top:10px}
+@media (max-width:560px){.twin-drop{min-height:var(--tap,40px)}}

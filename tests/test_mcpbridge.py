@@ -245,10 +245,10 @@ def test_a_flow_runs_end_to_end_on_the_executor_through_the_bridge(tmp_path, mon
 def test_readiness_is_green_on_an_executor_that_takes_the_bridge(monkeypatch):
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "claude-code")
     r = jobs.readiness({"engine": "claude-code", "default_model": "", "providers": {}})
-    assert r["ok"] and "MCP" in r["note"] and not r["fix"]
+    assert r["ok"] and "Its own tools are off" in r["note"] and not r["fix"]
     monkeypatch.setattr(executors, "resolve_engine", lambda cfg, requested="": "hermes")
     r = jobs.readiness({"engine": "hermes", "default_model": "", "providers": {}})
-    assert r["ok"] is False and "Hermes" in r["note"] and "Claude Code and Antigravity CLI can" in r["note"]
+    assert r["ok"] is False and "Hermes" in r["note"] and "Antigravity CLI and Codex can" in r["note"]
 
 
 # ---------------------------------------------------------------------------

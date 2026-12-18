@@ -1671,8 +1671,8 @@ def addresses(cfg: dict, store) -> dict:
     cos = [{"name": c["name"], "about": c.get("about") or "", "departments": c["departments"],
             "people": c["people"]} for c in companies(cfg) if not c["active"] and c.get("id")]
     from . import twin as twinmod
-    if twinmod.name(cfg):           # the lead's other self is addressed by name too
-        agents.insert(0, {"name": twinmod.name(cfg), "title": f"your agent on {twinmod.title(cfg)}",
+    for s in reversed(twinmod.selves(cfg)):      # the lead's other selves are addressed by name too
+        agents.insert(0, {"name": s["name"], "title": f"your agent on {twinmod.title(cfg, s['engine'])}",
                           "dept": "", "twin": True})
     return {"agents": agents, "departments": depts, "companies": cos}
 

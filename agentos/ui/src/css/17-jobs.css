@@ -116,6 +116,10 @@
 .job-last.ok b{color:var(--ok)}
 .job-last q{quotes:"“" "”";color:var(--txt);opacity:.85}
 .job-name{font-family:var(--mono);font-size:var(--fs-xs);color:var(--dim2);margin-left:6px}
+.job-kind{white-space:nowrap;display:inline-block;font-size:var(--fs-xs);color:var(--dim);margin-left:8px;padding:1px 7px;border:1px solid var(--line);border-radius:999px}
+.job-co{margin:10px 0 4px}
+.job-co h4{margin:12px 0 6px;font-size:var(--fs-sm);font-weight:600;color:var(--dim);display:flex;align-items:center;gap:8px}
+.job-co-open{font-size:var(--fs-xs);font-weight:500;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:0 7px}
 .job-live{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;
   color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);animation:jobpulse 1.6s ease-in-out infinite}
 @keyframes jobpulse{0%,100%{opacity:1}50%{opacity:.45}}

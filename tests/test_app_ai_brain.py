@@ -43,6 +43,8 @@ def _world(tmp_path, **cfg):
 
 
 def test_the_brain_an_app_reaches(monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     monkeypatch.setattr(execmod, "resolve_engine", lambda cfg, *a: cfg.get("_engine", "aria"))
     assert execmod.fenced_brain({"_engine": "claude-code"}) == ("claude-code", "", "")
     assert execmod.fenced_brain({"_engine": "antigravity-cli"}) == ("antigravity-cli", "", "")
@@ -100,6 +102,8 @@ def test_on_an_executor_it_answers_over_the_bridge_with_no_tools_as_the_app(tmp_
 
 
 def test_on_codex_with_no_model_it_says_why(tmp_path, monkeypatch):
+    from agentos import netfence
+    monkeypatch.setattr(netfence, "ready", lambda refresh=False: False)   # a machine that can't wall Codex off
     c, store, tb = _world(tmp_path)
     monkeypatch.setattr(execmod, "resolve_engine", lambda cfg, *a: "codex")
     text, who, why = asyncio.run(execmod.ask_fenced(c, tb, [{"role": "user", "content": "hi"}]))

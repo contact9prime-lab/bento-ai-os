@@ -70,7 +70,8 @@ KINDS = {
 ASKS = ("code", "mcp", "terminal")
 
 MODE_WORDS = {
-    "ask": "A program Bento started is paused when it connects somewhere new, until you say yes.",
+    "ask": ("Code an agent runs, a tool server or an agent's terminal is paused when it connects somewhere "
+            "new, until you say yes. Agent apps like Codex and the shared browser are shown, not paused."),
     "watch": "New connections are written down and flagged, and nothing is paused.",
     "off": "Connections are not watched.",
 }

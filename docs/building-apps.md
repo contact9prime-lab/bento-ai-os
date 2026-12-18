@@ -11,6 +11,14 @@ data and call the operating system.
 App Studio is an IDE for your apps. You can describe an app and your agent builds it, open its
 file and write it yourself, or both, on the same app.
 
+It opens on its start page: a box to describe a new app, and every app you have as a card. Click
+a card to open it in the editor, or **Open app** to run it in its own window. **▦ All apps**
+brings you back here from the editor.
+
+![App Studio's start page: Make an app with a box and Build it, then Your apps as cards](screenshots/studio-start.png)
+
+![The start page on a phone: the box first, then one row per app](screenshots/studio-start-phone.png)
+
 ![App Studio: the apps and the file's outline on the left, the code in the middle with the Builder under it, the app running on the right](screenshots/studio-ide.png)
 
 - **Apps and Outline** on the left. The outline lists the open file's style and script blocks,

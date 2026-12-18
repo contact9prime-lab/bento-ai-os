@@ -79,7 +79,7 @@ function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||comp
    browser knows it, else the browser's own. Never written down as the person's choice. */
 function companyThemeApply(){
   let all={},cur='',own='';
-  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem('theme')||''}catch(e){return}
+  try{all=allThemes();cur=CURRENT_THEME;own=localStorage.getItem(themeKey())||localStorage.getItem('theme')||''}catch(e){return}
   const want=COLOOK&&COLOOK.theme;
   const name=want&&all[want]?want:(all[own]?own:DEFAULT_THEME);
   if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);

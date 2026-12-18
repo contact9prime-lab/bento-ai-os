@@ -492,16 +492,26 @@ MCP_ENGINES = ("claude-code", "antigravity-cli", "codex")
 # a native tool never reaches this PDP. Claude Code: `--tools ""`. Antigravity CLI:
 # `--settings` `permissions.deny` covering `read_file(*)`, `write_file(*)`,
 # `command(*)`, `read_url(*)`, `execute_url(*)` with `mcp(bento/*)` allowed. Codex is
-# NOT here, measured on 0.157: `shell_tool` can be disabled but `unified_exec` stays
-# on through `--disable`, `features.*=false` and the legacy key, so a read-only shell
-# remains. A Codex specialist therefore works at the desk (hand-overs, huddles, votes)
-# and a mission runs it on the machine's brain instead.
+# not in this list: on 0.157 `unified_exec` stayed on whatever it was told, so it is
+# fenced by the JAIL instead (`fenced`, netfence.py), which holds whatever a version
+# keeps. On 0.178 `CODEX_OFF` does leave it with no tool of its own but a question.
 FENCED_ENGINES = ("claude-code", "antigravity-cli")
+
+
+def fenced(engine: str) -> bool:
+    """Can this executor run with nothing of its own to reach? Claude Code and Antigravity CLI
+    switch their own tools off. Codex can't, so it is fenced by the jail instead (netfence.py):
+    an empty folder, only the system's own files, and a network that reaches its own API and
+    Bento's bridge and nothing else. That needs bubblewrap with a network of its own."""
+    if engine in FENCED_ENGINES:
+        return True
+    from . import netfence
+    return engine in netfence.FENCED_BY_JAIL and jail_ready() and netfence.ready()
 
 
 def runs_missions(engine: str) -> bool:
     """Can this executor be the brain of a flow, with only our tools, over the bridge?"""
-    return engine in FENCED_ENGINES
+    return fenced(engine)
 FORWARDED_SURFACES = ("chat", "omnibar", "copilot", "telegram", "api", "task")
 
 
@@ -2145,7 +2155,7 @@ WORKSPACE_DOOR_TOOLS = ("browser_open", "browser_read", "browser_click", "browse
                         "browser_scroll", "browser_tabs", "browser_screenshot", "browser_wait_for_person",
                         "browser_sign_in", "browser_sites", "browser_upload",
                         "list_recordings", "replay_recording", "save_recording",
-                        "mission_xray", "flow_add_step",
+                        "mission_xray", "flow_add_step", "flow_add_browser_steps",
                         "terminal_sessions", "terminal_read", "terminal_send",
                         "app_windows", "app_window_open", "app_window_look", "app_window_act")
 # Finding and connecting a capability through this OS, so a forwarded lead does not reach
@@ -2707,6 +2717,9 @@ def _private_file(scratch: str, name: str, text: str) -> str:
     system prompt with the person's soul) must not be on a command line: `/proc/*/cmdline`
     is readable by anything of the same user, jailed shells included."""
     path = Path(scratch) / name
+    if name.endswith(".md"):                       # a prompt: the product by its name (brand.words)
+        from . import brand
+        text = brand.words(text)
     fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(text)
@@ -2828,7 +2841,8 @@ def _prompt_for(task: str, env: Envelope) -> str:
     if env.engine == "antigravity-cli" and env.team_mcp:
         ctx = AGY_TOOLS_LINE + ("\n\n" + agy_words(ctx) if ctx else "")
     if ctx:
-        parts.append("CONTEXT (from AgentOS, the desktop you are answering inside):\n" + ctx)
+        from . import brand
+        parts.append("CONTEXT (from Bento, the desktop you are answering inside):\n" + brand.words(ctx))
     if env.transcript:
         parts.append("THE CONVERSATION SO FAR:\n" + env.transcript)
     parts.append(("THE REQUEST:\n" if parts else "") + as_prose(task))
@@ -2999,6 +3013,12 @@ def _write_antigravity_plugin(dest: Path, url: str, token: str, system: str = ""
         (rules_dir / "AGENTS.md").write_text(system)
 
 
+#: Codex's own features switched off for a bridged run. A name an older version doesn't know is
+#: refused by it, so each was tried on 0.178 (`codex features list` names them).
+CODEX_OFF = ("shell_tool", "unified_exec", "apps", "browser_use", "computer_use", "image_generation",
+             "multi_agent", "goals", "view_image", "plugins", "hooks")
+
+
 def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
                  system: str = "", fence: bool = False, cwd: str = "") -> tuple[list[str], dict]:
     """The extra argv and environment that give `engine` the one MCP server `bento`
@@ -3068,8 +3088,12 @@ def bridge_parts(engine: str, url: str, token: str, scratch: str = "",
                  "-c", f"mcp_servers.{BRIDGE_SERVER}.default_tools_approval_mode={_toml('approve')}"]
         envv["BENTO_RUN_TOKEN"] = token
         if fence:
-            for feat in ("shell_tool", "apps", "browser_use", "computer_use", "image_generation"):
+            # Measured on 0.178: with these off, its own tools are gone but for asking the person a
+            # question (which a run with nobody there can't). The jail walls it off anyway
+            # (netfence.py), so a tool an older or newer version keeps reaches nothing of yours.
+            for feat in CODEX_OFF:
                 argv += ["--disable", feat]
+            argv += ["-c", f"web_search={_toml('disabled')}"]
         if system:
             sp = Path(scratch) / "instructions.md"
             sp.write_text(system)
@@ -4142,7 +4166,7 @@ def _jail_words(env: "Envelope", note: str) -> str:
 def _bridge_refusal(engine: str) -> str:
     """A fenced run has no tools of its own to confine. Codex keeps a read-only shell, and
     with no jail that shell reads every account's files."""
-    if JAIL_ENFORCED and engine not in FENCED_ENGINES and not jail_ready() and not _own_machine():
+    if JAIL_ENFORCED and not fenced(engine) and not jail_ready() and not _own_machine():
         title = EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
         return f"{title} can't run for this account here, because this machine has no jail."
     return ""
@@ -4189,6 +4213,39 @@ def _tool_roots(exe: str, home: str, code: str) -> list[str]:
             roots.add(parent if up in (home, os.path.join(home, ".local"), os.path.join(home, ".config")) else up)
     return sorted(r for r in roots if os.path.exists(r) and r != home
                   and not _under(r, code) and not _under(r, data))
+
+
+def _strict_roots(exe: str, home: str, code: str) -> list[str]:
+    """What a program needs in the STRICT jail, where only the system's folders are bound: its own
+    install folder and its interpreter's (`/opt/node22/bin/codex` is a link into
+    `/opt/node22/lib/node_modules/@openai/codex`, and its first line asks for node). A program
+    under the home is `_tool_roots`' answer; this one never binds a home, this OS or its code."""
+    from . import config as _cfgmod
+    from .tools import STRICT_SYSTEM
+    data = _real(_cfgmod.AGENTOS_HOME)
+    found = [exe, _real(exe)]
+    try:
+        with open(_real(exe), "rb") as f:
+            first = f.readline(200).decode("utf-8", "replace")
+        if first.startswith("#!"):
+            words = first[2:].split()
+            interp = words[1] if words and os.path.basename(words[0]) == "env" and len(words) > 1 else (words[0] if words else "")
+            where = shutil.which(interp, path=child_env().get("PATH")) if interp and "/" not in interp else interp
+            if where:
+                found += [where, _real(where)]
+    except OSError:
+        pass
+    roots: set[str] = set()
+    for f in found:
+        if not f or not os.path.isabs(f):
+            continue
+        d = os.path.dirname(f)
+        up = os.path.dirname(d) if os.path.basename(d) == "bin" else d
+        if (up in ("/", "") or any(_under(up, p) for p in STRICT_SYSTEM) or _under(up, home)
+                or _under(up, data) or _under(up, code) or _under(code, up)):
+            continue
+        roots.add(up)
+    return sorted(r for r in roots if os.path.isdir(r))
 
 
 def _link_hops(path: str, limit: int = 40) -> list[tuple[str, str]]:
@@ -4308,8 +4365,14 @@ def _state_entries(engine: str, home: str, cwd: str, person: bool, scratch: str)
     return out
 
 
+#: Where a machine says its certificate bundle is. Public files, bound into a jail as they are.
+CERT_VARS = ("SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
+             "NODE_EXTRA_CA_CERTS")
+
+
 def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: str = "",
-             person: bool = False, allow_source: bool = False) -> list[str]:
+             person: bool = False, allow_source: bool = False, strict: bool | None = None,
+             net: bool = True, prefix: list[str] | tuple = ()) -> list[str]:
     """`argv` inside a jail: the machine read-only, the home and this OS's data gone, a private
     /tmp, /run and process table, the network as it was. `rw`/`ro` are the folders the run was
     given. Paths keep their real names, because Claude Code files a session under its working
@@ -4317,7 +4380,11 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
 
     Every mount is one (kind, path) entry and they are applied shallowest first, so a folder
     inside something hidden reappears and something hidden inside a given folder stays hidden,
-    whichever way round they nest."""
+    whichever way round they nest.
+
+    `strict` binds only the system's own folders (None: the machine's setting), `net=False` gives
+    the run a network of its own with nothing in it, and `prefix` runs before the CLI inside the
+    jail (netfence's relay, which opens the only two ways out)."""
     from . import config as _cfgmod
     from . import protected, secevents
     if engine == "codex" and "--sandbox" in argv and not nested_sandbox_ok():
@@ -4343,6 +4410,14 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
     if resolv.startswith("/run/"):
         entries.append(("ro", os.path.dirname(resolv)))
     entries += [("ro", r) for r in _tool_roots(argv[0], home, code)]
+    if strict:
+        entries += [("ro", r) for r in _strict_roots(argv[0], home, code)]
+    # A machine that names its own certificate bundle (a company's proxy, a cloud session) keeps it
+    # in the jail: it is public, and a CLI that can't read it can't reach its model at all.
+    for var in CERT_VARS:
+        cert = _real(os.environ.get(var) or "") if os.environ.get(var) else ""
+        if cert and os.path.exists(cert) and not _under(cert, data) and not _under(cert, code):
+            entries.append(("ro", cert))
     entries += given
     wide = [p for m, p in given if m == "rw" and _under(code, p)]
     if allow_source:
@@ -4382,8 +4457,9 @@ def jail_cli(argv: list[str], *, engine: str, cwd: str, rw=(), ro=(), scratch: s
         entries_env = ["--setenv", AGY_FILE_STORAGE, "1"]
     else:
         entries_env = []
-    return _bwrap(entries) + entries_env + ["--chdir", cwd, "--setenv", "AGENTOS_SANDBOX", "1",
-                  "--setenv", "DISABLE_AUTOUPDATER", "1", *argv]
+    return _bwrap(entries, strict=strict, net=net) + entries_env + [
+        "--chdir", cwd, "--setenv", "AGENTOS_SANDBOX", "1",
+        "--setenv", "DISABLE_AUTOUPDATER", "1", *prefix, *argv]
 
 
 _NESTED: dict = {}
@@ -4450,11 +4526,13 @@ def jail_server(argv: list[str], name: str) -> list[str]:
     return _bwrap(entries) + ["--chdir", str(box), "--setenv", "HOME", str(box), *argv]
 
 
-def _bwrap(entries: list[tuple]) -> list[str]:
+def _bwrap(entries: list[tuple], strict: bool | None = None, net: bool = True) -> list[str]:
     """Mounts in order, shallowest first: see `jail_cli`."""
     from .tools import jail_base
-    out = ["bwrap", *jail_base(), "--dev", "/dev", "--proc", "/proc",
+    out = ["bwrap", *jail_base(strict), "--dev", "/dev", "--proc", "/proc",
            "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--new-session", "--die-with-parent"]
+    if not net:
+        out.append("--unshare-net")
     for entry in sorted(entries, key=lambda e: len(Path(e[-1]).parts)):   # stable: same depth keeps its order
         kind, path = entry[0], entry[-1]
         if kind == "tmpfs":
@@ -4578,6 +4656,19 @@ def build_bridge_command(task: str, system: str, url: str, token: str,
     return cmd
 
 
+def codex_provider() -> list[str]:
+    """Codex pointed at a Responses server other than OpenAI's (`AGENTOS_CODEX_BASE`: a company's
+    gateway, or the stand-in a test runs). Its key is CODEX_API_KEY, as for OpenAI."""
+    from . import netfence
+    base = netfence.codex_base()
+    if not base:
+        return []
+    return ["-c", "model_provider=bento_base", "-c", f"model_providers.bento_base.name={_toml('gateway')}",
+            "-c", f"model_providers.bento_base.base_url={_toml(base)}",
+            "-c", f"model_providers.bento_base.wire_api={_toml('responses')}",
+            "-c", f"model_providers.bento_base.env_key={_toml('CODEX_API_KEY')}"]
+
+
 def build_bridge_run(engine: str, task: str, system: str, url: str, token: str,
                      budget_usd: float, model: str = "", cwd: str = "",
                      scratch: str = "") -> tuple[list[str], dict]:
@@ -4598,7 +4689,7 @@ def build_bridge_run(engine: str, task: str, system: str, url: str, token: str,
     if engine == "codex":
         extra, envv = bridge_parts(engine, url, token, scratch=scratch, system=system, fence=True)
         cmd = [_find_bin(("codex",)) or "codex", "exec", "--json", "--skip-git-repo-check",
-               "--sandbox", "read-only", "--cd", cwd or os.getcwd(), *extra]
+               "--sandbox", "read-only", "--cd", cwd or os.getcwd(), *extra, *codex_provider()]
         if model:
             cmd += ["--model", model]
         return cmd + ["-"], envv
@@ -4623,29 +4714,47 @@ async def run_on_bridge(task: str, system: str, url: str, token: str, emit,
         run.reported_error = True
         return run
     title = EXECUTORS_BY_ID.get(run.engine, {}).get("title", run.engine)
+    from . import netfence
+    walled = run.engine in netfence.FENCED_BY_JAIL and fenced(run.engine)
     await emit({"type": "status", "message": (
         f"starting {title} with this OS's tools, its own switched off"
         if run.engine in FENCED_ENGINES else
+        f"starting {title} with this OS's tools, walled off: no files of yours, and a network "
+        f"that reaches only its own model" if walled else
         f"starting {title} with this OS's tools; its own shell stays on, read-only")})
     scratch = _mkscratch()
+    fence = None
     try:
         # A fenced run has none of its own tools, so it needs no folder. It starts in an empty
         # one, where no `.claude`, `.gemini` or `.mcp.json` can be waiting for it. Codex keeps
-        # its read-only shell in the folder it was given.
-        fenced = run.engine in FENCED_ENGINES
-        where = str(Path(scratch) / "cwd") if fenced else (cwd or os.getcwd())
+        # its shell, so it is walled off by the jail instead (netfence.py).
+        is_fenced = fenced(run.engine)
+        where = str(Path(scratch) / "cwd") if is_fenced else (cwd or os.getcwd())
         Path(where).mkdir(parents=True, exist_ok=True)
         cmd, envv = build_bridge_run(run.engine, task, system, url, token,
                                      budget_usd or default_budget(), model, where, scratch)
-        if JAIL_ENFORCED and jail_ready():
+        if walled:
+            fence = await netfence.Fence(netfence.hosts_for(run.engine),
+                                         netfence.loopback_ports(run.engine, url)).open()
+            relay = fence.argv([], netfence.python_inside())
+            envv = {**envv, **netfence.Fence.env()}
+            cmd = jail_cli(cmd, engine=run.engine, cwd=where, scratch=scratch, rw=(where,),
+                           ro=(str(fence.folder),), strict=True, net=False, prefix=relay)
+        elif JAIL_ENFORCED and jail_ready():
             cmd = jail_cli(cmd, engine=run.engine, cwd=where, scratch=scratch,
-                           rw=(where,) if fenced else (), ro=() if fenced else (where,))
+                           rw=(where,) if is_fenced else (), ro=() if is_fenced else (where,))
         return await _drive(cmd, where, emit, run, envv, prompt=as_prose(task))
     except JailRefused as e:
         await emit({"type": "error", "message": str(e)})
         run.reported_error = True
         return run
     finally:
+        if fence is not None:
+            await fence.close()
+            if fence.refused:
+                import logging
+                logging.getLogger(__name__).info("the fence kept %s from: %s", run.engine,
+                                                 ", ".join(sorted(set(fence.refused))[:8]))
         _drop_scratch(scratch)
 
 

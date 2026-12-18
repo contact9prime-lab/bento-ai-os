@@ -2189,7 +2189,7 @@ async def _team_listen(on: bool) -> dict:
     if on and not state.get("team_listener"):
         lst = teamlink.Listener(state["cfg"], on_ask=_team_on_ask, on_event=_team_on_event,
                                 identity=_team_identity, on_pool=_pool_on_op)
-        await lst.start()
+        await lst.start(host=((state.machine_cfg().get("team") or {}).get("bind") or "0.0.0.0"))
         state["team_listener"] = lst
     lst = state.get("team_listener")
     return {"listening": bool(lst), "port": lst.port if lst else teamlink.team_port(state["cfg"])}
@@ -3248,12 +3248,14 @@ async def api_update_status(check: bool = False):
     else:
         c = updmod.conf(cfg)
         behind = int(c.get("last_behind") or 0)
-        res = {"current": updmod.current(), "latest": c.get("last_seen", ""),
+        seen = c.get("last_seen", "")
+        older = bool(seen and updmod.is_newer(updmod.current(), seen))
+        res = {"current": updmod.current(), "latest": seen, "older": older,
                # Both halves of the last check, not just the version: a machine
                # that was eight commits behind an hour ago must not open Settings
-               # saying "up to date".
-               "update_available": bool(behind or (c.get("last_seen")
-                                        and updmod.is_newer(c["last_seen"], updmod.current()))),
+               # saying "up to date". Never a version older than this one.
+               "update_available": bool((behind and not older)
+                                        or (seen and updmod.is_newer(seen, updmod.current()))),
                "behind": behind, "ahead": 0,
                "on_branch": c.get("last_on_branch", ""),
                "tracks": c.get("branch") or updmod.DEFAULT_BRANCH,
@@ -5362,8 +5364,24 @@ async def api_twin():
     choices = [{"id": e, "title": execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e),
                 "models": [list(m) for m in execmod.AGENT_MODELS.get(e, (("", "default"),))],
                 "why": twinmod.problem(cfg, e)} for e in execmod.DRIVEN]
+    # what a self may fall back to: a CLI Bento drives (installed), or a provider model here
+    backup_choices = [{"pin": f"{e}/default", "title": execmod.EXECUTORS_BY_ID.get(e, {}).get("title", e)}
+                      for e in execmod.DRIVEN if not twinmod.problem(cfg, e)]
+    seen = {b["pin"] for b in backup_choices}
+    for pid, p in (cfg.get("providers") or {}).items():
+        if not isinstance(p, dict) or p.get("enabled") is False:
+            continue
+        for m in list(p.get("models") or [])[:12]:
+            mid = m if "/" in str(m) else f"{pid}/{m}"
+            if mid not in seen:
+                seen.add(mid)
+                backup_choices.append({"pin": mid, "title": mid})
+    dm = str(cfg.get("default_model") or "")
+    if dm and dm not in seen:
+        backup_choices.append({"pin": dm, "title": dm})
     return {"twin": twinmod.conf(cfg), "name": twinmod.name(cfg), "words": twinmod.words(cfg),
-            "lead": execmod.resolve_engine(cfg), "choices": choices}
+            "selves": twinmod.selves(cfg), "max": twinmod.MAX_SELVES, "max_backups": twinmod.MAX_BACKUPS,
+            "lead": execmod.resolve_engine(cfg), "choices": choices, "backup_choices": backup_choices}
 
 
 @app.put("/api/twin")
@@ -5372,12 +5390,16 @@ async def api_twin_set(body: dict):
     cfg = state["cfg"]
     b = body or {}
     engine = str(b.get("engine") or "")
-    if engine and _agent_cli_refused(engine):
-        return JSONResponse({"error": "only an admin can put an agent on an agent CLI on this machine"},
-                            status_code=403)
+    more = b.get("more") if isinstance(b.get("more"), list) else None
+    for e in [engine] + [str((m or {}).get("engine") or "") for m in (more or []) if isinstance(m, dict)]:
+        if e and _agent_cli_refused(e):
+            return JSONResponse({"error": "only an admin can put an agent on an agent CLI on this machine"},
+                                status_code=403)
     try:
         twinmod.set_twin(cfg, engine, str(b.get("model") or ""), str(b.get("opinion") or "asked"),
-                         bool(b.get("fallback", True)), str(b.get("name") or ""))
+                         bool(b.get("fallback", True)), str(b.get("name") or ""),
+                         backups=b.get("backups") if isinstance(b.get("backups"), list) else None,
+                         more=more)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(cfg)
@@ -5510,6 +5532,8 @@ def _keep_masked(new, old, key: str = ""):
 @app.get("/api/config")
 async def api_get_config():
     cfg = json.loads(json.dumps(state["cfg"]))
+    # whose view this is, so the page keeps per-account choices (its theme) apart in one browser
+    cfg["_uid"] = usersmod.current() or ""
     for p in cfg["providers"].values():
         if p.get("api_key"):
             # a vault reference says only that a key is set; an old clear one shows its last four
@@ -5940,6 +5964,11 @@ async def api_put_config(patch: dict):
         for k in ("idle_lock_secs", "idle_screen_off_secs"):
             if isinstance(patch["desktop"].get(k), (int, float)):
                 desk[k] = max(0, int(patch["desktop"][k]))
+        # the theme is the ACCOUNT's (desktop is a USER_KEY): reported as "if I change the theme
+        # of the user it changes for all the users", when it lived in the browser under one key
+        th = patch["desktop"].get("theme")
+        if isinstance(th, str) and re.fullmatch(r"[A-Za-z0-9 _.\-]{1,60}", th):
+            desk["theme"] = th
     for name, pconf in (patch.get("providers") or {}).items():
         if name not in cfg["providers"]:
             continue
@@ -11581,6 +11610,9 @@ def _oversight_live(light: bool = False) -> dict:
         from . import exposure
         web = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
         ports = exposure.listening(exposure.names_for(state.machine_cfg(), web))
+        if usersmod.is_admin(usersmod.current() or ""):
+            for p in ports.get("ports") or []:
+                p["fix"] = exposure.fix_for(state.machine_cfg(), p, web)
     return {"services": rows, "ports": ports}
 
 
@@ -11770,6 +11802,76 @@ async def api_oversight_strict(body: dict):
     _ledger("sandbox.strict", "sandbox", "strict jail " + ("on" if on else "off"))
     state["store"].log("policy", "the jail is now " + ("strict" if on else "open"), {"rule": "strict"})
     return {"ok": True, "reach": exposure.reach(mcfg)}
+
+
+@app.put("/api/oversight/exposure")
+async def api_oversight_exposure(request: Request, body: dict):
+    """One of Bento's own doors to this computer only, back to the network, or (the two that listen for
+    new machines) off. The machine's, so an admin's; the page's own port also wants somebody at this
+    computer, because moving it to this computer only cuts off a browser on another one. Each change is
+    an `exposure.write` ledger row. No agent tool reaches it."""
+    from . import exposure
+    b = body or {}
+    kind, to = str(b.get("kind") or ""), str(b.get("to") or "")
+    if (kind, to) not in {("web", "local"), ("web", "network"), ("team", "local"), ("team", "network"),
+                          ("discovery", "off"), ("discovery", "on")}:
+        return JSONResponse({"error": "not a change Bento makes here"}, status_code=400)
+    if kind == "web":
+        if (r := _local_admin_refusal(request, "Do this at the computer Bento runs on: from here it would "
+                                               "cut this browser off.")):
+            return r
+    elif (r := _require_admin()):
+        return r
+    mcfg = state.machine_cfg()
+    said = ""
+    if kind == "web":
+        from . import remote as remotemod
+        rem = mcfg.setdefault("remote", {})
+        if to == "local":
+            rem["bind"] = exposure.LOCAL
+        else:
+            rem.pop("bind", None)
+        with usersmod.as_user(""):
+            cfgmod.save_config(mcfg)
+        said = ("Bento's page answers only on this computer" if to == "local"
+                else "Bento's page answers on every network again")
+        _ledger("exposure.write", "port:web", said)
+        # a restart that re-execs this process carries the address it was started with, so it is told
+        os.environ["AGENTOS_BOUND_HOST"] = remotemod.bind_host(mcfg)
+
+        async def _restart():
+            await asyncio.sleep(0.6)
+            await state["broadcast"]({"type": "reload", "delay": 6000})
+            await asyncio.sleep(0.4)
+            from . import desktop as desktopmod
+            state["down_reason"] = "to change who can reach it"
+            desktopmod.restart_service()
+        asyncio.create_task(_restart())
+        return {"ok": True, "said": said, "restarting": True}
+    if kind == "team":
+        t = mcfg.setdefault("team", {})
+        if to == "local":
+            t["bind"] = exposure.LOCAL
+        else:
+            t.pop("bind", None)
+        with usersmod.as_user(""):
+            cfgmod.save_config(mcfg)
+        if state.get("team_listener"):
+            await _team_listen(False)
+            await _team_listen(True)
+        said = ("linked machines can reach this one only through a relay" if to == "local"
+                else "linked machines can dial this one again")
+        _ledger("exposure.write", "port:team", said)
+    if kind == "discovery":
+        from . import provision as provmod
+        d = provmod.load()
+        d["watch"] = False if to == "off" else None
+        provmod.save(d)
+        await _provision_sync()
+        said = "stopped listening for new machines" if to == "off" else "listens for new machines again"
+        _ledger("exposure.write", "port:discovery", said)
+        await state["broadcast"]({"type": "provision", "kind": "changed"})
+    return {"ok": True, "said": said}
 
 
 # ---- the connection watcher (netwatch.py) ----
@@ -16621,9 +16723,28 @@ async def api_audit(limit: int = 300, effect: str = "", action: str = "",
         limit=min(int(limit), 2000), effect=effect, action=action,
         principal_kind=principal_kind, surface=surface, space=space,
         since=since, q=q)
+    me = usersmod.current() or ""
+    if me and usersmod.is_admin(me) and surface in ("", "netwatch") and not principal_kind \
+            and action in ("", "net.connect"):
+        # A program the machine started (a tool server of no account) is watched for the machine,
+        # and its rows are in the machine's ledger: an admin's Ledger shows them too, marked.
+        # Reported as "the ledger is not showing the connection denied".
+        with contextlib.suppress(Exception):
+            with usersmod.as_user(""):
+                mrows = usersmod.store_for("").audit_list(limit=200, effect=effect, action="net.connect",
+                                                          surface="netwatch", since=since, q=q)
+            have = {r.get("id") for r in rows}
+            for r in mrows:
+                if r.get("id") not in have:
+                    r["machine"] = True
+                    rows.append(r)
+            rows.sort(key=lambda r: -(r.get("ts") or 0))
+            rows = rows[:min(int(limit), 2000)]
     for r in rows:      # which step of the gate decided it (policy.STAGES)
         r["stage"] = "" if str(r.get("action") or "").startswith("grant.") \
             else stage_of(r.get("rule") or "", r.get("action") or "")
+    from . import ledgerwords
+    ledgerwords.annotate(state["store"], rows)
     return {"entries": rows}
 
 
@@ -24017,8 +24138,8 @@ async def api_jobs(request: Request):
             "deliveries": jobsmod.deliveries(cfg),
             "ready": jobsmod.readiness(cfg),
             "accounts": accountsmod.readiness(cfg),
-            "installed": jobsmod.installed(state["store"]),
-            "summary": jobsmod.summary(state["store"])}
+            "installed": jobsmod.installed(state["store"], every=True, cfg=cfg),
+            "summary": jobsmod.summary(state["store"], every=True)}
 
 
 @app.put("/api/jobs/persona")
@@ -25368,6 +25489,20 @@ async def api_browser_own_recheck():
     return _ownb_status()
 
 
+@app.post("/api/browser/own/sandbox")
+async def api_browser_sandbox(request: Request):
+    """Let Bento's browser start its sandbox on a machine whose AppArmor blocks it (Ubuntu 23.10
+    and newer): one rule, written as root through the privilege ladder. An admin's, on this machine."""
+    if (no := _local_admin_refusal(request, "the browser's rule can only be added on this machine")):
+        return no
+    from . import cdpbrowser as _cb, ownbrowser as _ob, session as _sess
+    exe = _cb.binary(state["cfg"]) or ""
+    ok, words = await asyncio.to_thread(_ob.sandbox_allow, exe, _sess._run_root)
+    _ledger("browser.sandbox", "apparmor:bento-browser", words.splitlines()[0][:200])
+    return {"ok": ok, "words": words, **_ob.sandbox_state(exe)} if ok else \
+        JSONResponse({"ok": False, "error": words, **_ob.sandbox_state(exe)}, status_code=409)
+
+
 @app.delete("/api/browser/own")
 async def api_browser_own_remove():
     """Remove Bento's own browser. Each account's profile (its sign-ins) is left alone."""
@@ -25499,6 +25634,21 @@ async def api_recordings_save(body: dict):
     return {"ok": True, "recording": _recs.summary(rec), "dropped": dropped}
 
 
+@app.post("/api/recordings/new")
+async def api_recordings_new(body: dict):
+    """A flow made in Bento, not in the browser: a name, and steps added after (code, an agent,
+    an app, a message, and browser steps recorded at any place). Starts empty."""
+    uid = usersmod.current() or ""
+    body = body or {}
+    rec, _dropped, why = _recs.save(_rec_home(), {"name": body.get("name"), "steps": [], "by": "you"},
+                                    empty_ok=True)
+    if not rec:
+        return JSONResponse({"error": why}, status_code=400)
+    _ledger("recording.save", f"recording:{rec['id']}", f"made the flow “{rec['name']}”")
+    await _recordings_changed(uid)
+    return {"ok": True, "recording": _recs.summary(rec)}
+
+
 @app.put("/api/recordings/{rid}")
 async def api_recordings_edit(rid: str, body: dict):
     """Rename it, change the phrases it answers to, or say it may run without asking first."""
@@ -25512,7 +25662,7 @@ async def api_recordings_edit(rid: str, body: dict):
             rec[k] = body[k]
     if "trusted" in body:
         rec["trusted"] = bool(body["trusted"])
-    got, _dropped, why = _recs.save(_rec_home(), rec)
+    got, _dropped, why = _recs.save(_rec_home(), rec, empty_ok=True)
     if not got:
         return JSONResponse({"error": why}, status_code=400)
     _ledger("recording.save", f"recording:{got['id']}",
@@ -25536,6 +25686,23 @@ async def api_recordings_add_step(rid: str, body: dict):
         at = int(body.get("at", len(rec.get("steps") or [])))
     except (TypeError, ValueError):
         return JSONResponse({"error": "say where it goes (a step number)"}, status_code=400)
+    if body.get("draft"):
+        # "Record browser steps here": the steps are the recorder's draft, held here for this
+        # person, never a list from the page (recordings.splice reads each again)
+        d = _REC_DRAFTS.get(str(body.get("draft") or ""))
+        if not d or d["uid"] != uid:
+            return JSONResponse({"error": "those steps are no longer here; record them again"}, status_code=404)
+        new, why = _recs.splice(rec, at, d["steps"])
+        if not new:
+            return JSONResponse({"error": why}, status_code=400)
+        got, _dropped, why = _recs.save(_rec_home(), new)
+        if not got:
+            return JSONResponse({"error": why}, status_code=400)
+        _REC_DRAFTS.pop(str(body.get("draft")), None)
+        n = len(got["steps"]) - len(rec.get("steps") or [])
+        _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: added {n} recorded browser steps")
+        await _recordings_changed(uid)
+        return {"ok": True, "recording": _recs.summary(got), "added": n}
     new, why = _recs.insert_step(rec, at, body.get("step") if isinstance(body.get("step"), dict) else {})
     if not new:
         return JSONResponse({"error": why}, status_code=400)
@@ -25546,6 +25713,52 @@ async def api_recordings_add_step(rid: str, body: dict):
     _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: added “{_recs.step_words(step)}”")
     await _recordings_changed(uid)
     return {"ok": True, "recording": _recs.summary(got)}
+
+
+@app.post("/api/recordings/{rid}/plan")
+async def api_recordings_plan(rid: str, body: dict):
+    """The AI proposes steps for a flow from the person's words. Nothing is saved: each proposed
+    step is added by the person (the steps route), and a part in a web page comes back as words
+    that the person hands to their agent ("Do it in the browser"), whose own steps are then added
+    on a card (flow_add_browser_steps). recordings.read_plan reads the answer field by field."""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    want = str((body or {}).get("request") or "").strip()
+    if not want:
+        return JSONResponse({"error": "say what the flow should do"}, status_code=400)
+    store, cfg = state["store"], state["cfg"]
+    agents = [str(a.get("name")) for a in (store.list_subagents() or []) if a.get("name")]
+    apps = [str(a.get("name")) for a in (store.list_apps() or []) if a.get("name")]
+    from . import executors as _ex, knowledge as _kn
+    text, who, why = await _ex.ask_brain(cfg, "You plan flows. Answer with JSON only.",
+                                         _recs.plan_prompt(rec, want, agents, apps), timeout=180)
+    if not text:
+        return JSONResponse({"error": why or "no AI answered"}, status_code=503)
+    items, dropped = _recs.read_plan(_kn._parse_json(text), agents, apps)
+    if not items:
+        return JSONResponse({"error": "the AI proposed no steps I could use"
+                             + (f" ({'; '.join(dropped[:3])})" if dropped else ""), "dropped": dropped},
+                            status_code=422)
+    return {"ok": True, "items": items, "dropped": dropped, "by": who}
+
+
+@app.post("/api/recordings/{rid}/browse")
+async def api_recordings_browse(rid: str, body: dict):
+    """What the person's agent is asked when they hand it a browser part of their flow. The page
+    sends it into Chat as the person's own message, so the agent's turn is theirs."""
+    rec = _recs.get(_rec_home(), rid)
+    if not rec:
+        return JSONResponse({"error": "no such recording"}, status_code=404)
+    body = body or {}
+    what = str(body.get("what") or "").strip()
+    if not what:
+        return JSONResponse({"error": "say what to do in the browser"}, status_code=400)
+    try:
+        at = max(0, min(int(body.get("at", len(rec.get("steps") or []))), len(rec.get("steps") or [])))
+    except (TypeError, ValueError):
+        at = len(rec.get("steps") or [])
+    return {"ok": True, "task": _recs.browse_task(rec, what, at)}
 
 
 @app.delete("/api/recordings/{rid}/steps/{i}")
@@ -25559,7 +25772,7 @@ async def api_recordings_drop_step(rid: str, i: int):
     new, why = _recs.remove_step(rec, i)
     if not new:
         return JSONResponse({"error": why}, status_code=400)
-    got, _dropped, why = _recs.save(_rec_home(), new)
+    got, _dropped, why = _recs.save(_rec_home(), new, empty_ok=True)
     if not got:
         return JSONResponse({"error": why}, status_code=400)
     _ledger("recording.save", f"recording:{got['id']}", f"“{got['name']}”: took out “{words}”")
@@ -25672,6 +25885,8 @@ async def api_recordings_run(rid: str, body: dict):
     rec = _recs.get(_rec_home(), rid)
     if not rec:
         return JSONResponse({"error": "no such recording"}, status_code=404)
+    if not rec.get("steps"):
+        return JSONResponse({"error": "it has no steps yet; add one first"}, status_code=400)
     steps, why = _recs.fill(rec, body.get("values") if isinstance(body.get("values"), dict) else {})
     if why:
         return JSONResponse({"error": why, "values": _recs.needs(rec)["values"]}, status_code=400)
