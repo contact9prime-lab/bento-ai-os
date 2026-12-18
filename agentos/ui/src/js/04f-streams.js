@@ -167,6 +167,15 @@ function browserPaint(w,m){
       <button class="endbtn bw-hand-x">Close it</button></div>`);
   }
   winNeedsYou('browser',!!a,a&&(a.site||''));
+  // Google refused the sign-in because this browser is run by Bento: offer the ordinary window
+  const g=typeof sitesFromGoogle==='function'?sitesFromGoogle(m.url||''):'';
+  let gate=q('.bw-gate');
+  if(g&&!gate&&ask){gate=document.createElement('div');gate.className='bw-gate';gate.setAttribute('role','status');
+    ask.after(gate)}
+  if(gate){gate.hidden=!g;if(g){gate.textContent='';
+    const s=document.createElement('span');s.textContent=`Google won’t sign in to ${g} here, because Bento runs this browser. Sign in in a normal window instead, on this computer.`;
+    const b=document.createElement('button');b.className='pact';b.textContent='Open a normal window';b.onclick=()=>sitesSignInWindow(g);
+    gate.append(s,b)}}
   rcdPaint(w,m);
   const who=q('.bw-who');if(who)who.textContent=m.title?m.title:'';
 }

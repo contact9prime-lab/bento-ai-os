@@ -4720,14 +4720,21 @@ def _sites_cli(args):
         print(f"✗ say which site: bento sites {act} instagram.com")
         sys.exit(2)
     try:
-        got = _api_call(port, "/api/sites/" + ("signin" if act == "signin" else "forget"), "POST", {"site": site})
+        win = act == "signin" and getattr(args, "window", False)
+        path = "signin-window" if win else ("signin" if act == "signin" else "forget")
+        got = _api_call(port, "/api/sites/" + path, "POST", {"site": site})
     except OSError:
         print("✗ Bento isn't running here. Start it (`bento serve`), then try again.")
         sys.exit(1)
     if got.get("error"):
         print(f"✗ {got['error']}")
         sys.exit(1)
-    if act == "signin":
+    if win:
+        print(f"✓ A normal window for {got.get('site')} is open on this computer's screen. Sign in there "
+              f"yourself, then close it. Your missions use that sign-in.")
+        if got.get("warn"):
+            print(f"  note: {got['warn']}")
+    elif act == "signin":
         print(f"✓ {got.get('site')} is open in the Web window. Sign in there (or from your phone when "
               f"a mission asks), and it is remembered.")
         if got.get("warn"):
@@ -14441,6 +14448,8 @@ def main():
     p_sites = verb("sites", help="websites your browser is signed in to for your agent: list, sign in, forget")
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
+    p_sites.add_argument("--window", action="store_true",
+                         help="sign in in a normal window on this computer's screen, for Google sign-in")
     p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
     p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off", "add", "drop", "backup"])
     p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")

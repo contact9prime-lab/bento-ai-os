@@ -25989,12 +25989,45 @@ async def _recording_offer(uid: str, cid: str):
 
 
 @app.get("/api/sites")
-async def api_sites():
+async def api_sites(request: Request):
     """The sites this person is signed in to in their shared browser, with each site's own
-    warning about automation (cdpbrowser.STRICT_SITES). Only the record: never a cookie."""
-    rows = _cdpb.signed_in(usersmod.home_for(usersmod.current() or ""))
+    warning about automation (cdpbrowser.STRICT_SITES). Only the record: never a cookie.
+    `window` says whether an ordinary sign-in window can open from here, and which is open."""
+    uid = usersmod.current() or ""
+    rows = _cdpb.signed_in(usersmod.home_for(uid))
+    why = _cdpb.plain_problem(state["cfg"]) or ("" if _at_machine(request) else PLAIN_AWAY)
     return {"sites": [{**r, "warn": _cdpb.strict_words(r["site"])} for r in rows],
-            "browser": _cdpb.status(state["cfg"])}
+            "browser": _cdpb.status(state["cfg"]),
+            "window": {"can": not why, "why": why, "open": _cdpb.plain_open(uid)}}
+
+
+PLAIN_AWAY = ("A normal window opens on this computer's own screen, so press it from a browser on this "
+              "computer. From another device, use the Web window.")
+
+
+@app.post("/api/sites/signin-window")
+async def api_sites_signin_window(body: dict, request: Request):
+    """Open a site in an ordinary window on this computer's screen with the shared browser's
+    profile (cdpbrowser.open_plain), for a sign-in a site refuses in an automated browser
+    (Google's). Only from this computer: the window opens on its screen. A person's act."""
+    if not _at_machine(request):
+        return JSONResponse({"error": PLAIN_AWAY}, status_code=403)
+    uid = usersmod.current() or ""
+    store = state["store"]
+
+    async def done(site, signed):
+        store.log("browser", f"normal sign-in window for {site} closed: "
+                             + ("signed in" if signed else "no sign-in was left"))
+        await state["broadcast_user"]({"type": "sites", "window": "closed", "site": site, "signed": signed}, uid)
+    try:
+        got = await _cdpb.open_plain(uid, state["cfg"], usersmod.home_for(uid),
+                                     str((body or {}).get("site") or ""), on_done=done)
+    except _cdpb.CDPError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    _ledger("browser.signin", f"site:{got['site']}", "opened in a normal window for you to sign in")
+    store.log("browser", f"normal sign-in window for {got['site']} opened by you")
+    await state["broadcast_user"]({"type": "sites", "window": "open", "site": got["site"]}, uid)
+    return {"ok": True, "site": got["site"], "warn": _cdpb.strict_words(got["site"])}
 
 
 @app.post("/api/sites/signin")

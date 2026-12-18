@@ -116,12 +116,43 @@ is told to keep a human pace: a few actions a minute, no bulk following or likin
 For Instagram, the official road is Meta's Graph API with a Business or Creator account. It's
 planned as a second way in for the social recipe; it isn't built yet.
 
+## Google sign-in: a normal window
+
+Google won't let anyone sign in to a Google account in a browser that a program drives, and it can
+tell the Web window is one: Bento runs it, and the browser says so to every site
+(`navigator.webdriver` is true there). That shows as "Couldn't sign you in. This browser or app may
+not be secure", on Google itself and on every site that offers Sign in with Google (Suno, for one).
+Bento doesn't hide what the Web window is.
+
+The way round is **Sign in in a normal window**, in Settings → Accounts → Websites, and on the
+Web window itself when Google refuses. It opens the same browser, with the same sign-ins, as an
+ordinary window on this computer's screen, with nothing driving it. You sign in yourself and close
+the window. Your agent and your missions then use that sign-in in the Web window.
+
+![The Web window at Google's refusal, offering a normal window](screenshots/browser-google-refused-desk.png)
+
+![Settings → Accounts → Websites with Sign in in a normal window](screenshots/sites-normal-window-desk.png)
+
+![The same row while the window is open](screenshots/sites-normal-window-open-desk.png)
+
+<img src="screenshots/sites-normal-window-phone.png" alt="Websites with Sign in in a normal window, on a 390px phone" width="300">
+
+- It opens only from a browser on this computer, because the window opens on its screen. From
+  another device, the button says so and stays off.
+- While it is open, the Web window waits: one browser uses the profile at a time.
+- On a machine with accounts the profile is sealed as before, and put away again when you close
+  the window.
+- Measured on Chrome 153: the Web window reports `navigator.webdriver` true, the normal window
+  false.
+- From a terminal: `bento sites signin suno.com --window`.
+
 ## The three faces
 
-- **GUI**: Settings → Accounts → Websites, the Web window, Missions.
-- **TUI**: `bento sites`, `bento job add social-account --site … --about … --publish ask`. Signing in needs a screen or a phone:
-  on a headless box the wall goes to your phone.
-- **SUI**: the same as the GUI. The Web window is a page; the browser behind it runs headless.
+- **GUI**: Settings → Accounts → Websites (and Sign in in a normal window), the Web window, Missions.
+- **TUI**: `bento sites`, `bento sites signin SITE --window`, `bento job add social-account --site … --about … --publish ask`.
+  Signing in needs a screen or a phone: on a headless box the wall goes to your phone, and a normal window can't open.
+- **SUI**: the same as the GUI. The Web window is a page; the browser behind it runs headless. The normal window is an
+  ordinary app window on the desktop, above the scene like any other.
 
 ## How it's built
 

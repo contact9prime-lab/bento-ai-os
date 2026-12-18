@@ -6096,6 +6096,20 @@ Web window, recordings, Stage pictures, app screenshots and printed pages all sa
   the suite's own. A test that forgot its stand-in reached for Google's host.
 Not run: the real download (this session's network refuses Google's host) and the macOS build.
 
+**Google sign-in is done in an ordinary window, never by hiding the automation** (`cdpbrowser.open_plain`/`plain_argv`/
+`plain_env`/`plain_problem`/`plain_open`, `POST /api/sites/signin-window`, `sitesSignInWindow`/`sitesFromGoogle` in 11n,
+the Web window's `.bw-gate`, `bento sites signin SITE --window`; `docs/sites.md`, `tests/test_plain_signin_window.py`, live
+run `packaging/dev/plain-signin/run.py` on Xvfb). Reported as Google's "This browser or app may not be secure" in the Web
+window. Measured: the shared browser reports `navigator.webdriver` true, the ordinary window false. Four rules:
+- **Never make the shared browser pass as a person's.** The ordinary window is the same profile with no debugging pipe,
+  no headless mode and nothing driving it; the person signs in, closes it, and missions use the session.
+- **Only from this computer** (`_at_machine`): it opens on this machine's screen. Elsewhere the row says so, never a
+  dead button. No agent tool opens one; a `browser.signin` ledger row each.
+- **One Chromium per profile**: `open_plain` stops the shared browser, `Browser.start` refuses while the window is open,
+  and closing it puts the profile away (resealed with accounts) and notes the site if it left a cookie.
+- **Chromium's single-instance socket lives in TMPDIR** and it stops at once when that path is long (`plain_env` uses
+  `/tmp` past 60 characters). Found because the live run's scratch TMPDIR was long.
+
 **A tab is named by asking the page** (`Browser._title`, from `_on_dom`; `_on_target` never lets the address replace
 a title the page gave). Measured with a raw CDP probe on headless Chrome 153: the only `targetInfoChanged` after a load
 carried the address, so every tab in the Web window read as one.
