@@ -617,7 +617,7 @@ function setTab(body,all){
          stated in the row, and so is the terminal's answer: none. */
       /* A small machine's own screen offers only the scenes it draws (01b-immersive.js
          liteScreen): a choice that changes nothing would be a dead control. */
-      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub']]
+      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub'],['plain','Plain']]
             .filter(o=>!liteScreen()||LITE_SCENES[o[0]]),
           (typeof IMMERSIVE!=='undefined'&&immersiveSceneNow())||'aurora'),
         {desc:liteScreen()?'This small machine shows Aurora, Office or Devices on its own screen.':'What this desktop shows behind your windows. Each desktop has its own, and the menu bar changes it too.',

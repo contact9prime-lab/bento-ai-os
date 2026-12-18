@@ -109,3 +109,12 @@ body.dev-touch .vp-only{min-height:var(--tap)}
    would draw the same widget a second time behind it (reported with a screenshot: one widget,
    twice). On this scene the board is where widgets live. */
 body.imm-apps #widgets{display:none}
+
+/* Plain: the wallpaper, the search bar and your widgets. The greeting and its chips go. */
+body.imm-plain #home{display:none}
+#widgets .plain-hint{position:absolute;left:50%;top:58%;transform:translateX(-50%);pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5);
+  border-radius:16px;background:color-mix(in srgb,var(--bg2) 86%,transparent);
+  border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);box-shadow:var(--el-2,0 6px 18px rgba(0,0,0,.18))}
+#widgets .plain-hint p{margin:0;color:var(--txt2,var(--dim));font-size:var(--fs-sm)}
+body.has-win #widgets .plain-hint{display:none}

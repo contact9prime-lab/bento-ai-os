@@ -657,14 +657,32 @@ def _voice_print(cfg, word: str) -> None:
 
 
 def _hear_fix(cfg, st) -> dict:
-    """Nothing here understands speech: offer the two fixes the screen offers. A voice key
-    (saved under Voice, so it also makes the agents speak) or whisper.cpp built here."""
+    """Nothing here understands speech: offer the fixes the screen offers. A free Groq or Gemini
+    key (saved under AI providers, checked first, the brain left alone), a voice key (saved under
+    Voice, so it also makes the agents speak), or whisper.cpp built here."""
+    import asyncio
+
+    from . import brainsetup as bs
     from . import hearing, speech
-    print(_wrap("Nothing here understands speech yet. A voice service key (ElevenLabs, OpenAI or "
-                "Google Cloud) hears as well as speaks, or whisper.cpp understands it on this machine "
-                "for free."))
-    pick = _ask("1 = paste a voice key, 2 = install whisper.cpp, Enter = skip", "")
+    print(_wrap("Nothing here understands speech yet. A free Groq or Gemini key is the quickest way "
+                "(no card). A voice service key (ElevenLabs, OpenAI or Google Cloud) hears as well as "
+                "speaks, and whisper.cpp understands it on this machine for free."))
+    pick = _ask("1 = a free Groq or Gemini key, 2 = a voice key, 3 = install whisper.cpp, Enter = skip", "")
     if pick == "1":
+        pid = {"1": "groq", "2": "google"}.get(_ask("Which? 1 Groq, 2 Gemini", "1"), "groq")
+        g = bs.entry(pid)
+        print(f"  Get a key: {g['key_url']}")
+        key = bs.clean_key(getpass.getpass(f"  {g['name']} API key (not shown): "))
+        if key:
+            got = asyncio.run(bs.check_key(pid, key, cfg))
+            if got.get("ok"):
+                p = cfg.setdefault("providers", {}).setdefault(got["provider"], {})
+                p["api_key"], p["enabled"] = key, True
+                _save(cfg)
+                print(f"  ✓ saved under AI providers. {bs.entry(got['provider'])['name']} understands speech now.")
+            else:
+                print(f"  ✗ {got.get('error')}")
+    elif pick == "2":
         eng = {"1": "elevenlabs", "2": "openai", "3": "google"}.get(
             _ask("Which service? 1 ElevenLabs, 2 OpenAI, 3 Google Cloud", "1"), "elevenlabs")
         key = getpass.getpass(f"  {hearing.TITLES[eng]} API key (not shown): ").strip()
@@ -672,7 +690,7 @@ def _hear_fix(cfg, st) -> dict:
             speech.save(cfg, {"engine": eng, "keys": {eng: key}})
             _save(cfg)
             print(f"  ✓ saved under Voice. Your agents speak with {hearing.TITLES[eng]} too.")
-    elif pick == "2":
+    elif pick == "3":
         _offer_component("whisper-cpp")
     st = hearing.status(cfg)
     print("  " + st["line"])
@@ -791,15 +809,15 @@ def _step_account(cfg, store) -> None:
     if people:
         print("\n  " + ", ".join(f"{u['name']} ({u['role']})" for u in people))
     else:
-        print("\n  This machine has one user: whoever is at it.")
-        print("  Adding the first account turns on accounts:")
-        print("    · everything you have just set up becomes that account's")
-        print("    · this machine starts asking who you are, here and from a phone")
-        print("    · the first account is an admin, whatever you ask for")
-    print(_wrap("The username and password below are also the remote sign-in — "
-                "there is no separate passphrase to invent or share."))
-    name = _ask("Username (blank to leave it single-user)")
+        print("\n  Your account comes first:")
+        print("    · everything on this machine becomes yours")
+        print("    · Bento asks who you are from now on, here and from a phone")
+        print("    · this first account looks after the machine, so it's an admin")
+    print(_wrap("You'll sign in with the same username and password from your phone too."))
+    name = _ask("Username" if not people else "Username (blank to add nobody)")
     if not name:
+        if not people:
+            print("  Setup starts with your account. `bento setup` asks again.")
         return
     problem = usersmod.name_problem(name)
     if problem:
@@ -852,6 +870,15 @@ def news(cfg, store) -> int:
     """`bento setup --news`: the steps this machine has not met yet (onboarding.NEWS),
     offered once. Run by `bento update` after it restarts, in a fresh process, because
     the process that pulled the code imported the old one."""
+    if ob.needs_account(cfg):
+        # a machine set up before the account was asked for is asked once it updates
+        print(f"\n{'─' * 60}\n  ◱ Make your account")
+        print(_wrap("Bento now starts with an account: yours, an admin, with a password that "
+                    "works here and from your phone. Everything on this machine becomes yours."))
+        try:
+            _step_account(cfg, store)
+        except (EOFError, KeyboardInterrupt):
+            print("\n  (left it) `bento setup` asks again, and so does the page")
     steps = ob.news(cfg, store)
     for step in steps:
         ob.news_seen(cfg, step["id"])
@@ -927,6 +954,10 @@ def run(cfg=None, store=None) -> None:
         except Exception as e:                               # pragma: no cover
             print(f"  that did not work: {type(e).__name__}: {e}")
 
+    if ob.needs_account(cfg):
+        print("\n  Setup isn't finished: it starts with your account. "
+              "`bento setup` picks it up again.")
+        return
     cfgmod.mark_setup_complete(cfg)
     st = ob.state(cfg, store)
     print(f"\n✓ {st['done']} of {st['total']} done. `bento setup` picks this up again "

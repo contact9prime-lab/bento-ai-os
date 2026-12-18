@@ -17250,10 +17250,15 @@ async def api_setup_state():
     from . import desktop as desktopmod
     from . import setup as setupmod
     from . import provision as provmod
+    from . import onboarding as obmod
     hub = provmod.from_hub(state.machine_cfg())
+    # a machine with no account opens the wizard on its account step, even one that finished
+    # setup before the account was asked for (onboarding.needs_account)
+    acct = obmod.needs_account(cfg)
     return {
         # set up from a hub: the hub chooses everything, so this screen asks nothing
-        "first_run": cfgmod.is_first_run() and not hub,
+        "first_run": (cfgmod.is_first_run() or acct) and not hub,
+        "needs_account": acct,
         "from_hub": hub,
         "agent_name": cfg.get("agent_name", "Bento"),
         "autonomy": cfg.get("autonomy", "balanced"),
@@ -17270,8 +17275,14 @@ async def api_setup_state():
 
 @app.post("/api/setup")
 async def api_setup_apply(body: dict):
-    from . import setup as setupmod
+    from . import setup as setupmod, onboarding as obmod
     choices = dict(body or {})
+    if obmod.needs_account(state["cfg"]):
+        # every setup starts with an account (onboarding.needs_account); nothing marks it
+        # done before one exists, and the wizard comes back on the next visit
+        return JSONResponse({"ok": False, "needs_account": True,
+                             "error": "Make your account first. Setup can wait after that."},
+                            status_code=409)
     held = []
     # Every new account walks this wizard, so the route stays open. A provider key and the
     # machine's autostart are the machine's, and they are the two things it may not set.
@@ -17314,7 +17325,8 @@ async def api_setup_check_key(body: dict):
 
     `free` is the free way (the model with the most room in the free allowance). `backup` keeps the
     key's model as a brain to fall back on instead of the one it thinks with, so a second free key
-    takes over when the first one's allowance runs out for the day."""
+    takes over when the first one's allowance runs out for the day. `brain: false` saves the key
+    and nothing else (a free key added under Listening hears; it doesn't change who answers)."""
     from . import brainsetup
     from . import setup as setupmod
     b = body or {}
@@ -17331,14 +17343,16 @@ async def api_setup_check_key(body: dict):
         # a backup needs a brain to back up: with none yet, this key becomes the brain
         backup = bool(b.get("backup")) and bool(cfg.get("default_model")) \
             and not str(cfg.get("default_model")).startswith(pid + "/")
+        key_only = b.get("brain") is False
         choices = {"providers": {pid: {"api_key": brainsetup.clean_key(b.get("key"))}}}
-        if not backup:
+        if not backup and not key_only:
             choices["default_model"] = f"{pid}/{model}"
         report = setupmod.apply_setup(cfg, choices)
         if backup:
             cfg["brain_fallbacks"] = brainsetup.add_backup(cfg, pid, model)
             cfgmod.save_config(cfg)
-        state["store"].log("system", f"brain {'backup' if backup else 'set up'}: {pid}/{model}, key checked",
+        what = "key saved" if key_only else "backup" if backup else "set up"
+        state["store"].log("system", f"brain {what}: {pid}/{model}, key checked",
                            {"applied": report.get("applied")})
         got["backup"] = backup
         providers.forget_models()

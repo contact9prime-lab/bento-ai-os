@@ -155,7 +155,9 @@ function obRender(){
     ${inWin
       ? `<button class="ob-leave" id="ob-full">Open it full screen</button>
          <button class="ob-leave" id="ob-leave">Close</button>`
-      : `<button class="ob-leave" id="ob-leave">${
+      : S.needs_account
+        ? `<p class="ob-first">Make your account first. You can finish the rest later.</p>`
+        : `<button class="ob-leave" id="ob-leave">${
            S.finished?'Done — take me in →':'Finish later'}</button>`}`;
   rail.querySelectorAll('.ob-item').forEach(b=>b.onclick=()=>{OB.open=b.dataset.step;obRender()});
   const more=rail.querySelector('#ob-more');
@@ -164,7 +166,9 @@ function obRender(){
   /* Closing a WINDOW is not "I have finished setting this machine up". Marking it
      complete here would mean somebody who opened the app to look around, on a
      machine still half configured, silently never saw the first-run screen again. */
-  rail.querySelector('#ob-leave').onclick=()=>{
+  // No Finish later until the account exists (onboarding.needs_account): it comes first.
+  const leave=rail.querySelector('#ob-leave');
+  if(leave)leave.onclick=()=>{
     if(!inWin)markSetupComplete();
     OB.done();
   };
@@ -793,21 +797,18 @@ var OB_WIRE={
           <span>${list.map(u=>esc(u.name)+' · '+(u.role==='admin'?'admin':'executor')).join('<br>')}</span>
         </div>`:''}
       ${first?`<div class="usr-note">
-        <b>Three things happen the moment you add the first account.</b>
+        <b>What changes when you make it</b>
         <ul>
-          <li>Everything you just set up becomes <em>that</em> account's — the agent,
-            the specialist, the flow, the schedule. Nothing is lost.</li>
-          <li>This desktop starts asking who you are, at the keyboard as well as from
-            a phone. So do not forget the password.</li>
-          <li>It is an admin, whatever you pick — a machine whose only account cannot
-            administer it is a machine nobody can administer.</li>
+          <li>Everything you just set up becomes yours: the agent, its memory and
+            anything it made. Nothing is lost.</li>
+          <li>Bento asks who you are from now on, here and from a phone. Keep the
+            password somewhere safe.</li>
+          <li>This first account looks after the machine, so it's an admin.</li>
         </ul></div>`
-       :`<p class="mut">Each account is its own home: own memory, own agents, own
-          channels, own credentials. Settings stay shared, and agents and apps can be
-          handed over deliberately, as copies.</p>`}
-      <p class="mut"><b>It is the same sign-in from anywhere.</b> The username and
-        password below are what this person types on their phone too — there is no
-        separate remote passphrase to invent or share.</p>
+       :`<p class="mut">Each account is its own home, with its own memory, agents,
+          channels and passwords. Agents and apps can be handed over as copies.</p>`}
+      <p class="mut">You'll sign in with the same username and password from your
+        phone too.</p>
       <form class="usr-form" id="ob-acct-form" autocomplete="off">
         <label><span>Username</span><input id="ob-u-name" placeholder="ada"
           autocapitalize="none" spellcheck="false"></label>
@@ -960,13 +961,7 @@ var OB_WIRE={
         <select id="ob-hear">${hearChoices()
           .map(([v,l])=>`<option value="${v}" ${(hear.setting||'auto')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
         <em id="ob-hear-line">${esc(hear.line||'')}</em></label>
-      ${hear.engine?'':`<div class="ob-hear-fix">
-        <div class="sp-row"><select id="ob-hkey-eng">${[['elevenlabs','ElevenLabs'],['openai','OpenAI'],['google','Google Cloud']]
-          .map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select>
-          ${typeof secretField==='function'?secretField('ob-hkey','paste its API key'):'<input id="ob-hkey" placeholder="paste its API key">'}
-          <button class="endbtn" id="ob-hkey-go">Use it</button></div>
-        ${(hear.install||[]).includes('whisper-cpp')?`<div class="sp-row"><button class="endbtn" id="ob-whisper">Install whisper.cpp here</button>
-          <span class="mut">free, private, about 150 MB</span></div>`:''}</div>`}
+      ${hear.engine?'':`<div class="ob-hear-fix">${hearFixHTML(hear,'ob-h')}</div>`}
       <div class="ob-voice-try">
         <p>Press the button and say: <b id="ob-voice-say">“${esc(first)}, what time is it?”</b></p>
         <div class="ob-meter"><i id="ob-voice-meter"></i></div>
@@ -990,20 +985,9 @@ var OB_WIRE={
       if(d){const w=(d.wake_words||[])[0]||agentName();$('#ob-voice-say').textContent=`“${w}, what time is it?”`;obMsg('✓ saved','ok')}};
     $('#ob-hear').onchange=async e=>{const d=await put({hear:e.target.value});
       if(d)OB_WIRE.voice()};
-    /* A key typed here is the Voice pane's key: it makes the agents speak too, and
-       the engine follows it so the step and the voice agree. */
-    const hk=$('#ob-hkey-go');
-    if(hk)hk.onclick=async()=>{
-      const eng=$('#ob-hkey-eng').value,k=($('#ob-hkey').value||'').trim();
-      if(!k)return obMsg('paste the key first','warn');
-      try{await apiJSON('/api/speech',{method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({engine:eng,keys:{[eng]:k}})})}catch(e){return obMsg(e.message,'warn')}
-      if(typeof SPEECH!=='undefined'){SPEECH.loaded=false;SPEECH.warned=false}
-      obMsg('✓ saved under Voice','ok');OB_WIRE.voice();
-    };
-    const wb=$('#ob-whisper');
-    if(wb)wb.onclick=async()=>{wb.disabled=true;wb.textContent='Installing… (a few minutes)';
-      try{await installComponent('whisper-cpp')}finally{OB_WIRE.voice()}};
+    // a free key goes under AI providers, a voice key under Voice: hearFixWire knows which
+    const fix=box.querySelector('.ob-hear-fix');
+    if(fix)hearFixWire(fix,'ob-h',()=>OB_WIRE.voice(),obMsg);
     $('#ob-voice-go').onclick=async()=>{
       const b=$('#ob-voice-go');b.disabled=true;
       const d=await voiceWakeTest($('#ob-voice-out'),$('#ob-voice-meter'));

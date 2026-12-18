@@ -18,6 +18,11 @@
 @keyframes jspin{to{transform:rotate(360deg)}}
 @keyframes jspeak{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 #j-status{font-size:var(--fs-base);color:var(--acc);font-weight:600;letter-spacing:.4px}
+/* the sound wave: a flat line in a quiet room, a bar as tall as the voice is loud. Shown only
+   while listening; drawn by jarvisWaveDraw from the microphone's level. */
+#j-wave{display:none;width:min(320px,80vw);height:36px}
+#jarvis-ov.listening #j-wave{display:block}
+#jarvis-ov.compact #j-wave{width:100%;max-width:260px;height:28px}
 #j-transcript{font-size:var(--fs-xl);color:var(--txt);min-height:28px;font-weight:500}
 #j-reply{font-size:var(--fs-base);color:var(--dim);line-height:1.6;max-height:34vh;overflow-y:auto;user-select:text}
 .jbtns{display:flex;gap:12px;align-items:center;margin-top:6px}
@@ -40,7 +45,7 @@
   border:1px solid color-mix(in srgb,var(--txt) 14%,transparent);border-radius:20px;box-shadow:var(--el-4,0 14px 40px rgba(0,0,0,.35))}
 #jarvis-ov.compact.show{display:block;animation:wdPop .22s var(--ease-out,ease)}
 #jarvis-ov.compact .jbox{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 14px 12px;max-width:none}
-#jarvis-ov.compact .jorb{grid-row:span 3;width:56px;height:56px;align-self:start}
+#jarvis-ov.compact .jorb{grid-row:span 4;width:56px;height:56px;align-self:start}
 #jarvis-ov.compact .jorb .jcore{width:24px;height:24px;box-shadow:0 0 18px 3px color-mix(in srgb,var(--acc) 45%,transparent)}
 #jarvis-ov.compact .jring.r1{width:36px;height:36px}#jarvis-ov.compact .jring.r2{width:46px;height:46px}
 #jarvis-ov.compact .jring.r3{width:56px;height:56px}
@@ -53,3 +58,6 @@
 #jarvis-ov.compact .jbtns .endbtn{min-height:40px}
 body.dev-mobile #jarvis-ov.compact{right:12px;left:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}
+
+/* A fix the sentence names (Settings → Voice → Listening), one tap away */
+#j-reply .j-fix{margin-top:8px}

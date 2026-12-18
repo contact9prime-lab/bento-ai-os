@@ -9,6 +9,9 @@ whatever this machine has:
   * `whisper.cpp`: a local `whisper-cli` and a model file. Nothing leaves the machine.
     It is MIT licensed and NOT shipped: the person installs it, Bento uses it (the
     OpenClaw rule for something it cannot state an install command for on every board).
+  * a FREE key already under AI providers: Groq (Whisper, about a second for a sentence) or
+    Gemini (Google AI Studio). Asked for as "free cloud transcription, near real time": both
+    give a daily allowance with no card, and the same key may already be the brain.
   * the VOICE SERVICE already set up under Settings → Voice (speech.py): ElevenLabs
     (Scribe), OpenAI (also the key under AI providers) or Google Cloud (Speech-to-Text).
     Asked for as "if the voice is configured, it should take it from there": a key that
@@ -16,8 +19,10 @@ whatever this machine has:
     engine chosen for speaking is tried first. Each costs a little per minute of audio,
     and the status says so.
 
-`auto` prefers whisper.cpp (nothing leaves the machine), then the voice service, then
-any other key that can hear. What would fix a deaf machine is named in `status()`
+`auto` prefers whisper.cpp (nothing leaves the machine), then the voice service, then a
+free key (Groq, then Gemini), then any other key that can hear. An agent app (Claude Code,
+Codex, Gemini CLI) can't turn a recording into words for Bento, and the status says so when
+it is the brain and nothing else can hear. What would fix a deaf machine is named in `status()`
 (`install`: the components.py entries), so onboarding can offer to install it.
 
 `status()` is the one answer to "can this screen listen?", read by Settings, the kiosk
@@ -32,10 +37,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-ENGINES = ("auto", "hub", "whisper.cpp", "elevenlabs", "openai", "google", "browser")
+ENGINES = ("auto", "hub", "whisper.cpp", "groq", "gemini", "elevenlabs", "openai", "google", "browser")
 CLOUD = ("elevenlabs", "openai", "google")
+FREE = ("groq", "gemini")           # keys under AI providers with a free daily allowance
+PROVIDER_OF = {"groq": "groq", "gemini": "google"}
 TITLES = {"whisper.cpp": "whisper.cpp", "elevenlabs": "ElevenLabs", "openai": "OpenAI",
-          "google": "Google Cloud", "hub": "your hub"}
+          "google": "Google Cloud", "hub": "your hub", "groq": "Groq", "gemini": "Gemini"}
+GROQ_MODEL = "whisper-large-v3-turbo"
+GROQ_BASE = "https://api.groq.com/openai/v1"
+GEMINI_BASE = "https://generativelanguage.googleapis.com"
+GEMINI_ASK = ("Write down exactly what is said in this recording, in the language it is spoken. "
+              "Answer with the words only, no quotes and no notes. If nothing is said, answer with nothing.")
 HUB_MAX_BYTES = 2_500_000           # base64 of this fits a pinned link's 4 MiB line (about 75 s)
 HUB_ACTION, HUB_RESOURCE = "speech.hear", "speech:hear"
 ELEVEN_MODELS = ("scribe_v2", "scribe_v1")     # newest first; an older account may lack one
@@ -76,6 +88,38 @@ def _voice_key(cfg: dict, engine: str) -> str:
     return vault.machine_value((((cfg or {}).get("speech") or {}).get(engine) or {}).get("api_key"), "voice")
 
 
+def _free_key(cfg: dict, engine: str) -> str:
+    """The Groq or Gemini key under AI providers (the brain's own key when it is one of them)."""
+    from . import vault
+    p = ((cfg or {}).get("providers") or {}).get(PROVIDER_OF[engine]) or {}
+    return vault.machine_value(p.get("api_key"), "voice") or ""
+
+
+def _free_base(cfg: dict, engine: str) -> str:
+    p = ((cfg or {}).get("providers") or {}).get(PROVIDER_OF[engine]) or {}
+    return str(p.get("base_url") or (GROQ_BASE if engine == "groq" else GEMINI_BASE)).rstrip("/")
+
+
+def _gemini_model(cfg: dict) -> str:
+    """The model with the most room in Gemini's free allowance (brainsetup's own choice)."""
+    if _conf(cfg).get("gemini_model"):
+        return str(_conf(cfg)["gemini_model"])
+    from . import brainsetup
+    return next((g.get("free_model") for g in brainsetup.GUIDE if g["id"] == "google"), "") or "gemini-2.5-flash-lite"
+
+
+def _cli_brain(cfg: dict) -> str:
+    """The agent app answering as the brain, by name, or ''. It can't hear for Bento."""
+    eng = str((cfg or {}).get("engine") or "")
+    if eng in ("", "aria"):
+        return ""
+    try:
+        from . import executors
+        return next((str(x["title"]) for x in executors.EXECUTOR_CATALOGUE if x["id"] == eng), eng)
+    except Exception:
+        return eng
+
+
 def _whisper(cfg: dict) -> tuple[str, str]:
     """The binary and the model file, or ('', reason)."""
     c = _conf(cfg)
@@ -114,8 +158,8 @@ def _order(cfg: dict, want: str) -> list[str]:
     if want != "auto":
         return [want]
     spoken = str(((cfg or {}).get("speech") or {}).get("engine") or "")
-    cloud = ([spoken] if spoken in CLOUD else []) + [e for e in CLOUD if e != spoken]
-    return ["hub", "whisper.cpp"] + cloud
+    first = [spoken] if spoken in CLOUD else []
+    return ["hub", "whisper.cpp"] + first + list(FREE) + [e for e in CLOUD if e != spoken]
 
 
 def _line(e: str, cfg: dict) -> str:
@@ -124,6 +168,12 @@ def _line(e: str, cfg: dict) -> str:
         return f"Speech is understood by your hub, {lk.get('label') or 'the Bento that set this machine up'}."
     if e == "whisper.cpp":
         return "Speech is understood on this machine with whisper.cpp."
+    if e == "groq":
+        return ("Speech is understood by Groq, with the key under AI providers. "
+                "It's free within Groq's daily allowance.")
+    if e == "gemini":
+        return ("Speech is understood by Gemini, with the key under AI providers. It's free within "
+                "Google's daily allowance, and on the free plan Google may use what it hears to improve its products.")
     where = "AI providers" if e == "openai" and not _voice_key(cfg, "openai") else "Voice"
     extra = " Its project needs the Speech-to-Text API turned on." if e == "google" else ""
     return (f"Speech is understood by {TITLES[e]}, with the key under {where}. "
@@ -137,7 +187,8 @@ def status(cfg: dict) -> dict:
     want = want if want in ENGINES else "auto"
     exe, model_or_why = _whisper(cfg)
     have = {"hub": _hub(cfg) is not None, "whisper.cpp": bool(exe), "elevenlabs": bool(_voice_key(cfg, "elevenlabs")),
-            "openai": bool(_openai(cfg)[1]), "google": bool(_voice_key(cfg, "google"))}
+            "openai": bool(_openai(cfg)[1]), "google": bool(_voice_key(cfg, "google")),
+            "groq": bool(_free_key(cfg, "groq")), "gemini": bool(_free_key(cfg, "gemini"))}
     install = [] if exe else ["whisper-cpp"]
     if want == "browser":
         return {"engine": "browser", "setting": want, "have": have, "install": [],
@@ -150,9 +201,16 @@ def status(cfg: dict) -> dict:
     elif want in CLOUD:
         why = f"{TITLES[want]} cannot listen here: there is no {TITLES[want]} key under Voice."
         install = []
+    elif want in FREE:
+        why = f"{TITLES[want]} cannot listen here: there is no {TITLES[want]} key under AI providers."
+        install = []
     else:
         why = (f"Nothing here can understand speech yet: {model_or_why}, and no voice service is set up. "
-               "Install whisper.cpp, or add an ElevenLabs, OpenAI or Google Cloud key under Voice.")
+               "Add a free Groq or Gemini key under AI providers, install whisper.cpp, "
+               "or add an ElevenLabs, OpenAI or Google Cloud key under Voice.")
+        cli = _cli_brain(cfg)
+        if cli:
+            why += f" {cli} can't turn speech into words for Bento."
     return {"engine": "", "setting": want, "have": have, "install": install, "line": why}
 
 
@@ -180,6 +238,10 @@ async def transcribe(cfg: dict, wav: bytes, lang: str = "") -> str:
         return await asyncio.to_thread(_whisper_run, cfg, wav, lang)
     if st["engine"] == "openai":
         return await _openai_run(cfg, wav, lang)
+    if st["engine"] == "groq":
+        return await _groq_run(cfg, wav, lang)
+    if st["engine"] == "gemini":
+        return await _gemini_run(cfg, wav, lang)
     if st["engine"] == "elevenlabs":
         return await _eleven_run(cfg, wav, lang)
     if st["engine"] == "google":
@@ -293,6 +355,70 @@ async def _openai_run(cfg: dict, wav: bytes, lang: str) -> str:
         return str(r.json().get("text") or "").strip()
     except Exception as e:
         raise HearError("OpenAI answered with something that was not a transcript.") from e
+
+
+def _allowance(name: str, r) -> HearError | None:
+    """A free key's own refusals, in a sentence: the day's allowance, or the key itself."""
+    if r.status_code == 429:
+        return HearError(f"{name}'s free allowance is used up for now. It comes back later, "
+                         "or add another way to listen under Voice.")
+    if r.status_code in (401, 403) or (r.status_code == 400 and "api key" in r.text.lower()):
+        return HearError(f"{name} refused the key under AI providers.")
+    return None
+
+
+async def _groq_run(cfg: dict, wav: bytes, lang: str) -> str:
+    """Groq's Whisper: the OpenAI dialect, and fast (about a second for a sentence)."""
+    import httpx
+    data = {"model": _conf(cfg).get("groq_model") or GROQ_MODEL, "response_format": "json", "temperature": "0"}
+    if lang:
+        data["language"] = lang
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S) as c:
+            r = await c.post(f"{_free_base(cfg, 'groq')}/audio/transcriptions",
+                             headers={"Authorization": f"Bearer {_free_key(cfg, 'groq')}"},
+                             data=data, files={"file": ("say.wav", wav, "audio/wav")})
+    except Exception as e:                                              # noqa: BLE001
+        raise HearError(f"Groq could not be reached to understand that ({type(e).__name__}).") from e
+    bad = _allowance("Groq", r)
+    if bad:
+        raise bad
+    if r.status_code >= 400:
+        raise HearError(f"Groq could not understand that ({r.status_code}{_said(r)}).")
+    try:
+        return str(r.json().get("text") or "").strip()
+    except Exception as e:
+        raise HearError("Groq answered with something that was not a transcript.") from e
+
+
+async def _gemini_run(cfg: dict, wav: bytes, lang: str) -> str:
+    """Gemini hears a recording sent with the question; it answers with the words."""
+    import base64
+
+    import httpx
+    ask = GEMINI_ASK + (f" The language is probably {lang}." if lang else "")
+    body = {"contents": [{"role": "user", "parts": [
+                {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(wav).decode()}},
+                {"text": ask}]}],
+            "generationConfig": {"temperature": 0}}
+    url = f"{_free_base(cfg, 'gemini')}/v1beta/models/{_gemini_model(cfg)}:generateContent"
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S) as c:
+            r = await c.post(url, headers={"x-goog-api-key": _free_key(cfg, "gemini")}, json=body)
+    except Exception as e:                                              # noqa: BLE001
+        raise HearError(f"Gemini could not be reached to understand that ({type(e).__name__}).") from e
+    bad = _allowance("Gemini", r)
+    if bad:
+        raise bad
+    if r.status_code >= 400:
+        raise HearError(f"Gemini could not understand that ({r.status_code}{_said(r)}).")
+    try:
+        cand = (r.json().get("candidates") or [{}])[0]
+        parts = ((cand.get("content") or {}).get("parts") or [])
+        text = " ".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+    except Exception as e:
+        raise HearError("Gemini answered with something that was not a transcript.") from e
+    return " ".join(text.split()).strip().strip('"\u201c\u201d').strip()
 
 
 async def _eleven_run(cfg: dict, wav: bytes, lang: str) -> str:

@@ -40,6 +40,8 @@ the same arc over SSH.
 
 from __future__ import annotations
 
+import os
+
 from dataclasses import dataclass, field
 
 #: The three-way answer every step gives about itself. `done` and `skipped` both
@@ -67,7 +69,17 @@ class Step:
 
 
 STEPS: list[Step] = [
-    # First, because the answer decides how long the rest is. Asked for as "at the start
+    # First, before anything else (the owner's call, 2026-12): the machine knows who it
+    # belongs to before it is asked anything about itself, and everything set up after it
+    # is that person's. The first account is always an admin. Not optional, in every plan,
+    # and asked of a machine that finished setup before this too (`needs_account`): the
+    # page opens the wizard on its account step and `bento update` asks in the terminal.
+    Step("account", "Make your account", icon="◱", optional=False,
+         blurb="Your own home on this machine: your memory, agents, channels and "
+               "passwords. The same username and password work from your phone.",
+         produces="an admin account that can sign in, here and from anywhere",
+         panel="users"),
+    # Next, because the answer decides how long the rest is. Asked for as "at the start
     # of onboarding ask if they need a company or one agent is sufficient … and simplify
     # the onboarding based on the use case". One agent gets a short arc; a company gets
     # its departments drafted from a sentence instead of building a specialist and a
@@ -198,16 +210,6 @@ STEPS: list[Step] = [
                "If this disk fails, or ransomware locks it, you still have your Bento.",
          produces="a sealed copy of this machine that isn't on this machine",
          panel="system"),
-    # Last on purpose. Everything above is somebody setting up THEIR machine, and
-    # the first account inherits all of it — so asking this first would mean
-    # asking "who are you?" of a machine that does not yet do anything, and then
-    # handing the result to an account nobody had a reason to want yet.
-    Step("account", "Add the people who will use it", icon="◱",
-         blurb="An account gives somebody their own home on this machine — their "
-               "own memory, agents, channels and credentials — and it is the same "
-               "username and password they will use from their phone.",
-         produces="an account that can sign in, here and from anywhere",
-         panel="users"),
 ]
 
 BY_ID = {s.id: s for s in STEPS}
@@ -220,10 +222,10 @@ SHAPES = ("one", "company")
 #: shows every step, and each one still lives in Settings. Kept as data so the wizard,
 #: `bento setup` and the tests read one table.
 PLANS = {
-    "one": ("shape", "name", "model", "hello", "app", "schedule", "channel", "look", "registry",
+    "one": ("account", "shape", "name", "model", "hello", "app", "schedule", "channel", "look", "registry",
             "copy"),
-    "company": ("shape", "name", "model", "hello", "company", "crew", "schedule",
-                "channel", "look", "registry", "copy", "account"),
+    "company": ("account", "shape", "name", "model", "hello", "company", "crew", "schedule",
+                "channel", "look", "registry", "copy"),
 }
 #: Added to either plan when the machine has a screen of its own (a kiosk, a Pi).
 SCREEN_STEPS = ("crew", "screen", "voice")
@@ -239,15 +241,61 @@ def shape_of(cfg: dict) -> dict:
 
 
 def plan(cfg: dict) -> list[str]:
-    """The step ids this setup walks, in catalogue order. On a new machine, before the
-    first question is answered, it is that question alone: sixteen steps on the rail is
-    the long setup this replaces. A machine that finished setup before this existed sees
-    every step, as it always did."""
+    """The step ids this setup walks, in catalogue order. On a new machine it is the
+    account and the first question alone, until that question is answered: sixteen steps
+    on the rail is the long setup this replaces. A machine that finished setup before the
+    account was asked for sees the account step alone until it has one, then every step."""
+    if (cfg or {}).get("setup_complete") and needs_account(cfg):
+        return ["account"]           # finished before the account was asked for: that alone
     sh = shape_of(cfg)
+    # a Zero, a machine from a hub, a demo: never asked (the suite's flag keeps the step, unasked)
+    away = exempt(cfg or {}) in ("zero", "hub", "demo")
     if not sh:
-        return [s.id for s in STEPS] if (cfg or {}).get("setup_complete") else ["shape"]
+        if (cfg or {}).get("setup_complete"):
+            return [s.id for s in STEPS]
+        return ["shape"] if away else ["account", "shape"]
     want = set(PLANS[sh["shape"]]) | (set(SCREEN_STEPS) if sh["screen"] else set())
+    if away:
+        want.discard("account")
     return [s.id for s in STEPS if s.id in want]
+
+
+def exempt(cfg: dict) -> str:
+    """Why this machine is never asked for an account, or ''. A machine set up from a hub
+    or a Zero belongs to the account that set it up there; a demo zone belongs to its
+    demo; `AGENTOS_NO_ACCOUNT_STEP` is for the test suite and the screenshot harnesses,
+    whose throwaway homes are about something else."""
+    if os.environ.get("AGENTOS_DEMO_MACHINE"):
+        return "demo"
+    if os.environ.get("AGENTOS_NO_ACCOUNT_STEP"):
+        return "test"
+    try:
+        from . import zero as zeromod
+        if zeromod.state(cfg):
+            return "zero"
+    except Exception:
+        pass
+    try:
+        from . import provision as provmod
+        if provmod.from_hub(cfg) or provmod.load().get("claimed"):
+            return "hub"
+    except Exception:
+        pass
+    return ""
+
+
+def needs_account(cfg: dict) -> bool:
+    """True while this machine has no account yet: the wizard opens on the account step
+    and can't be left before it, `bento setup` starts there and `bento update` asks, and
+    the server won't mark setup done. True on a machine that finished setup before this
+    too. A machine set up from a hub, a Zero or a demo is never asked (`exempt`)."""
+    if exempt(cfg or {}):
+        return False
+    try:
+        from . import users as usersmod
+        return not usersmod.enabled()
+    except Exception:
+        return False
 
 
 def set_shape(cfg: dict, shape: str, use: str = "", screen: bool = False) -> dict:
@@ -385,9 +433,9 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             live = _live_channels(cfg)
             return ("done", ", ".join(live)) if live else ("todo", "")
         if sid == "account":
-            # Probed like everything else: accounts exist or they do not. The
-            # single-user machine this ships as is a legitimate finished state,
-            # which is why the step is optional and skipping it is remembered.
+            # Probed like everything else: accounts exist or they do not. A machine
+            # that finished setup before the step was required keeps working without
+            # one; a new setup can't finish until it has one (needs_account).
             try:
                 from . import users as usersmod
                 people = usersmod.list_users()
@@ -477,6 +525,11 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
     for d in out:
         d["needs"] = [n for n in d["needs"] if n in keep or show_all]
         d["blocked"] = [n for n in d["needs"] if n not in done_ids]
+    # The account comes before anything else: until it exists every other step waits on it.
+    if "account" in keep and "account" not in done_ids and needs_account(cfg):
+        for d in out:
+            if d["id"] != "account" and "account" not in d["blocked"]:
+                d["blocked"] = ["account"] + d["blocked"]
 
     # the count is this setup's steps, so "4 of 8" means what it says
     mine = [d for d in out if not d["extra"]]
@@ -487,7 +540,9 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             "complete": bool(cfg.get("setup_complete")),
             "shape": shape_of(cfg), "more": more,
             # every step of this setup either done or deliberately skipped
-            "finished": all(d["status"] != "todo" for d in mine)}
+            "finished": all(d["status"] != "todo" for d in mine),
+            # no account yet: the wizard can't be left until it is made (Finish later comes after)
+            "needs_account": "account" in keep and "account" not in done_ids and needs_account(cfg)}
 
 
 #: Steps a machine that finished setup is offered once, after the update that brought

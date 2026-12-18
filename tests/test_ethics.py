@@ -301,3 +301,19 @@ def test_a_refusal_is_not_pushed_to_try_again():
     steps = [{"type": "tool", "name": "run_command", "ok": False,
               "output": "[denied] Bento's ethics check needs a person to type it, and nobody did."}]
     assert not Agent._looks_unfinished("I didn't delete anything. The folder is still there.", steps)
+
+
+def test_a_find_that_only_lists_is_not_a_hidden_delete():
+    """Reported with a typed-confirmation card over `ls; find /opt … -iname "*scene*" 2>/dev/null |
+    head -25`: "This deletes something a substitution or variable names". It lists files."""
+    from agentos import ethics
+    cfg = {}
+    for line in ('ls; find /opt /srv/x/.agentos -iname "*scene*" 2>/dev/null | head -25',
+                 'find "$HOME" -name "*.log" | wc -l',
+                 'find $(pwd) -type f -newer x 2>/dev/null'):
+        assert ethics.judge_command(line, cfg).level == "ok", line
+    # one that does delete, with a target the reader can't see, still asks
+    for line in ('find "$DIR" -name "*.tmp" -delete',
+                 'find $(cat list) -exec rm -f {} \\; 2>/dev/null'):
+        v = ethics.judge_command(line, cfg)
+        assert v.level == "caution" and v.rule == "unread", line

@@ -11,16 +11,32 @@ bento                   # from a git checkout: uv run bento
 ```
 
 The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens onto
-**setup**. It asks one thing first: **one agent, or a company?**, and what it's mostly for
-(just you, a founder, a coder or a consultant). The answer decides the steps down the left:
+**setup**. It starts with **Make your account**: a username and password that are yours on this
+machine and from your phone. The first account is always an admin, and everything you set up after
+it is yours. It can't be skipped, and **Finish later** only appears once it's made.
 
-- **One agent** is ten steps: the question, a name, a brain, a first answer, an app, a mission on
-  a schedule, your phone, the look, joining the [Bento Registry](registry.md) if you'll publish
-  (skip it otherwise), and a copy kept somewhere else.
+Then it asks **one agent, or a company?**, and what it's mostly for (just you, a founder, a coder or
+a consultant). The answer decides the steps down the left:
+
+- **One agent** is eleven steps: your account, the question, a name, a brain, a first answer, an
+  app, a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
+  you'll publish (skip it otherwise), and a copy kept somewhere else.
 - **A company** swaps building a specialist and a flow by hand for **Set up your company**: you say
   what it does in a sentence, the departments, their people and a desk each are drafted for you to
-  look over, and **Make it** creates them. It adds your crew's office and the accounts step.
+  look over, and **Make it** creates them. It adds your crew's office.
 - A machine with **a small screen of its own** (a kiosk, a Pi) adds the screen and wake-word steps.
+
+A machine that finished setup before the account was asked for is asked once it updates: the page
+opens setup on the account step alone, and `bento update` asks for it in the terminal. A machine set
+up from a hub, or a Zero, belongs to the account that set it up there and is never asked.
+
+![The first setup step, Make your account: the steps on the left with Make your account highlighted and every other step marked "needs account", "Make your account first. You can finish the rest later." at the bottom of the rail, and on the right what changes when you make it, then Username, Display name and Password boxes and Create the first account](screenshots/setup-account-desk.png)
+
+![The same step on a phone: the steps as a row across the top, then Make your account and the Username box](screenshots/setup-account-phone.png)
+
+![After the account is made: Make your account is ticked with "ada" under it, the step lists 1 account, ada, admin, and Finish later is at the bottom of the rail](screenshots/setup-account-done-desk.png)
+
+![A machine that finished setup before the account was asked for: setup opens with Make your account as the only step, 0 of 1 done](screenshots/setup-account-older-desk.png)
 
 ![The first setup step, "One agent, or a company?": two cards, One agent and A company, then "Mostly for" with Just me, A founder, A coder and A consultant, and a box for a machine with a small screen of its own](screenshots/onboarding-0-question.png)
 
@@ -38,6 +54,7 @@ anything:
 
 | Step | What exists afterwards |
 |---|---|
+| Make your account | an admin account that can sign in, here and from anywhere |
 | One agent, or a company? | a setup that only asks what that answer needs |
 | Name your agent | the name on the menu bar and in every reply |
 | Give it a brain | an AI that answers, checked before it's saved |
@@ -51,7 +68,6 @@ anything:
 | Let it run without you | something on the clock, with a next run time |
 | Reach it from your phone | a paired chat that answers as your agent |
 | Make it yours | a desktop that looks like your machine |
-| Add the people who will use it | an account that can sign in, here and from anywhere |
 
 ### Giving it a brain, if you've never set up an AI
 
@@ -154,21 +170,21 @@ right steps are already ticked.
 ```
 $ bento setup
 
-▲ Set up Aria — 2 of 9 done
+▲ Set up Aria — 3 of 9 done
 
-  ✓  1  Name your agent                   Bento
-  ✓  2  Give it a brain                   ollama/qwen2.5
-  ○  3  Watch it answer
-  ○  4  Build a specialist
-  ○  5  Give the specialist a mission     needs agent
-  ○  6  Let it run without you            needs flow
-  –  7  Reach it from your phone
-  ○  8  Make it yours
-  ○  9  Add the people who will use it
+  ✓  1  Make your account                 ada
+  ✓  2  Name your agent                   Bento
+  ✓  3  Give it a brain                   ollama/qwen2.5
+  ○  4  Watch it answer
+  ○  5  Build a specialist
+  ○  6  Give the specialist a mission     needs agent
+  ○  7  Let it run without you            needs flow
+  –  8  Reach it from your phone
+  ○  9  Make it yours
 
-  next: 3. Watch it answer
+  next: 4. Watch it answer
   a number to do a step · s<n> to skip one · q to finish
-  Step [3]:
+  Step [4]:
 ```
 
 Already set up but want a clean slate? **Settings → Danger zone → Factory reset** wipes

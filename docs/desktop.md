@@ -256,6 +256,17 @@ Pin any app to the desktop as a **live tile**:
 Because widgets are full apps, they can poll on a schedule, call the OS, run tools, and update in
 real time.
 
+### The Plain scene
+
+**Plain** is the simplest scene: your wallpaper, the search bar, and the widgets you pin. Choose it
+from the scene menu in the menu bar or by right-clicking the desktop. Right-click → **Add a
+widget…** pins one of your apps, on any scene. On Plain, new widgets go in rows under the search
+bar, and an empty desktop shows **＋ Add a widget** so you know where to start.
+
+![The Plain scene with nothing pinned: the search bar, and a card that says Pin your apps here as widgets with an Add a widget button](screenshots/plain-empty-desk.png)
+
+![The Plain scene with two widgets in a row under the search bar: a focus timer and today's habits](screenshots/plain-widgets-desk.png)
+
 ---
 
 ## Themes
@@ -280,6 +291,10 @@ Bento starts light. Your choice is remembered: a browser that never chose gets P
 ![Porcelain, the default look: Settings in front, ringed and lifted, Chat behind it in grey](screenshots/porcelain-desktop.png)
 
 <img src="screenshots/porcelain-phone.png" alt="Porcelain on a 390px phone: Settings, AI providers, in the light look" width="30%">
+
+In Porcelain a text box has a soft line and a warm fill, a dropdown shows its arrow, and the box you're typing in is outlined in the accent.
+
+![Settings, Appearance, Office in Porcelain: Style and Office pet as dropdowns with arrows, Name on the door and Describe it as text boxes with a soft line](screenshots/appearance-fields-desk.png)
 
 ![Nova, the default look: the greeting and the prompt bar over its indigo-violet wallpaper](screenshots/nova-desktop.png)
 
@@ -888,6 +903,15 @@ In **Settings → Voice** you can turn on:
 - **Jarvis mode.** The mic in the menu bar or the prompt bar: you talk, your lead answers out
   loud, and it listens again. It listens from a small panel at the bottom left, so the rest of
   the screen stays yours while it does. ⤢ makes it full screen, and your browser remembers which.
+  A sound wave shows while it listens: a flat line when it's quiet, bars as tall as your voice is
+  loud. It uses your browser's own speech recogniser, and this machine's hearing (Settings →
+  Voice → Listening) when the browser's can't or when you chose one there. If it can't listen,
+  it stops and says why (a blocked microphone, a page on plain http, the browser's speech service
+  turned off) with the fix, instead of sitting on "listening…".
+
+![Listening in the corner with a sound wave: four short bursts of bars between flat dots](screenshots/voice-wave-desk.png)
+
+![A blocked microphone: the panel says it is blocked and how to allow it, and has stopped listening](screenshots/voice-blocked-desk.png)
 
 ![Listening from a small panel at the bottom left of the World, the question it heard on one line, with the full-screen and Exit voice buttons beside the mic](screenshots/listening-corner-desk.png)
 

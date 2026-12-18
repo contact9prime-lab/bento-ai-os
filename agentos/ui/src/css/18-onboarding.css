@@ -187,3 +187,5 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
   min-height:var(--tap,0);cursor:pointer}
 .ob-check input{width:18px;height:18px;flex:none}
 .ob-co{gap:6px}
+/* no account yet: this line stands where Finish later will be (onboarding.needs_account) */
+.ob-first{margin-top:auto;padding-top:var(--sp-4);font-size:var(--fs-sm);color:var(--dim)}

@@ -258,3 +258,10 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 
 /* the mission's X-ray button sits above its steps (xray.mission) */
 .jf>.jf-xray{list-style:none;margin:0 0 10px}
+
+/* Missions: two views. The head row holds the title and the one way to the other view. */
+.job-head{display:flex;align-items:center;gap:var(--sp-3);margin:4px 0 var(--sp-2)}
+.job-head h3{margin:0}
+.job-head .pact{margin-left:auto}
+.job-new .job-or{margin-top:var(--sp-5)}
+.job-none .linkbtn{font:inherit}

@@ -31,6 +31,9 @@ if not os.environ.get("AGENTOS_HOME") or os.environ.get("AGENTOS_HOME") == str(P
     os.environ["AGENTOS_HOME"] = tempfile.mkdtemp(prefix="bento-suite-home-")
 # the tests' stand-in relay listens on loopback; a real relay is never there (cfrelay.relay_refusal)
 os.environ.setdefault("AGENTOS_RELAY_LOCAL", "1")
+# A suite home has no account, and Bento now asks for one before anything (onboarding.needs_account).
+# The tests about that step take this away themselves.
+os.environ.setdefault("AGENTOS_NO_ACCOUNT_STEP", "1")
 # No test fetches Bento's browser from Google: the list of builds is an address nothing
 # answers, and a folder of the suite's own. A test that means to fetch one points both at a
 # stand-in (tests/test_own_browser.py). One test that forgot reached for the real host.
