@@ -4720,14 +4720,21 @@ def _sites_cli(args):
         print(f"✗ say which site: bento sites {act} instagram.com")
         sys.exit(2)
     try:
-        got = _api_call(port, "/api/sites/" + ("signin" if act == "signin" else "forget"), "POST", {"site": site})
+        win = act == "signin" and getattr(args, "window", False)
+        path = "signin-window" if win else ("signin" if act == "signin" else "forget")
+        got = _api_call(port, "/api/sites/" + path, "POST", {"site": site})
     except OSError:
         print("✗ Bento isn't running here. Start it (`bento serve`), then try again.")
         sys.exit(1)
     if got.get("error"):
         print(f"✗ {got['error']}")
         sys.exit(1)
-    if act == "signin":
+    if win:
+        print(f"✓ A normal window for {got.get('site')} is open on this computer's screen. Sign in there "
+              f"yourself, then close it. Your missions use that sign-in.")
+        if got.get("warn"):
+            print(f"  note: {got['warn']}")
+    elif act == "signin":
         print(f"✓ {got.get('site')} is open in the Web window. Sign in there (or from your phone when "
               f"a mission asks), and it is remembered.")
         if got.get("warn"):
@@ -6348,8 +6355,13 @@ def _company_cli(args):
             sys.exit(1)
         fields = {k: v for k, v in (("name", getattr(args, "rename", "")), ("about", args.about),
                                     ("objective", args.objective)) if v}
+        pr = getattr(args, "principles", None)
+        if pr is not None:
+            # one a line; "" clears them (company.clean_principles)
+            fields["principles"] = pr.replace("\\n", "\n").replace(";", "\n") if pr else ""
         if not fields:
-            print('say what to change: --rename "New name", --about "what it does", --objective "what it is for"')
+            print('say what to change: --rename "New name", --about "what it does", --objective "what it is for", '
+                  '--principles "one; two; three"')
             sys.exit(1)
         if up:
             d = _api_call(port, "/api/companies/one", "PUT", {"id": hit["id"], **fields})
@@ -6362,8 +6374,14 @@ def _company_cli(args):
                 print(f"✗ {e}")
                 sys.exit(1)
             _cfgmod.save_config(cfg)
-            co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})")
+            co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})",
+                      action="company.principles" if set(fields) == {"principles"} else "company.write")
         print(f"✓ {fields.get('name') or hit['name']}: {', '.join(fields)} saved.")
+        if "principles" in fields:
+            now = co.clean_principles(fields["principles"])
+            print("  its principles:" if now else "  it has no principles now.")
+            for x in now:
+                print(f"  - {x}")
         return
     if a in ("route", "handoffs", "handoff", "routes"):
         # who does the work (dispatch.py): a dry run, the record, the mode, what was learned
@@ -14207,6 +14225,8 @@ def main():
     p_co.add_argument("--title", default="", help="add: what the person does there, in a few words")
     p_co.add_argument("--move", action="store_true", help="add: move them here from another of your companies")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
+    p_co.add_argument("--principles", default=None,
+                      help='edit: how this company\'s work is done, one per line or separated by ";" ("" clears them)')
     p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")
     p_co.add_argument("--departments", default="", help="setup: exactly these, e.g. admin,hr,finance,sales")
@@ -14428,6 +14448,8 @@ def main():
     p_sites = verb("sites", help="websites your browser is signed in to for your agent: list, sign in, forget")
     p_sites.add_argument("action", nargs="?", default="list", choices=["list", "signin", "forget"])
     p_sites.add_argument("site", nargs="?", default="")
+    p_sites.add_argument("--window", action="store_true",
+                         help="sign in in a normal window on this computer's screen, for Google sign-in")
     p_twin = verb("twin", help="your agent's other self on another agent CLI: show, set or remove it")
     p_twin.add_argument("action", nargs="?", default="show", choices=["show", "set", "off", "add", "drop", "backup"])
     p_twin.add_argument("engine", nargs="?", default="", help="set: the CLI it runs on (claude-code, codex, antigravity-cli)")

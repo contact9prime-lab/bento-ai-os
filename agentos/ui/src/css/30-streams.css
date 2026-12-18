@@ -34,6 +34,11 @@
 .bw-ask{display:flex;align-items:center;gap:12px;padding:10px 14px;background:color-mix(in srgb,#f59e0b 18%,var(--bg2));
   border-bottom:1px solid color-mix(in srgb,#f59e0b 45%,transparent)}
 .bw-ask[hidden]{display:none}
+/* Google refused the sign-in here: the way round it, an ordinary window on this computer */
+.bw-gate{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 14px;font-size:13px;
+  background:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-bottom:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.bw-gate[hidden]{display:none}
+.bw-gate span{flex:1 1 260px;min-width:0}
 /* the same page open on a phone through a sign-in link: its own line under the ask */
 .bw-ask{flex-wrap:wrap}
 .bw-ask .bw-hand{flex:1 1 100%;flex-direction:row;align-items:center;gap:10px;padding-top:8px;

@@ -1326,6 +1326,12 @@ class ControlPlane(usersmod.Scoped):
             from . import ways as _ways
             parts.append(_ways.line(self.cfg, self.store, task, space_id, defn["name"]).strip())
         from . import company as _company
+        # the company's principles, right after its own soul and skills (company.principles_note)
+        try:
+            parts.append(_company.principles_note(
+                _company.company_for(self.cfg, self.store, defn["name"], flow)).strip())
+        except Exception:
+            pass
         parts.append(_company.folders_note(self.cfg, "subagent", defn["name"], flow))
         if flow:
             # the mission's own database, when it keeps one (flows.db_note)
@@ -3225,9 +3231,18 @@ class ControlPlane(usersmod.Scoped):
             soul = " ".join((defn.get("soul") or "").split())[:200]
             lines.append(f"  - {r['subagent']}: {soul}" + (f"  (use it for: {why})" if why else "")
                          + f"  [{_can_words(defn.get('tools') or SAFE_TOOLS)}]")
+        def _principles(f):
+            # the company's principles, heard by its orchestrator with the mission
+            from . import company as _company
+            try:
+                return _company.principles_note(_company.company_for(self.cfg, self.store, "", f["name"])).strip()
+            except Exception:
+                return ""
+
         return "\n\n".join(p for p in [
             "=== You are the MASTER ORCHESTRATOR of a flow ===",
             f"Flow '{flow['name']}'. Mission:\n{flow.get('mission') or ''}",
+            _principles(flow),
             "Your roster — these are the only agents you may use:\n" + ("\n".join(lines) or "  (none)"),
             "How you work:\n"
             "  1. Decide what has to be true for the mission to be done.\n"
@@ -3694,7 +3709,8 @@ class ControlPlane(usersmod.Scoped):
             if not why and not g["lead"] and not defn:
                 why = f"{g['who']} is not here any more, so nobody signed off for {g['department']}"
             prompt = "" if why else companymod.review_task(
-                dept, g, task, content, status, fault, board, briefed, below, earlier, last)
+                dept, g, task, content, status, fault, board, briefed, below, earlier, last,
+                principles=companymod.principles(ccfg.get("company")))
             if why:
                 rid = self.store.fabric_run_start("review", who, "", parent_run=run_id, flow="",
                                                   **where)
@@ -3821,7 +3837,8 @@ class ControlPlane(usersmod.Scoped):
             # what the work filed in the Brief, which the auditor has no tool to read: a
             # deliverable that says "three items are in your Brief" is checkable only so
             board, briefed = self._checked_work(run_id)
-            prompt = companymod.audit_task(dept, task, content, status, fault, board, briefed)
+            prompt = companymod.audit_task(dept, task, content, status, fault, board, briefed,
+                                           principles=companymod.principles(ccfg.get("company")))
             res = await self.run_subagent(defn, prompt, parent_run=run_id, kind="audit",
                                           conversation_id=run.get("conversation_id") or "",
                                           space_id=run.get("space_id") or "",

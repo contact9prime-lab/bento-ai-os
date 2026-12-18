@@ -111,11 +111,26 @@ def purpose() -> dict | None:
     return PURPOSE.get()
 
 
+def replaying() -> contextvars.Token:
+    """Mark the steps that follow as a recording being replayed. Its targets are the steps the
+    person recorded or kept on a card (recordings.py: steps never come from a caller), so no
+    agent chose them: `traced` says yes. Reported as an ethics card on step 3 of a recording
+    the person had just pressed Replay on, "sends to duckduckgo.com, which you never named".
+    Everything else the gate reads still applies: a commit asks, a leak after a secret is
+    still a leak. Reset with `PURPOSE.reset(token)`."""
+    p = PURPOSE.get()
+    return PURPOSE.set({**(p or {"person": "", "named": set(), "ctx": "", "conv": "", "root": ""}),
+                        "replay": True})
+
+
 def traced(host: str) -> bool:
-    """Did the person's words name this host (or a domain it is under)?"""
+    """Did the person's words name this host (or a domain it is under)? Inside a replay
+    (`replaying`) every step is the person's own, so yes."""
     p = PURPOSE.get()
     if not p:
         return True              # nothing to trace against (an app's call, a test): not judged here
+    if p.get("replay"):
+        return True
     h = str(host or "").lower().strip("[]").rstrip(".")
     if not h:
         return True

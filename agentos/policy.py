@@ -166,7 +166,7 @@ _DEFINE = (_NO_FLOW_WRITE + _NO_AGENT_WRITE + _NO_PLUGIN_WRITE + _NO_MCP_INSTALL
 _NO_CAPABILITY = [("capability.grant", "*")]
 # Moving the desk to another company, or starting one, is the person's own agent's to ask
 # and the person's to answer. A specialist, a mission, an app or another machine never.
-_NO_COMPANY = [("company.switch", "*"), ("company.create", "*")]
+_NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*")]
 # Convening a huddle is the user's agent's alone. A specialist that could start one
 # would be an agent invoking agents (the tree stays two deep); an app or a peer that
 # could would be spending on several models with nobody at the keyboard; and a flow's
@@ -680,6 +680,9 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "company.switch", f"company:{str(args.get('company') or '').strip().lower() or '*'}"
     if name == "new_company":
         return "company.create", f"company:{str(args.get('name') or '').strip().lower() or '*'}"
+    if name == "add_to_company":
+        return "company.people", (f"company:{str(args.get('department') or '').strip().lower() or '*'}"
+                                  f"/{str(args.get('name') or '').strip().lower() or '*'}")
     if name == "request_capability":
         return "capability.grant", f"ability:{args.get('ability') or '*'}:{args.get('who') or 'self'}"
     # Writing a flow is its own capability, not another tool.use string: a flow definition

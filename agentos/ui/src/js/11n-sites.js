@@ -12,7 +12,7 @@ async function renderSites(){
   const box=document.getElementById('site-list');if(!box)return;
   let d={};try{d=await apiJSON('/api/sites')}catch(e){box.innerHTML=`<p class="mut">${esc(e.message||'could not read the sites')}</p>`;return}
   SITES.list=d.sites||[];SITES.browser=d.browser||{};
-  const ok=SITES.browser.ok!==false;
+  const ok=SITES.browser.ok!==false,win=d.window||{};SITES.window=win;
   const rows=SITES.list.map(r=>{
     const when=new Date((+r.last||0)*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'});
     return `<div class="prow" data-f="website ${esc(r.site)}"><div class="pl"><b>${esc(r.site)}</b>
@@ -26,6 +26,10 @@ async function renderSites(){
     <div class="prow"><div class="pl"><b>Sign in to a site</b><small>${ok?'It opens in the Web window, for you to sign in.':esc(SITES.browser.why||'The shared browser can’t run here.')}</small></div>
       <div class="pc sites-add"><input id="sites-new" placeholder="instagram.com" spellcheck="false" autocomplete="off" ${ok?'':'disabled'}>
       <button class="endbtn" id="sites-go" ${ok?'':'disabled'} onclick="sitesSignIn()">Sign in</button></div></div>
+    <div class="prow"><div class="pl"><b>Sign in in a normal window</b><small>${win.open?`A sign-in window for ${esc(win.open.site)} is open on this computer. Close it once you’re signed in.`
+        :win.can?'For Google sign-in and sites that turn away the Web window.':esc(win.why||'')}
+        ${pInfo('The Web window is run by Bento, and every site can tell. Google refuses to sign in there on purpose. This opens the same browser as an ordinary window on this computer, with nothing driving it. You sign in yourself, close it, and your missions use that sign-in. The Web window waits while it is open.')}</small></div>
+      <div class="pc"><button class="endbtn" id="sites-win" ${win.can&&!win.open?'':'disabled'} onclick="sitesSignInWindow()">Open a window</button></div></div>
   </div>`;
   const inp=document.getElementById('sites-new');if(inp)inp.onkeydown=e=>{if(e.key==='Enter')sitesSignIn()};
 }
@@ -41,6 +45,25 @@ async function sitesSignIn(site){
     toast(`Sign in to ${j.site} in the Web window. I’ll remember it once you’re in.`);
     if(j.warn)setTimeout(()=>toast(j.warn,{kind:'warn'}),600);
   }catch(e){toast(e.message||'could not open it')}
+}
+
+/* An ordinary window on this computer's screen, with the shared browser's profile and nothing
+   driving it (cdpbrowser.open_plain), for a sign-in a site refuses in the Web window. */
+async function sitesSignInWindow(site){
+  site=String(site||((document.getElementById('sites-new')||{}).value)||'').trim();
+  if(!site){toast('Type the site first, like suno.com');const i=document.getElementById('sites-new');if(i)i.focus();return}
+  try{
+    const j=await apiJSON('/api/sites/signin-window',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({site})});
+    toast(`A window for ${j.site} is open on this computer. Sign in there, then close it.`);
+    if(j.warn)setTimeout(()=>toast(j.warn,{kind:'warn'}),600);
+    renderSites();
+  }catch(e){toast(e.message||'could not open it',{kind:'err'})}
+}
+/* The site a refused Google sign-in was for, from the page's own address (app_domain). */
+function sitesFromGoogle(u){
+  try{const x=new URL(u);if(x.hostname!=='accounts.google.com'||!/\/signin\/rejected/.test(x.pathname))return '';
+    const app=x.searchParams.get('app_domain')||'';const h=app?new URL(app).hostname:'';
+    return h.replace(/^(auth|accounts|login|www)\./,'')}catch(e){return ''}
 }
 
 async function sitesForget(site){

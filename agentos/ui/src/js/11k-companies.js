@@ -79,6 +79,9 @@ function coSetDraw(){
         {desc:'Your agent reads it to tell this business from your others.',f:'company line about what it does'})}
       ${pRow('Goal',`<textarea id="co-s-goal" rows="2" maxlength="400" placeholder="What should it achieve?" aria-label="Goal">${esc(d.objective||'')}</textarea>`,
         {desc:'What the company is for. Its departments and missions work towards it.',stack:true,f:'company objective goal'})}
+      ${pRow('Principles',`<textarea id="co-s-principles" rows="4" maxlength="3000" placeholder="One a line, e.g.&#10;Original work only, never copy an artist&#10;Say where every number came from" aria-label="Principles">${esc((d.principles||[]).join('\n'))}</textarea>`,
+        {desc:'How its work is done. Its agents hear these with their soul.',stack:true,f:'company principles values rules soul culture',
+         more:'The lead, each mission’s orchestrator and the people in its departments work by these, and the bosses and the auditor check finished work against them. They never give anyone more permissions. Up to 12 lines.'})}
       <div class="co-set-go">${d.active?'':`<button class="endbtn" data-co-open="${esc(d.id)}">Open it</button>`}
         ${d.active||!d.id?'':`<button class="endbtn co-set-del" data-co-del="${esc(d.id)}" data-co-name="${esc(d.name)}">Remove…</button>`}</div>
       ${COSET.cerr?`<div class="co-bad" role="alert">${esc(COSET.cerr)}</div>`:''}</div>`:'';
@@ -225,7 +228,7 @@ function coSetWire(box){
   box.querySelectorAll('[data-co-open]').forEach(b=>b.onclick=()=>coSetOpen(b.dataset.coOpen,b));
   box.querySelectorAll('[data-co-del]').forEach(b=>b.onclick=()=>coSetRemove(b.dataset.coDel,b.dataset.coName,b));
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
-  ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
+  ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');ed('co-s-principles','principles');
   const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
   look('co-s-scene','scene');look('co-s-theme','theme');look('co-s-world','world');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);

@@ -1074,6 +1074,13 @@ class Agent:
         store = self.toolbox.store
         from . import zeromind
         mem_text, zctx = await memory_text(self.cfg, store, self.space_id, self.conversation_id or "", query)
+        if self.principal is MAIN and zctx is None:
+            # the open company's principles, heard right after the soul (company.principles_note)
+            try:
+                from . import company as _company
+                mem_text = _company.principles_note((self.cfg or {}).get("company")) + mem_text
+            except Exception:
+                pass
         if self.principal is MAIN and self.tool_filter is None:
             # The lead knows WHO its specialists are, not only that `delegate` exists:
             # asked to "build a tool" with a toolsmith on the roster, it built the tool
@@ -1322,7 +1329,12 @@ class Agent:
 
         async def step(n: str, a: dict):
             ag.taint = list(base)
-            out, ok, _img, _unt = await ag.call_tool(n, dict(a or {}), offered=True)
+            from . import ethicsctx
+            rtok = ethicsctx.replaying()      # a recorded step: its target is the person's own
+            try:
+                out, ok, _img, _unt = await ag.call_tool(n, dict(a or {}), offered=True)
+            finally:
+                ethicsctx.PURPOSE.reset(rtok)
             out = str(out or "")
             from .cdpbrowser import _inner
             return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))

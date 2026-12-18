@@ -188,6 +188,6 @@ def test_the_run_limit_caps_runs_and_says_so(tmp_path, monkeypatch):
 
 def test_the_page_and_the_route_show_and_switch_it():
     js = (ROOT / "agentos/ui/src/js/14a-jobs.js").read_text()
-    assert "jobExecSet(d.name,g.key" in js and "Its executor:" in js
+    assert "jobExecSet(d.name,x.key" in js and "'Its executor'" in js
     srv = (ROOT / "agentos/server.py").read_text()
     assert '@app.put("/api/missions/{name}/executor")' in srv and "flowsmod.set_permission" in srv

@@ -37,6 +37,8 @@ table.plist td.r{text-align:right}
 table.plist th.r{text-align:right}
 .endbtn{border:1px solid var(--line);border-radius:var(--r-sm);padding:3px 10px;font-size:var(--fs-xs);color:var(--dim)}
 .endbtn:hover{border-color:var(--err);color:var(--err)}
+/* a button that can't be pressed now looks it (an open sign-in window, a Sign in with no browser) */
+.endbtn:disabled,body.immersive .endbtn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 
 /* ================= mcp / telegram / logs / kg ================= */
 .badge{font-size:var(--fs-2xs);padding:2px 9px;border-radius:var(--r-xl);background:var(--bg4);color:var(--dim);font-weight:600;white-space:nowrap}

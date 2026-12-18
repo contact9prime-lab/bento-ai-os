@@ -227,7 +227,8 @@ def test_the_lead_decides_who_does_the_work_before_it_starts(tmp_path):
                                      "Nobody fits", "Only then do it yourself")]
     assert order == sorted(order), "one decision, in order"
     assert "mcp__bento__open_company" in note and "mcp__bento__new_company" in note
-    assert "mcp__bento__department_task" in note and "mcp__bento__create_subagent" in note
+    assert "mcp__bento__department_task" in note and "mcp__bento__add_to_company" in note
+    assert "let the person pick" in note, "with a company open, nobody fitting is the person's choice"
     assert "Kidstube" in note and "Doing work yourself that one of them is there for is a mistake" in note
     # specialists and no company: hand over or build one; no company step it cannot take
     solo = {"agent_name": "Aria"}

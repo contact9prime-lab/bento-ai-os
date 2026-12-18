@@ -68,7 +68,7 @@ def test_its_last_run_is_who_did_what_in_order(tmp_path):
 def test_the_terminal_says_the_same(tmp_path):
     cfg, store, name = _mission(tmp_path)
     t = missionview.text(missionview.detail(store, cfg, name))
-    for line in ("1. Starts", "2. What it is told", "3. Who works on it", "4. What it may reach",
+    for line in ("1. Starts", "2. What it is told", "3. Who works on it", "4. Its executor",
                  "5. Delivers: left in Reports", "6. Last run: none yet"):
         assert line in t
 

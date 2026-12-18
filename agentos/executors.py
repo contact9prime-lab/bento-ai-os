@@ -840,6 +840,13 @@ def identity_note(cfg: dict, store=None, company: bool = True, space_id: str = "
     out = f"\n\nWHO YOU ARE: you are {name}, the person's lead agent in AgentOS."
     if soul:
         out += f" Your soul, in the person's words: {soul}"
+    try:
+        # the company's principles go with the soul: who you are, and how this company's work
+        # is done (company.principles_note), with or without a team door
+        from . import company as _company
+        out += _company.principles_note((cfg or {}).get("company"))
+    except Exception:
+        pass
     if company and store is not None:
         try:
             from . import company as _company
@@ -2135,7 +2142,7 @@ TEAM_TOOLS = ("delegate", "huddle", "department_task", "create_flow", "list_flow
               "create_subagent", "request_capability", "linked_teams",
               # the work asked for is another company's, or no company's: the lead offers to
               # open that one or start one, and the person answers on a card (company.others_note)
-              "open_company", "new_company",
+              "open_company", "new_company", "add_to_company",
               # the machines this one leads: work handed to their own hardware (pool.py). Offered
               # only where there is a community (Toolbox.schemas), each piece asked for as risky.
               "pool_task", "community_recall",
@@ -2449,7 +2456,8 @@ def team_hint(subagents: list) -> str:
 #: A jailed CLI has no `bento`, and setting up a company has no door tool: creating departments and
 #: moving a surface's space is a person's review (preview, ticks, apply). So the lead says where it is.
 COMPANY_DOOR_LINE = ("\n\nYou can open another of the person's companies or start a new one "
-                     "(mcp__bento__open_company, mcp__bento__new_company; they are asked each time). "
+                     "(mcp__bento__open_company, mcp__bento__new_company), or add a person to the open "
+                     "company's departments (mcp__bento__add_to_company); they are asked each time. "
                      "Departments are set up, and a company is removed, on the desktop: in the "
                      "Office under Company, or `bento company` in a terminal on this machine.")
 

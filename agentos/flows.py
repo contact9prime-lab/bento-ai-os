@@ -1138,6 +1138,38 @@ def set_permission(store, flow_name: str, key: str, on: bool) -> tuple[dict, dic
     return flow, report
 
 
+def set_parts(store, flow_name: str, parts: dict) -> tuple[dict, dict]:
+    """A person changing what a mission's executor holds beyond its agents' tools, from the
+    mission's executor panel: its signed-in sites (`[{site, mode: read|ask|auto}]`), the
+    recordings it may replay (names), the tools it uses itself and its daily run limit. Only
+    the keys given change. It goes through `save`, so the same cleaners decide (a recording
+    that isn't kept is refused) and the grants follow."""
+    flow = store.get_flow(flow_name)
+    if not flow:
+        raise ValueError(f"no mission '{flow_name}'")
+    perms = dict(flow.get("permissions") or {})
+    parts = parts or {}
+    if "sites" in parts:
+        perms["sites"] = [{"site": str(s.get("site") or ""), "act": s.get("mode") != "read",
+                           "publish": "auto" if s.get("mode") == "auto" else "ask"}
+                          for s in (parts.get("sites") or []) if isinstance(s, dict)]
+    if "recordings" in parts:
+        was = {str(r.get("name") or "").lower(): r for r in perms.get("recordings") or [] if isinstance(r, dict)}
+        perms["recordings"] = [{"name": str(n), "publish": (was.get(str(n).lower()) or {}).get("publish") or "ask"}
+                               for n in (parts.get("recordings") or []) if str(n).strip()]
+    if "tools" in parts or "runs_per_day" in parts:
+        own = clean_own(perms.get("own") or {})
+        if "tools" in parts:
+            own["tools"] = [str(x) for x in (parts.get("tools") or [])]
+        if "runs_per_day" in parts:
+            own["runs_per_day"] = parts.get("runs_per_day") or 0
+        perms["own"] = own
+    for k in ("sites", "recordings"):
+        if k in perms and not perms[k]:
+            perms.pop(k)
+    return save(store, {**flow, "permissions": perms})
+
+
 def save_draft(store, draft: dict) -> tuple[dict, dict]:
     """Persist a composed draft as a DISABLED flow, so it shows up as a real card you can
     read rather than a modal you have to answer.

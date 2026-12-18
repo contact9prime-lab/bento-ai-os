@@ -1416,6 +1416,10 @@ async function devWhen(machine,item){
   FLW.d.mission='When this happens, find out what is going on and tell me. If something should be switched, ask me first.';
   drawFLW();
 }
+var FLW_VERB={'browser.read':'read ','browser.act':'click and type on ','browser.commit':'post on ',
+  'recording.replay':'replay ','agent.invoke':'call ','tool.use':'use ','memory.write':'remember in ',
+  'memory.read':'recall from ','fs.read':'read ','fs.write':'write ','net.fetch':'fetch ','app.call':'ask '};
+function flwVerb(a){return FLW_VERB[a]||''}
 async function flwPreview(){
   const box=$('#flw-preview');if(!box)return;
   flwCollect();
@@ -1423,9 +1427,12 @@ async function flwPreview(){
     const r=await fetch('/api/flows/preview',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(FLW.d)}).then(r=>r.json());
     if(r.error){box.innerHTML=`<span style="color:var(--warn,#f59e0b)">${esc(r.error)}</span>`;return}
-    const g=r.grants||[];
+    // a site the mission names and a recording that works on it both read it: say it once
+    const seen=new Set(),g=(r.grants||[]).filter(x=>{const k=x.effect+x.action+x.resource;if(seen.has(k))return false;seen.add(k);return true});
     box.innerHTML=`Saving grants <b>${g.length}</b> permission${g.length===1?'':'s'}: `
-      +esc(g.slice(0,6).map(x=>(x.effect==='deny'?'✕ ':'✓ ')+x.resource).join(' · '))
+      // the action's own word beside the resource: one site is read, acted on and replayed on,
+      // and three bare "site:suno.com" said nothing about which was which
+      +esc(g.slice(0,6).map(x=>(x.effect==='deny'?'✕ ':'✓ ')+flwVerb(x.action)+x.resource).join(' · '))
       +(g.length>6?` +${g.length-6} more`:'');
   }catch(e){}
 }
@@ -1575,6 +1582,7 @@ function drawFLW(){
     </div>
     <div><label>Tables it keeps between runs ${pInfo('A database of the mission’s own, apart from Bento’s, so the next run carries on from what this one left. One table a line: name, then its columns with a type (text, integer, real, boolean, date, json). Every table has an id already.')}</label>
       <textarea id="flw-db" rows="2" onchange="flwPreview()" placeholder="songs: day date, title text, plays integer" spellcheck="false">${esc(flwDbLines(p.db))}</textarea></div>
+    <p class="mut flw-exec-note">Sites, recordings, the tools it uses itself and a run limit are in its executor: Missions → Details → Its executor.</p>
     ${(FLW.devices||[]).length||(p.devices&&((p.devices.read||[]).length||(p.devices.set||[]).length))?`<div class="row" style="gap:8px">
       <div style="flex:1"><label>Devices it may read ${pInfo('One per line, as machine/thing, or machine/* for everything that machine lets agents read. Its agents also need device_get in their tools.')}</label>
         <textarea id="flw-devr" rows="2" placeholder="zone-cold/*">${esc(((p.devices||{}).read||[]).join('\n'))}</textarea></div>

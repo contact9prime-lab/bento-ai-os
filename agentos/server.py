@@ -19897,13 +19897,18 @@ async def api_companies_one(id: str = ""):
 
 @app.put("/api/companies/one")
 async def api_companies_one_set(body: dict):
-    """Rename a company, or change its line or objective, open or parked
+    """Rename a company, or change its line, objective or principles, open or parked
     (company.update_profile). A person's door, and a ledger row like the panel's rename."""
     from . import company as companymod, teamlink
     cfg, b = state["cfg"], body or {}
     fields = {k: teamlink.plain(b.get(k), 400, newlines=False) for k in ("name", "about", "objective") if k in b}
+    if "principles" in b:
+        # one a line, kept as lines (company.clean_principles reads them)
+        raw = b.get("principles")
+        fields["principles"] = ([teamlink.plain(x, 400, newlines=False) for x in raw[:40]]
+                                if isinstance(raw, list) else teamlink.plain(raw, 6000))
     if not fields:
-        return JSONResponse({"error": "say what to change: name, about or objective"}, status_code=400)
+        return JSONResponse({"error": "say what to change: name, about, objective or principles"}, status_code=400)
     try:
         got = companymod.update_profile(cfg, str(b.get("id") or ""), fields)
     except KeyError:
@@ -19911,7 +19916,9 @@ async def api_companies_one_set(body: dict):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(cfg)
-    companymod.record(state["store"], f"company changed: {got['name']} ({', '.join(sorted(fields))})")
+    companymod.record(state["store"], f"company changed: {got['name']} ({', '.join(sorted(fields))})"
+                      + (f"; principles now: {' | '.join(got['principles']) or 'none'}" if "principles" in fields else ""),
+                      action="company.principles" if set(fields) == {"principles"} else "company.write")
     await _company_changed()
     return {"ok": True, "company": got, "companies": companymod.companies(cfg)}
 
@@ -24133,6 +24140,27 @@ async def api_mission_executor(name: str, body: dict):
     return {"ok": True, "on": on, "grants": report["grants"]}
 
 
+@app.put("/api/missions/{name}/executor/parts")
+async def api_mission_executor_parts(name: str, body: dict):
+    """A person adding to or taking from a mission's executor: its sites, the recordings it may
+    replay, the tools it uses itself and its run limit (flows.set_parts). The grants follow and
+    each change is a ledger row. A route, never a tool."""
+    b = body or {}
+    parts = {k: b[k] for k in ("sites", "recordings", "tools", "runs_per_day") if k in b}
+    if not parts:
+        return JSONResponse({"error": "say what changes: sites, recordings, tools or runs_per_day"}, status_code=400)
+    try:
+        flow, report = flowsmod.set_parts(state["store"], name, parts)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404 if "no mission" in str(e) else 400)
+    with contextlib.suppress(Exception):
+        state["store"].audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="",
+                                 action="flow.write", resource=f"flow:{name}", effect="allow", rule="person",
+                                 outcome="ok", detail=f"its executor: {', '.join(sorted(parts))} changed"[:400])
+    await state["broadcast"]({"type": "fabric_defs"})
+    return {"ok": True, "grants": report.get("grants")}
+
+
 @app.get("/api/jobs")
 async def api_jobs(request: Request):
     """The catalogue, the ways out this machine actually has, and what is already
@@ -25858,7 +25886,12 @@ async def _recording_replay(uid: str, rec: dict, steps: list, surface: str = "gu
 
         async def door(n, a):
             agent.taint = []            # no model reads a step's answer, so nothing carries over
-            out, ok, _img, _unt = await agent.call_tool(n, dict(a or {}), offered=True)
+            from . import ethicsctx
+            rtok = ethicsctx.replaying()   # the person's recorded step: its target is theirs
+            try:
+                out, ok, _img, _unt = await agent.call_tool(n, dict(a or {}), offered=True)
+            finally:
+                ethicsctx.PURPOSE.reset(rtok)
             out = str(out or "")
             from .cdpbrowser import _inner
             return out, bool(ok) and not _inner(out).startswith(("[denied", "[not done", "[stopped", "[error", "[refused"))
@@ -25956,12 +25989,45 @@ async def _recording_offer(uid: str, cid: str):
 
 
 @app.get("/api/sites")
-async def api_sites():
+async def api_sites(request: Request):
     """The sites this person is signed in to in their shared browser, with each site's own
-    warning about automation (cdpbrowser.STRICT_SITES). Only the record: never a cookie."""
-    rows = _cdpb.signed_in(usersmod.home_for(usersmod.current() or ""))
+    warning about automation (cdpbrowser.STRICT_SITES). Only the record: never a cookie.
+    `window` says whether an ordinary sign-in window can open from here, and which is open."""
+    uid = usersmod.current() or ""
+    rows = _cdpb.signed_in(usersmod.home_for(uid))
+    why = _cdpb.plain_problem(state["cfg"]) or ("" if _at_machine(request) else PLAIN_AWAY)
     return {"sites": [{**r, "warn": _cdpb.strict_words(r["site"])} for r in rows],
-            "browser": _cdpb.status(state["cfg"])}
+            "browser": _cdpb.status(state["cfg"]),
+            "window": {"can": not why, "why": why, "open": _cdpb.plain_open(uid)}}
+
+
+PLAIN_AWAY = ("A normal window opens on this computer's own screen, so press it from a browser on this "
+              "computer. From another device, use the Web window.")
+
+
+@app.post("/api/sites/signin-window")
+async def api_sites_signin_window(body: dict, request: Request):
+    """Open a site in an ordinary window on this computer's screen with the shared browser's
+    profile (cdpbrowser.open_plain), for a sign-in a site refuses in an automated browser
+    (Google's). Only from this computer: the window opens on its screen. A person's act."""
+    if not _at_machine(request):
+        return JSONResponse({"error": PLAIN_AWAY}, status_code=403)
+    uid = usersmod.current() or ""
+    store = state["store"]
+
+    async def done(site, signed):
+        store.log("browser", f"normal sign-in window for {site} closed: "
+                             + ("signed in" if signed else "no sign-in was left"))
+        await state["broadcast_user"]({"type": "sites", "window": "closed", "site": site, "signed": signed}, uid)
+    try:
+        got = await _cdpb.open_plain(uid, state["cfg"], usersmod.home_for(uid),
+                                     str((body or {}).get("site") or ""), on_done=done)
+    except _cdpb.CDPError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    _ledger("browser.signin", f"site:{got['site']}", "opened in a normal window for you to sign in")
+    store.log("browser", f"normal sign-in window for {got['site']} opened by you")
+    await state["broadcast_user"]({"type": "sites", "window": "open", "site": got["site"]}, uid)
+    return {"ok": True, "site": got["site"], "warn": _cdpb.strict_words(got["site"])}
 
 
 @app.post("/api/sites/signin")

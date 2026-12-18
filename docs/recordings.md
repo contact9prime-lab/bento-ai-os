@@ -151,8 +151,8 @@ page it ended on, and does what you said.
   that mission.
 - A password that isn't kept, or is revoked, stops the run. With nobody at the desktop the
   question goes to your paired phone, or to the Brief.
-- Any mission can use a recording. In Missions → Build, a mission's permissions can list
-  recordings, and its agents can then replay them between their other steps.
+- Any mission can use a recording: add it under **Its executor → Add to it** in the mission's
+  Details, and its agents replay it between their other steps.
 
 From a terminal: `bento job add replay-recording --recording "NAME" --then "what to do with it"`.
 
@@ -170,6 +170,9 @@ is in the ledger.
   or a mission, or a step after your agent read something from outside.
 - **A site's rules still hold.** A deny rule for a site, an agent's hands and a pause all apply to
   a replayed step.
+- **A replayed step isn't treated as a site you never named.** You recorded it, or kept it from
+  your agent's steps on a card that listed them, so that is when it was approved. The other
+  ethics checks still run: sending something out after a secret was read is still stopped.
 - Apps, linked teams and community machines can't replay or keep a recording.
 
 ![The question before a replay that sends something: Replay “Remind Acme”? It presses “Send reminder”, with Replay and Cancel](screenshots/recordings-confirm-desk.png)

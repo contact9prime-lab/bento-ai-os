@@ -265,3 +265,21 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 .job-head .pact{margin-left:auto}
 .job-new .job-or{margin-top:var(--sp-5)}
 .job-none .linkbtn{font:inherit}
+/* A mission's executor, laid out as an app's: each permission with what it was used for, then
+   what a person adds to it (14a-jobs.js step 4, flows.set_parts). */
+.jf-exec .jf-use{display:block;color:var(--dim);font-size:var(--fs-xs,11.5px);margin-top:2px}
+.jf-sub{display:block;margin-top:10px;font-size:var(--fs-sm)}
+.jf-add{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:2px 12px 8px}
+.jf-add>summary{cursor:pointer;color:var(--acc);font-size:var(--fs-sm);min-height:var(--tap,32px);display:flex;align-items:center}
+.jf-addrow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.jf-addrow>b{font-size:var(--fs-sm)}
+.jf-addrow>small{margin-top:-4px}
+.jf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.jf-chips:empty{display:none}
+.jf-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:var(--fs-xs,12px)}
+.jf-x{border:0;background:none;color:var(--dim);cursor:pointer;min-width:var(--tap,28px);min-height:var(--tap,28px);padding:0}
+.jf-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.jf-form input{flex:1 1 160px;min-width:0}
+.jf-form input[type=number]{flex:0 0 90px}
+.jf-form select{flex:1 1 180px;min-width:0}
+.jf-form .endbtn{flex:none;min-height:var(--tap,32px)}

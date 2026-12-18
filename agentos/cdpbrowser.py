@@ -710,6 +710,11 @@ class Browser:
     async def start(self):
         if self.running:
             return
+        w = plain_open(self.uid)
+        if w:
+            # the profile is open in an ordinary window (open_plain): one Chromium per profile
+            raise CDPError(f"A sign-in window for {w['site']} is open on this computer. Close it and "
+                           f"the shared browser starts again.")
         st = status(self.cfg)
         if not st["ok"]:
             raise CDPError(st["why"])
@@ -1675,6 +1680,136 @@ async def forget_site(uid: str, cfg: dict, home: Path, site: str) -> str:
         if isinstance(d, dict) and d.pop(site, None) is not None:
             p.write_text(json.dumps(d, indent=1))
     return f"signed out of {site} in the shared browser"
+
+
+# ---- signing in in an ordinary window -----------------------------------------------------
+# Reported with a screenshot of Google's "Couldn't sign you in: this browser or app may not be
+# secure" on Suno's sign-in. The shared browser is driven over Chrome's remote-control pipe, so
+# every page reads navigator.webdriver as true, and Google refuses a sign-in from such a browser
+# on purpose. Bento does not hide that it is automated. Instead the SAME profile is opened as a
+# plain window on this computer's screen, with no pipe and no automation switches: the person
+# signs in there themselves, closes it, and the session it leaves is the one missions use.
+# One Chromium per profile, so the shared browser is stopped first and refuses to start while
+# the window is open.
+
+_PLAIN: dict[str, dict] = {}       # uid -> {"proc", "site", "since", "browser"}
+PLAIN_CHECK_S = 30                 # how long after the window closes the sign-in is checked
+
+
+def plain_open(uid: str) -> dict | None:
+    """The ordinary sign-in window this person has open now, or None."""
+    w = _PLAIN.get(uid or "")
+    if w and w["proc"].returncode is None:
+        return {"site": w["site"], "since": w["since"]}
+    return None
+
+
+def plain_problem(cfg: dict | None = None) -> str:
+    """Why an ordinary window can't open on this computer's screen, or ''."""
+    st = status(cfg)
+    if not st.get("ok"):
+        return st.get("why") or "the browser can't run here"
+    if sys.platform == "darwin":
+        return ""
+    from . import screen
+    if not (screen._wayland() or os.environ.get("DISPLAY")):
+        return ("This computer has no screen for a window to open on. Sign in from a computer "
+                "with a screen, or use the Web window and a site's other way to sign in.")
+    return ""
+
+
+def plain_argv(binary_path: str, profile: Path, url: str) -> list[str]:
+    """Chromium as a person runs it: no remote-debugging pipe, no automation switches, no
+    headless mode. The profile is the shared browser's, so the session stays."""
+    args = [binary_path, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+            "--password-store=basic", "--new-window"]
+    if sys.platform != "darwin":
+        from . import screen
+        args.append(screen._ozone())
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        args.append("--no-sandbox")       # Chromium refuses to start as root otherwise
+    return args + [url]
+
+
+async def open_plain(uid: str, cfg: dict, home: Path, site: str, on_done=None) -> dict:
+    """Open `site` in an ordinary window on this computer's screen, with the shared browser's
+    profile. Returns at once; when the window closes, the profile is put away (sealed again on
+    a machine with accounts), the sign-in is noted if the site left a session, and `on_done`
+    (async, optional) is called with the site and whether it did."""
+    site = site_of("https://" + str(site or "").strip().split("://")[-1])
+    if not site or "." not in site:
+        raise CDPError("say which site, like suno.com")
+    why = plain_problem(cfg)
+    if why:
+        raise CDPError(why)
+    if plain_open(uid):
+        raise CDPError(f"A sign-in window for {_PLAIN[uid or '']['site']} is already open. Close it first.")
+    b = _BROWSERS.get(uid or "")
+    if b is None:
+        b = _BROWSERS[uid or ""] = Browser(uid, cfg, home)
+    b.cfg = cfg
+    async with b._lock:
+        if b.running:
+            await b.stop()                  # one Chromium per profile
+        prof = await b._open_profile()
+    quiet_prefs(prof)
+    argv = plain_argv(status(cfg)["binary"], prof, f"https://{site}")
+    env = plain_env(os.environ)
+    proc = await asyncio.create_subprocess_exec(*argv, stdin=asyncio.subprocess.DEVNULL,
+                                                stdout=asyncio.subprocess.DEVNULL,
+                                                stderr=asyncio.subprocess.DEVNULL, env=env,
+                                                start_new_session=True)
+    _PLAIN[uid or ""] = {"proc": proc, "site": site, "since": time.time(), "browser": b}
+
+    async def done():
+        await proc.wait()
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(b._close_profile)
+        _PLAIN.pop(uid or "", None)
+        signed = False
+        with contextlib.suppress(Exception):
+            signed = await asyncio.wait_for(_has_session(uid, cfg, home, site), PLAIN_CHECK_S)
+        if signed:
+            note_signed_in(home, site, "signed in by you in a normal window")
+        if on_done:
+            with contextlib.suppress(Exception):
+                await on_done(site, signed)
+    task = asyncio.create_task(done())
+    _PLAIN_TASKS.add(task)
+    task.add_done_callback(_PLAIN_TASKS.discard)
+    return {"site": site, "pid": proc.pid}
+
+
+_PLAIN_TASKS: set = set()
+
+
+def plain_env(environ) -> dict:
+    """The window's environment: none of Bento's own settings, and the desktop's Wayland socket
+    named when a service started without one (screen._wayland finds it from the machine)."""
+    env = {k: v for k, v in environ.items() if not k.startswith(("AGENTOS_", "BENTO_"))}
+    # Chromium puts its single-instance socket in TMPDIR and stops at once ("Socket path too
+    # long") when that folder's name is long: unix sockets have 107 bytes
+    if len(env.get("TMPDIR") or "") > 60:
+        env["TMPDIR"] = "/tmp"
+    if sys.platform != "darwin" and not env.get("DISPLAY"):
+        from . import screen
+        sock = screen._wayland()
+        if sock:
+            env.setdefault("XDG_RUNTIME_DIR", str(Path(sock).parent))
+            env.setdefault("WAYLAND_DISPLAY", Path(sock).name)
+    return env
+
+
+async def _has_session(uid: str, cfg: dict, home: Path, site: str) -> bool:
+    """Did the site leave a cookie in the profile? A session is a cookie on the site's own
+    domain; reading the cookie jar opens the shared browser, which it would do anyway."""
+    b = await get(uid, cfg, home)
+    got = await b.cdp.send("Storage.getCookies", {})
+    for c in (got or {}).get("cookies") or []:
+        dom = str(c.get("domain") or "").lstrip(".")
+        if dom == site or dom.endswith("." + site):
+            return True
+    return False
 
 
 # ---- the registry ----------------------------------------------------------------------

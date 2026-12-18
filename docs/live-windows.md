@@ -34,6 +34,11 @@ reads the page in the same tab, with your session, and answers.
 
 ![The agent's answer in Chat, read from the orders page after you signed in](screenshots/live-browser-answer.png)
 
+Google is the one site this doesn't work for: it refuses to sign in to a browser a program drives,
+and the Web window says it is one. When that happens the Web window offers **Open a normal window**,
+which opens the same browser as an ordinary window on this computer for you to sign in. See
+[Websites → Google sign-in](sites.md#google-sign-in-a-normal-window).
+
 ### When you're on your phone
 
 If you asked from Telegram or WhatsApp, the agent asks you there. It sends a picture of the

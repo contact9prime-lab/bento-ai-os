@@ -721,6 +721,47 @@ user." Six rules:
   and then set up from ticked departments lost the line. Removing a company switches its desks
   and missions off (nothing would sign their work off) and keeps its agents and space.
 
+**A company's principles go with its agents' souls, and nobody fitting is the person's choice** (`company.clean_principles`/
+`principles`/`principles_note`/`company_for`, `nobody_fits`/`hire`/`HIRE_TOOLS`, the `add_to_company` tool, `co-s-principles` in
+11k-companies.js, `bento company edit --principles`; `docs/company.md`, `tests/test_company_principles.py`, live run
+`packaging/dev/company-principles/run.py`). Asked for as "the company would have principles like soul in the Orchestrator;
+the principles and soul would work hand in hand" and "propose to create a new company or agents in the same company, let
+the user do that". Five rules:
+- **Principles are the person's lines on the company dict** (≤ `PRINCIPLES_MAX` lines of `PRINCIPLE_CHARS`), so they park
+  with it; set only by `PUT /api/companies/one` and the CLI, a `company.principles` ledger row each. No agent tool, and
+  `company` isn't in CONFIG_SAFE_KEYS.
+- **Heard right after the soul, by everybody working for that company**: the built-in lead (`Agent._system` puts the note
+  first in its memory text), a forwarded lead (`executors.identity_note`), a desk's or mission's master (`_master_persona`)
+  and its specialists (`ControlPlane._persona`), whichever company `company_for` finds (the flow's, else the department's).
+  Nobody outside the company hears them. The note says the principles win on the company's work and never widen anything.
+- **Bosses and the auditor judge against them** (`review_task`/`audit_task(principles=)` from the flow's own company cfg).
+- **With a company open, the lead never builds somebody on its own** (`route_note` → `nobody_fits`): it lays out add to
+  this company / open another / new company / do it once, then calls the tool for the answer. `add_to_company` is
+  ALWAYS_ASK, action `company.people` (in `_NO_COMPANY`, so refused to everybody but the person's lead), on the team door.
+- **A hired person gets only `HIRE_TOOLS`** (a department's kit plus the shared browser); the rest is dropped and named on
+  the card and in the answer. A browser worker's soul is told a page's words are other people's.
+
+**A replayed step's target is the person's own** (`ethicsctx.replaying`, set around each step by `Agent._replay_door` and
+`server._recording_replay`; `tests/test_company_principles.py`). Reported as an ethics card that wanted "send to
+duckduckgo.com" typed on step 3 of a recording the person had just pressed Replay on: a replay has no words of the person's
+for the "never named" check to trace. The steps were approved when recorded or kept on a card, so `traced` says yes inside a
+replay; the leak-after-a-secret check and a commit's ask still run. Never set it for an agent's own browser steps.
+
+**A mission's executor is laid out as an app's: each permission, its switch, and what it was used for** (`missionview.usage`/
+`_run_ids`, `detail()["usage"]`/`["parts"]`, `flows.set_parts`, `PUT /api/missions/{name}/executor/parts`, step 4 and
+`jobExecParts` in 14a-jobs.js; `docs/missions.md`, `tests/test_mission_editor_boxes.py`). Asked for as "the executors of the
+mission should be the same way as the app and agents, with the permission list and what has been permitted to execute; it's
+too crowded in the mission". Four rules:
+- **Usage is read from the ledger, never counted beside it**: audit rows whose `run_id` is one of this mission's runs (and two
+  levels of the runs inside them), last `USAGE_DAYS`, matched to a permission by action and resource pattern; a refusal no
+  permission covers is listed apart. Another mission's rows never count.
+- **Each permission is said in words once** (`grant_words`: browser read/act/commit, a recording by its name, the graph); a
+  site named by the mission and by a recording grant one row, shown once.
+- **Sites, recordings, own tools and the run limit are added and taken out in the executor** (`set_parts` → `save`, so the
+  same cleaners decide and a recording that isn't kept is refused), never in the Edit form, which stays short and never
+  touches them. A person's route, a `flow.write` ledger row; no agent tool.
+- Its Add box stays open across its own repaints (`JOB_DETAIL.addOpen`).
+
 **A company is addressed by name, and the lead decides who does the work** (`company.parse_company`/
 `open_here`/`route_note`/`others_note`/`of_flow`/`place_mission`, `ControlPlane.open_company`, `fabric.company_turn`,
 the `open_company` and `new_company` tools; `docs/company.md`, `tests/test_at_company.py`). Asked for as "@company in
@@ -6054,6 +6095,20 @@ Web window, recordings, Stage pictures, app screenshots and printed pages all sa
 - **No test fetches it**: `tests/conftest.py` points the list of builds at an address nothing answers and the folder at
   the suite's own. A test that forgot its stand-in reached for Google's host.
 Not run: the real download (this session's network refuses Google's host) and the macOS build.
+
+**Google sign-in is done in an ordinary window, never by hiding the automation** (`cdpbrowser.open_plain`/`plain_argv`/
+`plain_env`/`plain_problem`/`plain_open`, `POST /api/sites/signin-window`, `sitesSignInWindow`/`sitesFromGoogle` in 11n,
+the Web window's `.bw-gate`, `bento sites signin SITE --window`; `docs/sites.md`, `tests/test_plain_signin_window.py`, live
+run `packaging/dev/plain-signin/run.py` on Xvfb). Reported as Google's "This browser or app may not be secure" in the Web
+window. Measured: the shared browser reports `navigator.webdriver` true, the ordinary window false. Four rules:
+- **Never make the shared browser pass as a person's.** The ordinary window is the same profile with no debugging pipe,
+  no headless mode and nothing driving it; the person signs in, closes it, and missions use the session.
+- **Only from this computer** (`_at_machine`): it opens on this machine's screen. Elsewhere the row says so, never a
+  dead button. No agent tool opens one; a `browser.signin` ledger row each.
+- **One Chromium per profile**: `open_plain` stops the shared browser, `Browser.start` refuses while the window is open,
+  and closing it puts the profile away (resealed with accounts) and notes the site if it left a cookie.
+- **Chromium's single-instance socket lives in TMPDIR** and it stops at once when that path is long (`plain_env` uses
+  `/tmp` past 60 characters). Found because the live run's scratch TMPDIR was long.
 
 **A tab is named by asking the page** (`Browser._title`, from `_on_dom`; `_on_target` never lets the address replace
 a title the page gave). Measured with a raw CDP probe on headless Chrome 153: the only `targetInfoChanged` after a load
