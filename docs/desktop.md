@@ -281,6 +281,10 @@ Bento starts light. Your choice is remembered: a browser that never chose gets P
 
 <img src="screenshots/porcelain-phone.png" alt="Porcelain on a 390px phone: Settings, AI providers, in the light look" width="30%">
 
+In Porcelain a text box has a soft line and a warm fill, a dropdown shows its arrow, and the box you're typing in is outlined in the accent.
+
+![Settings, Appearance, Office in Porcelain: Style and Office pet as dropdowns with arrows, Name on the door and Describe it as text boxes with a soft line](screenshots/appearance-fields-desk.png)
+
 ![Nova, the default look: the greeting and the prompt bar over its indigo-violet wallpaper](screenshots/nova-desktop.png)
 
 ![Chat in Nova: the violet send button, white text on the accent, the Geist typeface](screenshots/nova-chat.png)
