@@ -77,6 +77,7 @@ GOALS = {
     "request_capability": "Give a department or an agent an ability it lacks",
     "open_company": "Open another of your companies",
     "new_company": "Start a new company",
+    "add_to_company": "Add a person to your company",
     "add_mcp_server": "Add a tool server",
     "install_openclaw_plugin": "Install a plugin",
     "enable_openclaw_plugin": "Switch a plugin on",
@@ -187,6 +188,20 @@ def body(name: str, args: dict) -> str:
                 + (f"\nWhat it is: {args.get('about')}" if args.get("about") else "")
                 + (f"\nWhat it is for: {args.get('objective')}" if args.get("objective") else "")
                 + "\nIt starts with no departments. The company that is open now is kept as it is.")
+    if name == "add_to_company":
+        # who joins, where and with what: the tools are the closed set company.hire keeps
+        from . import company as _co
+        asked = [str(x) for x in (args.get("tools") or [])]
+        kept = [x for x in asked if x in _co.HIRE_TOOLS]
+        left = [x for x in asked if x not in _co.HIRE_TOOLS]
+        return (f"{args.get('name') or '(no name)'}"
+                + (f", {args.get('title')}" if args.get("title") else "")
+                + f", joins {args.get('department') or '(no department)'}"
+                + (f" (a new department: {args.get('department_about')})" if args.get("department_about") else "")
+                + f".\nTheir job: {' '.join(str(args.get('job') or '').split())[:400]}"
+                + f"\nTools: {', '.join(kept) or 'recall, save_report'}"
+                + (f"\nLeft out (not a company person's tool): {', '.join(left)}" if left else "")
+                + "\nEach of their steps still passes your permissions, and posting or sending asks you.")
     if name == "request_capability":
         # what is asked, for whom and why, in words; the ability is one of a closed set
         who = str(args.get("who") or args.get("_from") or "an agent")

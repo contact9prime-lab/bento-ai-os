@@ -78,7 +78,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "brief_item": ("brief",),
     "registry_install": ("registry", "apps", "skills", "mcp", "agents", "train"),
     "registry_publish": ("registry",),
-    "set_office": ("company",), "new_company": ("company", "agents", "missions"),
+    "set_office": ("company",), "new_company": ("company", "agents", "missions"), "add_to_company": ("company", "agents"),
     "open_company": ("company", "agents", "missions"),
     "show_scene": ("stage",),
     "write_file": ("files",), "save_report": ("files",),

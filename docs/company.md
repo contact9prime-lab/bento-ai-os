@@ -175,6 +175,28 @@ From a terminal: `bento company add AGENT DEPARTMENT [--company NAME] [--title "
 
 <img src="screenshots/company-people-phone.png" alt="The same people dialog on a 390px phone, with the department picker and 44px buttons" width="300">
 
+### Its principles
+
+A company can have principles: how its work is done, one a line. "Original songs only, never
+copy a real artist." "Say where every number came from." Write them in Settings → Companies →
+About, under the goal.
+
+- Every agent working for the company hears them right after its own soul: your agent (on any
+  brain, Claude Code and Codex included), each mission's orchestrator and the people in its
+  departments. The soul says who an agent is; the principles say how this company works. Where
+  the two pull different ways on the company's work, the principles win.
+- The bosses who sign work off and the independent auditor judge it against them too. Work
+  that breaks one is sent back with the principle named, and the auditor lists it as a finding.
+- They never give anyone more permissions, and what you say in a chat comes first.
+- Only you set them. No agent can, and each change is a row in the ledger.
+- Up to 12 lines. They park and come back with the company.
+
+From a terminal: `bento company edit NAME --principles "one; two; three"` (`""` clears them).
+
+![Settings → Companies: the Principles box under the goal, with three principles](screenshots/company-principles-desk.png)
+
+<img src="screenshots/company-principles-phone.png" alt="The Principles box on a 390px phone" width="300">
+
 ### A scene and a theme of its own
 
 A company can open on a scene of its own, and in a theme of its own: one on the Mind, another on
@@ -780,10 +802,22 @@ answers there. When none of your companies fits, it asks whether to start one, a
 it after your yes. Both are asked every time; a no means it answers where you are.
 
 **Your agent hands work on.** Before any real piece of work it decides who does it: is it
-this company's, does a department do it, is it a specialist's job, should a specialist be
-built for it. It does the work itself only when it is alone, or for a quick answer. Its own
-shell and files are for looking, not for the job, so "run this backtest" goes to the
-department that can run code.
+this company's, does a department do it, is it a specialist's job. It does the work itself
+only when it is alone, or for a quick answer. Its own shell and files are for looking, not
+for the job, so "run this backtest" goes to the department that can run code.
+
+**When nobody fits, you choose.** If the work belongs to this company but nobody in it can do
+it, your agent doesn't build somebody on its own. It lays out the choices in one message: add
+a person to this company (in one of its departments, or a new one), open another of your
+companies, start a new company, or do it itself this once. Then it does what you picked, and
+asks once more on a card. Adding a person shows who, which department, their job and their
+tools; a tool a company person can't have (a shell, a push, sending mail) is left out and
+named. Each step the new person takes still passes your permissions, and posting or sending
+asks you.
+
+![The answer that lays out the choices: add a Suno producer to Tunebox, start a new company, or do it this once](screenshots/company-nobody-fits-desk.png)
+
+![The card that adds the person: suno-producer joins a new Studio department, with the tools listed and the shell left out](screenshots/company-add-person-card-desk.png)
 
 **A mission belongs to the company it was made in.** It runs with that company's people,
 and keeps running with them while another company is open. Nobody from another company can

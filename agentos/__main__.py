@@ -6348,8 +6348,13 @@ def _company_cli(args):
             sys.exit(1)
         fields = {k: v for k, v in (("name", getattr(args, "rename", "")), ("about", args.about),
                                     ("objective", args.objective)) if v}
+        pr = getattr(args, "principles", None)
+        if pr is not None:
+            # one a line; "" clears them (company.clean_principles)
+            fields["principles"] = pr.replace("\\n", "\n").replace(";", "\n") if pr else ""
         if not fields:
-            print('say what to change: --rename "New name", --about "what it does", --objective "what it is for"')
+            print('say what to change: --rename "New name", --about "what it does", --objective "what it is for", '
+                  '--principles "one; two; three"')
             sys.exit(1)
         if up:
             d = _api_call(port, "/api/companies/one", "PUT", {"id": hit["id"], **fields})
@@ -6362,8 +6367,14 @@ def _company_cli(args):
                 print(f"✗ {e}")
                 sys.exit(1)
             _cfgmod.save_config(cfg)
-            co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})")
+            co.record(store, f"company changed from the terminal: {hit['name']} ({', '.join(fields)})",
+                      action="company.principles" if set(fields) == {"principles"} else "company.write")
         print(f"✓ {fields.get('name') or hit['name']}: {', '.join(fields)} saved.")
+        if "principles" in fields:
+            now = co.clean_principles(fields["principles"])
+            print("  its principles:" if now else "  it has no principles now.")
+            for x in now:
+                print(f"  - {x}")
         return
     if a in ("route", "handoffs", "handoff", "routes"):
         # who does the work (dispatch.py): a dry run, the record, the mode, what was learned
@@ -14207,6 +14218,8 @@ def main():
     p_co.add_argument("--title", default="", help="add: what the person does there, in a few words")
     p_co.add_argument("--move", action="store_true", help="add: move them here from another of your companies")
     p_co.add_argument("--objective", default="", help="setup, new, edit: what the company is trying to achieve")
+    p_co.add_argument("--principles", default=None,
+                      help='edit: how this company\'s work is done, one per line or separated by ";" ("" clears them)')
     p_co.add_argument("--about", default="", help="new, edit, industry: what the company does, in one line")
     p_co.add_argument("--rename", default="", help="edit: the company's new name")
     p_co.add_argument("--departments", default="", help="setup: exactly these, e.g. admin,hr,finance,sales")

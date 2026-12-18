@@ -560,7 +560,7 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               # which company the desk is in, and a new one: the person's, every time. The
               # lead offers it when the work asked for is another company's; '@Company' in
               # a chat asks the same card
-              "open_company", "new_company",
+              "open_company", "new_company", "add_to_company",
               # this OS's own code and a restart that loads it, and who the agent is from now
               # on. No autonomy level answers these, and neither does a remembered yes
               "develop_agentos", "restart_agentos", "update_soul",
@@ -2390,6 +2390,29 @@ class Toolbox(usersmod.Scoped):
                 f"departments or people yet: tell the person they can set them up in the "
                 f"Office, under Company (it drafts them from a line about the business). "
                 f"Until then, answer what was asked yourself, for this company.")
+
+    async def add_to_company(self, name: str, job: str, department: str, title: str = "",
+                             tools: list | None = None, department_about: str = "") -> str:
+        """Add a new person to the open company, in one of its departments or a new one
+        (company.hire). ALWAYS_ASK: the lead proposes it after the person chose it, and the
+        person says yes on a card that shows who, where and with which tools."""
+        from . import company as companymod
+        from . import config as cfgmod
+        try:
+            got = companymod.hire(self.cfg, self.store, name, job, department, title, tools or [],
+                                  department_about)
+        except ValueError as e:
+            return f"[error] {e}"
+        cfgmod.save_config(self.cfg)
+        companymod.record(self.store, f"{got['agent']} joined {got['department']} in "
+                                      f"{got['company'] or 'your company'}, proposed by your agent",
+                          action="company.people")
+        await self._company_moved()
+        return (f"[added] {got['agent']} works in {got['department']}"
+                + (" (a new department)" if got["new_department"] else "")
+                + f" at {got['company'] or 'the company'}, with {', '.join(got['tools']) or 'recall and save_report'}."
+                + (f" Not given (not a tool a company person may have): {', '.join(got['dropped'])}." if got["dropped"] else "")
+                + f" Hand the work over now with department_task to {got['department']}.")
 
     async def _company_moved(self) -> None:
         if self.broadcast:
@@ -5417,6 +5440,8 @@ class Toolbox(usersmod.Scoped):
             return "risky", "Your agent thinks what you asked is this company's work."
         if name == "new_company":
             return "risky", "None of your companies is for this, and you said yes to starting one."
+        if name == "add_to_company":
+            return "risky", "Adds a new person to your company, who will do work for it from now on."
         if name == "request_capability":
             who = str(args.get("who") or args.get("_from") or "an agent")
             return "risky", (f"Gives {who} an ability it does not have: "
@@ -9428,6 +9453,24 @@ COMPANY_SWITCH_SCHEMAS = [{
                                     "an empty company"}},
         "required": ["name"]},
 }]
+COMPANY_SWITCH_SCHEMAS.append({
+    "name": "add_to_company",
+    "description": "Add a new person to the open company, in one of its departments or a new "
+                   "one, when real work belongs to this company, nobody here fits it, AND the "
+                   "person chose this when you laid out the choices. They confirm on a card that "
+                   "shows who, where and which tools. Use open_company or new_company instead when "
+                   "the work is another business.",
+    "parameters": {"type": "object", "properties": {
+        "name": {"type": "string", "description": "short-kebab-case name, e.g. suno-producer"},
+        "job": {"type": "string", "description": "what they do, in a sentence or two: this becomes who they are"},
+        "department": {"type": "string", "description": "an existing department's name, or a new one's"},
+        "title": {"type": "string", "description": "their job title, e.g. Music producer"},
+        "tools": {"type": "array", "items": {"type": "string"},
+                  "description": "exactly the tools the job needs, e.g. browser_open, browser_read, "
+                                 "browser_click, browser_type, fetch_url, save_report, run_python"},
+        "department_about": {"type": "string", "description": "for a new department: one line, what it does"}},
+        "required": ["name", "job", "department"]},
+})
 TOOL_SCHEMAS.extend(COMPANY_SWITCH_SCHEMAS)
 
 #: Tools whose reads and writes belong to the turn's space. The agent loop injects

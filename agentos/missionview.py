@@ -11,6 +11,8 @@ Free of HTTP and asyncio, so `bento job show` reads the same answer with the ser
 """
 from __future__ import annotations
 
+import time
+
 from . import flows as flowsmod
 
 # what a sink is, in words (a mission may deliver to several)
@@ -188,6 +190,73 @@ def grant_words(g: dict, mission: str) -> str:
     return f"{who}: {no}{act} on {res}"
 
 
+USAGE_DAYS = 30              # how far back "what it has used" reads the ledger
+USAGE_REFUSED = 8            # refusals outside its executor, listed at most
+
+
+def _run_ids(store, name: str, since: float) -> list[str]:
+    """This mission's runs since `since`, and the runs inside them (its specialists' hand-overs,
+    two levels down): the runs whose ledger rows are the mission's."""
+    try:
+        top = [r[0] for r in store.db.execute(
+            "SELECT id FROM fabric_runs WHERE kind='flow' AND ref=? AND started_at>=?", (name, since))]
+    except Exception:                                            # noqa: BLE001
+        return []
+    out, layer = list(top), list(top)
+    for _ in range(2):
+        if not layer:
+            break
+        q = ",".join("?" * len(layer))
+        try:
+            layer = [r[0] for r in store.db.execute(f"SELECT id FROM fabric_runs WHERE parent_run IN ({q})", layer)]
+        except Exception:                                        # noqa: BLE001
+            layer = []
+        out += layer
+    return out[:2000]
+
+
+def usage(store, name: str, grants: list[dict], days: int = USAGE_DAYS) -> dict:
+    """What the mission has actually done with its executor, read from the ledger: for each
+    permission (by its key) how many steps it allowed and when last, and the steps it refused
+    that no permission covers. Asked for as "the executors of the mission should be the same way
+    as the app and agents, with the permission list and what has been permitted to execute"."""
+    import fnmatch
+    since = time.time() - days * 86400
+    ids = _run_ids(store, name, since)
+    per = {g["key"]: {"used": 0, "refused": 0, "last": 0.0} for g in grants}
+    stray: dict = {}
+    if not ids:
+        return {"by_key": per, "refused": [], "days": days, "runs": 0}
+    rows = []
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        q = ",".join("?" * len(part))
+        try:
+            rows += store.db.execute(f"SELECT action, resource, effect, ts FROM audit WHERE run_id IN ({q}) "
+                                     f"AND ts>=? AND action NOT IN ('model.use','grant.write','grant.revoke')",
+                                     (*part, since)).fetchall()
+        except Exception:                                        # noqa: BLE001
+            pass
+    for action, resource, effect, ts in rows:
+        hit = next((g for g in grants if g.get("effect") != "deny" and g["action"] == action
+                    and fnmatch.fnmatchcase(str(resource or ""), str(g["resource"] or ""))), None)
+        if hit:
+            u = per[hit["key"]]
+            if effect == "allow":
+                u["used"] += 1
+                u["last"] = max(u["last"], float(ts or 0))
+            elif effect == "deny":
+                u["refused"] += 1
+        elif effect == "deny":
+            k = f"{action} {resource}"
+            s = stray.setdefault(k, {"action": action, "resource": resource, "times": 0, "last": 0.0})
+            s["times"] += 1
+            s["last"] = max(s["last"], float(ts or 0))
+    refused = sorted(stray.values(), key=lambda s: -s["last"])[:USAGE_REFUSED]
+    return {"by_key": per, "refused": refused, "days": days,
+            "runs": len([1 for _ in ids])}
+
+
 def detail(store, cfg: dict, name: str) -> dict | None:
     """Everything a mission is, in the order it happens. None when there is no such mission."""
     f = store.get_flow(name)
@@ -242,6 +311,14 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         "sites": sites, "recordings": recs, "db": db,
         "devices": perms.get("devices") or {},
         "grants": grants,
+        # what each permission was used for, and what it was refused outside them (the ledger)
+        "usage": usage(store, f["name"], grants),
+        # what the executor holds that a person may add to or take from (PUT …/executor/parts)
+        "parts": {"sites": [{"site": s.get("site"), "mode": "read" if not s.get("act") else
+                             ("auto" if s.get("publish") == "auto" else "ask")}
+                            for s in perms.get("sites") or [] if isinstance(s, dict)],
+                  "recordings": [str(r.get("name") or "") for r in perms.get("recordings") or [] if isinstance(r, dict)],
+                  "tools": list(own["tools"]), "runs_per_day": own["runs_per_day"]},
         # its own executor: what the mission does itself, the apps it may call, its run limit
         "own": {"tools": own["tools"], "apps": apps, "runs_per_day": own["runs_per_day"],
                 "runs_today": flowsmod.runs_today(store, f["name"]) if own["runs_per_day"] else 0,

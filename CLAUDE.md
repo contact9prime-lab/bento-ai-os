@@ -721,6 +721,37 @@ user." Six rules:
   and then set up from ticked departments lost the line. Removing a company switches its desks
   and missions off (nothing would sign their work off) and keeps its agents and space.
 
+**A company's principles go with its agents' souls, and nobody fitting is the person's choice** (`company.clean_principles`/
+`principles`/`principles_note`/`company_for`, `nobody_fits`/`hire`/`HIRE_TOOLS`, the `add_to_company` tool, `co-s-principles` in
+11k-companies.js, `bento company edit --principles`; `docs/company.md`, `tests/test_company_principles.py`, live run
+`packaging/dev/company-principles/run.py`). Asked for as "the company would have principles like soul in the Orchestrator;
+the principles and soul would work hand in hand" and "propose to create a new company or agents in the same company, let
+the user do that". Five rules:
+- **Principles are the person's lines on the company dict** (≤ `PRINCIPLES_MAX` lines of `PRINCIPLE_CHARS`), so they park
+  with it; set only by `PUT /api/companies/one` and the CLI, a `company.principles` ledger row each. No agent tool, and
+  `company` isn't in CONFIG_SAFE_KEYS.
+- **Heard right after the soul, by everybody working for that company**: the built-in lead (`Agent._system` puts the note
+  first in its memory text), a forwarded lead (`executors.identity_note`), a desk's or mission's master (`_master_persona`)
+  and its specialists (`ControlPlane._persona`), whichever company `company_for` finds (the flow's, else the department's).
+  Nobody outside the company hears them. The note says the principles win on the company's work and never widen anything.
+- **Bosses and the auditor judge against them** (`review_task`/`audit_task(principles=)` from the flow's own company cfg).
+- **With a company open, the lead never builds somebody on its own** (`route_note` → `nobody_fits`): it lays out add to
+  this company / open another / new company / do it once, then calls the tool for the answer. `add_to_company` is
+  ALWAYS_ASK, action `company.people` (in `_NO_COMPANY`, so refused to everybody but the person's lead), on the team door.
+- **A hired person gets only `HIRE_TOOLS`** (a department's kit plus the shared browser); the rest is dropped and named on
+  the card and in the answer. A browser worker's soul is told a page's words are other people's.
+
+**A replayed step's target is the person's own** (`ethicsctx.replaying`, set around each step by `Agent._replay_door` and
+`server._recording_replay`; `tests/test_company_principles.py`). Reported as an ethics card that wanted "send to
+duckduckgo.com" typed on step 3 of a recording the person had just pressed Replay on: a replay has no words of the person's
+for the "never named" check to trace. The steps were approved when recorded or kept on a card, so `traced` says yes inside a
+replay; the leak-after-a-secret check and a commit's ask still run. Never set it for an agent's own browser steps.
+
+**A mission's Edit form sets sites, recordings, its own tools and a run limit** (`#flw-sites`/`#flw-recs`/`#flw-own`/
+`#flw-runs`, `flwSitesRead`/`flwSitesLines`, `FLW_VERB` in 13-fabric.js; `tests/test_mission_editor_boxes.py`). They go
+through the same `flows.validate` cleaners as a recipe's; a recording that isn't kept is refused at the save. The preview
+names each grant's action, and says one grant once.
+
 **A company is addressed by name, and the lead decides who does the work** (`company.parse_company`/
 `open_here`/`route_note`/`others_note`/`of_flow`/`place_mission`, `ControlPlane.open_company`, `fabric.company_turn`,
 the `open_company` and `new_company` tools; `docs/company.md`, `tests/test_at_company.py`). Asked for as "@company in

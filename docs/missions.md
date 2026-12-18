@@ -285,6 +285,26 @@ and `bento flow db NAME` shows its tables and how many rows each holds. It never
 
 <img src="screenshots/mission-db-editor-phone.png" alt="The same tables box in the mission editor on a 390px phone, under the files it may read and write" width="300">
 
+## Sites, recordings, its own tools and a run limit
+
+A mission's **Edit** form has four boxes for what it does beyond its agents' own tools:
+
+- **Sites it works on**: one site a line, worked in your signed-in browser (sign in once in
+  Settings → Accounts → Websites). Add `read` to only read it, or `auto` to let it post, send or
+  pay there without asking you each time. Without `auto`, every post asks you.
+- **Recordings it may replay**: one a line, by the name you kept it under. The consent is for its
+  steps as they are when you save; change the recording and the mission asks you to save again.
+- **Tools it uses itself**: tools the mission's orchestrator calls directly, like `run_python` or
+  `notify`, or `mcp:server` for every tool of a connected server.
+- **Runs a day at most**: 0 is no limit. A run past it is skipped and says why.
+
+The preview under the form says what each one grants before you save, and Details → Its
+executor switches any of them off later.
+
+![A mission's Edit form with suno.com, the Make a Suno song recording, notify and two runs a day, and the preview of what it grants](screenshots/mission-edit-boxes-desk.png)
+
+<img src="screenshots/mission-edit-boxes-phone.png" alt="The same boxes on a 390px phone, one under another" width="300">
+
 ## Missions that replay something you recorded
 
 A task you did once in the Web window can be kept as a [recording](recordings.md) and replayed by

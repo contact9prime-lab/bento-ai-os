@@ -31476,6 +31476,9 @@ function coSetDraw(){
         {desc:'Your agent reads it to tell this business from your others.',f:'company line about what it does'})}
       ${pRow('Goal',`<textarea id="co-s-goal" rows="2" maxlength="400" placeholder="What should it achieve?" aria-label="Goal">${esc(d.objective||'')}</textarea>`,
         {desc:'What the company is for. Its departments and missions work towards it.',stack:true,f:'company objective goal'})}
+      ${pRow('Principles',`<textarea id="co-s-principles" rows="4" maxlength="3000" placeholder="One a line, e.g.&#10;Original work only, never copy an artist&#10;Say where every number came from" aria-label="Principles">${esc((d.principles||[]).join('\n'))}</textarea>`,
+        {desc:'How its work is done. Its agents hear these with their soul.',stack:true,f:'company principles values rules soul culture',
+         more:'The lead, each mission’s orchestrator and the people in its departments work by these, and the bosses and the auditor check finished work against them. They never give anyone more permissions. Up to 12 lines.'})}
       <div class="co-set-go">${d.active?'':`<button class="endbtn" data-co-open="${esc(d.id)}">Open it</button>`}
         ${d.active||!d.id?'':`<button class="endbtn co-set-del" data-co-del="${esc(d.id)}" data-co-name="${esc(d.name)}">Remove…</button>`}</div>
       ${COSET.cerr?`<div class="co-bad" role="alert">${esc(COSET.cerr)}</div>`:''}</div>`:'';
@@ -31622,7 +31625,7 @@ function coSetWire(box){
   box.querySelectorAll('[data-co-open]').forEach(b=>b.onclick=()=>coSetOpen(b.dataset.coOpen,b));
   box.querySelectorAll('[data-co-del]').forEach(b=>b.onclick=()=>coSetRemove(b.dataset.coDel,b.dataset.coName,b));
   const ed=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetEdit({[key]:e.value},e)};
-  ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');
+  ed('co-s-name','name');ed('co-s-about','about');ed('co-s-goal','objective');ed('co-s-principles','principles');
   const look=(id,key)=>{const e=box.querySelector('#'+id);if(e)e.onchange=()=>coSetDesktop({[key]:e.value},e)};
   look('co-s-scene','scene');look('co-s-theme','theme');look('co-s-world','world');
   const go=box.querySelector('#co-n-go');if(go)go.onclick=()=>coSetCreate(go);
@@ -34322,16 +34325,18 @@ function devTrigWords(c){
     +(sec?' for '+(sec<60?sec+' s':Math.round(sec/60)+' min'):'');
 }
 async function openFLW(name,draft){
-  const [subs,tools,skills,models,links,devs]=await Promise.all([
+  const [subs,tools,skills,models,links,devs,recs]=await Promise.all([
     fetch('/api/subagents').then(r=>r.json()).catch(()=>({subagents:[]})),
     fetch('/api/tools').then(r=>r.json()).catch(()=>({tools:[]})),
     fetch('/api/skills').then(r=>r.json()).catch(()=>({skills:[]})),
     fetch('/api/models').then(r=>r.json()).catch(()=>({models:[]})),
     fetch('/api/team/links').then(r=>r.json()).catch(()=>({links:[]})),
-    fetch('/api/devices/things').then(r=>r.json()).catch(()=>({machines:[]}))]);
+    fetch('/api/devices/things').then(r=>r.json()).catch(()=>({machines:[]})),
+    fetch('/api/recordings').then(r=>r.json()).catch(()=>({recordings:[]}))]);
   const ex=name?FLOWS_CACHE.find(f=>f.name===name):null;
   FLW={exists:!!ex,subs:subs.subagents||[],tools:tools.tools||[],skills:skills.skills||[],
     links:(links.links||[]).map(l=>l.label),devices:(devs&&devs.machines)||[],
+    recNames:((recs&&recs.recordings)||[]).map(r=>r.name).filter(Boolean),
     models:models.models||[],q:'',draft:(draft||null),
     d:ex?JSON.parse(JSON.stringify(ex))
        :Object.assign({name:'',description:'',mission:'',roster:[],model:'',
@@ -34467,6 +34472,10 @@ async function devWhen(machine,item){
   FLW.d.mission='When this happens, find out what is going on and tell me. If something should be switched, ask me first.';
   drawFLW();
 }
+var FLW_VERB={'browser.read':'read ','browser.act':'click and type on ','browser.commit':'post on ',
+  'recording.replay':'replay ','agent.invoke':'call ','tool.use':'use ','memory.write':'remember in ',
+  'memory.read':'recall from ','fs.read':'read ','fs.write':'write ','net.fetch':'fetch ','app.call':'ask '};
+function flwVerb(a){return FLW_VERB[a]||''}
 async function flwPreview(){
   const box=$('#flw-preview');if(!box)return;
   flwCollect();
@@ -34474,11 +34483,23 @@ async function flwPreview(){
     const r=await fetch('/api/flows/preview',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(FLW.d)}).then(r=>r.json());
     if(r.error){box.innerHTML=`<span style="color:var(--warn,#f59e0b)">${esc(r.error)}</span>`;return}
-    const g=r.grants||[];
+    // a site the mission names and a recording that works on it both read it: say it once
+    const seen=new Set(),g=(r.grants||[]).filter(x=>{const k=x.effect+x.action+x.resource;if(seen.has(k))return false;seen.add(k);return true});
     box.innerHTML=`Saving grants <b>${g.length}</b> permission${g.length===1?'':'s'}: `
-      +esc(g.slice(0,6).map(x=>(x.effect==='deny'?'✕ ':'✓ ')+x.resource).join(' · '))
+      // the action's own word beside the resource: one site is read, acted on and replayed on,
+      // and three bare "site:suno.com" said nothing about which was which
+      +esc(g.slice(0,6).map(x=>(x.effect==='deny'?'✕ ':'✓ ')+flwVerb(x.action)+x.resource).join(' · '))
       +(g.length>6?` +${g.length-6} more`:'');
   }catch(e){}
+}
+/* A mission's sites as lines: "suno.com", "news.example read", "shop.example auto". */
+function flwSitesLines(sites){
+  return (sites||[]).map(s=>typeof s==='string'?s:(s.site+(!s.act?' read':s.publish==='auto'?' auto':''))).join('\n');
+}
+function flwSitesRead(text){
+  const out=[];String(text||'').split('\n').forEach(l=>{const w=l.trim().split(/\s+/);if(!w[0])return;
+    const how=(w[1]||'').toLowerCase();out.push({site:w[0],act:how!=='read',publish:how==='auto'?'auto':'ask'})});
+  return out;
 }
 function flwCollect(){
   const d=FLW.d,g=id=>{const e=$(id);return e?e.value:''};
@@ -34494,6 +34515,15 @@ function flwCollect(){
   // its own tables: sent as the lines typed (flows.clean_db reads them); empty means none
   if($('#flw-db')){const t=g('#flw-db').trim();if(t)d.permissions.db=t;else delete d.permissions.db}
   if($('#flw-devr'))d.permissions.devices={read:lines(g('#flw-devr')),set:lines(g('#flw-devs'))};
+  // signed-in sites, recordings, its own tools and a run limit (flows.clean_sites / clean_recordings / clean_own)
+  if($('#flw-sites'))d.permissions.sites=flwSitesRead(g('#flw-sites'));
+  if($('#flw-recs')){const r=lines(g('#flw-recs'));const was=(d.permissions.recordings||[]);
+    d.permissions.recordings=r.map(n=>{const o=was.find(x=>x&&typeof x==='object'&&String(x.name||'').toLowerCase()===n.toLowerCase());
+      return o?{name:n,publish:o.publish||'ask'}:{name:n,publish:'ask'}});
+    if(!d.permissions.recordings.length)delete d.permissions.recordings}
+  if($('#flw-own')){const own={...(d.permissions.own||{}),tools:g('#flw-own').split(/[\s,]+/).map(x=>x.trim()).filter(Boolean),
+      runs_per_day:Math.max(0,+g('#flw-runs')||0)};
+    if(own.tools.length||own.runs_per_day)d.permissions.own=own;else delete d.permissions.own}
   d.permissions.memory=g('#flw-mem')||'read-space';
   {const t=document.querySelector('#flw-talk');if(t)d.permissions.talk=!!t.checked;}
   (d.triggers||[]).forEach((t,i)=>{
@@ -34626,6 +34656,18 @@ function drawFLW(){
     </div>
     <div><label>Tables it keeps between runs ${pInfo('A database of the mission’s own, apart from Bento’s, so the next run carries on from what this one left. One table a line: name, then its columns with a type (text, integer, real, boolean, date, json). Every table has an id already.')}</label>
       <textarea id="flw-db" rows="2" onchange="flwPreview()" placeholder="songs: day date, title text, plays integer" spellcheck="false">${esc(flwDbLines(p.db))}</textarea></div>
+    <div class="row" style="gap:8px">
+      <div style="flex:1"><label>Sites it works on ${pInfo('One site a line, worked in your signed-in browser. Add “read” for reading only, or “auto” to let it post, send or pay there without asking you each time. Sign in once in Settings → Accounts → Websites.')}</label>
+        <textarea id="flw-sites" rows="2" onchange="flwPreview()" placeholder="suno.com" spellcheck="false">${esc(flwSitesLines(p.sites))}</textarea></div>
+      <div style="flex:1"><label>Recordings it may replay ${pInfo('One a line, by the name you kept it under in the Web window. Its agents replay it between their other steps. If you change a recording, save the mission again.')}</label>
+        <textarea id="flw-recs" rows="2" onchange="flwPreview()" placeholder="${esc((FLW.recNames||[])[0]||'Make a Suno song')}" spellcheck="false">${esc((p.recordings||[]).map(r=>typeof r==='string'?r:(r.name||'')).filter(Boolean).join('\n'))}</textarea></div>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div style="flex:2;min-width:220px"><label>Tools it uses itself ${pInfo('Tools the mission’s orchestrator calls directly, without handing the step to an agent, e.g. run_python, notify, or mcp:server for every tool of a connected server. Each step still passes your permissions.')}</label>
+        <input id="flw-own" onchange="flwPreview()" placeholder="run_python, notify" spellcheck="false" value="${esc(((p.own||{}).tools||[]).join(', '))}"></div>
+      <div style="flex:1;min-width:150px"><label>Runs a day at most ${pInfo('0 means no limit. A run past it is skipped and says why.')}</label>
+        <input id="flw-runs" type="number" min="0" max="96" onchange="flwPreview()" value="${(p.own||{}).runs_per_day||0}"></div>
+    </div>
     ${(FLW.devices||[]).length||(p.devices&&((p.devices.read||[]).length||(p.devices.set||[]).length))?`<div class="row" style="gap:8px">
       <div style="flex:1"><label>Devices it may read ${pInfo('One per line, as machine/thing, or machine/* for everything that machine lets agents read. Its agents also need device_get in their tools.')}</label>
         <textarea id="flw-devr" rows="2" placeholder="zone-cold/*">${esc(((p.devices||{}).read||[]).join('\n'))}</textarea></div>
