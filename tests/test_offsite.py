@@ -64,5 +64,5 @@ def test_every_face_reads_it():
 
 def test_the_setup_step_is_in_both_plans_and_can_be_skipped():
     from agentos import onboarding as ob
-    assert "copy" in ob.PLANS["one"] and ob.PLANS["company"].index("copy") < ob.PLANS["company"].index("account")
+    assert "copy" in ob.PLANS["one"] and ob.PLANS["company"].index("copy") > ob.PLANS["company"].index("account")
     assert ob.BY_ID["copy"].optional

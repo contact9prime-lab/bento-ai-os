@@ -47,7 +47,10 @@ body.immersive .win.active,body.immersive.glass-lite .win.active,body.immersive.
 body.immersive .win.active .ttl,.win.active .ttl{background:linear-gradient(180deg,#fff,#f9f8f5);box-shadow:none;border-bottom-color:rgba(22,21,29,.11)}
 body.immersive .win:not(.active) .ttl,.win:not(.active) .ttl{background:transparent;border-bottom-color:rgba(22,21,29,.07)}
 body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])),
-body.immersive :where(textarea),body.immersive :where(select){background:#fff;border-color:rgba(22,21,29,.48)}
+body.immersive :where(textarea),body.immersive :where(select){background-color:#f8f7f3;border-color:rgba(22,21,29,.17)}
+body.immersive :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])):focus,
+body.immersive :where(textarea):focus,body.immersive :where(select):focus{background-color:#fff;
+  border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
 body.immersive ::placeholder{color:#6b6876}
 .win:not(.active) .tbtns button,body.immersive .win:not(.active) .tbtns button{background:#cfccc4}
 :root[data-theme=light] #menubar,:root[data-theme=light] body.immersive #menubar{background:color-mix(in srgb,#fff 90%,transparent);color:var(--txt);border-bottom-color:rgba(22,21,29,.08)}

@@ -791,17 +791,15 @@ def _step_account(cfg, store) -> None:
     if people:
         print("\n  " + ", ".join(f"{u['name']} ({u['role']})" for u in people))
     else:
-        print("\n  This machine has one user: whoever is at it.")
-        print("  Adding the first account turns on accounts:")
-        print("    · everything you have just set up becomes that account's")
-        print("    · this machine starts asking who you are, here and from a phone")
-        print("    · the first account is an admin, whatever you ask for")
-    print(_wrap("The username and password below are also the remote sign-in — "
-                "there is no separate passphrase to invent or share."))
+        print("\n  Your account comes first:")
+        print("    · everything on this machine becomes yours")
+        print("    · Bento asks who you are from now on, here and from a phone")
+        print("    · this first account looks after the machine, so it's an admin")
+    print(_wrap("You'll sign in with the same username and password from your phone too."))
     name = _ask("Username" if not people else "Username (blank to add nobody)")
     if not name:
         if not people:
-            print("  Setup needs your account before it's done. `bento setup` asks again.")
+            print("  Setup starts with your account. `bento setup` asks again.")
         return
     problem = usersmod.name_problem(name)
     if problem:
@@ -854,6 +852,15 @@ def news(cfg, store) -> int:
     """`bento setup --news`: the steps this machine has not met yet (onboarding.NEWS),
     offered once. Run by `bento update` after it restarts, in a fresh process, because
     the process that pulled the code imported the old one."""
+    if ob.needs_account(cfg):
+        # a machine set up before the account was asked for is asked once it updates
+        print(f"\n{'─' * 60}\n  ◱ Make your account")
+        print(_wrap("Bento now starts with an account: yours, an admin, with a password that "
+                    "works here and from your phone. Everything on this machine becomes yours."))
+        try:
+            _step_account(cfg, store)
+        except (EOFError, KeyboardInterrupt):
+            print("\n  (left it) `bento setup` asks again, and so does the page")
     steps = ob.news(cfg, store)
     for step in steps:
         ob.news_seen(cfg, step["id"])
@@ -930,7 +937,7 @@ def run(cfg=None, store=None) -> None:
             print(f"  that did not work: {type(e).__name__}: {e}")
 
     if ob.needs_account(cfg):
-        print("\n  Setup isn't finished: it needs your account (the last step). "
+        print("\n  Setup isn't finished: it starts with your account. "
               "`bento setup` picks it up again.")
         return
     cfgmod.mark_setup_complete(cfg)

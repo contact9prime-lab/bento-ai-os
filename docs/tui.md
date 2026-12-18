@@ -85,21 +85,21 @@ not when a page remembers a click.
 ```
 $ bento setup
 
-▲ Set up Bento — 4 of 9 done
+▲ Set up Bento — 5 of 9 done
 
-  ✓  1  Name your agent                   Bento
-  ✓  2  Give it a brain                   ollama/qwen2.5
-  ✓  3  Watch it answer                   2 conversations
-  ✓  4  Build a specialist                researcher-plus
-  ○  5  Give the specialist a mission
-  ○  6  Let it run without you            needs flow
-  –  7  Reach it from your phone
-  ○  8  Make it yours
-  ○  9  Make your account
+  ✓  1  Make your account                 ada
+  ✓  2  Name your agent                   Bento
+  ✓  3  Give it a brain                   ollama/qwen2.5
+  ✓  4  Watch it answer                   2 conversations
+  ✓  5  Build a specialist                researcher-plus
+  ○  6  Give the specialist a mission
+  ○  7  Let it run without you            needs flow
+  –  8  Reach it from your phone
+  ○  9  Make it yours
 
-  next: 5. Give the specialist a mission
+  next: 6. Give the specialist a mission
   a number to do a step · s<n> to skip one · q to finish
-  Step [5]:
+  Step [6]:
 ```
 
 Every step in the catalogue works here, including the ones that create things — the agent,

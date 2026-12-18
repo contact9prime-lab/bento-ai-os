@@ -147,3 +147,17 @@ console.log(JSON.stringify(out));
         assert row["txt"] >= 7, row
         assert row["dim"] >= 4.5, row
         assert row["onacc"] >= 3, row       # the accent's own button text: large, bold
+
+
+def test_porcelain_fields_have_a_soft_line_and_keep_the_select_arrow():
+    # Reported as "the lines in the text boxes in appearance look really bad": a 48% ink
+    # border round every field, and a `background:` shorthand that wiped the select's
+    # chevron. The fill is a colour only, the border a hairline, and focus shows the accent.
+    src = (JS / "02-themes-shells.js").read_text()
+    rule = re.search(r"body\.immersive :where\(select\)\{([^}]*)\}", src)
+    assert rule, "Porcelain's field rule is gone"
+    body = rule.group(1)
+    assert "background-color:" in body and not re.search(r"(^|;)background:", body)
+    alpha = float(re.search(r"border-color:rgba\(22,21,29,([\d.]+)\)", body).group(1))
+    assert alpha < 0.3
+    assert re.search(r"body\.immersive :where\(select\):focus\{[^}]*--acc", src)

@@ -43,19 +43,20 @@ def test_every_step_says_what_it_will_produce():
         assert s.blurb.strip(), s.id
 
 
-def test_the_account_step_is_last_because_the_first_one_inherits_everything(store):
-    """Asking "who are you?" first would mean asking it of a machine that does not
-    yet do anything, and then handing the result to an account nobody had a reason
-    to want. So it comes after there is something worth owning."""
-    assert ob.STEPS[-1].id == "account"
+def test_the_account_step_is_first_and_the_first_account_is_an_admin():
+    """The owner's call (2026-12): the machine knows who it belongs to before it is asked
+    anything else, and everything set up after it is that person's."""
+    assert ob.STEPS[0].id == "account"
+    assert "admin" in ob.BY_ID["account"].produces
 
 
-def test_every_new_setup_ends_with_an_account():
-    """The owner's call: setup always makes an account. It is in both plans and can't be
-    skipped; a machine that finished setup before keeps working without one."""
+def test_every_new_setup_starts_with_an_account(monkeypatch):
+    """It is in both plans, first, and can't be skipped."""
+    monkeypatch.delenv("AGENTOS_NO_ACCOUNT_STEP", raising=False)
     assert not ob.BY_ID["account"].optional
     for plan in ob.PLANS.values():
-        assert plan[-1] == "account"
+        assert plan[0] == "account"
+    assert ob.plan({}) == ["account", "shape"], "a new machine: the account, then the question"
     cfg: dict = {}
     with pytest.raises(ValueError):
         ob.skip(cfg, "account")
@@ -92,7 +93,7 @@ def test_prerequisites_point_at_steps_that_exist():
 def test_a_step_whose_prerequisite_is_missing_is_not_offered(store):
     st = ob.state({"setup_complete": True}, store)
     assert by_id(st)["flow"]["blocked"] == ["agent"]
-    assert st["next"] == "shape", "the next thing to do is never a blocked step"
+    assert st["next"] == "account", "the next thing to do is never a blocked step"
 
 
 # ---------------------------------------------------------------------------
@@ -332,9 +333,10 @@ def test_the_state_route_answers_with_the_whole_arc(api):
     d = c.get("/api/onboarding?all=1").json()
     assert {s["id"] for s in d["steps"]} == {s.id for s in ob.STEPS}
     d = c.get("/api/onboarding").json()
-    assert [s["id"] for s in d["steps"]] == ["shape"], "a new machine is asked one thing first"
+    assert [s["id"] for s in d["steps"]] == ["account", "shape"], (
+        "a new machine is asked who it belongs to, then one question")
     d = c.post("/api/onboarding/shape", json={"shape": "one", "use": "founder"}).json()
-    assert [s["id"] for s in d["steps"]] == list(ob.PLANS["one"]) and d["next"] == "name"
+    assert [s["id"] for s in d["steps"]] == list(ob.PLANS["one"]) and d["next"] == "account"
     assert c.post("/api/onboarding/shape", json={"shape": "army"}).status_code == 400
 
 
@@ -415,8 +417,8 @@ def test_a_machine_that_is_not_set_up_says_so_when_the_server_starts(monkeypatch
 
 def test_before_the_first_answer_a_new_machine_sees_only_the_question(store):
     st = ob.state({}, store)
-    assert [s["id"] for s in st["steps"]] == ["shape"] and st["next"] == "shape"
-    assert len(st["more"]) == len(ob.STEPS) - 1 and st["shape"] == {}
+    assert [s["id"] for s in st["steps"]] == ["account", "shape"] and st["next"] == "account"
+    assert len(st["more"]) == len(ob.STEPS) - 2 and st["shape"] == {}
 
 
 def test_a_machine_set_up_before_the_question_still_sees_every_step(store):
@@ -472,7 +474,7 @@ def test_the_first_answer_is_checked_and_asked_again_on_restart(store):
     ob.set_shape(cfg, "company")
     ob.restart(cfg)
     assert ob.shape_of(cfg) == {}
-    assert ob.state(cfg, store)["next"] == "shape"
+    assert [s["id"] for s in ob.state(cfg, store)["steps"]] == ["account", "shape"]
 
 
 def test_every_plan_names_real_steps_and_the_terminal_can_walk_them():
@@ -483,20 +485,46 @@ def test_every_plan_names_real_steps_and_the_terminal_can_walk_them():
 
 
 def test_setup_is_not_done_until_the_account_is_made(tmp_path, monkeypatch):
-    """`needs_account` is the one answer: the wizard's Finish, `bento setup`'s q and the
-    server's mark-complete all ask it."""
+    """`needs_account` is the one answer: the wizard, `bento setup`, `bento update` and the
+    server's mark-complete all ask it. It asks a machine that finished setup before the
+    account was required too, and never a Zero or a machine set up from a hub."""
     from agentos import config as cfgmod, users as usersmod
+    monkeypatch.delenv("AGENTOS_NO_ACCOUNT_STEP", raising=False)
     monkeypatch.setattr(cfgmod, "AGENTOS_HOME", tmp_path / "m")
     monkeypatch.setattr(cfgmod, "CONFIG_PATH", tmp_path / "m" / "config.json")
     usersmod.reset_caches()
     try:
-        assert ob.needs_account({}) is False, "nothing asked yet: the plan is the first question"
-        cfg: dict = {}
-        ob.set_shape(cfg, "one")
-        assert ob.needs_account(cfg) is True
-        assert ob.needs_account({**cfg, "setup_complete": True}) is False, "an older finished setup"
+        assert ob.needs_account({}) is True, "a new machine starts with the account"
+        assert ob.needs_account({"setup_complete": True}) is True, "an older finished setup is asked"
+        assert ob.plan({"setup_complete": True}) == ["account"], "and sees only that step"
+        assert ob.plan({"setup_complete": True, "onboarding": {"shape": "one"}}) == ["account"], (
+            "whatever it answered before")
+        assert ob.needs_account({"zero": {"hub": "home", "execution": "hub"}}) is False
+        assert ob.plan({"zero": {"hub": "home", "execution": "hub"}}) == ["shape"]
         usersmod.create("ada", "hunter2hunter")
-        assert ob.needs_account(cfg) is False
+        assert ob.needs_account({}) is False
+        assert usersmod.list_users()[0]["role"] == "admin", "the first account is an admin"
+        assert ob.plan({"setup_complete": True}) == [s.id for s in ob.STEPS]
+    finally:
+        usersmod.reset_caches()
+
+
+def test_until_the_account_exists_every_other_step_waits_on_it(store, tmp_path, monkeypatch):
+    from agentos import config as cfgmod, users as usersmod
+    monkeypatch.delenv("AGENTOS_NO_ACCOUNT_STEP", raising=False)
+    monkeypatch.setattr(cfgmod, "AGENTOS_HOME", tmp_path / "m")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", tmp_path / "m" / "config.json")
+    usersmod.reset_caches()
+    try:
+        cfg: dict = {}
+        ob.set_shape(cfg, "company")
+        st = ob.state(cfg, store)
+        assert st["needs_account"] and st["next"] == "account"
+        assert all("account" in s["blocked"] for s in st["steps"] if s["id"] != "account")
+        usersmod.create("ada", "hunter2hunter")
+        st = ob.state(cfg, store)
+        assert not st["needs_account"]
+        assert not any("account" in s["blocked"] for s in st["steps"])
     finally:
         usersmod.reset_caches()
 
@@ -507,7 +535,12 @@ def test_the_faces_refuse_to_finish_without_the_account():
     server = (root / "agentos/server.py").read_text()
     i = server.index('@app.post("/api/setup")')
     assert "needs_account" in server[i:i + 900]
+    i = server.index('@app.get("/api/setup")')
+    assert "needs_account" in server[i:i + 900], "an older machine with no account opens the wizard"
     tui = (root / "agentos/setup_tui.py").read_text()
     assert "ob.needs_account(cfg)" in tui
+    assert tui.index("ob.needs_account(cfg)") < tui.index("steps = ob.news(cfg, store)"), (
+        "`bento update` asks for the account before anything new")
     js = (root / "agentos/ui/src/js/14b-onboarding.js").read_text()
-    assert "It finishes with your account" in js
+    assert "Make your account first" in js
+    assert "S.needs_account" in js, "no Finish later until the account exists"

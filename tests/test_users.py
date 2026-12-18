@@ -945,7 +945,7 @@ def test_remote_access_can_be_turned_on_without_inventing_a_passphrase(api):
 def test_the_onboarding_account_step_exists_and_is_reachable_over_http(api):
     from agentos import onboarding as ob
     d = api.get("/api/onboarding?all=1").json()
-    assert d["steps"][-1]["id"] == "account"
+    assert d["steps"][0]["id"] == "account", "the account comes before anything else"
     assert ob.BY_ID["account"].panel == "users", "it has somewhere to live afterwards"
 
 

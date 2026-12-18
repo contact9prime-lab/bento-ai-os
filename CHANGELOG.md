@@ -3,8 +3,10 @@
 
 ## 0.100.98 — 2026-12-18
 
-- **Setup always makes your account.** A new machine's setup now ends with Make your account, for one agent as well as for a company, and it can't be skipped. You can leave before it with Finish later, and setup opens again next time until the account is made. `bento setup` asks for it the same way. A machine that already finished setup keeps working as it does.
+- **Setup starts with your account.** Every new setup begins with Make your account, for one agent as well as for a company, and the first account is always an admin. It can't be skipped, and Finish later only appears once it's made. `bento setup` starts there too.
+- **Older machines are asked for an account once they update.** A machine that finished setup without one opens setup on the account step alone, `bento update` asks for it in the terminal, and `bento serve` says so when it starts. A machine set up from a hub, or a Zero, is never asked.
 - **The account step reads plainly.** It says what changes when you make it, in three short lines.
+- **Text boxes look lighter in the light theme.** Fields in Settings had a dark outline and the dropdowns had lost their arrow. They now have a soft line and a warm fill, the arrow is back, and the box you're typing in is outlined in the accent.
 
 ## 0.100.97 — 2026-12-17
 

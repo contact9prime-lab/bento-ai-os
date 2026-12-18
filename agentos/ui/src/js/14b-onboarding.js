@@ -155,7 +155,9 @@ function obRender(){
     ${inWin
       ? `<button class="ob-leave" id="ob-full">Open it full screen</button>
          <button class="ob-leave" id="ob-leave">Close</button>`
-      : `<button class="ob-leave" id="ob-leave">${
+      : S.needs_account
+        ? `<p class="ob-first">Make your account first. You can finish the rest later.</p>`
+        : `<button class="ob-leave" id="ob-leave">${
            S.finished?'Done — take me in →':'Finish later'}</button>`}`;
   rail.querySelectorAll('.ob-item').forEach(b=>b.onclick=()=>{OB.open=b.dataset.step;obRender()});
   const more=rail.querySelector('#ob-more');
@@ -164,12 +166,10 @@ function obRender(){
   /* Closing a WINDOW is not "I have finished setting this machine up". Marking it
      complete here would mean somebody who opened the app to look around, on a
      machine still half configured, silently never saw the first-run screen again. */
-  rail.querySelector('#ob-leave').onclick=()=>{
+  // No Finish later until the account exists (onboarding.needs_account): it comes first.
+  const leave=rail.querySelector('#ob-leave');
+  if(leave)leave.onclick=()=>{
     if(!inWin)markSetupComplete();
-    // a new setup ends with an account (onboarding.needs_account): leaving before it is "later"
-    const acct=S.steps.find(s=>s.id==='account'&&!s.extra);
-    if(!inWin&&acct&&acct.status!=='done')
-      toast('Setup comes back next time. It finishes with your account.',{kind:'info'});
     OB.done();
   };
   const full=rail.querySelector('#ob-full');

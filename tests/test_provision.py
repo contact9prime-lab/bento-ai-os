@@ -358,7 +358,7 @@ def test_the_setup_wizard_and_the_terminal_defer_to_the_hub():
     root = Path(__file__).parent.parent
     src = (root / "agentos/server.py").read_text()
     route = src[src.index('@app.get("/api/setup")'):src.index('@app.post("/api/setup")')]
-    assert '"first_run": cfgmod.is_first_run() and not hub' in route
+    assert '"first_run": (cfgmod.is_first_run() or acct) and not hub' in route
     page = (root / "agentos/ui/src/js/24j-provision.js").read_text()
     hub = page[page.index("function provHubWaitHTML"):page.index("function provHubWire")]
     assert "<input" not in hub and "pin" not in hub, "nothing to answer on the Pi"

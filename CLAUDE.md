@@ -6500,10 +6500,18 @@ an LLM it's very difficult". Five rules:
   `error` line in Ollama's stream stops the pull before that, so a failed download never becomes the brain.
 - `AGENTOS_KEYCHECK_BASE` points every check at one host with the real paths, for tests and screenshots.
 
-**Every new setup ends with the first account** (`onboarding` Step `account` with `optional=False`, last in both
-`PLANS`, `needs_account`, the 409 from `POST /api/setup`, `setup_tui.run`; `tests/test_onboarding.py`, live run
-`packaging/dev/setup-account/run.py`). The owner's call (2026-12). Finish later leaves without finishing, and the wizard
-comes back. A machine that finished setup before this (`setup_complete`) is never asked: `needs_account` is false there.
+**Every setup starts with the first account, and an older machine is asked on update** (`onboarding` Step
+`account`, first in `STEPS` and both `PLANS`, `optional=False`; `needs_account`/`exempt`, `state()`'s `needs_account`
+and the block on every other step, `/api/setup`'s `first_run`/`needs_account` and the POST's 409, the wizard's rail with
+no Finish later, `setup_tui.run`/`news`, the serve banner; `tests/test_onboarding.py`, live run
+`packaging/dev/setup-account/run.py`). The owner's call (2026-12): "make the account first before anything … if a setup
+is already done and the account isn't created, Bento on update should open up the setup". Three rules:
+- **No account is asked of every machine but the exempt**: a Zero, a machine from a hub (`from_hub` or claimed), a demo
+  zone (`AGENTOS_DEMO_MACHINE`). `AGENTOS_NO_ACCOUNT_STEP` (set by `tests/conftest.py`) keeps the step on the rail
+  and stops it blocking, for the suite and the screenshot harnesses: a harness about something else sets it.
+- **An older finished machine sees the account step alone** (`plan`), and every step once it has one. Its first
+  account adopts the machine as before (`users.create`), so nothing set up is lost.
+- **The first account is always an admin** (`users.create`). Enterprise policy for admins is to come.
 
 **Setup asks one agent or a company first, and the answer decides the rest** (`onboarding.PLANS`,
 `shape_of`/`set_shape`/`plan`, `/api/onboarding/shape`, the wizard's `shape` and `company` panes,

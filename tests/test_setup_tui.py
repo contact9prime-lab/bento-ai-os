@@ -229,8 +229,9 @@ def test_the_second_account_is_an_executor_unless_asked_otherwise(machine, monke
 def test_a_new_machine_is_asked_one_agent_or_a_company(machine, monkeypatch, capsys):
     cfg, store = machine
     cfg["setup_complete"] = False
-    # step 1 is the question; one agent, mostly for a founder, no screen of its own
-    drive(monkeypatch, ["1", "1", "1", "n", "q"])
+    # step 1 is the account (unasked here: the suite's home is exempt), step 2 the question;
+    # one agent, mostly for a founder, no screen of its own
+    drive(monkeypatch, ["2", "1", "1", "n", "q"])
     setup_tui.run(cfg, store)
     saved = cfgmod.load_config()
     assert saved["onboarding"]["shape"] == "one" and saved["persona"] == "founder"

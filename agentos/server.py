@@ -17250,10 +17250,15 @@ async def api_setup_state():
     from . import desktop as desktopmod
     from . import setup as setupmod
     from . import provision as provmod
+    from . import onboarding as obmod
     hub = provmod.from_hub(state.machine_cfg())
+    # a machine with no account opens the wizard on its account step, even one that finished
+    # setup before the account was asked for (onboarding.needs_account)
+    acct = obmod.needs_account(cfg)
     return {
         # set up from a hub: the hub chooses everything, so this screen asks nothing
-        "first_run": cfgmod.is_first_run() and not hub,
+        "first_run": (cfgmod.is_first_run() or acct) and not hub,
+        "needs_account": acct,
         "from_hub": hub,
         "agent_name": cfg.get("agent_name", "Bento"),
         "autonomy": cfg.get("autonomy", "balanced"),
@@ -17273,10 +17278,10 @@ async def api_setup_apply(body: dict):
     from . import setup as setupmod, onboarding as obmod
     choices = dict(body or {})
     if obmod.needs_account(state["cfg"]):
-        # a new setup ends with an account (onboarding.needs_account); leaving the wizard
-        # before it is "later", and the wizard comes back on the next visit
+        # every setup starts with an account (onboarding.needs_account); nothing marks it
+        # done before one exists, and the wizard comes back on the next visit
         return JSONResponse({"ok": False, "needs_account": True,
-                             "error": "Setup finishes with your account. Make it in the last step."},
+                             "error": "Make your account first. Setup can wait after that."},
                             status_code=409)
     held = []
     # Every new account walks this wizard, so the route stays open. A provider key and the

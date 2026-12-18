@@ -376,6 +376,10 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
         if cfgmod.is_first_run() and _prov.from_hub(cfg):
             print("  ▲ this machine is being set up from the Bento that installed it.")
             print("    Nothing to answer here: it finishes by itself. `bento pool wait` says if it still waits.\n")
+        elif not cfgmod.is_first_run() and __import__("agentos.onboarding", fromlist=["x"]).needs_account(cfg):
+            print("  ▲ this machine has no account yet, and Bento now starts with one.")
+            print("    over SSH:  bento setup   — make yours (an admin)")
+            print("    or open the address above: setup opens on it.\n")
         elif cfgmod.is_first_run():
             print("  ▲ this machine has not been set up yet.")
             print("    over SSH:  bento setup   — name it, give it a brain, put it to work")
