@@ -426,36 +426,64 @@ function jobFlowNode(d){
       const bits=[m.missing?'not on this machine any more':(m.why||m.about||''),m.brain,
         (m.tools||[]).length?'can use '+m.tools.slice(0,8).join(', ')+((m.tools.length>8)?'…':''):''].filter(Boolean);
       if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
-  step(4,'What it may reach',b=>{
-    const r=[];
-    ((d.own||{}).words||[]).forEach(x=>r.push(x));
-    if((d.tools||[]).length)r.push('Tools: '+d.tools.join(', '));
-    if((d.net||[]).length)r.push('Web: '+d.net.join(', '));
-    if((d.reads||[]).length)r.push('Reads: '+d.reads.join(', '));
-    if((d.writes||[]).length)r.push('Writes: '+d.writes.join(', '));
-    (d.sites||[]).forEach(s=>r.push('Site: '+s));
-    (d.recordings||[]).forEach(x=>r.push('Recording: '+x.words));
-    if(d.db)r.push('Its own database: '+(typeof d.db==='string'?d.db:(d.db.words||Object.keys(d.db.declared||{}).join(', '))));
-    if(d.memory)r.push('Memory: '+d.memory);
-    list(b,r.length?r:['Nothing beyond its own work.']);
-    const lim=d.limits||{};b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`));
-    if((d.own||{}).runs_per_day)b.append(mk('p','jf-p',`Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?"":"s"} it may have.`));
-    if((d.grants||[]).length){
-      /* Its executor, one switch per permission (flows.set_permission): off is a person's edit
-         of the definition, a ledger row each time. A deny only narrows, so it has no switch. */
-      const on=d.grants.filter(g=>g.on!==false).length;
-      const det=mk('details','jf-g');det.append(mk('summary','',`Its executor: ${on} of ${d.grants.length} permissions on`));
-      if(d.grants.some(g=>g.on===false))det.open=true;
-      const u=mk('ul','jf-l jf-exec');d.grants.forEach(g=>{
-        const li=mk('li',(g.effect==='deny'?'deny':'')+(g.on===false?' off':''));
-        // in words (missionview.grant_words); the rule itself is the tooltip
-        const t=mk('span','jf-gt',g.say||((g.effect==='deny'?'never: ':'')+g.action+' on '+g.resource));
-        t.title=g.action+' on '+g.resource+(g.note?' · '+g.note:'');
-        if(g.effect!=='deny'){const sw=mk('button','endbtn jf-sw',g.on===false?'Turn on':'Turn off');sw.type='button';
-          sw.setAttribute('aria-pressed',g.on===false?'false':'true');
-          sw.onclick=()=>jobExecSet(d.name,g.key,g.on===false);li.append(sw)}
-        li.prepend(t);u.append(li)});
-      det.append(u);b.append(det)}});
+  step(4,'Its executor',b=>{
+    /* Laid out as an app's and an agent's are: each permission in words with its switch, and what
+       the ledger says it was used for. Its sites, recordings, own tools and run limit are added and
+       taken out here (PUT …/executor/parts), not in the Edit form: "too crowded in the mission". */
+    const lim=d.limits||{},u=d.usage||{by_key:{},refused:[],days:30},ago=t=>t?jobAgo(t):'';
+    b.append(mk('p','jf-p jf-exec-say',`What this mission may use, and what it used in the last ${u.days||30} days. Turn any part off here.`));
+    const g=(d.grants||[]);
+    if(g.length){const ul=mk('ul','jf-l jf-exec');g.forEach(x=>{
+      const li=mk('li',(x.effect==='deny'?'deny':'')+(x.on===false?' off':''));
+      const tx=mk('div','jf-gt');const s=mk('span','',x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource));
+      s.title=x.action+' on '+x.resource+(x.note?' · '+x.note:'');tx.append(s);
+      const k=(u.by_key||{})[x.key]||{};
+      if(x.effect!=='deny')tx.append(mk('small','jf-use',k.used?`used ${k.used} time${k.used===1?'':'s'}, last ${ago(k.last)}`
+        +(k.refused?` · refused ${k.refused}`:''):(k.refused?`refused ${k.refused}`:'not used yet')));
+      li.append(tx);
+      if(x.effect!=='deny'){const sw=mk('button','endbtn jf-sw',x.on===false?'Turn on':'Turn off');sw.type='button';
+        sw.setAttribute('aria-pressed',x.on===false?'false':'true');sw.onclick=()=>jobExecSet(d.name,x.key,x.on===false);li.append(sw)}
+      ul.append(li)});b.append(ul)}
+    else b.append(mk('p','jf-p','It holds no permissions yet.'));
+    if((u.refused||[]).length){b.append(mk('b','jf-sub','Refused, not in its executor'));
+      list(b,u.refused.map(r=>`${r.action} on ${r.resource} · ${r.times} time${r.times===1?'':'s'}, last ${ago(r.last)}`))}
+    // what a person adds to it: sites, recordings, its own tools, a run limit
+    const P=d.parts||{sites:[],recordings:[],tools:[],runs_per_day:0};
+    const add=mk('details','jf-add');add.append(mk('summary','',' Add to it: a site, a recording, a tool, a run limit'));
+    if(JOB_DETAIL.addOpen===d.name)add.open=true;add.ontoggle=()=>{JOB_DETAIL.addOpen=add.open?d.name:''};
+    const chips=(items,label,del)=>{const w=mk('div','jf-chips');items.forEach((it,i)=>{const c=mk('span','jf-chip',label(it));
+      const x=mk('button','jf-x','✕');x.type='button';x.setAttribute('aria-label','Take out '+label(it));x.onclick=()=>del(i);c.append(x);w.append(c)});return w};
+    const row=(title,info)=>{const r=mk('div','jf-addrow');const h=mk('b','',title);r.append(h);if(info)r.append(mk('small','mut',info));add.append(r);return r};
+    const MODE={read:'reads only',ask:'acts, asks before posting',auto:'acts and posts on its own'};
+    let r1=row('Sites it works on','in your signed-in browser');
+    r1.append(chips(P.sites,s=>s.site+' · '+MODE[s.mode||'ask'],i=>jobExecParts(d.name,{sites:P.sites.filter((_,j)=>j!==i)})));
+    const f1=mk('div','jf-form');const si=mk('input');si.placeholder='suno.com';si.setAttribute('aria-label','Site');
+    const sm=mk('select');Object.keys(MODE).forEach(k=>{const o=mk('option','',MODE[k]);o.value=k;if(k==='ask')o.selected=true;sm.append(o)});
+    sm.setAttribute('aria-label','What it may do there');
+    const sb=mk('button','endbtn','Add');sb.type='button';sb.onclick=()=>{const v=si.value.trim();if(!v)return;
+      jobExecParts(d.name,{sites:[...P.sites,{site:v,mode:sm.value}]})};f1.append(si,sm,sb);r1.append(f1);
+    let r2=row('Recordings it may replay','kept in the Web window');
+    r2.append(chips(P.recordings,n=>n,i=>jobExecParts(d.name,{recordings:P.recordings.filter((_,j)=>j!==i)})));
+    const f2=mk('div','jf-form');const rs=mk('select');rs.setAttribute('aria-label','Recording');rs.append(mk('option','','Pick one…'));
+    const rb=mk('button','endbtn','Add');rb.type='button';rb.onclick=()=>{if(rs.value)jobExecParts(d.name,{recordings:[...P.recordings,rs.value]})};
+    f2.append(rs,rb);r2.append(f2);
+    apiJSON('/api/recordings').then(x=>{(x.recordings||[]).map(r=>r.name).filter(n=>n&&!P.recordings.includes(n)).forEach(n=>{const o=mk('option','',n);o.value=n;rs.append(o)})}).catch(()=>{});
+    let r3=row('Tools it uses itself','without handing the step to an agent');
+    r3.append(chips(P.tools,n=>n,i=>jobExecParts(d.name,{tools:P.tools.filter((_,j)=>j!==i)})));
+    const f3=mk('div','jf-form');const ti=mk('input');ti.placeholder='run_python, notify or mcp:server';ti.setAttribute('aria-label','Tool');
+    const tb=mk('button','endbtn','Add');tb.type='button';tb.onclick=()=>{const v=ti.value.split(/[\s,]+/).filter(Boolean);if(v.length)jobExecParts(d.name,{tools:[...P.tools,...v]})};
+    f3.append(ti,tb);r3.append(f3);
+    let r4=row('Runs a day at most','0 is no limit');
+    const f4=mk('div','jf-form');const ni=mk('input');ni.type='number';ni.min=0;ni.max=96;ni.value=P.runs_per_day||0;ni.setAttribute('aria-label','Runs a day at most');
+    const nb=mk('button','endbtn','Save');nb.type='button';nb.onclick=()=>jobExecParts(d.name,{runs_per_day:Math.max(0,+ni.value||0)});
+    f4.append(ni,nb);r4.append(f4);
+    b.append(add);
+    const more=[];if(d.memory)more.push('Memory: '+d.memory);
+    if(d.db)more.push('Its own database: '+(typeof d.db==='string'?d.db:(d.db.words||Object.keys(d.db.declared||{}).join(', '))));
+    list(b,more);
+    b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`
+      +((d.own||{}).runs_per_day?` Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?'':'s'} it may have.`:'')));
+  });
   step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
   step(6,'Last run',b=>{const l=d.last;
     if(!l){b.append(mk('p','jf-p','It has not run yet.'));return}
@@ -467,6 +495,16 @@ function jobFlowNode(d){
     const go=mk('button','endbtn','All of this run');go.type='button';
     go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
   return root;
+}
+/* Add to or take from a mission's executor (flows.set_parts), then draw its details again in place. */
+async function jobExecParts(name,parts){
+  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor/parts',{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(parts)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
+  toast('Its executor is updated');JOB_DETAIL.addOpen=name;
+  const box=document.querySelector('.job-flow');
+  if(box){try{const x=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');box.textContent='';box.append(jobFlowNode(x))}catch(e){}}
 }
 async function jobExecSet(name,key,on){
   const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',

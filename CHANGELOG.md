@@ -5,7 +5,7 @@
 
 - **A company has principles.** Write them in Settings → Companies, one a line. Every agent working for the company hears them right after its soul (your agent on any brain, each mission's orchestrator and the people in its departments), and the bosses and the auditor check finished work against them. They never give anyone more permissions. `bento company edit --principles` sets them from a terminal.
 - **When nobody in the company fits, you choose.** Your agent lays out the choices: add a person to this company (in a department or a new one), open another company, start a new one, or do it this once. Adding a person is asked on a card that shows who, where and with which tools, and a tool a company person can't have is left out and named.
-- **A mission's Edit form sets its sites, recordings, its own tools and a run limit.** Before, only a ready-made mission or a mission file could, so a recording couldn't be added to a mission you'd already made.
+- **A mission's executor reads like an app's.** Missions → Details → Its executor lists each permission in words with a switch and what it was used for in the last 30 days, and what it was refused. Its sites, recordings, its own tools and a run limit are added there, so a recording can be added to a mission you already made. The Edit form stays short.
 - **Replaying a recording no longer asks you to type a confirmation.** Each step was flagged as going to a site "you never named". A recording's steps are approved when you record or keep them, so a replay isn't asked again. Posting and paying still ask.
 
 ## 0.100.98 — 2026-12-18

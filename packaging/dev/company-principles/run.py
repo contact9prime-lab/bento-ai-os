@@ -161,31 +161,83 @@ async def chat(p, text, card_tag=""):
     return seen
 
 
-async def mission_form(p, phone=False, tag="desk"):
+async def mission_form(p):
+    """The Edit form stays short: name, what it is for, who works on it. Saved as it is."""
     await p.evaluate("()=>openApp('missions')")
     await p.wait_for_timeout(800)
     await p.evaluate("()=>openFLW('', {name:'song-maker', mission:'Make one original song a day on Suno and tell me its link.', roster:[{subagent:'suno-producer'}]})")
-    await p.wait_for_selector("#flw-sites", timeout=20000)
-    if not phone:
-        await p.fill("#flw-sites", "suno.com")
-        await p.fill("#flw-recs", "Make a Suno song")
-        await p.fill("#flw-own", "notify")
-        await p.fill("#flw-runs", "2")
-        await p.evaluate("()=>flwPreview&&flwPreview()")
+    await p.wait_for_selector(".flw-exec-note", timeout=20000)
+    check(await p.locator("#flw-sites").count() == 0, "the Edit form has no box for sites, recordings or tools")
+    await p.evaluate("()=>flwSave()")
+    flow = wait(lambda: next((f for f in call("GET", "/api/flows")["flows"] if f["name"] == "song-maker"), None), 15)
+    check(bool(flow), "the mission saved from the short form")
+    await p.evaluate("()=>{const ws=[];WM.wins.forEach(w=>ws.push(w));ws.forEach(w=>closeWin(w))}")
+    await p.wait_for_timeout(500)
+
+
+async def open_details(p):
+    await p.evaluate("()=>{JOB_DETAIL.open='';JOBS.tab='run';JOBS.view='list';JOBS.pick='';JOBS.aiDraft='';JOBS.want='';openApp('jobs');refreshApp('jobs')}")
+    await p.wait_for_selector(".job-row", timeout=20000)
     await p.wait_for_timeout(800)
-    await p.evaluate("()=>{const e=document.getElementById('flw-sites');if(e)e.scrollIntoView({block:'center'})}")
+    row = p.locator(".job-row", has_text="song-maker").first
+    await row.locator("button:has-text('Details')").click()
+    await p.wait_for_selector(".jf-exec", timeout=15000)
+    await p.wait_for_timeout(600)
+
+
+async def executor(p):
+    await open_details(p)
+    await p.evaluate("()=>{const d=document.querySelector('.jf-add');d.open=true;JOB_DETAIL.addOpen='song-maker'}")
+    form = p.locator(".jf-addrow", has_text="Sites it works on")
+    await form.locator("input").fill("suno.com")
+    await form.locator("button:has-text('Add')").click()
+    wait(lambda: (call("GET", "/api/missions/song-maker/detail")["parts"]["sites"]), 10)
+    # the panel is drawn again after each change and its recordings list arrives a moment later
     await p.wait_for_timeout(800)
+    await p.wait_for_function("()=>[...document.querySelectorAll('.jf-addrow select')].some(s=>[...s.options].some(o=>o.value==='Make a Suno song'))", timeout=10000)
+    rec = p.locator(".jf-addrow", has_text="Recordings it may replay")
+    await rec.locator("select").select_option("Make a Suno song")
+    await rec.locator("button:has-text('Add')").click()
+    wait(lambda: (call("GET", "/api/missions/song-maker/detail")["parts"]["recordings"]), 10)
+    await p.wait_for_timeout(500)
+    tool = p.locator(".jf-addrow", has_text="Tools it uses itself")
+    await tool.locator("input").fill("notify")
+    await tool.locator("button:has-text('Add')").click()
+    wait(lambda: (call("GET", "/api/missions/song-maker/detail")["parts"]["tools"]), 10)
+    await p.wait_for_timeout(500)
+    runs = p.locator(".jf-addrow", has_text="Runs a day at most")
+    await runs.locator("input").fill("2")
+    await runs.locator("button:has-text('Save')").click()
+    parts = wait(lambda: (lambda d: d if d["runs_per_day"] == 2 else None)(call("GET", "/api/missions/song-maker/detail")["parts"]), 10) or {}
+    check(parts.get("sites") == [{"site": "suno.com", "mode": "ask"}], f"its executor works on suno.com, asking before posting ({parts.get('sites')})")
+    check(parts.get("recordings") == ["Make a Suno song"], f"it may replay the kept recording ({parts.get('recordings')})")
+    check(parts.get("tools") == ["notify"] and parts.get("runs_per_day") == 2, f"its own tool and run limit ({parts})")
+    flow = next(f for f in call("GET", "/api/flows")["flows"] if f["name"] == "song-maker")
+    recs = (flow.get("permissions") or {}).get("recordings") or []
+    check(bool(recs) and recs[0].get("pin"), "the recording is pinned to its steps")
+    await p.wait_for_timeout(800)
+    await p.evaluate("()=>document.querySelector('.jf-add').scrollIntoView({block:'end'})")
+    await p.wait_for_timeout(400)
     await tidy(p)
-    await p.screenshot(path=str(OUT / f"mission-edit-boxes-{tag}.png"))
-    if not phone:
-        await p.evaluate("()=>flwSave()")
-        flow = wait(lambda: next((f for f in call("GET", "/api/flows")["flows"] if f["name"] == "song-maker"), None), 15)
-        perms = (flow or {}).get("permissions") or {}
-        check(perms.get("sites") == [{"site": "suno.com", "act": True, "publish": "ask"}], f"the mission keeps its site ({perms.get('sites')})")
-        recs = perms.get("recordings") or []
-        check(len(recs) == 1 and recs[0].get("name") == "Make a Suno song" and recs[0].get("pin"),
-              f"the mission names the recording, pinned to its steps ({[r.get('name') for r in recs]})")
-        check(perms.get("own") == {"tools": ["notify"], "runs_per_day": 2}, f"its own tools and run limit ({perms.get('own')})")
+    await p.screenshot(path=str(OUT / "mission-executor-add-desk.png"))
+
+    print("\n5. It runs, and its executor says what each permission was used for", flush=True)
+    call("POST", "/api/flows/song-maker/enable", {"enabled": True})
+    run = call("POST", "/api/flows/song-maker/run", {"input": "today's song", "surface": "gui"})
+    rid = run.get("run_id") or run.get("id") or ""
+    done = wait(lambda: (lambda r: r if r and r.get("status") not in ("running", "", None) else None)(
+        call("GET", f"/api/fabric/runs/{rid}").get("run")), 60)
+    check(bool(done) and done.get("status") == "ok", f"the mission ran ({(done or {}).get('status')})")
+    d = call("GET", "/api/missions/song-maker/detail")
+    used = {g["say"]: d["usage"]["by_key"].get(g["key"], {}).get("used", 0) for g in d["grants"]}
+    check(any(n > 0 for n in used.values()), f"the ledger says what was used ({ {k: v for k, v in used.items() if v} })")
+    await open_details(p)
+    await p.evaluate("()=>document.querySelector('.jf-exec').scrollIntoView({block:'center'})")
+    await p.wait_for_timeout(500)
+    text = " ".join((await p.inner_text(".jf-exec")).split())
+    check("used 1 time" in text or "used 2 times" in text, f"the panel says it ({text[:160]!r})")
+    await tidy(p)
+    await p.screenshot(path=str(OUT / "mission-executor-used-desk.png"))
 
 
 async def main():
@@ -224,21 +276,28 @@ async def main():
             await tidy(p)
             await p.screenshot(path=str(OUT / "company-person-added-desk.png"))
 
-            print("\n4. The mission form: sites, recordings, its own tools and a run limit", flush=True)
+            print("\n4. The Edit form stays short; its executor holds sites, recordings, tools and a limit", flush=True)
             await p.evaluate("()=>{const ws=[];WM.wins.forEach(w=>ws.push(w));ws.forEach(w=>closeWin(w))}")
             await p.wait_for_timeout(500)
             await mission_form(p)
+            await executor(p)
             await b.close()
 
-            print("\n5. On a phone", flush=True)
+            print("\n6. On a phone", flush=True)
             b, ctx, p = await page_for(pw, phone=True)
             await p.evaluate("()=>{try{phoneShell&&phoneShell(false)}catch(e){}}")
             await settings_principles(p, phone=True, tag="phone")
             await p.evaluate("()=>{const ws=[];WM.wins.forEach(w=>ws.push(w));ws.forEach(w=>closeWin(w))}")
-            await mission_form(p, phone=True, tag="phone")
+            await open_details(p)
+            await p.evaluate("()=>document.querySelector('.jf-exec').scrollIntoView({block:'start'})")
+            await p.wait_for_timeout(500)
+            wide = await p.evaluate("()=>Math.max(...[...document.querySelectorAll('.jf-exec li, .jf-add')].map(l=>l.getBoundingClientRect().right))")
+            check(wide <= 390, f"the executor fits a phone ({wide})")
+            await tidy(p)
+            await p.screenshot(path=str(OUT / "mission-executor-phone.png"))
             await b.close()
 
-        print("\n6. The terminal: bento company edit --principles", flush=True)
+        print("\n7. The terminal: bento company edit --principles", flush=True)
         out = subprocess.run([PY, "-m", "agentos", "company", "edit", "Tunebox", "--principles",
                               "Original songs only; Say where every number came from"],
                              env=env, cwd=TREE, capture_output=True, text=True, timeout=60)

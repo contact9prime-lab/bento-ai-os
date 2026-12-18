@@ -151,8 +151,8 @@ page it ended on, and does what you said.
   that mission.
 - A password that isn't kept, or is revoked, stops the run. With nobody at the desktop the
   question goes to your paired phone, or to the Brief.
-- Any mission can use a recording: name it under **Recordings it may replay** in the mission's
-  Edit form, and its agents replay it between their other steps.
+- Any mission can use a recording: add it under **Its executor → Add to it** in the mission's
+  Details, and its agents replay it between their other steps.
 
 From a terminal: `bento job add replay-recording --recording "NAME" --then "what to do with it"`.
 

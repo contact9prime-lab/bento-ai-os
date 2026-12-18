@@ -35,6 +35,17 @@ def _reply(body):
     LOG.append({"principles": "TUNEBOX'S PRINCIPLES" in system and "Original songs only" in system,
                 "choice_rule": "let the person pick" in system, "tools": sorted(tools)[:200],
                 "user": user[:80]})
+    # a mission's orchestrator: its own tool first (notify), then one hand-over, then finish
+    if "MASTER ORCHESTRATOR" in system:
+        if "notify" in tools and "notify" not in called:
+            return "", ("notify", {"title": "Song of the day", "message": "Starting today's song."})
+        if "delegate" in tools and "delegate" not in called:
+            return "", ("delegate", {"subagent": "suno-producer", "task": "Write today's lyrics for an original song about the first rain."})
+        if "finish" not in called:
+            return "", ("finish", {"summary": "Today's song: First Rain. Lyrics are ready for Suno."})
+        return "Mission complete.", None
+    if "first rain" in user.lower():
+        return "First Rain: verse, chorus and a short bridge, all original.", None
     if last.get("role") == "tool":
         if called and called[-1] == "add_to_company":
             return "Suno-producer is now in Tunebox's new Studio department. I'll hand the songs to Studio.", None

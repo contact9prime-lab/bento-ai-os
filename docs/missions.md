@@ -285,25 +285,33 @@ and `bento flow db NAME` shows its tables and how many rows each holds. It never
 
 <img src="screenshots/mission-db-editor-phone.png" alt="The same tables box in the mission editor on a 390px phone, under the files it may read and write" width="300">
 
-## Sites, recordings, its own tools and a run limit
+## Its executor: what a mission may use, and what it used
 
-A mission's **Edit** form has four boxes for what it does beyond its agents' own tools:
+**Details** on a mission, step 4, is its executor, laid out as an app's and an agent's are: each
+permission in words with a switch, and what the ledger says it was used for in the last 30 days
+("used 3 times, last 2h ago", or "not used yet"). A step it was refused that no permission covers
+is listed under it, so you can see what it tried. Turning a permission off is a ledger row, and the
+mission asks you the next time it needs it.
 
-- **Sites it works on**: one site a line, worked in your signed-in browser (sign in once in
-  Settings → Accounts → Websites). Add `read` to only read it, or `auto` to let it post, send or
-  pay there without asking you each time. Without `auto`, every post asks you.
-- **Recordings it may replay**: one a line, by the name you kept it under. The consent is for its
-  steps as they are when you save; change the recording and the mission asks you to save again.
-- **Tools it uses itself**: tools the mission's orchestrator calls directly, like `run_python` or
-  `notify`, or `mcp:server` for every tool of a connected server.
+Under the list, **Add to it** holds what a mission uses beyond its agents' own tools:
+
+- **Sites it works on**, in your signed-in browser (sign in once in Settings → Accounts →
+  Websites). Each site reads only, acts and asks before posting (the default), or acts and posts on
+  its own.
+- **Recordings it may replay**, picked from the ones you kept. The consent is for its steps as
+  they are when you add it; change the recording and the mission asks you to add it again.
+- **Tools it uses itself**, like `run_python` or `notify`, or `mcp:server` for every tool of a
+  connected server.
 - **Runs a day at most**: 0 is no limit. A run past it is skipped and says why.
 
-The preview under the form says what each one grants before you save, and Details → Its
-executor switches any of them off later.
+The Edit form stays short: what the mission is for, who works on it, what starts it and where the
+answer goes.
 
-![A mission's Edit form with suno.com, the Make a Suno song recording, notify and two runs a day, and the preview of what it grants](screenshots/mission-edit-boxes-desk.png)
+![A mission's executor after a run: each permission in words with Turn off, and "used 1 time, last just now" under the two it used](screenshots/mission-executor-used-desk.png)
 
-<img src="screenshots/mission-edit-boxes-phone.png" alt="The same boxes on a 390px phone, one under another" width="300">
+![Add to it, open: suno.com acting and asking before posting, the Make a Suno song recording, notify, and two runs a day](screenshots/mission-executor-add-desk.png)
+
+<img src="screenshots/mission-executor-phone.png" alt="The same executor on a 390px phone, each permission with its switch, then the last run" width="300">
 
 ## Missions that replay something you recorded
 

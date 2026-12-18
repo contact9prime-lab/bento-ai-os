@@ -747,10 +747,20 @@ duckduckgo.com" typed on step 3 of a recording the person had just pressed Repla
 for the "never named" check to trace. The steps were approved when recorded or kept on a card, so `traced` says yes inside a
 replay; the leak-after-a-secret check and a commit's ask still run. Never set it for an agent's own browser steps.
 
-**A mission's Edit form sets sites, recordings, its own tools and a run limit** (`#flw-sites`/`#flw-recs`/`#flw-own`/
-`#flw-runs`, `flwSitesRead`/`flwSitesLines`, `FLW_VERB` in 13-fabric.js; `tests/test_mission_editor_boxes.py`). They go
-through the same `flows.validate` cleaners as a recipe's; a recording that isn't kept is refused at the save. The preview
-names each grant's action, and says one grant once.
+**A mission's executor is laid out as an app's: each permission, its switch, and what it was used for** (`missionview.usage`/
+`_run_ids`, `detail()["usage"]`/`["parts"]`, `flows.set_parts`, `PUT /api/missions/{name}/executor/parts`, step 4 and
+`jobExecParts` in 14a-jobs.js; `docs/missions.md`, `tests/test_mission_editor_boxes.py`). Asked for as "the executors of the
+mission should be the same way as the app and agents, with the permission list and what has been permitted to execute; it's
+too crowded in the mission". Four rules:
+- **Usage is read from the ledger, never counted beside it**: audit rows whose `run_id` is one of this mission's runs (and two
+  levels of the runs inside them), last `USAGE_DAYS`, matched to a permission by action and resource pattern; a refusal no
+  permission covers is listed apart. Another mission's rows never count.
+- **Each permission is said in words once** (`grant_words`: browser read/act/commit, a recording by its name, the graph); a
+  site named by the mission and by a recording grant one row, shown once.
+- **Sites, recordings, own tools and the run limit are added and taken out in the executor** (`set_parts` → `save`, so the
+  same cleaners decide and a recording that isn't kept is refused), never in the Edit form, which stays short and never
+  touches them. A person's route, a `flow.write` ledger row; no agent tool.
+- Its Add box stays open across its own repaints (`JOB_DETAIL.addOpen`).
 
 **A company is addressed by name, and the lead decides who does the work** (`company.parse_company`/
 `open_here`/`route_note`/`others_note`/`of_flow`/`place_mission`, `ControlPlane.open_company`, `fabric.company_turn`,

@@ -187,6 +187,18 @@ def grant_words(g: dict, mission: str) -> str:
         return f"{who}: {no}hand work to @{res.rsplit('/', 1)[-1]}"
     if act.startswith("memory."):
         return f"{who}: {no}{'write' if act.endswith('write') else 'read'} memory"
+    if act.startswith("kg."):
+        return f"{who}: {no}{'add to' if act.endswith('write') else 'read'} the knowledge graph"
+    site = res[5:] if res.startswith("site:") else res
+    if act == "browser.read":
+        return f"{who}: {no}read {site} in your browser"
+    if act == "browser.act":
+        return f"{who}: {no}click and type on {site}"
+    if act == "browser.commit":
+        return f"{who}: {no}post, send or pay on {site} without asking"
+    if act == "recording.replay":
+        name = names.get(res[10:], "") if (names := (g.get("_rec_names") or {})) else ""
+        return f"{who}: {no}replay the recording {name or res[10:]}"
     return f"{who}: {no}{act} on {res}"
 
 
@@ -263,8 +275,16 @@ def detail(store, cfg: dict, name: str) -> dict | None:
     if not f:
         return None
     perms = f.get("permissions") or {}
-    grants = []
+    grants, seen = [], set()
+    rec_names = {str(r.get("id") or ""): str(r.get("name") or "") for r in perms.get("recordings") or []
+                 if isinstance(r, dict)}
     for g in flowsmod.declared_grants(f, with_off=True):
+        # a site the mission names and a recording that works on it grant the same row: say it once
+        k = (g["principal_kind"], g["principal_id"], g["action"], g["resource"], g["effect"])
+        if k in seen:
+            continue
+        seen.add(k)
+        g = {**g, "_rec_names": rec_names}
         grants.append({"who": f"{g['principal_kind']}:{g['principal_id']}", "action": g["action"],
                        "resource": g["resource"], "effect": g["effect"], "note": g.get("note") or "",
                        "key": flowsmod.grant_key(g), "on": not g.get("off"),
@@ -346,7 +366,7 @@ def text(d: dict) -> str:
             bits.append(m["brain"])
         out.append(f"   - {m['name']}{' (missing)' if m.get('missing') else ''}: "
                    + " · ".join(b for b in bits if b))
-    out.append("4. What it may reach")
+    out.append("4. Its executor")
     for w in (d.get("own") or {}).get("words") or []:
         out.append(f"   {w}")
     if d["tools"]:
