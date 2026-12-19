@@ -28,6 +28,7 @@ from . import machineroutes
 from . import integrity
 from . import secevents
 from . import turnerrors
+from . import chatfiles
 from . import appcheck
 from . import appmerge as _appmerge
 from . import approvalcard
@@ -6091,7 +6092,78 @@ async def api_phone_session(body: dict):
 
 @app.get("/api/conversations/{cid}")
 async def api_conversation(cid: str):
-    return {"messages": state["store"].get_messages(cid)}
+    store = state["store"]
+    # versions: what Edit and Try again kept at each position, for the ‹ 1/2 › switcher
+    return {"messages": store.get_messages(cid),
+            "versions": {str(k): v for k, v in store.versions(cid).items()}}
+
+
+@app.post("/api/conversations/{cid}/rewind")
+async def api_conversation_rewind(cid: str, body: dict):
+    """Take a message back to edit it or ask again (memory.rewind). What it replaces is kept
+    as a version. Refused while a turn runs in this chat: it would answer into a thread that
+    no longer has its question. What the turn already DID (files, memory) stays; Time travel
+    is the way back for that."""
+    if cid in state["turns"]:
+        return JSONResponse({"error": "This chat is still answering. Stop it first."}, status_code=409)
+    try:
+        got = state["store"].rewind(cid, str((body or {}).get("mid") or ""))
+    except KeyError as e:
+        return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"ok": True, **got}
+
+
+@app.post("/api/conversations/{cid}/versions/{vid}")
+async def api_conversation_version(cid: str, vid: str):
+    """Show a kept version again; the one showing now is kept in its place."""
+    if cid in state["turns"]:
+        return JSONResponse({"error": "This chat is still answering. Stop it first."}, status_code=409)
+    store = state["store"]
+    try:
+        got = store.switch_version(cid, vid)
+    except KeyError as e:
+        return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    return {"ok": True, **got, "messages": store.get_messages(cid),
+            "versions": {str(k): v for k, v in store.versions(cid).items()}}
+
+
+@app.post("/api/chat/upload")
+async def api_chat_upload(request: Request):
+    """A file attached in Chat: saved in the person's workspace under uploads/<day>/ and
+    named to the brain with the message (chatfiles.py). The raw body is the file; its name
+    is the X-File-Name header (URL-encoded)."""
+    from urllib.parse import unquote
+    name = unquote(request.headers.get("x-file-name") or "file")
+    data = bytearray()
+    async for part in request.stream():
+        data += part
+        if len(data) > chatfiles.MAX_BYTES:
+            return JSONResponse({"error": f"That file is over {chatfiles.size_words(chatfiles.MAX_BYTES)}."},
+                                status_code=413)
+    try:
+        got = chatfiles.save(state["cfg"], name, bytes(data))
+    except (ValueError, OSError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return got
+
+
+@app.get("/api/mcp/find")
+async def api_mcp_find(q: str = ""):
+    """Connectors for what the person typed in Chat's ＋ menu, ranked the way the agent's own
+    find_services ranks them (mcprank.py): connected first, then set up, then checked by
+    Bento, the service's own, others', programs, GitHub. Reads only; connecting is the
+    MCP Store's own door."""
+    from . import mcprank
+    from . import needs as needsmod
+    try:
+        live = needsmod.live_of(state["toolbox"])
+    except Exception:
+        live = {}
+    return await mcprank.find(state["cfg"], state["store"], q[:80], live)
 
 
 @app.get("/api/conversations/{cid}/mode")
@@ -25081,6 +25153,15 @@ async def _history_for(cid: str, model_id: str = "") -> tuple[list[dict], dict]:
     return await historymod.build(state["store"], cid, state["cfg"], model_id)
 
 
+def _chat_files(data: dict) -> list[dict]:
+    """The files a chat message names, looked up again inside the person's uploads
+    (chatfiles.check): a socket message could name any path."""
+    try:
+        return chatfiles.check(state["cfg"], data.get("files") or [])
+    except Exception:                                                     # noqa: BLE001
+        return []
+
+
 def _chat_images(data: dict, limit: int = 4) -> list[str]:
     """Sanitize client-supplied image attachments: data-URL images only, capped
     in count and size (~8 MB each as base64)."""
@@ -26387,6 +26468,7 @@ def _queue_add(cid: str, data: dict) -> dict:
     item = {"id": uuid.uuid4().hex[:12],
             "text": (data.get("text") or "").strip(),
             "images": _chat_images(data),
+            "files": [f["path"] for f in _chat_files(data)],   # attached in Chat (chatfiles.py)
             "model": data.get("model") or "",
             "surface": data.get("surface") or "gui",
             "origin": str(data.get("origin") or "user")[:40],
@@ -26511,6 +26593,7 @@ async def _queue_flush(cid: str):
     if not q:
         state["queues"].pop(cid, None)
     data = {"text": item["text"], "images": item["images"], "model": item["model"],
+            "files": item.get("files") or [],
             "surface": item["surface"], "origin": item["origin"],
             "context": item["context"], "conversation_id": cid,
             "stage_at": item.get("stage_at"), "uid": item.get("uid", "")}
@@ -26716,6 +26799,7 @@ async def _run_chat(cid: str, data: dict):
     owner = str(data.get("uid", "") or "")
 
     turn_errors: list[str] = []      # what the turn said went wrong (fallback.unavailable reads it)
+    user_mid = answer_mid = ""       # the two messages this turn saved: Edit and Try again name them
     _turn_t0 = time.time()           # a search for services made in this turn (needs.found)
     # Listed at the top from the first second: the message is saved only after the price card and the
     # history rebuild, either of which can wait for minutes, and a stuck turn was in no list.
@@ -26782,11 +26866,17 @@ async def _run_chat(cid: str, data: dict):
             await evsend({"type": "status",
                           "message": f"earlier messages ({hinfo['compacted']}) summarised — "
                                      f"this conversation outgrew the model's context window"})
+        # files attached in Chat (chatfiles.py): stored with the message, named to the brain
+        files = _chat_files(data)
+        typed, text = text, text + chatfiles.words(files)
         if not retry:
             # asked from the Stage's chat: where in the blueprint's tree it was asked (24w-stagechat.js)
+            vnum = store.version_here(cid)    # asked again after an edit or a Try again
             umeta = {**({"images": images} if images else {}),
+                     **({"files": files} if files else {}),
+                     **({"version": vnum} if vnum else {}),
                      **({"stage_at": _stage_at(data)} if _stage_at(data) else {})}
-            store.add_message(cid, "user", text, umeta or None)
+            user_mid = store.add_message(cid, "user", typed, umeta or None)
             entry = {"role": "user", "content": _stage_words(data) + text}
             if images:
                 entry["images"] = images
@@ -27316,8 +27406,10 @@ async def _run_chat(cid: str, data: dict):
         try:
             if fb_next:
                 raise _FallingBack()
-            store.add_message(cid, "assistant", header + result["content"],
+            answer_mid = store.add_message(cid, "assistant", header + result["content"],
                               {"steps": result["steps"],
+                               # how long it took, for the line under the answer (10i-chatmore.js)
+                               "seconds": round(time.time() - _turn_t0, 1),
                                **({"needs": needs_pub} if needs_pub else {}),
                                # a reloaded conversation must still say who answered
                                **({"engine": result["engine"]} if result.get("engine") else {}),
@@ -27376,7 +27468,8 @@ async def _run_chat(cid: str, data: dict):
             with contextlib.suppress(Exception):
                 await evsend({"type": "needs", **needs_pub})
         with contextlib.suppress(Exception):
-            await evsend({"type": "turn_end"})
+            await evsend({"type": "turn_end", "message_id": answer_mid, "user_message_id": user_mid,
+                          "seconds": round(time.time() - _turn_t0, 1)})
         # the slot is free: whatever the user queued and the agent left for later
         # becomes the next turn, in the order it was typed
         with contextlib.suppress(Exception):
@@ -28894,7 +28987,7 @@ async def ws_endpoint(ws: WebSocket):
             t = data.get("type")
             if t == "chat":
                 text = (data.get("text") or "").strip()
-                if not text and not _chat_images(data):
+                if not text and not _chat_images(data) and not _chat_files(data):
                     continue
                 if data.get("automation"):
                     data["text"] = text = _automation_words(data, text)
@@ -28945,12 +29038,14 @@ async def ws_endpoint(ws: WebSocket):
                     # queue a message it should be taken into the run, like you do". One with
                     # pictures waits for its own turn (the CLI's input here is text).
                     ex = turns[cid].get("executor")
-                    if ag is None and ex is not None and not item["images"] and ex.steer(item["text"]):
+                    if (ag is None and ex is not None and not item["images"] and not item["files"]
+                            and ex.steer(item["text"])):
                         await _steer_hook(cid)(item, "now", "sent to the running turn")
                         await send({"type": "steer", "conversation_id": cid, "id": item["id"],
                                     "mode": "now", "text": item["text"],
                                     "reason": "sent to the running turn"})
-                    elif ag is None and item["text"] and not item["images"] and not data.get("now"):
+                    elif (ag is None and item["text"] and not item["images"] and not item["files"]
+                          and not data.get("now")):
                         # A lead on a CLI that reads one prompt (Codex, Gemini CLI): it hears the
                         # message with the answer to its next Bento tool call. It stayed queued
                         # until the whole turn was over.
@@ -28958,7 +29053,8 @@ async def ws_endpoint(ws: WebSocket):
                         asides.add(owner, cid, item["id"], item["text"], to="lead")
                     continue
                 if not cid:
-                    title = (data.get("title") or "").strip()[:60] or text[:60] or "(image)"
+                    title = ((data.get("title") or "").strip()[:60] or text[:60]
+                             or ("(file)" if _chat_files(data) else "(image)"))
                     # omnibar/copilot threads tag their origin so the sidebar can
                     # group them and the initiative metric stays honest
                     origin = str(data.get("origin") or "user")[:40]

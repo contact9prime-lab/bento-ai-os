@@ -1,0 +1,115 @@
+/* Chat: the parts around a message (10i-chatmore.js). Every colour is mixed from the theme. */
+
+/* a message's own buttons: quiet until the message is pointed at, always there on a touch screen */
+.msg .mbar{display:flex;align-items:center;gap:2px;margin-top:4px;opacity:0;transition:opacity var(--d-base) var(--ease-out)}
+.msg.user .mbar{justify-content:flex-end}
+.msg:hover .mbar,.msg:focus-within .mbar,.msg .mbar:has(.mver),.msg.mlast .mbar{opacity:1}
+@media (hover:none){.msg .mbar{opacity:1}}
+.msg .mbar .mb{min-height:26px;padding:2px 8px;border-radius:var(--r-md);font-size:var(--fs-xs);color:var(--dim);background:transparent}
+.msg .mbar .mb:hover:not(:disabled){background:color-mix(in srgb,var(--txt) 8%,transparent);color:var(--txt)}
+.msg .mbar .mb:disabled{opacity:.35;cursor:default}
+.msg .mbar .mb-retryon{padding:2px 6px}
+.msg .mver{display:inline-flex;align-items:center;gap:2px;margin-right:6px;font-size:var(--fs-xs);color:var(--dim);font-variant-numeric:tabular-nums}
+.msg .mver .mb{padding:2px 6px}
+.msg.editing .mbar{display:none}
+
+/* Edit in place */
+.medit{width:min(100%,640px);margin-left:auto;display:flex;flex-direction:column;gap:6px}
+.medit textarea{width:100%;resize:vertical;min-height:56px;padding:10px 12px;border-radius:var(--r-lg);
+  border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:var(--bg3);color:var(--txt);font:inherit;line-height:1.5}
+.medit-b{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.medit-b small{margin-right:auto;color:var(--dim);font-size:var(--fs-xs)}
+
+/* what an answer used */
+.msg .mused{margin-top:6px;font-size:var(--fs-xs);color:var(--dim)}
+.msg .mused>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:var(--r-full);
+  background:color-mix(in srgb,var(--txt) 5%,transparent)}
+.msg .mused>summary::-webkit-details-marker{display:none}
+.msg .mused>summary::before{content:'';width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--acc) 70%,transparent)}
+.msg .mused[open]>summary{color:var(--txt)}
+.msg .mused-in{margin:6px 0 0;padding:8px 10px;border-radius:var(--r-md);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px;max-width:640px}
+.msg .mused-in b{font-weight:600;color:var(--txt);margin-top:4px}
+.msg .mused-in b:first-child{margin-top:0}
+.msg .mused-in a{color:var(--acc);text-decoration:none;word-break:break-all}
+.msg .mused-in a:hover{text-decoration:underline}
+
+/* a code block's Copy */
+.msg .body pre{position:relative}
+.msg .body pre .ccopy{position:absolute;top:6px;right:6px;padding:2px 8px;min-height:24px;border-radius:var(--r-md);font-size:var(--fs-xs);
+  color:var(--dim);background:color-mix(in srgb,var(--bg2) 88%,transparent);border:1px solid var(--line);opacity:0;transition:opacity var(--d-base)}
+.msg .body pre:hover .ccopy,.msg .body pre .ccopy:focus{opacity:1}
+@media (hover:none){.msg .body pre .ccopy{opacity:1}}
+.msg .body pre .ccopy:hover{color:var(--txt)}
+
+/* files attached */
+.fatt-strip{display:none;gap:6px;padding:0 0 8px;flex-wrap:wrap;max-width:780px;margin:0 auto}
+.fatt-strip.on{display:flex}
+.fatt{display:inline-flex;align-items:center;gap:6px;max-width:260px;padding:4px 6px 4px 10px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--bg3);font-size:var(--fs-xs)}
+.fatt .fatt-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--txt)}
+.fatt small{color:var(--dim);white-space:nowrap}
+.fatt button{width:22px;height:22px;border-radius:50%;color:var(--dim);flex:none}
+.fatt button:hover{background:color-mix(in srgb,var(--txt) 10%,transparent);color:var(--txt)}
+.fatt.busy{opacity:.7}
+.fatt.sent{padding:4px 10px;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
+.fsent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-end}
+
+/* the panels above the composer: ＋, / and Connect a tool */
+#combox .cm-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;min-width:280px;max-width:min(520px,100%);
+  max-height:min(420px,60vh);overflow:auto;padding:6px;border-radius:var(--r-lg);border:1px solid var(--line);
+  background:var(--bg2);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.cm-pop .cm-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:var(--r-md);color:var(--txt);background:transparent;min-height:40px}
+.cm-pop .cm-item:hover,.cm-pop .cm-item:focus-visible,.cm-pop .cm-item.on{background:color-mix(in srgb,var(--acc) 14%,transparent);outline:none}
+.cm-pop .cm-item small{display:block;color:var(--dim);font-size:var(--fs-xs);font-weight:400}
+.cm-pop .cm-item b{font-weight:600}
+.cm-pop .cm-ic{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:var(--r-md);
+  background:color-mix(in srgb,var(--txt) 7%,transparent);color:var(--acc)}
+.cm-pop .cm-txt{display:flex;flex-direction:column;min-width:0}
+.cm-pop .cm-hint{padding:6px 10px 2px;color:var(--dim);font-size:var(--fs-xs)}
+.cm-pop .cm-tier{padding:8px 10px 4px;color:var(--dim);font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.cm-pop .cm-empty{padding:12px 10px;color:var(--dim);font-size:var(--fs-sm)}
+.cm-slash .cm-sl code{flex:none;min-width:120px;font-family:var(--mono,ui-monospace,monospace);font-size:var(--fs-sm);color:var(--acc)}
+.cm-slash .cm-sl code i{font-style:normal;color:var(--dim)}
+.cm-slash .cm-sl span{color:var(--dim);font-size:var(--fs-sm)}
+.cm-help .cm-sl{cursor:default}
+.cm-help .cm-sl:hover{background:transparent}
+
+#combox .cm-conn{width:min(560px,100%);max-width:min(560px,100%);display:flex;flex-direction:column;gap:6px;padding:10px;max-height:min(520px,70vh)}
+.cm-conn .cm-ctop{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+.cm-conn .cm-x{width:28px;height:28px;border-radius:50%;color:var(--dim)}
+.cm-conn .cm-x:hover{background:color-mix(in srgb,var(--txt) 10%,transparent);color:var(--txt)}
+.cm-conn .cm-q{width:100%;padding:8px 12px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--bg3);color:var(--txt);font:inherit}
+.cm-conn .cm-list{overflow:auto;min-height:80px;flex:1}
+.cm-conn .cm-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md)}
+.cm-conn .cm-row:hover{background:color-mix(in srgb,var(--txt) 5%,transparent)}
+.cm-conn .cm-rt{flex:1;min-width:0}
+.cm-conn .cm-rt b{font-weight:600;margin-right:6px}
+.cm-conn .cm-rn{display:block;color:var(--dim);font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-conn .cm-why:empty{display:none}
+.cm-conn .cm-says{color:var(--txt);opacity:.85;font-size:var(--fs-xs);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cm-conn .cm-why{color:var(--dim);font-size:var(--fs-xs);margin-top:2px}
+.cm-conn .cm-go{flex:none;min-height:32px}
+.cm-conn .t-connected .cm-why,.cm-conn .cm-tier.t-connected{color:var(--ok,var(--acc))}
+.cm-conn .t-npm .cm-why,.cm-conn .t-github .cm-why{color:color-mix(in srgb,var(--warn,#d97706) 85%,var(--txt))}
+
+/* the header: rarely used buttons behind ⋯ on every screen */
+#topbar.tb-fold #tb-more{display:inline-flex;margin-left:auto}
+#topbar.tb-fold:not(.more) #phonebtn,#topbar.tb-fold:not(.more) #tracebtn,#topbar.tb-fold:not(.more) #clearses{display:none}
+body.immersive #topbar.tb-fold>#ttsbtn{margin-left:0}
+
+/* a file beside the chat */
+.chatwrap .cprev{width:min(44%,560px);flex:none;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg2);min-width:0}
+.cprev-top{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.cprev-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cprev-view{flex:1;width:100%;border:0;background:#fff;min-height:0;object-fit:contain}
+img.cprev-view{background:var(--bg3)}
+
+/* a phone: every control a fingertip can hit */
+body.dev-mobile .msg .mbar .mb,body.phone .msg .mbar .mb{min-height:var(--tap,40px);min-width:var(--tap,40px);padding:4px 10px}
+body.dev-mobile #combox .cm-pop,body.phone #combox .cm-pop{left:0;right:0;min-width:0;max-width:none;width:auto}
+body.dev-mobile .cm-pop .cm-item,body.phone .cm-pop .cm-item{min-height:44px}
+body.dev-mobile .cm-conn .cm-go,body.phone .cm-conn .cm-go{min-height:44px}
+body.dev-mobile .fatt button,body.phone .fatt button{width:36px;height:36px}
+body.dev-mobile .cm-slash .cm-sl code,body.phone .cm-slash .cm-sl code{min-width:96px}
+#attach-btn{-webkit-tap-highlight-color:transparent}
+body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}

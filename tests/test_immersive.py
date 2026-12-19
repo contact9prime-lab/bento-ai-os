@@ -149,7 +149,7 @@ def test_icons_are_drawn_here_and_glyphs_stay_in_the_standard_look():
     assert "<i>${ic}</i>${uiIcon(ico,14)}" in SETTINGS
     assert ".prefs-side .psi svg{display:none}" in (UI / "src" / "css" / "14-omnibar.css").read_text()
     # glyph buttons say what they mean, and the swap keeps the glyph to restore
-    for f, needle in [(SHELL, 'data-ic="power"'), (CHAT, 'data-ic="send"'), (CHAT, 'data-ic="image"')]:
+    for f, needle in [(SHELL, 'data-ic="power"'), (CHAT, 'data-ic="send"'), (CHAT, 'data-ic="plus"')]:
         assert needle in f
     assert "el.dataset.gl=el.innerHTML" in JS and "el.innerHTML=el.dataset.gl" in JS
 

@@ -2269,6 +2269,21 @@ def _mcp_cli(args):
     if args.action == "claude":
         return _mcp_claude_cli(args)
 
+    if args.action == "find":
+        # the same ranked list as Chat's Connect a tool (mcprank.py). A terminal can't see what
+        # the server has connected, so a server set up here reads "set up here".
+        import asyncio as _asyncio
+        from . import mcprank
+        from .memory import Store
+        try:
+            store = Store()
+        except Exception:                                            # noqa: BLE001
+            store = None
+        found = _asyncio.run(mcprank.find(cfg, store, args.name or "", {}))
+        print(mcprank.text(found))
+        print("\n  bento mcp add <key>   add one from the catalogue and sign in")
+        return
+
     if args.action in ("add", "connect", "disconnect") and not args.name:
         print(f"which server? try: bento mcp {args.action} canva")
         sys.exit(2)
@@ -14588,9 +14603,10 @@ def main():
     p_mcp = verb("mcp", help="MCP servers — what is connected, and add the "
                                        "first-party ones (Canva, Higgsfield, Notion…)")
     p_mcp.add_argument("action", nargs="?", default="list",
-                       choices=["list", "catalog", "add", "connect", "disconnect", "claude"])
+                       choices=["list", "catalog", "find", "add", "connect", "disconnect", "claude"])
     p_mcp.add_argument("name", nargs="?", default="",
-                       help="with add: a catalogue key (canva, higgsfield…); with claude: a "
+                       help="with add: a catalogue key (canva, higgsfield…); with find: what to look "
+                            "for (best first, as Chat ranks it); with claude: a "
                             "connector's name or all; otherwise a configured server name")
 
     p_mode = verb("mode", help="how much a chat asks you: ask, auto or don't ask")

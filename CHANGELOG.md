@@ -1,6 +1,16 @@
 # Changelog
 
 
+## 0.101.0 — 2026-12-19
+
+- **Edit, Try again and Copy on every message.** Point at a message for its buttons. Edit changes your question where it is; Try again asks it again, and ▾ tries again on another brain for that one answer. Nothing is lost: ‹ 2/2 › under the question switches between the versions. ↑ in an empty box edits your last message. Code blocks have their own Copy.
+- **Attach any file.** ＋ → Photos and files, or drop them on the box. Pictures are seen; other files are saved in your workspace and the brain is told where, so it can open them.
+- **Connect a tool from the chat, best first.** ＋ → Connect a tool, or `/connect github`, lists connectors in the order your agent ranks them: connected here, set up here, checked by Bento, the service's own, others', programs, GitHub. What you've used lately comes first in each group, and each row says why it's there. `bento mcp find` prints the same list.
+- **Commands.** Type `/` for them: connect, files, retry, edit, new, clear, mode, story, huddle, mission, phone, export, help.
+- **What an answer used.** One line under an answer: steps, pages read, who it asked, how long. Open it for the sources.
+- **A file beside the chat.** Open on a file an answer made shows it next to the conversation when there's room.
+- **A quieter header.** Phone, JSON and Clear session sit behind ⋯ on every screen.
+
 ## 0.100.99 — 2026-12-18
 
 - **A company has principles.** Write them in Settings → Companies, one a line. Every agent working for the company hears them right after its soul (your agent on any brain, each mission's orchestrator and the people in its departments), and the bosses and the auditor check finished work against them. They never give anyone more permissions. `bento company edit --principles` sets them from a terminal.

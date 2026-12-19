@@ -2522,6 +2522,33 @@ Five things will bite whoever touches this next (`tests/test_hands.py`):
   `agentHands` replaced the copilot's "visible hands" glow of the same name with no error;
   `test_no_two_files_declare_the_same_function` now fails on any duplicate top-level function.
 
+## Chat keeps versions, attaches files, and ranks connectors the agent's way
+
+`memory.rewind`/`switch_version`/`versions` (table `message_versions`), `agentos/chatfiles.py`, `agentos/mcprank.py`,
+`/api/conversations/{cid}/rewind`, `/versions/{vid}`, `/api/chat/upload`, `/api/mcp/find`, `10i-chatmore.js`,
+`49-chatmore.css`, `bento mcp find`; `docs/chat.md`, `tests/test_chat_upgrade.py`, live run
+`packaging/dev/chat-upgrade/run.py` (scripted model `brain.py`). Asked for as "how can we make the chat more intuitive so it
+beats Claude … it needs to also search MCP and order this". Six rules:
+- **Edit and Try again lose nothing.** A rewind keeps the tail from the question on as one version (with every
+  version deeper than it inside), numbered on the question's `meta.version`; a switch keeps the one showing in its place
+  and puts the other back with its original ids. Both clear `exec_session`, because a resumed CLI session remembers the
+  turns that were taken out; `carry_over` with no session hands the thread as it now reads. Refused while a turn runs.
+  What a turn DID (files, memory) stays; Time travel is the way back, and the docs say so.
+- **Try again on another brain is the ws chat's per-turn `model`**, never `set_brain`: the machine's brain stays.
+  `_agent_cli_refused` still decides an agent CLI for a non-admin.
+- **A file is saved, never inlined** (`<workspace>/uploads/<day>/`, a safe name, O_EXCL|O_NOFOLLOW, `MAX_BYTES`), stored on
+  the message as `meta.files`, and named to the brain by `chatfiles.words`. `chatfiles.check` takes only a real file inside
+  uploads/ (no link), so a path a page sends can't name anything else. A message with files is never steered into a CLI
+  that reads text only; it waits as its own turn.
+- **The connector list is servicefind's order** (`ORDER`, `_hit`), so the chat and the agent's `find_services` rank alike;
+  inside a tier, use in the last 30 days read from `mcp.use` ledger rows, then how well the name fits. It reads only;
+  connecting is the MCP Store's install route and `mcpSignIn`/`mcpConnectCurated`, which open the tab at the tap. A row's
+  `notes` never repeat the tier, which its heading already says.
+- **Every new part is drawn with text nodes** (the test refuses `innerHTML` in 10i), the message bar is quiet until
+  pointed at except on the newest answer and on a touch screen, and every phone control is `--tap` or 44px.
+- **`send()` takes `chatMoreTake()`** (files and a one-turn model) and asks `chatSlashRun` first; an edited or retried
+  message sets `CMORE.verbatim` so the person's words are sent as typed even when they start with `/`.
+
 ## The three surfaces are stitched: bar → chat → Studio / Missions
 
 **Walk it, on a machine with accounts.** `packaging/dev/stitch-e2e/walk.py` runs one person
