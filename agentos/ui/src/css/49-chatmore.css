@@ -113,3 +113,9 @@ body.dev-mobile .fatt button,body.phone .fatt button{width:36px;height:36px}
 body.dev-mobile .cm-slash .cm-sl code,body.phone .cm-slash .cm-sl code{min-width:96px}
 #attach-btn{-webkit-tap-highlight-color:transparent}
 body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
+/* Chat → Projects: a project's chats under its name, in its colour, with Open and ＋ (10-chat.js) */
+.convgrp.proj{display:flex;align-items:center;gap:6px;border-left:3px solid var(--proj,var(--acc));padding-left:8px;margin-top:10px}
+.convgrp.proj span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt);font-weight:650}
+.convgrp.proj button{flex:none;min-width:var(--tap,26px);min-height:var(--tap,26px);padding:0 8px;border-radius:var(--r-sm);color:var(--dim);font-size:var(--fs-sm);font-weight:600;line-height:1}
+.convgrp.proj button:hover{color:var(--txt);background:var(--bg4)}
+body.dev-touch .convgrp.proj button{min-height:44px;min-width:44px}

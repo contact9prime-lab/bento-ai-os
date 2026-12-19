@@ -608,6 +608,19 @@ chose: Supabase, Netlify and the rest are MCP extensions; Git stays built in. Ei
   inside it, CSP `sandbox allow-scripts allow-forms`), never same-origin.
 - **A repo trigger is polled, never a webhook** (`projects.watch`, every `POLL_S`, only for projects with a mission
   switched on; the first look only marks). A start is tainted and told the commit's words are someone else's.
+- **A new project is a wizard that ends in its chat, and the team asks first** (`PROJ_STEPS`, `kStepper`,
+  `projects.chat`/`chat_index`/`intake`, `projtemplates.QUESTIONS`, Chat's `projects` tab in chattabs.py and
+  10-chat.js; `tests/test_projects.py`). Asked for as "start like a wizard and then open it up in the Chat, in the
+  project tab", and "I told it to just build a website and it's crap, it needs to ask do you have images or
+  generate". One conversation per project (`p["chats"]`), opened by the wizard's end, Chat about it and the tab;
+  `new` starts another. Its first message is the kind's questions, written from QUESTIONS (pictures always among
+  them), added once (`p["intake"]`), and `note` tells every agent in the space to build from the answers. GitHub
+  is connected on the files step itself. The tab is read from the projects store, never from a title or a space.
+- **The built page is shown through a ticket in its address** (`_site_ticket`, `_site_ticket_entry`,
+  `/api/site/{ticket}/…`, `site_url` on the project's view). A sandboxed frame sends no cookie for what the page
+  loads after itself, so on a machine with accounts its stylesheet was refused and the page drew unstyled
+  (reported with a screenshot). The ticket is the server's, names one project of one account, admits GET only,
+  ends after `SITE_TICKET_S` or at sign-out; the gate and `resolve_user` read it as they read an app token.
 - **Found by the live run**: an MCP server's `args` must be one string in config, or it never starts and every tab
   read "Set up"; so the tab now reads the server's live state (`_project_ext_live`), never only the config.
 

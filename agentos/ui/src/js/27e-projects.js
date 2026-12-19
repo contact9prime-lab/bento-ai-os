@@ -92,7 +92,7 @@ function projCard(p){
   return c;
 }
 
-function projGitHub(){
+function projGitHub(inWizard){
   const d=PROJ.d,c=d.connections.github;
   if(c.connected){
     return kSec({title:'GitHub'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
@@ -120,7 +120,7 @@ function projGitHub(){
     setTimeout(()=>inp.focus(),0);
   }else{
     const bar=kBar({});
-    if(c.can_sign_in)bar.append(kBtn('Sign in with GitHub',projSignIn,{kind:'primary'}));
+    if(c.can_sign_in)bar.append(kBtn('Sign in with GitHub',projSignIn,{kind:inWizard?'':'primary'}));
     bar.append(kBtn('Paste a token',()=>{PROJ.ghOpen='token';projPaint()}));
     if(!c.can_sign_in&&d.is_admin)bar.append(kBtn('Set up Sign in with GitHub for this machine',()=>{PROJ.ghOpen='app';projPaint()},{kind:'quiet'}));
     card.append(bar);
@@ -157,7 +157,7 @@ function projStartNew(kid){
   PROJ.view='new';PROJ.plan=null;PROJ.planErr='';PROJ.steps={};
   PROJ.form={kind:kid||'saas',name:'',title:'',goal:(projKind(kid||'saas').goal||''),audience:'',
     team:'new',company:(cos.find(c=>c.active)||cos[0]||{}).id||'',addPeople:true,
-    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false};
+    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false,step:kid?1:0};
   projPaint();
 }
 var PROJ_PLAN_T=0;
@@ -187,55 +187,84 @@ function projPaintPlan(){
   else inner=kSteps(PROJ.plan.steps.map(s=>({label:s})));
   box.replaceChildren(inner);
 }
+/* A wizard: one question a screen, Back and Next, and the made project opens in Chat. Picking a
+   kind is the first answer and moves on by itself. The plan is asked of the server on the last
+   step, so what Make it does is what the person read. */
+var PROJ_STEPS=['What','Name and goal','Who works on it','Its files','Make it'];
+function projStep(n){PROJ.form.step=Math.max(0,Math.min(PROJ_STEPS.length-1,n));projPaint();if(PROJ.form.step===4)projPlan()}
 function projNew(page){
   const f=PROJ.form,d=PROJ.d,k=projKind(f.kind);
-  page.append(kHead({back:{label:'Projects',on:projBack},title:'New project',sub:'Pick what you want to make, give it a goal, and choose who works on it.'}));
+  page.append(kHead({back:{label:'Projects',on:projBack},title:f.making?'Making '+(f.title||f.name):'New project',
+    sub:f.making?'Each step is a ledger row. When it is ready it opens in Chat.':'One question at a time. Nothing is made until the last step.'}));
   if(f.making){projMaking(page);return}
-  page.append(kSec({title:'What do you want to make?'},projKinds(id=>{f.kind=id;if(!f.goal||(PROJ.d.kinds||[]).some(x=>x.goal===f.goal))f.goal=projKind(id).goal||'';projPaint();projPlanSoon()},f.kind)));
-
-  const left=kStack(),right=kStack();
-  page.append(kSplit('380px',left,right));
-
-  const nameIn=kInput({placeholder:'Notes App',value:f.title||f.name,label:'Name'});nameIn.spellcheck=false;
-  const nameHint=n=>n?('Folder and repository: '+n):'The folder and repository are named from it.';
-  const nameField=kField('Name',nameIn,nameHint(f.name));
-  nameIn.addEventListener('input',()=>{f.title=nameIn.value;f.name=projSlug(nameIn.value);nameField.lastChild.textContent=nameHint(f.name);projPlanSoon()});
-  left.append(kSec({title:'Its name and what it\'s for'},kCard({},nameField,
-    kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v;projPlanSoon()}})),
-    kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))));
-
-  const cos=d.companies||[];
-  const team=kCard({});
-  team.append(kSeg([{value:'new',label:'A new company for it'}].concat(cos.length?[{value:'existing',label:'A company I have'}]:[]),f.team,v=>{f.team=v;projPaint();projPlanSoon()}));
-  if(f.team==='existing'&&cos.length){
-    team.append(kField('Company',kSelect(cos.map(c=>({value:c.id,label:c.name+' ('+kCount(c.people,'person','people')+')'})),f.company,v=>{f.company=v;projPlanSoon()})),
-      kCheck('Add the '+(k.label||'project')+' team to it',f.addPeople,v=>{f.addPeople=v;projPaint();projPlanSoon()}));
-    if(!f.addPeople)team.append(kText('Its own people work on the project with the tools they have.'));
+  page.append(kStepper(PROJ_STEPS,f.step,projStep));
+  const next=kBtn('Next',()=>projStep(f.step+1),{kind:'primary'});
+  const back=kBtn('Back',()=>projStep(f.step-1),{kind:'quiet',icon:'arrowLeft'});
+  const nav=kBar({end:true},back,next);
+  if(f.step===0){
+    page.append(kSec({title:'What do you want to make?',sub:'Pick one. Its team, starting files and extensions come with it.'},
+      projKinds(id=>{f.kind=id;if(!f.goal||(PROJ.d.kinds||[]).some(x=>x.goal===f.goal))f.goal=projKind(id).goal||'';projStep(1)},f.kind)));
+    return;
   }
-  if(f.team==='new'||f.addPeople)team.append(projTeamPreview(k));
-  left.append(kSec({title:'Who works on it',sub:cos.length?'':'You have no company yet, so it gets one of its own.'},team));
-
-  const gh=d.connections.github.connected;
-  const files=kCard({});
-  const opts=[{value:'local',label:'This computer'}];
-  if(gh)opts.unshift({value:'new',label:'A new GitHub repository'},{value:'existing',label:'One I have'});
-  files.append(kSeg(opts,f.files,v=>{f.files=v;projPaint();projPlanSoon();if(v==='existing')projRepos()}));
-  if(f.files==='new')files.append(kCheck('Private',f.private,v=>{f.private=v;projPlanSoon()}));
-  if(f.files==='existing')files.append(kField('Repository',kSelect([{value:'',label:PROJ.repos?'Choose a repository':'loading…'}]
-    .concat((PROJ.repos||[]).map(r=>({value:r.full,label:r.full+(r.private?' (private)':'')}))),f.repo,v=>{f.repo=v;projPlanSoon()})));
-  if(f.files==='local')files.append(kText(gh?'It is still a git repository, so every change is a commit you can read.':'It is still a git repository, so every change is a commit you can read. Connect GitHub on the Projects page any time.'));
-  left.append(kSec({title:'Where its files live'},files));
-
+  if(f.step===1){
+    const nameIn=kInput({placeholder:k.id==='social'?'Buzz':k.id==='ads'?'Spring sale':'Notes App',value:f.title||f.name,label:'Name',
+      enter:()=>{if(f.name)projStep(2)}});nameIn.spellcheck=false;
+    const nameHint=n=>n?('Folder and repository: '+n):'The folder and repository are named from it.';
+    const nameField=kField('Name',nameIn,nameHint(f.name));
+    nameIn.addEventListener('input',()=>{f.title=nameIn.value;f.name=projSlug(nameIn.value);nameField.lastChild.textContent=nameHint(f.name);next.disabled=!f.name});
+    next.disabled=!f.name;
+    page.append(kSec({title:'Its name and what it\'s for',sub:'Every agent on it hears the goal and who it\'s for.'},kCard({tint:k.tint,mark:{icon:projIcon(k.icon),tint:k.tint},title:k.label,sub:k.line},
+      nameField,
+      kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v}})),
+      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))),nav);
+    setTimeout(()=>nameIn.focus(),0);
+    return;
+  }
+  if(f.step===2){
+    const cos=d.companies||[];
+    const team=kCard({});
+    team.append(kSeg([{value:'new',label:'A new company for it'}].concat(cos.length?[{value:'existing',label:'A company I have'}]:[]),f.team,v=>{f.team=v;projPaint()}));
+    if(f.team==='existing'&&cos.length){
+      team.append(kField('Company',kSelect(cos.map(c=>({value:c.id,label:c.name+' ('+kCount(c.people,'person','people')+')'})),f.company,v=>{f.company=v})),
+        kCheck('Add the '+(k.label||'project')+' team to it',f.addPeople,v=>{f.addPeople=v;projPaint()}));
+      if(!f.addPeople)team.append(kText('Its own people work on the project with the tools they have.'));
+    }
+    if(f.team==='new'||f.addPeople)team.append(projTeamPreview(k));
+    page.append(kSec({title:'Who works on it',sub:cos.length?'Its own company, or people added to one you have.':'You have no company yet, so it gets one of its own.'},team),nav);
+    return;
+  }
+  if(f.step===3){
+    const gh=d.connections.github.connected;
+    if(gh&&f.ghAsked&&f.files==='local'){f.files='new';f.ghAsked=false}
+    const files=kCard({});
+    const opts=[{value:'local',label:'This computer'}];
+    if(gh)opts.unshift({value:'new',label:'A new GitHub repository'},{value:'existing',label:'One I have'});
+    files.append(kSeg(opts,f.files,v=>{f.files=v;projPaint();if(v==='existing')projRepos()}));
+    if(f.files==='new')files.append(kCheck('Private',f.private,v=>{f.private=v}));
+    if(f.files==='existing')files.append(kField('Repository',kSelect([{value:'',label:PROJ.repos?'Choose a repository':'loading…'}]
+      .concat((PROJ.repos||[]).map(r=>({value:r.full,label:r.full+(r.private?' (private)':'')}))),f.repo,v=>{f.repo=v;next.disabled=!v})));
+    if(f.files==='existing')next.disabled=!f.repo;
+    if(f.files==='local')files.append(kText('It is still a git repository, so every change is a commit you can read.'));
+    page.append(kSec({title:'Where its files live',sub:gh?'':'Connect GitHub below to put it in a repository there; or keep it on this computer and connect later.'},files));
+    /* GitHub is connected right here, without leaving the wizard: the same card as the Projects
+       list. Once it answers, the choices above gain the GitHub ones and a new repository is picked. */
+    if(!gh){f.ghAsked=true;page.append(projGitHub(true))}
+    page.append(nav);
+    return;
+  }
+  /* the last step: what may go ahead, what it works with, and the plan in the server's words */
+  const left=kStack(),right=kStack();
   left.append(kSec({title:'What may go ahead on its own'},kChoices((d.autonomy||[]).map(a=>({value:a.id,
     title:a.id==='previews'?'Branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
-
   if((k.extensions||[]).length){
-    right.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
+    left.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
       kList(k.extensions.map(e=>kRow({lead:kMark('k_puzzle',k.tint,'sm'),title:e.name,sub:e.why})))));
   }
   const plan=kCard({sunk:true});plan.dataset.pj='plan';
-  const go=kBtn('Make it',projMake,{kind:'primary'});go.dataset.pj='make';go.disabled=!PROJ.plan;
-  right.append(kSec({title:'What happens when you make it'},plan,kBar({},go)));
+  right.append(kSec({title:'What happens when you make it',sub:'Then it opens in Chat, in the Projects tab.'},plan));
+  page.append(kSplit('1fr',left,right));
+  const go=kBtn('Make it and open the chat',projMake,{kind:'primary'});go.dataset.pj='make';go.disabled=!PROJ.plan;
+  page.append(kBar({end:true},back,go));
 }
 function projTeamPreview(k){
   const rows=[];
@@ -253,14 +282,16 @@ async function projMake(){
 function projMaking(page){
   const n=PROJ.form.making,steps=PROJ.steps[n]||[];
   const list=steps.length?steps.map((w,i)=>({label:w,state:i===steps.length-1&&w!=='Done'?'now':'done'})):[{label:'Starting…',state:'now'}];
-  page.append(kSec({title:'Making '+n,sub:'Each step is a ledger row. You can close this window; it carries on.'},kCard({},kSteps(list))));
+  page.append(kCard({},kSteps(list)));
 }
 /* the server's step events (09-websocket.js calls this) */
 function projEvent(ev){
   if(ev.type==='project_step'){(PROJ.steps[ev.name]=PROJ.steps[ev.name]||[]).push(ev.words);if(PROJ.view==='new')projPaint();return}
   if(ev.type==='project_done'){
     if(ev.ok)toast('✓ '+ev.name+' is ready');else toast('Making '+ev.name+' stopped: '+ev.error,{kind:'err'});
-    if(PROJ.form&&PROJ.form.making===ev.name){PROJ.view='one';PROJ.name=ev.name;PROJ.tab='overview';PROJ.form=null}
+    const mine=PROJ.form&&PROJ.form.making===ev.name;
+    if(mine){const f=PROJ.form;PROJ.view='one';PROJ.name=ev.name;PROJ.tab='overview';PROJ.form=null;
+      if(ev.ok)projChat(ev.name,'')}
     if(projWin())projLoad();
   }
 }
@@ -298,7 +329,7 @@ function projOverview(page,p){
   /* what it built, to look at here */
   let look;
   if(p.site){
-    look=kSec({title:'What it built'},kFrame(projUrl(p.name,'/site/'),p.preview_path+'/index.html',{open:projUrl(p.name,'/site/'),title:'The page this project built',height:520}));
+    look=kSec({title:'Its page',sub:'The team starts from this and builds yours from your answers in the chat.'},kFrame(p.site_url||projUrl(p.name,'/site/'),p.preview_path+'/index.html',{open:p.site_url||projUrl(p.name,'/site/'),title:'The page this project built',height:520}));
   }else if(p.code){
     look=kSec({title:'What it built'},kEmpty({icon:'k_layout',title:'Nothing built to look at yet',
       body:p.preview_path?('When the team builds it, the page shows here.'+(p.build?' Built with: '+p.build+'.':'')):'This kind has no page to look at here.',
@@ -381,11 +412,13 @@ function projCode(page,p){
     },{kind:'danger'}))));
 }
 
-/* a conversation in the project's space: its brief and knowledge come with every turn */
+/* the project's conversation (one per project, made the first time), in Chat's Projects tab: its
+   brief and knowledge come with every turn */
 async function projChat(name,text){
   let r;try{r=await projApi(projUrl(name,'/chat'),'POST',{})}catch(e){toast(e.message,{kind:'err'});return}
   openApp('chat');
   setTimeout(async()=>{
+    if(typeof convTab==='function')convTab('projects');
     if(typeof openConv==='function')await openConv(r.conversation_id);
     const i=document.getElementById('input');if(i&&text){i.value=text;i.dispatchEvent(new Event('input'))}
     if(i)i.focus();

@@ -13254,6 +13254,51 @@ def _app_token_admits(request: Request) -> bool:
     return True
 
 
+SITE_TICKET_S = 4 * 3600
+_SITE_PATH = re.compile(r"^/api/site/([A-Za-z0-9_-]{20,64})(/.*)?$")
+
+
+def _site_ticket(request: Request, name: str) -> str:
+    """A ticket for one project's built page, minted for the signed-in session that asked.
+
+    The page is shown in a sandboxed frame (no same origin), and a frame like that sends no cookie
+    for what the page loads after itself: its stylesheet and pictures were refused as "sign in
+    required" on a machine with accounts or from a remote browser, and the page drew unstyled.
+    Reported with a screenshot of exactly that. The ticket lives in the ADDRESS, so every relative
+    file the page asks for carries it; it is issued by the server, names one project of one account,
+    reads files only (GET), and ends after SITE_TICKET_S or when the session signs out."""
+    tickets = state.setdefault("site_tickets", {})
+    now = time.time()
+    for k in [k for k, e in tickets.items() if e.get("exp", 0) < now]:
+        tickets.pop(k, None)
+    uid = usersmod.current() if usersmod.enabled() else ""
+    sid = _session_jti(request)
+    for k, e in tickets.items():
+        if e["name"] == name and e["uid"] == uid and e["sid"] == sid and e["exp"] - now > SITE_TICKET_S / 2:
+            return k
+    tok = secrets.token_urlsafe(24)
+    tickets[tok] = {"name": name, "uid": uid, "sid": sid, "exp": now + SITE_TICKET_S}
+    return tok
+
+
+def _site_ticket_entry(request: Request) -> dict | None:
+    m = _SITE_PATH.match(request.url.path)
+    if not m or request.method not in ("GET", "HEAD"):
+        return None
+    e = state.get("site_tickets", {}).get(m.group(1))
+    if not e or e.get("exp", 0) < time.time():
+        return None
+    if usersmod.enabled():
+        if not e.get("uid") or usersmod.get(e["uid"]) is None:
+            return None
+    return e
+
+
+def _site_tickets_end(sid: str) -> None:
+    for k in [k for k, e in state.get("site_tickets", {}).items() if sid and e.get("sid") == sid]:
+        state["site_tickets"].pop(k, None)
+
+
 def _app_tokens_of_session(sid: str) -> list[dict]:
     return [e for e in state.get("app_tokens", {}).values() if sid and e.get("sid") == sid]
 
@@ -13594,6 +13639,8 @@ async def resolve_user(request: Request, call_next):
         if not uid and _app_token_admits(request):
             e = _app_token_entry(request) or {}
             uid = str(e.get("uid") or "")
+        if not uid and _site_ticket_entry(request):
+            uid = str((_site_ticket_entry(request) or {}).get("uid") or "")
         # A LOCKED cookie still resolves to its owner, deliberately. Locking is not
         # signing out: the unlock route has to know whose password to check, and the
         # lock screen has to be able to say whose desktop this is. Nothing else runs
@@ -13644,7 +13691,7 @@ async def remote_access_gate(request: Request, call_next):
     entered = _take_entry(request)
     if entered is not None:
         return entered
-    if _authed(request) or _app_token_admits(request):
+    if _authed(request) or _app_token_admits(request) or _site_ticket_entry(request):
         return await call_next(request)
     path = request.url.path
     if _open_path(path):
@@ -16002,6 +16049,7 @@ async def _sign_out(request: Request):
     """This browser's session ends, and so does any copy of its cookie: its apps, its sockets, the id."""
     claims = remotemod.session_claims(state.machine_cfg(), request.cookies.get(remotemod.COOKIE, ""))
     _end_token_session(str((claims or {}).get("jti") or ""))
+    _site_tickets_end(str((claims or {}).get("jti") or ""))
     sealmod.drop(str((claims or {}).get("jti") or ""))       # this session's half of the key goes
     remotemod.end_session(claims)
     resp = JSONResponse({"ok": True})
@@ -25859,13 +25907,15 @@ async def api_projects_create(body: dict):
 
 
 @app.get("/api/projects/{name}")
-async def api_project_one(name: str):
+async def api_project_one(name: str, request: Request):
     pm = _projects_mod()
     p = pm.get(name)
     if not p:
         return _project_404(name)
     out = await asyncio.to_thread(pm.view, state["cfg"], state["store"], p)
     _project_ext_live(out.get("extensions"))
+    if out.get("site"):
+        out["site_url"] = f"/api/site/{_site_ticket(request, p['name'])}/"
     if p.get("repo"):
         try:
             seen = await asyncio.to_thread(pm.look, p)
@@ -25912,11 +25962,12 @@ async def api_project_knowledge(name: str, body: dict):
 
 
 @app.post("/api/projects/{name}/chat")
-async def api_project_chat(name: str):
-    """A conversation in the project's space: its brief and knowledge come with every turn."""
+async def api_project_chat(name: str, body: dict | None = None):
+    """The project's conversation, in its space: its brief and knowledge come with every turn. The
+    same one each time (Chat about it, the wizard's end, Chat's Projects tab); `new` starts another."""
     pm = _projects_mod()
     try:
-        cid = await asyncio.to_thread(pm.chat, state["store"], name)
+        cid = await asyncio.to_thread(pm.chat, state["store"], name, bool((body or {}).get("new")))
     except Exception as e:
         return _project_err(e)
     return {"ok": True, "conversation_id": cid}
@@ -25926,6 +25977,16 @@ _SITE_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "
                ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
                ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
                ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+
+
+@app.get("/api/site/{ticket}/{path:path}")
+async def api_project_site_ticket(ticket: str, request: Request, path: str = ""):
+    """The project's built page through its ticket (_site_ticket): the ticket names the project,
+    so the address can't name another one."""
+    e = _site_ticket_entry(request)
+    if not e:
+        return JSONResponse({"error": "this preview has ended; open the project again"}, status_code=404)
+    return await api_project_site(e["name"], path)
 
 
 @app.get("/api/projects/{name}/site/{path:path}")

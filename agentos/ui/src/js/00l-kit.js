@@ -226,6 +226,21 @@ function kFrame(src,address,o){
   f.append(bar,ifr);return f;
 }
 
+/* where a wizard is: numbered steps in a row, the one you're on lit; a step already done can be
+   gone back to (`on`), one ahead can't be skipped to */
+function kStepper(labels,current,on){
+  const n=kEl('ol','k-stepper');n.setAttribute('aria-label','Steps');
+  labels.forEach((l,i)=>{
+    const st=i<current?'done':i===current?'now':'';
+    const b=kEl('button','k-stp'+(st?' '+st:''));b.type='button';
+    b.append(kEl('span','k-stp-n',i<current?'✓':String(i+1)),kEl('span','k-stp-l',l));
+    if(i===current)b.setAttribute('aria-current','step');
+    if(i<current&&on)b.onclick=()=>on(i);else b.disabled=true;
+    const li=kEl('li');li.append(b);n.append(li);
+  });
+  return n;
+}
+
 /* steps in order: each {label, state: 'done'|'now'|'fail'|''} */
 function kSteps(steps){
   const s=kEl('ol','k-steps');
@@ -244,6 +259,7 @@ function kGallery(){
       mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
+    kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kSplit('1fr',
       kSec({title:'Buttons and chips',sub:'Primary once per view; the rest are quiet.'},kCard({},
         kBar({},kBtn('Primary',noop,{kind:'primary'}),kBtn('Secondary',noop),kBtn('Quiet',noop,{kind:'quiet'}),kBtn('Danger',noop,{kind:'danger'}),kBtn('Small',noop,{size:'sm'})),

@@ -344,6 +344,25 @@ async function loadConvs(){
       else if(seen.size>1){const h=document.createElement('div');h.className='convgrp';h.textContent='Other';box.appendChild(h)}
       its.forEach(c=>box.appendChild(row(c)))});
   }
+  // Projects: each project's chats under it (projects.chat records them), with its page and a new chat
+  else if(CONVTAB==='projects'){
+    const by=new Map();
+    items.forEach(c=>{const k=c.project?c.project.name:'';if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
+    by.forEach((its,k)=>{
+      const pr=its[0].project||{title:'Other'},h=document.createElement('div');h.className='convgrp proj';
+      if(pr.tint)h.style.setProperty('--proj',pr.tint);
+      const s=document.createElement('span');s.textContent=pr.title+(pr.kind?' · '+pr.kind:'');
+      h.appendChild(s);
+      if(k){const op=document.createElement('button');op.textContent='Open';op.title='Open '+pr.title+' in Projects';
+        op.onclick=()=>{openApp('projects');setTimeout(()=>{if(typeof projOpen==='function')projOpen(k)},80)};
+        const nb=document.createElement('button');nb.textContent='＋';nb.title='Start another chat in '+pr.title;nb.setAttribute('aria-label','New chat in '+pr.title);
+        nb.onclick=async()=>{try{const r=await apiJSON('/api/projects/'+encodeURIComponent(k)+'/chat',{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({new:true})});await openConv(r.conversation_id);loadConvs()}catch(e){toast(e.message,{kind:'err'})}};
+        h.append(op,nb)}
+      box.appendChild(h);
+      its.forEach(c=>box.appendChild(row(c)));
+    });
+  }
   else if(CONVTAB==='missions'){
     const by=new Map();
     items.forEach(c=>{const k=c.mission?c.mission.key:'';if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
@@ -369,7 +388,7 @@ async function loadConvs(){
     its.forEach(c=>box.appendChild(row(c)));
   });
   if(!items.length){const p=document.createElement('p');p.className='mut conv-none';
-    p.textContent=CONVQ?'Nothing here says that.':({missions:'Runs of your scheduled prompts and the Brief show here.',channels:'Telegram and WhatsApp chats show here.',
+    p.textContent=CONVQ?'Nothing here says that.':({projects:'Each project\'s chats show here. Start one in Projects, or Chat about it on a project.',missions:'Runs of your scheduled prompts and the Brief show here.',channels:'Telegram and WhatsApp chats show here.',
       devices:'Chats from your Zeros and linked teams show here.',huddles:'When your agents huddle, it shows here.',
       apps:'Chats that built an app show here.'}[CONVTAB]||'No chats yet.');box.appendChild(p)}
 }

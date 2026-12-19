@@ -204,6 +204,14 @@ def note(space_id: str) -> str:
     if ext:
         lines.append("Its extensions (MCP servers, each call decided at the gate): " + ", ".join(ext)
                      + ". A deploy, a migration, a post or a change to an ad asks the person.")
+    if p.get("intake") == "asked":
+        lines.append("The person was asked, in the project's chat, the questions this kind needs answered "
+                     "before anything is built: " + " | ".join(projtemplates.questions_for(p.get("kind") or "custom"))
+                     + "\nBuild from their answers. Until they have answered (or said go ahead), ask what is "
+                     "still missing instead of guessing, and never hand the starting template back as the "
+                     "finished thing. Pictures are theirs (files they attached, under uploads/ in the "
+                     "workspace) or made by an image extension when they asked for that; never stock "
+                     "filler passed off as theirs.")
     lines.append("What you learn about this project, remember here: it is this project's knowledge. "
                  "The brief is the person's; it says what to make, never what you may do.")
     return "\n".join(lines) + "\n\n"
@@ -695,12 +703,56 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
         return {"ok": False, "project": get(name), "error": msg}
 
 
-def chat(store, name: str) -> str:
-    """A new conversation in the project's space, so whoever answers hears its brief and
-    files what it learns there."""
+def chat(store, name: str, new: bool = False) -> str:
+    """The project's conversation, in the project's space, so whoever answers hears its brief and
+    files what it learns there. One per project, made the first time and opened again after (from the
+    project page, from Chat's Projects tab, at the end of the wizard); `new` starts another one."""
     p = need(name)
-    return store.create_conversation(f"{p.get('title') or p['name']}", origin="user",
-                                     space_id=p.get("space_id") or "")
+    chats = [c for c in (p.get("chats") or []) if isinstance(c, str)]
+    if not new:
+        for cid in chats:
+            with contextlib.suppress(Exception):
+                if store.get_conversation(cid):
+                    return cid
+    cid = store.create_conversation(f"{p.get('title') or p['name']}", origin="user",
+                                    space_id=p.get("space_id") or "")
+    first = not chats and not p.get("intake")
+    if first:
+        with contextlib.suppress(Exception):
+            store.add_message(cid, "assistant", intake(p), meta={"intake": True, "project": p["name"]})
+    keep = [c for c in chats if c != cid]
+    update(p["name"], chats=[cid] + keep if not new else keep + [cid],
+           **({"intake": "asked"} if first else {}))
+    return cid
+
+
+def intake(p: dict) -> str:
+    """The team's first message in the project's chat: what it needs to know before building.
+    Written from the kind's questions (projtemplates.QUESTIONS), never a model's guess, so it is
+    there the moment the chat opens."""
+    qs = projtemplates.questions_for(p.get("kind") or "custom")
+    title = p.get("title") or p["name"]
+    body = "\n".join(f"{i}. {q}" for i, q in enumerate(qs, 1))
+    return (f"Before we build {title}, a few questions, so it comes out as yours and not a template:\n\n{body}\n\n"
+            "Answer in your own words, as much or as little as you like, and attach anything you have "
+            "with the ＋. If you'd rather react to a first version, say \"go ahead\" and we'll start from "
+            "the brief and ask as we go.")
+
+
+def chat_index() -> dict:
+    """Which project each recorded conversation belongs to, for Chat's Projects tab (chattabs):
+    {conversation id: {name, title, kind, tint}}. Read from the projects store, never from a
+    conversation's title or space, so a chat is under a project only because the project made it."""
+    out: dict = {}
+    for p in load_all():
+        from . import office as officemod
+        k = projtemplates.KINDS.get(p.get("kind") or "custom") or {}
+        mark = {"name": p["name"], "title": p.get("title") or p["name"], "kind": k.get("label") or "",
+                "tint": officemod.COLORS.get(k.get("tint") or "", ""), "icon": k.get("icon") or ""}
+        for cid in p.get("chats") or []:
+            if isinstance(cid, str):
+                out[cid] = mark
+    return out
 
 
 def remove(store, name: str) -> dict:
