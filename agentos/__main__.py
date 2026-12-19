@@ -3945,7 +3945,11 @@ def _flow_cli(args):
                 "roster": roster,
                 "new_agents": missing,
                 # tables of its own, kept between runs: --table "songs: day date, title text"
-                **({"permissions": {"db": "\n".join(args.table)}} if getattr(args, "table", None) else {}),
+                "permissions": {
+                    **({"db": "\n".join(args.table)} if getattr(args, "table", None) else {}),
+                    # missions and desks it may start while it runs: --may-start sales-desk
+                    **({"calls": list(args.may_start)} if getattr(args, "may_start", None) else {}),
+                },
                 # Disabled on purpose: enabling is the act of granting, so a flow
                 # created from a script never silently acquires permissions.
                 "enabled": 0,
@@ -3957,6 +3961,8 @@ def _flow_cli(args):
         print(f"    roster: {', '.join(r['subagent'] for r in flow['roster'])}")
         if (flow.get("permissions") or {}).get("db"):
             print(f"    {flowsmod.db_words(flow['permissions']['db'])}")
+        if (flow.get("permissions") or {}).get("calls"):
+            print("    may start: " + ", ".join(flowsmod.calls_words(store, flow["permissions"]["calls"])))
         if report.get("created"):
             print(f"    new agents: {', '.join(report['created'])}")
         print(f"    next:   agentos flow trigger {flow['name']} --kind cron --at 08:00")
@@ -14085,6 +14091,9 @@ def main():
                              "\"songs: day date, title text, plays integer\" (repeat for more)")
     p_flow.add_argument("--agents", default="",
                         help="with `add`: comma-separated roster, e.g. researcher,writer")
+    p_flow.add_argument("--may-start", action="append", default=[], dest="may_start",
+                        help="with `add`: another mission or a department's desk it may start "
+                             "while it runs, e.g. sales-desk (repeat for more)")
     p_flow.add_argument("--kind", default="",
                         help="with `trigger`: cron | message | webhook | os_event | flow_done | device")
     p_flow.add_argument("--at", default="", help="cron daily time, HH:MM")

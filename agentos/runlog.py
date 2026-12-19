@@ -127,6 +127,9 @@ def history(store, task_id: str = "", mission: str = "", limit: int = 80,
         if surf == "task":
             t = tasks.get(r.get("origin_ref") or "")
             by = f"on its schedule, {schedule_words(t)}" if t else "by a schedule that was removed"
+        elif surf == "mission" and r.get("origin_ref"):
+            # started while another mission ran (its permissions.calls)
+            by = f"started by the {r['origin_ref']} mission"
         else:
             by = STARTED_BY.get(surf, "started by hand" if not surf else f"started from {surf}")
         name = r.get("flow") or r.get("ref") or ""

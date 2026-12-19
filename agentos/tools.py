@@ -5097,7 +5097,14 @@ class Toolbox(usersmod.Scoped):
             return f"[error] no flow named '{flow}'. Available: {names}"
         if not self.fabric:
             return "[error] fabric not available"
-        res = await self.fabric.run_flow(defn, input, origin={"surface": "api"},
+        from .fabric import FLOW_CHAIN, chain_refusal
+        why = chain_refusal(defn["name"])
+        if why:
+            return f"[error] {why}"
+        # started by a mission that is running (its permissions.calls): History says which
+        caller = (FLOW_CHAIN.get() or ("",))[-1]
+        origin = {"surface": "mission", "ref": caller} if caller else {"surface": "api"}
+        res = await self.fabric.run_flow(defn, input, origin=origin,
                                          conversation_id=conversation_id,
                                          tainted=bool(_taint), taint_from=list(_taint or []))
         from . import company as companymod
