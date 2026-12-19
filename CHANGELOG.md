@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.102.0 — 2026-12-19
+
+- **A mission opens like an app in App Studio.** Open on a mission shows your missions down the side, a few sentences on what the whole mission does, and three tabs. What it does draws it part by part: when it starts, what it is told, the orchestrator, each agent on its team, what it uses itself and where its result goes. Executor lists every permission grouped by who holds it, with what it was used for and a switch. Runs lists what it did. Tap any part to see it on the right; with nothing picked you see the last run step by step.
+- **Plainer permission words.** "fetch pages from example.com/pricing" instead of a raw rule, for a mission's permissions and for the steps it was refused.
+- `bento job show NAME` starts with the same few sentences.
 
 ## 0.101.0 — 2026-12-19
 

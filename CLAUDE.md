@@ -503,7 +503,7 @@ MACHINE's brain. Asking only `default_model` said "no model configured" on a Cla
 **The Missions tab is two views, never one long page** (`JOBS.view`, `jobNewView`, `#job-new`/`#job-back` in 14a-jobs.js;
 live run `packaging/dev/missions-list/run.py`). Reported as "the mission page is
 completely scattered, why does it have things in the bottom". **Your missions** is what exists (missions by company, your
-agent on a schedule, flows) and Details opens under its own row; **＋ New mission** is describe-your-own, then the catalogue
+agent on a schedule, flows) and Open shows one in the Mission Studio; **＋ New mission** is describe-your-own, then the catalogue
 by persona. Arriving to make one (`JOBS.pick`, `aiDraft`, `want`) or having none opens New mission; a mission just made goes
 back to the list. Never put the catalogue or the draft box under the list again.
 
@@ -516,6 +516,18 @@ in 14a-jobs.js, `bento job show`; `tests/test_mission_view.py`). Asked as "I don
 mission is". Six steps read from the records it already has (flow row, triggers, `declared_grants`, runs and their
 events, a hand-over's child run for its tools); never stored twice. The panel is text nodes. Each tab has one line
 saying what it is (`JOB_TAB_WORDS`), because "what is routine for? also flows" was a fair question.
+
+**A mission opens as a studio, like an app in App Studio** (`14d-missionstudio.js`, `50-missionstudio.css`, `JOBS.view`
+'studio', `jobStudio`, `missionview.summary` and the `grants` keys on `master` and each roster member;
+`tests/test_mission_studio.py`, live run `packaging/dev/mission-studio/run.py`). Asked for as "it doesn't have the layout
+that shows the executors for the mission like in App Studio … today it is very vague in terms of the flow". Four rules:
+- **Every permission sits with the part that holds it**, read from `who` on the grant (a row for nobody on the flow is the
+  orchestrator's), so the Flow, the Executor tab and the inspector are one reading of `declared_grants`.
+- **The summary is built from the definition**, never a model's words, and `bento job show` prints it too.
+- **The layout follows its own width** (container `mstudio`): three columns, the inspector under the flow below 1080px,
+  one column and a swipeable mission row below 700px. Below 1080 the inspector is under the flow, so a tapped part scrolls
+  the studio to it (`msReveal`). Opening widens a narrow Missions window once (`msRoom`), never a snapped or maximised one.
+- Text nodes only; the one `innerHTML` is a face and the app's own tab bar. The in-row Details panel is gone.
 
 **Every run that happened on its own is in Missions → History, and a schedule's runs are
 one tap from its row** (`agentos/runlog.py`, `14c-history.js`, `/api/missions/history`,

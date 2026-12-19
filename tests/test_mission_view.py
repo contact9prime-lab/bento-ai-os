@@ -75,10 +75,14 @@ def test_the_terminal_says_the_same(tmp_path):
 
 def test_the_page_opens_it_and_says_what_each_tab_is():
     js = (UI / "14a-jobs.js").read_text()
-    assert "onclick=\"jobDetail(this," in js and "'/api/missions/'+encodeURIComponent(name)+'/detail'" in js
-    assert "function jobFlowNode(" in js
-    body = js[js.index("function jobFlowNode("):js.index("async function renderJobs(")]
-    assert "innerHTML" not in body.replace("s.innerHTML=avatarImg(", "")     # text nodes only
+    st = (UI / "14d-missionstudio.js").read_text()
+    # Open on a mission row opens the Mission Studio, which reads the detail route
+    assert "onclick=\"jobStudio(" in js and "if(JOBS.view==='studio')return msRender(body)" in js
+    assert "'/api/missions/'+encodeURIComponent(name)+'/detail'" in st
+    for fn in ("function msFlow(", "function msExecutor(", "function msRunsPane(", "function msInspector("):
+        assert fn in st, fn
+    # text nodes only: the one innerHTML is a face (avatarImg) and the app's own tab bar
+    assert "innerHTML" not in st.replace("s.innerHTML=avatarImg(", "").replace("tabs.innerHTML=jobTabs()", "")
     for tab in ("run", "history", "build", "routines"):
         assert f"{tab}:" in js[js.index("var JOB_TAB_WORDS="):js.index("function jobTabs(")]
     srv = (Path(__file__).parent.parent / "agentos" / "server.py").read_text()

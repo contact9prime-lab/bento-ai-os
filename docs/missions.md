@@ -67,8 +67,8 @@ ConnectError` — not softened.
 The Missions tab has two views. **Your missions** lists every mission on the machine: the ones
 you took from the catalogue, each company's department desks, the one that comes with Bento and
 any you wrote yourself, then your agent on a schedule and your flows. They are grouped by the
-company they belong to, the open company first. **Details** opens a mission under its own row,
-and **Edit** opens it in the editor.
+company they belong to, the open company first. **Open** shows a mission in the Mission Studio
+(below), and **Edit** opens it in the editor.
 
 **＋ New mission** opens the other view: describe your own first, then the ready-made ones for
 who you are. **← Your missions** goes back, and so does a mission you've just made. With no
@@ -86,19 +86,34 @@ On a phone the rows stack and the buttons sit under each one.
 
 <img src="screenshots/missions-new-phone.png" alt="New mission on a phone: Describe your own, then the ready-made missions" width="300">
 
-### Everything inside a mission
+### The Mission Studio: everything inside a mission
 
-**Details** on a mission opens its whole flow, in the order it happens: how it starts,
-what it is told, who works on it (and on which brain), what it may reach, where it
-delivers, and what its last run did, step by step: who handed what to whom, the tools
-each used, what you were asked and answered, and how it finished. `bento job show NAME`
-prints the same in a terminal.
+**Open** on a mission opens it the way App Studio opens an app. Your missions are down the side.
+In the middle, a few sentences say what the whole mission does: when it starts, who its
+orchestrator hands work to, how many permissions it may use, and where its result goes. Under
+that are three tabs:
 
-![A mission's Details: its six steps, from how it starts to what it delivers](screenshots/mission-details-desk.png)
+- **What it does** draws the mission part by part, in the order it happens: when it starts, what
+  it is told, the orchestrator (with its limits), each agent on its team (with its brain and how
+  many permissions it holds), what it uses itself, and where it delivers.
+- **Executor** lists every permission, grouped by who holds it (the orchestrator, then each
+  agent), with what it was used for and a switch. More under the next heading.
+- **Runs** lists every run, newest first, with what started it and what it said.
 
-![The last run of a mission: the master hands the pricing page to the watcher, the watcher fetches and compares, asks you before saving the report, and it finishes with the price change](screenshots/mission-last-run-desk.png)
+Tap any part and the panel on the right shows it: an agent's permissions on this mission with
+their switches, the whole brief, a run's answer and its JSON. With nothing picked, the panel shows
+the last run step by step: who handed what to whom, the tools each used, what you were asked, and
+how it finished. Turn off, Run now, Edit and ⌖ X-ray are at the top. On a phone the parts stack in
+one column, your missions are a row you swipe, and a tapped part brings its panel into view.
+`bento job show NAME` prints the same sentences and steps in a terminal.
 
-<img src="screenshots/mission-details-phone.png" alt="A mission's Details on a phone, the same numbered steps" width="300">
+![The Mission Studio: missions down the side, what the mission does in a few sentences, its flow part by part, and the last run on the right](screenshots/mission-details-desk.png)
+
+![The watcher tapped: its brain, its tools and each permission it holds on this mission, with what it used](screenshots/mission-studio-agent-desk.png)
+
+![The Runs tab with one run picked: started by hand, what it said, and a download of what it did](screenshots/mission-last-run-desk.png)
+
+<img src="screenshots/mission-details-phone.png" alt="The Mission Studio on a phone: missions as a row, then the summary and the flow in one column" width="300">
 
 The tabs each say what they are. **Run** is your missions. **History** is every run that
 happened on its own. **Build** shows the parts inside each mission (the code calls each
@@ -287,8 +302,8 @@ and `bento flow db NAME` shows its tables and how many rows each holds. It never
 
 ## Its executor: what a mission may use, and what it used
 
-**Details** on a mission, step 4, is its executor, laid out as an app's and an agent's are: each
-permission in words with a switch, and what the ledger says it was used for in the last 30 days
+The **Executor** tab in the Mission Studio is laid out as an app's and an agent's are: each
+permission in words with a switch, grouped by who holds it, and what the ledger says it was used for in the last 30 days
 ("used 3 times, last 2h ago", or "not used yet"). A step it was refused that no permission covers
 is listed under it, so you can see what it tried. Turning a permission off is a ledger row, and the
 mission asks you the next time it needs it.
@@ -307,11 +322,13 @@ Under the list, **Add to it** holds what a mission uses beyond its agents' own t
 The Edit form stays short: what the mission is for, who works on it, what starts it and where the
 answer goes.
 
-![A mission's executor after a run: each permission in words with Turn off, and "used 1 time, last just now" under the two it used](screenshots/mission-executor-used-desk.png)
+![The Executor tab after a run: the orchestrator's permission and the watcher's, each with Turn off and what it used, and the step it was refused below](screenshots/mission-executor-used-desk.png)
 
-![Add to it, open: suno.com acting and asking before posting, the Make a Suno song recording, notify, and two runs a day](screenshots/mission-executor-add-desk.png)
+![One of the watcher's permissions turned off: it is struck through, and the summary at the top says one is turned off](screenshots/mission-studio-switched-desk.png)
 
-<img src="screenshots/mission-executor-phone.png" alt="The same executor on a 390px phone, each permission with its switch, then the last run" width="300">
+![Add to it, open, with suno.com added as a site it acts on and asks before posting](screenshots/mission-executor-add-desk.png)
+
+<img src="screenshots/mission-executor-phone.png" alt="An agent of the mission on a 390px phone: its tools and each permission with its switch" width="300">
 
 ## Missions that replay something you recorded
 
@@ -378,7 +395,7 @@ The same line on a phone, where the Missions tab is one column.
 
 ## What runs where
 
-Open a mission's Details and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
+Open a mission and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
 
 A mission's X-ray: what runs where, what is off, and how its last run went.
 
