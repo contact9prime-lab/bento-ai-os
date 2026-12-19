@@ -441,6 +441,7 @@ async function openConv(cid){
   });
   if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used
   if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
+  if(typeof madeRestore==='function')madeRestore();   // what each answer made: Open, approve (10j)
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();

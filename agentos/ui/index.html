@@ -10716,6 +10716,39 @@ body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
   .ms-cards{grid-template-columns:1fr}
   .ms-insp{border-left:0;border-top:1px solid var(--line);padding:12px 14px 20px}
 }
+/* What a chat answer made (10j-chatmade.js): one card per app, mission or file, under the answer. */
+.made-row{margin:10px 0 2px;display:flex;flex-direction:column;gap:6px;container-type:inline-size}
+.made-h{font-size:var(--fs-2xs,11px);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600}
+.made-list{display:flex;flex-direction:column;gap:6px}
+.made-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:var(--r-md,10px);border:1px solid var(--line);background:var(--bg2)}
+.made-card.wait{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--bg2))}
+.made-card.gone{opacity:.7}
+.made-ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.made-tx{display:flex;flex-direction:column;min-width:0}
+.made-k{font-size:var(--fs-2xs,11px);color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.made-n{overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.made-s{color:var(--dim);font-size:var(--fs-xs,12px)}
+.made-card.wait .made-s{color:var(--txt2,var(--txt))}
+.made-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.made-acts button{min-height:var(--tap,32px)}
+.made-rev{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.made-sum{margin:0;font-size:var(--fs-sm);line-height:1.5}
+.made-sub{font-size:var(--fs-sm)}
+.made-gl{margin:0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5}
+.made-gl li{overflow-wrap:anywhere}
+.made-rev .pact{min-height:var(--tap,32px)}
+@container (max-width:460px){
+  .made-card{grid-template-columns:auto minmax(0,1fr)}
+  .made-acts{grid-column:1 / -1;justify-content:flex-start}
+  .made-acts button,.made-rev .pact{min-height:44px}
+}
+/* a fingertip, whatever the answer's width: the touch kit's 40px is not the 44px floor */
+@media (pointer:coarse){
+  .made-row .made-card .made-acts button,.made-row .made-card .made-rev button{min-height:44px}
+}
+body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-card .made-rev button{min-height:44px}
 </style>
 </head>
 <body>
@@ -25176,6 +25209,8 @@ function handle(ev){
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
     case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
       if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
+    case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
+      if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
     case 'turn_end':{
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
@@ -26183,6 +26218,7 @@ async function openConv(cid){
   });
   if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used
   if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
+  if(typeof madeRestore==='function')madeRestore();   // what each answer made: Open, approve (10j)
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();
@@ -27928,6 +27964,133 @@ function chatPreview(path,ext,chip){
     if(/^html?$/.test(ext)||/^svg$/.test(ext))v.setAttribute('sandbox','')}
   v.className='cprev-view';p.appendChild(v);
   return true;
+}
+/* ================= what a chat made, at the end of its answer =================
+   Asked for as "when an application or a mission gets created in the chat, ask the user with a
+   click to approve the executor, as the app doesn't work; and the app link and the artifact link
+   should be clicked to open it, in the final result, to make it easier for people to see".
+
+   The server works out what a turn made from its own records (chatmade.py: app versions saved in
+   this chat, the missions it wrote or switched on, the files it wrote) and keeps the list on the
+   answer as meta.made; the live turn gets a `made` event. Under the answer each thing gets a card:
+   Open, and where something waits for the person, the step that makes it work:
+   - an app whose permissions are proposed: "Approve what it uses" opens the same consent screen as
+     App Studio and Permissions (showConsent), and the yes goes to /manifest/approve;
+   - a mission that is switched off: "Review and turn on" lists what it would be allowed to do, in
+     words, and Turn it on is the same enable as Missions (enableFlow).
+   How each stands is asked again when it is drawn (/api/chat/made), so a reopened chat never offers
+   to approve what was already approved. Drawn with text nodes: names are a model's words.
+
+   Faces: GUI and SUI (this page). The TUI and the phones get the reply's words; their own doors to
+   apps and missions are `bento studio` and `bento job`. `var`, not `let`: the bundle is one script. */
+var MADE={busy:false};
+
+function madeEl(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=String(x);return e}
+function madeBtn(label,cls,fn){const b=madeEl('button',cls||'endbtn',label);b.type='button';b.onclick=fn;return b}
+
+async function madeState(items){
+  try{const r=await fetch('/api/chat/made',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({items})});
+    if(!r.ok)return items;return (await r.json()).items||items}
+  catch(e){return items}
+}
+/* One row under one answer. `msgEl` is the answer; the row is drawn again in place after a step. */
+async function madePut(msgEl,items){
+  if(!msgEl||!items||!items.length)return;
+  const now=await madeState(items);
+  if(!msgEl.isConnected)return;
+  msgEl.querySelectorAll('.made-row').forEach(r=>r.remove());
+  const row=madeEl('div','made-row');row._items=items;
+  row.append(madeEl('div','made-h',now.length===1?'Made in this answer':'Made in this answer: '+now.length));
+  const list=madeEl('div','made-list');
+  now.forEach(it=>list.append(madeCard(it,msgEl,items)));
+  row.append(list);
+  msgEl.append(row);
+}
+function madeIcon(kind,ext){
+  return kind==='app'?'▦':kind==='mission'?'◷':'▤';
+}
+function madeCard(it,msgEl,items){
+  const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
+  const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
+  const tx=madeEl('div','made-tx');
+  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':'File';
+  tx.append(madeEl('span','made-k',kind));
+  tx.append(madeEl('b','made-n',it.kind==='mission'?(it.title||it.name):(it.name||it.path||'')));
+  let say='';
+  if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
+  else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
+    :it.status==='approved'?'ready, its permissions approved':'ready';
+  else if(it.kind==='mission')say=it.enabled?'switched on':`switched off: it does nothing until you turn it on`;
+  else if(it.size!==undefined&&typeof fileChipSize==='function')say=fileChipSize(it.size);
+  if(say)tx.append(madeEl('small','made-s',say));
+  c.append(ic,tx);
+  if(it.gone)return c;
+  const acts=madeEl('div','made-acts');
+  if(it.kind==='app'){
+    if(it.waiting)acts.append(madeBtn('Approve what it uses','pact made-go',()=>madeApprove(it,msgEl,items)));
+    acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenApp(it)));
+  }else if(it.kind==='mission'){
+    if(it.waiting)acts.append(madeBtn('Review and turn on','pact made-go',()=>madeReview(it,c,msgEl,items)));
+    acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenMission(it)));
+  }else{
+    acts.append(madeBtn('Open','endbtn made-open',()=>{if(typeof fileOpen==='function')fileOpen(it.path,it.ext)}));
+  }
+  c.append(acts);
+  return c;
+}
+async function madeOpenApp(it){
+  if(typeof loadUserApps==='function'){try{await loadUserApps()}catch(e){}}
+  if(typeof APPS!=='undefined'&&APPS['ua_'+it.id])openApp('ua_'+it.id);
+  else toast('That app is not on this desktop any more.');
+}
+function madeOpenMission(it){
+  if(typeof jobStudio==='function')return jobStudio(it.name);
+  openApp('jobs');
+}
+/* The app's consent screen, the one App Studio and Permissions use. */
+async function madeApprove(it,msgEl,items){
+  let r;try{r=await apiJSON('/api/apps/'+encodeURIComponent(it.id)+'/manifest')}catch(e){return toast(String(e.message||e))}
+  if(typeof showConsent!=='function')return toast('Open it in App Studio to approve it.');
+  showConsent(r.manifest,[],async granted=>{
+    const x=await fetch('/api/apps/'+encodeURIComponent(it.id)+'/manifest/approve',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
+    if(!x.ok)return toast('could not approve it',{kind:'err'});
+    toast(`${it.name} can use what you approved`);
+    madePut(msgEl,items);
+  });
+}
+/* What a mission would be allowed to do, in words, before it is switched on. */
+async function madeReview(it,card,msgEl,items){
+  const old=card.querySelector('.made-rev');if(old){old.remove();return}
+  const box=madeEl('div','made-rev');box.append(madeEl('p','made-s','Reading…'));card.append(box);
+  let d;try{d=await apiJSON('/api/missions/'+encodeURIComponent(it.name)+'/detail')}
+  catch(e){box.textContent=String(e.message||e);return}
+  box.textContent='';
+  if(d.summary)box.append(madeEl('p','made-sum',d.summary));
+  const g=(d.grants||[]).filter(x=>x.effect!=='deny');
+  box.append(madeEl('b','made-sub',g.length?'Turning it on allows:':'It asks for no permissions.'));
+  if(g.length){const ul=madeEl('ul','made-gl');g.slice(0,12).forEach(x=>ul.append(madeEl('li','',x.say||(x.action+' on '+x.resource))));
+    if(g.length>12)ul.append(madeEl('li','made-s','and '+(g.length-12)+' more, listed in Missions'));box.append(ul)}
+  box.append(madeEl('p','made-s','Anything else it needs, it asks you first. You can turn it off any time in Missions.'));
+  const go=madeBtn('Turn it on','pact made-go',async()=>{go.disabled=true;
+    if(typeof enableFlow==='function')await enableFlow(it.name,true);
+    madePut(msgEl,items)});
+  box.append(go);
+}
+/* Live: the answer being drawn is the last one. */
+function madeLive(ev,cid,inChat){
+  if(!inChat||typeof feed==='undefined'||!feed||!(ev.items||[]).length)return;
+  const msgs=feed.querySelectorAll('.msg.assistant');
+  const m=(ev.message_id&&feed.querySelector(`.msg.assistant[data-mid="${CSS.escape(ev.message_id)}"]`))||msgs[msgs.length-1];
+  madePut(m,ev.items);
+}
+/* A reopened chat: every answer that made something keeps its row. */
+function madeRestore(){
+  if(typeof feed==='undefined'||!feed)return;
+  feed.querySelectorAll('.msg.assistant').forEach(m=>{
+    const made=m._msg&&m._msg.meta&&m._msg.meta.made;
+    if(made&&made.length)madePut(m,made)});
 }
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
