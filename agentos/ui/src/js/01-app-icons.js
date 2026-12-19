@@ -58,6 +58,7 @@ const ICONS={
   setup:['#5EEAD4','#0F766E','<path d="M6.2 20V4.6l10.2 3.2-10.2 3.2"/><path d="M6.2 4.6h.01"/><circle cx="17.6" cy="16.4" r="2.6"/><path d="M17.6 12.6v1M17.6 19.2v1M13.8 16.4h1M20.4 16.4h1"/>'],
   devices:['#34D399','#0F766E','<rect x="3.5" y="5" width="10" height="7.5" rx="1.4"/><path d="M6.5 15.5h4"/><rect x="15" y="8" width="5.5" height="9" rx="1.2"/><circle cx="8.5" cy="18.6" r="1.3"/><path d="M8.5 15.5v1.8"/>'],
   users:['#38BDF8','#1E40AF','<circle cx="9" cy="9.2" r="2.9"/><path d="M3.6 18.6c.7-3 2.8-4.6 5.4-4.6s4.7 1.6 5.4 4.6"/><circle cx="16.8" cy="10.2" r="2.1"/><path d="M15.6 14.2c2.2.2 3.9 1.7 4.6 4.4"/>'],
+  projects:['#7DD3FC','#2563EB','<path d="M6 3.5v11"/><circle cx="6" cy="17.5" r="2.5"/><circle cx="18" cy="6.5" r="2.5"/><path d="M18 9c0 5-6 4.5-10.5 7.2"/>'],
   train:['#C084FC','#6D28D9','<path d="M3.8 5.6 12 9.2l8.2-3.6L12 2Z"/><path d="M6.6 10.6v3.9c0 1.8 2.4 3.2 5.4 3.2s5.4-1.4 5.4-3.2v-3.9"/><path d="M20.2 5.6v6.2"/>'],
   /* a shield with a pulse on it: what protects this machine, and whether it is working */
   oversight:['#FDBA74','#C2410C','<path d="M12 3.2 5.2 5.7v5.4c0 4.2 2.8 7.7 6.8 9.4 4-1.7 6.800-5.200 6.800-9.400V5.700Z"/><path d="M8 12.300h2l1.300-2.600 1.800 4.800 1.200-2.200H16.200"/>'],

@@ -69,6 +69,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Bento skills](skills.md) | The Stage, Blueprint, Brief and Mission as Agent Skills you can download into Claude Code or any agent |
 | [The Brief](brief.md) | How a mission delivers: things to act on, not a message — one living page a day, on the desktop, the phone, Telegram and out loud, where a decision is one tap and the reply comes back to the item |
 | [Missions](missions.md) | What this machine does for you every day: the catalogue by persona (founder, coder, consultant), what a mission may read, what it did, and `bento job` |
+| [Projects](projects.md) | Say what you want to build (a SaaS, a site, an app, a campaign): a team, a repository, extensions and a memory of its own |
 | [Chat](chat.md) | Edit, Try again (also on another brain) and versions, attaching files, connecting a tool ranked best first, the / commands and what an answer used |
 | [Spaces, Gallery, Timeline, Audit](spaces.md) | Scoping memory and facts to a project, keeping what media servers return, the milestone timeline, and the structured access ledger |
 | [Building Apps](building-apps.md) | App Studio, the Store, app data stores, letting apps call the OS |
@@ -90,6 +91,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [API Reference](api-reference.md) | REST endpoints, WebSocket streams, and the agent tool catalog |
 | [Architecture](architecture.md) | How it's built — modules, data, request flow |
 | [Roadmap](roadmap.md) | Product vision, differentiation vs chat-first assistants, feature pillars |
+| [Design guidelines](design/guidelines.md) | How a Bento screen looks and reads, and the components every app is built from |
 | [UX review, Sept 2026](design/ux-review-2026-09.md) | What a new person meets on a fresh install, measured in a real browser — defects, structural issues, and a plan |
 | [Design: The blocks](design/blocks.md) | The map of Bento: chat, agents, executors, apps, missions and flows, who can call whom, and how every step is decided. Marks what is built and what is next |
 | [Design: An OS user per account](design/os-accounts.md) | Planned: each account's agents run as their own Linux or macOS user, and root needs an admin's typed yes |

@@ -6,7 +6,7 @@
    server, so it stays instant. */
 const DECK_DEFAULTS=[
   ['Essentials',['brief','stage','chat','office','teamchat','apps','hostscreen','remotedesk','browser','files','terminal']],
-  ['Create',['store','studio','themes','personalize','gallery']],
+  ['Create',['store','studio','projects','themes','personalize','gallery']],
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
   ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','oversight','snapshots','logs','tokens']],

@@ -49,6 +49,7 @@ HAND_OUT_AT_ONCE = ("Parts that don't need each other's results go out together:
 _CALL_SAID: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("call_said", default=None)
 
 UNTRUSTED_TOOLS = {
+    "project_status",     # commit messages and pull request titles are whoever wrote them
     "mission_xray",       # a flow's steps name buttons and fields by a page's own words
     "fetch_url",          # any web page, and the most likely carrier
     "mail_search",        # anyone can send you a message; its text is not yours
@@ -197,6 +198,13 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
         mem_text = zeromind.mem_text(zctx, (zeromind.hub_link(cfg) or {}).get("label") or "the hub") \
             + MEMORY_IS_DATA
         return mem_text, zctx
+    if space_id:
+        # a project's brief, for everybody working in its space (projects.note)
+        try:
+            from . import projects as _projects
+            mem_text += _projects.note(space_id)
+        except Exception:
+            pass
     # Scoped to the space this turn happens in: what is true here, plus what is
     # true everywhere. Injecting three clients' constraints into one answer is
     # exactly what spaces exist to stop.

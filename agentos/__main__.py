@@ -5283,6 +5283,198 @@ def _recordings_cli(args):
         raise SystemExit(1)
 
 
+def _project_cli(args):
+    """`bento project` — your projects (agentos/projects.py): something you want to make, with a
+    team (a company of its own or one you have), its own knowledge, a git repository and the
+    extensions its work uses. Everything here works with the server down."""
+    import getpass
+    from . import gitlink, projtemplates
+    from . import company as companymod
+    from . import projects as pm
+    from . import config as cfgmod
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+
+    def fail(msg):
+        print(f"✗ {msg}")
+        raise SystemExit(1)
+
+    def save():
+        if getattr(args, "user", ""):
+            from . import users as _u
+            _u.save_user_cfg(args.user, cfg)
+        else:
+            cfgmod.save_config(cfg)
+
+    if act in ("list", ""):
+        rows = pm.load_all()
+        gh = pm.connections(cfg)["github"]
+        print(f"  GitHub    {'connected as ' + gh['login'] if gh['connected'] else 'not connected (bento project github); projects stay on this computer'}")
+        print()
+        if not rows:
+            print("  No projects yet. Make one:  bento project new NAME --kind saas")
+            print("  Kinds: " + ", ".join(f"{t['id']} ({t['label']})" for t in projtemplates.catalogue()))
+            return
+        for p in rows:
+            k = pm.kind_of(p)
+            co = (p.get("company") or {}).get("name") or "-"
+            print(f"  {p['name']:<20} {k['label']:<22} {co:<20} {p.get('repo') or 'this computer'}"
+                  + ("   (stopped: " + p["broken"] + ")" if p.get("broken") else ""))
+        return
+    if act in ("kinds", "templates"):
+        for t in projtemplates.catalogue():
+            print(f"  {t['id']:<8} {t['label']}: {t['line']}")
+            print(f"           team: " + "; ".join(f"{d['name']} ({', '.join(x['name'] for x in d['people'])})"
+                                          for d in t["departments"]))
+            if t["extensions"]:
+                print(f"           extensions: {', '.join(e['name'] for e in t['extensions'])}")
+        return
+    if act == "github":
+        how = rest[0] if rest else "status"
+        if how == "status":
+            s = gitlink.status(cfg)
+            print(f"  {'Connected as ' + s['login'] + ' (' + s['how'] + ')' if s['connected'] else 'Not connected.'}")
+            if not s["connected"]:
+                print("  bento project github signin   (needs this machine's GitHub OAuth app)")
+                print("  bento project github token    (paste a fine-grained token from " + s["token_page"] + ")")
+            return
+        if how == "off":
+            gitlink.disconnect()
+            print("✓ Disconnected. The token is gone from your vault; remove it on GitHub too if you made one.")
+            return
+        if how == "token":
+            tok = getpass.getpass("  GitHub token (not shown): ")
+            try:
+                meta = gitlink.paste(tok)
+            except gitlink.GitError as e:
+                fail(e)
+            print(f"✓ Connected as {meta['login']}. The token is in your vault.")
+            return
+        if how == "signin":
+            try:
+                st = gitlink.start(cfg)
+            except gitlink.GitError as e:
+                fail(e)
+            print(f"  Open {st['verification_uri']} and type {st['user_code']}")
+            import time as _t
+            until = _t.time() + st["expires_in"]
+            while _t.time() < until:
+                _t.sleep(st["interval"])
+                r = gitlink.poll()
+                if r["state"] == "done":
+                    print(f"✓ Connected as {r['login']}.")
+                    return
+                if r["state"] not in ("waiting",):
+                    fail(r.get("words") or r["state"])
+            fail("the code ran out")
+        fail("bento project github [status|signin|token|off]")
+    if act == "new":
+        if not rest:
+            fail("bento project new NAME --kind " + "|".join(projtemplates.ORDER))
+        team = {"mode": "new"}
+        if args.company:
+            hit = companymod.find(cfg, args.company)
+            if not hit:
+                fail(f"you have no company called {args.company}: " +
+                     (", ".join(c["name"] for c in companymod.companies(cfg)) or "none yet"))
+            team = {"mode": "existing", "company": hit["id"], "add_people": not args.nobody}
+        spec = {"name": rest[0], "title": args.title or "", "kind": args.kind, "team": team,
+                "brief": {"goal": args.goal or "", "audience": args.audience or ""},
+                "github": "existing" if args.repo else ("none" if args.local else ""),
+                "repo": args.repo or "", "autonomy": "ask" if args.ask else "previews", "private": not args.public}
+        if not spec["github"]:
+            spec.pop("github")
+        try:
+            pl = pm.plan(cfg, spec)
+        except (pm.ProjectError, gitlink.GitError) as e:
+            fail(e)
+        print(f"  {pl['title']} ({pl['label']}) will:")
+        for st_ in pl["steps"]:
+            print(f"   · {st_}")
+        if not args.yes and input("  Go ahead? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("  Nothing was made.")
+            return
+        res = pm.create(cfg, store, spec, on_step=lambda w: print(f"  … {w}"), surface="cli")
+        save()
+        if not res["ok"]:
+            fail(f"{res['error']}. What was made so far is kept: bento project show {pl['name']}")
+        p = res["project"]
+        print(f"✓ {p['name']} is ready: {pm.folder_of(cfg, p)}"
+              + (f" and {gitlink.web_base()}/{p['repo']}" if p.get("repo") else ""))
+        print(f"  Team: {', '.join(p['people']) or 'none'} ({(p.get('company') or {}).get('name') or ''})")
+        if p.get("missions"):
+            print(f"  Its missions are off. Turn them on in Missions, or: bento flow enable {p['missions'][0]}")
+        return
+    if not rest:
+        fail(f"bento project {act} NAME")
+    try:
+        p = pm.need(rest[0])
+    except pm.ProjectError as e:
+        fail(e)
+    if act == "show":
+        v = pm.view(cfg, store, p)
+        b = v.get("brief") or {}
+        print(f"  {v['title']} ({v['name']}), {v['kind_label']}")
+        if b.get("goal"):
+            print(f"  Goal        {b['goal']}")
+        if b.get("audience"):
+            print(f"  For         {b['audience']}")
+        print(f"  Company     {(v.get('company') or {}).get('name') or '-'}"
+              + ("  (made for this project)" if (v.get("company") or {}).get("made") else ""))
+        print("  Team        " + (", ".join(f"{t['name']}" + (f" ({t['title']})" if t.get("title") else "")
+                                            for t in v["team"]) or "-"))
+        print(f"  Repository  {v['repo_url'] or 'on this computer only'}  (branch {v['branch']})")
+        print(f"  Folder      {v['folder']}" + ("" if v["here"] else "  (not on this machine)"))
+        kn = v.get("knowledge") or {}
+        print(f"  Knowledge   {kn.get('memories', 0)} memories, {kn.get('facts', 0)} facts in its own space")
+        for e in v["extensions"]:
+            print(f"  Extension   {e['name']:<12} {'set up' + (' as ' + e['server'] if e.get('server') else '') if e['added'] else 'not set up: Settings, MCP servers'}")
+        print(f"  Setting     {v['autonomy_words']}")
+        for m in v["missions"]:
+            print(f"  Mission     {m['title']:<28} {'on' if m['enabled'] else 'off'}  ({m['name']})")
+        if p.get("broken"):
+            print(f"  Stopped     {p['broken']}")
+        return
+    if act == "autonomy":
+        if len(rest) < 2:
+            fail("bento project autonomy NAME previews|ask")
+        try:
+            pm.set_autonomy(store, p["name"], rest[1])
+        except pm.ProjectError as e:
+            fail(e)
+        print(f"✓ {pm.AUTONOMY_WORDS[rest[1]]}.")
+        return
+    if act == "brief":
+        patch = {k: getattr(args, k) for k in ("goal", "audience") if getattr(args, k)}
+        if len(rest) > 1:
+            patch["notes"] = " ".join(rest[1:])
+        if not patch:
+            b = p.get("brief") or {}
+            for k in ("goal", "audience", "notes"):
+                print(f"  {k.title():<9} {b.get(k) or '-'}")
+            return
+        pm.set_brief(store, p["name"], patch)
+        print("✓ The brief is saved. Every agent working on the project hears it.")
+        return
+    if act == "know":
+        if len(rest) < 2:
+            fail("bento project know NAME what the team should know")
+        try:
+            pm.add_knowledge(store, p["name"], " ".join(rest[1:]))
+        except pm.ProjectError as e:
+            fail(e)
+        print("✓ Added to the project's knowledge.")
+        return
+    if act == "forget":
+        if not args.yes and input(f"  Forget {p['name']} here? Its files, company and knowledge stay. [y/N] "
+                                  ).strip().lower() not in ("y", "yes"):
+            return
+        r = pm.remove(store, p["name"])
+        print("✓ Forgotten here. Kept: " + (", ".join(r["left"]) or "nothing else"))
+        return
+    fail("bento project [list|kinds|github|new|show|brief|know|autonomy|forget]")
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -14522,6 +14714,24 @@ def main():
     p_recs.add_argument("--send", default="", choices=["", "telegram", "whatsapp", "notify"], help="step: where to send (with --text)")
     p_recs.add_argument("--text", default="", help="step: what to send")
     p_recs.add_argument("--at", type=int, default=-1, help="step: put it before this step number (1 = first); unstep: which to take out")
+    p_proj = verb("project", help="your projects: something to make, with a team, its own knowledge, git and extensions",
+                  aliases=("projects",))
+    p_proj.add_argument("action", nargs="?", default="list",
+                        choices=["list", "kinds", "templates", "github", "new", "show", "brief", "know",
+                                 "autonomy", "forget"])
+    p_proj.add_argument("rest", nargs="*")
+    p_proj.add_argument("--kind", default="saas", choices=["saas", "landing", "mobile", "api", "social", "ads", "custom"])
+    p_proj.add_argument("--title", default="")
+    p_proj.add_argument("--goal", default="", help="new, brief: what the project is for")
+    p_proj.add_argument("--audience", default="", help="new, brief: who it's for")
+    p_proj.add_argument("--company", default="", help="new: work in this company of yours (its name or id)")
+    p_proj.add_argument("--nobody", action="store_true", help="new, with --company: add nobody, use its people")
+    p_proj.add_argument("--repo", default="", help="new: start from this GitHub repository (owner/name)")
+    p_proj.add_argument("--local", action="store_true", help="new: keep the repository on this computer only")
+    p_proj.add_argument("--public", action="store_true", help="new: make the GitHub repository public")
+    p_proj.add_argument("--ask", action="store_true", help="new: every push and pull request asks too")
+    p_proj.add_argument("--yes", action="store_true")
+    p_proj.add_argument("--user", default="")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14916,6 +15126,8 @@ def main():
         _recordings_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
+    elif args.cmd in ("project", "projects"):
+        _project_cli(args)
     elif args.cmd == "services":
         _services_cli(args)
     elif args.cmd == "sites":

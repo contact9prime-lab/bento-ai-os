@@ -47,7 +47,7 @@ reads the sheet and switches it on.
   have each one in its own `tools`: a specialist only calls what is on its own list.
 - A mission that remembers (`remember`) needs `memory: "read-write"`, or "compare with last
   time" compares with nothing. `memory` is one of `none`, `read`, `read-space`, `read-write`.
-- `triggers[].kind` is one of `cron`, `message`, `webhook`, `os_event`, `flow_done`, `device`. A schedule is
+- `triggers[].kind` is one of `cron`, `message`, `webhook`, `os_event`, `flow_done`, `device`, `repo`. A schedule is
   `{"kind": "cron", "config": {"type": "daily", "at": "08:00"}}` or
   `{"type": "interval", "minutes": 60}`. A mission cannot follow itself.
 - `sinks[].kind` is one of `origin`, `telegram`, `whatsapp`, `gui`, `notify`, `report`, `conversation`.

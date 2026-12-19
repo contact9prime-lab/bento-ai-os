@@ -1,0 +1,269 @@
+/* ================= The kit: builders for the only components an app on it may use =================
+   docs/design/guidelines.md says what each one is for; css/52-kit.css draws them. Every builder makes
+   elements with text nodes, so a name, a goal or a commit message is shown as words and never parsed as
+   markup. An app on the kit builds its page from these and nothing else (tests/test_design_kit.py).
+
+   Numbered 00l so any file can call it; only function declarations here (they hoist across the bundle),
+   no top-level let/const. Options are one plain object, so a call reads as what it draws:
+     kBtn('Make it',go,{kind:'primary',icon:'plus'})
+     kHead({eyebrow:'Landing page',title:'Launch',sub:'Get 500 people…',mark:{icon:'k_target',tint},actions:[…]})
+
+   GUI: this. TUI: not drawn there; each app's terminal verbs are its face. SUI: the same page. */
+
+function kEl(tag,cls,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined&&text!==null&&text!=='')e.textContent=String(text);
+  return e;
+}
+function kKids(e,kids){(kids||[]).flat(9).forEach(c=>{if(c===null||c===undefined||c===false||c==='')return;e.append(c instanceof Node?c:document.createTextNode(String(c)))});return e}
+function kIc(name,px){
+  const d=(typeof UI_ICONS!=='undefined'&&UI_ICONS[name])||'';
+  const s=kEl('span','k-ic');s.setAttribute('aria-hidden','true');
+  if(!d)return s;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.75');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  if(px){svg.setAttribute('width',px);svg.setAttribute('height',px)}
+  p.setAttribute('d',d);svg.append(p);s.append(svg);return s;
+}
+function kTint(e,tint){if(tint)e.style.setProperty('--tint',tint);return e}
+
+/* the root of an app on the kit: scrolls, sets the tokens, and is what the container queries measure */
+function kRoot(...kids){return kKids(kEl('div','k'),kids)}
+function kPage(o,...kids){o=o||{};return kKids(kEl('div','k-page'+(o.wide?' wide':'')),kids)}
+
+function kBtn(label,on,o){
+  o=o||{};
+  const b=kEl(o.href?'a':'button','k-btn'+(o.kind?' '+o.kind:'')+(o.size?' '+o.size:''));
+  if(o.href){b.href=o.href;b.target='_blank';b.rel='noopener noreferrer'}else b.type='button';
+  if(o.icon)b.append(kIc(o.icon));
+  b.append(document.createTextNode(label));
+  if(o.out)b.append(kIc('k_out'));
+  if(o.title)b.title=o.title;
+  if(o.disabled)b.disabled=true;
+  if(on)b.onclick=on;
+  return b;
+}
+function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
+
+function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
+
+function kHead(o){
+  const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
+  if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
+  const top=kEl('div','k-head-top');
+  if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
+  const txt=kEl('div','k-head-txt');
+  if(o.eyebrow)txt.append(kEl('div','k-eyebrow',o.eyebrow));
+  txt.append(kEl('h1','k-title',o.title));
+  if(o.sub)txt.append(kEl('p','k-sub',o.sub));
+  top.append(txt);
+  if(o.actions&&o.actions.length)top.append(kKids(kEl('div','k-acts'),o.actions));
+  h.append(top);
+  if(o.facts&&o.facts.length)h.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
+  return h;
+}
+
+function kTabs(items,active,on){
+  const t=kEl('nav','k-tabs');t.setAttribute('role','tablist');
+  items.forEach(it=>{
+    const b=kEl('button','k-tab'+(it.id===active?' on':''));b.type='button';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',it.id===active?'true':'false');
+    b.append(document.createTextNode(it.label));
+    if(it.n!==undefined&&it.n!==null)b.append(kEl('span','k-n',it.n));
+    b.onclick=()=>on(it.id);t.append(b);
+  });
+  return t;
+}
+
+function kSec(o,...kids){
+  o=o||{};
+  const s=kEl('section','k-sec');
+  if(o.title||o.actions){
+    const h=kEl('div','k-sec-h'),t=kEl('div');
+    if(o.title)t.append(kEl('h2','k-sec-t',o.title));
+    if(o.sub)t.append(kEl('p','k-sec-s',o.sub));
+    h.append(t);
+    if(o.actions&&o.actions.length)h.append(kKids(kEl('div','k-bar'),o.actions));
+    s.append(h);
+  }
+  return kKids(s,kids);
+}
+
+function kCard(o,...kids){
+  o=o||{};
+  const c=kEl(o.on?'button':(o.tag||'div'),'k-card'+(o.tint?' tinted':'')+(o.flush?' flush':'')+(o.sunk?' sunk':'')+(o.selected?' on':''));
+  kTint(c,o.tint);
+  if(o.on){c.type='button';c.onclick=o.on}
+  if(o.label)c.setAttribute('aria-label',o.label);
+  if(o.title||o.mark){
+    const top=kEl('div','k-card-top');
+    if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
+    const t=kEl('div','k-row-txt');
+    if(o.title)t.append(kEl('div','k-card-t',o.title));
+    if(o.sub)t.append(kEl('div','k-card-s',o.sub));
+    top.append(t);
+    if(o.side)top.append(o.side);
+    c.append(top);
+  }
+  if(o.body)c.append(kEl('p','k-card-b',o.body));
+  kKids(c,kids);
+  if(o.foot&&o.foot.length)c.append(kKids(kEl('div','k-card-f'),o.foot.map(f=>f instanceof Node?f:kChip(f))));
+  return c;
+}
+
+function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProperty('--min',min+'px');return kKids(g,kids)}
+function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
+function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
+function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')),kids)}
+
+function kRow(o){
+  const r=kEl(o.on?'button':'div','k-row');
+  if(o.on){r.type='button';r.onclick=o.on}
+  if(o.lead)r.append(o.lead);
+  const t=kEl('div','k-row-txt');t.append(kEl('div','k-row-t',o.title));
+  if(o.sub)t.append(kEl('div','k-row-s',o.sub));
+  r.append(t);
+  const m=kEl('div','k-row-m');
+  (o.meta||[]).forEach(x=>m.append(x instanceof Node?x:kChip(x)));
+  if(o.on&&!o.noChev){const c=kIc('k_chevron');c.classList.add('k-chev');m.append(c)}
+  if(m.childNodes.length)r.append(m);
+  return r;
+}
+function kList(rows){const l=kEl('div','k-list');rows.forEach(r=>l.append(r instanceof Node?r:kRow(r)));return kCard({flush:true},l)}
+
+function kField(label,control,hint){
+  const f=kEl('label','k-field');
+  if(label)f.append(kEl('span','k-label',label));
+  f.append(control);
+  if(hint)f.append(kEl('span','k-hint',hint));
+  return f;
+}
+function kInput(o){
+  o=o||{};
+  const i=kEl(o.rows?'textarea':'input','k-in');
+  if(o.rows)i.rows=o.rows;else i.type=o.type||'text';
+  if(o.value!==undefined&&o.value!==null)i.value=o.value;
+  if(o.placeholder)i.placeholder=o.placeholder;
+  if(o.max)i.maxLength=o.max;
+  if(o.label)i.setAttribute('aria-label',o.label);
+  if(o.on)i.addEventListener('input',()=>o.on(i.value));
+  if(o.enter)i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!o.rows){e.preventDefault();o.enter(i.value)}});
+  return i;
+}
+/* a key or a token: drawn as dots, never a password field (a browser treats a password field as a
+   login form and fills somebody's saved username into the box before it) */
+function kSecret(placeholder){
+  const i=kInput({placeholder:placeholder||''});i.classList.add('k-secret');
+  i.autocomplete='off';i.spellcheck=false;i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');
+  return i;
+}
+function kSelect(options,value,on){
+  const s=kEl('select','k-in');
+  options.forEach(o=>{const op=kEl('option','',o.label);op.value=o.value;if(o.value===value)op.selected=true;s.append(op)});
+  if(on)s.onchange=()=>on(s.value);
+  return s;
+}
+function kCheck(label,checked,on){
+  const l=kEl('label','k-check'),i=kEl('input');i.type='checkbox';i.checked=!!checked;
+  if(on)i.onchange=()=>on(i.checked);
+  l.append(i,kEl('span','',label));return l;
+}
+function kSeg(items,value,on){
+  const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
+  items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  return s;
+}
+/* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
+function kChoices(items,value,on,min){
+  return kGrid(min||220,...items.map(it=>{
+    const c=kCard({on:()=>on(it.value),selected:it.value===value,tint:it.tint,mark:it.icon?{icon:it.icon,tint:it.tint}:null,
+      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title});
+    c.setAttribute('aria-pressed',it.value===value?'true':'false');
+    return c;
+  }));
+}
+
+function kChip(text,tone,dot){return kEl('span','k-chip'+(tone?' '+tone:'')+(dot||(tone&&tone!=='acc')?' dot':''),text)}
+function kStat(value,label,on){
+  const s=kEl(on?'button':'div','k-stat');if(on){s.type='button';s.onclick=on}
+  s.append(kEl('b','',value),kEl('span','',label));return s;
+}
+function kEmpty(o){
+  const e=kEl('div','k-empty'),ic=kEl('div','k-empty-ic');ic.append(kIc(o.icon||'sparkles'));
+  e.append(ic,kEl('b','',o.title));
+  if(o.body)e.append(kEl('p','',o.body));
+  if(o.action)e.append(o.action);
+  return e;
+}
+function kNote(text,tone){
+  const n=kEl('div','k-note'+(tone?' '+tone:''));
+  n.append(kIc(tone==='ok'?'check':tone==='warn'||tone==='err'?'k_alert':'k_info'),kEl('div','',text));
+  return n;
+}
+function kText(text,strong){return kEl('p',strong?'k-p k-strong':'k-p',text)}
+function kCode(text,big){return kEl(big?'div':'pre',big?'k-big-code':'k-code',text)}
+function kSep(){return kEl('hr','k-sep')}
+
+function kFaces(srcs,max){
+  const f=kEl('div','k-faces');
+  srcs.slice(0,max||5).forEach(s=>{const i=kEl('img');i.src=s;i.alt='';i.loading='lazy';f.append(i)});
+  return f;
+}
+function kFace(src,big){const i=kEl('img','k-face'+(big?' lg':''));i.src=src;i.alt='';i.loading='lazy';return i}
+
+/* a page shown inside the app: always sandboxed, never same-origin */
+function kFrame(src,address,o){
+  o=o||{};
+  const f=kEl('div','k-frame'),bar=kEl('div','k-frame-bar');
+  bar.append(kEl('i'),kEl('i'),kEl('i'),kEl('span','',address||src));
+  if(o.open)bar.append(kLink('Open',o.open));
+  const ifr=kEl('iframe');ifr.src=src;ifr.title=o.title||address||'preview';ifr.loading='lazy';
+  ifr.setAttribute('sandbox','allow-scripts allow-forms');ifr.setAttribute('referrerpolicy','no-referrer');
+  if(o.height)f.style.setProperty('--h',o.height+'px');
+  f.append(bar,ifr);return f;
+}
+
+/* steps in order: each {label, state: 'done'|'now'|'fail'|''} */
+function kSteps(steps){
+  const s=kEl('ol','k-steps');
+  steps.forEach(st=>s.append(kEl('li','k-step'+(st.state?' '+st.state:''),st.label)));
+  return s;
+}
+
+function kCount(n,one,many){return n+' '+(n===1?one:many)}
+
+/* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
+   and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
+function kGallery(){
+  const noop=()=>{};
+  return kRoot(kPage({},
+    kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
+      mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
+      facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
+    kSplit('1fr',
+      kSec({title:'Buttons and chips',sub:'Primary once per view; the rest are quiet.'},kCard({},
+        kBar({},kBtn('Primary',noop,{kind:'primary'}),kBtn('Secondary',noop),kBtn('Quiet',noop,{kind:'quiet'}),kBtn('Danger',noop,{kind:'danger'}),kBtn('Small',noop,{size:'sm'})),
+        kBar({},kChip('A fact'),kChip('Connected','ok'),kChip('Waiting','warn'),kChip('Not answering','err'),kChip('New','acc')),
+        kSeg([{value:'a',label:'One'},{value:'b',label:'Two'},{value:'c',label:'Three'}],'a',noop))),
+      kSec({title:'Fields',sub:'A label above, the control, a hint below.'},kCard({},
+        kField('Name',kInput({value:'Launch'}),'The folder is named from it.'),
+        kField('Kind',kSelect([{value:'a',label:'Landing page'},{value:'b',label:'SaaS web app'}],'a')),
+        kCheck('Private',true,noop)))),
+    kSec({title:'Cards and choices',sub:'A pressable card lifts; the chosen one is ringed.'},kChoices([
+      {value:'a',title:'Landing page',icon:'k_target',tint:'#d97706',body:'A fast page with a waitlist.',foot:['Netlify','Supabase']},
+      {value:'b',title:'Mobile app',icon:'k_phone',tint:'#0284c7',body:'One codebase for both phones.',foot:['Supabase']},
+      {value:'c',title:'Ad campaign',icon:'k_megaphone',tint:'#ea580c',body:'Copy, creatives and a spend check.',foot:['Meta Ads']}],'a',noop,220)),
+    kGrid(170,kStat('12','people on it',noop),kStat('3 of 4','extensions set up'),kStat('48','things it knows'),kStat('2 of 3','missions on')),
+    kSplit('1fr',
+      kSec({title:'A list'},kList([
+        kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),
+        kRow({lead:kMark('k_puzzle','#d97706','sm'),title:'Netlify',sub:'Putting the site online',meta:[kBtn('Set up',noop,{size:'sm'})]}),
+        kRow({lead:kMark('k_flag','#6d5bd0','sm'),title:'Weekly report',sub:'Fridays at 9:00',on:noop})])),
+      kSec({title:'Notes and steps'},kNote('Something worth knowing.'),kNote('It worked.','ok'),kNote('This needs you.','warn'),
+        kCard({sunk:true},kSteps([{label:'Start the repository',state:'done'},{label:'Make the company',state:'now'},{label:'Push the first commit'}])))),
+    kEmpty({icon:'k_book',title:'Nothing here yet',body:'An empty place says what fills it, with the one action that does.',action:kBtn('Add the first one',noop,{kind:'primary'})})));
+}

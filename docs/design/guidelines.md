@@ -1,0 +1,86 @@
+# Design guidelines
+
+How a Bento screen should look and read, and the small set of components every app is built from.
+The components are in `agentos/ui/src/css/52-kit.css` (how they look) and
+`agentos/ui/src/js/00l-kit.js` (how an app makes them). An app on the kit uses nothing else:
+`tests/test_design_kit.py` refuses any other class in its file and any stylesheet of its own.
+
+![Every component on one page, in Porcelain](../screenshots/kit-gallery-desk.png)
+
+![The same page in Nova, the dark theme: nothing in the kit names a colour](../screenshots/kit-gallery-dark-desk.png)
+
+![Further down: stats, a list, notes, steps and an empty state](../screenshots/kit-gallery-more-desk.png)
+
+## What we're aiming for
+
+Calm, clear and a little bit warm. A screen should feel like a good notebook: lots of room, one
+obvious thing to do, and nothing that's there only to decorate. When in doubt, take something away.
+
+1. **One thing per screen.** A page answers one question ("what are my projects?", "what is this
+   project?"). Anything else is a tab, a link or another page.
+2. **Content first, chrome last.** The title and what the thing is come first, its numbers and
+   actions next, settings and details last.
+3. **One primary action per view.** It's the only filled, coloured button on the screen. Everything
+   else is a secondary or a quiet button.
+4. **Colour means something.** The accent is for the primary action, the tab you're on, focus and
+   links. Green, amber and red are for status, always with a word next to them. A thing may have
+   its own tint (a project's kind, a company), used on its mark and a soft wash behind its header,
+   never on text.
+5. **Words are short.** A title, one line under it, and the rest behind an ⓘ or in the docs.
+   Sentence case everywhere. No ALL-CAPS labels.
+6. **It works under a finger.** Every control is 44px tall on a touch screen, rows wrap instead of
+   squeezing, and a phone gets one column.
+
+## Tokens
+
+The kit reads the theme's tokens (`--bg`, `--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
+`--ok`, `--warn`, `--err`) and mixes everything else from them, so it holds on every theme, light
+or dark, plain or immersive.
+
+| | Values |
+|---|---|
+| Type | Title 30 (24 on a phone), section 16, body 14, small 13 and 12. Weights 400, 600 and 650. |
+| Spacing | A 4px grid. 28px page padding (16 on a phone), 24px between sections, 20px inside a card. |
+| Radius | Controls 10, cards 16, a tinted header 20, chips and the segmented control round. |
+| Depth | Cards sit flat with a hairline and a 1px shadow. Only something you can press lifts on hover. |
+| Motion | 120 to 180ms ease-out on hover and press. Nothing moves on its own forever. |
+| Height | Controls are 36px, or 44px under a finger. |
+
+## Components
+
+| Component | Builder | Use it for |
+|---|---|---|
+| Root and page | `kRoot`, `kPage` | The scrolling root of an app (class `k`) and its centred column. |
+| Header | `kHead` | The top of a page: an eyebrow, the title, one line, a mark, up to two actions, quiet facts. `tint` gives it a soft wash in the thing's colour. |
+| Tabs | `kTabs` | The parts of one thing. Words with a line under the one you're on, scrolling on a phone. |
+| Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
+| Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
+| Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |
+| List and row | `kList`, `kRow` | Rows inside one card divided by hairlines, each with a lead (a face, a mark), a title, a line and quiet facts on the right. |
+| Button | `kBtn` | `primary` (one per view), secondary (the default), `quiet` (a link-like action), `danger`. `size: 'sm'` for inside a row. |
+| Field | `kField`, `kInput`, `kSelect`, `kCheck` | A label above, the control, a hint below. |
+| Choice | `kSeg`, `kChoices` | A few short options (`kSeg`), or options that need a sentence each (`kChoices`, cards). |
+| Chip | `kChip` | A fact or a status. A status chip (`ok`, `warn`, `err`) has a dot and a word. |
+| Stat | `kStat` | One number and what it counts. Pressable when it opens the place it counts. |
+| Empty | `kEmpty` | Nothing here yet: an icon, a title, a line and the one action that fills it. |
+| Note | `kNote` | A sentence that needs saying, with its tone. |
+| Faces | `kFaces`, `kFace` | Agents' faces from the one painter (`avatarSrc`). |
+| Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
+| Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
+| Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
+
+`kGallery` draws every component on one page (the picture at the top). `kEl` (a tag, a class and its text) is what the others are made of. An app calls it only with a kit class,
+for an element no builder covers (a plain wrapper).
+
+## Rules for an app on the kit
+
+- The root has the class `k`; every element is made by a builder; every class is one of the kit's.
+- No stylesheet of its own, and no `style` but a custom property (`--tint`, `--min`, `--side`, `--h`).
+- Text nodes only. A name, a goal, a commit message or a memory is never markup.
+- If you need something the kit doesn't have, add it to the kit (and to this page, and to the
+  gallery), not to the app. A component is worth adding when a second app would use it.
+
+## Which apps are on the kit
+
+Projects is the first. Missions, the Registry, App Studio, Chat and Settings move one at a time,
+each with screenshots before and after. `KIT_APPS` in `tests/test_design_kit.py` is the list.

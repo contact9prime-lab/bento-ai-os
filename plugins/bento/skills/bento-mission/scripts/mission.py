@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 # filled in from agentos/flows.py and agentos/brief.py when the skill is built
-TRIGGER_KINDS = ('cron', 'message', 'webhook', 'os_event', 'flow_done', 'device')
+TRIGGER_KINDS = ('cron', 'message', 'webhook', 'os_event', 'flow_done', 'device', 'repo')
 SINK_KINDS = ('origin', 'telegram', 'whatsapp', 'gui', 'notify', 'report', 'conversation')
 MEMORY_SCOPES = ('none', 'read', 'read-space', 'read-write')
 BRIEF_KINDS = ('needs_you', 'decide', 'fyi', 'done')

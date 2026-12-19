@@ -1,0 +1,235 @@
+/* ================= The kit: the only components an app on the kit may use =================
+   docs/design/guidelines.md is the why; js/00l-kit.js builds these (text nodes only). An app on the
+   kit has the class `k` on its root and no stylesheet of its own: tests/test_design_kit.py refuses
+   any other class in its file and any rule naming its old prefix.
+
+   Every value is a token from 00-tokens-base.css or one of the --k-* below, which are mixed from the
+   theme's own colours, so the kit holds on Porcelain and Nova, light and dark, plain or immersive.
+   Selectors are `.k .k-x` (0,2,0): above the immersive look's field and button rules (0,1,1), and
+   the file loads late, so a tie goes to the kit. */
+
+.k{
+  --k-surface:var(--bg2);
+  --k-sunk:color-mix(in srgb,var(--txt) 4%,var(--bg2));
+  --k-line:color-mix(in srgb,var(--txt) 10%,transparent);
+  --k-line-strong:color-mix(in srgb,var(--txt) 18%,transparent);
+  --k-tone:color-mix(in srgb,var(--txt) 7%,transparent);
+  --k-tone-hover:color-mix(in srgb,var(--txt) 11%,transparent);
+  --k-acc-soft:color-mix(in srgb,var(--acc) 12%,transparent);
+  --k-ink:var(--txt);
+  --k-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
+  --k-faint:color-mix(in srgb,var(--txt) 45%,var(--bg2));
+  --k-ctl:36px;          /* a control's height; 44px under a finger */
+  --k-r-ctl:10px; --k-r-card:16px; --k-r-hero:20px;
+  --k-gap:var(--sp-5);   /* between sections */
+  --k-pad:20px;          /* inside a card */
+  --k-page-pad:28px;
+  container-type:inline-size;container-name:k;
+  color:var(--k-ink);font-size:var(--fs-base);line-height:1.5;user-select:text;
+  height:100%;overflow:auto;-webkit-overflow-scrolling:touch
+}
+@media (pointer:coarse){.k{--k-ctl:44px}}
+@container k (max-width:620px){.k{--k-pad:16px;--k-page-pad:16px;--k-gap:20px}}
+
+/* ---- page ---- */
+.k .k-page{max-width:1120px;margin:0 auto;padding:var(--k-page-pad);display:flex;flex-direction:column;gap:var(--k-gap)}
+.k .k-page.wide{max-width:none}
+
+/* ---- header: eyebrow, title, one line, at most two actions, then quiet facts ---- */
+.k .k-head{display:flex;flex-direction:column;gap:14px}
+.k .k-head.tinted{--t:var(--tint,var(--acc));padding:24px;border-radius:var(--k-r-hero);border:1px solid color-mix(in srgb,var(--t) 22%,var(--k-line));
+  background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--t) 16%,transparent),transparent 60%),
+    linear-gradient(180deg,color-mix(in srgb,var(--t) 6%,var(--k-surface)),var(--k-surface))}
+.k .k-head-top{display:flex;align-items:flex-start;gap:16px}
+.k .k-head-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.k .k-eyebrow{font-size:var(--fs-sm);font-weight:600;color:color-mix(in srgb,var(--tint,var(--acc)) 72%,var(--txt))}
+.k .k-title{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-sub{font-size:var(--fs-lg);color:var(--k-mute);max-width:64ch}
+.k .k-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
+.k .k-facts{display:flex;flex-wrap:wrap;gap:6px}
+.k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
+@container k (max-width:620px){
+  .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1}
+  .k .k-title{font-size:24px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
+}
+
+/* ---- mark: a rounded tile in the thing's colour, with one icon ---- */
+.k .k-mark{--t:var(--tint,var(--acc));width:44px;height:44px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--t) 82%,#fff),color-mix(in srgb,var(--t) 88%,#000));
+  box-shadow:0 6px 16px -6px color-mix(in srgb,var(--t) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.k .k-mark.lg{width:60px;height:60px;border-radius:16px}
+.k .k-mark.sm{width:32px;height:32px;border-radius:9px}
+.k .k-mark .k-ic{width:52%;height:52%}
+.k .k-mark .k-ic svg{width:100%;height:100%}
+
+/* ---- icon ---- */
+.k .k-ic{display:inline-grid;place-items:center;flex-shrink:0}
+.k .k-ic svg{width:1.15em;height:1.15em}
+
+/* ---- buttons: primary (one per view), secondary, quiet, danger ---- */
+.k .k-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--k-ctl);padding:0 16px;border-radius:var(--k-r-ctl);
+  font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
+  color:var(--k-ink);background:var(--k-tone);border:1px solid var(--k-line);box-shadow:none;
+  transition:background var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+.k .k-btn:hover{background:var(--k-tone-hover)}
+.k .k-btn:active{transform:translateY(1px)}
+.k .k-btn:disabled{opacity:.45;cursor:default;transform:none}
+.k .k-btn.primary{color:var(--on-acc);background:var(--acc-grad);border-color:transparent;
+  box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.k .k-btn.primary:hover{filter:brightness(1.06)}
+.k .k-btn.quiet{background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
+.k .k-btn.quiet:hover{background:var(--k-acc-soft)}
+.k .k-btn.danger{color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent);border-color:color-mix(in srgb,var(--err) 22%,transparent)}
+.k .k-btn.sm{min-height:30px;padding:0 12px;font-size:var(--fs-sm);border-radius:8px}
+@media (pointer:coarse){.k .k-btn.sm,.k .k-seg button{min-height:44px}.k .k-link{display:inline-flex;align-items:center;min-height:44px}}
+/* the touch kit (15-responsive.css) sets every window button to --tap (40px) at (0,2,2); a fingertip
+   on the kit gets 44, so the kit's controls say it at (0,3,1) */
+body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link),body.dev-touch .k .k-seg button{min-height:44px}
+.k .k-btn .k-ic svg{width:16px;height:16px}
+
+/* ---- tabs: words with a line under the one you're on ---- */
+.k .k-tabs{display:flex;gap:4px;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.k .k-tabs::-webkit-scrollbar{display:none}
+.k .k-tab{position:relative;flex:none;min-height:calc(var(--k-ctl) + 6px);padding:0 14px;font:inherit;font-size:var(--fs-md);font-weight:600;color:var(--k-mute);
+  background:none;border:0;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px}
+.k .k-tab:hover{color:var(--k-ink);background:var(--k-tone)}
+.k .k-tab.on{color:var(--k-ink)}
+.k .k-tab.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc-grad)}
+.k .k-tab .k-n{font-size:var(--fs-xs);font-weight:600;color:var(--k-faint)}
+
+/* ---- section: a title, one line, then its content ---- */
+.k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
+.k .k-sec-h>div{flex:1;min-width:0}
+.k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
+.k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
+
+/* ---- card ---- */
+.k .k-card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:var(--k-pad);border-radius:var(--k-r-card);
+  background:var(--k-surface);border:1px solid var(--k-line);box-shadow:0 1px 2px color-mix(in srgb,#000 6%,transparent);color:inherit;text-align:left;font:inherit}
+.k .k-card.flush{padding:0;overflow:hidden;gap:0}
+.k .k-card.sunk{background:var(--k-sunk);box-shadow:none}
+.k button.k-card,.k a.k-card{cursor:pointer;text-decoration:none;transition:border-color var(--d-base) var(--ease-out),box-shadow var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
+.k button.k-card:hover,.k a.k-card:hover{border-color:var(--k-line-strong);box-shadow:var(--el-2);transform:translateY(-1px)}
+.k .k-card.tinted{--t:var(--tint,var(--acc));border-color:color-mix(in srgb,var(--t) 20%,var(--k-line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--t) 7%,var(--k-surface)),var(--k-surface) 70%)}
+.k .k-card.on{border-color:color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent),var(--el-1);
+  background:linear-gradient(180deg,var(--k-acc-soft),var(--k-surface) 70%)}
+.k .k-card-top{display:flex;align-items:center;gap:12px;min-width:0}
+.k .k-card-t{font-size:var(--fs-base);font-weight:650;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-card-s{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-card-b{font-size:var(--fs-md);color:var(--k-mute);overflow-wrap:anywhere}
+.k .k-card-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+
+/* ---- layout ---- */
+.k .k-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--min,260px),1fr))}
+.k .k-split{display:grid;gap:var(--k-gap);grid-template-columns:minmax(0,1fr) minmax(0,var(--side,1fr));align-items:start}
+@container k (max-width:860px){.k .k-split{grid-template-columns:minmax(0,1fr)}}
+.k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k .k-bar.end{justify-content:flex-end}
+
+/* ---- list: rows inside a card, divided by hairlines ---- */
+.k .k-list{display:flex;flex-direction:column}
+.k .k-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.k .k-row+.k-row{border-top:1px solid var(--k-line)}
+.k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
+.k .k-row-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.k .k-row-t{font-weight:600;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-row-s{font-size:var(--fs-sm);color:var(--k-mute);overflow-wrap:anywhere}
+.k .k-row-m{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-chev{color:var(--k-faint)}
+@container k (max-width:620px){.k .k-row{flex-wrap:wrap}.k .k-row-m{width:100%;padding-left:0}}
+
+/* ---- fields ---- */
+/* a label is a block with a margin everywhere else (10-panels.css); in the kit it is the field itself */
+.k label.k-field,.k label.k-check{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
+.k .k-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.k .k-label{font-size:var(--fs-md);font-weight:600;color:var(--k-ink)}
+.k .k-hint{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-in{width:100%;min-height:var(--k-ctl);padding:8px 12px;border-radius:var(--k-r-ctl);font:inherit;font-size:var(--fs-base);color:var(--k-ink);
+  background:var(--k-surface);border:1px solid var(--k-line-strong);box-shadow:inset 0 1px 2px color-mix(in srgb,#000 5%,transparent);
+  transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+.k textarea.k-in{min-height:84px;resize:vertical;line-height:1.5}
+.k select.k-in{appearance:none;-webkit-appearance:none;padding-right:34px;cursor:pointer;background-repeat:no-repeat;background-position:right 12px center;background-size:14px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>")}
+.k .k-in:focus{outline:none;border-color:color-mix(in srgb,var(--acc) 80%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+.k .k-secret{-webkit-text-security:disc;font-family:var(--mono)}
+.k .k-in::placeholder{color:var(--k-faint)}
+.k .k-check{display:flex;align-items:flex-start;gap:10px;min-height:var(--k-ctl);cursor:pointer;font-size:var(--fs-md)}
+.k .k-check input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--acc)}
+
+/* ---- segmented choice ---- */
+.k .k-seg{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:12px;background:var(--k-tone);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.k .k-seg button{min-height:calc(var(--k-ctl) - 6px);padding:0 14px;border-radius:9px;border:0;background:none;font:inherit;font-size:var(--fs-md);font-weight:600;
+  color:var(--k-mute);cursor:pointer;white-space:nowrap}
+.k .k-seg button.on{background:var(--k-surface);color:var(--k-ink);box-shadow:var(--el-1)}
+
+/* ---- chips: a word, sometimes with a tone dot ---- */
+.k .k-chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 10px;border-radius:999px;font-size:var(--fs-sm);font-weight:500;
+  color:var(--k-mute);background:var(--k-tone);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.k .k-chip.ok,.k .k-chip.warn,.k .k-chip.err,.k .k-chip.acc{font-weight:600}
+.k .k-chip.ok{color:color-mix(in srgb,var(--ok) 75%,var(--txt));background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.k .k-chip.warn{color:color-mix(in srgb,var(--warn) 60%,var(--txt));background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.k .k-chip.err{color:color-mix(in srgb,var(--err) 80%,var(--txt));background:color-mix(in srgb,var(--err) 12%,transparent)}
+.k .k-chip.acc{color:color-mix(in srgb,var(--acc) 80%,var(--txt));background:var(--k-acc-soft)}
+.k .k-chip.dot:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* ---- stat: one number and what it counts ---- */
+.k .k-stat{display:flex;flex-direction:column;gap:2px;padding:16px 18px;border-radius:14px;background:var(--k-surface);border:1px solid var(--k-line);
+  text-align:left;font:inherit;color:inherit;min-width:0}
+.k button.k-stat{cursor:pointer}.k button.k-stat:hover{border-color:var(--k-line-strong)}
+.k .k-stat b{font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);line-height:1.15}
+.k .k-stat span{font-size:var(--fs-sm);color:var(--k-mute)}
+
+/* ---- empty state ---- */
+.k .k-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 20px;border-radius:var(--k-r-card);
+  border:1px dashed var(--k-line-strong);background:var(--k-sunk)}
+.k .k-empty .k-empty-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--k-acc-soft);color:var(--acc)}
+.k .k-empty .k-empty-ic svg{width:24px;height:24px}
+.k .k-empty b{font-size:var(--fs-lg);font-weight:650}
+.k .k-empty p{color:var(--k-mute);max-width:46ch}
+
+/* ---- note: a sentence that needs saying, with its tone ---- */
+.k .k-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:var(--fs-md);background:var(--k-tone);color:var(--k-ink)}
+.k .k-note .k-ic{margin-top:2px}
+.k .k-note.ok{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.k .k-note.warn{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.k .k-note.err{background:color-mix(in srgb,var(--err) 11%,transparent)}
+.k .k-note.ok .k-ic{color:var(--ok)}.k .k-note.warn .k-ic{color:color-mix(in srgb,var(--warn) 75%,var(--txt))}.k .k-note.err .k-ic{color:var(--err)}
+
+/* ---- people: faces in a row ---- */
+.k .k-faces{display:flex;align-items:center}
+.k .k-faces img,.k .k-face{width:28px;height:28px;border-radius:50%;border:2px solid var(--k-surface);background:var(--k-tone);object-fit:cover;image-rendering:pixelated}
+.k .k-faces img+img{margin-left:-8px}
+.k .k-face.lg{width:44px;height:44px}
+
+/* ---- frame: a page shown inside the app, with its address ---- */
+.k .k-frame{display:flex;flex-direction:column;border-radius:var(--k-r-card);overflow:hidden;border:1px solid var(--k-line);background:var(--k-surface);box-shadow:var(--el-2);min-height:0}
+.k .k-frame-bar{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-bottom:1px solid var(--k-line);background:var(--k-sunk);font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-frame-bar i{width:10px;height:10px;border-radius:50%;background:var(--k-line-strong)}
+.k .k-frame-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
+.k .k-frame iframe{border:0;width:100%;height:var(--h,460px);background:#fff;display:block}
+
+/* ---- code and logs ---- */
+.k .k-code{font-family:var(--mono);font-size:var(--fs-sm);padding:12px 14px;border-radius:12px;background:var(--k-sunk);border:1px solid var(--k-line);
+  overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.k .k-big-code{font-family:var(--mono);font-size:28px;font-weight:650;letter-spacing:.12em}
+
+/* ---- steps: what happens, in order, with where each is ---- */
+.k .k-steps{display:flex;flex-direction:column;gap:2px;counter-reset:k}
+.k .k-step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-size:var(--fs-md);color:var(--k-mute)}
+.k .k-step:before{counter-increment:k;content:counter(k);flex-shrink:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  font-size:var(--fs-xs);font-weight:700;background:var(--k-tone);color:var(--k-mute)}
+.k .k-step.done{color:var(--k-ink)}.k .k-step.done:before{content:"✓";background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.k .k-step.now{color:var(--k-ink);font-weight:600}.k .k-step.now:before{background:var(--acc-grad);color:var(--on-acc)}
+.k .k-step.fail{color:var(--err)}.k .k-step.fail:before{content:"!";background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err)}
+
+/* ---- text ---- */
+.k .k-p{font-size:var(--fs-md);color:var(--k-mute);max-width:72ch}
+.k .k-strong{color:var(--k-ink);font-weight:600}
+.k .k-link{color:color-mix(in srgb,var(--acc) 82%,var(--txt));font-weight:600;text-decoration:none}
+.k .k-link:hover{text-decoration:underline}
+.k .k-sep{height:1px;background:var(--k-line);border:0;margin:4px 0}
+
+@media (prefers-reduced-motion:reduce){.k .k-btn,.k .k-card{transition:none}.k button.k-card:hover{transform:none}}

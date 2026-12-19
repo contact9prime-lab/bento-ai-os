@@ -10758,6 +10758,241 @@ body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
   .made-row .made-card .made-acts button,.made-row .made-card .made-rev button{min-height:44px}
 }
 body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-card .made-rev button{min-height:44px}
+/* ================= The kit: the only components an app on the kit may use =================
+   docs/design/guidelines.md is the why; js/00l-kit.js builds these (text nodes only). An app on the
+   kit has the class `k` on its root and no stylesheet of its own: tests/test_design_kit.py refuses
+   any other class in its file and any rule naming its old prefix.
+
+   Every value is a token from 00-tokens-base.css or one of the --k-* below, which are mixed from the
+   theme's own colours, so the kit holds on Porcelain and Nova, light and dark, plain or immersive.
+   Selectors are `.k .k-x` (0,2,0): above the immersive look's field and button rules (0,1,1), and
+   the file loads late, so a tie goes to the kit. */
+
+.k{
+  --k-surface:var(--bg2);
+  --k-sunk:color-mix(in srgb,var(--txt) 4%,var(--bg2));
+  --k-line:color-mix(in srgb,var(--txt) 10%,transparent);
+  --k-line-strong:color-mix(in srgb,var(--txt) 18%,transparent);
+  --k-tone:color-mix(in srgb,var(--txt) 7%,transparent);
+  --k-tone-hover:color-mix(in srgb,var(--txt) 11%,transparent);
+  --k-acc-soft:color-mix(in srgb,var(--acc) 12%,transparent);
+  --k-ink:var(--txt);
+  --k-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
+  --k-faint:color-mix(in srgb,var(--txt) 45%,var(--bg2));
+  --k-ctl:36px;          /* a control's height; 44px under a finger */
+  --k-r-ctl:10px; --k-r-card:16px; --k-r-hero:20px;
+  --k-gap:var(--sp-5);   /* between sections */
+  --k-pad:20px;          /* inside a card */
+  --k-page-pad:28px;
+  container-type:inline-size;container-name:k;
+  color:var(--k-ink);font-size:var(--fs-base);line-height:1.5;user-select:text;
+  height:100%;overflow:auto;-webkit-overflow-scrolling:touch
+}
+@media (pointer:coarse){.k{--k-ctl:44px}}
+@container k (max-width:620px){.k{--k-pad:16px;--k-page-pad:16px;--k-gap:20px}}
+
+/* ---- page ---- */
+.k .k-page{max-width:1120px;margin:0 auto;padding:var(--k-page-pad);display:flex;flex-direction:column;gap:var(--k-gap)}
+.k .k-page.wide{max-width:none}
+
+/* ---- header: eyebrow, title, one line, at most two actions, then quiet facts ---- */
+.k .k-head{display:flex;flex-direction:column;gap:14px}
+.k .k-head.tinted{--t:var(--tint,var(--acc));padding:24px;border-radius:var(--k-r-hero);border:1px solid color-mix(in srgb,var(--t) 22%,var(--k-line));
+  background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--t) 16%,transparent),transparent 60%),
+    linear-gradient(180deg,color-mix(in srgb,var(--t) 6%,var(--k-surface)),var(--k-surface))}
+.k .k-head-top{display:flex;align-items:flex-start;gap:16px}
+.k .k-head-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.k .k-eyebrow{font-size:var(--fs-sm);font-weight:600;color:color-mix(in srgb,var(--tint,var(--acc)) 72%,var(--txt))}
+.k .k-title{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-sub{font-size:var(--fs-lg);color:var(--k-mute);max-width:64ch}
+.k .k-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
+.k .k-facts{display:flex;flex-wrap:wrap;gap:6px}
+.k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
+@container k (max-width:620px){
+  .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1}
+  .k .k-title{font-size:24px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
+}
+
+/* ---- mark: a rounded tile in the thing's colour, with one icon ---- */
+.k .k-mark{--t:var(--tint,var(--acc));width:44px;height:44px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--t) 82%,#fff),color-mix(in srgb,var(--t) 88%,#000));
+  box-shadow:0 6px 16px -6px color-mix(in srgb,var(--t) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.k .k-mark.lg{width:60px;height:60px;border-radius:16px}
+.k .k-mark.sm{width:32px;height:32px;border-radius:9px}
+.k .k-mark .k-ic{width:52%;height:52%}
+.k .k-mark .k-ic svg{width:100%;height:100%}
+
+/* ---- icon ---- */
+.k .k-ic{display:inline-grid;place-items:center;flex-shrink:0}
+.k .k-ic svg{width:1.15em;height:1.15em}
+
+/* ---- buttons: primary (one per view), secondary, quiet, danger ---- */
+.k .k-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--k-ctl);padding:0 16px;border-radius:var(--k-r-ctl);
+  font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
+  color:var(--k-ink);background:var(--k-tone);border:1px solid var(--k-line);box-shadow:none;
+  transition:background var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+.k .k-btn:hover{background:var(--k-tone-hover)}
+.k .k-btn:active{transform:translateY(1px)}
+.k .k-btn:disabled{opacity:.45;cursor:default;transform:none}
+.k .k-btn.primary{color:var(--on-acc);background:var(--acc-grad);border-color:transparent;
+  box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.k .k-btn.primary:hover{filter:brightness(1.06)}
+.k .k-btn.quiet{background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
+.k .k-btn.quiet:hover{background:var(--k-acc-soft)}
+.k .k-btn.danger{color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent);border-color:color-mix(in srgb,var(--err) 22%,transparent)}
+.k .k-btn.sm{min-height:30px;padding:0 12px;font-size:var(--fs-sm);border-radius:8px}
+@media (pointer:coarse){.k .k-btn.sm,.k .k-seg button{min-height:44px}.k .k-link{display:inline-flex;align-items:center;min-height:44px}}
+/* the touch kit (15-responsive.css) sets every window button to --tap (40px) at (0,2,2); a fingertip
+   on the kit gets 44, so the kit's controls say it at (0,3,1) */
+body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link),body.dev-touch .k .k-seg button{min-height:44px}
+.k .k-btn .k-ic svg{width:16px;height:16px}
+
+/* ---- tabs: words with a line under the one you're on ---- */
+.k .k-tabs{display:flex;gap:4px;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.k .k-tabs::-webkit-scrollbar{display:none}
+.k .k-tab{position:relative;flex:none;min-height:calc(var(--k-ctl) + 6px);padding:0 14px;font:inherit;font-size:var(--fs-md);font-weight:600;color:var(--k-mute);
+  background:none;border:0;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px}
+.k .k-tab:hover{color:var(--k-ink);background:var(--k-tone)}
+.k .k-tab.on{color:var(--k-ink)}
+.k .k-tab.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc-grad)}
+.k .k-tab .k-n{font-size:var(--fs-xs);font-weight:600;color:var(--k-faint)}
+
+/* ---- section: a title, one line, then its content ---- */
+.k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
+.k .k-sec-h>div{flex:1;min-width:0}
+.k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
+.k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
+
+/* ---- card ---- */
+.k .k-card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:var(--k-pad);border-radius:var(--k-r-card);
+  background:var(--k-surface);border:1px solid var(--k-line);box-shadow:0 1px 2px color-mix(in srgb,#000 6%,transparent);color:inherit;text-align:left;font:inherit}
+.k .k-card.flush{padding:0;overflow:hidden;gap:0}
+.k .k-card.sunk{background:var(--k-sunk);box-shadow:none}
+.k button.k-card,.k a.k-card{cursor:pointer;text-decoration:none;transition:border-color var(--d-base) var(--ease-out),box-shadow var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
+.k button.k-card:hover,.k a.k-card:hover{border-color:var(--k-line-strong);box-shadow:var(--el-2);transform:translateY(-1px)}
+.k .k-card.tinted{--t:var(--tint,var(--acc));border-color:color-mix(in srgb,var(--t) 20%,var(--k-line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--t) 7%,var(--k-surface)),var(--k-surface) 70%)}
+.k .k-card.on{border-color:color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent),var(--el-1);
+  background:linear-gradient(180deg,var(--k-acc-soft),var(--k-surface) 70%)}
+.k .k-card-top{display:flex;align-items:center;gap:12px;min-width:0}
+.k .k-card-t{font-size:var(--fs-base);font-weight:650;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-card-s{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-card-b{font-size:var(--fs-md);color:var(--k-mute);overflow-wrap:anywhere}
+.k .k-card-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+
+/* ---- layout ---- */
+.k .k-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--min,260px),1fr))}
+.k .k-split{display:grid;gap:var(--k-gap);grid-template-columns:minmax(0,1fr) minmax(0,var(--side,1fr));align-items:start}
+@container k (max-width:860px){.k .k-split{grid-template-columns:minmax(0,1fr)}}
+.k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k .k-bar.end{justify-content:flex-end}
+
+/* ---- list: rows inside a card, divided by hairlines ---- */
+.k .k-list{display:flex;flex-direction:column}
+.k .k-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.k .k-row+.k-row{border-top:1px solid var(--k-line)}
+.k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
+.k .k-row-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.k .k-row-t{font-weight:600;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-row-s{font-size:var(--fs-sm);color:var(--k-mute);overflow-wrap:anywhere}
+.k .k-row-m{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-chev{color:var(--k-faint)}
+@container k (max-width:620px){.k .k-row{flex-wrap:wrap}.k .k-row-m{width:100%;padding-left:0}}
+
+/* ---- fields ---- */
+/* a label is a block with a margin everywhere else (10-panels.css); in the kit it is the field itself */
+.k label.k-field,.k label.k-check{margin:0;font-size:inherit;font-weight:inherit;color:inherit}
+.k .k-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.k .k-label{font-size:var(--fs-md);font-weight:600;color:var(--k-ink)}
+.k .k-hint{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-in{width:100%;min-height:var(--k-ctl);padding:8px 12px;border-radius:var(--k-r-ctl);font:inherit;font-size:var(--fs-base);color:var(--k-ink);
+  background:var(--k-surface);border:1px solid var(--k-line-strong);box-shadow:inset 0 1px 2px color-mix(in srgb,#000 5%,transparent);
+  transition:border-color var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
+.k textarea.k-in{min-height:84px;resize:vertical;line-height:1.5}
+.k select.k-in{appearance:none;-webkit-appearance:none;padding-right:34px;cursor:pointer;background-repeat:no-repeat;background-position:right 12px center;background-size:14px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>")}
+.k .k-in:focus{outline:none;border-color:color-mix(in srgb,var(--acc) 80%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+.k .k-secret{-webkit-text-security:disc;font-family:var(--mono)}
+.k .k-in::placeholder{color:var(--k-faint)}
+.k .k-check{display:flex;align-items:flex-start;gap:10px;min-height:var(--k-ctl);cursor:pointer;font-size:var(--fs-md)}
+.k .k-check input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--acc)}
+
+/* ---- segmented choice ---- */
+.k .k-seg{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:12px;background:var(--k-tone);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.k .k-seg button{min-height:calc(var(--k-ctl) - 6px);padding:0 14px;border-radius:9px;border:0;background:none;font:inherit;font-size:var(--fs-md);font-weight:600;
+  color:var(--k-mute);cursor:pointer;white-space:nowrap}
+.k .k-seg button.on{background:var(--k-surface);color:var(--k-ink);box-shadow:var(--el-1)}
+
+/* ---- chips: a word, sometimes with a tone dot ---- */
+.k .k-chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 10px;border-radius:999px;font-size:var(--fs-sm);font-weight:500;
+  color:var(--k-mute);background:var(--k-tone);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.k .k-chip.ok,.k .k-chip.warn,.k .k-chip.err,.k .k-chip.acc{font-weight:600}
+.k .k-chip.ok{color:color-mix(in srgb,var(--ok) 75%,var(--txt));background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.k .k-chip.warn{color:color-mix(in srgb,var(--warn) 60%,var(--txt));background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.k .k-chip.err{color:color-mix(in srgb,var(--err) 80%,var(--txt));background:color-mix(in srgb,var(--err) 12%,transparent)}
+.k .k-chip.acc{color:color-mix(in srgb,var(--acc) 80%,var(--txt));background:var(--k-acc-soft)}
+.k .k-chip.dot:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* ---- stat: one number and what it counts ---- */
+.k .k-stat{display:flex;flex-direction:column;gap:2px;padding:16px 18px;border-radius:14px;background:var(--k-surface);border:1px solid var(--k-line);
+  text-align:left;font:inherit;color:inherit;min-width:0}
+.k button.k-stat{cursor:pointer}.k button.k-stat:hover{border-color:var(--k-line-strong)}
+.k .k-stat b{font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);line-height:1.15}
+.k .k-stat span{font-size:var(--fs-sm);color:var(--k-mute)}
+
+/* ---- empty state ---- */
+.k .k-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 20px;border-radius:var(--k-r-card);
+  border:1px dashed var(--k-line-strong);background:var(--k-sunk)}
+.k .k-empty .k-empty-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--k-acc-soft);color:var(--acc)}
+.k .k-empty .k-empty-ic svg{width:24px;height:24px}
+.k .k-empty b{font-size:var(--fs-lg);font-weight:650}
+.k .k-empty p{color:var(--k-mute);max-width:46ch}
+
+/* ---- note: a sentence that needs saying, with its tone ---- */
+.k .k-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:var(--fs-md);background:var(--k-tone);color:var(--k-ink)}
+.k .k-note .k-ic{margin-top:2px}
+.k .k-note.ok{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.k .k-note.warn{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.k .k-note.err{background:color-mix(in srgb,var(--err) 11%,transparent)}
+.k .k-note.ok .k-ic{color:var(--ok)}.k .k-note.warn .k-ic{color:color-mix(in srgb,var(--warn) 75%,var(--txt))}.k .k-note.err .k-ic{color:var(--err)}
+
+/* ---- people: faces in a row ---- */
+.k .k-faces{display:flex;align-items:center}
+.k .k-faces img,.k .k-face{width:28px;height:28px;border-radius:50%;border:2px solid var(--k-surface);background:var(--k-tone);object-fit:cover;image-rendering:pixelated}
+.k .k-faces img+img{margin-left:-8px}
+.k .k-face.lg{width:44px;height:44px}
+
+/* ---- frame: a page shown inside the app, with its address ---- */
+.k .k-frame{display:flex;flex-direction:column;border-radius:var(--k-r-card);overflow:hidden;border:1px solid var(--k-line);background:var(--k-surface);box-shadow:var(--el-2);min-height:0}
+.k .k-frame-bar{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-bottom:1px solid var(--k-line);background:var(--k-sunk);font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-frame-bar i{width:10px;height:10px;border-radius:50%;background:var(--k-line-strong)}
+.k .k-frame-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
+.k .k-frame iframe{border:0;width:100%;height:var(--h,460px);background:#fff;display:block}
+
+/* ---- code and logs ---- */
+.k .k-code{font-family:var(--mono);font-size:var(--fs-sm);padding:12px 14px;border-radius:12px;background:var(--k-sunk);border:1px solid var(--k-line);
+  overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.k .k-big-code{font-family:var(--mono);font-size:28px;font-weight:650;letter-spacing:.12em}
+
+/* ---- steps: what happens, in order, with where each is ---- */
+.k .k-steps{display:flex;flex-direction:column;gap:2px;counter-reset:k}
+.k .k-step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-size:var(--fs-md);color:var(--k-mute)}
+.k .k-step:before{counter-increment:k;content:counter(k);flex-shrink:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  font-size:var(--fs-xs);font-weight:700;background:var(--k-tone);color:var(--k-mute)}
+.k .k-step.done{color:var(--k-ink)}.k .k-step.done:before{content:"✓";background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.k .k-step.now{color:var(--k-ink);font-weight:600}.k .k-step.now:before{background:var(--acc-grad);color:var(--on-acc)}
+.k .k-step.fail{color:var(--err)}.k .k-step.fail:before{content:"!";background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err)}
+
+/* ---- text ---- */
+.k .k-p{font-size:var(--fs-md);color:var(--k-mute);max-width:72ch}
+.k .k-strong{color:var(--k-ink);font-weight:600}
+.k .k-link{color:color-mix(in srgb,var(--acc) 82%,var(--txt));font-weight:600;text-decoration:none}
+.k .k-link:hover{text-decoration:underline}
+.k .k-sep{height:1px;background:var(--k-line);border:0;margin:4px 0}
+
+@media (prefers-reduced-motion:reduce){.k .k-btn,.k .k-card{transition:none}.k button.k-card:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -11755,6 +11990,22 @@ var UI_ICONS={
   ind_realestate:'M4 11.5L12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20',
   ind_agency:'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13.5h18M11 13.5v1.5h2v-1.5',
   ind_manufacturing:'M3 20V11l5 3v-3l5 3v-3l5 3V4h3v16zM3 20h18M7 17h2M12 17h2',
+  /* the kit (00l-kit.js, docs/design/guidelines.md) */
+  k_layout:'M4.5 4h15a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM3.5 9h17M9 9v11',
+  k_target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  k_phone:'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM10.5 18h3',
+  k_server:'M5 4h14a1 1 0 0 1 1 1v5H4V5a1 1 0 0 1 1-1zM4 10h16v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM7.5 7h.01M7.5 13h.01M12 16v4M8 20h8',
+  k_camera:'M4 7.5h3l1.5-2.5h7L17 7.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  k_megaphone:'M4 10v4a1 1 0 0 0 1 1h2l8 4.5V4.5L7 9H5a1 1 0 0 0-1 1zM7 15l1.5 5h2.5l-1.3-5M18.5 9a3.5 3.5 0 0 1 0 6',
+  k_git:'M6 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 15.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 8.5v7M18 12c0 3-3 3.5-6 3.5H8',
+  k_book:'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6',
+  k_puzzle:'M10 4a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V7a1 1 0 0 1 1-1h4z',
+  k_chevron:'M9 6l6 6-6 6',
+  k_out:'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  k_info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01',
+  k_alert:'M12 4l9 15.5H3zM12 10v4.5M12 17.5h.01',
+  k_flag:'M5 21V4M5 4h11l-2 4 2 4H5',
+  k_chat:'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
 };
 function uiIcon(name,px,cls){
   const d=UI_ICONS[name];if(!d)return '';
@@ -12914,6 +13165,275 @@ function zeroSettingsNote(){
     Its agent thinks on ${esc(zeroHub())}, and its memory and integrations live there.
     Mail, channels and MCP servers are set up on ${esc(zeroHub())}, in the account it belongs to.</div>`;
 }
+/* ================= The kit: builders for the only components an app on it may use =================
+   docs/design/guidelines.md says what each one is for; css/52-kit.css draws them. Every builder makes
+   elements with text nodes, so a name, a goal or a commit message is shown as words and never parsed as
+   markup. An app on the kit builds its page from these and nothing else (tests/test_design_kit.py).
+
+   Numbered 00l so any file can call it; only function declarations here (they hoist across the bundle),
+   no top-level let/const. Options are one plain object, so a call reads as what it draws:
+     kBtn('Make it',go,{kind:'primary',icon:'plus'})
+     kHead({eyebrow:'Landing page',title:'Launch',sub:'Get 500 people…',mark:{icon:'k_target',tint},actions:[…]})
+
+   GUI: this. TUI: not drawn there; each app's terminal verbs are its face. SUI: the same page. */
+
+function kEl(tag,cls,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined&&text!==null&&text!=='')e.textContent=String(text);
+  return e;
+}
+function kKids(e,kids){(kids||[]).flat(9).forEach(c=>{if(c===null||c===undefined||c===false||c==='')return;e.append(c instanceof Node?c:document.createTextNode(String(c)))});return e}
+function kIc(name,px){
+  const d=(typeof UI_ICONS!=='undefined'&&UI_ICONS[name])||'';
+  const s=kEl('span','k-ic');s.setAttribute('aria-hidden','true');
+  if(!d)return s;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.75');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  if(px){svg.setAttribute('width',px);svg.setAttribute('height',px)}
+  p.setAttribute('d',d);svg.append(p);s.append(svg);return s;
+}
+function kTint(e,tint){if(tint)e.style.setProperty('--tint',tint);return e}
+
+/* the root of an app on the kit: scrolls, sets the tokens, and is what the container queries measure */
+function kRoot(...kids){return kKids(kEl('div','k'),kids)}
+function kPage(o,...kids){o=o||{};return kKids(kEl('div','k-page'+(o.wide?' wide':'')),kids)}
+
+function kBtn(label,on,o){
+  o=o||{};
+  const b=kEl(o.href?'a':'button','k-btn'+(o.kind?' '+o.kind:'')+(o.size?' '+o.size:''));
+  if(o.href){b.href=o.href;b.target='_blank';b.rel='noopener noreferrer'}else b.type='button';
+  if(o.icon)b.append(kIc(o.icon));
+  b.append(document.createTextNode(label));
+  if(o.out)b.append(kIc('k_out'));
+  if(o.title)b.title=o.title;
+  if(o.disabled)b.disabled=true;
+  if(on)b.onclick=on;
+  return b;
+}
+function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
+
+function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
+
+function kHead(o){
+  const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
+  if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
+  const top=kEl('div','k-head-top');
+  if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
+  const txt=kEl('div','k-head-txt');
+  if(o.eyebrow)txt.append(kEl('div','k-eyebrow',o.eyebrow));
+  txt.append(kEl('h1','k-title',o.title));
+  if(o.sub)txt.append(kEl('p','k-sub',o.sub));
+  top.append(txt);
+  if(o.actions&&o.actions.length)top.append(kKids(kEl('div','k-acts'),o.actions));
+  h.append(top);
+  if(o.facts&&o.facts.length)h.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
+  return h;
+}
+
+function kTabs(items,active,on){
+  const t=kEl('nav','k-tabs');t.setAttribute('role','tablist');
+  items.forEach(it=>{
+    const b=kEl('button','k-tab'+(it.id===active?' on':''));b.type='button';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',it.id===active?'true':'false');
+    b.append(document.createTextNode(it.label));
+    if(it.n!==undefined&&it.n!==null)b.append(kEl('span','k-n',it.n));
+    b.onclick=()=>on(it.id);t.append(b);
+  });
+  return t;
+}
+
+function kSec(o,...kids){
+  o=o||{};
+  const s=kEl('section','k-sec');
+  if(o.title||o.actions){
+    const h=kEl('div','k-sec-h'),t=kEl('div');
+    if(o.title)t.append(kEl('h2','k-sec-t',o.title));
+    if(o.sub)t.append(kEl('p','k-sec-s',o.sub));
+    h.append(t);
+    if(o.actions&&o.actions.length)h.append(kKids(kEl('div','k-bar'),o.actions));
+    s.append(h);
+  }
+  return kKids(s,kids);
+}
+
+function kCard(o,...kids){
+  o=o||{};
+  const c=kEl(o.on?'button':(o.tag||'div'),'k-card'+(o.tint?' tinted':'')+(o.flush?' flush':'')+(o.sunk?' sunk':'')+(o.selected?' on':''));
+  kTint(c,o.tint);
+  if(o.on){c.type='button';c.onclick=o.on}
+  if(o.label)c.setAttribute('aria-label',o.label);
+  if(o.title||o.mark){
+    const top=kEl('div','k-card-top');
+    if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
+    const t=kEl('div','k-row-txt');
+    if(o.title)t.append(kEl('div','k-card-t',o.title));
+    if(o.sub)t.append(kEl('div','k-card-s',o.sub));
+    top.append(t);
+    if(o.side)top.append(o.side);
+    c.append(top);
+  }
+  if(o.body)c.append(kEl('p','k-card-b',o.body));
+  kKids(c,kids);
+  if(o.foot&&o.foot.length)c.append(kKids(kEl('div','k-card-f'),o.foot.map(f=>f instanceof Node?f:kChip(f))));
+  return c;
+}
+
+function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProperty('--min',min+'px');return kKids(g,kids)}
+function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
+function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
+function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')),kids)}
+
+function kRow(o){
+  const r=kEl(o.on?'button':'div','k-row');
+  if(o.on){r.type='button';r.onclick=o.on}
+  if(o.lead)r.append(o.lead);
+  const t=kEl('div','k-row-txt');t.append(kEl('div','k-row-t',o.title));
+  if(o.sub)t.append(kEl('div','k-row-s',o.sub));
+  r.append(t);
+  const m=kEl('div','k-row-m');
+  (o.meta||[]).forEach(x=>m.append(x instanceof Node?x:kChip(x)));
+  if(o.on&&!o.noChev){const c=kIc('k_chevron');c.classList.add('k-chev');m.append(c)}
+  if(m.childNodes.length)r.append(m);
+  return r;
+}
+function kList(rows){const l=kEl('div','k-list');rows.forEach(r=>l.append(r instanceof Node?r:kRow(r)));return kCard({flush:true},l)}
+
+function kField(label,control,hint){
+  const f=kEl('label','k-field');
+  if(label)f.append(kEl('span','k-label',label));
+  f.append(control);
+  if(hint)f.append(kEl('span','k-hint',hint));
+  return f;
+}
+function kInput(o){
+  o=o||{};
+  const i=kEl(o.rows?'textarea':'input','k-in');
+  if(o.rows)i.rows=o.rows;else i.type=o.type||'text';
+  if(o.value!==undefined&&o.value!==null)i.value=o.value;
+  if(o.placeholder)i.placeholder=o.placeholder;
+  if(o.max)i.maxLength=o.max;
+  if(o.label)i.setAttribute('aria-label',o.label);
+  if(o.on)i.addEventListener('input',()=>o.on(i.value));
+  if(o.enter)i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!o.rows){e.preventDefault();o.enter(i.value)}});
+  return i;
+}
+/* a key or a token: drawn as dots, never a password field (a browser treats a password field as a
+   login form and fills somebody's saved username into the box before it) */
+function kSecret(placeholder){
+  const i=kInput({placeholder:placeholder||''});i.classList.add('k-secret');
+  i.autocomplete='off';i.spellcheck=false;i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');
+  return i;
+}
+function kSelect(options,value,on){
+  const s=kEl('select','k-in');
+  options.forEach(o=>{const op=kEl('option','',o.label);op.value=o.value;if(o.value===value)op.selected=true;s.append(op)});
+  if(on)s.onchange=()=>on(s.value);
+  return s;
+}
+function kCheck(label,checked,on){
+  const l=kEl('label','k-check'),i=kEl('input');i.type='checkbox';i.checked=!!checked;
+  if(on)i.onchange=()=>on(i.checked);
+  l.append(i,kEl('span','',label));return l;
+}
+function kSeg(items,value,on){
+  const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
+  items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
+    b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  return s;
+}
+/* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
+function kChoices(items,value,on,min){
+  return kGrid(min||220,...items.map(it=>{
+    const c=kCard({on:()=>on(it.value),selected:it.value===value,tint:it.tint,mark:it.icon?{icon:it.icon,tint:it.tint}:null,
+      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title});
+    c.setAttribute('aria-pressed',it.value===value?'true':'false');
+    return c;
+  }));
+}
+
+function kChip(text,tone,dot){return kEl('span','k-chip'+(tone?' '+tone:'')+(dot||(tone&&tone!=='acc')?' dot':''),text)}
+function kStat(value,label,on){
+  const s=kEl(on?'button':'div','k-stat');if(on){s.type='button';s.onclick=on}
+  s.append(kEl('b','',value),kEl('span','',label));return s;
+}
+function kEmpty(o){
+  const e=kEl('div','k-empty'),ic=kEl('div','k-empty-ic');ic.append(kIc(o.icon||'sparkles'));
+  e.append(ic,kEl('b','',o.title));
+  if(o.body)e.append(kEl('p','',o.body));
+  if(o.action)e.append(o.action);
+  return e;
+}
+function kNote(text,tone){
+  const n=kEl('div','k-note'+(tone?' '+tone:''));
+  n.append(kIc(tone==='ok'?'check':tone==='warn'||tone==='err'?'k_alert':'k_info'),kEl('div','',text));
+  return n;
+}
+function kText(text,strong){return kEl('p',strong?'k-p k-strong':'k-p',text)}
+function kCode(text,big){return kEl(big?'div':'pre',big?'k-big-code':'k-code',text)}
+function kSep(){return kEl('hr','k-sep')}
+
+function kFaces(srcs,max){
+  const f=kEl('div','k-faces');
+  srcs.slice(0,max||5).forEach(s=>{const i=kEl('img');i.src=s;i.alt='';i.loading='lazy';f.append(i)});
+  return f;
+}
+function kFace(src,big){const i=kEl('img','k-face'+(big?' lg':''));i.src=src;i.alt='';i.loading='lazy';return i}
+
+/* a page shown inside the app: always sandboxed, never same-origin */
+function kFrame(src,address,o){
+  o=o||{};
+  const f=kEl('div','k-frame'),bar=kEl('div','k-frame-bar');
+  bar.append(kEl('i'),kEl('i'),kEl('i'),kEl('span','',address||src));
+  if(o.open)bar.append(kLink('Open',o.open));
+  const ifr=kEl('iframe');ifr.src=src;ifr.title=o.title||address||'preview';ifr.loading='lazy';
+  ifr.setAttribute('sandbox','allow-scripts allow-forms');ifr.setAttribute('referrerpolicy','no-referrer');
+  if(o.height)f.style.setProperty('--h',o.height+'px');
+  f.append(bar,ifr);return f;
+}
+
+/* steps in order: each {label, state: 'done'|'now'|'fail'|''} */
+function kSteps(steps){
+  const s=kEl('ol','k-steps');
+  steps.forEach(st=>s.append(kEl('li','k-step'+(st.state?' '+st.state:''),st.label)));
+  return s;
+}
+
+function kCount(n,one,many){return n+' '+(n===1?one:many)}
+
+/* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
+   and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
+function kGallery(){
+  const noop=()=>{};
+  return kRoot(kPage({},
+    kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
+      mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
+      facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
+    kSplit('1fr',
+      kSec({title:'Buttons and chips',sub:'Primary once per view; the rest are quiet.'},kCard({},
+        kBar({},kBtn('Primary',noop,{kind:'primary'}),kBtn('Secondary',noop),kBtn('Quiet',noop,{kind:'quiet'}),kBtn('Danger',noop,{kind:'danger'}),kBtn('Small',noop,{size:'sm'})),
+        kBar({},kChip('A fact'),kChip('Connected','ok'),kChip('Waiting','warn'),kChip('Not answering','err'),kChip('New','acc')),
+        kSeg([{value:'a',label:'One'},{value:'b',label:'Two'},{value:'c',label:'Three'}],'a',noop))),
+      kSec({title:'Fields',sub:'A label above, the control, a hint below.'},kCard({},
+        kField('Name',kInput({value:'Launch'}),'The folder is named from it.'),
+        kField('Kind',kSelect([{value:'a',label:'Landing page'},{value:'b',label:'SaaS web app'}],'a')),
+        kCheck('Private',true,noop)))),
+    kSec({title:'Cards and choices',sub:'A pressable card lifts; the chosen one is ringed.'},kChoices([
+      {value:'a',title:'Landing page',icon:'k_target',tint:'#d97706',body:'A fast page with a waitlist.',foot:['Netlify','Supabase']},
+      {value:'b',title:'Mobile app',icon:'k_phone',tint:'#0284c7',body:'One codebase for both phones.',foot:['Supabase']},
+      {value:'c',title:'Ad campaign',icon:'k_megaphone',tint:'#ea580c',body:'Copy, creatives and a spend check.',foot:['Meta Ads']}],'a',noop,220)),
+    kGrid(170,kStat('12','people on it',noop),kStat('3 of 4','extensions set up'),kStat('48','things it knows'),kStat('2 of 3','missions on')),
+    kSplit('1fr',
+      kSec({title:'A list'},kList([
+        kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),
+        kRow({lead:kMark('k_puzzle','#d97706','sm'),title:'Netlify',sub:'Putting the site online',meta:[kBtn('Set up',noop,{size:'sm'})]}),
+        kRow({lead:kMark('k_flag','#6d5bd0','sm'),title:'Weekly report',sub:'Fridays at 9:00',on:noop})])),
+      kSec({title:'Notes and steps'},kNote('Something worth knowing.'),kNote('It worked.','ok'),kNote('This needs you.','warn'),
+        kCard({sunk:true},kSteps([{label:'Start the repository',state:'done'},{label:'Make the company',state:'now'},{label:'Push the first commit'}])))),
+    kEmpty({icon:'k_book',title:'Nothing here yet',body:'An empty place says what fills it, with the one action that does.',action:kBtn('Add the first one',noop,{kind:'primary'})})));
+}
 /* ================= app icon system =================
    Squircle tiles: a curated duotone gradient + a white SVG glyph per app.
    Unknown / user-built apps fall back to their emoji on a generated gradient tile. */
@@ -12974,6 +13494,7 @@ const ICONS={
   setup:['#5EEAD4','#0F766E','<path d="M6.2 20V4.6l10.2 3.2-10.2 3.2"/><path d="M6.2 4.6h.01"/><circle cx="17.6" cy="16.4" r="2.6"/><path d="M17.6 12.6v1M17.6 19.2v1M13.8 16.4h1M20.4 16.4h1"/>'],
   devices:['#34D399','#0F766E','<rect x="3.5" y="5" width="10" height="7.5" rx="1.4"/><path d="M6.5 15.5h4"/><rect x="15" y="8" width="5.5" height="9" rx="1.2"/><circle cx="8.5" cy="18.6" r="1.3"/><path d="M8.5 15.5v1.8"/>'],
   users:['#38BDF8','#1E40AF','<circle cx="9" cy="9.2" r="2.9"/><path d="M3.6 18.6c.7-3 2.8-4.6 5.4-4.6s4.7 1.6 5.4 4.6"/><circle cx="16.8" cy="10.2" r="2.1"/><path d="M15.6 14.2c2.2.2 3.9 1.7 4.6 4.4"/>'],
+  projects:['#7DD3FC','#2563EB','<path d="M6 3.5v11"/><circle cx="6" cy="17.5" r="2.5"/><circle cx="18" cy="6.5" r="2.5"/><path d="M18 9c0 5-6 4.5-10.5 7.2"/>'],
   train:['#C084FC','#6D28D9','<path d="M3.8 5.6 12 9.2l8.2-3.6L12 2Z"/><path d="M6.6 10.6v3.9c0 1.8 2.4 3.2 5.4 3.2s5.4-1.4 5.4-3.2v-3.9"/><path d="M20.2 5.6v6.2"/>'],
   /* a shield with a pulse on it: what protects this machine, and whether it is working */
   oversight:['#FDBA74','#C2410C','<path d="M12 3.2 5.2 5.7v5.4c0 4.2 2.8 7.7 6.8 9.4 4-1.7 6.800-5.200 6.800-9.400V5.700Z"/><path d="M8 12.300h2l1.300-2.600 1.800 4.800 1.200-2.200H16.200"/>'],
@@ -21079,6 +21600,7 @@ const APPS={
   snapshots:{id:'snapshots',title:'Snapshots',icon:'',w:560,h:500,desc:'Restore points — roll the OS back in time',render:renderSnapshots},
   tokens:{id:'tokens',title:'Token Analytics',icon:'',w:640,h:600,desc:'Tokens and money by LLM and account, and daily quotas',render:renderTokens},
   oversight:{id:'oversight',title:'Oversight',icon:'',w:1120,h:740,desc:'What is working, who can reach what, and what needs you',render:renderOversight},
+  projects:{id:'projects',title:'Projects',icon:'',w:1120,h:760,desc:'Apps you build: a GitHub repository, Netlify and Supabase, a team and its missions',render:renderProjects},
   train:{id:'train',title:'Train',icon:'',w:1100,h:720,desc:'Make a small language model of your own: examples, a fine-tune, a check',render:renderTrain},
   mission:{id:'mission',title:'Mission Control',icon:'◎',w:860,h:600,desc:'The whole lifecycle: Train · Test · Operate · Build · Ship · Manage',
     render:renderMission},
@@ -21142,6 +21664,7 @@ const APP_CTX={
   snapshots:()=>'OS restore points',
   tokens:()=>'token usage analytics',
   oversight:()=>`Oversight, "${typeof OVERSIGHT!=='undefined'?OVERSIGHT.tab:'overview'}" tab: what is working, who can reach what, findings, holds, the pause on every agent, kept reports`,
+  projects:()=>`Projects${typeof PROJ!=='undefined'&&PROJ.name?`, project "${PROJ.name}"`:''}: the person's coding projects (GitHub repository, Netlify site, Supabase project); use project_list and project_status`,
   train:()=>'Train: datasets, fine-tuning runs and the small models trained on this machine',
   mission:()=>'Mission Control: the Train/Test/Operate/Build/Ship/Manage lifecycle dashboard',
   evals:()=>'Evals: behavioural test cases for the agent itself (memory, tool choice, injection resistance, honesty)',
@@ -21151,7 +21674,7 @@ const APP_CTX={
 Object.keys(APP_CTX).forEach(id=>{if(APPS[id])APPS[id].context=APP_CTX[id]});
 
 /* ================= desktop icons / start menu / ctx menu ================= */
-const DESKTOP_APPS=['chat','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
+const DESKTOP_APPS=['chat','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','projects','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
 let USERAPPS=[];
 async function loadUserApps(){
   // a failed read keeps what was known: emptying the list here closed every open app window
@@ -21352,6 +21875,7 @@ var APP_WORDS={
   chat:['conversation','conversations','talk','ask'],
   store:['install','marketplace','extensions'],
   studio:['build an app','make an app','editor'],
+  projects:['project','projects','github','git','repo','repository','netlify','supabase','deploy','preview','ship','saas','website','web app','mobile app','expo','migration','pull request'],
   models:['ollama','gpu','local model','llm'],
   logs:['diary','events','errors'],
   tokens:['usage','cost','spend','billing'],
@@ -22153,7 +22677,7 @@ function tickClock(){
    server, so it stays instant. */
 const DECK_DEFAULTS=[
   ['Essentials',['brief','stage','chat','office','teamchat','apps','hostscreen','remotedesk','browser','files','terminal']],
-  ['Create',['store','studio','themes','personalize','gallery']],
+  ['Create',['store','studio','projects','themes','personalize','gallery']],
   ['Intelligence',['models','profile','spaces','timeline']],
   ['Automation',['jobs','skills','mcp','telegram']],
   ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','oversight','snapshots','logs','tokens']],
@@ -25552,6 +26076,7 @@ function handle(ev){
     case 'automation.run': onAutomationBroadcast(ev); break;
     case 'theme_apply':{const t=ev.theme;if(t){if(t.name)CUSTOM_THEMES[t.name]=t;applyThemeObj(t);if(t.name){CURRENT_THEME=t.name;try{localStorage.setItem(themeKey(),t.name);localStorage.setItem('theme.chosen','1')}catch(e){}themeKeep(t.name)}toast('theme applied: '+(t.name||''));refreshApp('themes')} break;}
     case 'train': if(typeof trainPulse==='function')trainPulse(ev); break;
+    case 'project_step': case 'project_done': if(typeof projEvent==='function')projEvent(ev); break;
     // Oversight (27c): a pause, a new finding, a kept report. It repaints an open window,
     // says a new finding once, and keeps the "agents are paused" pill true with the app closed.
     case 'oversight': if(typeof oversightPulse==='function')oversightPulse(ev); break;
@@ -25690,6 +26215,7 @@ var LIVE_APPS = {
   files: ['files', 'gallery', 'timeline'],
   brief: ['brief'],
   train: ['train'],
+  projects: ['projects'],
   oversight: ['oversight'],
   stage: ['stage'],
   devices: ['devices', 'settings'],
@@ -37094,6 +37620,10 @@ var OB_PANES={
      of somebody who has never seen this OS build one is a blank page; a sentence they
      can press is a demonstration. The box is still there, seeded from whichever chip
      they pick, because the thing being taught is that a sentence is the input. */
+  /* what the person came to make (projects.py): drawn by OB_WIRE.project with text nodes,
+     because a kind's words come from the server */
+  project:s=>`<div id="ob-proj"><p class="mut">Reading what you can make…</p></div>`,
+
   app:s=>`<p class="mut">Describe a small tool and the agent writes it — HTML, CSS and
       JavaScript — then puts it on your desktop. It is the same builder you will use
       later; this is just the first one.</p>
@@ -37215,6 +37745,38 @@ var OB_APP_IDEAS=[
 
 /* ---------- the wiring ---------- */
 var OB_WIRE={
+  /* Pick a kind, name it, make it: the Projects app's own routes, with a team of its own and the
+     repository on GitHub when it's connected (here otherwise). The rest is on the project page. */
+  async project(s){
+    const box=$('#ob-proj');if(!box)return;
+    let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(kRoot(kNote(e.message,'err')));return}
+    const st={kind:'',name:''};
+    const gh=d.connections.github;
+    const inp=kInput({placeholder:'Give it a name',label:'Name',on:v=>{st.name=v.trim();go.disabled=!st.name||!st.kind}});inp.spellcheck=false;
+    const go=kBtn('Make it',null,{kind:'primary'});go.disabled=true;
+    const nameRow=kStack(kField('Its name',inp,gh.connected?'Its repository goes on GitHub as '+gh.login+'/…':'Its repository stays on this computer. Connect GitHub any time in Projects.'),kBar({},go));
+    nameRow.hidden=true;
+    const kinds=kStack();
+    const paintKinds=()=>kinds.replaceChildren(kChoices((d.kinds||[]).map(k=>({value:k.id,title:k.label,icon:projIcon(k.icon),tint:k.tint,body:k.line})),
+      st.kind,v=>{st.kind=v;nameRow.hidden=false;go.disabled=!st.name;paintKinds();inp.focus()},200));
+    paintKinds();
+    go.onclick=async()=>{
+      const slug=projSlug(st.name);if(!st.kind||!slug)return;
+      go.disabled=true;obMsg('Making '+st.name+'…');
+      const spec={name:slug,title:st.name,kind:st.kind,team:{mode:'new'},github:gh.connected?'new':'none'};
+      try{await apiJSON('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})}
+      catch(e){obMsg(e.message,'warn');go.disabled=false;return}
+      for(let i=0;i<60;i++){
+        await new Promise(r=>setTimeout(r,1000));
+        let one;try{one=await apiJSON('/api/projects/'+encodeURIComponent(slug))}catch(e){continue}
+        if(one.broken){obMsg('It stopped: '+one.broken,'warn');go.disabled=false;return}
+        if((one.missions||[]).length||(one.team||[]).length){obMsg('✓ '+st.name+' is ready. Its page is in Projects.');return obRefresh(true)}
+      }
+      obMsg('Still making it. Its page is in Projects.');
+    };
+    const root=kRoot(kStack(kinds,nameRow));root.style.setProperty('height','auto');
+    box.replaceChildren(root);
+  },
   /* The same account card as the Store's Registry tab (25b-registry.js). */
   registry(){ if(typeof regAcct==='function') regAcct() },
   /* Where a copy of this machine is kept (offsite.py). Each door opens its card in Settings →
@@ -62276,6 +62838,399 @@ async function nwClick(b){
       const r=await ovApi('/api/oversight/connections/rule','POST',{id,scope,effect:b.dataset.e});
       toast(b.dataset.e==='deny'?'Refused from now on. You can remove it in Permissions → Rules.':'Allowed from now on. You can remove it in Permissions → Rules.',{kind:'ok'});
       return r})}
+}
+/* ================= Projects: something you want to make, with a team, knowledge, git and extensions ======
+   The page of agentos/projects.py, built from the kit (00l-kit.js, docs/design/guidelines.md) and
+   nothing else: no stylesheet of its own, no class but the kit's (tests/test_design_kit.py).
+   Three views over one answer (/api/projects):
+   - the list: your projects as cards, or (with none) the kinds to start from;
+   - a new project: what you want to make, its name and goal, who works on it (a company made for
+     it, or one you have), where its files live, what may go ahead on its own, and the plan in the
+     server's words before anything is made;
+   - one project: a header in its colour with Chat about it, then tabs: Overview (the brief you
+     can edit, the page it built, the numbers), Team, Knowledge, Extensions, Missions, Code.
+
+   Nothing here decides anything: the plan is the server's (/api/projects/plan, the function the
+   make runs), and every change is a route that writes a ledger row. Text nodes only: a commit
+   message, a brief and a memory are words, never markup. The built page is shown in a sandboxed
+   frame served with the app sandbox's own CSP (/api/projects/{name}/site/).
+
+   GUI: this. TUI: `bento project` (the same store, with the server down). SUI: this page; nothing
+   here touches the compositor. */
+
+var PROJ={view:'list',d:null,one:null,name:'',tab:'overview',busy:'',err:'',steps:{},form:null,plan:null,planErr:'',
+  repos:null,device:null,seq:0,briefDirty:false,ghOpen:''};
+var PROJ_ICON={app:'k_layout',web:'k_target',phone:'k_phone',server:'k_server',camera:'k_camera',megaphone:'k_megaphone',spark:'sparkles'};
+
+function projWin(){return (winsOf('projects')||[])[0]}
+function projBody(){const w=projWin();return w&&w.el.querySelector('.wbody')}
+async function projApi(path,method,body){
+  const o={method:method||'GET'};
+  if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body)}
+  return apiJSON(path,o);
+}
+function projKind(id){return ((PROJ.d&&PROJ.d.kinds)||[]).find(k=>k.id===id)||{}}
+function projIcon(icon){return PROJ_ICON[icon]||'sparkles'}
+function projUrl(name,rest){return '/api/projects/'+encodeURIComponent(name)+(rest||'')}
+
+async function renderProjects(body,w){
+  stopWinTicks(w);
+  body.style.cssText='padding:0;height:100%';
+  if(!body.querySelector(':scope > .k'))body.replaceChildren(kRoot());
+  await projLoad();
+}
+async function projLoad(){
+  const seq=++PROJ.seq;
+  try{
+    const d=await projApi('/api/projects');
+    if(seq!==PROJ.seq)return;
+    PROJ.d=d;PROJ.err='';
+    if(PROJ.view==='one'&&PROJ.name){
+      PROJ.one=await projApi(projUrl(PROJ.name)).catch(e=>({error:e.message}));
+    }
+  }catch(e){PROJ.err=e.message}
+  projPaint();
+}
+function projOpen(name,tab){PROJ.view='one';PROJ.name=name;PROJ.one=null;PROJ.tab=tab||'overview';PROJ.briefDirty=false;projLoad()}
+function projBack(){PROJ.view='list';PROJ.name='';PROJ.briefDirty=false;projPaint()}
+
+function projPaint(){
+  const body=projBody();if(!body)return;
+  const root=body.querySelector(':scope > .k');if(!root)return;
+  if(PROJ.briefDirty&&PROJ.view==='one'&&root.contains(document.activeElement))return;   // never repaint under somebody typing a brief
+  const sc=root.scrollTop;
+  const page=kPage();
+  if(PROJ.err)page.append(kNote(PROJ.err,'err'));
+  else if(!PROJ.d)page.append(kText('loading…'));
+  else if(PROJ.view==='new')projNew(page);
+  else if(PROJ.view==='one')projOne(page);
+  else projList(page);
+  root.replaceChildren(page);
+  root.scrollTop=sc;
+  if(PROJ.view==='new')projPaintPlan();
+}
+
+/* ---- the list ---------------------------------------------------------------------------- */
+function projList(page){
+  const d=PROJ.d,rows=d.projects||[];
+  page.append(kHead({title:'Projects',sub:'What you want to make, with a team that works on it, its own knowledge, a repository and the extensions it needs.',
+    actions:[kBtn('New project',()=>projStartNew(),{kind:'primary',icon:'plus'})]}));
+  if(!rows.length){
+    page.append(kSec({title:'Start from what you want to make',sub:'Pick one. You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
+  }else{
+    page.append(kSec({title:'Your projects'},kGrid(300,...rows.map(projCard))));
+  }
+  page.append(projGitHub());
+}
+
+function projCard(p){
+  const ex=p.extensions||[],ready=ex.filter(e=>e.added&&e.status!=='error').length,on=(p.missions||[]).filter(m=>m.enabled).length;
+  const foot=[kCount((p.team||[]).length||(p.people||[]).length,'person','people'),(p.company||{}).name||'No company',
+    ex.length?(ready+' of '+ex.length+' extensions'):'No extensions',on+' of '+(p.missions||[]).length+' missions on'];
+  const c=kCard({on:()=>projOpen(p.name),tint:p.tint,mark:{icon:projIcon(p.kind_icon),tint:p.tint},title:p.title||p.name,sub:p.kind_label||'',
+    body:(p.brief||{}).goal||p.line||'',foot,label:'Open '+(p.title||p.name)});
+  if(p.broken)c.append(kNote('Stopped while being made: '+p.broken,'warn'));
+  return c;
+}
+
+function projGitHub(){
+  const d=PROJ.d,c=d.connections.github;
+  if(c.connected){
+    return kSec({title:'GitHub'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
+      sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
+      meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
+        await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]})]));
+  }
+  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer.'});
+  if(PROJ.device){
+    card.append(kText('Open GitHub and type this code:'),kCode(PROJ.device.user_code,true),
+      kBar({},kBtn('Open github.com/login/device',null,{href:PROJ.device.verification_uri,kind:'primary',out:true}),kBtn('Cancel',()=>{PROJ.device=null;projPaint()})),
+      kText('Waiting for you…'));
+  }else if(PROJ.ghOpen==='token'){
+    const inp=kSecret('Paste the token');
+    card.append(kText('Make a fine-grained token on GitHub. It goes into your vault and nothing shows it again.'),kField('Token',inp),
+      kBar({},kBtn('Save',async()=>{const v=inp.value.trim();if(!v)return;PROJ.ghOpen='';
+        await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}))},{kind:'primary'}),kBtn('Get a token',null,{href:c.token_page,out:true}),
+        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
+    setTimeout(()=>inp.focus(),0);
+  }else if(PROJ.ghOpen==='app'){
+    const inp=kInput({placeholder:'Client ID (starts Ov23)'});inp.spellcheck=false;
+    card.append(kText('Register a GitHub OAuth app once for this machine (GitHub, Settings, Developer settings, OAuth Apps), tick Enable Device Flow, and paste its client ID. It goes into the machine\'s vault and every account here signs in through it.'),
+      kField('Client ID',inp),kBar({},kBtn('Save',async()=>{PROJ.ghOpen='';await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:inp.value.trim()}))},{kind:'primary'}),
+        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
+    setTimeout(()=>inp.focus(),0);
+  }else{
+    const bar=kBar({});
+    if(c.can_sign_in)bar.append(kBtn('Sign in with GitHub',projSignIn,{kind:'primary'}));
+    bar.append(kBtn('Paste a token',()=>{PROJ.ghOpen='token';projPaint()}));
+    if(!c.can_sign_in&&d.is_admin)bar.append(kBtn('Set up Sign in with GitHub for this machine',()=>{PROJ.ghOpen='app';projPaint()},{kind:'quiet'}));
+    card.append(bar);
+  }
+  return kSec({title:'GitHub'},card);
+}
+async function projSignIn(){
+  try{PROJ.device=await projApi('/api/projects/github/start','POST',{})}catch(e){toast(e.message,{kind:'err'});return}
+  projPaint();
+  const tick=async()=>{
+    if(!PROJ.device)return;
+    let r;try{r=await projApi('/api/projects/github/poll','POST',{})}catch(e){r={state:'error',words:e.message}}
+    if(r.state==='waiting'){setTimeout(tick,(PROJ.device.interval||5)*1000);return}
+    PROJ.device=null;
+    if(r.state==='done')toast('✓ Connected to GitHub as '+r.login);else toast(r.words||'Sign in with GitHub stopped',{kind:'err'});
+    projLoad();
+  };
+  setTimeout(tick,(PROJ.device.interval||5)*1000);
+}
+async function projDo(label,fn){
+  if(PROJ.busy)return;PROJ.busy=label;
+  try{const r=await fn();PROJ.busy='';await projLoad();return r}
+  catch(e){PROJ.busy='';toast(e.message,{kind:'err'});projPaint()}
+}
+
+function projKinds(pick,chosen){
+  return kChoices((PROJ.d.kinds||[]).map(k=>({value:k.id,title:k.label,icon:projIcon(k.icon),tint:k.tint,body:k.line,
+    foot:(k.extensions||[]).map(e=>e.name)})),chosen,pick,250);
+}
+
+/* ---- a new project --------------------------------------------------------------------- */
+function projStartNew(kid){
+  const d=PROJ.d,cos=d.companies||[],gh=d.connections.github.connected;
+  PROJ.view='new';PROJ.plan=null;PROJ.planErr='';PROJ.steps={};
+  PROJ.form={kind:kid||'saas',name:'',title:'',goal:(projKind(kid||'saas').goal||''),audience:'',
+    team:'new',company:(cos.find(c=>c.active)||cos[0]||{}).id||'',addPeople:true,
+    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false};
+  projPaint();
+}
+var PROJ_PLAN_T=0;
+function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPlan,300)}
+function projSpec(){
+  const f=PROJ.form;
+  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
+    team:f.team==='new'?{mode:'new'}:{mode:'existing',company:f.company,add_people:f.addPeople},
+    github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
+}
+function projSlug(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)}
+async function projPlan(){
+  if(!PROJ.form||!PROJ.form.name){PROJ.plan=null;PROJ.planErr='';projPaintPlan();return}
+  try{PROJ.plan=await projApi('/api/projects/plan','POST',projSpec());PROJ.planErr=''}
+  catch(e){PROJ.plan=null;PROJ.planErr=e.message}
+  projPaintPlan();
+}
+/* the plan card and the Make it button are found again by their data names after every await:
+   a repaint may have replaced them while the plan was asked for */
+function projPaintPlan(){
+  const body=projBody();if(!body)return;
+  const box=body.querySelector('[data-pj="plan"]');if(!box)return;
+  const go=body.querySelector('[data-pj="make"]');if(go)go.disabled=!PROJ.plan;
+  let inner;
+  if(PROJ.planErr)inner=kNote(PROJ.planErr,'err');
+  else if(!PROJ.plan)inner=kText('Give it a name to see the plan.');
+  else inner=kSteps(PROJ.plan.steps.map(s=>({label:s})));
+  box.replaceChildren(inner);
+}
+function projNew(page){
+  const f=PROJ.form,d=PROJ.d,k=projKind(f.kind);
+  page.append(kHead({back:{label:'Projects',on:projBack},title:'New project',sub:'Pick what you want to make, give it a goal, and choose who works on it.'}));
+  if(f.making){projMaking(page);return}
+  page.append(kSec({title:'What do you want to make?'},projKinds(id=>{f.kind=id;if(!f.goal||(PROJ.d.kinds||[]).some(x=>x.goal===f.goal))f.goal=projKind(id).goal||'';projPaint();projPlanSoon()},f.kind)));
+
+  const left=kStack(),right=kStack();
+  page.append(kSplit('380px',left,right));
+
+  const nameIn=kInput({placeholder:'Notes App',value:f.title||f.name,label:'Name'});nameIn.spellcheck=false;
+  const nameHint=n=>n?('Folder and repository: '+n):'The folder and repository are named from it.';
+  const nameField=kField('Name',nameIn,nameHint(f.name));
+  nameIn.addEventListener('input',()=>{f.title=nameIn.value;f.name=projSlug(nameIn.value);nameField.lastChild.textContent=nameHint(f.name);projPlanSoon()});
+  left.append(kSec({title:'Its name and what it\'s for'},kCard({},nameField,
+    kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v;projPlanSoon()}})),
+    kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))));
+
+  const cos=d.companies||[];
+  const team=kCard({});
+  team.append(kSeg([{value:'new',label:'A new company for it'}].concat(cos.length?[{value:'existing',label:'A company I have'}]:[]),f.team,v=>{f.team=v;projPaint();projPlanSoon()}));
+  if(f.team==='existing'&&cos.length){
+    team.append(kField('Company',kSelect(cos.map(c=>({value:c.id,label:c.name+' ('+kCount(c.people,'person','people')+')'})),f.company,v=>{f.company=v;projPlanSoon()})),
+      kCheck('Add the '+(k.label||'project')+' team to it',f.addPeople,v=>{f.addPeople=v;projPaint();projPlanSoon()}));
+    if(!f.addPeople)team.append(kText('Its own people work on the project with the tools they have.'));
+  }
+  if(f.team==='new'||f.addPeople)team.append(projTeamPreview(k));
+  left.append(kSec({title:'Who works on it',sub:cos.length?'':'You have no company yet, so it gets one of its own.'},team));
+
+  const gh=d.connections.github.connected;
+  const files=kCard({});
+  const opts=[{value:'local',label:'This computer'}];
+  if(gh)opts.unshift({value:'new',label:'A new GitHub repository'},{value:'existing',label:'One I have'});
+  files.append(kSeg(opts,f.files,v=>{f.files=v;projPaint();projPlanSoon();if(v==='existing')projRepos()}));
+  if(f.files==='new')files.append(kCheck('Private',f.private,v=>{f.private=v;projPlanSoon()}));
+  if(f.files==='existing')files.append(kField('Repository',kSelect([{value:'',label:PROJ.repos?'Choose a repository':'loading…'}]
+    .concat((PROJ.repos||[]).map(r=>({value:r.full,label:r.full+(r.private?' (private)':'')}))),f.repo,v=>{f.repo=v;projPlanSoon()})));
+  if(f.files==='local')files.append(kText(gh?'It is still a git repository, so every change is a commit you can read.':'It is still a git repository, so every change is a commit you can read. Connect GitHub on the Projects page any time.'));
+  left.append(kSec({title:'Where its files live'},files));
+
+  left.append(kSec({title:'What may go ahead on its own'},kChoices((d.autonomy||[]).map(a=>({value:a.id,
+    title:a.id==='previews'?'Branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
+
+  if((k.extensions||[]).length){
+    right.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
+      kList(k.extensions.map(e=>kRow({lead:kMark('k_puzzle',k.tint,'sm'),title:e.name,sub:e.why})))));
+  }
+  const plan=kCard({sunk:true});plan.dataset.pj='plan';
+  const go=kBtn('Make it',projMake,{kind:'primary'});go.dataset.pj='make';go.disabled=!PROJ.plan;
+  right.append(kSec({title:'What happens when you make it'},plan,kBar({},go)));
+}
+function projTeamPreview(k){
+  const rows=[];
+  (k.departments||[]).forEach(dp=>dp.people.forEach(x=>rows.push(kRow({lead:kFace(avatarSrc(x.name)),title:x.title,sub:dp.name}))));
+  return kList(rows);
+}
+async function projRepos(){if(PROJ.repos)return;try{PROJ.repos=(await projApi('/api/projects/github/repos')).repos}catch(e){PROJ.repos=[];toast(e.message,{kind:'err'})}projPaint()}
+
+async function projMake(){
+  const spec=projSpec();
+  try{const r=await projApi('/api/projects','POST',spec);PROJ.form.making=r.started;PROJ.steps[r.started]=PROJ.steps[r.started]||[]}
+  catch(e){PROJ.planErr=e.message;projPaintPlan();return}
+  projPaint();
+}
+function projMaking(page){
+  const n=PROJ.form.making,steps=PROJ.steps[n]||[];
+  const list=steps.length?steps.map((w,i)=>({label:w,state:i===steps.length-1&&w!=='Done'?'now':'done'})):[{label:'Starting…',state:'now'}];
+  page.append(kSec({title:'Making '+n,sub:'Each step is a ledger row. You can close this window; it carries on.'},kCard({},kSteps(list))));
+}
+/* the server's step events (09-websocket.js calls this) */
+function projEvent(ev){
+  if(ev.type==='project_step'){(PROJ.steps[ev.name]=PROJ.steps[ev.name]||[]).push(ev.words);if(PROJ.view==='new')projPaint();return}
+  if(ev.type==='project_done'){
+    if(ev.ok)toast('✓ '+ev.name+' is ready');else toast('Making '+ev.name+' stopped: '+ev.error,{kind:'err'});
+    if(PROJ.form&&PROJ.form.making===ev.name){PROJ.view='one';PROJ.name=ev.name;PROJ.tab='overview';PROJ.form=null}
+    if(projWin())projLoad();
+  }
+}
+
+/* ---- one project ------------------------------------------------------------------------ */
+var PROJ_TABS=[['overview','Overview'],['team','Team'],['knowledge','Knowledge'],['extensions','Extensions'],['missions','Missions'],['code','Code']];
+function projOne(page){
+  const p=PROJ.one;
+  if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
+  const co=p.company||{};
+  const acts=[kBtn('Chat about it',()=>projChat(p.name,''),{kind:'primary',icon:'k_chat'})];
+  if(p.repo_url)acts.push(kBtn('GitHub',null,{href:p.repo_url,out:true}));
+  page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
+    title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
+    facts:[co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
+      kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
+  if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
+  const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
+  page.append(kTabs(PROJ_TABS.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
+  ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(page,p);
+}
+
+function projOverview(page,p){
+  /* the brief: the person's words, heard by every agent working in the project's space */
+  const b=p.brief||{},val={goal:b.goal||'',audience:b.audience||'',notes:b.notes||''};
+  const save=kBtn('Save the brief',async()=>{PROJ.briefDirty=false;await projDo('brief',()=>projApi(projUrl(p.name,'/brief'),'PUT',val));toast('✓ Saved. The team hears it from their next step.')},{kind:'primary'});
+  save.disabled=true;
+  const dirty=()=>{PROJ.briefDirty=true;save.disabled=false};
+  const brief=kSec({title:'The brief',sub:'Every agent working on this project hears it.'},kCard({},
+    kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:val.goal,on:v=>{val.goal=v;dirty()}})),
+    kField('Who it\'s for',kInput({value:val.audience,on:v=>{val.audience=v;dirty()}})),
+    kField('Notes for the team',kInput({rows:4,placeholder:'Decisions, links, what to avoid…',value:val.notes,on:v=>{val.notes=v;dirty()}})),
+    kBar({},save)));
+
+  /* what it built, to look at here */
+  let look;
+  if(p.site){
+    look=kSec({title:'What it built'},kFrame(projUrl(p.name,'/site/'),p.preview_path+'/index.html',{open:projUrl(p.name,'/site/'),title:'The page this project built',height:520}));
+  }else if(p.code){
+    look=kSec({title:'What it built'},kEmpty({icon:'k_layout',title:'Nothing built to look at yet',
+      body:p.preview_path?('When the team builds it, the page shows here.'+(p.build?' Built with: '+p.build+'.':'')):'This kind has no page to look at here.',
+      action:kBtn('Ask the team to build it',()=>projChat(p.name,'Build the project and tell me when the page is ready to look at.'),{kind:'primary'})}));
+  }else{
+    look=kSec({title:'Its work'},kEmpty({icon:'k_book',title:'Plans, drafts and reports',body:'They are files in its repository, one commit each.',
+      action:kBtn('See the files',()=>{PROJ.tab='code';projPaint()})}));
+  }
+  page.append(kSplit('1.15fr',brief,look));
+
+  const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
+  page.append(kGrid(170,
+    kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
+    kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),
+    kStat(String((p.knowledge||{}).memories||0),'things it knows',()=>{PROJ.tab='knowledge';projPaint()}),
+    kStat(on+' of '+(p.missions||[]).length,'missions on',()=>{PROJ.tab='missions';projPaint()})));
+}
+
+function projTeam(page,p){
+  const co=p.company||{};
+  const rows=(p.team||[]).map(t=>kRow({lead:kFace(avatarSrc(t.name),true),title:'@'+t.name,sub:[t.title,t.department].filter(Boolean).join(' · ')||'agent',
+    on:()=>{if(typeof agentEdit==='function')agentEdit(t.name)}}));
+  page.append(kSec({title:co.name?(co.made?'Its own company, '+co.name:'Working in '+co.name):'Its team',
+    sub:'Ordinary agents in an ordinary company. Tap one to change its brain, tools or soul.',actions:[kBtn('Open the Office',()=>openApp('office'),{size:'sm'})]},
+    rows.length?kList(rows):kEmpty({icon:'team',title:'Nobody is on it yet',body:'Add people to its company in the Office.'})));
+}
+
+function projKnowledge(page,p){
+  const k=p.knowledge||{};
+  const t=kInput({rows:3,placeholder:'Something the team should know: a decision, a fact, a link'});
+  page.append(kSec({title:'What it knows',sub:'This project\'s own memory: what its agents learn here, and what you add. It stays out of your other work.'},
+    kGrid(170,kStat(String(k.memories||0),'memories'),kStat(String(k.facts||0),'facts in its graph')),
+    kCard({},kField('Add something',t),kBar({},kBtn('Add it',async()=>{const v=t.value.trim();if(!v)return;
+      await projDo('know',()=>projApi(projUrl(p.name,'/knowledge'),'POST',{text:v}));toast('✓ Added to what it knows')},{kind:'primary'}))),
+    (k.recent||[]).length?kList((k.recent||[]).map(m=>kRow({lead:kMark('k_book',p.tint,'sm'),title:m.text}))):
+      kEmpty({icon:'k_book',title:'Nothing yet',body:'Chat about it, or add something above.'})));
+}
+
+function projExtensions(page,p){
+  const ex=p.extensions||[];
+  const rows=ex.map(e=>{
+    let meta;
+    if(e.added&&e.status==='error')meta=[kChip('Set up, not answering','err'),kBtn('Open',()=>openApp('mcp'),{size:'sm'})];
+    else if(e.added)meta=[kChip((e.status==='connected'?'Connected':'Set up')+(e.tools?' · '+kCount(e.tools,'tool','tools'):''),'ok')];
+    else meta=[kBtn('Set up',()=>{if(typeof companyKitSetUp==='function')companyKitSetUp(e.preset||'',e.search||e.name,e.curated||'')},{size:'sm'})];
+    const sub=e.added&&e.status==='error'&&e.error?e.why+'. '+e.error:e.why+(e.server&&e.server!==e.id?' (as '+e.server+')':'');
+    return kRow({lead:kMark('k_puzzle',e.added&&e.status!=='error'?'#16a34a':p.tint,'sm'),title:e.name,sub,meta});
+  });
+  page.append(kSec({title:'Extensions',sub:'MCP servers the team works with, each set up with your own account. Every call goes through the gate, and anything that deploys, posts or spends asks you.'},
+    rows.length?kList(rows):kEmpty({icon:'k_puzzle',title:'None needed',body:'Your agents can still find one when the work calls for it.'})));
+}
+
+function projMissions(page,p){
+  const rows=(p.missions||[]).map(m=>kRow({lead:kMark('k_flag',p.tint,'sm'),title:m.title,meta:[kChip(m.enabled?'On':'Off',m.enabled?'ok':'')],
+    on:()=>{openApp('mission');setTimeout(()=>{if(typeof jobStudio==='function')jobStudio(m.name)},60)}}));
+  page.append(kSec({title:'Missions',sub:'Its standing work, in its own space. Each starts off: turning one on is what lets it run.'},
+    rows.length?kList(rows):kEmpty({icon:'k_flag',title:'No missions'})));
+}
+
+function projCode(page,p){
+  const lc=p.local||{};
+  const log=(lc.log||[]).map(x=>kRow({lead:kMark('k_git',p.tint,'sm'),title:x[2]||'',sub:(x[0]||'')+(x[1]?' · '+x[1]:'')}));
+  page.append(kSec({title:'Repository',sub:'On this computer: '+p.folder+(p.here?'':' (not here)')+(lc.branch?'. Checked out: '+lc.branch:'')},
+    log.length?kList(log):kEmpty({icon:'k_git',title:'No commits yet'})));
+  if(p.repo){
+    const prs=p.pulls||[];
+    const kids=[];
+    if(p.github_error)kids.push(kNote(p.github_error,'err'));
+    kids.push(prs.length?kList(prs.map(pr=>kRow({lead:kMark('k_git','#24292f','sm'),title:'#'+pr.number+' '+pr.title,sub:pr.head,
+      meta:pr.url?[kBtn('Open',null,{href:pr.url,size:'sm',out:true})]:[]}))):kEmpty({icon:'k_git',title:'No open pull requests'}));
+    page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
+  }
+  page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
+    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
+      v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
+  page.append(kSec({title:'Forget it here',sub:'Its missions and settings here go. Its files, repository, company, people and knowledge are kept.'},
+    kBar({},kBtn('Forget this project here',async()=>{
+      if(!await osConfirm('Forget '+p.name+' here?','Its missions and settings here go. Its files, repository, company, people and knowledge are kept.',{danger:true,confirmText:'Forget it'}))return;
+      await projDo('forget',()=>projApi(projUrl(p.name),'DELETE'));projBack();
+    },{kind:'danger'}))));
+}
+
+/* a conversation in the project's space: its brief and knowledge come with every turn */
+async function projChat(name,text){
+  let r;try{r=await projApi(projUrl(name,'/chat'),'POST',{})}catch(e){toast(e.message,{kind:'err'});return}
+  openApp('chat');
+  setTimeout(async()=>{
+    if(typeof openConv==='function')await openConv(r.conversation_id);
+    const i=document.getElementById('input');if(i&&text){i.value=text;i.dispatchEvent(new Event('input'))}
+    if(i)i.focus();
+  },250);
 }
 /* ================= terminal app ================= */
 let xtermLoading=null;

@@ -572,6 +572,45 @@ Build → Runs. Three things keep it one answer:
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
 
+## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
+
+`agentos/projtemplates.py` (`KINDS`: saas, landing, mobile, api, social, ads, custom, each a company plan, files and
+extensions), `projects.py` (the store, plan/create, `_spin_up`/`_join`, `note`, `knowledge`, the repo watch),
+`gitlink.py` (GitHub per account), `company.kit_server`, `flows.expand_mcp`, tools `project_list|status|push|pr`,
+`/api/projects*`, `_projects_loop`/`_project_fire`, `27e-projects.js`, `47f-projects.css`, onboarding step `project`,
+`bento project`; `docs/projects.md`, `tests/test_projects.py` against `packaging/dev/projects/standin.py` (a GitHub whose
+repositories are real bare git repositories), live run `packaging/dev/projects/run.py` with `brain.py` and the stdio
+`supabase_mcp.py`. Asked for as "projects are user intentions and use cases … would use the MCP and extensions, so Git,
+Supabase and others should be hived in like how agents would use it … project should have its own KB and context and
+memory", "spin up the agents and company, or use the existing one", "SaaS can be three tier using Render". The owner
+chose: Supabase, Netlify and the rest are MCP extensions; Git stays built in. Eight rules:
+- **A project is a kind, a brief, a space, a team, a repository, extensions and missions.** Nothing else is stored:
+  the team is a company (`companypack.install` of the kind's plan, or people added to an existing company with
+  `company.add_person`, a taken name renamed, never moved), missions are flows that land OFF, the knowledge is memory
+  and KG rows in the project's space. A new company and its project share one space; in an existing company the
+  project gets a space of its own, and `company.of_space` falls back to `projects.company_of_space` so its missions
+  are still that company's work. Making one switches back to the company that was open.
+- **The brief is heard by everyone working in its space** (`projects.note`, prepended in `agent.memory_text`, so the
+  built-in lead, specialists, a master and a forwarded lead all get it); nobody outside the space hears it.
+- **Extensions are MCP servers, never Bento code.** A person's `mcp:<id>` tool (KIT_MCP ids) becomes that server's
+  live tools at run time (`flows.expand_mcp` in `run_subagent`, resolved by `company.kit_server`: id, preset, curated
+  name, then a configured name holding the search word). No grant is written for them: the gate's default decides, so
+  a read runs and a deploy, post or spend asks. Bento never installs one; the Extensions tab says connected, set up
+  but not answering (with its error), or Set up. `deploys.py` is gone; Render, Netlify and Supabase are rows in KIT_MCP.
+- **Credentials by who uses them**: a person's GitHub token is their vault item (`github.token`); the machine's GitHub
+  OAuth app id is the machine vault's (`github.oauth.client_id`, `gitlink.set_client_id`, admin), config holds only
+  the reference. git reaches GitHub with the token in the environment (`gitlink.git_env`), never in an address.
+- **One action, `project.preview`** (push a branch, open a pull request), on `project:<name>`; the project's autonomy
+  writes or takes back allow rows for MAIN and the project's people (source `project`). Apps, workflows, peers, linked
+  teams and pools are refused (`_NO_PROJECT`). No agent pushes main, and a push with nothing changed is refused.
+  Without GitHub the repository is local: a push commits on the branch and compares with `main`.
+- **The built site is shown sandboxed** (`/api/projects/{name}/site/{path}`, the kind's `preview` folder, resolved
+  inside it, CSP `sandbox allow-scripts allow-forms`), never same-origin.
+- **A repo trigger is polled, never a webhook** (`projects.watch`, every `POLL_S`, only for projects with a mission
+  switched on; the first look only marks). A start is tainted and told the commit's words are someone else's.
+- **Found by the live run**: an MCP server's `args` must be one string in config, or it never starts and every tab
+  read "Set up"; so the tab now reads the server's live state (`_project_ext_live`), never only the config.
+
 ## Blocks: each one has its own executor, and calling never lends it
 
 `docs/design/blocks.md` (with `docs/img/blocks*.svg`) is the agreed shape: chat, missions, flows, apps and agents
@@ -4024,6 +4063,27 @@ loaded nothing: every picture was an empty app). The throwaway browsers start wi
 apps keep their icon (`sampleapps/icons/<slug>.svg`) and pictures in `registry/apps/<slug>/media`,
 named by hash in the manifest; `packaging/dev/sample-apps-pictures/run.py` remakes them, and a push
 from a package file sends the `media` folder beside it (`registryhub.publish(media_from=)`).
+
+## The kit: guidelines, components, and apps that use nothing else
+
+`docs/design/guidelines.md` (what a screen should be), `css/52-kit.css` (how the components look), `js/00l-kit.js`
+(`kRoot`, `kPage`, `kHead`, `kTabs`, `kSec`, `kCard`, `kGrid`, `kSplit`, `kList`/`kRow`, `kBtn`, `kField`/`kInput`/
+`kSelect`/`kCheck`/`kSecret`, `kSeg`, `kChoices`, `kChip`, `kStat`, `kEmpty`, `kNote`, `kFaces`, `kFrame`, `kSteps`,
+`kMark`, `kIc`, and `kGallery`, every component on one page); `tests/test_design_kit.py`, gallery shots from
+`packaging/dev/projects/run.py`. Asked for as "the look and feel has to improve much better, we need design
+guidelines and based on that we should have components and only those components should be used". Five rules:
+- **An app on the kit uses only the kit** (`KIT_APPS` in the test): no element by hand, no class written by hand,
+  no markup, no style but a custom property, every `kEl` class one the kit draws, and no stylesheet of its own
+  (its old prefix may appear in no CSS file). Projects is first; Missions, the Registry, App Studio, Chat and
+  Settings follow one at a time. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
+- **Tokens only**: every colour is mixed from the theme's (`--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
+  status colours), so it holds on Porcelain and Nova; the test refuses a raw colour but white and black.
+- **Selectors are `.k .k-x` and the file loads late**, which beats the immersive look's field rules (0,1,1). Two
+  global rules still reach in and are answered in the kit: `label{margin:12px 0 5px}` (10-panels.css), and the touch
+  kit's `body.dev-touch .win button{min-height:var(--tap)}` (0,2,2), answered at (0,3,1) with 44px.
+- **A tab, a chip and a button never shrink into each other** (`flex:none` on `.k-tab`): the first phone picture had
+  the tab row printed on top of itself while "fits the phone" passed, so the harness checks overlaps now.
+- **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
 
 ## The immersive look is a MODE over the theme, not a theme
 

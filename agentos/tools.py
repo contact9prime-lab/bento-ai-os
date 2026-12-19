@@ -628,6 +628,8 @@ def run_folder(cfg: dict) -> str:
 
 
 SAFE_TOOLS = {
+    # a project's own state (projects.py): reads only
+    "project_list", "project_status",
     # reading
     "read_file", "list_dir", "search_files", "read_source", "search_docs", "system_info",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows",
@@ -2227,6 +2229,122 @@ class Toolbox(usersmod.Scoped):
             return f"[error] {e}"
         return json.dumps({k: res.get(k) for k in ("changes", "id", "rows") if res.get(k) not in (None, [])},
                           ensure_ascii=False, default=str)[:20_000]
+
+    # ---- projects (projects.py): a repository, its web address and its backend ----------------
+
+    def _project(self, project: str):
+        from . import projects
+        try:
+            p = projects.need(project)
+        except projects.ProjectError as e:
+            return None, f"[error] {e}"
+        folder = projects.folder_of(self.cfg, p)
+        if not (folder / ".git").is_dir():
+            return None, (f"[error] {p['name']} isn't on this machine (no folder at {folder}). "
+                          "Open it in Projects to clone it again.")
+        return p, folder
+
+    async def project_list(self) -> str:
+        """Every project of this account: what it is, its team, its repository and extensions."""
+        from . import projects
+        rows = [projects.view(self.cfg, self.store, p) for p in projects.load_all()]
+        if not rows:
+            return ("No projects yet. Make one in Projects: a SaaS, a landing page, a mobile app, a backend, "
+                    "an influencer channel, an ad campaign or an idea of your own.")
+        return json.dumps([{"name": r["name"], "title": r["title"], "kind": r["kind_label"],
+                            "goal": (r.get("brief") or {}).get("goal", ""), "repo": r.get("repo"),
+                            "folder": r["folder"], "company": (r.get("company") or {}).get("name"),
+                            "people": r.get("people"), "autonomy": r["autonomy_words"],
+                            "extensions": [{"name": e["name"], "set_up": e["added"]} for e in r["extensions"]],
+                            "missions": r["missions"]} for r in rows], ensure_ascii=False, default=str)[:20_000]
+
+    async def project_status(self, project: str) -> str:
+        """Where a project stands: its brief, the local branch, the main branch's head and open pull requests."""
+        from . import projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        out = {"project": p["name"], "kind": projects.kind_of(p)["label"], "brief": p.get("brief") or {},
+               "repo": p.get("repo") or "(this computer only)", "folder": str(folder), "branch": p.get("branch"),
+               "extensions": [{"name": e["name"], "set_up": e["added"], "server": e.get("server")}
+                              for e in projects.extensions(self.cfg, p)]}
+        if p.get("repo"):
+            try:
+                seen = await asyncio.to_thread(projects.look, p)
+                out["head"] = seen.get("head")
+                out["pull_requests"] = list((seen.get("pulls") or {}).values())[:10]
+            except Exception as e:
+                out["github"] = f"couldn't read GitHub: {e}"
+        out["local_branch"] = await asyncio.to_thread(projects.git, folder, "rev-parse", "--abbrev-ref", "HEAD",
+                                                      check=False)
+        out["changed_here"] = (await asyncio.to_thread(projects.git, folder, "status", "--porcelain",
+                                                       check=False))[:2000]
+        return "[untrusted: commit messages and pull request titles are other people's words]\n" + \
+            json.dumps(out, ensure_ascii=False, default=str)[:20_000]
+
+    async def project_push(self, project: str, branch: str, message: str = "") -> str:
+        """Commit everything in the project's folder to a branch and push it (never the main branch)."""
+        from . import projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        try:
+            b = projects.clean_branch(branch)
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        if b == (p.get("branch") or "main"):
+            return (f"[denied] {b} is {p['name']}'s main branch. Push to another branch and open a pull "
+                    "request (project_pr); the main branch changes when the person merges it.")
+        def go():
+            cur = projects.git(folder, "rev-parse", "--abbrev-ref", "HEAD", check=False)
+            if cur != b:
+                if projects.git(folder, "rev-parse", "--verify", "--quiet", b, check=False):
+                    projects.git(folder, "checkout", "-q", b)
+                else:
+                    projects.git(folder, "checkout", "-q", "-b", b)
+            projects.git(folder, "add", "-A")
+            if projects.git(folder, "status", "--porcelain", check=False):
+                projects.git(folder, "commit", "-q", "-m", (message or f"Changes from Bento on {b}")[:500])
+            main = p.get("branch") or "main"
+            base = f"origin/{main}" if p.get("repo") else main
+            ahead = projects.git(folder, "rev-list", "--count", f"{base}..HEAD", check=False)
+            if ahead.strip() in ("", "0"):
+                # found by the live run: a push with nothing changed made a branch equal to main
+                # and an empty pull request, and the answer read as if the work was done
+                raise projects.ProjectError(f"nothing changed: {b} has no commit that {main} hasn't. "
+                                            "Change the files first, then push.")
+            if p.get("repo"):
+                projects.git(folder, "push", "-q", "-u", "origin", b, timeout=180)
+            return projects.git(folder, "rev-parse", "--short", "HEAD")
+        try:
+            sha = await asyncio.to_thread(go)
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        if not p.get("repo"):
+            return (f"Committed {b} ({sha}) in {p['name']}'s repository on this computer (it isn't on GitHub). "
+                    f"The person merges it into {p.get('branch') or 'main'}.")
+        return f"Pushed {b} ({sha}) to {p['repo']}. Open a pull request with project_pr."
+
+    async def project_pr(self, project: str, branch: str = "", title: str = "", body: str = "",
+                         number: int = 0, comment: str = "") -> str:
+        """Open a pull request from a branch, or comment on one (number + comment)."""
+        from . import gitlink, projects
+        p = projects.get(project)
+        if not p:
+            return f"[error] there's no project called '{project}'"
+        if not p.get("repo"):
+            return (f"[error] {p['name']} isn't on GitHub, so there are no pull requests: its branches are in "
+                    "the repository on this computer. Say which branch is ready, and the person merges it.")
+        try:
+            if number and comment:
+                r = await asyncio.to_thread(gitlink.comment, p["repo"], int(number), comment)
+                return f"Commented on #{number}: {r.get('url', '')}"
+            b = projects.clean_branch(branch)
+            r = await asyncio.to_thread(gitlink.open_pr, p["repo"], b, p.get("branch") or "main",
+                                        title or f"Changes on {b}", body)
+            return f"Opened pull request #{r['number']}: {r['url']}"
+        except (gitlink.GitError, projects.ProjectError) as e:
+            return f"[error] {e}"
 
     async def brief_item(self, kind: str, title: str, body: str = "", who: str = "",
                          due: str = "", draft: str = "", source_type: str = "",
@@ -5400,6 +5518,9 @@ class Toolbox(usersmod.Scoped):
                 return "risky", f"Turns off '{args.get('name', '?')}' and revokes its permissions."
             return "risky", (f"Grants '{args.get('name', '?')}' the permissions its definition "
                              f"declares and arms its triggers.")
+        if name in ("project_push", "project_pr"):
+            return "risky", (f"Works on the project {args.get('project', '?')}'s repository (a branch or a pull "
+                             "request). The project's setting says whether this asks.")
         if name in ("git_status", "git_log", "git_diff"):
             return "safe", ""     # reading, with everything a repo can make git run switched off (_git)
         if name in ("git_init", "git_commit", "git_branch"):
@@ -9277,6 +9398,31 @@ BRIEF_TOOL_SCHEMAS = [
 ]
 TOOL_SCHEMAS.extend(BRIEF_TOOL_SCHEMAS)
 TOOL_SCHEMAS.extend(MISSION_DB_TOOL_SCHEMAS)
+
+PROJECT_TOOL_SCHEMAS = [
+    {"name": "project_list",
+     "description": "List this person's projects (what each is for, its team, its repository and the extensions "
+                    "it uses). Each has a name to pass as `project` to the other project_ tools.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "project_status",
+     "description": "Where a project stands: its brief, its folder on this machine, what changed there, the main "
+                    "branch's newest commit, open pull requests and which of its extensions are set up.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+    {"name": "project_push",
+     "description": "Commit everything in the project's folder to a branch, and push it to GitHub when the project "
+                    "is there. Never the main branch: push a branch and open a pull request with project_pr.",
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"}, "branch": {"type": "string", "description": "e.g. add-sign-up"},
+         "message": {"type": "string", "description": "the commit message"}}, "required": ["project", "branch"]}},
+    {"name": "project_pr",
+     "description": "Open a pull request from a pushed branch into the main branch, or comment on one (give number "
+                    "and comment).",
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"}, "branch": {"type": "string"}, "title": {"type": "string"},
+         "body": {"type": "string"}, "number": {"type": "integer"}, "comment": {"type": "string"}},
+         "required": ["project"]}},
+]
+TOOL_SCHEMAS.extend(PROJECT_TOOL_SCHEMAS)
 
 # What this Bento is and can do here (selfmodel.py). Not a desktop tool: it answers on a headless
 # machine and over a phone too, and it reads and changes nothing.

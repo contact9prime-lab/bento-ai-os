@@ -625,6 +625,8 @@ def test_the_route_and_the_loop_share_the_rule():
 
 # Every tool is placed. A new one fails this until somebody decides which list it is on.
 NOT_MACHINE = {
+    # a project (projects.py): the person's own repository, read and pushed with their own token
+    "project_list", "project_status", "project_push", "project_pr",
     # a mission's own tables, in its own file: the mission is the loop's, never the caller's
     "mission_db_query", "mission_db_run",
     # recordings (recordings.py): the person's own browser tasks, in their own shared browser

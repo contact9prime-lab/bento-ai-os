@@ -26,7 +26,7 @@ import re
 import secrets
 import time
 
-TRIGGER_KINDS = ("cron", "message", "webhook", "os_event", "flow_done", "device")
+TRIGGER_KINDS = ("cron", "message", "webhook", "os_event", "flow_done", "device", "repo")
 FLOW_DONE_STATUSES = ("any", "ok", "failed")
 OS_EVENTS = ("notification", "file_change", "login", "idle")
 CRON_TYPES = ("interval", "daily", "weekly", "once")
@@ -282,6 +282,9 @@ def schedule_words(store, name: str) -> str:
         elif k == "device":
             from . import devtrig
             out.append(devtrig.words(c))
+        elif k == "repo":
+            from . import projects
+            out.append(projects.trigger_words(c))
     return ", ".join(dict.fromkeys(out)) or "when started by hand"
 
 
@@ -357,6 +360,11 @@ def _validate_trigger(t: dict) -> dict:
         # A device did something (devtrig.py): read field by field, a closed set of conditions.
         from . import devtrig
         conf = devtrig.clean(conf)
+    elif kind == "repo":
+        # a push, a pull request or a release in one of the account's projects (projects.py),
+        # read from GitHub by the server's watch, never a webhook from outside
+        from . import projects
+        conf = projects.clean_trigger(conf)
     return {"kind": kind, "config": conf,
             "cooldown_secs": max(0, int(t.get("cooldown_secs") or 60)),
             "enabled": int(bool(t.get("enabled", 1))),
@@ -578,6 +586,32 @@ def own_tool_names(flow: dict, schemas: list) -> list[str]:
         out.append("ask_app")
     if clean_calls(perms.get("calls") or []) and "run_flow" not in out:
         out.append("run_flow")
+    return out
+
+
+def expand_mcp(names: list, schemas: list, cfg: dict | None = None) -> list[str]:
+    """An agent's tool list with every "mcp:<server>" entry turned into that server's tools
+    as they are connected now (from the live schemas). A server may be named by its KIT_MCP id
+    (`supabase`), which is looked up as it is set up here (company.kit_server). A server that
+    isn't connected gives nothing: the agent then has no tool to call, never a dead one. Each
+    call still goes through the gate as `mcp.use`, so an extension in a kit is visibility,
+    not permission."""
+    have = [s.get("name") or "" for s in schemas or []]
+    out: list[str] = []
+    for t in names or []:
+        t = str(t or "")
+        if not t.startswith("mcp:"):
+            if t and t not in out:
+                out.append(t)
+            continue
+        server = t[4:]
+        try:
+            from . import company as _co
+            server = _co.kit_server(cfg or {}, server) or server
+        except Exception:
+            pass
+        pre = "mcp_" + re.sub(r"[^A-Za-z0-9_]", "_", server) + "_"
+        out += [n for n in have if n.startswith(pre) and n not in out]
     return out
 
 
@@ -965,6 +999,8 @@ def _canonical(kind: str, config: dict) -> str:
     if kind == "device":
         from . import devtrig
         return devtrig.canonical(c)
+    if kind == "repo":
+        return f"repo:{c.get('project')}:{c.get('event')}"
     return "webhook"
 
 

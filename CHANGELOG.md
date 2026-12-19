@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.106.0 — 2026-12-19
+
+- **Projects: say what you want to build, and Bento sets up the team, the repository and the tools.** Pick a kind (SaaS web app, landing page, mobile app, API, influencer and social, ad campaign, or your own idea), give it a name and a goal, and choose whether it gets a company of its own or joins one you have. A project keeps its own brief, knowledge and memory, which every agent working on it hears, and a git repository on this computer or on GitHub.
+- **A SaaS project is three tiers**: a React front end for Netlify, an API service for Render (with its render.yaml), and Supabase for data and sign-in.
+- **Extensions are MCP servers your agents use.** Supabase, Netlify, Render, Canva, Meta Ads and the rest are set up as extensions with your own account, and the project's agents get their tools. Reads run; anything that deploys, posts or spends asks you. The Extensions tab says which are connected.
+- **The built site shows inside the project**, and Chat about it opens a chat that knows the project. Changes land on a branch with a pull request; main changes when you merge.
+- **Setup asks what you want to build**, so a first project can be started from the wizard or `bento setup`.
+- Your GitHub sign-in is kept in your own vault; the machine's GitHub app id in the machine's. `bento project` does all of it from a terminal.
+- **A new look, and the rules behind it.** Bento has design guidelines now (docs/design/guidelines.md) and a small set of components built from them: headers, tabs, cards, lists, fields, chips, stats and empty states. Projects is the first app built only from them, so it reads the same on every theme, light or dark, and on a phone. Missions, the Registry, App Studio, Chat and Settings move to them next.
+- **Missions can follow a repository**: start on a push to main, a pull request or a release, checked every 90 seconds or so.
+
 ## 0.105.0 — 2026-12-19
 
 - **Flows have a tab of their own.** Missions now reads Missions · Flows · History · Edit · Shortcuts. Before, flows sat at the bottom of the list of missions. Each flow says which missions play it, and a tap opens that mission.
