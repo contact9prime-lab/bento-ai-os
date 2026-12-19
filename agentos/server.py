@@ -562,6 +562,7 @@ async def startup():
             asyncio.create_task(_resume_whatsapp_link())
         asyncio.create_task(scheduler.run_forever())
         asyncio.create_task(_stage_loop())
+        asyncio.create_task(_projects_loop())
         asyncio.create_task(_oversight_loop())
         if not hub_only:                 # a Zero's mind, chats and suggestions live on its hub
             asyncio.create_task(_self_loop())
@@ -25697,6 +25698,272 @@ def _rec_draft(uid: str, steps: list, by: str) -> dict | None:
 async def _recordings_changed(uid: str):
     with contextlib.suppress(Exception):
         await state["broadcast_user"]({"type": "recordings"}, uid)
+
+
+# ---- Projects (projects.py): an app, its GitHub repository, its Netlify site and Supabase project ----
+
+def _projects_mod():
+    from . import projects as m
+    return m
+
+
+def _project_err(e) -> JSONResponse:
+    return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.get("/api/projects")
+async def api_projects():
+    pm = _projects_mod()
+    from . import projtemplates
+    cfg = state["cfg"]
+    return {"connections": await asyncio.to_thread(pm.connections, cfg),
+            "projects": [pm.view(cfg, p) for p in pm.load_all()],
+            "templates": projtemplates.catalogue(),
+            "autonomy": [{"id": a, "words": pm.AUTONOMY_WORDS[a]} for a in pm.AUTONOMY],
+            "regions": list(__import__("agentos.deploys", fromlist=["REGIONS"]).REGIONS),
+            "is_admin": usersmod.is_admin(usersmod.current())}
+
+
+@app.post("/api/projects/github/start")
+async def api_projects_gh_start():
+    from . import gitlink
+    try:
+        return await asyncio.to_thread(gitlink.start, state["cfg"])
+    except gitlink.GitError as e:
+        return _project_err(e)
+
+
+@app.post("/api/projects/github/poll")
+async def api_projects_gh_poll():
+    from . import gitlink
+    try:
+        r = await asyncio.to_thread(gitlink.poll)
+    except gitlink.GitError as e:
+        return _project_err(e)
+    if r.get("state") == "done":
+        _ledger("github.connect", "github", f"connected GitHub as {r.get('login')}")
+    return r
+
+
+@app.post("/api/projects/github/token")
+async def api_projects_gh_token(body: dict):
+    from . import gitlink
+    try:
+        meta = await asyncio.to_thread(gitlink.paste, str((body or {}).get("token") or ""))
+    except gitlink.GitError as e:
+        return _project_err(e)
+    _ledger("github.connect", "github", f"connected GitHub as {meta['login']} with a token")
+    return {"ok": True, "login": meta["login"]}
+
+
+@app.delete("/api/projects/github")
+async def api_projects_gh_off():
+    from . import gitlink
+    await asyncio.to_thread(gitlink.disconnect)
+    _ledger("github.disconnect", "github", "disconnected GitHub (the token is gone from the vault)")
+    return {"ok": True}
+
+
+@app.put("/api/projects/github/app")
+async def api_projects_gh_app(body: dict):
+    """The machine's GitHub OAuth app (its public client id): an admin's."""
+    from . import gitlink
+    if (deny := _require_admin()):
+        return deny
+    try:
+        cid = gitlink.clean_client_id((body or {}).get("client_id"))
+    except gitlink.GitError as e:
+        return _project_err(e)
+    cfg = state["cfg"]
+    cfg["github_oauth"] = {"client_id": cid}
+    cfgmod.save_config(cfg)
+    _ledger("github.app", "github", "set this machine's GitHub OAuth app" if cid else "removed this machine's GitHub OAuth app")
+    return {"ok": True, "can_sign_in": bool(cid)}
+
+
+@app.post("/api/projects/connect")
+async def api_projects_connect(body: dict):
+    from . import deploys
+    b = body or {}
+    try:
+        r = await asyncio.to_thread(deploys.connect, str(b.get("service") or ""), str(b.get("token") or ""))
+    except deploys.DeployError as e:
+        return _project_err(e)
+    _ledger("deploy.connect", r["service"], f"connected {r['service']}" + (f" as {r['as']}" if r["as"] else ""))
+    return {"ok": True, **r}
+
+
+@app.delete("/api/projects/connect/{service}")
+async def api_projects_disconnect(service: str):
+    from . import deploys
+    if service not in ("netlify", "supabase"):
+        return _project_err("a connection is netlify or supabase")
+    await asyncio.to_thread(deploys.disconnect, service)
+    _ledger("deploy.disconnect", service, f"disconnected {service} (the token is gone from the vault)")
+    return {"ok": True}
+
+
+@app.get("/api/projects/github/repos")
+async def api_projects_repos():
+    from . import gitlink
+    try:
+        return {"repos": await asyncio.to_thread(gitlink.repos)}
+    except gitlink.GitError as e:
+        return _project_err(e)
+
+
+@app.get("/api/projects/supabase")
+async def api_projects_supabase():
+    from . import deploys
+    try:
+        orgs = await asyncio.to_thread(deploys.organizations)
+        projs = await asyncio.to_thread(deploys.sb_projects)
+    except deploys.DeployError as e:
+        return _project_err(e)
+    return {"organizations": orgs, "projects": projs}
+
+
+@app.post("/api/projects/plan")
+async def api_projects_plan(body: dict):
+    pm = _projects_mod()
+    try:
+        return await asyncio.to_thread(pm.plan, state["cfg"], body or {})
+    except Exception as e:
+        return _project_err(e)
+
+
+@app.post("/api/projects")
+async def api_projects_create(body: dict):
+    """Make a project in the background; each step is a `project_step` event, the end `project_done`."""
+    pm = _projects_mod()
+    cfg, store, uid = state["cfg"], state["store"], usersmod.current()
+    try:
+        pl = await asyncio.to_thread(pm.plan, cfg, body or {})
+    except Exception as e:
+        return _project_err(e)
+    loop = asyncio.get_running_loop()
+
+    def say(words):
+        loop.call_soon_threadsafe(asyncio.ensure_future,
+                                  state["broadcast_user"]({"type": "project_step", "name": pl["name"], "words": words}, uid))
+
+    async def go():
+        with usersmod.as_user(uid):
+            res = await asyncio.to_thread(pm.create, cfg, store, body or {}, say)
+        await state["broadcast_user"]({"type": "project_done", "name": pl["name"], "ok": res.get("ok"),
+                              "error": res.get("error", "")}, uid)
+        await state["broadcast_user"]({"type": "fabric_defs"}, uid)
+    asyncio.create_task(go())
+    return {"started": pl["name"], "plan": pl}
+
+
+@app.get("/api/projects/{name}")
+async def api_project_one(name: str):
+    pm = _projects_mod()
+    p = pm.get(name)
+    if not p:
+        return JSONResponse({"error": f"there's no project called '{name}'"}, status_code=404)
+    store = state["store"]
+    out = pm.view(state["cfg"], p)
+    out["missions"] = [{"name": m, "on": bool((store.get_flow(m) or {}).get("enabled")),
+                        "exists": bool(store.get_flow(m))} for m in (p.get("missions") or [])]
+    try:
+        seen = await asyncio.to_thread(pm.look, p)
+        out["head"] = seen.get("head") or {}
+        out["pulls"] = list((seen.get("pulls") or {}).values())[:10]
+    except Exception as e:
+        out["github_error"] = str(e)
+    return out
+
+
+@app.put("/api/projects/{name}/autonomy")
+async def api_project_autonomy(name: str, body: dict):
+    pm = _projects_mod()
+    try:
+        p = await asyncio.to_thread(pm.set_autonomy, state["store"], name, str((body or {}).get("autonomy") or ""))
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "autonomy": p["autonomy"]}
+
+
+@app.post("/api/projects/{name}/do/{what}")
+async def api_project_do(name: str, what: str, body: dict | None = None):
+    """The person's own tap: a preview, a release to production or the migrations. The tap is the
+    yes, so nothing is asked again; it is a ledger row in the project's own action."""
+    pm = _projects_mod()
+    if what not in ("preview", "ship", "migrate"):
+        return _project_err("that's preview, ship or migrate")
+    p = pm.get(name)
+    if not p:
+        return JSONResponse({"error": f"there's no project called '{name}'"}, status_code=404)
+    tb = state["toolbox"]
+    branch = str((body or {}).get("branch") or "")
+    if what == "preview":
+        out = await tb.project_preview(p["name"], branch)
+    elif what == "ship":
+        out = await tb.project_ship(p["name"])
+    else:
+        out = await tb.project_migrate(p["name"])
+    ok = not out.startswith(("[error]", "[denied]"))
+    with contextlib.suppress(Exception):
+        state["store"].audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="",
+                                 action="project.preview" if what == "preview" else "project.ship",
+                                 resource=f"project:{p['name']}", effect="allow", rule="person",
+                                 outcome="ok" if ok else "error", detail=f"{what} by the person: {out[:500]}")
+    return {"ok": ok, "said": out}
+
+
+@app.delete("/api/projects/{name}")
+async def api_project_remove(name: str):
+    pm = _projects_mod()
+    try:
+        r = await asyncio.to_thread(pm.remove, state["store"], name)
+    except Exception as e:
+        return _project_err(e)
+    await state["broadcast_user"]({"type": "fabric_defs"}, usersmod.current())
+    return r
+
+
+async def _projects_loop() -> None:
+    """Every minute, for every account with a project mission switched on: what changed on GitHub
+    starts the missions that wait for it, through the door a device or flow_done uses."""
+    pm = _projects_mod()
+    while True:
+        await asyncio.sleep(60)
+        uids = [u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]
+        for uid in uids:
+            with usersmod.as_user(uid):
+                try:
+                    from . import standby as _sb
+                    if not _sb.may_act():
+                        continue
+                    fired = await asyncio.to_thread(pm.watch, state["store"])
+                    for rule, ev in fired:
+                        await _project_fire(uid, rule, ev)
+                except Exception:
+                    pass
+
+
+async def _project_fire(owner: str, rule: dict, ev: dict) -> None:
+    pm = _projects_mod()
+    with usersmod.as_user(owner):
+        store = state["store"]
+        now = time.time()
+        if (rule.get("cooldown_secs") or 0) - (now - (rule.get("last_fired") or 0)) > 0:
+            store.flow_trigger_fired(rule["id"], dropped=True)
+            return
+        flow = store.get_flow(rule["flow"])
+        if not flow or not flow.get("enabled"):
+            return
+        store.flow_trigger_fired(rule["id"])
+        with contextlib.suppress(Exception):
+            fabricmod.audit_team(store, "project.trigger", f"flow:{flow['name']}",
+                                 f"started {flow['name']}: {ev.get('words', '')[:300]}")
+        with contextlib.suppress(Exception):
+            # tainted: a commit message, a branch name and a pull request title are anybody's words
+            await _start_flow(flow, pm.trigger_text(ev.get("project", ""), ev),
+                              origin={"surface": "repo", "ref": f"{ev.get('project')}/{ev.get('event')}"},
+                              trigger_id=rule["id"], tainted=True)
 
 
 @app.get("/api/recordings")

@@ -28,6 +28,7 @@ var LIVE_APPS = {
   files: ['files', 'gallery', 'timeline'],
   brief: ['brief'],
   train: ['train'],
+  projects: ['projects'],
   oversight: ['oversight'],
   stage: ['stage'],
   devices: ['devices', 'settings'],

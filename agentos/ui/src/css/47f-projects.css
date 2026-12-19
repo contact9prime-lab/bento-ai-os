@@ -1,0 +1,97 @@
+/* Projects (27e-projects.js): connections, a list of projects, a new project, one project.
+   Colours are the theme's tokens, mixed. The layout follows the window's own width (a container
+   query on .pj), so a narrow window and a phone get one column. */
+.pj{height:100%;overflow:auto;container-type:inline-size;container-name:pj;padding:22px clamp(16px,4cqw,40px) 48px;
+  --pj-soft:color-mix(in srgb,var(--bg2) 72%,transparent);--pj-tint:color-mix(in srgb,var(--acc) 12%,transparent)}
+.pj>*{max-width:1000px;margin-left:auto;margin-right:auto}
+.pj-pad{padding:12px 0}
+.pj-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.pj-top .pj-h{flex:1;min-width:0}
+.pj-h h2{margin:0;font-size:var(--fs-xl,20px);letter-spacing:-.01em}
+.pj-top>h2{margin:4px 0 0;font-size:var(--fs-xl,20px)}
+.pj-sub{margin:4px 0 0;color:var(--dim);font-size:var(--fs-sm)}
+.pj-sec{margin-top:22px}
+.pj-sec>h3{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--dim2);font-weight:700;margin:0 0 10px}
+.pj-sec>p{margin:8px 0;font-size:var(--fs-sm);line-height:1.45}
+.pj-ok{color:color-mix(in srgb,var(--ok,#16a34a) 80%,var(--txt))}
+.pj-err{color:color-mix(in srgb,var(--err,#dc2626) 85%,var(--txt));font-size:var(--fs-sm);white-space:pre-wrap}
+.pj-warn{color:color-mix(in srgb,var(--warn,#d97706) 85%,var(--txt));font-size:var(--fs-sm)}
+.pj-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pj-link{color:var(--acc);text-decoration:none;font-weight:600;font-size:var(--fs-sm)}
+.pj-link:hover{text-decoration:underline}
+.pj-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.pj-quiet{background:none;border:0;color:var(--acc);font-weight:600;padding:6px 2px;cursor:pointer;font:inherit}
+.pj-danger{color:color-mix(in srgb,var(--err,#dc2626) 85%,var(--txt))}
+.pj-code{display:inline-block;font-size:24px;letter-spacing:.12em;font-weight:700;padding:8px 14px;border-radius:var(--r-md);
+  background:var(--pj-tint);margin:4px 0 8px}
+
+/* connections */
+.pj-conn-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pj-cc{border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--pj-soft);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pj-cc>b{font-size:var(--fs-md)}
+.pj-cc p{margin:0;font-size:var(--fs-sm);line-height:1.4}
+.pj-cc .endbtn,.pj-cc .pact{align-self:flex-start}
+.pj-tok{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.pj-tok input{width:100%;box-sizing:border-box}
+
+/* the list */
+.pj-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pj-card{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);border-radius:var(--r-lg,14px);
+  background:var(--pj-soft);padding:14px 16px;cursor:pointer;color:var(--txt);font:inherit;min-width:0}
+.pj-card:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.pj-card-t{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.pj-card-t b{font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-card-l{font-size:var(--fs-sm);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-tag{font-size:var(--fs-2xs);font-weight:700;padding:2px 8px;border-radius:var(--r-full);background:var(--pj-tint);color:var(--txt);white-space:nowrap}
+
+/* templates */
+.pj-tpls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pj-tpl{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);border-radius:var(--r-lg,14px);
+  background:var(--pj-soft);padding:14px;cursor:pointer;color:var(--txt);font:inherit;min-width:0}
+.pj-tpl b{font-size:var(--fs-md)}
+.pj-tpl span{font-size:var(--fs-sm);line-height:1.4}
+.pj-tpl small{font-size:var(--fs-xs)}
+.pj-tpl.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:var(--pj-tint)}
+
+/* the form: the fields on the left, the plan and Make it on the right */
+.pj-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:28px;align-items:start}
+.pj-right{position:sticky;top:0;display:flex;flex-direction:column}
+.pj-right .pj-plan{margin-top:22px}
+.pj label{margin:0}
+.pj-form>h3{margin-bottom:2px}
+.pj-form{display:flex;flex-direction:column;gap:10px}
+.pj-fld{display:flex;flex-direction:column;gap:5px;max-width:440px}
+.pj-fld>span{font-size:var(--fs-sm);font-weight:600}
+.pj-fld small{font-size:var(--fs-xs)}
+.pj-check,.pj-radio{display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);flex-wrap:wrap}
+.pj-check small{flex-basis:100%;margin-left:28px}
+.pj-seg{align-self:flex-start}
+.pj-plan{border:1px solid var(--line);border-radius:var(--r-lg,14px);padding:14px 18px;background:var(--pj-soft)}
+.pj-plan h4{margin:0 0 6px;font-size:var(--fs-sm)}
+.pj-plan ul{margin:0;padding-left:18px;font-size:var(--fs-sm);line-height:1.6}
+.pj-make{margin-top:16px}
+.pj-steps{font-size:var(--fs-sm);line-height:1.8;padding-left:22px}
+.pj-steps li.now{font-weight:700}
+
+/* one project */
+.pj-pr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm);flex-wrap:wrap}
+.pj-pr>span:first-child{flex:1;min-width:0}
+.pj-chip{border-radius:var(--r-full)}
+
+@container pj (max-width:760px){
+  .pj-cols{grid-template-columns:minmax(0,1fr);gap:0}
+  .pj-right{position:static}
+  .pj-conn-g{grid-template-columns:minmax(0,1fr)}
+  .pj-tpls{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container pj (max-width:460px){
+  .pj-top .pj-h{flex-basis:100%}
+  .pj-tpls{grid-template-columns:minmax(0,1fr)}
+  .pj-top>.pact{width:100%}
+}
+/* a fingertip is 9mm: every control here is 44px on a touch screen */
+body.dev-touch .pj button,body.phone .pj button,body.dev-touch .pj select,body.phone .pj select,
+body.dev-touch .pj input:not([type=checkbox]):not([type=radio]):not([type=range]),
+body.phone .pj input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
+body.dev-touch .pj .pj-link,body.phone .pj .pj-link{display:inline-flex;align-items:center;min-height:44px}
+body.dev-touch .pj input[type=checkbox],body.dev-touch .pj input[type=radio],body.phone .pj input[type=checkbox],body.phone .pj input[type=radio]{width:22px;height:22px}

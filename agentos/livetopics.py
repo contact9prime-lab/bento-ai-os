@@ -44,6 +44,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/files": ("files",), "/api/assets": ("files",),
     "/api/brief": ("brief",), "/api/self": ("brief",),
     "/api/train": ("train",),
+    "/api/projects": ("projects", "missions"),
     "/api/stage": ("stage",),
     "/api/devices": ("devices",), "/api/network": ("devices",), "/api/provision": ("devices",),
     "/api/pool": ("devices",),

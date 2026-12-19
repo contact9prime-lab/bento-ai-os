@@ -5277,6 +5277,174 @@ def _recordings_cli(args):
         raise SystemExit(1)
 
 
+def _project_cli(args):
+    """`bento project` — your projects (agentos/projects.py): an app, its GitHub repository, its
+    Netlify site and Supabase project, its team and its missions. Connecting, making, showing and
+    the per-project setting work with the server down; a preview, a release and the migrations
+    build in the server's jail, so those ask the running server."""
+    import getpass
+    from . import deploys, gitlink, projtemplates
+    from . import projects as pm
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+    port = int(os.environ.get("AGENTOS_PORT") or cfg.get("port") or 8321)
+
+    def fail(msg):
+        print(f"✗ {msg}")
+        raise SystemExit(1)
+
+    if act in ("list", ""):
+        rows = pm.load_all()
+        c = pm.connections(cfg)
+        gh = c["github"]
+        print(f"  GitHub    {'connected as ' + gh['login'] if gh['connected'] else 'not connected (bento project github)'}")
+        for svc in ("netlify", "supabase"):
+            print(f"  {svc.title():<9} {'connected' if c[svc]['connected'] else 'not connected (bento project connect ' + svc + ')'}")
+        print()
+        if not rows:
+            print("  No projects yet. Make one:  bento project new NAME --template saas")
+            print("  Templates: " + ", ".join(f"{t['id']} ({t['label']})" for t in projtemplates.catalogue()))
+            return
+        for p in rows:
+            v = pm.view(cfg, p)
+            where = (p.get("netlify") or {}).get("url") or "no web address"
+            print(f"  {p['name']:<20} {v['template_label']:<14} {p.get('repo') or '-':<28} {where}"
+                  + ("   (stopped: " + p["broken"] + ")" if p.get("broken") else ""))
+        return
+    if act == "templates":
+        for t in projtemplates.catalogue():
+            print(f"  {t['id']:<8} {t['label']}: {t['line']}")
+            print(f"           team: {', '.join(t['team'])}; missions: {', '.join(t['missions'])}")
+        return
+    if act == "github":
+        how = rest[0] if rest else "status"
+        if how == "status":
+            s = gitlink.status(cfg)
+            print(f"  {'Connected as ' + s['login'] + ' (' + s['how'] + ')' if s['connected'] else 'Not connected.'}")
+            if not s["connected"]:
+                print("  bento project github signin   (needs this machine's GitHub OAuth app)")
+                print("  bento project github token    (paste a fine-grained token from " + s["token_page"] + ")")
+            return
+        if how == "off":
+            gitlink.disconnect()
+            print("✓ Disconnected. The token is gone from your vault; remove it on GitHub too if you made one.")
+            return
+        if how == "token":
+            tok = getpass.getpass("  GitHub token (not shown): ")
+            try:
+                meta = gitlink.paste(tok)
+            except gitlink.GitError as e:
+                fail(e)
+            print(f"✓ Connected as {meta['login']}.")
+            return
+        if how == "signin":
+            try:
+                st = gitlink.start(cfg)
+            except gitlink.GitError as e:
+                fail(e)
+            print(f"  Open {st['verification_uri']} and type {st['user_code']}")
+            import time as _t
+            until = _t.time() + st["expires_in"]
+            while _t.time() < until:
+                _t.sleep(st["interval"])
+                r = gitlink.poll()
+                if r["state"] == "done":
+                    print(f"✓ Connected as {r['login']}.")
+                    return
+                if r["state"] not in ("waiting",):
+                    fail(r.get("words") or r["state"])
+            fail("the code ran out")
+        fail("bento project github [status|signin|token|off]")
+    if act in ("connect", "disconnect"):
+        if not rest or rest[0] not in ("netlify", "supabase"):
+            fail(f"bento project {act} netlify|supabase")
+        if act == "disconnect":
+            deploys.disconnect(rest[0])
+            print(f"✓ Disconnected {rest[0]}.")
+            return
+        print(f"  Make a personal access token at {deploys.TOKEN_PAGES[rest[0]]}")
+        tok = getpass.getpass(f"  {rest[0].title()} token (not shown): ")
+        try:
+            r = deploys.connect(rest[0], tok)
+        except deploys.DeployError as e:
+            fail(e)
+        print(f"✓ Connected {rest[0]}" + (f" ({r['as']})." if r["as"] else "."))
+        return
+    if act == "new":
+        if not rest:
+            fail("bento project new NAME --template saas|landing|mobile|api")
+        targets = [t for t in ("netlify", "supabase") if not getattr(args, f"no_{t}")]
+        spec = {"name": rest[0], "title": args.title or "", "template": args.template, "targets": targets,
+                "repo": args.repo or "", "supabase_ref": args.supabase_ref or "", "region": args.region or "us-east-1",
+                "autonomy": "ask" if args.ask else "previews", "private": not args.public}
+        try:
+            pl = pm.plan(cfg, spec)
+        except (pm.ProjectError, gitlink.GitError) as e:
+            fail(e)
+        print(f"  {pl['title']} ({pl['label']}) will:")
+        for st_ in pl["steps"]:
+            print(f"   · {st_}")
+        if not args.yes and input("  Go ahead? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("  Nothing was made.")
+            return
+        res = pm.create(cfg, store, spec, on_step=lambda w: print(f"  … {w}"))
+        if not res["ok"]:
+            fail(f"{res['error']}. What was made so far is kept: bento project show {pl['name']}")
+        p = res["project"]
+        print(f"✓ {p['name']} is at {gitlink.web_base()}/{p['repo']}")
+        print(f"  Its missions are off. Turn them on in Missions, or: bento flow enable {p['missions'][0]}")
+        return
+    if not rest:
+        fail(f"bento project {act} NAME")
+    try:
+        p = pm.need(rest[0])
+    except pm.ProjectError as e:
+        fail(e)
+    if act == "show":
+        v = pm.view(cfg, p)
+        print(f"  {v['title']} ({v['name']}), {v['template_label']}")
+        print(f"  Repository  {v['repo_url'] or '-'}  (branch {v['branch']})")
+        print(f"  Folder      {v['folder']}" + ("" if v["here"] else "  (not on this machine)"))
+        nl, sb = p.get("netlify") or {}, p.get("supabase") or {}
+        print(f"  Netlify     {nl.get('url') or '-'}")
+        print(f"  Supabase    {sb.get('ref') or '-'}")
+        print(f"  Setting     {v['autonomy_words']}")
+        words = {"preview": "Preview", "production": "Shipped", "migrate": "Migrations", "functions": "Functions"}
+        for k, x in (p.get("last") or {}).items():
+            got = x.get("url") or ", ".join(x.get("ran") or x.get("deployed") or []) or "none"
+            print(f"  {words.get(k, k.title()):<11} {got}" + (f"  ({x['branch']})" if x.get("branch") else ""))
+        print(f"  Missions    {', '.join(p.get('missions') or []) or '-'}")
+        if p.get("broken"):
+            print(f"  Stopped     {p['broken']}")
+        return
+    if act == "autonomy":
+        if len(rest) < 2:
+            fail("bento project autonomy NAME previews|ask")
+        try:
+            pm.set_autonomy(store, p["name"], rest[1])
+        except pm.ProjectError as e:
+            fail(e)
+        print(f"✓ {pm.AUTONOMY_WORDS[rest[1]]}.")
+        return
+    if act in ("preview", "ship", "migrate"):
+        try:
+            r = _api_call(port, f"/api/projects/{p['name']}/do/{act}", "POST", {"branch": args.branch or ""})
+        except OSError:
+            fail("this builds in Bento's jail, so Bento has to be running: bento serve")
+        if r.get("error"):
+            fail(r["error"])
+        print(("✓ " if r.get("ok") else "✗ ") + str(r.get("said") or ""))
+        return
+    if act == "forget":
+        if not args.yes and input(f"  Forget {p['name']} here? Its repository, site and database stay. [y/N] "
+                                  ).strip().lower() not in ("y", "yes"):
+            return
+        r = pm.remove(store, p["name"])
+        print("✓ Forgotten here. Left as they are: " + (", ".join(r["left"]) or "nothing else"))
+        return
+    fail("bento project [list|templates|github|connect|disconnect|new|show|autonomy|preview|ship|migrate|forget]")
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -14513,6 +14681,24 @@ def main():
     p_recs.add_argument("--send", default="", choices=["", "telegram", "whatsapp", "notify"], help="step: where to send (with --text)")
     p_recs.add_argument("--text", default="", help="step: what to send")
     p_recs.add_argument("--at", type=int, default=-1, help="step: put it before this step number (1 = first); unstep: which to take out")
+    p_proj = verb("project", help="your projects: a GitHub repository, Netlify, Supabase, a team and its missions",
+                  aliases=("projects",))
+    p_proj.add_argument("action", nargs="?", default="list",
+                        choices=["list", "templates", "github", "connect", "disconnect", "new", "show", "autonomy",
+                                 "preview", "ship", "migrate", "forget"])
+    p_proj.add_argument("rest", nargs="*")
+    p_proj.add_argument("--template", default="saas", choices=["saas", "landing", "mobile", "api"])
+    p_proj.add_argument("--title", default="")
+    p_proj.add_argument("--repo", default="", help="new: use this existing repository (owner/name)")
+    p_proj.add_argument("--public", action="store_true", help="new: make the repository public")
+    p_proj.add_argument("--no-netlify", action="store_true")
+    p_proj.add_argument("--no-supabase", action="store_true")
+    p_proj.add_argument("--supabase-ref", default="", help="new: link this Supabase project instead of making one")
+    p_proj.add_argument("--region", default="us-east-1")
+    p_proj.add_argument("--ask", action="store_true", help="new: every push and preview asks too")
+    p_proj.add_argument("--branch", default="", help="preview: this branch")
+    p_proj.add_argument("--yes", action="store_true")
+    p_proj.add_argument("--user", default="")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -14907,6 +15093,8 @@ def main():
         _recordings_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
+    elif args.cmd in ("project", "projects"):
+        _project_cli(args)
     elif args.cmd == "services":
         _services_cli(args)
     elif args.cmd == "sites":

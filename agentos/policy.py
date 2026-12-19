@@ -184,10 +184,14 @@ _NO_TRAIN = [("model.train", "*")]
 # with steps nobody is reading as they go: the person's own agent, their specialists and a
 # mission may, each step still decided. An app, a peer, a linked team or a pool never.
 _NO_RECORDING = [("recording.replay", "*"), ("recording.write", "*")]
+# A project's repository, web address and database (projects.py) are the person's work: their
+# agent, their specialists and their missions may act on one, each step decided. An app, a peer,
+# a linked team or a machine of the community never.
+_NO_PROJECT = [("project.preview", "*"), ("project.ship", "*")]
 BUILTIN_DENY = {
-    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
+    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY,
-    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
+    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     # A flow's master orchestrator is the one principal in the OS that exists to invoke
     # other agents, so the blanket agent.invoke deny above would defeat its purpose. It
     # is still barred from rewriting the OS, and delegation is not free: `_default` gives
@@ -201,17 +205,17 @@ BUILTIN_DENY = {
     # when its key is minted, revoked with it — and `_default` denies a peer
     # everything ungranted, so these rows are belt on top of braces: even a
     # hand-written grant must never let a peer near the OS or another agent.
-    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
+    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     # A linked team's agent (another machine over mTLS, or another account here). Its
     # whole legitimate reach is asking one of YOUR agents a question — agent.message,
     # granted cell by cell — and `_default` refuses everything else before any model
     # default. These rows are belt on top of braces, as for a peer.
-    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
+    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     # A machine of this machine's community (pool.py): on a leader, a member that thinks
     # with the leader's brain (model.use, granted at admission); on a member, the
     # community handing it work (pool.work, granted at joining). `_default` refuses a
     # pool principal everything else; these rows are the belt on top, as for a peer.
-    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING,
+    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
 }
 
 # tool name -> (action, resource template); anything unlisted is plain tool.use
@@ -551,6 +555,12 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     # mission says which apps it may call and nothing else (docs/design/blocks.md, the chain rule)
     if name == "ask_app":
         return "app.call", "app:" + " ".join(str(args.get("app") or "*").split()).lower()[:60]
+    # A project (projects.py): previews and branches are one action, production and the live
+    # database another, so a project's setting can let the first run and the second never can
+    if name in ("project_push", "project_pr", "project_preview"):
+        return "project.preview", "project:" + str(args.get("project") or "*").strip().lower()[:40]
+    if name in ("project_ship", "project_migrate"):
+        return "project.ship", "project:" + str(args.get("project") or "*").strip().lower()[:40]
     if name in ("add_mcp_server", "install_mcp_server"):
         who = str(args.get("name") or args.get("registry_name") or "").strip()
         return "mcp.install", f"mcp:{who or '*'}"

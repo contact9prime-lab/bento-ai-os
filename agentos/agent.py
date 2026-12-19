@@ -49,6 +49,7 @@ HAND_OUT_AT_ONCE = ("Parts that don't need each other's results go out together:
 _CALL_SAID: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("call_said", default=None)
 
 UNTRUSTED_TOOLS = {
+    "project_status",     # commit messages and pull request titles are whoever wrote them
     "mission_xray",       # a flow's steps name buttons and fields by a page's own words
     "fetch_url",          # any web page, and the most likely carrier
     "mail_search",        # anyone can send you a message; its text is not yours

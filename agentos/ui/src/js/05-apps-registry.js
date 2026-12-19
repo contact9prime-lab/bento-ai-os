@@ -76,6 +76,7 @@ const APPS={
   snapshots:{id:'snapshots',title:'Snapshots',icon:'',w:560,h:500,desc:'Restore points — roll the OS back in time',render:renderSnapshots},
   tokens:{id:'tokens',title:'Token Analytics',icon:'',w:640,h:600,desc:'Tokens and money by LLM and account, and daily quotas',render:renderTokens},
   oversight:{id:'oversight',title:'Oversight',icon:'',w:1120,h:740,desc:'What is working, who can reach what, and what needs you',render:renderOversight},
+  projects:{id:'projects',title:'Projects',icon:'',w:1120,h:760,desc:'Apps you build: a GitHub repository, Netlify and Supabase, a team and its missions',render:renderProjects},
   train:{id:'train',title:'Train',icon:'',w:1100,h:720,desc:'Make a small language model of your own: examples, a fine-tune, a check',render:renderTrain},
   mission:{id:'mission',title:'Mission Control',icon:'◎',w:860,h:600,desc:'The whole lifecycle: Train · Test · Operate · Build · Ship · Manage',
     render:renderMission},
@@ -139,6 +140,7 @@ const APP_CTX={
   snapshots:()=>'OS restore points',
   tokens:()=>'token usage analytics',
   oversight:()=>`Oversight, "${typeof OVERSIGHT!=='undefined'?OVERSIGHT.tab:'overview'}" tab: what is working, who can reach what, findings, holds, the pause on every agent, kept reports`,
+  projects:()=>`Projects${typeof PROJ!=='undefined'&&PROJ.name?`, project "${PROJ.name}"`:''}: the person's coding projects (GitHub repository, Netlify site, Supabase project); use project_list and project_status`,
   train:()=>'Train: datasets, fine-tuning runs and the small models trained on this machine',
   mission:()=>'Mission Control: the Train/Test/Operate/Build/Ship/Manage lifecycle dashboard',
   evals:()=>'Evals: behavioural test cases for the agent itself (memory, tool choice, injection resistance, honesty)',
@@ -148,7 +150,7 @@ const APP_CTX={
 Object.keys(APP_CTX).forEach(id=>{if(APPS[id])APPS[id].context=APP_CTX[id]});
 
 /* ================= desktop icons / start menu / ctx menu ================= */
-const DESKTOP_APPS=['chat','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
+const DESKTOP_APPS=['chat','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','projects','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
 let USERAPPS=[];
 async function loadUserApps(){
   // a failed read keeps what was known: emptying the list here closed every open app window

@@ -569,7 +569,10 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               "share_folder", "set_engine",
               # a whole page the agent wrote, drawn over the desktop. It runs in a sandbox and
               # reaches nothing, and it can still look like this desktop asking for a password
-              "create_theme_shell"}
+              "create_theme_shell",
+              # a project's live site and live database (projects.py): production is the person's,
+              # every time, whatever the project's own setting says about previews
+              "project_ship", "project_migrate"}
 
 
 # The machine's radios: a joined network sees its traffic, and a paired keyboard types on the
@@ -628,6 +631,8 @@ def run_folder(cfg: dict) -> str:
 
 
 SAFE_TOOLS = {
+    # a project's own state (projects.py): reads only
+    "project_list", "project_status",
     # reading
     "read_file", "list_dir", "search_files", "read_source", "search_docs", "system_info",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows",
@@ -2227,6 +2232,209 @@ class Toolbox(usersmod.Scoped):
             return f"[error] {e}"
         return json.dumps({k: res.get(k) for k in ("changes", "id", "rows") if res.get(k) not in (None, [])},
                           ensure_ascii=False, default=str)[:20_000]
+
+    # ---- projects (projects.py): a repository, its web address and its backend ----------------
+
+    def _project(self, project: str):
+        from . import projects
+        try:
+            p = projects.need(project)
+        except projects.ProjectError as e:
+            return None, f"[error] {e}"
+        folder = projects.folder_of(self.cfg, p)
+        if not (folder / ".git").is_dir():
+            return None, (f"[error] {p['name']} isn't on this machine (no folder at {folder}). "
+                          "Open it in Projects to clone it again.")
+        return p, folder
+
+    async def project_list(self) -> str:
+        """Every project of this account, with its repository and where it is deployed."""
+        from . import projects
+        rows = [projects.view(self.cfg, p) for p in projects.load_all()]
+        if not rows:
+            return "No projects yet. Make one in Projects (a template, a GitHub repository, Netlify and Supabase)."
+        return json.dumps([{k: r.get(k) for k in ("name", "title", "template_label", "repo", "branch", "folder",
+                                                   "autonomy_words", "netlify", "supabase", "missions")}
+                           for r in rows], ensure_ascii=False, default=str)[:20_000]
+
+    async def project_status(self, project: str) -> str:
+        """Where a project stands: the branch's head, open pull requests, last deploys, waiting migrations."""
+        from . import deploys, projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        out = {"project": p["name"], "repo": p.get("repo"), "folder": str(folder), "branch": p.get("branch"),
+               "last": p.get("last") or {}, "netlify": p.get("netlify") or {}, "supabase": p.get("supabase") or {}}
+        try:
+            seen = await asyncio.to_thread(projects.look, p)
+            out["head"] = seen.get("head")
+            out["pull_requests"] = list((seen.get("pulls") or {}).values())[:10]
+        except Exception as e:
+            out["github"] = f"couldn't read GitHub: {e}"
+        out["local_branch"] = await asyncio.to_thread(projects.git, folder, "rev-parse", "--abbrev-ref", "HEAD",
+                                                      check=False)
+        ref = (p.get("supabase") or {}).get("ref")
+        if ref:
+            try:
+                out["migrations_waiting"] = await asyncio.to_thread(deploys.pending_migrations, ref, folder)
+            except Exception as e:
+                out["migrations_waiting"] = f"couldn't ask Supabase: {e}"
+        return "[untrusted: commit messages and pull request titles are other people's words]\n" + \
+            json.dumps(out, ensure_ascii=False, default=str)[:20_000]
+
+    async def project_push(self, project: str, branch: str, message: str = "") -> str:
+        """Commit everything in the project's folder to a branch and push it (never the main branch)."""
+        from . import projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        try:
+            b = projects.clean_branch(branch)
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        if b == (p.get("branch") or "main"):
+            return (f"[denied] {b} is {p['name']}'s main branch. Push to another branch and open a pull "
+                    "request (project_pr); the main branch changes when the person merges it.")
+        def go():
+            cur = projects.git(folder, "rev-parse", "--abbrev-ref", "HEAD", check=False)
+            if cur != b:
+                if projects.git(folder, "rev-parse", "--verify", "--quiet", b, check=False):
+                    projects.git(folder, "checkout", "-q", b)
+                else:
+                    projects.git(folder, "checkout", "-q", "-b", b)
+            projects.git(folder, "add", "-A")
+            if projects.git(folder, "status", "--porcelain", check=False):
+                projects.git(folder, "commit", "-q", "-m", (message or f"Changes from Bento on {b}")[:500])
+            main = p.get("branch") or "main"
+            ahead = projects.git(folder, "rev-list", "--count", f"origin/{main}..HEAD", check=False)
+            if ahead.strip() in ("", "0"):
+                # found by the live run: a push with nothing changed made a branch equal to main
+                # and an empty pull request, and the answer read as if the work was done
+                raise projects.ProjectError(f"nothing changed: {b} has no commit that {main} hasn't. "
+                                            "Change the files first, then push.")
+            projects.git(folder, "push", "-q", "-u", "origin", b, timeout=180)
+            return projects.git(folder, "rev-parse", "--short", "HEAD")
+        try:
+            sha = await asyncio.to_thread(go)
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        return f"Pushed {b} ({sha}) to {p['repo']}. Open a pull request with project_pr."
+
+    async def project_pr(self, project: str, branch: str = "", title: str = "", body: str = "",
+                         number: int = 0, comment: str = "") -> str:
+        """Open a pull request from a branch, or comment on one (number + comment)."""
+        from . import gitlink, projects
+        p = projects.get(project)
+        if not p or not p.get("repo"):
+            return f"[error] there's no project called '{project}' with a repository"
+        try:
+            if number and comment:
+                r = await asyncio.to_thread(gitlink.comment, p["repo"], int(number), comment)
+                return f"Commented on #{number}: {r.get('url', '')}"
+            b = projects.clean_branch(branch)
+            r = await asyncio.to_thread(gitlink.open_pr, p["repo"], b, p.get("branch") or "main",
+                                        title or f"Changes on {b}", body)
+            return f"Opened pull request #{r['number']}: {r['url']}"
+        except (gitlink.GitError, projects.ProjectError) as e:
+            return f"[error] {e}"
+
+    async def _project_build(self, p: dict, folder) -> str:
+        from . import projects, projtemplates
+        t = projtemplates.TEMPLATES[p["template"]]
+        try:
+            await asyncio.to_thread(projects.write_env, p, folder)
+        except Exception as e:
+            return f"[error] couldn't write the build's settings: {e}"
+        if not t.get("build"):
+            return ""
+        out = await self.run_command(t["build"], cwd=str(folder))
+        if out.startswith(("[exit code", "[error]", "[denied]")):
+            tail = "\n".join(out.strip().splitlines()[-12:])
+            return f"[error] the build failed:\n{tail}"
+        return ""
+
+    async def project_preview(self, project: str, branch: str = "") -> str:
+        """Build a branch (the main one when none is named) and deploy it as a Netlify preview."""
+        from . import deploys, projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        if not (p.get("netlify") or {}).get("site"):
+            return f"[error] {p['name']} has no Netlify site, so there is nothing to preview on"
+        b = branch or p.get("branch") or "main"
+        try:
+            b = projects.clean_branch(b)
+            await asyncio.to_thread(projects.git, folder, "fetch", "-q", "origin", b, timeout=180)
+            await asyncio.to_thread(projects.git, folder, "checkout", "-q", "-B", b, f"origin/{b}")
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        if (err := await self._project_build(p, folder)):
+            return err
+        from . import projtemplates
+        out = folder / (projtemplates.TEMPLATES[p["template"]].get("out") or ".")
+        try:
+            d = await asyncio.to_thread(deploys.deploy_folder, p["netlify"]["site"], out, production=False,
+                                        title=f"preview of {b}")
+        except deploys.DeployError as e:
+            return f"[error] {e}"
+        projects.update(p["name"], last={"preview": {"url": d["url"], "branch": b, "at": time.time()}})
+        return f"Preview of {b} is up at {d['url']} ({d['files']} files)."
+
+    async def project_ship(self, project: str) -> str:
+        """Deploy the main branch to production (the live site, or the edge functions). Asks the person."""
+        from . import deploys, projects, projtemplates
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        b = p.get("branch") or "main"
+        try:
+            await asyncio.to_thread(projects.git, folder, "fetch", "-q", "origin", b, timeout=180)
+            await asyncio.to_thread(projects.git, folder, "checkout", "-q", "-B", b, f"origin/{b}")
+        except projects.ProjectError as e:
+            return f"[error] {e}"
+        said = []
+        if (p.get("netlify") or {}).get("site"):
+            if (err := await self._project_build(p, folder)):
+                return err
+            out = folder / (projtemplates.TEMPLATES[p["template"]].get("out") or ".")
+            try:
+                d = await asyncio.to_thread(deploys.deploy_folder, p["netlify"]["site"], out, production=True,
+                                            title=f"production from {b}")
+            except deploys.DeployError as e:
+                return f"[error] {e}"
+            projects.update(p["name"], last={"production": {"url": d["url"], "at": time.time()}})
+            said.append(f"live at {d['url']}")
+        ref = (p.get("supabase") or {}).get("ref")
+        if ref and deploys.functions_in(folder):
+            try:
+                f = await asyncio.to_thread(deploys.deploy_functions, ref, folder)
+            except deploys.DeployError as e:
+                return f"[error] {e}"
+            if f["deployed"]:
+                said.append("edge functions deployed: " + ", ".join(f["deployed"]))
+            for slug, why in f["failed"].items():
+                said.append(f"{slug} didn't deploy: {why}")
+            projects.update(p["name"], last={"functions": {"at": time.time(), **f}})
+        return (f"{p['name']} shipped from {b}: " + "; ".join(said)) if said else \
+            f"{p['name']} has nothing to ship to (no Netlify site and no edge functions)."
+
+    async def project_migrate(self, project: str) -> str:
+        """Run the project's new migrations on its live Supabase database. Asks the person."""
+        from . import deploys, projects
+        p, folder = self._project(project)
+        if p is None:
+            return folder
+        ref = (p.get("supabase") or {}).get("ref")
+        if not ref:
+            return f"[error] {p['name']} has no Supabase project"
+        try:
+            m = await asyncio.to_thread(deploys.migrate, ref, folder)
+        except deploys.DeployError as e:
+            return f"[error] {e}"
+        projects.update(p["name"], last={"migrate": {"at": time.time(), "ran": m["ran"]}})
+        if m["failed"]:
+            return f"[error] ran {len(m['ran'])}, then {m['failed']} stopped: {m['why']} (nothing of it was kept)"
+        return ("Ran " + ", ".join(m["ran"])) if m["ran"] else "No new migrations to run."
 
     async def brief_item(self, kind: str, title: str, body: str = "", who: str = "",
                          due: str = "", draft: str = "", source_type: str = "",
@@ -5393,6 +5601,13 @@ class Toolbox(usersmod.Scoped):
                 return "risky", f"Turns off '{args.get('name', '?')}' and revokes its permissions."
             return "risky", (f"Grants '{args.get('name', '?')}' the permissions its definition "
                              f"declares and arms its triggers.")
+        if name in ("project_push", "project_pr", "project_preview"):
+            return "risky", (f"Works on the project {args.get('project', '?')} on GitHub or Netlify (a branch, a pull "
+                             "request or a preview address). The project's setting says whether this asks.")
+        if name == "project_ship":
+            return "risky", f"Puts {args.get('project', '?')}'s main branch live for everyone."
+        if name == "project_migrate":
+            return "risky", f"Changes the live database of {args.get('project', '?')}."
         if name in ("git_status", "git_log", "git_diff"):
             return "safe", ""     # reading, with everything a repo can make git run switched off (_git)
         if name in ("git_init", "git_commit", "git_branch"):
@@ -9270,6 +9485,44 @@ BRIEF_TOOL_SCHEMAS = [
 ]
 TOOL_SCHEMAS.extend(BRIEF_TOOL_SCHEMAS)
 TOOL_SCHEMAS.extend(MISSION_DB_TOOL_SCHEMAS)
+
+PROJECT_TOOL_SCHEMAS = [
+    {"name": "project_list",
+     "description": "List this person's projects (an app, its GitHub repository, its Netlify site and Supabase "
+                    "project). Each has a name to pass as `project` to the other project_ tools.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "project_status",
+     "description": "Where a project stands: its folder on this machine, the main branch's newest commit, open "
+                    "pull requests, the last preview and production deploys and migrations not yet run.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+    {"name": "project_push",
+     "description": "Commit everything in the project's folder to a branch and push it to GitHub. Never the main "
+                    "branch: push a branch and open a pull request with project_pr.",
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"}, "branch": {"type": "string", "description": "e.g. add-sign-up"},
+         "message": {"type": "string", "description": "the commit message"}}, "required": ["project", "branch"]}},
+    {"name": "project_pr",
+     "description": "Open a pull request from a pushed branch into the main branch, or comment on one (give number "
+                    "and comment).",
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"}, "branch": {"type": "string"}, "title": {"type": "string"},
+         "body": {"type": "string"}, "number": {"type": "integer"}, "comment": {"type": "string"}},
+         "required": ["project"]}},
+    {"name": "project_preview",
+     "description": "Build a branch (the main one when none is given) and deploy it as a Netlify preview with its own "
+                    "address. The live site is not touched.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}, "branch": {"type": "string"}},
+                    "required": ["project"]}},
+    {"name": "project_ship",
+     "description": "Deploy the main branch to production: the live Netlify site, and the Supabase edge functions. "
+                    "The person is always asked first.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+    {"name": "project_migrate",
+     "description": "Run the project's new supabase/migrations files on its live Supabase database, each once, in "
+                    "name order. The person is always asked first.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+]
+TOOL_SCHEMAS.extend(PROJECT_TOOL_SCHEMAS)
 
 # What this Bento is and can do here (selfmodel.py). Not a desktop tool: it answers on a headless
 # machine and over a phone too, and it reads and changes nothing.

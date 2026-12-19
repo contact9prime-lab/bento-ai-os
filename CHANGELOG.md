@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.106.0 — 2026-12-19
+
+- **Projects: build an app with your agents, from a GitHub repository to a live address.** Connect GitHub (sign in with a code, or paste a token), Netlify and Supabase, each your own and kept in your vault. Start from a template (SaaS web app, landing site, mobile app or API), and Bento makes the repository, the Supabase project with its first migration, the Netlify site, a small team of agents and three missions. Deploy a preview of any branch, ship to production, run new migrations, or ask in chat and the team changes it on a branch, opens a pull request and gives you a preview address. Each project says whether previews run on their own or everything asks; production and the live database always ask. `bento project` does the same from a terminal.
+- **Missions can follow a repository.** A mission may start on a push to main, a pull request or a release in one of your projects. Bento looks at GitHub every 90 seconds or so, so nothing on the internet has to reach your machine.
+
 ## 0.103.0 — 2026-12-19
 
 - **An answer ends with what it made.** When a chat turn makes an app, a mission or a file, a card for each sits under the answer with Open. An app that needs permissions has Approve what it uses, which opens its permission screen; a mission, saved switched off, has Review and turn on, which shows what it would be allowed and switches it on. The cards stay when you come back, and never ask again for what you already approved.

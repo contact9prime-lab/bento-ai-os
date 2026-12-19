@@ -562,6 +562,35 @@ Build → Runs. Three things keep it one answer:
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
 
+## Projects: an app, its repository, Netlify and Supabase, and two actions of its own
+
+`agentos/gitlink.py` (GitHub per account), `deploys.py` (Netlify, Supabase), `projtemplates.py` (four templates,
+`TEAM`), `projects.py` (the store, setup, the repo watch), tools `project_list|status|push|pr|preview|ship|migrate`,
+`/api/projects*`, `_projects_loop`/`_project_fire`, `27e-projects.js`, `47f-projects.css`, `bento project`;
+`docs/projects.md`, `tests/test_projects.py` against `packaging/dev/projects/standin.py` (a GitHub whose repositories
+are real bare git repositories, a Netlify that serves what was deployed, a Supabase that records every query), live
+run `packaging/dev/projects/run.py` with `brain.py`. Asked for as "building SaaS platforms in Supabase and Netlify …
+connecting to git per account and tracking apps … preset templates of the apps of different types with different
+deployment agents". The owner chose: GitHub by sign-in and by token, Netlify and Supabase first, autonomy per project,
+all four templates. Seven rules:
+- **Every token is the account's own vault item** (`github.token`, `netlify.token`, `supabase.token`), checked against
+  the service before it is kept; nothing returns one. Sign in with GitHub is the device flow, whose client id is public
+  and the MACHINE's (`github_oauth.client_id`, admin), never in source (`signin.BUILTIN_CLIENTS`' rule).
+- **git reaches GitHub with the token in the environment** (`gitlink.git_env`: `http.<host>/.extraheader` through
+  `GIT_CONFIG_*`), never in a remote address (git writes that into .git/config) or on a command line.
+- **Two actions**: `project.preview` (push a branch, open a pull request, a preview) and `project.ship` (production,
+  migrations; `project_ship`/`project_migrate` are ALWAYS_ASK). The project's `autonomy` writes or takes back
+  `project.preview` allow rows for the person's agent and the template's team (source `project`). Apps, workflows,
+  peers, linked teams and pools are refused both (`_NO_PROJECT`).
+- **No agent pushes the main branch**, and a push with nothing changed is refused (found by the live run: it made a
+  branch equal to main and an empty pull request). Main changes when the person merges on GitHub.
+- **No key goes into a repository**: the Supabase address and anon key are written at build time into a file git
+  ignores (`projects.write_env`); the service-role key is never fetched.
+- **A repo trigger is polled, never a webhook** (`projects.watch`, every `POLL_S`, only for projects with a mission
+  switched on; the first look only marks). A start is tainted and told the commit's words are someone else's.
+- **Asked in chat, the lead hands the change to the team**: `write_file` is lead work that `dispatch` holds back when
+  a specialist fits, so the lead delegates to app-builder and gives the preview itself (found by the live run).
+
 ## Blocks: each one has its own executor, and calling never lends it
 
 `docs/design/blocks.md` (with `docs/img/blocks*.svg`) is the agreed shape: chat, missions, flows, apps and agents
