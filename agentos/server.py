@@ -25705,7 +25705,24 @@ async def api_recordings():
     uid = usersmod.current() or ""
     b = _cdpb.current(uid)
     st = _cdpb.status(state["cfg"])
-    return {"recordings": [_recs.summary(r) for r in _recs.all_(_rec_home())],
+    # the missions that play each one (a mission's permissions.recordings), so the Flows tab can
+    # say "Played by …" and open that mission
+    played: dict = {}
+    with contextlib.suppress(Exception):
+        for f in state["store"].list_flows():
+            for x in ((f.get("permissions") or {}).get("recordings") or []):
+                if isinstance(x, dict):
+                    for k in {str(x.get("id") or ""), str(x.get("name") or "").lower()} - {""}:
+                        played.setdefault(k, [])
+                        if f["name"] not in played[k]:
+                            played[k].append(f["name"])
+
+    def _row(r):
+        row = _recs.summary(r)
+        row["missions"] = sorted(set(played.get(str(r.get("id") or ""), []) +
+                                     played.get(str(r.get("name") or "").lower(), [])))
+        return row
+    return {"recordings": [_row(r) for r in _recs.all_(_rec_home())],
             "recording": bool(b and b.rec is not None),
             "replaying": ({k: b.replaying.get(k) for k in ("name", "i", "n", "words")} if b and b.replaying else None),
             "can": bool(st.get("ok")), "why": st.get("why", "")}

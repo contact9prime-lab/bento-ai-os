@@ -187,6 +187,28 @@ def last_run(store, name: str) -> dict | None:
             "steps": lines[:MAX_STEPS], "more": more}
 
 
+def link_of(store, g: dict, rec_names: dict, apps_by_name: dict) -> dict | None:
+    """What a permission names that can be opened (an agent, an app, a mission or a flow), so the
+    studio can make that name a door. Read from the permission itself; a thing that no longer
+    exists here gets no door."""
+    act, res = str(g.get("action") or ""), str(g.get("resource") or "")
+    if act == "agent.invoke" and res.startswith("agent:subagent/"):
+        name = res[len("agent:subagent/"):]
+        if "@" not in name and store.get_subagent(name):
+            return {"kind": "agent", "name": name, "label": "@" + name}
+    if act == "agent.invoke" and res.startswith("agent:flow/") and store.get_flow(res[11:]):
+        return {"kind": "mission", "name": res[11:], "label": res[11:]}
+    if act == "app.call" and res.startswith("app:"):
+        a = apps_by_name.get(res[4:])
+        if a:
+            return {"kind": "app", "id": a.get("id"), "name": a.get("name"), "label": a.get("name")}
+    if act == "recording.replay" and res.startswith("recording:"):
+        rid = res[len("recording:"):]
+        if rec_names.get(rid):
+            return {"kind": "flow", "id": rid, "name": rec_names[rid], "label": rec_names[rid]}
+    return None
+
+
 def grant_words(g: dict, mission: str) -> str:
     """One permission of a mission's executor, as a person says it: who, what, and where it runs
     (xray.where). The raw rule is still on the row for whoever wants it."""
@@ -309,6 +331,11 @@ def detail(store, cfg: dict, name: str) -> dict | None:
     grants, seen = [], set()
     rec_names = {str(r.get("id") or ""): str(r.get("name") or "") for r in perms.get("recordings") or []
                  if isinstance(r, dict)}
+    apps_by_name = {}
+    try:
+        apps_by_name = {str(a.get("name") or "").lower(): a for a in store.list_apps()}
+    except Exception:  # noqa: BLE001
+        pass
     call_names = flowsmod.clean_calls(perms.get("calls") or [])
     call_words = flowsmod.calls_words(store, call_names)
     calls = [{"name": n, "words": w, "kind": "department" if w.endswith(" department") else "mission",
@@ -323,7 +350,8 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         grants.append({"who": f"{g['principal_kind']}:{g['principal_id']}", "action": g["action"],
                        "resource": g["resource"], "effect": g["effect"], "note": g.get("note") or "",
                        "key": flowsmod.grant_key(g), "on": not g.get("off"),
-                       "say": grant_words(g, f["name"])})
+                       "say": grant_words(g, f["name"]),
+                       **({"link": lk} if (lk := link_of(store, g, rec_names, apps_by_name)) else {})})
     own = flowsmod.clean_own(perms.get("own") or {})
     apps = flowsmod.clean_apps(perms.get("apps") or [])
     sinks = []
