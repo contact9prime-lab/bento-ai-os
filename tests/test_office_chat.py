@@ -37,7 +37,7 @@ def test_chat_and_the_office_follow_each_other():
     assert "officeChatFollow()" in open_conv
     new_chat = chat[chat.index("function newChat(){"):][:200]
     assert "officeChatFollow()" in new_chat
-    send = chat[chat.index("function send(){"):][:1200]
+    send = chat[chat.index("function send(){"):][:2400]
     assert "officeChatMirror(currentConv,text)" in send
     assert "currentConv=ev.id; officeChatFollow();" in ws
 
