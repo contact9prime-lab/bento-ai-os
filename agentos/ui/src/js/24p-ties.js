@@ -113,7 +113,7 @@ function tieViewHTML(vw){
   if(vw.what==='events')return devEventsList(r);
   if(vw.what==='sessions')return `<ul class="tie-rows">${r.map(c=>`<li><button class="tie-conv" data-tie="conv" data-cid="${esc(c.id)}"><b>${esc(c.title||'chat')}</b><span class="mut">${c.messages} messages · ${when(c.updated_at)}</span></button></li>`).join('')}</ul>`;
   if(vw.what==='schedules'){
-    const every=x=>x.schedule_type==='daily'?'every day at '+x.at_time:x.schedule_type==='weekly'?'every '+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][x.weekday]+' at '+x.at_time
+    const every=x=>x.schedule_type==='daily'?'every day at '+x.at_time:x.schedule_type==='weekdays'?'every weekday at '+x.at_time:x.schedule_type==='weekly'?'every '+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][x.weekday]+' at '+x.at_time
       :x.schedule_type==='interval'?'every '+Math.round((x.interval_seconds||0)/60)+' min':'once';
     return `<ul class="tie-rows">${r.map(x=>`<li class="tie-sch"><div><b>${esc(x.prompt)}</b><span class="mut">${esc(every(x))}${x.next_run?' · next '+when(x.next_run):''}${x.last_result?' · last: '+esc(String(x.last_result).replace(/\s+/g,' ').slice(0,80)):''}</span></div>
       <button class="endbtn" data-tie="unsched" data-k="${esc(vw.k)}" data-tid="${esc(x.id)}">Cancel</button></li>`).join('')}</ul>`}

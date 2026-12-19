@@ -6,6 +6,12 @@
 - **Plainer permission words.** "fetch pages from example.com/pricing" instead of a raw rule, for a mission's permissions and for the steps it was refused.
 - `bento job show NAME` starts with the same few sentences.
 
+## 0.101.1 — 2026-12-19
+
+- **Web search works in chat on Claude Code.** Bento gave Claude Code its search tool and never allowed it, so every search was refused and the answer came from memory. It is allowed now whenever the search tool is ticked.
+- **"Every weekday" is one schedule.** A new repeat, Monday to Friday at a time, in the chat and in Missions → Schedule. Before, the agent made five weekly schedules and you answered five cards.
+- **No more empty folders in your workspace.** Every chat turn on an agent app left a folder under builds/ for an app it might build, built or not. A turn that builds nothing now leaves nothing.
+
 ## 0.101.0 — 2026-12-19
 
 - **Edit, Try again and Copy on every message.** Point at a message for its buttons. Edit changes your question where it is; Try again asks it again, and ▾ tries again on another brain for that one answer. Nothing is lost: ‹ 2/2 › under the question switches between the versions. ↑ in an empty box edits your last message. Code blocks have their own Copy.

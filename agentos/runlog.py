@@ -53,6 +53,8 @@ def schedule_words(task: dict | None) -> str:
         return f"every {mins} minutes"
     if t == "daily":
         return f"daily at {task.get('at_time') or '09:00'}"
+    if t == "weekdays":
+        return f"every weekday at {task.get('at_time') or '09:00'}"
     if t == "weekly":
         wd = int(task.get("weekday") or 0)
         return f"every {DAYS[wd % 7]} at {task.get('at_time') or '09:00'}"

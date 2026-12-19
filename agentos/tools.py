@@ -8324,16 +8324,17 @@ TOOL_SCHEMAS = [
         "name": "schedule_task",
         "description": "Schedule a prompt to run automatically in the background. "
                        "schedule_type: 'once' (with delay_minutes), 'interval' (with interval_minutes), "
-                       "'daily' (with at_time 'HH:MM' 24h) or 'weekly' (at_time plus weekday, "
-                       "0=Monday … 6=Sunday).",
+                       "'daily' (with at_time 'HH:MM' 24h), 'weekdays' (at_time, Monday to Friday) or "
+                       "'weekly' (at_time plus weekday, 0=Monday … 6=Sunday). One call per ask: "
+                       "'every weekday' is one 'weekdays' schedule, never five weekly ones.",
         "parameters": {
             "type": "object",
             "properties": {
                 "prompt": {"type": "string", "description": "What the agent should do when the task fires."},
-                "schedule_type": {"type": "string", "enum": ["once", "interval", "daily", "weekly"]},
+                "schedule_type": {"type": "string", "enum": ["once", "interval", "daily", "weekdays", "weekly"]},
                 "weekday": {"type": "integer", "description": "For 'weekly': 0=Monday … 6=Sunday."},
                 "interval_minutes": {"type": "integer", "description": "For 'interval': run every N minutes."},
-                "at_time": {"type": "string", "description": "For 'daily': time of day as 'HH:MM' (24h)."},
+                "at_time": {"type": "string", "description": "For 'daily', 'weekdays' and 'weekly': time of day as 'HH:MM' (24h)."},
                 "delay_minutes": {"type": "integer", "description": "For 'once': run after N minutes from now."},
                 "app": {"type": "string", "description": "The app this schedule keeps fresh or "
                         "watches, by its name, when it is for one. It is shown with the app in "

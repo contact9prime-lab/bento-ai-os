@@ -63,6 +63,7 @@ function actDetail(name, args) {
   if (name === 'schedule_task') {
     const every = args.schedule_type === 'interval' && args.interval_minutes ? 'every ' + args.interval_minutes + ' min'
       : args.schedule_type === 'daily' ? 'daily at ' + (args.at_time || '09:00')
+      : args.schedule_type === 'weekdays' ? 'every weekday at ' + (args.at_time || '09:00')
       : args.schedule_type === 'weekly' ? 'weekly at ' + (args.at_time || '09:00')
       : args.schedule_type === 'once' ? 'once, in ' + (args.delay_minutes || 0) + ' min' : s('schedule_type');
     return cut(every + ': ' + s('prompt'), 120);
