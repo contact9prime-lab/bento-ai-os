@@ -317,7 +317,26 @@ Under the list, **Add to it** holds what a mission uses beyond its agents' own t
   they are when you add it; change the recording and the mission asks you to add it again.
 - **Tools it uses itself**, like `run_python` or `notify`, or `mcp:server` for every tool of a
   connected server.
+- **Missions and departments it may start**: another of your missions, or a department of a
+  company through its desk. Each one runs as its own mission (a department's head leads it, its
+  bosses sign it off and the auditor checks it) and its answer comes back to the mission that
+  started it. Its History row says which mission started it.
 - **Runs a day at most**: 0 is no limit. A run past it is skipped and says why.
+
+A mission can only start what is on that list; anything else is refused at the gate. A chain that
+would come back to a mission already running (A starts B, B starts A) is refused, and missions
+start each other four deep at most. Starting something when another mission *finishes* is a
+different thing: that's a "when a mission finishes" start, under [Schedules](#schedules).
+
+From a terminal: `bento flow add weekly-plan --agents analyst --may-start sales-desk`.
+
+![Add to it in the Executor tab, with the Sales department on the list of what this mission may start](screenshots/mission-calls-add-desk.png)
+
+![After a run: the summary says it may start the Sales department, and the last run shows the start and the leads that came back](screenshots/mission-calls-run-desk.png)
+
+![The Sales desk's Runs tab: its run says it was started by the weekly-plan mission](screenshots/mission-calls-desk-runs-desk.png)
+
+<img src="screenshots/mission-calls-add-phone.png" alt="The same list on a 390px phone, with the Sales department added and every control a full fingertip tall" width="300">
 
 The Edit form stays short: what the mission is for, who works on it, what starts it and where the
 answer goes.

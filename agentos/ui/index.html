@@ -10808,7 +10808,9 @@ body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
   .ms-main{padding:12px 14px 16px}
   .ms-wrap .ms .ms-acts>button,.ms-wrap .ms .ms-tab,.ms-wrap .ms .ms-node,.ms-wrap .ms .ms-card,.ms-wrap .ms .ms-run,
   .ms-wrap .ms .ms-sw,.ms-wrap .ms .ms-x,.ms-wrap .ms .ms-form .endbtn,.ms-wrap .ms .ms-add>summary,
-  .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn{min-height:44px}
+  .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn,
+  .ms-wrap .ms .ms-form select,
+  .ms-wrap .ms .ms-form input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .ms-wrap .ms .ms-x{min-width:44px}
   .ms-cards{grid-template-columns:1fr}
   .ms-insp{border-left:0;border-top:1px solid var(--line);padding:12px 14px 20px}
@@ -38087,6 +38089,7 @@ function msOwnParts(d){
   (P.sites||[]).forEach(s=>out.push('site '+s.site));
   (P.recordings||[]).forEach(r=>out.push('replays “'+r+'”'));
   (P.tools||[]).forEach(t=>out.push('uses '+t+' itself'));
+  (d.calls||[]).forEach(c=>out.push('may start '+c.words+(c.missing?' (gone)':'')));
   if(d.db)out.push('keeps its own database');
   if(d.memory)out.push('memory: '+d.memory);
   if(P.runs_per_day)out.push('at most '+msPlural(P.runs_per_day,'run')+' a day');
@@ -38132,7 +38135,7 @@ function msFlow(d){
   }
   const own=msOwnParts(d);
   if(own.length)node('own','own','What it uses itself',own.slice(0,5).concat(own.length>5?['and '+(own.length-5)+' more']:[]));
-  else node('own','own','What it uses itself',['nothing of its own yet. Tap to add a site, a recording, a tool or a run limit.']);
+  else node('own','own','What it uses itself',['nothing of its own yet. Tap to add a site, a recording, a tool, another mission or a run limit.']);
   node('delivers','delivers','Delivers',(d.delivers||[]).map(s=>s.words));
   return root;
 }
@@ -38182,9 +38185,9 @@ function msExecutor(d){
 
 /* add to and take from its own hands: sites, recordings, its own tools, a run limit (flows.set_parts) */
 function msAddBox(d){
-  const P=d.parts||{sites:[],recordings:[],tools:[],runs_per_day:0};
-  P.sites=P.sites||[];P.recordings=P.recordings||[];P.tools=P.tools||[];
-  const add=msEl('details','ms-add');add.append(msEl('summary','','Add to it: a site, a recording, a tool, a run limit'));
+  const P=d.parts||{sites:[],recordings:[],tools:[],runs_per_day:0,calls:[]};
+  P.sites=P.sites||[];P.recordings=P.recordings||[];P.tools=P.tools||[];P.calls=P.calls||[];
+  const add=msEl('details','ms-add');add.append(msEl('summary','','Add to it: a site, a recording, a tool, a mission or department, a run limit'));
   if(MSTUDIO.addOpen)add.open=true;add.ontoggle=()=>{MSTUDIO.addOpen=add.open};
   const chips=(items,label,del)=>{const w=msEl('div','ms-chips');items.forEach((it,i)=>{const c=msEl('span','ms-chip',label(it));
     const x=msBtn('✕','ms-x',()=>del(i));x.setAttribute('aria-label','Take out '+label(it));c.append(x);w.append(c)});return w};
@@ -38205,6 +38208,14 @@ function msAddBox(d){
   r3.append(chips(P.tools,n=>n,i=>msExecParts(d.name,{tools:P.tools.filter((_,j)=>j!==i)})));
   const f3=msEl('div','ms-form');const ti=msEl('input');ti.placeholder='run_python, notify or mcp:server';ti.setAttribute('aria-label','Tool');
   f3.append(ti,msBtn('Add','endbtn',()=>{const v=ti.value.split(/[\s,]+/).filter(Boolean);if(v.length)msExecParts(d.name,{tools:[...P.tools,...v]})}));r3.append(f3);
+  const r5=row('Missions and departments it may start','each runs as its own mission and answers back');
+  const said={};(d.calls||[]).forEach(c=>{said[c.name]=c.words});
+  r5.append(chips(P.calls,n=>said[n]||n,i=>msExecParts(d.name,{calls:P.calls.filter((_,j)=>j!==i)})));
+  const f5=msEl('div','ms-form');const cs=msEl('select');cs.setAttribute('aria-label','Mission or department');cs.append(msEl('option','','Pick one…'));
+  f5.append(cs,msBtn('Add','endbtn',()=>{if(cs.value)msExecParts(d.name,{calls:[...P.calls,cs.value]})}));r5.append(f5);
+  apiJSON('/api/flows').then(x=>{(x.flows||[]).filter(f=>f.name&&f.name!==d.name&&!P.calls.includes(f.name)).forEach(f=>{
+    const dept=/-desk$/.test(f.name)&&(f.description||'').split(':')[0].trim();
+    const o=msEl('option','',dept?'the '+dept+' department':f.name);o.value=f.name;cs.append(o)})}).catch(()=>{});
   const r4=row('Runs a day at most','0 is no limit');
   const f4=msEl('div','ms-form');const ni=msEl('input');ni.type='number';ni.min=0;ni.max=96;ni.value=P.runs_per_day||0;ni.setAttribute('aria-label','Runs a day at most');
   f4.append(ni,msBtn('Save','endbtn',()=>msExecParts(d.name,{runs_per_day:Math.max(0,+ni.value||0)})));r4.append(f4);

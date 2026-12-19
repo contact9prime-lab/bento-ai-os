@@ -22,6 +22,7 @@ setup") via the existing turn/error logs.
 
 import asyncio
 import contextlib
+import contextvars
 import json
 import re
 import secrets
@@ -750,6 +751,24 @@ def add_standing(store, label: str, agent: str, action: str, scope: str,
 # honest; unticking the agent, or ending the link, is what stops a machine.
 MISSION_ACTION = "team.mission"
 MAX_LINKED_MISSIONS = 50
+
+# The missions running in this task, outermost first: a mission that starts another
+# (`permissions.calls`, run_flow) carries it into the run it starts, since asyncio copies the
+# context into every task begun inside it. A name already here is a loop (A starts B starts A)
+# and is refused, as is a chain past CALL_DEPTH; flow_done chaining has MAX_CHAIN_DEPTH.
+FLOW_CHAIN: contextvars.ContextVar = contextvars.ContextVar("bento_flow_chain", default=())
+CALL_DEPTH = 4
+
+
+def chain_refusal(name: str) -> str:
+    """Why starting `name` from inside the running missions would loop, or '' when it may."""
+    chain = FLOW_CHAIN.get()
+    if any(name.lower() == c.lower() for c in chain):
+        return (f"'{name}' is already running in this chain ({' → '.join(chain)}), so starting it "
+                "again would loop")
+    if len(chain) >= CALL_DEPTH:
+        return f"missions may start each other {CALL_DEPTH} deep at most ({' → '.join(chain)})"
+    return ""
 
 
 def mission_sender(name: str) -> str:
@@ -3193,15 +3212,26 @@ class ControlPlane(usersmod.Scoped):
         perms = flow.get("permissions") or {}
         own = _flowsmod.clean_own(perms.get("own") or {})
         apps = _flowsmod.clean_apps(perms.get("apps") or [])
-        if not own["tools"] and not apps:
+        calls = _flowsmod.clean_calls(perms.get("calls") or [])
+        if not own["tools"] and not apps and not calls:
             return ""
         words = "; ".join(_flowsmod.own_words(own, apps))
+        start = ""
+        if calls:
+            said = _flowsmod.calls_words(self.store, calls)
+            start = ("\nYou may start these with `run_flow` (flow = the first word of the line); each "
+                     "runs as its own mission and its answer comes back to you:\n"
+                     + "\n".join(f"  - {c}: {w}" for c, w in zip(calls, said))
+                     + "\nA department's desk is led by its head and signed off by its bosses, so "
+                     "hand it a whole piece of work with everything it needs in `input`.")
         return ("=== This mission's own executor ===\n"
-                f"{words}.\nThese you use yourself, as the mission, without handing them to anyone: "
+                + (f"{words}.\n" if words else "")
+                + "These you use yourself, as the mission, without handing them to anyone: "
                 "call them directly when a step is one of these (run code, ask an app, send a "
-                "message, read a connected server). Anything else goes to the roster, or is named "
-                "in `finish` as not done. When your roster is empty, you do the whole mission with "
-                "these tools and `finish` with the result.")
+                "message, read a connected server, start another mission or a department). "
+                "Anything else goes to the roster, or is named in `finish` as not done. When your "
+                "roster is empty, you do the whole mission with these tools and `finish` with the "
+                "result." + start)
 
     def _master_persona(self, flow: dict) -> str:
         def _folders_note(cfg, name):
@@ -3343,10 +3373,28 @@ class ControlPlane(usersmod.Scoped):
                 f"it goes to the person.")
 
     async def run_flow(self, flow: dict, input_text: str = "", origin: dict | None = None,
-                       conversation_id: str = "", space_id: str = "", trigger_id: str = "",
-                       tainted: bool = False, approver=None, ui_emit=None,
-                       agent_slot: dict | None = None, run_id_out=None,
-                       resume: dict | None = None, decision=None, taint_from=None) -> dict:
+                       **kw) -> dict:
+        """Run a mission, refusing one that is already running in this chain of missions that
+        started each other (FLOW_CHAIN), and putting it on the chain while it runs."""
+        name = flow["name"]
+        why = chain_refusal(name)
+        if why:
+            fut = kw.get("run_id_out")
+            if fut is not None and not fut.done():
+                fut.set_result("")
+            return {"run_id": "", "status": "refused", "content": "", "fault": why,
+                    "delegations": 0}
+        tok = FLOW_CHAIN.set(FLOW_CHAIN.get() + (name,))
+        try:
+            return await self._run_flow(flow, input_text, origin, **kw)
+        finally:
+            FLOW_CHAIN.reset(tok)
+
+    async def _run_flow(self, flow: dict, input_text: str = "", origin: dict | None = None,
+                        conversation_id: str = "", space_id: str = "", trigger_id: str = "",
+                        tainted: bool = False, approver=None, ui_emit=None,
+                        agent_slot: dict | None = None, run_id_out=None,
+                        resume: dict | None = None, decision=None, taint_from=None) -> dict:
         """One mission, one master, one blackboard. The graph the UI draws is this run's
         event stream — nodes appear as the master delegates, which is why there is no DAG
         to author: the plan is made while it runs.

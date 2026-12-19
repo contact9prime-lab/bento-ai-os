@@ -155,7 +155,9 @@
   .ms-main{padding:12px 14px 16px}
   .ms-wrap .ms .ms-acts>button,.ms-wrap .ms .ms-tab,.ms-wrap .ms .ms-node,.ms-wrap .ms .ms-card,.ms-wrap .ms .ms-run,
   .ms-wrap .ms .ms-sw,.ms-wrap .ms .ms-x,.ms-wrap .ms .ms-form .endbtn,.ms-wrap .ms .ms-add>summary,
-  .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn{min-height:44px}
+  .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn,
+  .ms-wrap .ms .ms-form select,
+  .ms-wrap .ms .ms-form input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .ms-wrap .ms .ms-x{min-width:44px}
   .ms-cards{grid-template-columns:1fr}
   .ms-insp{border-left:0;border-top:1px solid var(--line);padding:12px 14px 20px}
