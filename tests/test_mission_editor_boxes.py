@@ -22,6 +22,7 @@ from agentos.memory import Store                                     # noqa: E40
 ROOT = Path(__file__).parent.parent
 EDIT = (ROOT / "agentos" / "ui" / "src" / "js" / "13-fabric.js").read_text()
 JOBS = (ROOT / "agentos" / "ui" / "src" / "js" / "14a-jobs.js").read_text()
+STUDIO = (ROOT / "agentos" / "ui" / "src" / "js" / "14d-missionstudio.js").read_text()
 
 
 def _mission(tmp_path, **perms):
@@ -37,17 +38,21 @@ def _mission(tmp_path, **perms):
 def test_the_edit_form_stays_short_and_points_to_the_executor():
     for box in ("flw-sites", "flw-recs", "flw-own", "flw-runs"):
         assert f'id="{box}"' not in EDIT, f"{box} is the executor's, not the form's"
-    assert "Missions → Details → Its executor" in EDIT
+    assert "Missions → Open → Executor" in EDIT
     collect = EDIT[EDIT.index("function flwCollect()"):EDIT.index("function flwCollect()") + 2500]
     assert "permissions.sites" not in collect, "saving the form never touches what the executor holds"
 
 
 def test_the_executor_panel_lists_uses_and_adds():
-    step = JOBS[JOBS.index("step(4,'Its executor'"):JOBS.index("step(5,'Delivers'")]
-    for needle in ("jf-use", "Refused, not in its executor", "Sites it works on", "Recordings it may replay",
-                   "Tools it uses itself", "Runs a day at most", "jobExecSet(d.name,x.key"):
-        assert needle in step, needle
-    assert "/executor/parts" in JOBS and "async function jobExecParts" in JOBS
+    # the Mission Studio's Executor tab (14d): each permission with what it was used for and its
+    # switch, what was refused, and the box that adds sites, recordings, tools and a run limit
+    ex = STUDIO[STUDIO.index("function msExecutor("):STUDIO.index("async function msExecParts(")]
+    row = STUDIO[STUDIO.index("function msGrantRow("):STUDIO.index("function msGrantList(")]
+    for needle in ("Refused, not in its executor", "Sites it works on", "Recordings it may replay",
+                   "Tools it uses itself", "Runs a day at most", "msAddBox(d)"):
+        assert needle in ex, needle
+    assert "ms-use" in row and "msExecSet(d.name,x.key" in row
+    assert "/executor/parts" in STUDIO and "async function msExecParts" in STUDIO
     srv = (ROOT / "agentos" / "server.py").read_text()
     assert '@app.put("/api/missions/{name}/executor/parts")' in srv and "flowsmod.set_parts" in srv
 

@@ -1582,7 +1582,7 @@ function drawFLW(){
     </div>
     <div><label>Tables it keeps between runs ${pInfo('A database of the mission’s own, apart from Bento’s, so the next run carries on from what this one left. One table a line: name, then its columns with a type (text, integer, real, boolean, date, json). Every table has an id already.')}</label>
       <textarea id="flw-db" rows="2" onchange="flwPreview()" placeholder="songs: day date, title text, plays integer" spellcheck="false">${esc(flwDbLines(p.db))}</textarea></div>
-    <p class="mut flw-exec-note">Sites, recordings, the tools it uses itself and a run limit are in its executor: Missions → Details → Its executor.</p>
+    <p class="mut flw-exec-note">Sites, recordings, the tools it uses itself and a run limit are in its executor: Missions → Open → Executor.</p>
     ${(FLW.devices||[]).length||(p.devices&&((p.devices.read||[]).length||(p.devices.set||[]).length))?`<div class="row" style="gap:8px">
       <div style="flex:1"><label>Devices it may read ${pInfo('One per line, as machine/thing, or machine/* for everything that machine lets agents read. Its agents also need device_get in their tools.')}</label>
         <textarea id="flw-devr" rows="2" placeholder="zone-cold/*">${esc(((p.devices||{}).read||[]).join('\n'))}</textarea></div>

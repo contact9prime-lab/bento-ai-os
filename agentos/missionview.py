@@ -189,6 +189,12 @@ def grant_words(g: dict, mission: str) -> str:
         return f"{who}: {no}{'write' if act.endswith('write') else 'read'} memory"
     if act.startswith("kg."):
         return f"{who}: {no}{'add to' if act.endswith('write') else 'read'} the knowledge graph"
+    if act == "net.fetch":
+        place = res[4:] if res.startswith("net:") else res
+        place = place.split("://", 1)[-1].rstrip("*").rstrip("/") or "the web"
+        return f"{who}: {no}fetch pages from {place}"
+    if act == "fs.read" or act == "fs.write":
+        return f"{who}: {no}{'write' if act == 'fs.write' else 'read'} files in {res[3:] if res.startswith('fs:') else res}"
     site = res[5:] if res.startswith("site:") else res
     if act == "browser.read":
         return f"{who}: {no}read {site} in your browser"
@@ -261,7 +267,9 @@ def usage(store, name: str, grants: list[dict], days: int = USAGE_DAYS) -> dict:
                 u["refused"] += 1
         elif effect == "deny":
             k = f"{action} {resource}"
-            s = stray.setdefault(k, {"action": action, "resource": resource, "times": 0, "last": 0.0})
+            say = grant_words({"action": action, "resource": resource, "principal_kind": "flow"}, name)
+            s = stray.setdefault(k, {"action": action, "resource": resource, "times": 0, "last": 0.0,
+                                     "say": say.split(": ", 1)[-1]})
             s["times"] += 1
             s["last"] = max(s["last"], float(ts or 0))
     refused = sorted(stray.values(), key=lambda s: -s["last"])[:USAGE_REFUSED]
@@ -312,17 +320,31 @@ def detail(store, cfg: dict, name: str) -> dict | None:
     except Exception:  # noqa: BLE001
         db = None
     trig = [_trigger(t) for t in store.flow_triggers(flow=f["name"])]
+    roster = [_member(store, cfg, m) for m in f.get("roster") or []]
+    # Each part carries the keys of the permissions it holds (`who` is the principal the gate
+    # decides for), so the mission's flow can say what every part may do, as App Studio does for
+    # an app. A permission written for nobody on the flow (an older row) is the mission's own.
+    held = {f"subagent:{m['name']}": m for m in roster if not m.get("linked")}
+    mine = []
+    for g in grants:
+        m = held.get(g["who"])
+        (m.setdefault("grants", []) if m is not None else mine).append(g["key"])
+    for m in roster:
+        m.setdefault("grants", [])
+    sinks = sinks or [{"kind": "report", "words": SINK_WORDS["report"]}]
+    starts = trig or [{"kind": "hand", "words": "when you start it", "armed": True, "fires": 0}]
     return {
         "name": f["name"], "title": f.get("description") or f["name"], "recipe": f.get("job") or "",
         "enabled": bool(f.get("enabled")), "space": f.get("space_id") or "",
-        "starts": trig or [{"kind": "hand", "words": "when you start it", "armed": True, "fires": 0}],
+        "starts": starts,
         "told": f.get("mission") or "",
         "master": {"name": f"{f['name']}-master",
                    "words": ("reads the brief, hands pieces to the people below, checks what comes "
                              "back and finishes") if f.get("roster") else
                             ("reads the brief and does the work itself, with its own executor below, "
-                             "then finishes")},
-        "roster": [_member(store, cfg, m) for m in f.get("roster") or []],
+                             "then finishes"),
+                   "grants": mine},
+        "roster": roster,
         "tools": list(perms.get("tools") or []),
         "memory": perms.get("memory") or "",
         "net": list(perms.get("net") or []),
@@ -345,9 +367,38 @@ def detail(store, cfg: dict, name: str) -> dict | None:
                 "words": flowsmod.own_words(own, apps)},
         "limits": {"steps": f.get("max_steps"), "seconds": f.get("max_seconds"),
                    "hand_overs": f.get("max_delegations"), "autonomy": f.get("autonomy_cap") or ""},
-        "delivers": sinks or [{"kind": "report", "words": SINK_WORDS["report"]}],
+        "delivers": sinks,
+        "summary": summary(f["name"], starts, roster, grants, sinks, bool(f.get("enabled"))),
         "last": last_run(store, f["name"]),
     }
+
+
+def _and(words: list[str]) -> str:
+    words = [w for w in words if w]
+    return words[0] if len(words) < 2 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def summary(name: str, starts: list[dict], roster: list[dict], grants: list[dict],
+            sinks: list[dict], enabled: bool) -> str:
+    """What the mission does, in three or four short sentences, built from its definition. The
+    head of the Mission Studio and of `bento job show`, so a person reads the whole flow before
+    any of its parts ("today it is very vague in terms of the flow")."""
+    when = " or ".join(s.get("words") or "" for s in starts[:3]) or "when you start it"
+    people = [m["name"] for m in roster]
+    out = [f"It starts {when}."
+           + ("" if enabled else " It is switched off, so nothing starts it until you turn it on.")]
+    if people:
+        out.append(f"Its orchestrator reads the brief and hands work to {_and(people[:6])}"
+                   + (f" and {len(people) - 6} more" if len(people) > 6 else "") + ".")
+    else:
+        out.append("Its orchestrator reads the brief and does the work itself.")
+    allow = [g for g in grants if g.get("effect") != "deny"]
+    on = sum(1 for g in allow if g.get("on", True))
+    off = len(allow) - on
+    out.append(f"It may use {on} permission{'' if on == 1 else 's'}"
+               + (f" ({off} turned off)" if off else "") + ", and asks you about anything else.")
+    out.append("Its result: " + _and([s.get("words") or s.get("kind") or "" for s in sinks]) + ".")
+    return " ".join(out)
 
 
 def text(d: dict) -> str:
@@ -355,6 +406,8 @@ def text(d: dict) -> str:
     if not d:
         return "No mission by that name."
     out = [f"{d['title']}  ({d['name']}{', switched off' if not d['enabled'] else ''})", ""]
+    if d.get("summary"):
+        out += [d["summary"], ""]
     out.append("1. Starts")
     out += [f"   - {s['words']}{'' if s['armed'] else ' (not armed)'}" for s in d["starts"]]
     out.append("2. What it is told")

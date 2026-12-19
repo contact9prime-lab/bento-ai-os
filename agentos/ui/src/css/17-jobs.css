@@ -223,41 +223,8 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 /* one line under the tabs: what this tab is (JOB_TAB_WORDS) */
 .job-tabsay{margin:6px 2px 12px;color:var(--txt2,var(--dim));font-size:var(--fs-sm);line-height:1.45}
 .fold-tabs .job-tabsay{margin:6px 14px 4px}
-/* a mission taken apart (jobFlowNode): numbered steps joined by a line */
-.job-flow{margin:-2px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
-.jf{list-style:none;margin:0;padding:0;counter-reset:none}
-.jf-step{position:relative;display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:16px}
-.jf-step:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:color-mix(in srgb,var(--acc) 30%,transparent)}
-.jf-n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-sm);
-  color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc))}
-.jf-b{min-width:0}
-.jf-h{display:block;margin:4px 0 6px}
-.jf-p{margin:4px 0;color:var(--txt2,var(--dim));font-size:var(--fs-sm)}
-.jf-l{margin:4px 0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5}
-.jf-l li{overflow-wrap:anywhere}
-.jf-l li.deny{color:var(--err,#c0392b)}
-.jf-who{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
-.jf-who small{color:var(--txt2,var(--dim))}
-.jf-who img{width:22px;height:22px}
-.jf-told{white-space:pre-wrap;font-size:var(--fs-sm);line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
-.jf-told.clip{max-height:9em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-.jf-more{margin-top:6px;background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,32px)}
-.jf-g summary{cursor:pointer;font-size:var(--fs-sm);color:var(--acc);min-height:var(--tap,32px);display:flex;align-items:center}
-.jf-run{margin:6px 0 10px;padding-left:20px;font-size:var(--fs-sm);line-height:1.55}
-.jf-run li{overflow-wrap:anywhere}
-.jf-run li b{font-weight:600}
-.jf-run .jf-fail{color:var(--err,#c0392b)}
-.jf-run .jf-ask{color:var(--warn,#b7791f)}
-.jf-run .jf-end{font-weight:600}
 @media (max-width:560px){.job-row{flex-wrap:wrap}.job-row .grow{flex-basis:100%}}
-/* A mission's executor: one switch per permission (jobExecSet). Off reads as off, in words. */
-.jf-exec li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
-.jf-exec .jf-gt{flex:1;min-width:0;overflow-wrap:anywhere}
-.jf-exec li.off .jf-gt{text-decoration:line-through;color:var(--dim)}
-.jf-exec .jf-sw{flex:none;min-height:var(--tap,32px)}
 
-/* the mission's X-ray button sits above its steps (xray.mission) */
-.jf>.jf-xray{list-style:none;margin:0 0 10px}
 
 /* Missions: two views. The head row holds the title and the one way to the other view. */
 .job-head{display:flex;align-items:center;gap:var(--sp-3);margin:4px 0 var(--sp-2)}
@@ -265,21 +232,3 @@ body.dev-touch .job-hchips .of-chip,body.dev-touch .job-hrow .endbtn,body.dev-to
 .job-head .pact{margin-left:auto}
 .job-new .job-or{margin-top:var(--sp-5)}
 .job-none .linkbtn{font:inherit}
-/* A mission's executor, laid out as an app's: each permission with what it was used for, then
-   what a person adds to it (14a-jobs.js step 4, flows.set_parts). */
-.jf-exec .jf-use{display:block;color:var(--dim);font-size:var(--fs-xs,11.5px);margin-top:2px}
-.jf-sub{display:block;margin-top:10px;font-size:var(--fs-sm)}
-.jf-add{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:2px 12px 8px}
-.jf-add>summary{cursor:pointer;color:var(--acc);font-size:var(--fs-sm);min-height:var(--tap,32px);display:flex;align-items:center}
-.jf-addrow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
-.jf-addrow>b{font-size:var(--fs-sm)}
-.jf-addrow>small{margin-top:-4px}
-.jf-chips{display:flex;flex-wrap:wrap;gap:6px}
-.jf-chips:empty{display:none}
-.jf-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:var(--fs-xs,12px)}
-.jf-x{border:0;background:none;color:var(--dim);cursor:pointer;min-width:var(--tap,28px);min-height:var(--tap,28px);padding:0}
-.jf-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.jf-form input{flex:1 1 160px;min-width:0}
-.jf-form input[type=number]{flex:0 0 90px}
-.jf-form select{flex:1 1 180px;min-width:0}
-.jf-form .endbtn{flex:none;min-height:var(--tap,32px)}

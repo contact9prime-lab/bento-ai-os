@@ -34,7 +34,7 @@ var JOB_TABS=['run','history','build','routines'];
 /* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
    it's getting a bit confusing". */
 var JOB_TAB_WORDS={
-  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Tap Details to see how one runs and what it may use.',
+  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Open one to see its flow, what each part may use, and its runs.',
   history:'Every time something ran without you.',
   build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
@@ -358,7 +358,7 @@ function jobRow(j){
       <div class="sub">${lastLine}</div>
       <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
     </div>
-    <button class="endbtn" onclick="jobDetail(this,'${jsq(j.name)}')" aria-expanded="false">Details</button>
+    <button class="endbtn" onclick="jobStudio('${jsq(j.name)}')" title="Its flow, its executor and its runs">Open</button>
     ${j.kind==='desk'?'':`<button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>`}
     ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
     <button class="endbtn" onclick="jobEdit('${jsq(j.name)}')">Edit</button>
@@ -387,137 +387,6 @@ async function jobEdit(name){
   if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
   openFLW(name);
 }
-/* A mission taken apart, in the order it happens (missionview.py, GET
-   /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "I don't get the
-   details, what the flow of the mission is, what are the things inside it". Built with
-   text nodes: the brief, a step's words and a preview are model or page text. */
-var JOB_DETAIL={open:''};
-async function jobDetail(btn,name){
-  const row=btn.closest('.job-row');if(!row)return;
-  const had=row.nextElementSibling&&row.nextElementSibling.classList.contains('job-flow');
-  document.querySelectorAll('.job-flow').forEach(e=>e.remove());
-  document.querySelectorAll('.job-row [aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
-  if(had&&JOB_DETAIL.open===name){JOB_DETAIL.open='';return}
-  JOB_DETAIL.open=name;btn.setAttribute('aria-expanded','true');
-  const box=document.createElement('div');box.className='job-flow';box.textContent='Reading…';row.after(box);
-  let d;try{d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail')}catch(e){box.textContent=String(e.message||e);return}
-  if(!box.isConnected)return;
-  box.textContent='';box.append(jobFlowNode(d));
-}
-function jobFlowNode(d){
-  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
-  const root=mk('ol','jf');
-  /* the same mission drawn as a chart of what runs where, on the Stage (xray.mission) */
-  const xr=mk('li','jf-xray');const xb=mk('button','endbtn','⌖ X-ray: what runs where');xb.type='button';
-  xb.onclick=()=>stageXray({mission:d.name},'X-ray · '+(d.title||d.name));xr.append(xb);root.append(xr);
-  const step=(n,title,fill)=>{const li=mk('li','jf-step');li.append(mk('span','jf-n',String(n)));
-    const b=mk('div','jf-b');b.append(mk('b','jf-h',title));fill(b);li.append(b);root.append(li);return b};
-  const list=(b,items)=>{if(!items.length)return;const u=mk('ul','jf-l');items.forEach(x=>{const li=mk('li');
-    if(typeof x==='string')li.textContent=x;else li.append(x);u.append(li)});b.append(u)};
-  step(1,'Starts',b=>list(b,(d.starts||[]).map(s=>s.words+(s.armed?'':' (not armed: the mission is off)'))));
-  step(2,'What it is told',b=>{const p=mk('div','jf-told',d.told||'(nothing written)');b.append(p);
-    if((d.told||'').length>420){p.classList.add('clip');const m=mk('button','jf-more','Show all');m.type='button';
-      m.onclick=()=>{p.classList.toggle('clip');m.textContent=p.classList.contains('clip')?'Show all':'Show less'};b.append(m)}});
-  step(3,'Who works on it',b=>{
-    b.append(mk('p','jf-p',`${d.master.name} ${d.master.words}.`));
-    list(b,(d.roster||[]).map(m=>{const f=mk('span','jf-who');
-      if(typeof avatarImg==='function'&&!m.linked){const s=mk('span');s.innerHTML=avatarImg(m.name,'av-tool');f.append(s)}
-      f.append(mk('b','',m.name));
-      const bits=[m.missing?'not on this machine any more':(m.why||m.about||''),m.brain,
-        (m.tools||[]).length?'can use '+m.tools.slice(0,8).join(', ')+((m.tools.length>8)?'…':''):''].filter(Boolean);
-      if(bits.length)f.append(mk('small','',' · '+bits.join(' · ')));return f}));});
-  step(4,'Its executor',b=>{
-    /* Laid out as an app's and an agent's are: each permission in words with its switch, and what
-       the ledger says it was used for. Its sites, recordings, own tools and run limit are added and
-       taken out here (PUT …/executor/parts), not in the Edit form: "too crowded in the mission". */
-    const lim=d.limits||{},u=d.usage||{by_key:{},refused:[],days:30},ago=t=>t?jobAgo(t):'';
-    b.append(mk('p','jf-p jf-exec-say',`What this mission may use, and what it used in the last ${u.days||30} days. Turn any part off here.`));
-    const g=(d.grants||[]);
-    if(g.length){const ul=mk('ul','jf-l jf-exec');g.forEach(x=>{
-      const li=mk('li',(x.effect==='deny'?'deny':'')+(x.on===false?' off':''));
-      const tx=mk('div','jf-gt');const s=mk('span','',x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource));
-      s.title=x.action+' on '+x.resource+(x.note?' · '+x.note:'');tx.append(s);
-      const k=(u.by_key||{})[x.key]||{};
-      if(x.effect!=='deny')tx.append(mk('small','jf-use',k.used?`used ${k.used} time${k.used===1?'':'s'}, last ${ago(k.last)}`
-        +(k.refused?` · refused ${k.refused}`:''):(k.refused?`refused ${k.refused}`:'not used yet')));
-      li.append(tx);
-      if(x.effect!=='deny'){const sw=mk('button','endbtn jf-sw',x.on===false?'Turn on':'Turn off');sw.type='button';
-        sw.setAttribute('aria-pressed',x.on===false?'false':'true');sw.onclick=()=>jobExecSet(d.name,x.key,x.on===false);li.append(sw)}
-      ul.append(li)});b.append(ul)}
-    else b.append(mk('p','jf-p','It holds no permissions yet.'));
-    if((u.refused||[]).length){b.append(mk('b','jf-sub','Refused, not in its executor'));
-      list(b,u.refused.map(r=>`${r.action} on ${r.resource} · ${r.times} time${r.times===1?'':'s'}, last ${ago(r.last)}`))}
-    // what a person adds to it: sites, recordings, its own tools, a run limit
-    const P=d.parts||{sites:[],recordings:[],tools:[],runs_per_day:0};
-    const add=mk('details','jf-add');add.append(mk('summary','',' Add to it: a site, a recording, a tool, a run limit'));
-    if(JOB_DETAIL.addOpen===d.name)add.open=true;add.ontoggle=()=>{JOB_DETAIL.addOpen=add.open?d.name:''};
-    const chips=(items,label,del)=>{const w=mk('div','jf-chips');items.forEach((it,i)=>{const c=mk('span','jf-chip',label(it));
-      const x=mk('button','jf-x','✕');x.type='button';x.setAttribute('aria-label','Take out '+label(it));x.onclick=()=>del(i);c.append(x);w.append(c)});return w};
-    const row=(title,info)=>{const r=mk('div','jf-addrow');const h=mk('b','',title);r.append(h);if(info)r.append(mk('small','mut',info));add.append(r);return r};
-    const MODE={read:'reads only',ask:'acts, asks before posting',auto:'acts and posts on its own'};
-    let r1=row('Sites it works on','in your signed-in browser');
-    r1.append(chips(P.sites,s=>s.site+' · '+MODE[s.mode||'ask'],i=>jobExecParts(d.name,{sites:P.sites.filter((_,j)=>j!==i)})));
-    const f1=mk('div','jf-form');const si=mk('input');si.placeholder='suno.com';si.setAttribute('aria-label','Site');
-    const sm=mk('select');Object.keys(MODE).forEach(k=>{const o=mk('option','',MODE[k]);o.value=k;if(k==='ask')o.selected=true;sm.append(o)});
-    sm.setAttribute('aria-label','What it may do there');
-    const sb=mk('button','endbtn','Add');sb.type='button';sb.onclick=()=>{const v=si.value.trim();if(!v)return;
-      jobExecParts(d.name,{sites:[...P.sites,{site:v,mode:sm.value}]})};f1.append(si,sm,sb);r1.append(f1);
-    let r2=row('Recordings it may replay','kept in the Web window');
-    r2.append(chips(P.recordings,n=>n,i=>jobExecParts(d.name,{recordings:P.recordings.filter((_,j)=>j!==i)})));
-    const f2=mk('div','jf-form');const rs=mk('select');rs.setAttribute('aria-label','Recording');rs.append(mk('option','','Pick one…'));
-    const rb=mk('button','endbtn','Add');rb.type='button';rb.onclick=()=>{if(rs.value)jobExecParts(d.name,{recordings:[...P.recordings,rs.value]})};
-    f2.append(rs,rb);r2.append(f2);
-    apiJSON('/api/recordings').then(x=>{(x.recordings||[]).map(r=>r.name).filter(n=>n&&!P.recordings.includes(n)).forEach(n=>{const o=mk('option','',n);o.value=n;rs.append(o)})}).catch(()=>{});
-    let r3=row('Tools it uses itself','without handing the step to an agent');
-    r3.append(chips(P.tools,n=>n,i=>jobExecParts(d.name,{tools:P.tools.filter((_,j)=>j!==i)})));
-    const f3=mk('div','jf-form');const ti=mk('input');ti.placeholder='run_python, notify or mcp:server';ti.setAttribute('aria-label','Tool');
-    const tb=mk('button','endbtn','Add');tb.type='button';tb.onclick=()=>{const v=ti.value.split(/[\s,]+/).filter(Boolean);if(v.length)jobExecParts(d.name,{tools:[...P.tools,...v]})};
-    f3.append(ti,tb);r3.append(f3);
-    let r4=row('Runs a day at most','0 is no limit');
-    const f4=mk('div','jf-form');const ni=mk('input');ni.type='number';ni.min=0;ni.max=96;ni.value=P.runs_per_day||0;ni.setAttribute('aria-label','Runs a day at most');
-    const nb=mk('button','endbtn','Save');nb.type='button';nb.onclick=()=>jobExecParts(d.name,{runs_per_day:Math.max(0,+ni.value||0)});
-    f4.append(ni,nb);r4.append(f4);
-    b.append(add);
-    const more=[];if(d.memory)more.push('Memory: '+d.memory);
-    if(d.db)more.push('Its own database: '+(typeof d.db==='string'?d.db:(d.db.words||Object.keys(d.db.declared||{}).join(', '))));
-    list(b,more);
-    b.append(mk('p','jf-p',`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`
-      +((d.own||{}).runs_per_day?` Today: ${d.own.runs_today||0} of the ${d.own.runs_per_day} run${d.own.runs_per_day===1?'':'s'} it may have.`:'')));
-  });
-  step(5,'Delivers',b=>list(b,(d.delivers||[]).map(s=>s.words)));
-  step(6,'Last run',b=>{const l=d.last;
-    if(!l){b.append(mk('p','jf-p','It has not run yet.'));return}
-    b.append(mk('p','jf-p',`${l.status||'?'} · ${jobAgo(l.started)} · ${(l.tokens||0).toLocaleString()} tokens`));
-    const u=mk('ol','jf-run');(l.steps||[]).forEach(s=>{const li=mk('li','jf-'+s.kind);
-      if(s.who)li.append(mk('b','',s.who+' '));li.append(document.createTextNode(s.text));u.append(li)});
-    if((l.steps||[]).length)b.append(u);
-    if(l.more)b.append(mk('p','jf-p',`…and ${l.more} more steps.`));
-    const go=mk('button','endbtn','All of this run');go.type='button';
-    go.onclick=()=>jobHistoryFor({mission:d.name});b.append(go)});
-  return root;
-}
-/* Add to or take from a mission's executor (flows.set_parts), then draw its details again in place. */
-async function jobExecParts(name,parts){
-  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor/parts',{method:'PUT',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify(parts)});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
-  toast('Its executor is updated');JOB_DETAIL.addOpen=name;
-  const box=document.querySelector('.job-flow');
-  if(box){try{const x=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');box.textContent='';box.append(jobFlowNode(x))}catch(e){}}
-}
-async function jobExecSet(name,key,on){
-  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(d.error||'could not change it',{kind:'err'});
-  toast(on?'Turned on for this mission':'Turned off for this mission');
-  // the open details are drawn again from the server, in place
-  const box=document.querySelector('.job-flow');
-  if(box){try{const d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail');
-    const open=box.querySelector('details.jf-g');box.textContent='';box.append(jobFlowNode(d));
-    if(open){const n=box.querySelector('details.jf-g');if(n)n.open=true}}catch(e){}}
-}
 async function renderJobs(body,w){
   if(JOBS.tab==='history')return renderJobHistory(body);
   if(JOBS.tab==='schedule')JOBS.tab='run';
@@ -540,7 +409,7 @@ async function renderJobs(body,w){
   /* Two views, never one long page. Reported as "the mission page is completely scattered,
      why does it have things in the bottom; you can have existing missions and the new mission
      option". YOUR MISSIONS is what this machine already does (missions, your agent on a schedule,
-     flows), Details opening under the row. NEW MISSION is how to add one: describe it, or pick
+     flows), Open showing one in the Mission Studio (14d). NEW MISSION is how to add one: describe it, or pick
      from the catalogue for who you are. Somebody arriving to set one up (a recipe picked
      elsewhere, a draft, a recording's Schedule…) lands on New mission; nothing standing yet
      lands there too. */
@@ -548,6 +417,7 @@ async function renderJobs(body,w){
   if(arriving)JOBS.view='new';
   else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
   if(JOBS.view==='new')return jobNewView(body);
+  if(JOBS.view==='studio')return msRender(body);
   const rows=jobGroups(JOBS.installed);
   body.innerHTML=`<div class="pad job-app">
     ${jobTabs()}
@@ -566,10 +436,6 @@ async function renderJobs(body,w){
   const toNew=()=>{JOBS.view='new';renderJobs(body)};
   body.querySelector('#job-new').onclick=toNew;
   const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
-  /* a repaint (a switch flipped, a run ended) keeps the mission you had open, open */
-  if(JOB_DETAIL.open){const b=[...body.querySelectorAll('.job-row button[aria-expanded]')]
-    .find(x=>(x.getAttribute('onclick')||'').includes("'"+jsq(JOB_DETAIL.open)+"'"));
-    if(b){const keep=JOB_DETAIL.open;JOB_DETAIL.open='';jobDetail(b,keep)}else JOB_DETAIL.open=''}
 }
 /* New mission: describe your own first (the brain drafts it, switched off, with what it may
    use), then the catalogue for who you are. Back goes to Your missions, and so does a mission

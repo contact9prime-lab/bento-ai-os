@@ -128,7 +128,7 @@ def test_the_tools_read_and_add(tmp_path, monkeypatch):
 
 
 def test_the_pages_open_the_xray():
-    jobs = (ROOT / "agentos/ui/src/js/14a-jobs.js").read_text()
+    jobs = (ROOT / "agentos/ui/src/js/14d-missionstudio.js").read_text()   # the Mission Studio
     recs = (ROOT / "agentos/ui/src/js/04h-recordings.js").read_text()
     assert "stageXray({mission:d.name}" in jobs
     assert "stageXray({recording:r.id}" in recs
