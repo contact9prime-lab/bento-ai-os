@@ -63,7 +63,8 @@ def test_each_host_draws_the_tab():
     assert "{memory:renderMemory,graph:renderKG,soul:renderSoul}" in profile
     # Schedule was folded into Missions (2026-12): your agent on a schedule is a mission whose
     # team is your agent, listed in the same tab (docs/design/blocks.md)
-    assert "var JOB_TABS=['run','history','build','routines'];" in jobs
+    # Flows (fixed steps a mission can play) have a tab of their own, not the list's bottom
+    assert "var JOB_TABS=['run','flows','history','build','routines'];" in jobs
     assert "renderTasks(sch,{inline:true})" in jobs and "await renderAutomations(" in jobs
 
 

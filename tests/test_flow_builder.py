@@ -90,4 +90,5 @@ def test_the_page_offers_new_flow_and_record_here():
     js = (ROOT / "agentos/ui/src/js/04h-recordings.js").read_text()
     assert "/api/recordings/new" in js and "Record browser steps here" in js
     assert "draft:r.draft,at:into.at" in js, "the splice names the server's draft, never steps"
-    assert "jobFlows(body.querySelector('.job-flows'))" in (ROOT / "agentos/ui/src/js/14a-jobs.js").read_text()
+    jobs = (ROOT / "agentos/ui/src/js/14a-jobs.js").read_text()
+    assert "jobFlows(body.querySelector('.job-flows'))" in jobs and "if(JOBS.tab==='flows')" in jobs

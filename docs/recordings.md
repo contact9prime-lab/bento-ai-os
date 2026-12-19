@@ -22,11 +22,11 @@ You can make a recording two ways:
 
 ## Build a flow in Bento
 
-A flow doesn't have to start in the browser. On the Missions tab, under **Flows**, type a name and press **＋ New flow**. Then add its steps in order: run code, ask one of your agents, ask one of your apps, or send a message. Each step can use what the one before it answered (`{last}`).
+A flow doesn't have to start in the browser. In Missions, on the **Flows** tab, type a name and press **＋ New flow**. Then add its steps in order: run code, ask one of your agents, ask one of your apps, or send a message. Each step can use what the one before it answered (`{last}`).
 
 When part of it happens in a browser, choose where it goes and press **Record browser steps here**. The Web window opens and its bar says which flow you are recording into. Do the steps in the page and press **Stop and keep**: they go into the flow at that place. Any step can be taken out again.
 
-A flow built on the Missions tab, with a code step and the place for browser steps.
+A flow built on the Flows tab, with a code step and the place for browser steps.
 
 ![A flow called Morning orders on the Missions tab, with Add a step and Record browser steps here](screenshots/flow-build-steps-desk.png)
 
@@ -38,9 +38,9 @@ The whole flow on the Stage with ⌖ X-ray: the browser step, then the code step
 
 ![The X-ray of Morning orders: open a page in the shared browser, then run code in the sandbox](screenshots/flow-build-xray-desk.png)
 
-On a phone the Flows section is one column.
+On a phone the Flows tab is one column. Each flow says which missions play it.
 
-![The Flows section of the Missions tab on a phone](screenshots/flow-build-phone.png)
+![The Flows tab on a phone: Check prices, played by morning-picks](screenshots/flows-tab-phone.png)
 
 From a terminal: `bento recordings new NAME`, then `bento recordings step NAME --code …`. Your agent can do it too: `flow_add_step` with a new name makes the flow, and you say yes on a card that shows the step.
 
