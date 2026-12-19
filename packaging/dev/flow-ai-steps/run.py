@@ -68,7 +68,7 @@ async def tidy(p):
 
 
 async def open_missions(p):
-    await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove();openApp('jobs')}")
+    await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove();JOBS.tab='flows';openApp('jobs');refreshApp('jobs')}")
     await p.wait_for_selector(".job-flows .rcd-row", timeout=20000)
     row = p.locator(".job-flows .rcd-row", has_text="Statement digest")
     if await row.locator(".rcd-plan").count() == 0:

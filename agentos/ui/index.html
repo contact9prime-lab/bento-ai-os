@@ -6190,6 +6190,8 @@ body.zero-face .of-co{display:none}
 .rcd-top{display:flex;gap:10px;align-items:center}
 .rcd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rcd-nm b{overflow-wrap:anywhere}.rcd-nm span{color:var(--dim);font-size:12px}
+.rcd-by{color:var(--dim);font-size:12px}.rcd-by .linkbtn{font-size:12px;padding:0}
+body.phone .rcd-by .linkbtn,body.dev-touch .rcd-by .linkbtn{min-height:44px;padding:0 4px}
 .rcd-row .pact,.rcd-row .endbtn,.bw-panel .pact,.bw-panel .endbtn{min-height:var(--tap,34px)}
 .rcd-acts{display:flex;gap:8px}
 .rcd-vals{display:flex;flex-direction:column;gap:6px}.rcd-vals:empty{display:none}
@@ -10639,6 +10641,11 @@ body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
 .ms-grp{margin:0 0 14px}
 .ms-gh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 .ms-gh small{font-size:var(--fs-xs,12px)}
+/* a name that opens what it names: an agent, an app, a mission, a flow */
+.ms-link{font:inherit;color:var(--acc);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent);text-underline-offset:2px}
+.ms-link:hover{text-decoration-color:var(--acc)}
+.ms-openag{margin:4px 0 8px}
 .ms-refused>b{display:block;margin-bottom:4px;font-size:var(--fs-sm)}
 .ms-refused .ms-g{display:block}
 
@@ -10712,7 +10719,7 @@ body.dev-mobile .cm-conn .cm-x,body.phone .cm-conn .cm-x{width:44px;height:44px}
   .ms-wrap .ms .ms-acts>button,.ms-wrap .ms .ms-tab,.ms-wrap .ms .ms-node,.ms-wrap .ms .ms-card,.ms-wrap .ms .ms-run,
   .ms-wrap .ms .ms-sw,.ms-wrap .ms .ms-x,.ms-wrap .ms .ms-form .endbtn,.ms-wrap .ms .ms-add>summary,
   .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn,
-  .ms-wrap .ms .ms-form select,
+  .ms-wrap .ms .ms-link,.ms-wrap .ms .ms-openag,.ms-wrap .ms .ms-form select,
   .ms-wrap .ms .ms-form input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .ms-wrap .ms .ms-x{min-width:44px}
   .ms-cards{grid-template-columns:1fr}
@@ -21067,6 +21074,12 @@ function rcdRow(w,r){
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
+  // the missions that play it, each a door to that mission in the Mission Studio
+  if((r.missions||[]).length&&typeof jobStudio==='function'){
+    const by=document.createElement('div');by.className='rcd-by';by.append('Played by ');
+    r.missions.forEach((m,i)=>{if(i)by.append(', ');const b=document.createElement('button');b.className='linkbtn';
+      b.textContent=m;b.onclick=()=>{JOBS.tab='run';openApp('jobs');setTimeout(()=>jobStudio(m),200)};by.append(b)});
+    el.querySelector('.rcd-nm').appendChild(by)}
   const vals=el.querySelector('.rcd-vals');
   Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
     const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
@@ -21334,12 +21347,11 @@ async function rcdNew(name){
     toast('✓ Made “'+got.recording.name+'”. Add its first step.',{kind:'ok'});return got.recording}
   catch(e){toast(e.message,{kind:'err'});return null}
 }
-/* Missions → Missions: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). */
+/* Missions → Flows: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). What a
+   flow is said once, by the tab (JOB_TAB_WORDS.flows). */
 async function jobFlows(box){
   if(!box)return;
-  box.innerHTML=`<h3 style="margin-top:18px">Flows</h3>
-    <p class="mut">Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.</p>
-    <div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
+  box.innerHTML=`<div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
       <button class="pact job-flow-go">＋ New flow</button></div>
     <div class="rcd-list job-flow-list" role="list"></div>`;
   const inp=box.querySelector('.job-flow-name'),go=box.querySelector('.job-flow-go');
@@ -21920,7 +21932,8 @@ var PLACES=[
   ['Suggested','brief','Brief → Suggested',['suggestion','suggestions','suggested','ideas','proposal','proposals','what should i do','recommend','recommendations','proactive'],placeBrief('suggested')],
   ['How I’m doing','brief','Brief → How I’m doing',['self check','self-check','selfcheck','health','what can you do','capabilities','what is not working','not working','gaps','fell short','mistakes','self aware','self evaluation','evaluate','status'],placeBrief('self')],
   ['Run missions','jobs','Missions → Run',['mission','missions','job','jobs','recipe','recipes','daily','describe a mission','catalogue'],placeMissions('run')],
-  ['Flows','jobs','Missions → Build → Flows',['flow','flows','workflow','workflows','trigger','triggers','webhook','cron','schedule','orchestrator','fabric','automation'],placeMissions('build','flows')],
+  ['Flows','jobs','Missions → Flows',['flow','flows','workflow','workflows','recording','recordings','recorded','replay','steps','record steps','browser steps'],placeMissions('flows')],
+  ['Edit missions','jobs','Missions → Edit',['workflow','workflows','trigger','triggers','webhook','cron','schedule','orchestrator','fabric','automation','edit mission'],placeMissions('build','flows')],
   ['Mission agents','jobs','Missions → Build → Agents',['roster','specialist','specialists','subagent','subagents','new agent'],placeMissions('build','agents')],
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
@@ -36727,7 +36740,7 @@ document.addEventListener('click', e => {
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
 var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:''};
-var JOB_TABS=['run','history','build','routines'];
+var JOB_TABS=['run','flows','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
@@ -36737,13 +36750,14 @@ var JOB_TABS=['run','history','build','routines'];
    it's getting a bit confusing". */
 var JOB_TAB_WORDS={
   run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Open one to see its flow, what each part may use, and its runs.',
+  flows:'Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.',
   history:'Every time something ran without you.',
   build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
 /* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
 if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','Flows','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
     +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
@@ -37100,6 +37114,13 @@ async function renderJobs(body,w){
     await renderAutomations(body.querySelector('.fold-body'),w);
     return;
   }
+  if(JOBS.tab==='flows'){
+    // Flows have a place of their own: fixed steps a mission can play, built here or recorded
+    // in the Web window (04h). They sat under the list of missions, which read as an afterthought.
+    body.innerHTML=`<div class="pad job-app">${jobTabs()}<div class="job-flows"></div></div>`;
+    jobFlows(body.querySelector('.job-flows'));
+    return;
+  }
   if(JOBS.tab==='build'){
     body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
     await renderFabric(body,w);
@@ -37128,13 +37149,10 @@ async function renderJobs(body,w){
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut job-none">No missions yet. <button class="linkbtn" id="job-new2">Add your first</button>.</p>`}
-    <div class="job-sched" id="job-sched"></div>
-    <div class="job-flows"></div></div>`;
+    <div class="job-sched" id="job-sched"></div></div>`;
   /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
      one word (docs/design/blocks.md). The old Schedule tab is this section. */
   const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
-  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
-  jobFlows(body.querySelector('.job-flows'));
   const toNew=()=>{JOBS.view='new';renderJobs(body)};
   body.querySelector('#job-new').onclick=toNew;
   const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
@@ -37239,6 +37257,19 @@ function jobAIWire(body){
 }
 
 async function jobRunNow(name){
+  /* A mission that is switched off holds none of its permissions (enabling is what grants), so
+     a run of it had every app call refused, with a refusal that said to add an app it already
+     listed. Say so before it runs, and offer to turn it on. */
+  const row=(JOBS.installed||[]).find(j=>j.name===name);
+  const d=(typeof MSTUDIO==='object'&&MSTUDIO.d&&MSTUDIO.d.name===name)?MSTUDIO.d:null;
+  const on=d?d.enabled:(row?row.enabled!==false:true);
+  if(!on&&!(row&&row.kind==='desk')){
+    const pick=await osDialog({title:'“'+name+'” is switched off',
+      message:'A mission that is off holds none of its permissions, so the steps that need one will wait for you or be refused. Turn it on first?',
+      confirmText:'Turn it on and run',altText:'Run it as it is'});
+    if(!pick)return;
+    if(pick===true&&typeof enableFlow==='function')await enableFlow(name,true);
+  }
   try{
     const d=await (await fetch(`/api/jobs/${encodeURIComponent(name)}/run`,{method:'POST'})).json();
     if(d.error){toast(d.error);return}
@@ -38439,6 +38470,24 @@ function msRoom(w){
 function msEl(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=String(x);return e}
 function msBtn(label,cls,fn,title){const b=msEl('button',cls||'endbtn',label);b.type='button';if(title)b.title=title;b.onclick=fn;return b}
 function msPlural(n,w){return n+' '+w+(n===1?'':'s')}
+/* What a mission names can be opened from where it is named: an agent opens its editor, an app
+   its window, a mission or department its studio, a flow the Flows tab with its steps open. A
+   link is read off the permission by the server (missionview.link_of); a gone thing has none. */
+function msOpen(l){
+  if(!l)return;
+  if(l.kind==='agent'&&typeof agentEdit==='function')return agentEdit(l.name);
+  if(l.kind==='app'&&l.id)return openApp('ua_'+l.id);
+  if(l.kind==='mission')return jobStudio(l.name);
+  if(l.kind==='flow'){if(typeof RCD==='object')RCD.steps=l.id;JOBS.tab='flows';JOBS.view='list';return refreshApp('jobs')}
+}
+function msLinkBtn(text,l){const b=msEl('button','linkbtn ms-link',text);b.type='button';
+  b.title={agent:'Open this agent',app:'Open this app',mission:'Open this mission',flow:'Open this flow'}[l.kind]||'Open';
+  b.onclick=e=>{e.stopPropagation();msOpen(l)};return b}
+/* `text` with the part that names `l` as a button, the rest as text nodes */
+function msLinked(text,l){
+  const span=msEl('span');const lab=l&&l.label?String(l.label):'';const i=lab?text.indexOf(lab):-1;
+  if(i<0){span.textContent=text;if(l)span.append(' ',msLinkBtn('Open',l));return span}
+  span.append(text.slice(0,i),msLinkBtn(lab,l),text.slice(i+lab.length));return span}
 
 async function msRender(body){
   MSTUDIO.body=body;
@@ -38604,7 +38653,8 @@ function msGrantRow(d,x){
   const u=(d.usage||{}).by_key||{};
   const li=msEl('li','ms-g'+(x.effect==='deny'?' deny':'')+(x.on===false?' off':''));
   const tx=msEl('div','ms-gt');
-  const s=msEl('span','',x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource));
+  const said=x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource);
+  const s=x.link?msLinked(said,x.link):msEl('span','',said);
   s.title=x.action+' on '+x.resource+(x.note?' · '+x.note:'');tx.append(s);
   const k=u[x.key]||{};
   if(x.effect!=='deny')tx.append(msEl('small','ms-use',k.used?`used ${msPlural(k.used,'time')}, last ${jobAgo(k.last)}`
@@ -38626,13 +38676,14 @@ function msExecutor(d){
   const box=msEl('div','ms-exec');
   const u=d.usage||{days:30};
   box.append(msEl('p','ms-p',`What this mission may use, who holds each permission, and what it used in the last ${u.days||30} days. Turn any of it off here.`));
-  const grp=(title,sub,keys,empty)=>{const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');h.append(msEl('b','',title));
+  const grp=(title,sub,keys,empty,link)=>{const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');
+    const t=msEl('b');t.append(link?msLinkBtn(title,link):title);h.append(t);
     if(sub)h.append(msEl('small','mut',sub));s.append(h,msGrantList(d,keys,empty));box.append(s)};
   grp('Orchestrator',(d.master||{}).name,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.');
   (d.roster||[]).forEach(m=>{
     if(m.linked){const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');h.append(msEl('b','',m.name),msEl('small','mut','on a linked team'));
       s.append(h,msEl('p','ms-p mut','Its team’s own permissions decide what it does. This mission may only ask it.'));box.append(s);return}
-    grp(m.name,m.brain||'',m.grants)});
+    grp(m.name,m.brain||'',m.grants,'',m.missing?null:{kind:'agent',name:m.name,label:m.name})});
   if((u.refused||[]).length){
     const s=msEl('section','ms-grp ms-refused');s.append(msEl('b','','Refused, not in its executor'));
     const ul=msEl('ul','ms-gl');u.refused.forEach(r=>{const li=msEl('li','ms-g');
@@ -38759,6 +38810,7 @@ function msInspector(d){
     head('Agent',m.name||'');
     if(typeof avatarImg==='function'&&!m.linked){const s=msEl('div','ms-iface');s.innerHTML=avatarImg(m.name,'av-tool');box.append(s)}
     if(m.missing)box.append(msEl('p','ms-p','This agent is not on this machine any more. The mission hands it nothing until you add it back or change the team in Edit.'));
+    if(m.name&&!m.missing&&!m.linked)box.append(msBtn('Open @'+m.name,'endbtn ms-openag',()=>msOpen({kind:'agent',name:m.name})));
     if(m.why)box.append(msEl('p','ms-p','On this mission: '+m.why));
     if(m.about&&m.about!==m.why)box.append(msEl('p','ms-p mut',m.about));
     list([m.brain?'Thinks with '+m.brain:'',(m.tools||[]).length?'Can use '+m.tools.join(', '):'']);
@@ -38793,7 +38845,9 @@ function msInspector(d){
 }
 function msRunSteps(box,l){
   const u=msEl('ol','ms-steps');(l.steps||[]).forEach(s=>{const li=msEl('li','ms-s-'+s.kind);
-    if(s.who)li.append(msEl('b','',s.who+' '));li.append(document.createTextNode(s.text));u.append(li)});
+    const d=MSTUDIO.d||{};const agent=(d.roster||[]).some(m=>m.name===s.who&&!m.missing&&!m.linked);
+    if(s.who){const b=msEl('b');b.append(agent?msLinkBtn(s.who,{kind:'agent',name:s.who}):s.who);li.append(b,' ')}
+    li.append(document.createTextNode(s.text));u.append(li)});
   if((l.steps||[]).length)box.append(u);
   if(l.more)box.append(msEl('p','ms-p mut',`…and ${l.more} more steps.`));
 }

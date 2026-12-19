@@ -83,6 +83,11 @@
 .ms-grp{margin:0 0 14px}
 .ms-gh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 .ms-gh small{font-size:var(--fs-xs,12px)}
+/* a name that opens what it names: an agent, an app, a mission, a flow */
+.ms-link{font:inherit;color:var(--acc);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent);text-underline-offset:2px}
+.ms-link:hover{text-decoration-color:var(--acc)}
+.ms-openag{margin:4px 0 8px}
 .ms-refused>b{display:block;margin-bottom:4px;font-size:var(--fs-sm)}
 .ms-refused .ms-g{display:block}
 
@@ -156,7 +161,7 @@
   .ms-wrap .ms .ms-acts>button,.ms-wrap .ms .ms-tab,.ms-wrap .ms .ms-node,.ms-wrap .ms .ms-card,.ms-wrap .ms .ms-run,
   .ms-wrap .ms .ms-sw,.ms-wrap .ms .ms-x,.ms-wrap .ms .ms-form .endbtn,.ms-wrap .ms .ms-add>summary,
   .ms-wrap .ms .ms-insp .endbtn,.ms-wrap .ms .ms-insp .pact,.ms-wrap .ms .ms-runs>.endbtn,
-  .ms-wrap .ms .ms-form select,
+  .ms-wrap .ms .ms-link,.ms-wrap .ms .ms-openag,.ms-wrap .ms .ms-form select,
   .ms-wrap .ms .ms-form input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
   .ms-wrap .ms .ms-x{min-width:44px}
   .ms-cards{grid-template-columns:1fr}

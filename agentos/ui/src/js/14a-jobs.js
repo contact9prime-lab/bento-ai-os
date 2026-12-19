@@ -25,7 +25,7 @@
    `var`, not `let` — this file is concatenated into one script and 14-docs-setup
    calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
 var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:''};
-var JOB_TABS=['run','history','build','routines'];
+var JOB_TABS=['run','flows','history','build','routines'];
 /* Run = the value view (what is running for you, what it did); History = every run that
    happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
    (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
@@ -35,13 +35,14 @@ var JOB_TABS=['run','history','build','routines'];
    it's getting a bit confusing". */
 var JOB_TAB_WORDS={
   run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Open one to see its flow, what each part may use, and its runs.',
+  flows:'Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.',
   history:'Every time something ran without you.',
   build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
   routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
 /* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
 if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
 function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
+  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','Flows','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
     +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
 }
 function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
@@ -398,6 +399,13 @@ async function renderJobs(body,w){
     await renderAutomations(body.querySelector('.fold-body'),w);
     return;
   }
+  if(JOBS.tab==='flows'){
+    // Flows have a place of their own: fixed steps a mission can play, built here or recorded
+    // in the Web window (04h). They sat under the list of missions, which read as an afterthought.
+    body.innerHTML=`<div class="pad job-app">${jobTabs()}<div class="job-flows"></div></div>`;
+    jobFlows(body.querySelector('.job-flows'));
+    return;
+  }
   if(JOBS.tab==='build'){
     body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
     await renderFabric(body,w);
@@ -426,13 +434,10 @@ async function renderJobs(body,w){
     ${jobReadyLine()}
     ${jobSummaryLine(JOBS.summary)}
     ${rows||`<p class="mut job-none">No missions yet. <button class="linkbtn" id="job-new2">Add your first</button>.</p>`}
-    <div class="job-sched" id="job-sched"></div>
-    <div class="job-flows"></div></div>`;
+    <div class="job-sched" id="job-sched"></div></div>`;
   /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
      one word (docs/design/blocks.md). The old Schedule tab is this section. */
   const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
-  // flows: steps that replay the same way, built here or recorded in the Web window (04h)
-  jobFlows(body.querySelector('.job-flows'));
   const toNew=()=>{JOBS.view='new';renderJobs(body)};
   body.querySelector('#job-new').onclick=toNew;
   const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
@@ -537,6 +542,19 @@ function jobAIWire(body){
 }
 
 async function jobRunNow(name){
+  /* A mission that is switched off holds none of its permissions (enabling is what grants), so
+     a run of it had every app call refused, with a refusal that said to add an app it already
+     listed. Say so before it runs, and offer to turn it on. */
+  const row=(JOBS.installed||[]).find(j=>j.name===name);
+  const d=(typeof MSTUDIO==='object'&&MSTUDIO.d&&MSTUDIO.d.name===name)?MSTUDIO.d:null;
+  const on=d?d.enabled:(row?row.enabled!==false:true);
+  if(!on&&!(row&&row.kind==='desk')){
+    const pick=await osDialog({title:'“'+name+'” is switched off',
+      message:'A mission that is off holds none of its permissions, so the steps that need one will wait for you or be refused. Turn it on first?',
+      confirmText:'Turn it on and run',altText:'Run it as it is'});
+    if(!pick)return;
+    if(pick===true&&typeof enableFlow==='function')await enableFlow(name,true);
+  }
   try{
     const d=await (await fetch(`/api/jobs/${encodeURIComponent(name)}/run`,{method:'POST'})).json();
     if(d.error){toast(d.error);return}

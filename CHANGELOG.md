@@ -11,6 +11,12 @@
 - **A new look, and the rules behind it.** Bento has design guidelines now (docs/design/guidelines.md) and a small set of components built from them: headers, tabs, cards, lists, fields, chips, stats and empty states. Projects is the first app built only from them, so it reads the same on every theme, light or dark, and on a phone. Missions, the Registry, App Studio, Chat and Settings move to them next.
 - **Missions can follow a repository**: start on a push to main, a pull request or a release, checked every 90 seconds or so.
 
+## 0.105.0 — 2026-12-19
+
+- **Flows have a tab of their own.** Missions now reads Missions · Flows · History · Edit · Shortcuts. Before, flows sat at the bottom of the list of missions. Each flow says which missions play it, and a tap opens that mission.
+- **Names in a mission open what they name.** In the Mission Studio an agent's name opens its editor, an app's opens the app, a flow's opens it with its steps, and a mission's opens that mission.
+- **A switched-off mission says so.** It holds none of its permissions, so an app it lists was refused with "add it to the apps it may call". Now the refusal says it is switched off, and Run now offers to turn it on first.
+
 ## 0.104.0 — 2026-12-19
 
 - **A mission can start another mission or a department.** In the Mission Studio, Executor → Add to it → Missions and departments it may start. Each one runs as its own mission and its answer comes back; a department's head leads it and its bosses sign it off. Before, a mission given `run_flow` as its own tool was refused every time.
