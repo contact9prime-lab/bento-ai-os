@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.0 — 2026-12-19
+
+- **A mission can start another mission or a department.** In the Mission Studio, Executor → Add to it → Missions and departments it may start. Each one runs as its own mission and its answer comes back; a department's head leads it and its bosses sign it off. Before, a mission given `run_flow` as its own tool was refused every time.
+- A chain that would loop (A starts B, B starts A) is refused, and missions start each other four deep at most.
+- `bento flow add NAME --may-start sales-desk` does the same from a terminal, and `bento job show` says what a mission may start.
+
 ## 0.103.0 — 2026-12-19
 
 - **An answer ends with what it made.** When a chat turn makes an app, a mission or a file, a card for each sits under the answer with Open. An app that needs permissions has Approve what it uses, which opens its permission screen; a mission, saved switched off, has Review and turn on, which shows what it would be allowed and switches it on. The cards stay when you come back, and never ask again for what you already approved.
