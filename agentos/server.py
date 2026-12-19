@@ -27201,6 +27201,9 @@ async def _run_chat(cid: str, data: dict):
                                                           finished=turn_done))
                 if any(ok for ok, _ in commits) and not turn_done:
                     asyncio.ensure_future(state["broadcast"]({"type": "apps"}))
+                with contextlib.suppress(Exception):
+                    _done = [c for c in (chat_app, checkout) if c]
+                    _chatapp.tidy(_done, [{"saved": ok} for ok, _ in commits])
                 if team_token:
                     from . import mcpbridge as _bridge
                     _bridge.close_session(team_token)

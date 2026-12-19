@@ -24317,6 +24317,7 @@ function actDetail(name, args) {
   if (name === 'schedule_task') {
     const every = args.schedule_type === 'interval' && args.interval_minutes ? 'every ' + args.interval_minutes + ' min'
       : args.schedule_type === 'daily' ? 'daily at ' + (args.at_time || '09:00')
+      : args.schedule_type === 'weekdays' ? 'every weekday at ' + (args.at_time || '09:00')
       : args.schedule_type === 'weekly' ? 'weekly at ' + (args.at_time || '09:00')
       : args.schedule_type === 'once' ? 'once, in ' + (args.delay_minutes || 0) + ' min' : s('schedule_type');
     return cut(every + ': ' + s('prompt'), 120);
@@ -38466,7 +38467,7 @@ async function renderTasks(body,opts){
       <input id="task-prompt" placeholder="What should your agent do each time?">
       <div class="row" style="margin-top:8px">
         <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
         <input id="task-when" placeholder="minutes, like 60">
         <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
       </div>`;
@@ -38483,7 +38484,7 @@ async function renderTasks(body,opts){
     <input id="task-prompt" placeholder="What should the agent do when this fires?">
     <div class="row" style="margin-top:8px">
       <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-        <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+        <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
       <input id="task-when" placeholder="minutes — e.g. 60">
       <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
     </div>
@@ -38497,14 +38498,14 @@ function taskOpenApp(id){
 }
 function taskTypeHint(){
   const t=$('#task-type').value,w=$('#task-when');if(!w)return;
-  w.placeholder=t==='daily'?'time — e.g. 09:00':t==='once'?'minutes from now — e.g. 15':'minutes — e.g. 60';
+  w.placeholder=t==='daily'||t==='weekdays'?'time — e.g. 09:00':t==='once'?'minutes from now — e.g. 15':'minutes — e.g. 60';
 }
 async function addTask(){
   const type=$('#task-type').value,when=$('#task-when').value.trim(),prompt=$('#task-prompt').value.trim();
   if(!prompt)return;
   const body={prompt,schedule_type:type};
   if(type==='interval')body.interval_minutes=+when||60;
-  if(type==='daily')body.at_time=when||'09:00';
+  if(type==='daily'||type==='weekdays')body.at_time=when||'09:00';
   if(type==='once')body.delay_minutes=+when||0;
   await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});refreshApp('tasks');}
 async function toggleTask(id,en){await fetch('/api/tasks/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!!en})});refreshApp('tasks');}
@@ -52127,7 +52128,7 @@ function tieViewHTML(vw){
   if(vw.what==='events')return devEventsList(r);
   if(vw.what==='sessions')return `<ul class="tie-rows">${r.map(c=>`<li><button class="tie-conv" data-tie="conv" data-cid="${esc(c.id)}"><b>${esc(c.title||'chat')}</b><span class="mut">${c.messages} messages · ${when(c.updated_at)}</span></button></li>`).join('')}</ul>`;
   if(vw.what==='schedules'){
-    const every=x=>x.schedule_type==='daily'?'every day at '+x.at_time:x.schedule_type==='weekly'?'every '+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][x.weekday]+' at '+x.at_time
+    const every=x=>x.schedule_type==='daily'?'every day at '+x.at_time:x.schedule_type==='weekdays'?'every weekday at '+x.at_time:x.schedule_type==='weekly'?'every '+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][x.weekday]+' at '+x.at_time
       :x.schedule_type==='interval'?'every '+Math.round((x.interval_seconds||0)/60)+' min':'once';
     return `<ul class="tie-rows">${r.map(x=>`<li class="tie-sch"><div><b>${esc(x.prompt)}</b><span class="mut">${esc(every(x))}${x.next_run?' · next '+when(x.next_run):''}${x.last_result?' · last: '+esc(String(x.last_result).replace(/\s+/g,' ').slice(0,80)):''}</span></div>
       <button class="endbtn" data-tie="unsched" data-k="${esc(vw.k)}" data-tid="${esc(x.id)}">Cancel</button></li>`).join('')}</ul>`}

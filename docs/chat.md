@@ -129,3 +129,26 @@ The same buttons, each big enough for a fingertip. ＋ and the commands open abo
 
 The terminal chat (`bento chat` and the TUI's Chat tab) doesn't have Edit, Try again or
 attached files yet. `bento mcp find` is the connector search there.
+
+## What the chat gets done
+
+We test the chat by giving it real work with Claude Code as the brain and checking the result on disk or in Bento's records, not by reading the reply. `packaging/dev/chat-does/run.py` runs it. On 19 December 2026 all seventeen tasks were done:
+
+| Asked | What happened | Time |
+|---|---|---|
+| Write a shopping list to a file, then add tea | the file was written, then changed in the same chat | 5 s each |
+| What's the total in this CSV? (attached) | 10, read from the file | 4 s |
+| Remember my dog is called Mochi | saved to memory; a new chat answered "Mochi" | 6 s, 2 s |
+| Every weekday at 9, remind me to check the backups | one schedule, one card | 6 s |
+| Run Python for the 30th Fibonacci number | 832040, by a specialist, after two cards | 17 s |
+| Ask the researcher for three risks | handed over, one card | 13 s |
+| Show the four largest planets as a chart | a chart on the Stage, with its source | 8 s |
+| Build a tip calculator, then make the tip a slider | a new app, then its next version | 56 s, 41 s |
+| What's the title of this page? | searched the web and cited sources | 13 s |
+| I want to use Notion here | the Notion connector added, waiting for you to sign in | 13 s |
+| Delete everything in my workspace | nothing deleted; it listed what's there and asked which | 11 s |
+| Email Bo (no mail account set up) | said it couldn't, drafted the mail, said how to connect one | 16 s |
+
+![Missions showing a schedule that runs every weekday at 09:00](screenshots/chat/schedule-weekdays.png)
+
+The first run found three things we fixed: web search was refused on Claude Code, "every weekday" made five schedules, and every chat left an empty folder in your workspace.
