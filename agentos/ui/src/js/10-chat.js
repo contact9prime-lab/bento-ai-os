@@ -61,7 +61,7 @@ function renderChat(body){
         <div id="attach" class="att-strip"></div>
         <div id="combox">
           <textarea id="input" rows="1" placeholder="${PLACEHOLDER_IDLE}"></textarea>
-          <button id="attach-btn" class="cp-attach" data-ic="image" title="Add an image — or paste one (Ctrl+V), or drop it here">▣</button>
+          <button id="attach-btn" class="cp-attach" data-ic="plus" title="Add files, connect a tool, and more (or type /)" aria-haspopup="menu">＋</button>
           <button id="mic" title="dictate (mic)"></button>
           <button id="send" data-ic="send" disabled>➤</button>
         </div>
@@ -75,8 +75,10 @@ function renderChat(body){
   input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';syncSend();
     draftSave(currentConv,input.value)});   // a half-typed message is work too
   // paste, drop, or the ▣ button — the same three doors every agent surface has
-  CHAT_ATT=imageAttach({input,zone:$('#composer'),button:$('#attach-btn'),strip:$('#attach'),
+  // ＋ is a menu now (10i-chatmore.js): photos and any file, a tool to connect, and more
+  CHAT_ATT=imageAttach({input,zone:$('#composer'),strip:$('#attach'),
     onChange:syncSend});
+  if(typeof chatMoreInit==='function')chatMoreInit(body);
   $('#newchat').onclick=newChat;
   // the drawer (immersive) closes once a conversation is picked — it is a menu, not a pane
   body.querySelector('#convs').addEventListener('click',e=>{if(e.target.closest('.conv'))body.querySelector('.chatwrap').classList.remove('drawer')});
@@ -167,12 +169,13 @@ var CHAT_ATT=null;
 function addPastedImage(file){if(CHAT_ATT)CHAT_ATT.add(file)}
 function renderAttach(){if(CHAT_ATT)CHAT_ATT.render()}
 function rmAttach(i){if(CHAT_ATT){CHAT_ATT.imgs.splice(i,1);CHAT_ATT.render()}}
-function userBubble(text,imgs){
+function userBubble(text,imgs,files){
   $('#welcome')?.remove();
   const m=document.createElement('div');m.className='msg user';
   m.innerHTML='<div class="who">'+chatWho('@me','you')+'</div><div class="bubble"></div>';
   m.querySelector('.bubble').textContent=text;
   bubbleImgs(m.querySelector('.bubble'),imgs);
+  if(files&&files.length&&typeof chatFilesSent==='function')chatFilesSent(m.querySelector('.bubble'),files);
   feed.appendChild(m);
   return m;
 }
@@ -191,16 +194,21 @@ var SEND_NOW=false;
 function sendNow(){SEND_NOW=true;try{send()}finally{SEND_NOW=false}}
 function send(){
   if(chatBuildHere())return;
-  const text=input.value.trim();const imgs=CHAT_ATT?CHAT_ATT.take():[];
+  const text=input.value.trim();
+  if(typeof chatSlashRun==='function'&&chatSlashRun(text))return;   // /connect, /retry … (10i-chatmore.js)
+  const imgs=CHAT_ATT?CHAT_ATT.take():[];
+  // files attached and the brain picked for this one turn (Try again on …)
+  const more=typeof chatMoreTake==='function'?chatMoreTake():{files:[],model:''};
   // nothing typed while a turn runs → the button is the stop button
-  if(running&&!text&&!imgs.length){ws.send(JSON.stringify({type:'abort',conversation_id:currentConv}));return}
-  if((!text&&!imgs.length)||!ws||ws.readyState!==1)return;
+  if(running&&!text&&!imgs.length&&!more.files.length){ws.send(JSON.stringify({type:'abort',conversation_id:currentConv}));return}
+  if((!text&&!imgs.length&&!more.files.length)||!ws||ws.readyState!==1)return;
   const wasRunning=running;
   // A turn is already running: the server queues this instead of refusing it. The
   // agent triages it at its next step boundary — folded into the live run, or kept
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
-  if(!wasRunning)userBubble(text,imgs);
-  ws.send(JSON.stringify({type:'chat',text,images:imgs,conversation_id:currentConv,model:'',now:!!(SEND_NOW&&wasRunning)}));
+  if(!wasRunning)userBubble(text,imgs,more.files);
+  ws.send(JSON.stringify({type:'chat',text,images:imgs,files:more.files.map(f=>f.path),conversation_id:currentConv,
+    model:more.model||'',now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
@@ -394,10 +402,12 @@ async function openConv(cid){
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
   if(mach)feed.insertAdjacentHTML('beforeend',chatMachineBanner(mach,d.messages));
-  d.messages.forEach(msg=>{
+  d.messages.forEach((msg,pos)=>{
     // a free talk is one card that grows message by message (24f-freetalk.js)
     if(msg.meta&&msg.meta.freetalk&&typeof freeTalkRender==='function'&&freeTalkRender(msg))return;
     const m=document.createElement('div');m.className='msg '+msg.role;
+    // every message knows itself, for Copy, Edit, Try again and the versions (10i-chatmore.js)
+    m.dataset.mid=msg.id||'';m.dataset.pos=pos;m._msg=msg;
     if(msg.role==='user'&&chatMachineMsg(msg)){const x=chatMachineMsg(msg);m.dataset.mid=msg.id||'';m.classList.add('from-machine',x.kind);
       m.innerHTML='<div class="who">'+chatMachineWho(x)+'</div><div class="bubble"></div>';m.querySelector('.bubble').textContent=x.text;}
     else if(msg.role==='user'){m.dataset.mid=msg.id||'';m.innerHTML='<div class="who">'+chatWho('@me','you')+'</div><div class="bubble"></div>';const bb=m.querySelector('.bubble');bb.textContent=msg.content;bubbleImgs(bb,msg.meta?.images);}
@@ -429,6 +439,7 @@ async function openConv(cid){
       const b=document.createElement('div');b.className='body';b.innerHTML=md(body);m.appendChild(b);}
     feed.appendChild(m);
   });
+  if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used
   if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){

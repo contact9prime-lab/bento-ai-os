@@ -153,6 +153,17 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at REAL
 );
 CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at);
+-- An edited question or an answer asked again keeps what it replaced: the conversation's tail from
+-- that point, whole, as one version (chatversions in docs/chat.md). `position` is how many messages
+-- came before it; `body` is the messages and any deeper versions, as JSON.
+CREATE TABLE IF NOT EXISTS message_versions (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT,
+    position INTEGER,
+    created_at REAL,
+    body TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_msgver_conv ON message_versions(conversation_id, position);
 CREATE TABLE IF NOT EXISTS memories (
     id TEXT PRIMARY KEY,
     content TEXT,
@@ -1214,6 +1225,7 @@ class Store:
 
     def delete_conversation(self, cid: str):
         self.db.execute("DELETE FROM messages WHERE conversation_id=?", (cid,))
+        self.db.execute("DELETE FROM message_versions WHERE conversation_id=?", (cid,))
         self.db.execute("DELETE FROM stage_scenes WHERE conversation_id=?", (cid,))
         self.db.execute("DELETE FROM memories WHERE scope='session' AND conversation_id=?", (cid,))
         self.db.execute("DELETE FROM conversations WHERE id=?", (cid,))
@@ -1245,6 +1257,99 @@ class Store:
             d["meta"] = json.loads(d.get("meta") or "{}")
             out.append(d)
         return out
+
+    # -- versions: edit and try again ---------------------------------------
+
+    def _tail_version(self, cid: str, msgs: list[dict], pos: int) -> None:
+        """Keep the conversation's tail from `pos` as one version, with every version deeper
+        than it inside, and take it out of the thread."""
+        tail = [dict(m) for m in msgs[pos:]]
+        if not tail:
+            return
+        older = self.db.execute("SELECT body FROM message_versions WHERE conversation_id=? AND position=?",
+                                (cid, pos)).fetchall()
+        n = [int((json.loads(r["body"] or "{}").get("n") or 0)) for r in older]
+        head = dict(tail[0].get("meta") or {})
+        here = int(head.get("version") or 0) or (max(n, default=0) + 1)
+        head["version"] = here
+        tail[0]["meta"] = head
+        deeper = [dict(r) for r in self.db.execute(
+            "SELECT * FROM message_versions WHERE conversation_id=? AND position>?", (cid, pos)).fetchall()]
+        body = {"n": here, "messages": tail, "deeper": deeper}
+        self.db.execute("INSERT INTO message_versions (id, conversation_id, position, created_at, body) "
+                        "VALUES (?,?,?,?,?)", (uuid.uuid4().hex[:12], cid, pos, time.time(), json.dumps(body)))
+        self.db.execute("DELETE FROM message_versions WHERE conversation_id=? AND position>?", (cid, pos))
+        self.db.executemany("DELETE FROM messages WHERE id=?", [(m["id"],) for m in tail])
+
+    def rewind(self, cid: str, mid: str) -> dict:
+        """Take a message back for editing or asking again. A user message is taken back
+        itself; an answer takes back the question before it. What it replaces is kept as a
+        version (`versions`), and the executor's session goes with it: a resumed CLI session
+        still remembers the turns taken out, so the next turn starts a new one and is told
+        the thread so far (executors.carry_over with no session)."""
+        msgs = self.get_messages(cid)
+        at = next((i for i, m in enumerate(msgs) if m["id"] == mid), -1)
+        if at < 0:
+            raise KeyError("that message isn't in this conversation")
+        pos = at
+        while pos >= 0 and msgs[pos]["role"] != "user":
+            pos -= 1
+        if pos < 0:
+            raise ValueError("there's no question before that answer to ask again")
+        ask = msgs[pos]
+        self._tail_version(cid, msgs, pos)
+        self.db.execute("UPDATE conversations SET exec_session='' WHERE id=?", (cid,))
+        self.db.commit()
+        meta = ask.get("meta") or {}
+        return {"position": pos, "text": ask.get("content") or "",
+                "images": meta.get("images") or [], "files": meta.get("files") or [],
+                "next": self.next_version(cid, pos)}
+
+    def version_here(self, cid: str) -> int:
+        """The version number a new message here starts, or 0 when nothing was taken back here."""
+        pos = self.db.execute("SELECT COUNT(*) AS n FROM messages WHERE conversation_id=?",
+                              (cid,)).fetchone()["n"]
+        got = self.versions(cid).get(int(pos)) or []
+        return max((v["n"] for v in got), default=0) + 1 if got else 0
+
+    def versions(self, cid: str) -> dict[int, list[dict]]:
+        """{position: [{id, n}]} of the versions kept, oldest first."""
+        out: dict[int, list[dict]] = {}
+        for r in self.db.execute("SELECT id, position, body FROM message_versions WHERE conversation_id=? "
+                                 "ORDER BY created_at", (cid,)).fetchall():
+            n = int(json.loads(r["body"] or "{}").get("n") or 0)
+            out.setdefault(int(r["position"]), []).append({"id": r["id"], "n": n})
+        for v in out.values():
+            v.sort(key=lambda x: x["n"])
+        return out
+
+    def next_version(self, cid: str, pos: int) -> int:
+        """The number the next tail at `pos` will carry."""
+        got = self.versions(cid).get(pos) or []
+        return max((v["n"] for v in got), default=0) + 1
+
+    def switch_version(self, cid: str, vid: str) -> dict:
+        """Put a kept version back: the tail there now is kept in its place."""
+        r = self.db.execute("SELECT * FROM message_versions WHERE id=? AND conversation_id=?",
+                            (vid, cid)).fetchone()
+        if not r:
+            raise KeyError("that version isn't kept any more")
+        pos, body = int(r["position"]), json.loads(r["body"] or "{}")
+        msgs = self.get_messages(cid)
+        if pos > len(msgs):
+            raise ValueError("the conversation before that version has changed")
+        self._tail_version(cid, msgs, pos)
+        self.db.execute("DELETE FROM message_versions WHERE id=?", (vid,))
+        for m in body.get("messages") or []:
+            self.db.execute("INSERT OR REPLACE INTO messages (id, conversation_id, role, content, meta, created_at) "
+                            "VALUES (?,?,?,?,?,?)", (m["id"], cid, m["role"], m.get("content") or "",
+                                                     json.dumps(m.get("meta") or {}), m.get("created_at") or time.time()))
+        for d in body.get("deeper") or []:
+            self.db.execute("INSERT OR REPLACE INTO message_versions (id, conversation_id, position, created_at, body) "
+                            "VALUES (?,?,?,?,?)", (d["id"], cid, d["position"], d["created_at"], d["body"]))
+        self.db.execute("UPDATE conversations SET exec_session='' WHERE id=?", (cid,))
+        self.db.commit()
+        return {"position": pos, "n": int(body.get("n") or 0)}
 
     # -- long-term memory ---------------------------------------------------
 
@@ -1407,6 +1512,7 @@ class Store:
         depending on which engine is answering.
         """
         self.db.execute("DELETE FROM messages WHERE conversation_id=?", (cid,))
+        self.db.execute("DELETE FROM message_versions WHERE conversation_id=?", (cid,))
         self.db.execute("UPDATE conversations SET exec_session='' WHERE id=?", (cid,))
         self.db.commit()
 

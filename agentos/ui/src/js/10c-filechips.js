@@ -92,7 +92,8 @@ function fileChipWire(root){
   root.querySelectorAll('.fc:not([data-w])').forEach(c=>{
     c.dataset.w='1';const p=c.dataset.path,x=c.dataset.ext;
     c.querySelector('.fc-main').onclick=()=>fileOpen(p,x);
-    c.querySelector('.fc-open').onclick=()=>fileOpen(p,x);
+    // beside the chat when there's room (10i-chatmore.js), else where it always opened
+    c.querySelector('.fc-open').onclick=()=>{if(!(typeof chatPreview==='function'&&chatPreview(p,x,c)))fileOpen(p,x)};
     c.querySelector('.fc-dl').onclick=()=>fileDownload(p);
   });
 }

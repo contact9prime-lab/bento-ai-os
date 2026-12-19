@@ -1,0 +1,103 @@
+# Chat
+
+Ask, and Bento answers with the brain you chose. This page is about the parts around a
+message: changing what you asked, asking again, attaching files, connecting tools and the
+commands you can type.
+
+![An answer that was asked again: the question shows 2/2](screenshots/chat/chat-try-again-desk.png)
+
+## Copy, Edit and Try again
+
+Point at a message to see its buttons. The newest answer keeps them in view.
+
+- **Copy** takes the message's words. A code block has its own Copy in its corner.
+- **Edit** opens your message where it is. Change it and press Send, and it's asked again.
+- **Try again** asks the same question again. **▾** beside it tries again on another brain,
+  for that one answer. The brain set for the machine stays as it is.
+
+Nothing is lost when you edit or try again. The question shows **‹ 2/2 ›**, and the arrows
+switch between the versions, each with its own answer and everything that came after it.
+
+What an earlier answer *did* stays done: a file it wrote, a memory it kept. To take those
+back, use [Time travel](timetravel.md).
+
+When the brain is an agent app such as Claude Code, the app's own session is started again
+after an edit, a try again or a switch, and it is told the conversation as it now reads.
+
+↑ in an empty box edits your last message.
+
+## Attach files
+
+**＋ → Photos and files**, or drop them on the box. Pictures are sent for the brain to see.
+Other files (a PDF, a spreadsheet, a zip) are saved in your workspace under
+`uploads/<day>/`, and the brain is told where they are, so it opens them with its own file
+tools. Up to six files a message, 25 MB each.
+
+![A CSV file waiting under the message box, ready to send](screenshots/chat/chat-file-attached-desk.png)
+
+## Connect a tool
+
+**＋ → Connect a tool**, or type `/connect github`. Bento searches the connectors and lists
+them best first, in the order your agent uses when it looks for one itself:
+
+1. connected here and working
+2. set up here, waiting for a sign-in or a switch
+3. checked by Bento (you sign in, nothing installs)
+4. the service's own server
+5. in the registry, written by somebody else
+6. a program that would run on this computer
+7. a GitHub project to read first
+
+Inside each group, what you've used in the last 30 days comes first (read from the
+ledger), then the closest name. Each row says why it is there, and its button does the next
+thing: Use, Sign in, Connect, Open or Read first. Connecting goes through the same steps as
+the MCP Servers app, and a server that wants a sign-in opens its sign-in page when you tap.
+
+![Connect a tool: a GitHub search, grouped and ranked best first](screenshots/chat/chat-connect-desk.png)
+
+From a terminal: `bento mcp find github` prints the same list.
+
+## Commands
+
+Type `/` for the list.
+
+| Command | Does |
+| --- | --- |
+| `/connect service` | find a tool to connect |
+| `/files` | attach files |
+| `/retry` | ask your last question again |
+| `/edit` | edit your last message |
+| `/new`, `/clear` | a new chat, or wipe this one |
+| `/mode ask`, `auto`, `dont` | how much this chat asks you |
+| `/story question` | answer it as a story on the Stage |
+| `/huddle` | ask a few agents together |
+| `/mission` | make a mission |
+| `/phone` | carry the chat on in Telegram or WhatsApp |
+| `/export` | download the chat as JSON |
+| `/help` | the list, and a few keys |
+
+![Typing a slash lists the chat's commands above the box](screenshots/chat/chat-slash-desk.png)
+
+## What an answer used
+
+Under an answer that did some work there's one line: how many steps, how many pages it read,
+who it asked and how long it took. Open it for the sources and the tools.
+
+## A file beside the chat
+
+When an answer names a file it made, **Open** shows it beside the chat if the window is wide
+enough, with Open in its app and Download above it. A web page an agent wrote is shown with
+its scripts off.
+
+![A report the answer wrote, shown beside the conversation](screenshots/chat/chat-preview-desk.png)
+
+## On a phone
+
+The same buttons, each big enough for a fingertip. ＋ and the commands open above the box.
+
+![An answer on a phone with Copy and Try again under it](screenshots/chat/chat-answer-phone.png) ![The ＋ menu on a phone: files, tools, a story, a huddle, a mission](screenshots/chat/chat-plus-phone.png)
+
+## Not in the terminal
+
+The terminal chat (`bento chat` and the TUI's Chat tab) doesn't have Edit, Try again or
+attached files yet. `bento mcp find` is the connector search there.
