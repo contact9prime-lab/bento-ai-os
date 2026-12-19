@@ -4054,6 +4054,27 @@ apps keep their icon (`sampleapps/icons/<slug>.svg`) and pictures in `registry/a
 named by hash in the manifest; `packaging/dev/sample-apps-pictures/run.py` remakes them, and a push
 from a package file sends the `media` folder beside it (`registryhub.publish(media_from=)`).
 
+## The kit: guidelines, components, and apps that use nothing else
+
+`docs/design/guidelines.md` (what a screen should be), `css/52-kit.css` (how the components look), `js/00l-kit.js`
+(`kRoot`, `kPage`, `kHead`, `kTabs`, `kSec`, `kCard`, `kGrid`, `kSplit`, `kList`/`kRow`, `kBtn`, `kField`/`kInput`/
+`kSelect`/`kCheck`/`kSecret`, `kSeg`, `kChoices`, `kChip`, `kStat`, `kEmpty`, `kNote`, `kFaces`, `kFrame`, `kSteps`,
+`kMark`, `kIc`, and `kGallery`, every component on one page); `tests/test_design_kit.py`, gallery shots from
+`packaging/dev/projects/run.py`. Asked for as "the look and feel has to improve much better, we need design
+guidelines and based on that we should have components and only those components should be used". Five rules:
+- **An app on the kit uses only the kit** (`KIT_APPS` in the test): no element by hand, no class written by hand,
+  no markup, no style but a custom property, every `kEl` class one the kit draws, and no stylesheet of its own
+  (its old prefix may appear in no CSS file). Projects is first; Missions, the Registry, App Studio, Chat and
+  Settings follow one at a time. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
+- **Tokens only**: every colour is mixed from the theme's (`--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
+  status colours), so it holds on Porcelain and Nova; the test refuses a raw colour but white and black.
+- **Selectors are `.k .k-x` and the file loads late**, which beats the immersive look's field rules (0,1,1). Two
+  global rules still reach in and are answered in the kit: `label{margin:12px 0 5px}` (10-panels.css), and the touch
+  kit's `body.dev-touch .win button{min-height:var(--tap)}` (0,2,2), answered at (0,3,1) with 44px.
+- **A tab, a chip and a button never shrink into each other** (`flex:none` on `.k-tab`): the first phone picture had
+  the tab row printed on top of itself while "fits the phone" passed, so the harness checks overlaps now.
+- **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
+
 ## The immersive look is a MODE over the theme, not a theme
 
 `body.immersive` (`01b-immersive.js` owns the switch, `20-immersive.css` is every rule, Settings →

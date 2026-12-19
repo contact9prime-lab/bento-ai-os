@@ -18,8 +18,8 @@ it is yours. It can't be skipped, and **Finish later** only appears once it's ma
 Then it asks **one agent, or a company?**, and what it's mostly for (just you, a founder, a coder or
 a consultant). The answer decides the steps down the left:
 
-- **One agent** is eleven steps: your account, the question, a name, a brain, a first answer, an
-  app, a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
+- **One agent** is twelve steps: your account, the question, a name, a brain, a first answer, what
+  you want to build (a [project](projects.md), skip it if nothing yet), an app, a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
   you'll publish (skip it otherwise), and a copy kept somewhere else.
 - **A company** swaps building a specialist and a flow by hand for **Set up your company**: you say
   what it does in a sentence, the departments, their people and a desk each are drafted for you to

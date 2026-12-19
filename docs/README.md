@@ -91,6 +91,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [API Reference](api-reference.md) | REST endpoints, WebSocket streams, and the agent tool catalog |
 | [Architecture](architecture.md) | How it's built — modules, data, request flow |
 | [Roadmap](roadmap.md) | Product vision, differentiation vs chat-first assistants, feature pillars |
+| [Design guidelines](design/guidelines.md) | How a Bento screen looks and reads, and the components every app is built from |
 | [UX review, Sept 2026](design/ux-review-2026-09.md) | What a new person meets on a fresh install, measured in a real browser — defects, structural issues, and a plan |
 | [Design: The blocks](design/blocks.md) | The map of Bento: chat, agents, executors, apps, missions and flows, who can call whom, and how every step is decided. Marks what is built and what is next |
 | [Design: An OS user per account](design/os-accounts.md) | Planned: each account's agents run as their own Linux or macOS user, and root needs an admin's typed yes |

@@ -470,26 +470,21 @@ var OB_WIRE={
      repository on GitHub when it's connected (here otherwise). The rest is on the project page. */
   async project(s){
     const box=$('#ob-proj');if(!box)return;
-    let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(pe('p','warn',e.message));return}
+    let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(kRoot(kNote(e.message,'err')));return}
     const st={kind:'',name:''};
-    const g=pe('div','pj-kinds ob-pj');
-    const nameRow=pe('div','ob-pj-go');nameRow.hidden=true;
-    const inp=pe('input','');inp.placeholder='Give it a name';inp.spellcheck=false;
-    const go=pbtn('Make it','', 'wiz-next');go.disabled=true;
-    inp.oninput=()=>{st.name=inp.value.trim();go.disabled=!st.name};
-    nameRow.append(inp,go);
-    (d.kinds||[]).forEach(k=>{
-      const b=pe('button','pj-kind');b.type='button';b.style.setProperty('--pj-c',k.tint);
-      const t=pe('div','pj-kind-t');t.append(projMark(k.icon,k.tint),pe('b','',k.label));
-      b.append(t,pe('span','pj-kind-l',k.line));
-      b.onclick=()=>{st.kind=k.id;g.querySelectorAll('.pj-kind').forEach(x=>x.classList.toggle('on',x===b));
-        nameRow.hidden=false;inp.focus()};
-      g.append(b);
-    });
+    const gh=d.connections.github;
+    const inp=kInput({placeholder:'Give it a name',label:'Name',on:v=>{st.name=v.trim();go.disabled=!st.name||!st.kind}});inp.spellcheck=false;
+    const go=kBtn('Make it',null,{kind:'primary'});go.disabled=true;
+    const nameRow=kStack(kField('Its name',inp,gh.connected?'Its repository goes on GitHub as '+gh.login+'/…':'Its repository stays on this computer. Connect GitHub any time in Projects.'),kBar({},go));
+    nameRow.hidden=true;
+    const kinds=kStack();
+    const paintKinds=()=>kinds.replaceChildren(kChoices((d.kinds||[]).map(k=>({value:k.id,title:k.label,icon:projIcon(k.icon),tint:k.tint,body:k.line})),
+      st.kind,v=>{st.kind=v;nameRow.hidden=false;go.disabled=!st.name;paintKinds();inp.focus()},200));
+    paintKinds();
     go.onclick=async()=>{
       const slug=projSlug(st.name);if(!st.kind||!slug)return;
       go.disabled=true;obMsg('Making '+st.name+'…');
-      const spec={name:slug,title:st.name,kind:st.kind,team:{mode:'new'},github:d.connections.github.connected?'new':'none'};
+      const spec={name:slug,title:st.name,kind:st.kind,team:{mode:'new'},github:gh.connected?'new':'none'};
       try{await apiJSON('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})}
       catch(e){obMsg(e.message,'warn');go.disabled=false;return}
       for(let i=0;i<60;i++){
@@ -500,9 +495,8 @@ var OB_WIRE={
       }
       obMsg('Still making it. Its page is in Projects.');
     };
-    box.replaceChildren(g,nameRow,pe('p','mut ob-pj-note',d.connections.github.connected
-      ?'Its repository goes on GitHub as '+d.connections.github.login+'/…'
-      :'Its repository stays on this computer. Connect GitHub any time in Projects.'));
+    const root=kRoot(kStack(kinds,nameRow));root.style.setProperty('height','auto');
+    box.replaceChildren(root);
   },
   /* The same account card as the Store's Registry tab (25b-registry.js). */
   registry(){ if(typeof regAcct==='function') regAcct() },

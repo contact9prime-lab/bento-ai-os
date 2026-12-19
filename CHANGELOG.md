@@ -8,6 +8,7 @@
 - **The built site shows inside the project**, and Chat about it opens a chat that knows the project. Changes land on a branch with a pull request; main changes when you merge.
 - **Setup asks what you want to build**, so a first project can be started from the wizard or `bento setup`.
 - Your GitHub sign-in is kept in your own vault; the machine's GitHub app id in the machine's. `bento project` does all of it from a terminal.
+- **A new look, and the rules behind it.** Bento has design guidelines now (docs/design/guidelines.md) and a small set of components built from them: headers, tabs, cards, lists, fields, chips, stats and empty states. Projects is the first app built only from them, so it reads the same on every theme, light or dark, and on a phone. Missions, the Registry, App Studio, Chat and Settings move to them next.
 - **Missions can follow a repository**: start on a push to main, a pull request or a release, checked every 90 seconds or so.
 
 ## 0.104.0 — 2026-12-19

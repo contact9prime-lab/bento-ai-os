@@ -22,7 +22,7 @@ IMAGE = re.compile(r"!\[(?P<alt>[^\]]*)\]\((?P<src>[^)\s]+)\)")
 # An <img> tag is how a README sets a width (two phone screenshots side by side),
 # and it is held to the same rules: the file exists and the alt says what it shows.
 IMG_TAG = re.compile(r"<img\s+src=\"(?P<src>[^\"]+)\"\s+alt=\"(?P<alt>[^\"]*)\"")
-DOCS = sorted(ROOT.glob("docs/*.md")) + [ROOT / "README.md"]
+DOCS = sorted(ROOT.glob("docs/*.md")) + [ROOT / "docs" / "design" / "guidelines.md"] + [ROOT / "README.md"]
 
 
 def refs():
