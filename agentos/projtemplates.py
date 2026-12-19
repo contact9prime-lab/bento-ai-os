@@ -929,6 +929,81 @@ CODE_KINDS = tuple(k for k in ORDER if KINDS[k]["code"])
 TEMPLATES = KINDS
 
 
+# A page someone looks at needs pictures, so the kinds that make one can make pictures: Higgsfield
+# joins their extensions and the person who builds the page gets its tools (an extension like any
+# other: set up with the person's account, each call decided at the gate).
+for _k in ("saas", "landing", "mobile"):
+    if "higgsfield" not in KINDS[_k]["extensions"]:
+        KINDS[_k]["extensions"].append("higgsfield")
+    _lead = next(p for p in KINDS[_k]["departments"][0]["people"] if p.get("lead"))
+    if "higgsfield" not in _lead["mcp"]:
+        _lead["mcp"].append("higgsfield")
+
+
+# What the team asks before it builds anything (projects.intake). Asked for as "it needs to ask do you
+# have images or generate images, where is the whole agentic approach to ask questions": a project
+# made from a template and told "build a website" built the template. Every kind asks about the
+# person's own material first, so what gets built is theirs. Pictures are always asked: theirs
+# (attached in the chat) or made by an image extension, never stock filler presented as theirs.
+_IMAGES = ("Pictures: do you have your own (a logo, product shots, photos)? Attach them here with the ＋. "
+           "Or should we make them with an image extension (Higgsfield or Canva, set up with your account)?")
+QUESTIONS: dict[str, list[str]] = {
+    "landing": [
+        "The brand: its name as it should be written, the feel (for example calm and luxurious, or bold "
+        "and playful), and two or three sites whose look you like.",
+        _IMAGES,
+        "The sections: what someone should see from top to bottom (for example the story, how it's "
+        "made, the collection, press, a sign-up).",
+        "The one thing a visitor should do: join a waitlist, book a call, buy, or something else?",
+        "Colours and type you already use, if any, and anything to stay away from.",
+    ],
+    "saas": [
+        "Who signs up, and the first thing they should be able to do after signing in.",
+        "The two or three screens that matter most at the start.",
+        "The brand and its feel, with a site or two whose look you like.",
+        _IMAGES,
+        "Accounts and money: sign-in with email, Google or both? Paid plans now or later?",
+    ],
+    "mobile": [
+        "Who it's for and the one thing they'll open it for.",
+        "The first three screens, in order.",
+        "The brand and its feel, with an app or two whose look you like.",
+        _IMAGES,
+        "Sign-in: needed from the start, or later?",
+    ],
+    "api": [
+        "Who or what calls it, and the first three things it should answer.",
+        "What it keeps (the data), and who may see what.",
+        "How callers sign in: a key each, or users' own accounts?",
+        "Anything it has to talk to already (a payment service, a CRM, a sheet)?",
+    ],
+    "social": [
+        "Which platforms, and the account names.",
+        "The voice: two or three posts (yours or someone else's) that sound right.",
+        _IMAGES,
+        "How often to post, and what counts as working (followers, clicks, sales).",
+        "Anything never to post about.",
+    ],
+    "ads": [
+        "What you're selling, the price, and the page an ad should send people to.",
+        "Who should see it: where they are, their age, what they care about.",
+        "The budget per day and where (Meta, Google or both).",
+        _IMAGES,
+        "What counts as a good result: sales, sign-ups or visits, and at what cost.",
+    ],
+    "custom": [
+        "What 'done' looks like, in a sentence or two.",
+        "What you already have (files, accounts, notes): attach or describe them.",
+        "By when, and what matters most if there isn't time for everything.",
+        "Anything to avoid.",
+    ],
+}
+
+
+def questions_for(kind: str) -> list[str]:
+    return list(QUESTIONS.get(kind) or QUESTIONS["custom"])
+
+
 def people_of(kind: str) -> list[dict]:
     """Every person in a kind, with their department."""
     return [{**p, "department": d["name"]} for d in KINDS[kind]["departments"] for p in d["people"]]
@@ -948,7 +1023,8 @@ def catalogue() -> list[dict]:
                     "departments": [{"name": d["name"], "people": [{"name": p["name"], "title": p["title"]}
                                                                    for p in d["people"]]}
                                     for d in t["departments"]],
-                    "missions": [m["title"] for m in t["missions"]]})
+                    "missions": [m["title"] for m in t["missions"]],
+                    "questions": questions_for(k)})
     return out
 
 

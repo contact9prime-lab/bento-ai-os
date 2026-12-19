@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.107.0 — 2026-12-19
+
+- **A new project is a wizard.** Tap a kind and it asks one thing at a time: the name and goal, who works on it, where its files live (you can connect GitHub right there), and what may go ahead on its own. Then it opens in Chat.
+- **The team asks before it builds.** A project's chat opens with a few questions for its kind: the brand and its feel, the sections, what a visitor should do, and whether you have pictures or want them made (Higgsfield is offered for every kind that makes a page). Say "go ahead" to skip them.
+- **Chat has a Projects tab.** Each project's chats are under it, with Open for the project page and ＋ for another chat. Chat about it on a project opens the same chat.
+- **A project's page shows with its styles on every machine.** On a machine with accounts or from another device the preview lost its stylesheet; it is now served through a short-lived ticket.
+
 ## 0.106.0 — 2026-12-19
 
 - **Projects: say what you want to build, and Bento sets up the team, the repository and the tools.** Pick a kind (SaaS web app, landing page, mobile app, API, influencer and social, ad campaign, or your own idea), give it a name and a goal, and choose whether it gets a company of its own or joins one you have. A project keeps its own brief, knowledge and memory, which every agent working on it hears, and a git repository on this computer or on GitHub.

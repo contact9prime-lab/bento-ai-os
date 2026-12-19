@@ -22,7 +22,7 @@ def test_scheduled_runs_and_the_brief_live_under_missions():
     assert by["u0"] == "desktop"
     from agentos import scheduler
     assert set(scheduler.OS_ORIGINS) <= set(chattabs.AUTO)       # whatever the OS starts by itself
-    assert chattabs.TABS[:2] == ("desktop", "missions") and chattabs.NAMES["missions"] == "Missions"
+    assert chattabs.TABS[:3] == ("desktop", "projects", "missions") and chattabs.NAMES["missions"] == "Missions"
 
 
 def test_a_busy_schedule_pushes_nothing_out():

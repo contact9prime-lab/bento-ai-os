@@ -84,7 +84,7 @@
 @media (pointer:coarse){.k .k-btn.sm,.k .k-seg button{min-height:44px}.k .k-link{display:inline-flex;align-items:center;min-height:44px}}
 /* the touch kit (15-responsive.css) sets every window button to --tap (40px) at (0,2,2); a fingertip
    on the kit gets 44, so the kit's controls say it at (0,3,1) */
-body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link),body.dev-touch .k .k-seg button{min-height:44px}
+body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touch .k .k-seg button{min-height:44px}
 .k .k-btn .k-ic svg{width:16px;height:16px}
 
 /* ---- tabs: words with a line under the one you're on ---- */
@@ -96,6 +96,21 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link),body.dev-touch .k .k
 .k .k-tab.on{color:var(--k-ink)}
 .k .k-tab.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc-grad)}
 .k .k-tab .k-n{font-size:var(--fs-xs);font-weight:600;color:var(--k-faint)}
+
+/* ---- stepper: where a wizard is ---- */
+.k .k-stepper{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.k .k-stepper::-webkit-scrollbar{display:none}
+.k .k-stepper li{flex:1 0 auto;scroll-snap-align:start;min-width:0}
+.k .k-stp{width:100%;display:flex;align-items:center;gap:10px;min-height:var(--k-ctl);padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--k-line);
+  background:var(--k-surface);font:inherit;font-size:var(--fs-md);font-weight:600;color:var(--k-mute);cursor:default;white-space:nowrap}
+.k .k-stp-n{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:var(--fs-sm);font-weight:700;background:var(--k-tone);color:var(--k-mute)}
+.k .k-stp.done{cursor:pointer;color:var(--k-ink)}
+.k .k-stp.done:hover{border-color:var(--k-line-strong)}
+.k .k-stp.done .k-stp-n{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.k .k-stp.now{color:var(--k-ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 0 3px var(--k-acc-soft)}
+.k .k-stp.now .k-stp-n{background:var(--acc-grad);color:var(--on-acc)}
+.k .k-stp:disabled{opacity:1}
+@container k (max-width:620px){.k .k-stp:not(.now) .k-stp-l{display:none}.k .k-stepper li{flex:0 0 auto}.k .k-stepper li:has(.now){flex:1 0 auto}}
 
 /* ---- section: a title, one line, then its content ---- */
 .k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}

@@ -10,6 +10,7 @@ here talks to them.
 import asyncio
 import importlib.util
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -247,6 +248,106 @@ def test_what_it_knows_is_filed_in_its_own_space(world):
         projects.add_knowledge(world["store"], "launch", "   ")
     cid = projects.chat(world["store"], "launch")
     assert world["store"].get_conversation(cid)["space_id"] == sid
+
+
+def test_a_project_has_one_chat_that_every_door_opens_and_it_is_under_chats_projects_tab(world):
+    """The wizard's end, Chat about it and Chat's Projects tab all open the same conversation;
+    another one is only started when asked for, and every one is listed under its project."""
+    from agentos import chattabs
+    projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing", "title": "Launch"})
+    first = projects.chat(world["store"], "launch")
+    assert projects.chat(world["store"], "launch") == first          # the same one, every door
+    second = projects.chat(world["store"], "launch", new=True)
+    assert second != first and projects.chat(world["store"], "launch") == first
+    other = world["store"].create_conversation("Groceries", origin="user")
+    tagged = {c["id"]: c for c in chattabs.tag(world["store"], world["store"].list_conversations())}
+    for cid in (first, second):
+        assert tagged[cid]["tab"] == "projects"
+        assert tagged[cid]["project"]["name"] == "launch" and tagged[cid]["project"]["title"] == "Launch"
+        assert tagged[cid]["project"]["kind"] == "Landing page"
+    assert tagged[other]["tab"] == "desktop" and "project" not in tagged[other]
+    assert chattabs.counts(list(tagged.values()))["projects"] == 2
+    assert chattabs.NAMES["projects"] == "Projects"
+    # a chat that was deleted is made again rather than opened
+    world["store"].delete_conversation(first)
+    again = projects.chat(world["store"], "launch")
+    assert again != first and world["store"].get_conversation(again)
+
+
+def test_the_team_asks_before_it_builds_and_the_brief_tells_it_so(world):
+    """The project's first chat opens with the kind's questions (pictures always among them), and
+    every agent in its space is told to build from the answers, not hand the template back."""
+    projects.create(world["cfg"], world["store"], {"name": "emerkai", "kind": "landing", "title": "Emerkai",
+                                                   "brief": {"goal": "A site for a watch brand"}})
+    cid = projects.chat(world["store"], "emerkai")
+    msgs = world["store"].get_messages(cid)
+    assert len(msgs) == 1 and msgs[0]["role"] == "assistant"
+    text = msgs[0]["content"]
+    assert text.startswith("Before we build Emerkai, a few questions")
+    assert "Attach them here" in text and "Higgsfield or Canva" in text and "go ahead" in text
+    for q in projtemplates.questions_for("landing"):
+        assert q in text
+    assert projects.get("emerkai")["intake"] == "asked"
+    # asked once: another chat, or the same one opened again, adds no second set
+    projects.chat(world["store"], "emerkai")
+    other = projects.chat(world["store"], "emerkai", new=True)
+    assert len(world["store"].get_messages(cid)) == 1 and world["store"].get_messages(other) == []
+    note = projects.note(projects.get("emerkai")["space_id"])
+    assert "Build from their answers" in note and "never hand the starting template back" in note
+    # every kind asks something, and the ones that make a page can make pictures
+    for k in projtemplates.ORDER:
+        assert len(projtemplates.questions_for(k)) >= 4
+    for k in ("saas", "landing", "mobile"):
+        assert "higgsfield" in projtemplates.KINDS[k]["extensions"]
+
+
+def test_the_built_page_is_reached_through_a_ticket_with_no_cookie(world, monkeypatch):
+    """A sandboxed frame sends no cookie for what the page loads after itself, so its stylesheet was
+    refused on a machine with accounts and the page drew unstyled. It is served under a ticket in
+    the address, issued by the server, for one project, files only, until it ends."""
+    from fastapi.testclient import TestClient
+    from agentos import server
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    p = res["project"]
+    folder = projects.folder_of(world["cfg"], p)
+    (folder / "secret.txt").write_text("not for the page")
+    monkeypatch.setattr(projects, "get", lambda n: p if n == "launch" else None)
+    monkeypatch.setattr(projects, "site_folder", lambda cfg, pp: folder / "site")
+    tok = "t" * 32
+    monkeypatch.setitem(server.state, "site_tickets",
+                        {tok: {"name": "launch", "uid": "", "sid": "", "exp": time.time() + 60}})
+    with TestClient(server.app) as c:
+        r = c.get(f"/api/site/{tok}/")
+        assert r.status_code == 200 and "waitlist" in r.text.lower()
+        assert r.headers["content-security-policy"] == "sandbox allow-scripts allow-forms"
+        assert c.get(f"/api/site/{tok}/style.css").headers["content-type"].startswith("text/css")
+        assert c.get(f"/api/site/{tok}/%2e%2e/secret.txt").status_code == 404
+        assert c.get("/api/site/" + "u" * 32 + "/").status_code == 404        # a ticket nobody issued
+        assert c.post(f"/api/site/{tok}/").status_code in (404, 405)         # files only
+        server.state["site_tickets"][tok]["exp"] = time.time() - 1
+        assert c.get(f"/api/site/{tok}/").status_code == 404                  # an ended one
+    # the gate admits only a live ticket's GET, never anything else under /api/site
+    class R:
+        def __init__(self, path, method="GET"):
+            self.url = type("U", (), {"path": path})()
+            self.method = method
+    server.state["site_tickets"][tok]["exp"] = time.time() + 60
+    assert server._site_ticket_entry(R(f"/api/site/{tok}/x.css"))
+    assert not server._site_ticket_entry(R(f"/api/site/{tok}/x.css", "POST"))
+    assert not server._site_ticket_entry(R("/api/projects/launch/site/"))
+    assert not server._site_ticket_entry(R("/api/config"))
+
+
+def test_the_new_project_page_is_a_wizard_that_ends_in_the_chat():
+    js = (ROOT / "agentos" / "ui" / "src" / "js" / "27e-projects.js").read_text()
+    assert "PROJ_STEPS=['What','Name and goal','Who works on it','Its files','Make it']" in js
+    assert "kStepper(PROJ_STEPS" in js
+    assert "projStep(1)" in js                    # picking a kind moves on by itself
+    assert "if(ev.ok)projChat(ev.name,'')" in js       # made: open its chat, where the team asks first
+    assert "convTab('projects')" in js
+    assert "if(!gh){f.ghAsked=true;page.append(projGitHub(true))}" in js   # GitHub is connected in the wizard
+    chat = (ROOT / "agentos" / "ui" / "src" / "js" / "10-chat.js").read_text()
+    assert "CONVTAB==='projects'" in chat and "projOpen(k)" in chat
 
 
 # ---- extensions: MCP servers, seen by the agents that use them, decided at the gate ---------

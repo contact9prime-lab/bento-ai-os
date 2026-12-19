@@ -34,27 +34,47 @@ others run on a schedule, like a plan every Monday or a spend check every mornin
 
 ## Start a project
 
-**＋ New project** asks five things, and shows what pressing **Make it** will do before anything
-is made.
+Tap a kind, or **＋ New project**, and a wizard asks one thing at a time. Nothing is made until
+the last step, which shows what **Make it** will do.
 
-![A new landing page: what to make, its name and goal, who works on it, where its files live, and on the right its extensions and the plan](screenshots/projects-new-desk.png)
+![The wizard's second step: the kind picked, its name, its goal and who it's for](screenshots/projects-wizard-name-desk.png)
 
-1. **What you want to make.** One of the kinds above.
+1. **What you want to make.** Tapping a kind moves you on.
 2. **Its name and what it's for.** The goal and who it's for become the start of its brief.
 3. **Who works on it.** *A new company for it* makes a company from the kind's team, with its own
    space. The company you have open stays open. *A company I have* puts the project in one of your
    companies. Tick *Add the team to it* to add the kind's people there (into departments with the
    same names), or untick it and the company's own people work on it with the tools they have.
-4. **Where its files live.** A new GitHub repository, one you already have, or this computer only.
-5. **What may go ahead on its own.** *Branches and pull requests* lets the project's people push a
-   branch and open a pull request without asking. *Everything asks* puts a card in front of those
-   too. Deploys, migrations, posts and changes to ads always ask, whatever you pick.
+4. **Its files.** A new GitHub repository, one you already have, or this computer. Not connected to
+   GitHub yet? Sign in or paste a token right on this step, and a new repository is picked for you.
+5. **Make it.** What may go ahead on its own (*Branches and pull requests*, or *Everything asks*),
+   the extensions it works with, and the plan. Deploys, migrations, posts and changes to ads always
+   ask, whatever you pick.
+
+![The files step with GitHub not connected yet: sign in or paste a token without leaving the wizard](screenshots/projects-wizard-github-desk.png)
+
+![The last step: what may go ahead on its own, the extensions, and the plan in the server's words](screenshots/projects-new-desk.png)
+
+## The team asks before it builds
+
+When the project is made it opens in Chat, under the **Projects** tab, and the team's first message
+is a short set of questions for that kind of project: the brand and its feel, the sections, the one
+thing a visitor should do, and pictures (yours, attached with the ＋, or made with an image extension
+such as Higgsfield or Canva). Answer in your own words; say "go ahead" if you'd rather react to a
+first version. Every agent on the project is told to build from your answers and never hand the
+starting template back as the finished thing.
+
+![Chat's Projects tab: Launch with its chat, and the team's first questions](screenshots/projects-chat-tab-desk.png)
+
+Each project has one chat that every door opens: the end of the wizard, **Chat about it** on the
+project page, and the project's row in Chat's Projects tab (with **Open** for the project page and
+＋ for another chat about it).
 
 You can also start one during setup: *What do you want to build?* is one of its steps.
 
 ## The project page
 
-![The Launch project's overview: its brief, the page it built shown here, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
+![The Launch project's overview: its brief, its page shown here with its own styles, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
 
 **Chat about it** opens a chat in the project's space, so whoever answers hears its brief and
 files what they learn there. The tabs:
@@ -87,7 +107,7 @@ migration, a deploy, a post, an ad budget) asks you on a card.
 
 ## In a company you already have
 
-![A second project, Buzz, in the company Launch already has: the plan says it works there with a space of its own](screenshots/projects-existing-company-desk.png)
+![A second project, Buzz, on the wizard's Who works on it step: a company you already have, and the team that joins it](screenshots/projects-existing-company-desk.png)
 
 A project in an existing company has a space of its own, so its knowledge stays separate, and its
 missions are still that company's work: its bosses sign them off and its auditor checks them.

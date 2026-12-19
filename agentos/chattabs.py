@@ -1,4 +1,4 @@
-"""Which tab of Chat a conversation is under: Desktop, Missions, Channels, Devices, Huddles, App builder.
+"""Which tab of Chat a conversation is under: Desktop, Projects, Missions, Channels, Devices, Huddles, App builder.
 
 Asked for as "the huddle must be recorded in the chat as a separate section, and the chat must
 have tabs and search: Desktop, Channels, Devices, Huddles, App builder". One function decides it
@@ -12,6 +12,9 @@ for the page and the terminal, from what the conversation row and its messages a
   * Missions: what ran on its own, a scheduled prompt's run or the day's Brief. Asked for as
     "the prompt based chats are also coming in, that should have a separate section": a 5-minute
     scan made 98 of the newest 100 Desktop chats. Missions -> History has every run as well;
+  * Projects: a project's own conversations (projects.chat records them), grouped by project.
+    Asked for as "it should open it up in the Chat, in the project tab in the chat, and open from
+    the project as well";
   * Desktop: everything a person started (Chat, the prompt bar, copilots, the kiosk).
 
 Free of HTTP and asyncio.
@@ -20,8 +23,8 @@ from __future__ import annotations
 
 import re
 
-TABS = ("desktop", "missions", "channels", "devices", "huddles", "apps")
-NAMES = {"desktop": "Desktop", "missions": "Missions", "channels": "Channels", "devices": "Devices", "huddles": "Huddles",
+TABS = ("desktop", "projects", "missions", "channels", "devices", "huddles", "apps")
+NAMES = {"desktop": "Desktop", "projects": "Projects", "missions": "Missions", "channels": "Channels", "devices": "Devices", "huddles": "Huddles",
          "apps": "App builder"}
 # The list is read whole and cut PER TAB. Cut once at the newest 100 overall, a busy machine's
 # schedules (147 on the owner's, firing all day) pushed every Telegram thread out of the list,
@@ -40,8 +43,10 @@ _CHUNK = 500        # SQLite's variable limit can be 999 on an older build
 _PHONE = re.compile(r"^(✈ )?(Telegram|WhatsApp) · ")
 
 
-def home_of(c: dict, apps: set) -> str:
+def home_of(c: dict, apps: set, proj: dict | None = None) -> str:
     origin, title = str(c.get("origin") or ""), str(c.get("title") or "")
+    if proj and c.get("id") in proj:
+        return "projects"
     if origin in ("telegram", "whatsapp") or _PHONE.match(title):
         return "channels"
     if origin == "zero" or (origin == "team" and title.startswith("↔ ")):
@@ -78,9 +83,16 @@ def marks(store, ids: list[str]) -> tuple[set, set]:
 def tag(store, convs: list[dict]) -> list[dict]:
     """Each conversation with `tab` (its home) and `tabs` (every tab it is listed under)."""
     hud, apps = marks(store, [c["id"] for c in convs])
+    try:
+        from . import projects
+        proj = projects.chat_index()
+    except Exception:
+        proj = {}
     out = []
     for c in convs:
-        home = home_of(c, apps)
+        home = home_of(c, apps, proj)
+        if c["id"] in proj:
+            c = {**c, "project": proj[c["id"]]}
         tabs = [home] + (["huddles"] if c["id"] in hud and home != "huddles" else [])
         if c.get("channel_ref") and "channels" not in tabs:
             tabs.append("channels")     # a desktop chat carried on from a phone is found there too

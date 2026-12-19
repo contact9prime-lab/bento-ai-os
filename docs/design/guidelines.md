@@ -53,6 +53,7 @@ or dark, plain or immersive.
 | Root and page | `kRoot`, `kPage` | The scrolling root of an app (class `k`) and its centred column. |
 | Header | `kHead` | The top of a page: an eyebrow, the title, one line, a mark, up to two actions, quiet facts. `tint` gives it a soft wash in the thing's colour. |
 | Tabs | `kTabs` | The parts of one thing. Words with a line under the one you're on, scrolling on a phone. |
+| Stepper | `kStepper` | Where a wizard is: numbered steps, the one you're on lit, done ones can be gone back to. On a phone only the current step keeps its name. |
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
 | Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
 | Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |
