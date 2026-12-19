@@ -1,0 +1,33 @@
+/* What a chat answer made (10j-chatmade.js): one card per app, mission or file, under the answer. */
+.made-row{margin:10px 0 2px;display:flex;flex-direction:column;gap:6px;container-type:inline-size}
+.made-h{font-size:var(--fs-2xs,11px);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600}
+.made-list{display:flex;flex-direction:column;gap:6px}
+.made-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:var(--r-md,10px);border:1px solid var(--line);background:var(--bg2)}
+.made-card.wait{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--bg2))}
+.made-card.gone{opacity:.7}
+.made-ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.made-tx{display:flex;flex-direction:column;min-width:0}
+.made-k{font-size:var(--fs-2xs,11px);color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.made-n{overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.made-s{color:var(--dim);font-size:var(--fs-xs,12px)}
+.made-card.wait .made-s{color:var(--txt2,var(--txt))}
+.made-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.made-acts button{min-height:var(--tap,32px)}
+.made-rev{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.made-sum{margin:0;font-size:var(--fs-sm);line-height:1.5}
+.made-sub{font-size:var(--fs-sm)}
+.made-gl{margin:0;padding-left:18px;font-size:var(--fs-sm);line-height:1.5}
+.made-gl li{overflow-wrap:anywhere}
+.made-rev .pact{min-height:var(--tap,32px)}
+@container (max-width:460px){
+  .made-card{grid-template-columns:auto minmax(0,1fr)}
+  .made-acts{grid-column:1 / -1;justify-content:flex-start}
+  .made-acts button,.made-rev .pact{min-height:44px}
+}
+/* a fingertip, whatever the answer's width: the touch kit's 40px is not the 44px floor */
+@media (pointer:coarse){
+  .made-row .made-card .made-acts button,.made-row .made-card .made-rev button{min-height:44px}
+}
+body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-card .made-rev button{min-height:44px}

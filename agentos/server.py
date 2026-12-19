@@ -3695,6 +3695,16 @@ def _output_roots():
     return outputs.roots(state["cfg"], admin=_u.is_admin(_u.current()))
 
 
+@app.post("/api/chat/made")
+async def api_chat_made(body: dict):
+    """How the things a chat turn made stand now (chatmade.state): an app whose permissions
+    wait for a yes, a mission switched off, a file still there. Takes ids only and looks each
+    one up again in this account's own store and folders. Approving is the existing routes."""
+    from . import chatmade
+    return {"items": chatmade.state(state["store"], (body or {}).get("items"), _output_roots(),
+                                    app_manifest=_app_manifest)}
+
+
 @app.post("/api/files/which")
 async def api_files_which(body: dict):
     """The files a reply names that exist where this person may reach: what Chat turns
@@ -26800,6 +26810,7 @@ async def _run_chat(cid: str, data: dict):
 
     turn_errors: list[str] = []      # what the turn said went wrong (fallback.unavailable reads it)
     user_mid = answer_mid = ""       # the two messages this turn saved: Edit and Try again name them
+    made_items: list = []            # what the turn made, for the row under its answer (chatmade.py)
     _turn_t0 = time.time()           # a search for services made in this turn (needs.found)
     # Listed at the top from the first second: the message is saved only after the price card and the
     # history rebuild, either of which can wait for minutes, and a stuck turn was in no list.
@@ -27406,11 +27417,19 @@ async def _run_chat(cid: str, data: dict):
                         (_fd or {}).get("kind") or (_nd or {}).get("kind") or "",
                         (_fd or {}).get("label") or (_nd or {}).get("label") or "",
                         (_fd or {}).get("country") or ((_nd or {}).get("where") or {}).get("name") or "", _opts)
+        # what this turn made (an app, a mission, a file), kept with the answer so it ends
+        # with a door to each, and an approve step where one waits (chatmade.py)
+        if not fb_next:
+            with contextlib.suppress(Exception):
+                from . import chatmade as _chatmade
+                made_items = _chatmade.made(store, cid, _turn_t0, result.get("content") or "",
+                                            _output_roots())
         try:
             if fb_next:
                 raise _FallingBack()
             answer_mid = store.add_message(cid, "assistant", header + result["content"],
                               {"steps": result["steps"],
+                               **({"made": made_items} if made_items else {}),
                                # how long it took, for the line under the answer (10i-chatmore.js)
                                "seconds": round(time.time() - _turn_t0, 1),
                                **({"needs": needs_pub} if needs_pub else {}),
@@ -27470,6 +27489,9 @@ async def _run_chat(cid: str, data: dict):
         if needs_pub:
             with contextlib.suppress(Exception):
                 await evsend({"type": "needs", **needs_pub})
+        if made_items and answer_mid:
+            with contextlib.suppress(Exception):
+                await evsend({"type": "made", "items": made_items, "message_id": answer_mid})
         with contextlib.suppress(Exception):
             await evsend({"type": "turn_end", "message_id": answer_mid, "user_message_id": user_mid,
                           "seconds": round(time.time() - _turn_t0, 1)})

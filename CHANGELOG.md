@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.103.0 — 2026-12-19
+
+- **An answer ends with what it made.** When a chat turn makes an app, a mission or a file, a card for each sits under the answer with Open. An app that needs permissions has Approve what it uses, which opens its permission screen; a mission, saved switched off, has Review and turn on, which shows what it would be allowed and switches it on. The cards stay when you come back, and never ask again for what you already approved.
 ## 0.102.0 — 2026-12-19
 
 - **A mission opens like an app in App Studio.** Open on a mission shows your missions down the side, a few sentences on what the whole mission does, and three tabs. What it does draws it part by part: when it starts, what it is told, the orchestrator, each agent on its team, what it uses itself and where its result goes. Executor lists every permission grouped by who holds it, with what it was used for and a switch. Runs lists what it did. Tap any part to see it on the right; with nothing picked you see the last run step by step.

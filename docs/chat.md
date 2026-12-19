@@ -91,6 +91,34 @@ its scripts off.
 
 ![A report the answer wrote, shown beside the conversation](screenshots/chat/chat-preview-desk.png)
 
+## What an answer made
+
+When a turn makes an app, a mission or a file, the answer ends with a card for each, so you can
+get to it from where you read about it. **Open** opens it: the app in its window, the mission in
+Missions, the file the way file chips do.
+
+Where something waits for you, the card says so and has the step that makes it work:
+
+- **An app** that uses something it must be allowed (the AI, a tool, a connected service) asks for
+  it before it can work. **Approve what it uses** opens the same screen App Studio shows, and what
+  you tick is granted.
+- **A mission** is saved switched off. **Review and turn on** shows what the whole mission does
+  and what turning it on allows, in words, and **Turn it on** switches it on. Anything else it
+  needs, it asks you first.
+
+The cards are worked out from what the turn did (the app versions it saved, the missions it wrote
+and the files it wrote), never from the reply's words, and they stay on the answer when you come
+back to the chat. Each card reads how things stand when it's drawn, so a reopened chat never asks
+you to approve something you already approved.
+
+![An answer that made an app, a mission and a file: a card for each, with Approve what it uses on the app and Review and turn on on the mission](screenshots/chat/chat-made-desk.png)
+
+![Approve what it uses opens the app's permission screen](screenshots/chat/chat-made-approve-desk.png)
+
+![Review and turn on: what the mission does and what turning it on allows, with Turn it on](screenshots/chat/chat-made-review-desk.png)
+
+<img src="screenshots/chat/chat-made-phone.png" alt="The cards on a 390px phone, the buttons under each card" width="300">
+
 ## On a phone
 
 The same buttons, each big enough for a fingertip. ＋ and the commands open above the box.

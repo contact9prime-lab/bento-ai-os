@@ -517,6 +517,20 @@ mission is". Six steps read from the records it already has (flow row, triggers,
 events, a hand-over's child run for its tools); never stored twice. The panel is text nodes. Each tab has one line
 saying what it is (`JOB_TAB_WORDS`), because "what is routine for? also flows" was a fair question.
 
+**An answer ends with what it made, and the step that makes it work** (`agentos/chatmade.py`, `meta.made`, the `made`
+event, `POST /api/chat/made`, `10j-chatmade.js`, `51-chatmade.css`; `docs/chat.md`, `tests/test_chat_made.py`, live run
+`packaging/dev/chat-made/run.py` with its scripted `brain.py`). Asked for as "when an application or a mission gets created
+in the chat, ask the user with a click to approve the executor, as the app doesn't work; and the app link and the artifact
+link should be in the final result". Four rules:
+- **What was made is read from the records, never the reply**: app versions saved in this chat since the turn began, the
+  ledger's `create_app` call (the same app asked for again saves no version), `flow.write`/`flow.enable` and `fs.write`
+  rows of this chat, and files the reply names that changed during the turn (`outputs.mentioned`, in `outputs.roots`).
+- **How each stands is asked again when drawn** (`chatmade.state`, ids only, looked up in the account's own store and
+  folders), so a reopened chat never offers to approve what was approved.
+- **Approving is the existing doors**: the app's consent screen (`showConsent` → `/manifest/approve`), Missions' enable
+  (`enableFlow`), after the mission's summary and its permissions in words. No agent tool approves or enables.
+- Text nodes only; 44px buttons on a touch screen (the touch kit's 40px is not the floor).
+
 **A mission opens as a studio, like an app in App Studio** (`14d-missionstudio.js`, `50-missionstudio.css`, `JOBS.view`
 'studio', `jobStudio`, `missionview.summary` and the `grants` keys on `master` and each roster member;
 `tests/test_mission_studio.py`, live run `packaging/dev/mission-studio/run.py`). Asked for as "it doesn't have the layout
