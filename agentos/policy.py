@@ -1693,6 +1693,27 @@ class PDP(usersmod.Scoped):
         self._skills[key] = (now + 5, names)
         return names
 
+    def _declared_app_state(self, principal: Principal, resource: str, ctx: dict) -> str:
+        """For an app call refused inside a mission: 'off' when the mission lists the app and
+        is switched off, 'turned-off' when it lists it and a person turned that permission
+        off in its executor, '' otherwise (it is not declared)."""
+        name = principal.id if principal.kind == "flow" else str(ctx.get("flow") or "")
+        if not name or not resource.startswith("app:"):
+            return ""
+        try:
+            from . import flows as _flows
+            f = self.store.get_flow(name) or {}
+            perms = f.get("permissions") or {}
+            if resource[4:] not in {a.lower() for a in _flows.clean_apps(perms.get("apps") or [])}:
+                return ""
+            if not f.get("enabled"):
+                return "off"
+            off = set(perms.get("off") or [])
+            who = f"{principal.kind}:{principal.id}"
+            return "turned-off" if f"{who}|app.call|{resource}" in off else ""
+        except Exception:                                        # noqa: BLE001
+            return ""
+
     def _dept_level(self, asker: str, resource: str):
         """company.dept_cell_decision for an ask, or None where it does not apply."""
         to = resource.rsplit("/", 1)[-1]
@@ -2407,6 +2428,19 @@ class PDP(usersmod.Scoped):
             # Inside a mission, calling an app is what the mission declared, and nothing else:
             # its executor lists the apps it may call. In a chat your agent and its people may
             # ask your apps as before. The app's own work runs as the app, under its own grants.
+            #
+            # An app it DID declare and still holds no grant for is one of two things, and the
+            # refusal must say which: "add it to the apps it may call" was the whole answer, and
+            # it was wrong for a mission that lists the app and is switched off (reported with
+            # a run that was refused 8 times for an app on its own list).
+            why = self._declared_app_state(principal, resource, ctx)
+            if why == "off":
+                return Decision("ask", f"this mission lists {resource[4:]} among the apps it may call, but "
+                                       f"it is switched off, so it holds none of its permissions. "
+                                       f"Turn it on to give it them", rule="flow-off", grant_offer=offer)
+            if why == "turned-off":
+                return Decision("deny", f"calling {resource[4:]} is turned off in this mission's executor; "
+                                        f"turn it back on there", rule="turned-off")
             return Decision("deny", f"this mission may call only the apps it declared; add "
                                     f"{resource[4:] or 'it'} to the apps it may call and save",
                             rule="app-undeclared")

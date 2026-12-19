@@ -34,6 +34,24 @@ function msRoom(w){
 function msEl(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=String(x);return e}
 function msBtn(label,cls,fn,title){const b=msEl('button',cls||'endbtn',label);b.type='button';if(title)b.title=title;b.onclick=fn;return b}
 function msPlural(n,w){return n+' '+w+(n===1?'':'s')}
+/* What a mission names can be opened from where it is named: an agent opens its editor, an app
+   its window, a mission or department its studio, a flow the Flows tab with its steps open. A
+   link is read off the permission by the server (missionview.link_of); a gone thing has none. */
+function msOpen(l){
+  if(!l)return;
+  if(l.kind==='agent'&&typeof agentEdit==='function')return agentEdit(l.name);
+  if(l.kind==='app'&&l.id)return openApp('ua_'+l.id);
+  if(l.kind==='mission')return jobStudio(l.name);
+  if(l.kind==='flow'){if(typeof RCD==='object')RCD.steps=l.id;JOBS.tab='flows';JOBS.view='list';return refreshApp('jobs')}
+}
+function msLinkBtn(text,l){const b=msEl('button','linkbtn ms-link',text);b.type='button';
+  b.title={agent:'Open this agent',app:'Open this app',mission:'Open this mission',flow:'Open this flow'}[l.kind]||'Open';
+  b.onclick=e=>{e.stopPropagation();msOpen(l)};return b}
+/* `text` with the part that names `l` as a button, the rest as text nodes */
+function msLinked(text,l){
+  const span=msEl('span');const lab=l&&l.label?String(l.label):'';const i=lab?text.indexOf(lab):-1;
+  if(i<0){span.textContent=text;if(l)span.append(' ',msLinkBtn('Open',l));return span}
+  span.append(text.slice(0,i),msLinkBtn(lab,l),text.slice(i+lab.length));return span}
 
 async function msRender(body){
   MSTUDIO.body=body;
@@ -198,7 +216,8 @@ function msGrantRow(d,x){
   const u=(d.usage||{}).by_key||{};
   const li=msEl('li','ms-g'+(x.effect==='deny'?' deny':'')+(x.on===false?' off':''));
   const tx=msEl('div','ms-gt');
-  const s=msEl('span','',x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource));
+  const said=x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource);
+  const s=x.link?msLinked(said,x.link):msEl('span','',said);
   s.title=x.action+' on '+x.resource+(x.note?' · '+x.note:'');tx.append(s);
   const k=u[x.key]||{};
   if(x.effect!=='deny')tx.append(msEl('small','ms-use',k.used?`used ${msPlural(k.used,'time')}, last ${jobAgo(k.last)}`
@@ -220,13 +239,14 @@ function msExecutor(d){
   const box=msEl('div','ms-exec');
   const u=d.usage||{days:30};
   box.append(msEl('p','ms-p',`What this mission may use, who holds each permission, and what it used in the last ${u.days||30} days. Turn any of it off here.`));
-  const grp=(title,sub,keys,empty)=>{const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');h.append(msEl('b','',title));
+  const grp=(title,sub,keys,empty,link)=>{const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');
+    const t=msEl('b');t.append(link?msLinkBtn(title,link):title);h.append(t);
     if(sub)h.append(msEl('small','mut',sub));s.append(h,msGrantList(d,keys,empty));box.append(s)};
   grp('Orchestrator',(d.master||{}).name,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.');
   (d.roster||[]).forEach(m=>{
     if(m.linked){const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');h.append(msEl('b','',m.name),msEl('small','mut','on a linked team'));
       s.append(h,msEl('p','ms-p mut','Its team’s own permissions decide what it does. This mission may only ask it.'));box.append(s);return}
-    grp(m.name,m.brain||'',m.grants)});
+    grp(m.name,m.brain||'',m.grants,'',m.missing?null:{kind:'agent',name:m.name,label:m.name})});
   if((u.refused||[]).length){
     const s=msEl('section','ms-grp ms-refused');s.append(msEl('b','','Refused, not in its executor'));
     const ul=msEl('ul','ms-gl');u.refused.forEach(r=>{const li=msEl('li','ms-g');
@@ -345,6 +365,7 @@ function msInspector(d){
     head('Agent',m.name||'');
     if(typeof avatarImg==='function'&&!m.linked){const s=msEl('div','ms-iface');s.innerHTML=avatarImg(m.name,'av-tool');box.append(s)}
     if(m.missing)box.append(msEl('p','ms-p','This agent is not on this machine any more. The mission hands it nothing until you add it back or change the team in Edit.'));
+    if(m.name&&!m.missing&&!m.linked)box.append(msBtn('Open @'+m.name,'endbtn ms-openag',()=>msOpen({kind:'agent',name:m.name})));
     if(m.why)box.append(msEl('p','ms-p','On this mission: '+m.why));
     if(m.about&&m.about!==m.why)box.append(msEl('p','ms-p mut',m.about));
     list([m.brain?'Thinks with '+m.brain:'',(m.tools||[]).length?'Can use '+m.tools.join(', '):'']);
@@ -379,7 +400,9 @@ function msInspector(d){
 }
 function msRunSteps(box,l){
   const u=msEl('ol','ms-steps');(l.steps||[]).forEach(s=>{const li=msEl('li','ms-s-'+s.kind);
-    if(s.who)li.append(msEl('b','',s.who+' '));li.append(document.createTextNode(s.text));u.append(li)});
+    const d=MSTUDIO.d||{};const agent=(d.roster||[]).some(m=>m.name===s.who&&!m.missing&&!m.linked);
+    if(s.who){const b=msEl('b');b.append(agent?msLinkBtn(s.who,{kind:'agent',name:s.who}):s.who);li.append(b,' ')}
+    li.append(document.createTextNode(s.text));u.append(li)});
   if((l.steps||[]).length)box.append(u);
   if(l.more)box.append(msEl('p','ms-p mut',`…and ${l.more} more steps.`));
 }

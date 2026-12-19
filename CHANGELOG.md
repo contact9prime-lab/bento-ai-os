@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.105.0 — 2026-12-19
+
+- **Flows have a tab of their own.** Missions now reads Missions · Flows · History · Edit · Shortcuts. Before, flows sat at the bottom of the list of missions. Each flow says which missions play it, and a tap opens that mission.
+- **Names in a mission open what they name.** In the Mission Studio an agent's name opens its editor, an app's opens the app, a flow's opens it with its steps, and a mission's opens that mission.
+- **A switched-off mission says so.** It holds none of its permissions, so an app it lists was refused with "add it to the apps it may call". Now the refusal says it is switched off, and Run now offers to turn it on first.
+
 ## 0.103.0 — 2026-12-19
 
 - **An answer ends with what it made.** When a chat turn makes an app, a mission or a file, a card for each sits under the answer with Open. An app that needs permissions has Approve what it uses, which opens its permission screen; a mission, saved switched off, has Review and turn on, which shows what it would be allowed and switches it on. The cards stay when you come back, and never ask again for what you already approved.

@@ -101,6 +101,12 @@ function rcdRow(w,r){
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
+  // the missions that play it, each a door to that mission in the Mission Studio
+  if((r.missions||[]).length&&typeof jobStudio==='function'){
+    const by=document.createElement('div');by.className='rcd-by';by.append('Played by ');
+    r.missions.forEach((m,i)=>{if(i)by.append(', ');const b=document.createElement('button');b.className='linkbtn';
+      b.textContent=m;b.onclick=()=>{JOBS.tab='run';openApp('jobs');setTimeout(()=>jobStudio(m),200)};by.append(b)});
+    el.querySelector('.rcd-nm').appendChild(by)}
   const vals=el.querySelector('.rcd-vals');
   Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
     const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
@@ -368,12 +374,11 @@ async function rcdNew(name){
     toast('✓ Made “'+got.recording.name+'”. Add its first step.',{kind:'ok'});return got.recording}
   catch(e){toast(e.message,{kind:'err'});return null}
 }
-/* Missions → Missions: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). */
+/* Missions → Flows: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). What a
+   flow is said once, by the tab (JOB_TAB_WORDS.flows). */
 async function jobFlows(box){
   if(!box)return;
-  box.innerHTML=`<h3 style="margin-top:18px">Flows</h3>
-    <p class="mut">Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.</p>
-    <div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
+  box.innerHTML=`<div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
       <button class="pact job-flow-go">＋ New flow</button></div>
     <div class="rcd-list job-flow-list" role="list"></div>`;
   const inp=box.querySelector('.job-flow-name'),go=box.querySelector('.job-flow-go');

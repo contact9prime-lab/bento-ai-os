@@ -503,7 +503,7 @@ MACHINE's brain. Asking only `default_model` said "no model configured" on a Cla
 **The Missions tab is two views, never one long page** (`JOBS.view`, `jobNewView`, `#job-new`/`#job-back` in 14a-jobs.js;
 live run `packaging/dev/missions-list/run.py`). Reported as "the mission page is
 completely scattered, why does it have things in the bottom". **Your missions** is what exists (missions by company, your
-agent on a schedule, flows) and Open shows one in the Mission Studio; **＋ New mission** is describe-your-own, then the catalogue
+agent on a schedule) and Open shows one in the Mission Studio; **＋ New mission** is describe-your-own, then the catalogue
 by persona. Arriving to make one (`JOBS.pick`, `aiDraft`, `want`) or having none opens New mission; a mission just made goes
 back to the list. Never put the catalogue or the draft box under the list again.
 
@@ -530,6 +530,16 @@ link should be in the final result". Four rules:
 - **Approving is the existing doors**: the app's consent screen (`showConsent` → `/manifest/approve`), Missions' enable
   (`enableFlow`), after the mission's summary and its permissions in words. No agent tool approves or enables.
 - Text nodes only; 44px buttons on a touch screen (the touch kit's 40px is not the floor).
+
+**Flows have a tab of their own, and a mission's names are doors** (`JOB_TABS` 'flows', `jobFlows` in 04h, `missions` on
+`/api/recordings`, `missionview.link_of`, `msOpen`/`msLinked` in 14d, `PDP._declared_app_state`, rules `flow-off`/`turned-off`,
+`jobRunNow`'s dialog; `tests/test_flows_tab.py`, `tests/test_mission_links.py`, live run `packaging/dev/flows-tab/run.py`).
+Reported as "why is flow at the bottom of the mission?" and "I should be able to click things from here". A flow is fixed
+steps a mission plays, not a mission, so it is not under the list. A permission's `link` names what it opens (an agent, an
+app, a mission, a flow) and the page makes only that part of the words a button; a thing that is gone has none. The same
+screenshot had an app call refused 8 times with "add it to the apps it may call" for a mission that listed it and was
+switched off: a mission that is off holds no grants, so an app it lists is now an ask that says so, and Run now offers to
+turn it on first.
 
 **A mission opens as a studio, like an app in App Studio** (`14d-missionstudio.js`, `50-missionstudio.css`, `JOBS.view`
 'studio', `jobStudio`, `missionview.summary` and the `grants` keys on `master` and each roster member;
@@ -585,7 +595,7 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   starts (`runs_today`), and a run past it is `skipped` with the reason, never silent.
 - **`ask_app` is `app.call app:<name>`**, refused in a flow unless declared (`app-undeclared`), so calling an app
   never lends the app's executor to the mission.
-- **Missions and Schedule are one app**: tabs run/history/build/routines read as Missions/History/Edit/Shortcuts;
+- **Missions and Schedule are one app**: tabs run/flows/history/build/routines read as Missions/Flows/History/Edit/Shortcuts;
   `openApp('tasks')` and an old `schedule` tab land on run, where `renderTasks(…, {inline:true})` draws schedules.
 - **A flow's work steps are a closed set** (`recordings.WORK_KINDS`: code, ask, app, send), each turned into the
   agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous

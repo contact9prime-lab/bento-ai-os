@@ -66,8 +66,10 @@ ConnectError` — not softened.
 
 The Missions tab has two views. **Your missions** lists every mission on the machine: the ones
 you took from the catalogue, each company's department desks, the one that comes with Bento and
-any you wrote yourself, then your agent on a schedule and your flows. They are grouped by the
-company they belong to, the open company first. **Open** shows a mission in the Mission Studio
+any you wrote yourself, then your agent on a schedule. They are grouped by the
+company they belong to, the open company first. Flows have a tab of their own, **Flows**: fixed
+steps that run the same way every time, which a mission can play (see [recordings](recordings.md)).
+Each flow says which missions play it, and their names open those missions. **Open** shows a mission in the Mission Studio
 (below), and **Edit** opens it in the editor.
 
 **＋ New mission** opens the other view: describe your own first, then the ready-made ones for
@@ -79,6 +81,8 @@ missions yet, the tab opens on New mission.
 ![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
 
 ![New mission: Describe your own at the top, then the ready-made missions by who you are](screenshots/missions-new-desk.png)
+
+![The Flows tab: Check prices, two steps, played by morning-picks](screenshots/flows-tab-desk.png)
 
 On a phone the rows stack and the buttons sit under each one.
 
@@ -318,6 +322,17 @@ Under the list, **Add to it** holds what a mission uses beyond its agents' own t
 - **Tools it uses itself**, like `run_python` or `notify`, or `mcp:server` for every tool of a
   connected server.
 - **Runs a day at most**: 0 is no limit. A run past it is skipped and says why.
+
+Every name in the Executor is a door: an agent's name opens its editor, an app's opens the app,
+a flow's opens it in the Flows tab with its steps, and a mission's opens that mission.
+
+A mission that is switched off holds none of its permissions. **Run now** on one asks first:
+turn it on and run, or run it as it is. Run as it is, a step that needs a permission waits for you
+or is refused, and the refusal says the mission is switched off.
+
+![The Executor with @analyst, Stock Picks and Check prices as links](screenshots/mission-executor-links-desk.png)
+
+![Run now on a switched-off mission: turn it on and run, run it as it is, or cancel](screenshots/mission-run-switched-off-desk.png)
 
 The Edit form stays short: what the mission is for, who works on it, what starts it and where the
 answer goes.
