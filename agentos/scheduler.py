@@ -36,6 +36,18 @@ def _next_daily(at_time: str, after: float) -> float:
     return dt.timestamp()
 
 
+def _next_weekdays(at_time: str, after: float) -> float:
+    """The next Monday to Friday at `at_time`, strictly after `after`. One schedule for "every
+    weekday": without it the agent made five weekly ones, and the person answered five cards
+    for one ask (found by the chat test, packaging/dev/chat-does)."""
+    ts = _next_daily(at_time, after)
+    for _ in range(3):
+        if datetime.datetime.fromtimestamp(ts).weekday() < 5:
+            break
+        ts = _next_daily(at_time, ts)
+    return ts
+
+
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -103,6 +115,13 @@ class Scheduler(usersmod.Scoped):
                 app_id=app_id)
             return (f"{'already scheduled' if old else 'scheduled'} task {tid}{for_app}: "
                     f"every {WEEKDAYS[wd].capitalize()} at {at_time}")
+        if schedule_type == "weekdays":
+            at_time = at_time or "09:00"
+            old = self._same(prompt, "weekdays", app_id, at_time=at_time)
+            tid = old["id"] if old else add(
+                prompt, "weekdays", None, at_time, _next_weekdays(at_time, now), app_id=app_id)
+            return (f"{'already scheduled' if old else 'scheduled'} task {tid}{for_app}: "
+                    f"every weekday (Monday to Friday) at {at_time}")
         if schedule_type == "interval":
             interval = max(1, int(interval_minutes)) * 60
             old = self._same(prompt, "interval", app_id, interval_seconds=interval)
@@ -349,6 +368,8 @@ class Scheduler(usersmod.Scoped):
             updates["next_run"] = now + (task["interval_seconds"] or 3600)
         elif task["schedule_type"] == "daily":
             updates["next_run"] = _next_daily(task["at_time"] or "09:00", now)
+        elif task["schedule_type"] == "weekdays":
+            updates["next_run"] = _next_weekdays(task["at_time"] or "09:00", now)
         elif task["schedule_type"] == "weekly":
             updates["next_run"] = _next_weekly(task["at_time"] or "09:00",
                                                task.get("weekday", 0) or 0, now)

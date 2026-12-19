@@ -2549,6 +2549,20 @@ beats Claude … it needs to also search MCP and order this". Six rules:
 - **`send()` takes `chatMoreTake()`** (files and a one-turn model) and asks `chatSlashRun` first; an edited or retried
   message sets `CMORE.verbatim` so the person's words are sent as typed even when they start with `/`.
 
+**Measure the chat by what it does** (`packaging/dev/chat-does/run.py`, `tests/test_chat_does.py`). Seventeen tasks with
+real Claude Code on a throwaway home (a file, a change to it, an attached file, memory across chats, a schedule, code, a
+hand-over, a chart, an app and a change to it, a web page, a connector, a wipe, mail with no mailbox), each checked on disk
+or in the records, never by the reply. Its first run found three things every test passed through:
+- **Claude Code's web tools ask before each use unless allowed by name** (`executors.WEB_ALLOW`, one `--allowedTools`
+  with the bridge first). Given in `--tools` and not allowed, every chat search was refused and answered from memory
+  (measured on 2.1.353, in acceptEdits and dontAsk alike).
+- **"Every weekday" is schedule type `weekdays`** (`scheduler._next_weekdays`): the agent made five weekly ones and the
+  person answered five cards.
+- **A chat's new-app folder that built nothing is removed at turn end** (`chatapp.tidy`, from `commit` and `_run_chat`),
+  its name kept in `builds/.bento-chats.json` so the next turn gets the same path (a resumed CLI remembers it). Every turn
+  left an empty app.html and a 14 KB brief; the agent itself offered to delete fifteen of them as clutter.
+Run it after a change to the forwarded chat, the team door or the scheduler.
+
 ## The three surfaces are stitched: bar → chat → Studio / Missions
 
 **Walk it, on a machine with accounts.** `packaging/dev/stitch-e2e/walk.py` runs one person

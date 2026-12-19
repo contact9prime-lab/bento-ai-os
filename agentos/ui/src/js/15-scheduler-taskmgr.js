@@ -27,7 +27,7 @@ async function renderTasks(body,opts){
       <input id="task-prompt" placeholder="What should your agent do each time?">
       <div class="row" style="margin-top:8px">
         <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
         <input id="task-when" placeholder="minutes, like 60">
         <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
       </div>`;
@@ -44,7 +44,7 @@ async function renderTasks(body,opts){
     <input id="task-prompt" placeholder="What should the agent do when this fires?">
     <div class="row" style="margin-top:8px">
       <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-        <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="once">once, after N minutes</option></select>
+        <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
       <input id="task-when" placeholder="minutes — e.g. 60">
       <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
     </div>
@@ -58,14 +58,14 @@ function taskOpenApp(id){
 }
 function taskTypeHint(){
   const t=$('#task-type').value,w=$('#task-when');if(!w)return;
-  w.placeholder=t==='daily'?'time — e.g. 09:00':t==='once'?'minutes from now — e.g. 15':'minutes — e.g. 60';
+  w.placeholder=t==='daily'||t==='weekdays'?'time — e.g. 09:00':t==='once'?'minutes from now — e.g. 15':'minutes — e.g. 60';
 }
 async function addTask(){
   const type=$('#task-type').value,when=$('#task-when').value.trim(),prompt=$('#task-prompt').value.trim();
   if(!prompt)return;
   const body={prompt,schedule_type:type};
   if(type==='interval')body.interval_minutes=+when||60;
-  if(type==='daily')body.at_time=when||'09:00';
+  if(type==='daily'||type==='weekdays')body.at_time=when||'09:00';
   if(type==='once')body.delay_minutes=+when||0;
   await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});refreshApp('tasks');}
 async function toggleTask(id,en){await fetch('/api/tasks/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!!en})});refreshApp('tasks');}
