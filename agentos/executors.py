@@ -54,6 +54,8 @@ DEFAULT_TOOLS = ("Read", "Glob", "Grep", "WebSearch")
 # user's agent couldn't save a single file. A shell (Bash) is still the person's to tick, and the
 # jail still keeps every write inside the workspace and the folders shared with it.
 CHAT_TOOLS = DEFAULT_TOOLS + ("Write", "Edit")
+#: Claude Code tools that ask before each use unless allowed by name (build_command)
+WEB_ALLOW = ("WebSearch", "WebFetch")
 
 # What a run may spend before it is cut off. The number means two very different
 # things depending on how the CLI is signed in, and conflating them is what made
@@ -2778,6 +2780,11 @@ def build_command(task: str, env: Envelope) -> list[str]:
         # rule holds in every permission mode. `//` is Claude Code's spelling of an
         # absolute path in a rule; a space inside the parentheses is fine.
         cmd += ["--disallowedTools", *(f"Edit(/{path.rstrip('/')}/**)" for path in ro)]
+    # The web tools ask in every permission mode but bypass, and a headless run can't ask: given
+    # in --tools and not allowed by name, every search was refused and the answer came from
+    # memory ("the web search was blocked by permissions"), measured on 2.1.353. Allowed by
+    # name only when the envelope already gave them.
+    allow = [t for t in WEB_ALLOW if t in (env.tools or ())]
     if env.allow_source and env.context:
         env = Envelope(**{**env.__dict__, "context": env.context + source_note(source_root())})
     if env.shares:
@@ -2788,8 +2795,10 @@ def build_command(task: str, env: Envelope) -> list[str]:
         # permission mode does not refuse it. _settings_flags has made it the ONLY one: what the
         # person's Claude Code had elsewhere is connected in Bento (claudeconn), not here.
         url, token = env.team_mcp
-        cmd += ["--mcp-config", _mcp_file(scratch, url, token),
-                "--allowedTools", f"mcp__{BRIDGE_SERVER}"]
+        cmd += ["--mcp-config", _mcp_file(scratch, url, token)]
+        allow.insert(0, f"mcp__{BRIDGE_SERVER}")
+    if allow:
+        cmd += ["--allowedTools", *allow]
     if env.context:
         # The executor's equivalent of the local agent's extra_system: what the
         # person is looking at while they type. A delegated copilot turn without

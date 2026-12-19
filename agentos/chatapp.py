@@ -19,7 +19,9 @@ from the Studio's own bar) and is handed in through `BRIEF` when the server load
 """
 from __future__ import annotations
 
+import json
 import re
+import shutil
 from pathlib import Path
 
 #: The app bar a CLI reads beside the file (server.APP_BRIEF, set when the server loads).
@@ -62,6 +64,58 @@ def write_brief(folder) -> str:
 
 #: In a new-app build folder: the conversation it was handed to (prepare reuses it next turn)
 CHAT_MARK = ".bento-chat"
+#: In the build folder: chat id -> the name of its new-app folder, kept after an unused one is
+#: tidied away, so the next turn of that chat gets the same path back (a resumed CLI remembers it)
+CHAT_DIRS = ".bento-chats.json"
+#: What prepare writes into a new-app folder; a folder holding only these, with app.html empty,
+#: was never used and is tidied away when the turn ends
+_OURS = {"app.html", "APP_BRIEF.md", CHAT_MARK}
+
+
+def _dirs(root: Path) -> dict:
+    try:
+        d = json.loads((root / CHAT_DIRS).read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _keep_dir(root: Path, cid: str, name: str) -> None:
+    d = _dirs(root)
+    d[cid] = name
+    if len(d) > 500:                                    # oldest first: dicts keep their order
+        d = dict(list(d.items())[-500:])
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        (root / CHAT_DIRS).write_text(json.dumps(d))
+    except OSError:
+        pass
+
+
+def tidy(checkouts: list[dict], rows: list[dict]) -> None:
+    """Remove a new-app folder this turn never used: no app saved, app.html still empty and
+    nothing else written. Every chat turn on an agent CLI gets one, so a workspace filled with
+    a folder per question, each an empty app.html and a 14 KB brief (found by the chat test:
+    15 of them after 17 tasks, and the agent offered to delete them as clutter). Its name is
+    kept in CHAT_DIRS, so the chat's next turn is handed the same path."""
+    from . import executors as execmod
+    for co, row in zip(checkouts, rows):
+        if co.get("app_id") or row.get("saved") or not co.get("dir"):
+            continue
+        d = Path(co["dir"])
+        try:
+            if not d.is_dir() or (d / execmod.APP_MARK).exists():
+                continue
+            if any(f.name not in _OURS for f in d.iterdir()):
+                continue
+            if (d / "app.html").is_file() and (d / "app.html").stat().st_size:
+                continue
+            cid = co.get("conversation_id") or ""
+            if cid:
+                _keep_dir(d.parent, cid, d.name)
+            shutil.rmtree(d)
+        except OSError:
+            continue
 
 
 def _chat_new_app(workspace: str, cid: str) -> dict | None:
@@ -71,6 +125,11 @@ def _chat_new_app(workspace: str, cid: str) -> dict | None:
         return None
     root = Path(workspace).expanduser() / execmod.BUILD_DIRNAME
     try:
+        kept = _dirs(root).get(cid)
+        if kept and "/" not in kept and not kept.startswith(".") and not (root / kept).exists():
+            # tidied away after a turn that built nothing: made again at the same path
+            (root / kept).mkdir(parents=True)
+            (root / kept / CHAT_MARK).write_text(cid)
         for mark in root.glob(f"*/{CHAT_MARK}"):
             d = mark.parent
             if mark.read_text().strip() != cid or (d / execmod.APP_MARK).exists():
@@ -162,6 +221,7 @@ def commit(store, checkouts: list[dict], text: str, *, finished: bool, where: st
         ok, why = execmod.commit_app(store, co, note=f"in {where}: {text[:110]}", finished=finished)
         out.append({"name": co.get("name", ""), "new": new, "saved": ok, "why": why,
                     "app_id": co.get("app_id", "")})
+    tidy(checkouts, out)
     return out
 
 
