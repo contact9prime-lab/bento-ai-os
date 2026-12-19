@@ -129,9 +129,10 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
             raise ValueError(f"no subagent named '{sub}' — create it in Workflows → Agents first")
         roster.append({"subagent": sub, "why": (item.get("why") or "").strip()[:200]})
     own_raw = (body.get("permissions") or {}).get("own") if isinstance(body.get("permissions"), dict) else None
-    if not roster and not clean_own(own_raw or {}).get("tools"):
-        raise ValueError("a mission needs agents on its roster, or tools of its own that it "
-                         "uses itself (its executor)")
+    calls_raw = (body.get("permissions") or {}).get("calls") if isinstance(body.get("permissions"), dict) else None
+    if not roster and not clean_own(own_raw or {}).get("tools") and not clean_calls(calls_raw or []):
+        raise ValueError("a mission needs agents on its roster, tools of its own that it "
+                         "uses itself (its executor), or missions and departments it starts")
     sinks = []
     for s in (body.get("sinks") or []):
         if isinstance(s, str):
@@ -167,6 +168,15 @@ def validate(body: dict, store=None, pending: set | None = None) -> dict:
         perms["off"] = clean_off(perms["off"])
         if not perms["off"]:
             perms.pop("off")
+    if "calls" in perms:
+        perms["calls"] = clean_calls(perms["calls"])
+        for c in perms["calls"]:
+            if c.lower() == name.lower():
+                raise ValueError("a mission cannot start itself; name another mission or department")
+            if store is not None and not store.get_flow(c):
+                raise ValueError(f"there is no mission or department desk called '{c}'")
+        if not perms["calls"]:
+            perms.pop("calls")
     out = {
         "name": name,
         "description": (body.get("description") or "").strip()[:500],
@@ -451,7 +461,7 @@ def clean_own(raw) -> dict:
     for t in raw.get("tools") or []:
         t = str(t or "").strip()
         if (_OWN_NAME.fullmatch(t) or _OWN_MCP.fullmatch(t)) and t not in seen and t not in (
-                "delegate", "finish", "note", "read_handle"):
+                "delegate", "finish", "note", "read_handle", "run_flow", "department_task"):
             seen.add(t)
             tools.append(t)
         if len(tools) >= OWN_MAX:
@@ -482,6 +492,45 @@ OFF_MAX = 200
 def grant_key(g: dict) -> str:
     """One permission of a mission's executor, as a person turns it off: who|action|resource."""
     return f"{g.get('principal_kind')}:{g.get('principal_id')}|{g.get('action')}|{g.get('resource')}"
+
+
+# The missions and departments a mission may start while it runs (`run_flow` on each, by name).
+# A department is reached through its desk, which is a flow: its head leads it, its bosses sign
+# it off and the auditor checks it, as for any department task. Each name is one
+# `agent.invoke agent:flow/<name>` grant for the mission's orchestrator, so the gate refuses any
+# other flow by the roster rule. Starting a flow is never an own tool (`clean_own` drops
+# run_flow and department_task): with no name it would be a permission for every flow.
+CALLS_MAX = 8
+
+
+def clean_calls(raw) -> list[str]:
+    """The flows (missions, desks) a mission may start, by name, without repeats."""
+    out = []
+    for n in raw if isinstance(raw, list) else [raw]:
+        n = str(n or "").strip()
+        if _NAME_RE.match(n) and n.lower() not in {x.lower() for x in out}:
+            out.append(n)
+        if len(out) >= CALLS_MAX:
+            break
+    return out
+
+
+def calls_words(store, names: list) -> list[str]:
+    """Each flow a mission may start, in words: a department's desk by the department's name
+    (its description starts "<Department>: …", company.desk_for), a mission by its own."""
+    out = []
+    for n in names or []:
+        f = None
+        try:
+            f = store.get_flow(n) if store is not None else None
+        except Exception:
+            f = None
+        dept = ((f or {}).get("description") or "").split(":", 1)[0].strip()
+        if n.lower().endswith("-desk") and dept:
+            out.append(f"the {dept} department")
+        else:
+            out.append(f"the {n} mission")
+    return out
 
 
 def clean_off(raw) -> list[str]:
@@ -527,6 +576,8 @@ def own_tool_names(flow: dict, schemas: list) -> list[str]:
             out.append(t)
     if perms.get("apps") and "ask_app" not in out:
         out.append("ask_app")
+    if clean_calls(perms.get("calls") or []) and "run_flow" not in out:
+        out.append("run_flow")
     return out
 
 
@@ -741,6 +792,9 @@ def _declared(flow: dict) -> list[dict]:
         if tool in _TA:
             act, res = _TA[tool]
             add("flow", name, act, res or f"{act.split('.')[0]}:*", note=f"the '{name}' mission's own executor")
+    for c in clean_calls(perms.get("calls") or []):
+        add("flow", name, "agent.invoke", f"agent:flow/{c}",
+            note=f"the '{name}' mission may start '{c}'")
     for app in clean_apps(perms.get("apps") or []):
         add("flow", name, "app.call", f"app:{app.lower()}", note=f"may call the app {app} for the '{name}' mission")
         for sub in roster:
@@ -1157,6 +1211,8 @@ def set_parts(store, flow_name: str, parts: dict) -> tuple[dict, dict]:
         was = {str(r.get("name") or "").lower(): r for r in perms.get("recordings") or [] if isinstance(r, dict)}
         perms["recordings"] = [{"name": str(n), "publish": (was.get(str(n).lower()) or {}).get("publish") or "ask"}
                                for n in (parts.get("recordings") or []) if str(n).strip()]
+    if "calls" in parts:
+        perms["calls"] = [str(n) for n in (parts.get("calls") or []) if str(n).strip()]
     if "tools" in parts or "runs_per_day" in parts:
         own = clean_own(perms.get("own") or {})
         if "tools" in parts:
@@ -1164,7 +1220,7 @@ def set_parts(store, flow_name: str, parts: dict) -> tuple[dict, dict]:
         if "runs_per_day" in parts:
             own["runs_per_day"] = parts.get("runs_per_day") or 0
         perms["own"] = own
-    for k in ("sites", "recordings"):
+    for k in ("sites", "recordings", "calls"):
         if k in perms and not perms[k]:
             perms.pop(k)
     return save(store, {**flow, "permissions": perms})

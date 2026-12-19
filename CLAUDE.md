@@ -595,6 +595,14 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   starts (`runs_today`), and a run past it is `skipped` with the reason, never silent.
 - **`ask_app` is `app.call app:<name>`**, refused in a flow unless declared (`app-undeclared`), so calling an app
   never lends the app's executor to the mission.
+- **A mission starts another mission or a department only by name** (`permissions.calls`, `flows.clean_calls`/
+  `calls_words`, one `agent.invoke agent:flow/<name>` grant each for the flow principal, `run_flow` offered to the
+  master, `fabric.FLOW_CHAIN`/`chain_refusal`, `bento flow add --may-start`; `tests/test_mission_calls.py`). Found by
+  checking: `run_flow` as an own tool wrote `tool.use tool:run_flow*`, which the gate never asks, so every start was
+  refused by the roster rule. `clean_own` drops `run_flow`/`department_task` (nameless, they'd be every flow). A desk
+  is a flow, so a department started this way gets its head, bosses and auditor. A name already on the chain is a
+  loop and is refused, `CALL_DEPTH` deep at most; the chain is a contextvar set in `run_flow`, so `flow_done`
+  chaining (after a run ends) never sees it.
 - **Missions and Schedule are one app**: tabs run/flows/history/build/routines read as Missions/Flows/History/Edit/Shortcuts;
   `openApp('tasks')` and an old `schedule` tab land on run, where `renderTasks(…, {inline:true})` draws schedules.
 - **A flow's work steps are a closed set** (`recordings.WORK_KINDS`: code, ask, app, send), each turned into the

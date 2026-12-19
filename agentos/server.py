@@ -24228,9 +24228,9 @@ async def api_mission_executor_parts(name: str, body: dict):
     replay, the tools it uses itself and its run limit (flows.set_parts). The grants follow and
     each change is a ledger row. A route, never a tool."""
     b = body or {}
-    parts = {k: b[k] for k in ("sites", "recordings", "tools", "runs_per_day") if k in b}
+    parts = {k: b[k] for k in ("sites", "recordings", "tools", "runs_per_day", "calls") if k in b}
     if not parts:
-        return JSONResponse({"error": "say what changes: sites, recordings, tools or runs_per_day"}, status_code=400)
+        return JSONResponse({"error": "say what changes: sites, recordings, tools, calls or runs_per_day"}, status_code=400)
     try:
         flow, report = flowsmod.set_parts(state["store"], name, parts)
     except ValueError as e:

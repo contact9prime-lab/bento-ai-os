@@ -158,6 +158,26 @@ def last_run(store, name: str) -> dict | None:
             s = _step(ev, who)
             if s and s["kind"] in ("tool", "ask", "fail"):
                 lines.append(s)
+    # the missions and departments it started (permissions.calls): each is a run of its own,
+    # marked as started by this mission, so it is read back from there with its answer
+    try:
+        end = r.get("finished_at") or time.time()
+        started = store.db.execute(
+            "SELECT ref, status, output, fault, started_at, finished_at FROM fabric_runs WHERE kind='flow' "
+            "AND origin_surface='mission' AND origin_ref=? AND started_at>=? AND started_at<=? "
+            "ORDER BY started_at LIMIT 20", (name, float(r.get("started_at") or 0), float(end))).fetchall()
+    except Exception:  # noqa: BLE001
+        started = []
+    for c in started:
+        c = dict(c)
+        said = flowsmod.calls_words(store, [c["ref"]])[0]
+        lines.append({"t": float(c["started_at"] or 0), "kind": "hand", "who": master, "to": c["ref"],
+                      "text": f"starts {said}"})
+        if c.get("finished_at"):
+            ok = c.get("status") == "ok"
+            lines.append({"t": float(c["finished_at"]), "kind": "back" if ok else "fail", "who": c["ref"],
+                          "text": (f"answers: “{_cut(c.get('output'), 160)}”" if ok else
+                                   f"stopped ({c.get('status')}): {_cut(c.get('fault'), 140)}")})
     lines.sort(key=lambda x: x["t"])
     more = max(0, len(lines) - MAX_STEPS)
     return {"run_id": rid, "status": r.get("status") or "", "fault": _cut(r.get("fault") or "", 200),
@@ -205,6 +225,9 @@ def grant_words(g: dict, mission: str) -> str:
         return f"{who}: {no}call the app {app} (in its own executor)"
     if act == "mcp.use":
         return f"{who}: {no}use the server {res[4:].split('/', 1)[0]} (through the gate)"
+    if act == "agent.invoke" and res.startswith("agent:flow/"):
+        said = (g.get("_calls") or {}).get(res[11:].lower()) or f"the {res[11:]} mission"
+        return f"{who}: {no}start {said}"
     if act == "agent.invoke":
         return f"{who}: {no}hand work to @{res.rsplit('/', 1)[-1]}"
     if act.startswith("memory."):
@@ -313,13 +336,17 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         apps_by_name = {str(a.get("name") or "").lower(): a for a in store.list_apps()}
     except Exception:  # noqa: BLE001
         pass
+    call_names = flowsmod.clean_calls(perms.get("calls") or [])
+    call_words = flowsmod.calls_words(store, call_names)
+    calls = [{"name": n, "words": w, "kind": "department" if w.endswith(" department") else "mission",
+              "missing": not store.get_flow(n)} for n, w in zip(call_names, call_words)]
     for g in flowsmod.declared_grants(f, with_off=True):
         # a site the mission names and a recording that works on it grant the same row: say it once
         k = (g["principal_kind"], g["principal_id"], g["action"], g["resource"], g["effect"])
         if k in seen:
             continue
         seen.add(k)
-        g = {**g, "_rec_names": rec_names}
+        g = {**g, "_rec_names": rec_names, "_calls": {c["name"].lower(): c["words"] for c in calls}}
         grants.append({"who": f"{g['principal_kind']}:{g['principal_id']}", "action": g["action"],
                        "resource": g["resource"], "effect": g["effect"], "note": g.get("note") or "",
                        "key": flowsmod.grant_key(g), "on": not g.get("off"),
@@ -388,15 +415,20 @@ def detail(store, cfg: dict, name: str) -> dict | None:
                              ("auto" if s.get("publish") == "auto" else "ask")}
                             for s in perms.get("sites") or [] if isinstance(s, dict)],
                   "recordings": [str(r.get("name") or "") for r in perms.get("recordings") or [] if isinstance(r, dict)],
-                  "tools": list(own["tools"]), "runs_per_day": own["runs_per_day"]},
+                  "tools": list(own["tools"]), "runs_per_day": own["runs_per_day"],
+                  "calls": call_names},
+        # the missions and departments it may start while it runs (permissions.calls)
+        "calls": calls,
         # its own executor: what the mission does itself, the apps it may call, its run limit
         "own": {"tools": own["tools"], "apps": apps, "runs_per_day": own["runs_per_day"],
                 "runs_today": flowsmod.runs_today(store, f["name"]) if own["runs_per_day"] else 0,
-                "words": flowsmod.own_words(own, apps)},
+                "words": flowsmod.own_words(own, apps)
+                + (["May start " + _and([c["words"] for c in calls])] if calls else [])},
         "limits": {"steps": f.get("max_steps"), "seconds": f.get("max_seconds"),
                    "hand_overs": f.get("max_delegations"), "autonomy": f.get("autonomy_cap") or ""},
         "delivers": sinks,
-        "summary": summary(f["name"], starts, roster, grants, sinks, bool(f.get("enabled"))),
+        "summary": summary(f["name"], starts, roster, grants, sinks, bool(f.get("enabled")),
+                           calls=[c["words"] for c in calls]),
         "last": last_run(store, f["name"]),
     }
 
@@ -407,7 +439,7 @@ def _and(words: list[str]) -> str:
 
 
 def summary(name: str, starts: list[dict], roster: list[dict], grants: list[dict],
-            sinks: list[dict], enabled: bool) -> str:
+            sinks: list[dict], enabled: bool, calls: list[str] | None = None) -> str:
     """What the mission does, in three or four short sentences, built from its definition. The
     head of the Mission Studio and of `bento job show`, so a person reads the whole flow before
     any of its parts ("today it is very vague in terms of the flow")."""
@@ -420,6 +452,9 @@ def summary(name: str, starts: list[dict], roster: list[dict], grants: list[dict
                    + (f" and {len(people) - 6} more" if len(people) > 6 else "") + ".")
     else:
         out.append("Its orchestrator reads the brief and does the work itself.")
+    if calls:
+        out.append(f"It may start {_and(calls[:6])}" + (f" and {len(calls) - 6} more" if len(calls) > 6 else "")
+                   + (", each as its own run." if len(calls) > 1 else ", as its own run."))
     allow = [g for g in grants if g.get("effect") != "deny"]
     on = sum(1 for g in allow if g.get("on", True))
     off = len(allow) - on
