@@ -3210,7 +3210,17 @@ def switch(cfg: dict, store, cid: str, surface: str = "gui") -> dict:
 def of_space(cfg: dict, sid: str) -> dict | None:
     """The company whose space this is, or None (Everywhere, or a space of your own)."""
     sid = str(sid or "")
-    return next((c for c in companies(cfg) if sid and c["space_id"] == sid), None)
+    hit = next((c for c in companies(cfg) if sid and c["space_id"] == sid), None)
+    if hit is None and sid:
+        # a project's own space, in a company the person already had (projects.py)
+        try:
+            from . import projects as _projects
+            cid = _projects.company_of_space(sid)
+        except Exception:
+            cid = ""
+        if cid:
+            hit = next((c for c in companies(cfg) if c["id"] == cid), None)
+    return hit
 
 
 def find(cfg: dict, ref: str) -> dict | None:
@@ -3891,6 +3901,15 @@ KIT_MCP: dict[str, dict] = {
     "intercom": {"name": "Intercom", "search": "intercom", "why": "customer conversations"},
     "shopify": {"name": "Shopify", "search": "shopify", "why": "orders, products and stock"},
     "google-drive": {"name": "Google Drive", "search": "google drive", "why": "the files the team shares"},
+    # what a project's team works with (projtemplates.KINDS): asked for as "Supabase and others
+    # the way agents use them", so each is a server the team asks permission to use at the gate
+    "supabase": {"name": "Supabase", "search": "supabase", "why": "the database, sign-in, migrations and edge functions"},
+    "netlify": {"name": "Netlify", "search": "netlify", "why": "putting the web front end online, previews and production"},
+    "render": {"name": "Render", "search": "render", "why": "running the backend service and its deploys"},
+    "higgsfield": {"name": "Higgsfield", "curated": "ai.higgsfield/higgsfield", "why": "images and short videos for posts"},
+    "runway": {"name": "Runway", "curated": "com.runwayml/runway", "why": "video from a script or a picture"},
+    "meta-ads": {"name": "Meta Ads", "search": "meta ads", "why": "Facebook and Instagram campaigns, budgets and results"},
+    "google-ads": {"name": "Google Ads", "search": "google ads", "why": "search and video campaigns, budgets and results"},
 }
 
 #: Per kind of department: the questions, what is always proposed, and what an answer adds.
@@ -4063,6 +4082,23 @@ def _kit_skills(store, depts: list[dict]) -> list[str]:
                              source=f"kit for {d['name']}")
             made.append(sk["name"])
     return made
+
+
+def kit_server(cfg: dict, mid: str) -> str:
+    """The name a KIT_MCP server is set up under here (cfg mcp_servers), by the same rule
+    kit_status uses: its id, its preset or its catalogue name's last part, else a configured
+    name that contains its search word. '' when none is set up. Anything that isn't a
+    KIT_MCP id is taken as a server name already."""
+    servers = [str(k) for k in ((cfg or {}).get("mcp_servers") or {})]
+    low = {s.lower(): s for s in servers}
+    m = KIT_MCP.get(str(mid or "").lower())
+    if not m:
+        return low.get(str(mid or "").lower(), "")
+    for cand in (mid, m.get("preset"), str(m.get("curated") or "").rsplit("/", 1)[-1]):
+        if cand and str(cand).lower() in low:
+            return low[str(cand).lower()]
+    word = str(m.get("search") or mid).split()[0].lower()
+    return next((s for s in servers if word and word in s.lower()), "")
 
 
 def kit_status(cfg: dict, kit: dict | None) -> dict:

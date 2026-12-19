@@ -589,6 +589,32 @@ def own_tool_names(flow: dict, schemas: list) -> list[str]:
     return out
 
 
+def expand_mcp(names: list, schemas: list, cfg: dict | None = None) -> list[str]:
+    """An agent's tool list with every "mcp:<server>" entry turned into that server's tools
+    as they are connected now (from the live schemas). A server may be named by its KIT_MCP id
+    (`supabase`), which is looked up as it is set up here (company.kit_server). A server that
+    isn't connected gives nothing: the agent then has no tool to call, never a dead one. Each
+    call still goes through the gate as `mcp.use`, so an extension in a kit is visibility,
+    not permission."""
+    have = [s.get("name") or "" for s in schemas or []]
+    out: list[str] = []
+    for t in names or []:
+        t = str(t or "")
+        if not t.startswith("mcp:"):
+            if t and t not in out:
+                out.append(t)
+            continue
+        server = t[4:]
+        try:
+            from . import company as _co
+            server = _co.kit_server(cfg or {}, server) or server
+        except Exception:
+            pass
+        pre = "mcp_" + re.sub(r"[^A-Za-z0-9_]", "_", server) + "_"
+        out += [n for n in have if n.startswith(pre) and n not in out]
+    return out
+
+
 def runs_today(store, name: str, now: float | None = None) -> int:
     """How many runs this mission started since local midnight."""
     import datetime as _dt

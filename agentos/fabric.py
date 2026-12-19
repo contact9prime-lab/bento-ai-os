@@ -1543,6 +1543,11 @@ class ControlPlane(usersmod.Scoped):
                                       can_park=can_park and not engine)
 
         tools = defn.get("tools") or SAFE_TOOLS
+        if any(str(t).startswith("mcp:") for t in tools):
+            # an extension in the agent's kit ("mcp:supabase"): its tools as connected now,
+            # each call still decided at the gate (flows.expand_mcp)
+            from . import flows as _fx
+            tools = _fx.expand_mcp(tools, self.toolbox.schemas(), self.cfg)
         # subagents never manage the fabric or rewrite the OS/its identity
         # (also enforced as built-in denies in policy.py — this keeps the schemas clean)
         tools = [t for t in tools if t not in

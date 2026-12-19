@@ -2,12 +2,17 @@
 
     python brain.py PORT
 
-Asked to change the launch page's headline and preview it, it calls the real tools in turn:
-write_file (the page, inside the project's folder), project_push (a branch), project_pr (a pull
-request) and project_preview (that branch on its own address), then answers with the address it
-was given. Anything else is a plain answer.
+As the lead in a project's chat:
+- asked about the project's goal, it answers from the brief it was given (the "Goal:" line the
+  project's space puts in its prompt), so the run can see the brief reached the model;
+- asked to change the headline, it hands the work to the project's site-builder.
+
+As the site-builder (its tools include the Supabase extension's, from "mcp:supabase" in its kit):
+it reads the page, writes the new headline, pushes a branch, opens a pull request, then asks the
+Supabase extension to add a table, which the gate asks the person about.
 """
 import json
+import re
 import sys
 import time
 
@@ -16,30 +21,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 
 app = FastAPI()
-
-PAGE = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Launch</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <main>
-    <h1>Plan your week in a minute</h1>
-    <p class="line">Something new is coming. Leave your email and you'll hear first.</p>
-    <form id="join">
-      <input type="email" name="email" required placeholder="you@example.com">
-      <button>Join the waitlist</button>
-    </form>
-    <p id="said" hidden>Thanks, you're on the list.</p>
-  </main>
-  <script src="config.js"></script>
-  <script src="join.js"></script>
-</body>
-</html>
-"""
+HEADLINE = "Plan your week in a minute"
 
 
 def _text(c):
@@ -59,40 +41,54 @@ def _reply(body):
     tools = {(t.get("function") or t).get("name") for t in body.get("tools") or []}
     if not tools:
         return "ok", None
+    system = " ".join(_text(m.get("content")) for m in msgs if m.get("role") == "system")
     users = [_text(m.get("content")) for m in msgs if m.get("role") == "user"]
     q = (users[-1] if users else "").lower()
     last_user = max((i for i, m in enumerate(msgs) if m.get("role") == "user"), default=-1)
     done = [m for m in msgs[last_user + 1:] if m.get("role") == "tool"]
     called = [tc["function"]["name"] for m in msgs[last_user + 1:] if m.get("role") == "assistant"
               for tc in (m.get("tool_calls") or [])]
-    if "headline" in q and "write_file" not in tools and "delegate" in tools:
-        # the lead's own file tools are held back when a specialist fits (dispatch.py): the change
-        # is the project's app-builder's, and the preview is the lead's own to give
-        steps = [("delegate", {"subagent": "app-builder", "task": (
-                     "Change the launch page headline to Plan your week in a minute in "
-                     "projects/launch/site/index.html, push it on the branch new-headline and open a pull request.")}),
-                 ("project_preview", {"project": "launch", "branch": "new-headline"})]
+    ext = sorted(t for t in tools if t.startswith("mcp_supabase_"))
+
+    if "goal" in q:
+        goal = re.search(r"Goal: (.+)", system)
+        name = re.search(r"The project you're working on: ([^(]+)\(", system)
+        if goal and name:
+            return f"{name.group(1).strip()} is for this: {goal.group(1).strip()}", None
+        return "I don't have a brief for that.", None
+
+    if "headline" in q and "delegate" in tools:
+        if "delegate" not in called:
+            return "", ("delegate", {"subagent": "site-builder", "task": (
+                f"Change the launch page headline to {HEADLINE} in projects/launch/site/index.html, push it on "
+                "the branch new-headline and open a pull request. Then add a signups table with the "
+                "Supabase extension.")})
+        last = _text(done[-1].get("content")) if done else ""
+        return "Here is what site-builder said:\n\n" + last[:600], None
+
+    if "headline" in q and "mcp_supabase_apply_migration" in tools:     # the site-builder: no delegate
+        page = ""
+        for m in done:
+            t = _text(m.get("content"))
+            if "<h1>" in t:
+                page = t[t.find("<!doctype"):] if "<!doctype" in t else t
+        steps = [("read_file", {"path": "projects/launch/site/index.html"})]
+        if page:
+            new = re.sub(r"<h1>.*?</h1>", f"<h1>{HEADLINE}</h1>", page, count=1, flags=re.S)
+            new = new[:new.rfind("</html>") + 7] if "</html>" in new else new
+            steps.append(("write_file", {"path": "projects/launch/site/index.html", "content": new}))
+        steps += [("project_push", {"project": "launch", "branch": "new-headline",
+                                    "message": "A clearer headline on the launch page"}),
+                  ("project_pr", {"project": "launch", "branch": "new-headline", "title": "A clearer headline",
+                                  "body": f"Changes the headline to '{HEADLINE}'."}),
+                  ("mcp_supabase_list_tables", {}),
+                  ("mcp_supabase_apply_migration", {"name": "0002_signups",
+                                                    "query": "create table public.signups(id bigint primary key)"})]
         for name, args in steps:
             if name not in called and name in tools:
                 return "", (name, args)
-        last = _text(done[-1].get("content")) if done else ""
-        addr = next((w for w in last.split() if w.startswith("http")), "")
-        return (f"Done. app-builder changed the headline to **Plan your week in a minute** on the branch "
-                f"`new-headline` and opened a pull request. Try it at {addr}"), None
-    if "headline" in q:
-        steps = [("write_file", {"path": "projects/launch/site/index.html", "content": PAGE}),
-                 ("project_push", {"project": "launch", "branch": "new-headline",
-                                   "message": "A clearer headline on the launch page"}),
-                 ("project_pr", {"project": "launch", "branch": "new-headline", "title": "A clearer headline",
-                                 "body": "Changes the headline to 'Plan your week in a minute'."}),
-                 ("project_preview", {"project": "launch", "branch": "new-headline"})]
-        for name, args in steps:
-            if name not in called and name in tools:
-                return "", (name, args)
-        last = _text(done[-1].get("content")) if done else ""
-        addr = next((w for w in last.split() if w.startswith("http")), "")
-        return (f"Done. The headline now reads **Plan your week in a minute**, on the branch `new-headline` "
-                f"with a pull request open. Try it at {addr}"), None
+        return ("Changed the headline on new-headline, opened a pull request and added the signups table. "
+                f"Extensions I could use here: {', '.join(ext) or 'none'}."), None
     return "Sure, happy to help.", None
 
 

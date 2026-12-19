@@ -236,6 +236,8 @@ def test_everything_answered_counts_as_finished(store, monkeypatch):
     ob.skip(cfg, "copy")
     # and somebody who will never publish passes over the registry (browsing needs no account)
     ob.skip(cfg, "registry")
+    # and somebody who came to use the machine, not to make something, passes over a project
+    ob.skip(cfg, "project")
     # one agent, on a machine with its own screen: every step it keeps is answered
     ob.set_shape(cfg, "one", "everyone", screen=True)
     store.create_conversation("hi")

@@ -25700,7 +25700,7 @@ async def _recordings_changed(uid: str):
         await state["broadcast_user"]({"type": "recordings"}, uid)
 
 
-# ---- Projects (projects.py): an app, its GitHub repository, its Netlify site and Supabase project ----
+# ---- Projects (projects.py): an intention with a team, its own knowledge, git and extensions ----
 
 def _projects_mod():
     from . import projects as m
@@ -25711,16 +25711,40 @@ def _project_err(e) -> JSONResponse:
     return JSONResponse({"error": str(e)}, status_code=400)
 
 
+def _project_404(name: str) -> JSONResponse:
+    return JSONResponse({"error": f"there's no project called '{name}'"}, status_code=404)
+
+
+def _project_ext_live(rows: list) -> None:
+    """Each extension of a project as the MCP manager has it now: connected, its tool count, or
+    the error that stops it. Set up in config is not the same as working."""
+    try:
+        live = {str(x.get("name") or "").lower(): x for x in state["mcp"].status()}
+    except Exception:
+        live = {}
+    for e in rows or []:
+        hit = live.get(str(e.get("server") or "").lower())
+        if hit:
+            e["status"] = hit.get("status") or ""
+            e["tools"] = len(hit.get("tools") or [])
+            if hit.get("status") == "error":
+                e["error"] = str(hit.get("error") or "")[:200]
+
+
 @app.get("/api/projects")
 async def api_projects():
     pm = _projects_mod()
-    from . import projtemplates
-    cfg = state["cfg"]
+    from . import company as companymod, projtemplates
+    cfg, store = state["cfg"], state["store"]
+    rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p) for p in pm.load_all()])
+    for r in rows:
+        _project_ext_live(r.get("extensions"))
     return {"connections": await asyncio.to_thread(pm.connections, cfg),
-            "projects": [pm.view(cfg, p) for p in pm.load_all()],
-            "templates": projtemplates.catalogue(),
+            "projects": rows,
+            "kinds": projtemplates.catalogue(),
+            "companies": [{"id": c["id"], "name": c["name"], "active": c["active"], "people": c["people"],
+                           "departments": c["departments"]} for c in companymod.companies(cfg)],
             "autonomy": [{"id": a, "words": pm.AUTONOMY_WORDS[a]} for a in pm.AUTONOMY],
-            "regions": list(__import__("agentos.deploys", fromlist=["REGIONS"]).REGIONS),
             "is_admin": usersmod.is_admin(usersmod.current())}
 
 
@@ -25760,13 +25784,14 @@ async def api_projects_gh_token(body: dict):
 async def api_projects_gh_off():
     from . import gitlink
     await asyncio.to_thread(gitlink.disconnect)
-    _ledger("github.disconnect", "github", "disconnected GitHub (the token is gone from the vault)")
+    _ledger("github.disconnect", "github", "disconnected GitHub (the token is gone from your vault)")
     return {"ok": True}
 
 
 @app.put("/api/projects/github/app")
 async def api_projects_gh_app(body: dict):
-    """The machine's GitHub OAuth app (its public client id): an admin's."""
+    """The machine's GitHub OAuth app (its client id): an admin's. Kept in the MACHINE's vault,
+    because every account here signs in through it (gitlink.set_client_id)."""
     from . import gitlink
     if (deny := _require_admin()):
         return deny
@@ -25775,32 +25800,14 @@ async def api_projects_gh_app(body: dict):
     except gitlink.GitError as e:
         return _project_err(e)
     cfg = state["cfg"]
-    cfg["github_oauth"] = {"client_id": cid}
+    await asyncio.to_thread(gitlink.set_client_id, cfg, cid)
     cfgmod.save_config(cfg)
+    with contextlib.suppress(Exception):
+        m = state.machine_cfg()
+        if m is not cfg:
+            m["github_oauth"] = dict(cfg.get("github_oauth") or {})
     _ledger("github.app", "github", "set this machine's GitHub OAuth app" if cid else "removed this machine's GitHub OAuth app")
     return {"ok": True, "can_sign_in": bool(cid)}
-
-
-@app.post("/api/projects/connect")
-async def api_projects_connect(body: dict):
-    from . import deploys
-    b = body or {}
-    try:
-        r = await asyncio.to_thread(deploys.connect, str(b.get("service") or ""), str(b.get("token") or ""))
-    except deploys.DeployError as e:
-        return _project_err(e)
-    _ledger("deploy.connect", r["service"], f"connected {r['service']}" + (f" as {r['as']}" if r["as"] else ""))
-    return {"ok": True, **r}
-
-
-@app.delete("/api/projects/connect/{service}")
-async def api_projects_disconnect(service: str):
-    from . import deploys
-    if service not in ("netlify", "supabase"):
-        return _project_err("a connection is netlify or supabase")
-    await asyncio.to_thread(deploys.disconnect, service)
-    _ledger("deploy.disconnect", service, f"disconnected {service} (the token is gone from the vault)")
-    return {"ok": True}
 
 
 @app.get("/api/projects/github/repos")
@@ -25810,17 +25817,6 @@ async def api_projects_repos():
         return {"repos": await asyncio.to_thread(gitlink.repos)}
     except gitlink.GitError as e:
         return _project_err(e)
-
-
-@app.get("/api/projects/supabase")
-async def api_projects_supabase():
-    from . import deploys
-    try:
-        orgs = await asyncio.to_thread(deploys.organizations)
-        projs = await asyncio.to_thread(deploys.sb_projects)
-    except deploys.DeployError as e:
-        return _project_err(e)
-    return {"organizations": orgs, "projects": projs}
 
 
 @app.post("/api/projects/plan")
@@ -25842,6 +25838,7 @@ async def api_projects_create(body: dict):
     except Exception as e:
         return _project_err(e)
     loop = asyncio.get_running_loop()
+    surface = _client_surface((body or {}).get("surface"), COMPANY_SURFACES)
 
     def say(words):
         loop.call_soon_threadsafe(asyncio.ensure_future,
@@ -25849,9 +25846,13 @@ async def api_projects_create(body: dict):
 
     async def go():
         with usersmod.as_user(uid):
-            res = await asyncio.to_thread(pm.create, cfg, store, body or {}, say)
+            res = await asyncio.to_thread(pm.create, cfg, store, body or {}, say, surface)
+            with contextlib.suppress(Exception):
+                cfgmod.save_config(cfg)
+            with contextlib.suppress(Exception):
+                await _company_changed(spaces=True)
         await state["broadcast_user"]({"type": "project_done", "name": pl["name"], "ok": res.get("ok"),
-                              "error": res.get("error", "")}, uid)
+                                       "error": res.get("error", "")}, uid)
         await state["broadcast_user"]({"type": "fabric_defs"}, uid)
     asyncio.create_task(go())
     return {"started": pl["name"], "plan": pl}
@@ -25862,17 +25863,20 @@ async def api_project_one(name: str):
     pm = _projects_mod()
     p = pm.get(name)
     if not p:
-        return JSONResponse({"error": f"there's no project called '{name}'"}, status_code=404)
-    store = state["store"]
-    out = pm.view(state["cfg"], p)
-    out["missions"] = [{"name": m, "on": bool((store.get_flow(m) or {}).get("enabled")),
-                        "exists": bool(store.get_flow(m))} for m in (p.get("missions") or [])]
-    try:
-        seen = await asyncio.to_thread(pm.look, p)
-        out["head"] = seen.get("head") or {}
-        out["pulls"] = list((seen.get("pulls") or {}).values())[:10]
-    except Exception as e:
-        out["github_error"] = str(e)
+        return _project_404(name)
+    out = await asyncio.to_thread(pm.view, state["cfg"], state["store"], p)
+    _project_ext_live(out.get("extensions"))
+    if p.get("repo"):
+        try:
+            seen = await asyncio.to_thread(pm.look, p)
+            out["head"] = seen.get("head") or {}
+            out["pulls"] = list((seen.get("pulls") or {}).values())[:10]
+        except Exception as e:
+            out["github_error"] = str(e)
+    with contextlib.suppress(Exception):
+        out["local"] = {"branch": pm.git(pm.folder_of(state["cfg"], p), "rev-parse", "--abbrev-ref", "HEAD", check=False),
+                        "log": [ln.split("\t", 2) for ln in pm.git(pm.folder_of(state["cfg"], p), "log", "-8",
+                                "--format=%h\t%ar\t%s", check=False).splitlines() if ln]}
     return out
 
 
@@ -25886,31 +25890,70 @@ async def api_project_autonomy(name: str, body: dict):
     return {"ok": True, "autonomy": p["autonomy"]}
 
 
-@app.post("/api/projects/{name}/do/{what}")
-async def api_project_do(name: str, what: str, body: dict | None = None):
-    """The person's own tap: a preview, a release to production or the migrations. The tap is the
-    yes, so nothing is asked again; it is a ledger row in the project's own action."""
+@app.put("/api/projects/{name}/brief")
+async def api_project_brief(name: str, body: dict):
+    """The person's words about the project, heard by every agent working in its space."""
     pm = _projects_mod()
-    if what not in ("preview", "ship", "migrate"):
-        return _project_err("that's preview, ship or migrate")
+    try:
+        p = await asyncio.to_thread(pm.set_brief, state["store"], name, body or {})
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "brief": p.get("brief") or {}}
+
+
+@app.post("/api/projects/{name}/knowledge")
+async def api_project_knowledge(name: str, body: dict):
+    pm = _projects_mod()
+    try:
+        r = await asyncio.to_thread(pm.add_knowledge, state["store"], name, str((body or {}).get("text") or ""))
+    except Exception as e:
+        return _project_err(e)
+    return r
+
+
+@app.post("/api/projects/{name}/chat")
+async def api_project_chat(name: str):
+    """A conversation in the project's space: its brief and knowledge come with every turn."""
+    pm = _projects_mod()
+    try:
+        cid = await asyncio.to_thread(pm.chat, state["store"], name)
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "conversation_id": cid}
+
+
+_SITE_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
+               ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+               ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+               ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+
+
+@app.get("/api/projects/{name}/site/{path:path}")
+async def api_project_site(name: str, path: str = ""):
+    """The project's built page, to look at here: a file of its own folder only, served with
+    the app sandbox's CSP (no same origin, nothing of this desktop's reachable)."""
+    pm = _projects_mod()
     p = pm.get(name)
     if not p:
-        return JSONResponse({"error": f"there's no project called '{name}'"}, status_code=404)
-    tb = state["toolbox"]
-    branch = str((body or {}).get("branch") or "")
-    if what == "preview":
-        out = await tb.project_preview(p["name"], branch)
-    elif what == "ship":
-        out = await tb.project_ship(p["name"])
-    else:
-        out = await tb.project_migrate(p["name"])
-    ok = not out.startswith(("[error]", "[denied]"))
-    with contextlib.suppress(Exception):
-        state["store"].audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="",
-                                 action="project.preview" if what == "preview" else "project.ship",
-                                 resource=f"project:{p['name']}", effect="allow", rule="person",
-                                 outcome="ok" if ok else "error", detail=f"{what} by the person: {out[:500]}")
-    return {"ok": ok, "said": out}
+        return _project_404(name)
+    root = pm.site_folder(state["cfg"], p)
+    if not root:
+        return JSONResponse({"error": "nothing built to look at yet"}, status_code=404)
+    try:
+        rootr = root.resolve()
+        f = (rootr / (path or "index.html")).resolve()
+        if f.is_dir():
+            f = f / "index.html"
+        if rootr not in f.parents and f != rootr:
+            raise ValueError
+    except (OSError, ValueError):
+        return JSONResponse({"error": "not here"}, status_code=404)
+    if not f.is_file() or f.stat().st_size > 8_000_000:
+        return JSONResponse({"error": "not here"}, status_code=404)
+    ctype = _SITE_TYPES.get(f.suffix.lower(), "application/octet-stream")
+    return Response(f.read_bytes(), media_type=ctype, headers={
+        "Content-Security-Policy": "sandbox allow-scripts allow-forms",
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
 
 @app.delete("/api/projects/{name}")

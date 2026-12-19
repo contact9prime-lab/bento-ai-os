@@ -23,6 +23,7 @@ Kept free of asyncio: `bento project` reads and acts the same way with the serve
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
 import re
@@ -91,7 +92,30 @@ def client_id(cfg: dict | None = None) -> str:
     if env:
         return env
     c = ((cfg or {}).get("github_oauth") or {}).get("client_id") or ""
+    try:
+        from . import vault
+        if vault.is_ref(c):
+            # the machine's vault: every account on this machine signs in through this app
+            c = vault.machine_value(c, actor="github sign-in")
+    except Exception:
+        c = ""
     return str(c).strip() if re.fullmatch(r"[A-Za-z0-9._-]{8,64}", str(c).strip()) else ""
+
+
+CLIENT_ITEM = "github.oauth.client_id"
+
+
+def set_client_id(cfg: dict, cid: str) -> None:
+    """Keep the machine's GitHub OAuth app in the MACHINE's vault (it serves every account
+    here), and only a reference to it in config. An empty id removes it."""
+    from . import users, vault
+    with users.as_user(""):
+        if cid:
+            vault.put(CLIENT_ITEM, cid)
+        else:
+            with contextlib.suppress(Exception):
+                vault.forget(CLIENT_ITEM)
+    cfg["github_oauth"] = {"client_id": (vault.REF + CLIENT_ITEM) if cid else ""}
 
 
 def clean_client_id(value: str) -> str:

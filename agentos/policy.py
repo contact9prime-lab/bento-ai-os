@@ -187,7 +187,7 @@ _NO_RECORDING = [("recording.replay", "*"), ("recording.write", "*")]
 # A project's repository, web address and database (projects.py) are the person's work: their
 # agent, their specialists and their missions may act on one, each step decided. An app, a peer,
 # a linked team or a machine of the community never.
-_NO_PROJECT = [("project.preview", "*"), ("project.ship", "*")]
+_NO_PROJECT = [("project.preview", "*")]
 BUILTIN_DENY = {
     "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY,
@@ -555,12 +555,11 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     # mission says which apps it may call and nothing else (docs/design/blocks.md, the chain rule)
     if name == "ask_app":
         return "app.call", "app:" + " ".join(str(args.get("app") or "*").split()).lower()[:60]
-    # A project (projects.py): previews and branches are one action, production and the live
-    # database another, so a project's setting can let the first run and the second never can
-    if name in ("project_push", "project_pr", "project_preview"):
+    # A project (projects.py): a branch and a pull request are the project's own action, so its
+    # setting can let them go ahead; deploys, migrations and posts are its extensions' tools,
+    # decided like every MCP call
+    if name in ("project_push", "project_pr"):
         return "project.preview", "project:" + str(args.get("project") or "*").strip().lower()[:40]
-    if name in ("project_ship", "project_migrate"):
-        return "project.ship", "project:" + str(args.get("project") or "*").strip().lower()[:40]
     if name in ("add_mcp_server", "install_mcp_server"):
         who = str(args.get("name") or args.get("registry_name") or "").strip()
         return "mcp.install", f"mcp:{who or '*'}"

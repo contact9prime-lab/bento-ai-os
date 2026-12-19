@@ -1,10 +1,11 @@
-"""Projects: GitHub per account, a template, Netlify and Supabase, and missions on repo events.
+"""Projects: an intention with a team, its own knowledge, a git repository and extensions.
 
-Asked for as "building SaaS platforms in Supabase and Netlify … connecting to git per account
-and tracking apps … deploy web and mobile apps … preset templates of the apps of different
-types that may have different deployment agents". These run against
-packaging/dev/projects/standin.py: a GitHub whose repositories are real bare git repositories,
-a Netlify that serves what was deployed, and a Supabase that records every query.
+Asked for as "projects are user intentions and use cases Bento could be built upon … spin up the
+set of agents and company, or use the existing one … Git, Supabase and others the way agents use
+them … the project should have its own KB, context and memory". GitHub runs against
+packaging/dev/projects/standin.py, a GitHub whose repositories are real bare git repositories.
+Supabase, Netlify, Render and the rest are MCP servers the team uses through the gate, so nothing
+here talks to them.
 """
 import asyncio
 import importlib.util
@@ -18,10 +19,11 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from agentos import company as companymod  # noqa: E402
 from agentos import config as cfgmod  # noqa: E402
-from agentos import deploys, gitlink, policy, projects, projtemplates  # noqa: E402
+from agentos import flows, gitlink, policy, projects, projtemplates  # noqa: E402
 from agentos.memory import Store  # noqa: E402
-from agentos.tools import ALWAYS_ASK, SAFE_TOOLS, Toolbox  # noqa: E402
+from agentos.tools import ALWAYS_ASK, TOOL_SCHEMAS, Toolbox  # noqa: E402
 
 
 def _standin():
@@ -49,17 +51,22 @@ def world(monkeypatch, tmp_path):
     srv.shutdown()
 
 
-def _connect_all():
-    gitlink.paste("ok-pasted-token")
-    deploys.connect("netlify", "ok-netlify")
-    deploys.connect("supabase", "ok-supabase")
-
-
 def _git(folder, *args):
     return subprocess.run(["git", *args], cwd=folder, capture_output=True, text=True).stdout.strip()
 
 
-# ---- connecting ----------------------------------------------------------------------------
+def _agent(world, name):
+    world["store"].save_subagent({"name": name, "soul": "helps", "tools": ["read_file"], "builtin": 0, "model": ""})
+    return name
+
+
+def _company(world, name="Acme"):
+    companymod.create(world["cfg"], world["store"], name, "makes things")
+    companymod.add_person(world["cfg"], world["store"], "", _agent(world, "maya"), "Ops")
+    return next(c for c in companymod.companies(world["cfg"]) if c["name"] == name)
+
+
+# ---- GitHub, per account, and the machine's sign-in app -------------------------------------
 
 def test_a_pasted_token_is_checked_and_kept_in_the_vault_only(world):
     with pytest.raises(gitlink.GitError, match="refused the token"):
@@ -85,165 +92,248 @@ def test_sign_in_with_github_is_the_device_code(world, monkeypatch):
     httpx.post(world["base"] + "/_test/approve")
     import time
     time.sleep(1.1)
-    r = gitlink.poll()
-    assert r == {"state": "done", "login": "ada"}
+    assert gitlink.poll() == {"state": "done", "login": "ada"}
     assert gitlink.status({})["how"] == "signin"
 
 
-def test_netlify_and_supabase_tokens_are_checked(world):
-    with pytest.raises(deploys.DeployError, match="refused the token"):
-        deploys.connect("netlify", "nope")
-    assert deploys.connect("supabase", "ok-sb")["service"] == "supabase"
-    assert deploys.connected("supabase") and not deploys.connected("netlify")
+def test_the_machines_github_app_lives_in_the_machines_vault(world, monkeypatch):
+    """Asked for as "the vault of the user or the system, depending on how it's used": every
+    account signs in through the machine's app, so its id is the machine's, kept in its vault."""
+    monkeypatch.delenv("AGENTOS_GITHUB_CLIENT_ID")
+    cfg = {}
+    gitlink.set_client_id(cfg, "Ov23machine123")
+    assert cfg["github_oauth"]["client_id"] == "vault:" + gitlink.CLIENT_ITEM
+    assert gitlink.client_id(cfg) == "Ov23machine123"
+    gitlink.set_client_id(cfg, "")
+    assert gitlink.client_id(cfg) == ""
+
+
+# ---- the kinds ------------------------------------------------------------------------------
+
+def test_every_kind_is_a_company_plan_nothing_drops():
+    """Every person's tools pass company.normalize; their work tools and every extension exist."""
+    real = {s["name"] for s in TOOL_SCHEMAS}
+    for kid in projtemplates.ORDER:
+        k = projtemplates.KINDS[kid]
+        plan, dropped = companymod.normalize(projects._plan_for(kid, "Test", "about", "goal"))
+        assert not dropped, (kid, dropped)
+        assert [d["name"] for d in plan["departments"]] == [d["name"] for d in k["departments"]]
+        depts = {d["name"] for d in k["departments"]}
+        for m in k["missions"]:
+            assert m["department"] in depts, (kid, m["key"])
+            assert ("repo" in m["trigger"] and m["trigger"]["repo"] in projects.REPO_EVENTS) or \
+                m["trigger"].get("every") in ("daily", "weekly"), (kid, m)
+        for person in projtemplates.people_of(kid):
+            for t in person["work"]:
+                assert t in real, (kid, person["name"], t)       # a tool nobody has is a permission for nothing
+            for e in person["mcp"]:
+                assert e in k["extensions"], (kid, person["name"], e)
+        assert set(k["extensions"]) <= set(companymod.KIT_MCP), kid
+    assert {"saas", "landing", "mobile", "api", "social", "ads", "custom"} == set(projtemplates.ORDER)
+
+
+def test_a_saas_is_three_tiers_with_render_for_the_backend():
+    k = projtemplates.KINDS["saas"]
+    assert {"supabase", "netlify", "render"} <= set(k["extensions"])
+    files = projtemplates.files_for("saas", "notes-app", "Notes")
+    assert "render.yaml" in files and "server/index.js" in files and "web/src/App.jsx" in files
+    assert "supabase/migrations/0001_notes.sql" in files
+    assert "notes-app-api" in files["render.yaml"]
+    for body in files.values():                       # no key in a repository, public or not
+        assert "anon-" not in body and "service_role" not in body
 
 
 # ---- making a project -----------------------------------------------------------------------
 
-def test_the_plan_says_what_is_missing_before_anything_is_made(world):
-    with pytest.raises(projects.ProjectError, match="connect GitHub"):
-        projects.plan(world["cfg"], {"name": "notes", "template": "saas"})
-    gitlink.paste("ok-pasted-token")
-    with pytest.raises(projects.ProjectError, match="connect Supabase"):
-        projects.plan(world["cfg"], {"name": "notes", "template": "saas"})
-    pl = projects.plan(world["cfg"], {"name": "notes", "template": "saas", "targets": []})
-    assert pl["targets"] == [] and any("ada/notes" in s for s in pl["steps"])
+def test_the_plan_says_what_it_will_do_and_makes_nothing(world):
+    pl = projects.plan(world["cfg"], {"name": "notes", "kind": "saas"})
+    assert pl["github"] == "none"                     # not signed in: the repository stays here
+    assert any("company for it" in s for s in pl["steps"])
+    assert any("Supabase" in s and "Render" in s for s in pl["steps"])
+    with pytest.raises(projects.ProjectError, match="sign in to GitHub"):
+        projects.plan(world["cfg"], {"name": "notes", "kind": "saas", "github": "new"})
     with pytest.raises(projects.ProjectError, match="3 to 40"):
-        projects.plan(world["cfg"], {"name": "x", "template": "saas"})
-    assert world["st"].repos == {}                 # a plan makes nothing
+        projects.plan(world["cfg"], {"name": "x", "kind": "saas"})
+    with pytest.raises(projects.ProjectError, match="one of your companies"):
+        projects.plan(world["cfg"], {"name": "notes", "kind": "saas", "team": {"mode": "existing", "company": "nope"}})
+    assert world["st"].repos == {} and projects.load_all() == []
 
 
-def test_a_saas_project_is_a_repo_a_site_a_database_a_team_and_missions(world):
-    _connect_all()
+def test_a_project_spins_up_its_own_company_and_the_open_one_stays_open(world):
+    acme = _company(world)
     steps = []
-    res = projects.create(world["cfg"], world["store"], {"name": "notes-app", "title": "Notes",
-                                                          "template": "saas", "autonomy": "previews"},
-                          on_step=steps.append, sleep=lambda _s: None)
+    res = projects.create(world["cfg"], world["store"],
+                          {"name": "notes-app", "title": "Notes", "kind": "saas", "brief": {"goal": "Notes for teams"}},
+                          on_step=steps.append)
     assert res["ok"], res
     p = res["project"]
-    assert p["repo"] == "ada/notes-app" and p["netlify"]["site"] and p["supabase"]["ref"]
-    assert steps[-1] == "Done"
-    # the repository has the starter, and never a key
-    bare = world["tmp"] / "git" / "ada" / "notes-app.git"
-    files = _git(bare, "ls-tree", "-r", "--name-only", "main").split("\n")
-    assert "src/App.jsx" in files and "supabase/migrations/0001_notes.sql" in files
-    assert ".env" not in files and not any("anon-" in _git(bare, "show", f"main:{f}") for f in files)
-    # the starter migration ran once, inside a transaction, and is recorded
-    sb = world["st"].sb[p["supabase"]["ref"]]
-    assert sb["applied"] == ["0001_notes.sql"]
-    assert any(q.startswith("begin;") and "row level security" in q for q in sb["queries"])
-    # the team is made once, the missions land switched off with their repo triggers
-    for n in projtemplates.TEMPLATES["saas"]["team"]:
-        assert world["store"].get_subagent(n)
-    assert p["missions"] == ["notes-app-check", "notes-app-preview", "notes-app-ship"]
+    assert p["company"]["made"] and p["company"]["name"] == "Notes"
+    open_now = next(c for c in companymod.companies(world["cfg"]) if c["active"])
+    assert open_now["id"] == acme["id"]                            # making a project never moves your desktop
+    co = companymod.find(world["cfg"], p["company"]["id"])
+    assert co and co["space_id"] == p["space_id"]                  # the company made for it shares its space
+    assert set(p["people"]) == {"app-builder", "api-builder", "db-keeper", "release-manager"}
+    rel = world["store"].get_subagent("release-manager")
+    assert {"mcp:netlify", "mcp:render", "mcp:supabase"} <= set(rel["tools"])
+    assert "write_file" in world["store"].get_subagent("app-builder")["tools"]
     for m in p["missions"]:
-        assert not world["store"].get_flow(m)["enabled"]
-    trig = world["store"].flow_triggers(flow="notes-app-preview")
-    assert trig and trig[0]["kind"] == "repo" and trig[0]["config"] == {"project": "notes-app",
-                                                                        "event": "pull_request"}
-    # previews run on their own: the person's agent and the team hold project.preview, not ship
-    rows = [g for g in world["store"].list_grants() if g["source_ref"] == "project:notes-app"]
-    assert {(g["principal_kind"], g["principal_id"]) for g in rows} == \
-        {("user", ""), *{("subagent", t) for t in projtemplates.TEMPLATES["saas"]["team"]}}
-    assert {g["action"] for g in rows} == {"project.preview"}
+        f = world["store"].get_flow(m)
+        assert f["space_id"] == p["space_id"] and not f["enabled"]
+    folder = projects.folder_of(world["cfg"], p)
+    assert (folder / ".git").is_dir() and "Start Notes with Bento" in _git(folder, "log", "--format=%s")
+    assert steps[-1] == "Done"
 
 
-def test_a_failed_step_keeps_what_was_made_and_says_so(world):
-    _connect_all()
-    httpx.post(world["base"] + "/gh/user/repos", json={"name": "taken"},
-               headers={"Authorization": "Bearer ok-x"})
-    res = projects.create(world["cfg"], world["store"], {"name": "taken", "template": "api"},
-                          sleep=lambda _s: None)
-    assert not res["ok"] and "already exists" in res["error"]
-    assert projects.get("taken")["broken"]
-
-
-def test_ask_takes_the_preview_grants_back(world):
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "site-one", "template": "landing",
-                                                   "autonomy": "previews"}, sleep=lambda _s: None)
-    projects.set_autonomy(world["store"], "site-one", "ask")
-    assert not [g for g in world["store"].list_grants() if g["source_ref"] == "project:site-one"]
-
-
-# ---- the gate --------------------------------------------------------------------------------
-
-def test_previews_and_production_are_two_actions_and_production_always_asks():
-    assert policy.action_of("project_preview", {"project": "Notes-App"}) == ("project.preview", "project:notes-app")
-    assert policy.action_of("project_push", {"project": "a"})[0] == "project.preview"
-    assert policy.action_of("project_ship", {"project": "a"}) == ("project.ship", "project:a")
-    assert policy.action_of("project_migrate", {"project": "a"})[0] == "project.ship"
-    assert {"project_ship", "project_migrate"} <= ALWAYS_ASK
-    assert {"project_list", "project_status"} <= SAFE_TOOLS
-    for kind in ("app", "workflow", "peer", "team", "pool"):
-        assert ("project.ship", "*") in policy.BUILTIN_DENY[kind]
-        assert ("project.preview", "*") in policy.BUILTIN_DENY[kind]
-
-
-# ---- the agent's tools ------------------------------------------------------------------------
-
-def test_a_landing_preview_is_deployed_with_its_settings_written_outside_git(world):
-    _connect_all()
-    res = projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                          sleep=lambda _s: None)
+def test_a_project_in_a_company_you_have_adds_the_team_there_with_a_space_of_its_own(world):
+    acme = _company(world)
+    res = projects.create(world["cfg"], world["store"],
+                          {"name": "buzz", "kind": "social", "team": {"mode": "existing", "company": acme["id"]}})
     assert res["ok"], res
-    tb = Toolbox(world["cfg"], world["store"])
-    out = asyncio.run(tb.project_preview("launch"))
-    assert "Preview of main is up at" in out, out
-    url = out.split(" at ")[1].split(" ")[0]
-    page = httpx.get(url).text
-    assert "Join the waitlist" in page
-    cfgjs = httpx.get(url + "config.js").text
-    assert "anon-" in cfgjs                     # the deployed page has the anon key...
-    folder = projects.folder_of(world["cfg"], projects.get("launch"))
-    assert "site/config.js" not in _git(folder, "ls-files")     # ...git never does
-    assert world["st"].deploys and all(d["draft"] for d in world["st"].deploys.values())
-    assert projects.get("launch")["last"]["preview"]["url"] == url
+    p = res["project"]
+    assert not p["company"]["made"] and p["company"]["id"] == acme["id"]
+    assert p["space_id"] and p["space_id"] != acme["space_id"]     # its own knowledge
+    assert companymod.of_space(world["cfg"], p["space_id"])["id"] == acme["id"]   # and still Acme's work
+    depts = {d["name"]: d["members"] for d in companymod.departments_of(world["cfg"], world["store"], acme["id"])}
+    assert "content-lead" in depts.get("Content", []) and "audience-analyst" in depts.get("Growth", [])
+    roster = [r["subagent"] for r in world["store"].get_flow("buzz-report")["roster"]]
+    assert roster == ["audience-analyst"]
 
+
+def test_a_project_can_use_a_companys_own_people_and_add_nobody(world):
+    acme = _company(world)
+    res = projects.create(world["cfg"], world["store"],
+                          {"name": "idea", "kind": "custom",
+                           "team": {"mode": "existing", "company": acme["id"], "add_people": False}})
+    assert res["ok"], res
+    assert res["project"]["people"] == ["maya"]
+    assert world["store"].get_subagent("maya")["tools"] == ["read_file"]   # their kit is theirs, untouched
+    assert not world["store"].get_subagent("idea-planner")
+
+
+def test_with_github_the_repository_is_made_and_pushed(world):
+    gitlink.paste("ok-pasted-token")
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    assert res["ok"], res
+    assert res["project"]["repo"] == "ada/launch" and "ada/launch" in world["st"].repos
+    bare = world["tmp"] / "git" / "ada" / "launch.git"
+    assert "main" in _git(bare, "branch")
+
+
+# ---- what agents working on it hear, and what it knows --------------------------------------
+
+def test_the_brief_is_heard_in_the_projects_space_and_nowhere_else(world):
+    from agentos.agent import memory_text
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing",
+                                                         "brief": {"goal": "Fill the waitlist", "audience": "bakers"}})
+    sid = res["project"]["space_id"]
+    txt, _ = asyncio.run(memory_text(world["cfg"], world["store"], sid))
+    assert "Fill the waitlist" in txt and "bakers" in txt and 'project="launch"' in txt
+    assert "Netlify" in txt and "asks the person" in txt
+    out, _ = asyncio.run(memory_text(world["cfg"], world["store"], ""))
+    assert "Fill the waitlist" not in out
+    projects.set_brief(world["store"], "launch", {"notes": "Never promise a date"})
+    txt, _ = asyncio.run(memory_text(world["cfg"], world["store"], sid))
+    assert "Never promise a date" in txt and "Fill the waitlist" in txt
+
+
+def test_what_it_knows_is_filed_in_its_own_space(world):
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    projects.add_knowledge(world["store"], "launch", "The launch is on a Tuesday")
+    k = projects.knowledge(world["store"], res["project"])
+    assert k["memories"] == 1 and k["recent"][0]["text"] == "The launch is on a Tuesday"
+    sid = res["project"]["space_id"]
+    assert world["store"].search_memories("", scope="user", space=sid)[0]["space_id"] == sid
+    with pytest.raises(projects.ProjectError):
+        projects.add_knowledge(world["store"], "launch", "   ")
+    cid = projects.chat(world["store"], "launch")
+    assert world["store"].get_conversation(cid)["space_id"] == sid
+
+
+# ---- extensions: MCP servers, seen by the agents that use them, decided at the gate ---------
+
+def test_an_extension_in_a_kit_is_that_servers_tools_as_set_up_here():
+    schemas = [{"name": "mcp_supabase_prod_apply_migration"}, {"name": "mcp_supabase_prod_list_tables"},
+               {"name": "mcp_netlify_deploy"}, {"name": "read_file"}]
+    cfg = {"mcp_servers": {"supabase-prod": {}, "netlify": {}}}
+    assert companymod.kit_server(cfg, "supabase") == "supabase-prod"
+    assert companymod.kit_server(cfg, "render") == ""
+    got = flows.expand_mcp(["read_file", "mcp:supabase", "mcp:render", "mcp:netlify"], schemas, cfg)
+    assert got == ["read_file", "mcp_supabase_prod_apply_migration", "mcp_supabase_prod_list_tables",
+                   "mcp_netlify_deploy"]
+
+
+def test_the_page_says_which_extensions_are_set_up(world):
+    world["cfg"]["mcp_servers"] = {"supabase": {}}
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    ex = {e["id"]: e for e in projects.extensions(world["cfg"], res["project"])}
+    assert ex["supabase"]["added"] and ex["supabase"]["server"] == "supabase"
+    assert not ex["netlify"]["added"] and ex["netlify"]["search"] == "netlify"
+
+
+# ---- the gate -------------------------------------------------------------------------------
+
+def test_a_branch_and_a_pull_request_are_the_projects_one_action():
+    assert policy.action_of("project_push", {"project": "Notes-App"}) == ("project.preview", "project:notes-app")
+    assert policy.action_of("project_pr", {"project": "a"})[0] == "project.preview"
+    names = {s["name"] for s in TOOL_SCHEMAS}
+    assert not {"project_preview", "project_ship", "project_migrate"} & names   # deploys are the extensions'
+    assert not {"project_ship", "project_migrate"} & ALWAYS_ASK
+
+
+def test_the_projects_setting_is_what_the_gate_reads(world):
+    from agentos.policy import MAIN, PDP, Principal
+    projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing", "autonomy": "previews"})
+    tb = Toolbox(world["cfg"], world["store"])
+    tb.pdp = PDP(world["cfg"], world["store"])
+
+    def decide(p, name, autonomy="balanced"):
+        args = {"project": "launch"}
+        lvl, why = tb.risk_of(name, args)
+        return tb.pdp.decide_tool(p, name, args, lvl, reason=why, surface="gui", autonomy=autonomy,
+                                  taint=[], base_risk=tb.base_risk(name, args))
+    assert decide(MAIN, "project_push").effect == "allow"
+    assert decide(Principal("subagent", "site-builder"), "project_push").effect == "allow"
+    assert decide(Principal("subagent", "researcher"), "project_push").effect != "allow"
+    assert decide(MAIN, "project_status").effect == "allow"
+    projects.set_autonomy(world["store"], "launch", "ask")
+    assert decide(MAIN, "project_push").effect == "ask"
+    assert decide(Principal("app", "x"), "project_push").effect == "deny"
+
+
+# ---- git ------------------------------------------------------------------------------------
 
 def test_push_never_touches_main_and_a_branch_becomes_a_pull_request(world):
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                    sleep=lambda _s: None)
+    gitlink.paste("ok-pasted-token")
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    folder = projects.folder_of(world["cfg"], res["project"])
     tb = Toolbox(world["cfg"], world["store"])
     assert asyncio.run(tb.project_push("launch", "main")).startswith("[denied]")
-    folder = projects.folder_of(world["cfg"], projects.get("launch"))
-    (folder / "site" / "index.html").write_text("<h1>New headline</h1>")
+    (folder / "site" / "index.html").write_text("<h1>New</h1>")
     out = asyncio.run(tb.project_push("launch", "new-headline", "A new headline"))
     assert out.startswith("Pushed new-headline"), out
-    bare = world["tmp"] / "git" / "ada" / "launch.git"
-    assert "New headline" in _git(bare, "show", "new-headline:site/index.html")
-    assert "New headline" not in _git(bare, "show", "main:site/index.html")
-    pr = asyncio.run(tb.project_pr("launch", branch="new-headline", title="New headline"))
-    assert pr.startswith("Opened pull request #1"), pr
+    pr = asyncio.run(tb.project_pr("launch", "new-headline", "A new headline"))
+    assert pr.startswith("Opened pull request #"), pr
 
 
-def test_shipping_and_a_failed_migration(world):
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                    sleep=lambda _s: None)
+def test_a_push_with_nothing_changed_is_refused(world):
+    gitlink.paste("ok-pasted-token")
+    projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    out = asyncio.run(Toolbox(world["cfg"], world["store"]).project_push("launch", "nothing-here"))
+    assert out.startswith("[error] nothing changed"), out
+
+
+def test_a_project_on_this_computer_only_commits_a_branch_and_has_no_pull_requests(world):
+    res = projects.create(world["cfg"], world["store"], {"name": "idea", "kind": "custom"})
+    folder = projects.folder_of(world["cfg"], res["project"])
     tb = Toolbox(world["cfg"], world["store"])
-    out = asyncio.run(tb.project_ship("launch"))
-    assert "shipped from main: live at" in out, out
-    live = out.split("live at ")[1].split(";")[0].strip()
-    assert "Join the waitlist" in httpx.get(live).text
-    folder = projects.folder_of(world["cfg"], projects.get("launch"))
-    (folder / "supabase" / "migrations" / "0002_broken.sql").write_text("FAIL_HERE;")
-    out = asyncio.run(tb.project_migrate("launch"))
-    assert out.startswith("[error]") and "0002_broken.sql" in out
-    sb = world["st"].sb[projects.get("launch")["supabase"]["ref"]]
-    assert sb["applied"] == ["0001_waitlist.sql"]
+    (folder / "plan.md").write_text("# Plan\n\nStep one")
+    out = asyncio.run(tb.project_push("idea", "first-plan"))
+    assert out.startswith("Committed first-plan") and "isn't on GitHub" in out
+    assert "first-plan" in _git(folder, "branch")
+    assert asyncio.run(tb.project_pr("idea", "first-plan")).startswith("[error] idea isn't on GitHub")
 
 
-def test_an_api_project_ships_its_edge_functions(world):
-    _connect_all()
-    res = projects.create(world["cfg"], world["store"], {"name": "backend", "template": "api"},
-                          sleep=lambda _s: None)
-    assert res["ok"] and not res["project"]["netlify"]
-    out = asyncio.run(Toolbox(world["cfg"], world["store"]).project_ship("backend"))
-    assert "edge functions deployed: hello" in out, out
-
-
-# ---- repository events start missions -------------------------------------------------------
+# ---- the repository's events start missions --------------------------------------------------
 
 def test_the_first_look_only_marks_and_then_each_event_is_seen_once():
     before = {"head": {"sha": "a"}, "pulls": {}, "releases": {}}
@@ -251,18 +341,15 @@ def test_the_first_look_only_marks_and_then_each_event_is_seen_once():
     now = {"head": {"sha": "b", "message": "Fix", "author": "bo"},
            "pulls": {"1": {"number": 1, "sha": "c", "head": "fix", "title": "Fix it"}},
            "releases": {"7": {"tag": "v1"}}}
-    got = {e["event"] for e in projects.events(before, now)}
-    assert got == {"push", "pull_request", "release"}
+    assert {e["event"] for e in projects.events(before, now)} == {"push", "pull_request", "release"}
     assert projects.events(now, now) == []
 
 
 def test_a_pull_request_starts_the_preview_mission_once_it_is_on(world):
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                    sleep=lambda _s: None)
+    gitlink.paste("ok-pasted-token")
+    projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
     store = world["store"]
     assert projects.watch(store) == []            # every mission is off: nothing is looked at
-    from agentos import flows
     flows.set_enabled(store, "launch-preview", True)
     assert projects.watch(store, now=1000.0) == []          # first look: a mark
     httpx.post(world["base"] + "/_test/pr", json={"repo": "ada/launch", "head": "main", "title": "Try it"})
@@ -281,62 +368,43 @@ def test_a_repo_trigger_must_name_a_project_of_this_account(world):
         projects.clean_trigger({"project": "nope-nope", "event": "fork"})
 
 
-def test_forgetting_a_project_leaves_its_repository(world):
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                    sleep=lambda _s: None)
+def test_forgetting_a_project_keeps_its_files_company_and_knowledge(world):
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    p = res["project"]
     r = projects.remove(world["store"], "launch")
-    assert any("ada/launch" in x for x in r["left"])
-    assert not world["store"].get_flow("launch-check") and projects.get("launch") is None
-    assert "ada/launch" in world["st"].repos
+    assert any("company" in x for x in r["left"]) and any("knowledge" in x for x in r["left"])
+    assert not world["store"].get_flow("launch-preview") and projects.get("launch") is None
+    assert projects.folder_of(world["cfg"], p).is_dir()
+    assert companymod.find(world["cfg"], p["company"]["id"])
 
 
-def test_every_template_has_its_team_and_missions():
-    from agentos.tools import TOOL_SCHEMAS
-    real = {s["name"] for s in TOOL_SCHEMAS}
-    for tid in projtemplates.ORDER:
-        t = projtemplates.TEMPLATES[tid]
-        for m in t["missions"]:
-            for r in m["roster"]:
-                assert r in projtemplates.TEAM, (tid, r)
-            assert m["trigger"] in projects.REPO_EVENTS
-        for name in t["team"]:
-            for tool in projtemplates.TEAM[name]["tools"]:
-                assert tool in real, (name, tool)        # a tool nobody has is a permission for nothing
+# ---- the built page, looked at here ---------------------------------------------------------
+
+def test_the_built_page_is_served_from_its_folder_only_in_the_app_sandbox(world, monkeypatch):
+    from fastapi.testclient import TestClient
+    from agentos import server
+    res = projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    p = res["project"]
+    folder = projects.folder_of(world["cfg"], p)
+    (folder / "secret.txt").write_text("not for the page")
+    monkeypatch.setattr(projects, "get", lambda n: p if n == "launch" else None)
+    monkeypatch.setattr(projects, "site_folder", lambda cfg, pp: folder / "site")
+    with TestClient(server.app) as c:
+        r = c.get("/api/projects/launch/site/")
+        assert r.status_code == 200 and "waitlist" in r.text.lower()
+        assert r.headers["content-security-policy"] == "sandbox allow-scripts allow-forms"
+        assert c.get("/api/projects/launch/site/style.css").headers["content-type"].startswith("text/css")
+        assert c.get("/api/projects/launch/site/../secret.txt").status_code == 404
+        assert c.get("/api/projects/launch/site/%2e%2e/secret.txt").status_code == 404
 
 
-def test_the_projects_setting_is_what_the_gate_reads(world):
-    """Previews free: the person's agent and the team run a preview with no card at balanced.
-    Everything asks: the same call is a card. Production is a card at full autonomy too."""
-    from agentos.policy import MAIN, PDP, Principal
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing",
-                                                   "autonomy": "previews"}, sleep=lambda _s: None)
-    tb = Toolbox(world["cfg"], world["store"])
-    tb.pdp = PDP(world["cfg"], world["store"])
+# ---- onboarding -----------------------------------------------------------------------------
 
-    def decide(p, name, autonomy="balanced"):
-        args = {"project": "launch"}
-        lvl, why = tb.risk_of(name, args)
-        return tb.pdp.decide_tool(p, name, args, lvl, reason=why, surface="gui", autonomy=autonomy,
-                                  taint=[], base_risk=tb.base_risk(name, args))
-    assert decide(MAIN, "project_preview").effect == "allow"
-    assert decide(Principal("subagent", "web-deployer"), "project_preview").effect == "allow"
-    assert decide(Principal("subagent", "researcher"), "project_preview").effect != "allow"
-    assert decide(MAIN, "project_status").effect == "allow"
-    projects.set_autonomy(world["store"], "launch", "ask")
-    assert decide(MAIN, "project_preview").effect == "ask"
-    assert decide(Principal("app", "x"), "project_preview").effect == "deny"
-    # production: the agent loop asks a person for ALWAYS_ASK whatever the gate allowed
-    assert "project_ship" in ALWAYS_ASK and "project_migrate" in ALWAYS_ASK
-
-
-def test_a_push_with_nothing_changed_is_refused(world):
-    """Found by the live run: a push with no change made a branch equal to main and an empty PR."""
-    _connect_all()
-    projects.create(world["cfg"], world["store"], {"name": "launch", "template": "landing"},
-                    sleep=lambda _s: None)
-    out = asyncio.run(Toolbox(world["cfg"], world["store"]).project_push("launch", "nothing-here"))
-    assert out.startswith("[error] nothing changed"), out
-    bare = world["tmp"] / "git" / "ada" / "launch.git"
-    assert "nothing-here" not in _git(bare, "branch")
+def test_setup_asks_what_you_want_to_build(world):
+    from agentos import onboarding
+    assert "project" in onboarding.PLANS["one"] and "project" in onboarding.PLANS["company"]
+    st = {s["id"]: s for s in onboarding.state(world["cfg"], world["store"], show_all=True)["steps"]}
+    assert st["project"]["status"] == "todo"
+    projects.create(world["cfg"], world["store"], {"name": "launch", "title": "Launch", "kind": "landing"})
+    st = {s["id"]: s for s in onboarding.state(world["cfg"], world["store"], show_all=True)["steps"]}
+    assert st["project"]["status"] == "done" and "Launch" in st["project"]["detail"]

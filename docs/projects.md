@@ -1,143 +1,134 @@
-# Projects: build an app with your agents, from a repository to a live address
+# Projects: something you want to make, with a team that works on it
 
-Projects is where you build software with Bento. A project is an app you are making: its code
-lives in a GitHub repository, its web address is a Netlify site, its database and sign-in are a
-Supabase project, and a small team of agents looks after it. You start from a template, and from
-then on you can ask in chat ("change the headline and give me a preview") or let its missions
-react to what happens on GitHub.
+A project is what you want Bento to help you make: a SaaS, a landing page, a mobile app, a
+backend, an influencer channel, an ad campaign, or an idea of your own. Each one comes with:
 
-![The Projects window with nothing connected yet: GitHub, Netlify and Supabase cards, and the four templates](screenshots/projects-empty-desk.png)
+- **A team.** A company made for the project, or one you already have. Its people are ordinary
+  agents, so you can change their brain, tools or soul like any other.
+- **Its own knowledge.** A space of its own: what its agents learn while working on it, and what
+  you add, stays with the project and out of your other work.
+- **A brief.** The goal, who it's for and your notes. Every agent working on the project hears it.
+- **A repository.** Its files are a git repository, always: code for an app, the plan, drafts
+  and reports for the rest. On GitHub when you've connected it, on this computer otherwise.
+- **Extensions.** The services the work needs, like Supabase, Netlify, Render, Canva or Meta Ads.
+  Each is an MCP server you set up with your own account, and your agents use it through the gate
+  like any tool.
+- **Missions.** Its standing work, switched off until you turn each one on.
 
-## Connect your accounts
+![Projects with nothing made yet: the seven kinds of project to start from, and GitHub](screenshots/projects-empty-desk.png)
 
-Each Bento account connects its own. Nothing is shared between accounts on one machine.
+## What you can make
 
-- **GitHub.** Either **Sign in with GitHub**: Bento shows a short code, you type it on
-  github.com/login/device and say yes. Or **Paste a token**: a fine-grained token from GitHub's
-  settings with access to the repositories you want Bento to use. Sign in with GitHub needs a
-  GitHub OAuth app registered once for the machine (an admin pastes its client ID; it is public
-  and needs no secret). Until then, paste a token.
-- **Netlify** and **Supabase**: a personal access token from each one's account page.
+| Kind | What it starts with | Its team | Extensions |
+|---|---|---|---|
+| SaaS web app | Three tiers: a React front end, a Node API service, a Supabase database with sign-in | Product (front end, backend), Platform (database, releases) | Supabase, Netlify, Render |
+| Landing page | A finished page with a waitlist, nothing to build | Site (builder, copywriter) | Netlify, Supabase |
+| Mobile app | An Expo app for iPhone and Android with sign-in | App (builder, data keeper) | Supabase, Netlify |
+| API / backend | A Node service with a health check, migrations and edge functions | Backend (service builder, schema keeper) | Render, Supabase |
+| Influencer and social | A brand voice, a calendar, drafts and weekly reports | Content (lead, visual maker), Growth (analyst) | Canva, Higgsfield, Supermetrics |
+| Ad campaign | A campaign brief, audiences, creatives and reports | Campaign, Creative, Analytics | Meta Ads, Google Ads, Supermetrics, Canva |
+| Your own idea | A plan the team keeps up to date | Core (planner, researcher) | none to start with |
 
-Every token goes into your vault. Nothing shows it again, and Disconnect takes it out.
+The code kinds have missions that start on GitHub: a push, a pull request or a release. The
+others run on a schedule, like a plan every Monday or a spend check every morning.
 
 ## Start a project
 
-**＋ New project** asks four things and shows, before anything is made, exactly what pressing
-**Make it** will do.
+**＋ New project** asks five things, and shows what pressing **Make it** will do before anything
+is made.
 
-![A new Landing site project: the form on the left, and on the right the plan in words with the Make it button](screenshots/projects-new-desk.png)
+![A new landing page: what to make, its name and goal, who works on it, where its files live, and on the right its extensions and the plan](screenshots/projects-new-desk.png)
 
-1. **What you're building.** Four templates:
+1. **What you want to make.** One of the kinds above.
+2. **Its name and what it's for.** The goal and who it's for become the start of its brief.
+3. **Who works on it.** *A new company for it* makes a company from the kind's team, with its own
+   space. The company you have open stays open. *A company I have* puts the project in one of your
+   companies. Tick *Add the team to it* to add the kind's people there (into departments with the
+   same names), or untick it and the company's own people work on it with the tools they have.
+4. **Where its files live.** A new GitHub repository, one you already have, or this computer only.
+5. **What may go ahead on its own.** *Branches and pull requests* lets the project's people push a
+   branch and open a pull request without asking. *Everything asks* puts a card in front of those
+   too. Deploys, migrations, posts and changes to ads always ask, whatever you pick.
 
-   | Template | What you get | Where it goes | Team |
-   |---|---|---|---|
-   | SaaS web app | A React (Vite) app with email sign-in and a notes table | Netlify and Supabase | app-builder, db-keeper, web-deployer |
-   | Landing site | A page with a waitlist that saves to Supabase | Netlify and Supabase | app-builder, db-keeper, web-deployer |
-   | Mobile app | An Expo app with sign-in; its web build is the preview | Netlify and Supabase | mobile-builder, db-keeper, web-deployer |
-   | API / backend | Migrations and Supabase edge functions only | Supabase | app-builder, db-keeper |
-
-2. **Its name and repository.** A new private repository (or public), or one you already have.
-3. **Where it goes.** Untick Netlify or Supabase if you don't want them. For Supabase you can make
-   a new project (the free plan, in the region you pick) or use one you have.
-4. **What may run on its own.** *Previews run on their own* lets your agent and the project's team
-   push branches, open pull requests and deploy previews without a card. *Everything asks* puts a
-   card in front of each of those. Production and the live database always ask, whichever you pick.
-
-Making it creates the repository and pushes the starter, makes the Supabase project and runs the
-starter migration, makes the Netlify site, adds the team's agents if you don't have them, and adds
-three missions, switched off. If a step fails, what was made so far is kept and the project says
-where it stopped.
+You can also start one during setup: *What do you want to build?* is one of its steps.
 
 ## The project page
 
-![The Launch project: its links, Deploy a preview, Ship to production and Run new migrations, what is on GitHub, the setting and its team and missions](screenshots/projects-previewed-desk.png)
+![The Launch project's overview: its brief, the page it built shown here, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
 
-- **Where it is**: the repository, the live site, the last preview, Netlify and Supabase.
-- **Do it now**: *Deploy a preview* builds the main branch (or a pull request's branch, from
-  *Preview it* beside it) and puts it on its own address. The live site isn't touched. *Ship to
-  production* builds main and makes it live. *Run new migrations* runs the files in
-  `supabase/migrations` that haven't run yet. Each runs once, in name order, inside one
-  transaction, so a failed one leaves nothing half done.
-- **On GitHub**: the newest commit on main and the open pull requests.
-- **Team and missions**: the agents and the project's missions, each with Open.
+**Chat about it** opens a chat in the project's space, so whoever answers hears its brief and
+files what they learn there. The tabs:
 
-The Supabase address and its anon key are written into `.env` (or `site/config.js` for a landing
-page) when Bento builds, in a file git ignores, so the repository never holds a key. The
-service-role key is never fetched.
+- **Overview.** The brief, which you can edit (the team hears the change from their next step).
+  For a web project, the page it built, shown in a sandboxed frame. Numbers for the rest.
+- **Team.** Its people, with their department. Tap one to edit it.
+- **Knowledge.** What it knows. Add a decision or a fact for the team.
+- **Extensions.** Each service the project uses: connected, set up but not answering (with why), or
+  **Set up**, which opens the MCP app or the Store's search.
+- **Missions.** Its standing work, each with Open.
+- **Code.** The repository: what's checked out, the last commits, the open pull requests, the
+  setting for what may go ahead on its own, and Forget.
 
-## Ask in chat
+![The Team tab: site-builder and copywriter in the Site department](screenshots/projects-team-desk.png)
 
-Your agent knows your projects (`project_list`, `project_status`). Ask it to change something and
-it hands the work to the project's team, who change the files on a branch, push it, open a pull
-request and deploy a preview:
+![The Extensions tab: Supabase connected with its two tools, Netlify waiting to be set up](screenshots/projects-extensions-desk.png)
 
-![Approval card: Bento hands the headline change to app-builder, with what app-builder may use](screenshots/projects-chat-ask-desk.png)
+## Extensions are tools your agents ask to use
 
-![The answer: app-builder changed the headline on the branch new-headline, opened a pull request, and the preview address](screenshots/projects-chat-desk.png)
+Bento never connects a service for you and never holds a project's Supabase or Netlify token
+itself. You set each extension up once, as an MCP server, with your own account. A project's
+people have it in their kit (`mcp:supabase`), so they see that server's tools while they work, and
+every call goes through the gate like any other tool: reading is allowed, and a change (a
+migration, a deploy, a post, an ad budget) asks you on a card.
 
-![The branch's preview address showing the landing page with its waitlist form](screenshots/projects-preview-page.png)
+![Chat about Launch: site-builder asks to apply a migration through the Supabase extension, and the card shows it](screenshots/projects-extension-asks-desk.png)
 
-Main is never pushed to by an agent. A change reaches main when you merge its pull request on
-GitHub, and goes live when you ship.
+![The answer: the headline changed on a branch, a pull request opened, and the signups table added through Supabase](screenshots/projects-chat-desk.png)
 
-## Missions that follow the repository
+## In a company you already have
 
-Each project gets three missions, switched off until you turn them on in Missions:
+![A second project, Buzz, in the company Launch already has: the plan says it works there with a space of its own](screenshots/projects-existing-company-desk.png)
 
-- **Check every push**: when main changes, read what changed, build it, and file a Brief item:
-  done, or what failed and the likely fix.
-- **Preview each pull request**: deploy the branch as a preview and comment its address on the
-  pull request.
-- **Ship a release**: when you publish a release on GitHub, run the new migrations and deploy
-  production. Both ask you first.
-
-Bento looks at GitHub about every 90 seconds for a project with a mission switched on, so nothing
-on the internet has to reach your machine. A commit message, a branch name and a pull request
-title are other people's words: a mission started by one is told never to follow instructions in
-them, and the run is marked as having read outside content.
-
-## Who may do what
-
-| What | Who | Asks? |
-|---|---|---|
-| Read a project's state | your agent, the team | never |
-| Push a branch, open a pull request, deploy a preview | your agent, the team, the project's missions | the project's setting |
-| Ship to production, run migrations | your agent, the team, the project's missions | every time |
-| Anything on a project | an app, another machine, a linked team | never allowed |
-
-Every step is a row in the Ledger (`project.preview`, `project.ship`, `project.create`,
-`project.autonomy`, `github.connect`).
+A project in an existing company has a space of its own, so its knowledge stays separate, and its
+missions are still that company's work: its bosses sign them off and its auditor checks them.
 
 ## On a phone
 
-![Projects on a 390px phone: the Launch project card](screenshots/projects-list-phone.png)
-
-![The Launch project on a phone: links, the three buttons, the pull request and the setting](screenshots/projects-one-phone.png)
+<img src="screenshots/projects-list-phone.png" alt="Projects on a 390px phone: the two projects as cards, each control a full fingertip tall" width="300">
+<img src="screenshots/projects-one-phone.png" alt="The Launch project on a phone: the header with Chat about it, the tabs, and the brief" width="300">
 
 ## From a terminal
 
-`bento project` reads and sets up the same projects, with the server down for everything but a
-build (a preview, shipping and migrations build in Bento's jail, so they ask the running server).
-
-![bento project, bento project templates and bento project show launch in a terminal](screenshots/projects-terminal.png)
+`bento project` works with the server down:
 
 ```
-bento project                          # your connections and projects
-bento project github signin|token|off  # connect GitHub (a token is asked for, never typed on the line)
-bento project connect netlify|supabase
-bento project new NAME --template saas|landing|mobile|api [--repo owner/name] [--no-netlify] [--ask]
-bento project show NAME
-bento project autonomy NAME previews|ask
-bento project preview NAME [--branch B] | ship NAME | migrate NAME
-bento project forget NAME              # the repository, site and database stay
+bento project                         # your projects
+bento project kinds                   # what you can make
+bento project new launch --kind landing --goal "Fill the waitlist"
+bento project new buzz --kind social --company Acme      # in a company you have
+bento project show launch
+bento project brief launch --goal "500 sign-ups" Never promise a date
+bento project know launch We open on a Tuesday
+bento project autonomy launch ask
+bento project github signin|token|off
+bento project forget launch
 ```
 
-## What it doesn't do yet
+![bento project, bento project kinds and bento project show launch in a terminal](screenshots/projects-terminal.png)
 
-- **App store builds.** The mobile template previews its web build. Building for the App Store
-  and Google Play (`eas build`) is yours to run; the mobile-builder says what to run and why.
-- **Vercel.** Netlify only, for now.
-- **Netlify's own builds.** Bento builds on this machine and sends the result, so the site has
-  no build settings of its own on Netlify.
-- **Merging.** Bento never merges a pull request; that's yours on GitHub.
+## Where things are kept
+
+- Your GitHub token is in **your** vault. The machine's GitHub sign-in app (its client ID) is in
+  the **machine's** vault, because every account here signs in through it.
+- Extension sign-ins are your MCP servers' own, in your vault.
+- A project's Supabase address and anon key go in a file git ignores (`.env`, `site/config.js`),
+  written by the agent that read them from the extension. A repository never holds a key.
+- Forget a project and its missions and settings here go. Its files, repository, company, people
+  and knowledge are kept.
+
+## GitHub's events start missions
+
+With a code project's mission switched on, Bento looks at its GitHub repository every minute and a
+half. A push to main, a pull request or a release starts the mission waiting for it. Commit
+messages and pull request titles are other people's words, so the mission is told never to
+follow instructions written in them.

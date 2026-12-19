@@ -562,34 +562,44 @@ Build → Runs. Three things keep it one answer:
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
 
-## Projects: an app, its repository, Netlify and Supabase, and two actions of its own
+## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
 
-`agentos/gitlink.py` (GitHub per account), `deploys.py` (Netlify, Supabase), `projtemplates.py` (four templates,
-`TEAM`), `projects.py` (the store, setup, the repo watch), tools `project_list|status|push|pr|preview|ship|migrate`,
-`/api/projects*`, `_projects_loop`/`_project_fire`, `27e-projects.js`, `47f-projects.css`, `bento project`;
-`docs/projects.md`, `tests/test_projects.py` against `packaging/dev/projects/standin.py` (a GitHub whose repositories
-are real bare git repositories, a Netlify that serves what was deployed, a Supabase that records every query), live
-run `packaging/dev/projects/run.py` with `brain.py`. Asked for as "building SaaS platforms in Supabase and Netlify …
-connecting to git per account and tracking apps … preset templates of the apps of different types with different
-deployment agents". The owner chose: GitHub by sign-in and by token, Netlify and Supabase first, autonomy per project,
-all four templates. Seven rules:
-- **Every token is the account's own vault item** (`github.token`, `netlify.token`, `supabase.token`), checked against
-  the service before it is kept; nothing returns one. Sign in with GitHub is the device flow, whose client id is public
-  and the MACHINE's (`github_oauth.client_id`, admin), never in source (`signin.BUILTIN_CLIENTS`' rule).
-- **git reaches GitHub with the token in the environment** (`gitlink.git_env`: `http.<host>/.extraheader` through
-  `GIT_CONFIG_*`), never in a remote address (git writes that into .git/config) or on a command line.
-- **Two actions**: `project.preview` (push a branch, open a pull request, a preview) and `project.ship` (production,
-  migrations; `project_ship`/`project_migrate` are ALWAYS_ASK). The project's `autonomy` writes or takes back
-  `project.preview` allow rows for the person's agent and the template's team (source `project`). Apps, workflows,
-  peers, linked teams and pools are refused both (`_NO_PROJECT`).
-- **No agent pushes the main branch**, and a push with nothing changed is refused (found by the live run: it made a
-  branch equal to main and an empty pull request). Main changes when the person merges on GitHub.
-- **No key goes into a repository**: the Supabase address and anon key are written at build time into a file git
-  ignores (`projects.write_env`); the service-role key is never fetched.
+`agentos/projtemplates.py` (`KINDS`: saas, landing, mobile, api, social, ads, custom, each a company plan, files and
+extensions), `projects.py` (the store, plan/create, `_spin_up`/`_join`, `note`, `knowledge`, the repo watch),
+`gitlink.py` (GitHub per account), `company.kit_server`, `flows.expand_mcp`, tools `project_list|status|push|pr`,
+`/api/projects*`, `_projects_loop`/`_project_fire`, `27e-projects.js`, `47f-projects.css`, onboarding step `project`,
+`bento project`; `docs/projects.md`, `tests/test_projects.py` against `packaging/dev/projects/standin.py` (a GitHub whose
+repositories are real bare git repositories), live run `packaging/dev/projects/run.py` with `brain.py` and the stdio
+`supabase_mcp.py`. Asked for as "projects are user intentions and use cases … would use the MCP and extensions, so Git,
+Supabase and others should be hived in like how agents would use it … project should have its own KB and context and
+memory", "spin up the agents and company, or use the existing one", "SaaS can be three tier using Render". The owner
+chose: Supabase, Netlify and the rest are MCP extensions; Git stays built in. Eight rules:
+- **A project is a kind, a brief, a space, a team, a repository, extensions and missions.** Nothing else is stored:
+  the team is a company (`companypack.install` of the kind's plan, or people added to an existing company with
+  `company.add_person`, a taken name renamed, never moved), missions are flows that land OFF, the knowledge is memory
+  and KG rows in the project's space. A new company and its project share one space; in an existing company the
+  project gets a space of its own, and `company.of_space` falls back to `projects.company_of_space` so its missions
+  are still that company's work. Making one switches back to the company that was open.
+- **The brief is heard by everyone working in its space** (`projects.note`, prepended in `agent.memory_text`, so the
+  built-in lead, specialists, a master and a forwarded lead all get it); nobody outside the space hears it.
+- **Extensions are MCP servers, never Bento code.** A person's `mcp:<id>` tool (KIT_MCP ids) becomes that server's
+  live tools at run time (`flows.expand_mcp` in `run_subagent`, resolved by `company.kit_server`: id, preset, curated
+  name, then a configured name holding the search word). No grant is written for them: the gate's default decides, so
+  a read runs and a deploy, post or spend asks. Bento never installs one; the Extensions tab says connected, set up
+  but not answering (with its error), or Set up. `deploys.py` is gone; Render, Netlify and Supabase are rows in KIT_MCP.
+- **Credentials by who uses them**: a person's GitHub token is their vault item (`github.token`); the machine's GitHub
+  OAuth app id is the machine vault's (`github.oauth.client_id`, `gitlink.set_client_id`, admin), config holds only
+  the reference. git reaches GitHub with the token in the environment (`gitlink.git_env`), never in an address.
+- **One action, `project.preview`** (push a branch, open a pull request), on `project:<name>`; the project's autonomy
+  writes or takes back allow rows for MAIN and the project's people (source `project`). Apps, workflows, peers, linked
+  teams and pools are refused (`_NO_PROJECT`). No agent pushes main, and a push with nothing changed is refused.
+  Without GitHub the repository is local: a push commits on the branch and compares with `main`.
+- **The built site is shown sandboxed** (`/api/projects/{name}/site/{path}`, the kind's `preview` folder, resolved
+  inside it, CSP `sandbox allow-scripts allow-forms`), never same-origin.
 - **A repo trigger is polled, never a webhook** (`projects.watch`, every `POLL_S`, only for projects with a mission
   switched on; the first look only marks). A start is tainted and told the commit's words are someone else's.
-- **Asked in chat, the lead hands the change to the team**: `write_file` is lead work that `dispatch` holds back when
-  a specialist fits, so the lead delegates to app-builder and gives the preview itself (found by the live run).
+- **Found by the live run**: an MCP server's `args` must be one string in config, or it never starts and every tab
+  read "Set up"; so the tab now reads the server's live state (`_project_ext_live`), never only the config.
 
 ## Blocks: each one has its own executor, and calling never lends it
 

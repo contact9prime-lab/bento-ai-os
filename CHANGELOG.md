@@ -2,8 +2,13 @@
 
 ## 0.106.0 — 2026-12-19
 
-- **Projects: build an app with your agents, from a GitHub repository to a live address.** Connect GitHub (sign in with a code, or paste a token), Netlify and Supabase, each your own and kept in your vault. Start from a template (SaaS web app, landing site, mobile app or API), and Bento makes the repository, the Supabase project with its first migration, the Netlify site, a small team of agents and three missions. Deploy a preview of any branch, ship to production, run new migrations, or ask in chat and the team changes it on a branch, opens a pull request and gives you a preview address. Each project says whether previews run on their own or everything asks; production and the live database always ask. `bento project` does the same from a terminal.
-- **Missions can follow a repository.** A mission may start on a push to main, a pull request or a release in one of your projects. Bento looks at GitHub every 90 seconds or so, so nothing on the internet has to reach your machine.
+- **Projects: say what you want to build, and Bento sets up the team, the repository and the tools.** Pick a kind (SaaS web app, landing page, mobile app, API, influencer and social, ad campaign, or your own idea), give it a name and a goal, and choose whether it gets a company of its own or joins one you have. A project keeps its own brief, knowledge and memory, which every agent working on it hears, and a git repository on this computer or on GitHub.
+- **A SaaS project is three tiers**: a React front end for Netlify, an API service for Render (with its render.yaml), and Supabase for data and sign-in.
+- **Extensions are MCP servers your agents use.** Supabase, Netlify, Render, Canva, Meta Ads and the rest are set up as extensions with your own account, and the project's agents get their tools. Reads run; anything that deploys, posts or spends asks you. The Extensions tab says which are connected.
+- **The built site shows inside the project**, and Chat about it opens a chat that knows the project. Changes land on a branch with a pull request; main changes when you merge.
+- **Setup asks what you want to build**, so a first project can be started from the wizard or `bento setup`.
+- Your GitHub sign-in is kept in your own vault; the machine's GitHub app id in the machine's. `bento project` does all of it from a terminal.
+- **Missions can follow a repository**: start on a push to main, a pull request or a release, checked every 90 seconds or so.
 
 ## 0.104.0 — 2026-12-19
 

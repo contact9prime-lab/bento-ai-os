@@ -341,6 +341,10 @@ var OB_PANES={
      of somebody who has never seen this OS build one is a blank page; a sentence they
      can press is a demonstration. The box is still there, seeded from whichever chip
      they pick, because the thing being taught is that a sentence is the input. */
+  /* what the person came to make (projects.py): drawn by OB_WIRE.project with text nodes,
+     because a kind's words come from the server */
+  project:s=>`<div id="ob-proj"><p class="mut">Reading what you can make…</p></div>`,
+
   app:s=>`<p class="mut">Describe a small tool and the agent writes it — HTML, CSS and
       JavaScript — then puts it on your desktop. It is the same builder you will use
       later; this is just the first one.</p>
@@ -462,6 +466,44 @@ var OB_APP_IDEAS=[
 
 /* ---------- the wiring ---------- */
 var OB_WIRE={
+  /* Pick a kind, name it, make it: the Projects app's own routes, with a team of its own and the
+     repository on GitHub when it's connected (here otherwise). The rest is on the project page. */
+  async project(s){
+    const box=$('#ob-proj');if(!box)return;
+    let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(pe('p','warn',e.message));return}
+    const st={kind:'',name:''};
+    const g=pe('div','pj-kinds ob-pj');
+    const nameRow=pe('div','ob-pj-go');nameRow.hidden=true;
+    const inp=pe('input','');inp.placeholder='Give it a name';inp.spellcheck=false;
+    const go=pbtn('Make it','', 'wiz-next');go.disabled=true;
+    inp.oninput=()=>{st.name=inp.value.trim();go.disabled=!st.name};
+    nameRow.append(inp,go);
+    (d.kinds||[]).forEach(k=>{
+      const b=pe('button','pj-kind');b.type='button';b.style.setProperty('--pj-c',k.tint);
+      const t=pe('div','pj-kind-t');t.append(projMark(k.icon,k.tint),pe('b','',k.label));
+      b.append(t,pe('span','pj-kind-l',k.line));
+      b.onclick=()=>{st.kind=k.id;g.querySelectorAll('.pj-kind').forEach(x=>x.classList.toggle('on',x===b));
+        nameRow.hidden=false;inp.focus()};
+      g.append(b);
+    });
+    go.onclick=async()=>{
+      const slug=projSlug(st.name);if(!st.kind||!slug)return;
+      go.disabled=true;obMsg('Making '+st.name+'…');
+      const spec={name:slug,title:st.name,kind:st.kind,team:{mode:'new'},github:d.connections.github.connected?'new':'none'};
+      try{await apiJSON('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})}
+      catch(e){obMsg(e.message,'warn');go.disabled=false;return}
+      for(let i=0;i<60;i++){
+        await new Promise(r=>setTimeout(r,1000));
+        let one;try{one=await apiJSON('/api/projects/'+encodeURIComponent(slug))}catch(e){continue}
+        if(one.broken){obMsg('It stopped: '+one.broken,'warn');go.disabled=false;return}
+        if((one.missions||[]).length||(one.team||[]).length){obMsg('✓ '+st.name+' is ready. Its page is in Projects.');return obRefresh(true)}
+      }
+      obMsg('Still making it. Its page is in Projects.');
+    };
+    box.replaceChildren(g,nameRow,pe('p','mut ob-pj-note',d.connections.github.connected
+      ?'Its repository goes on GitHub as '+d.connections.github.login+'/…'
+      :'Its repository stays on this computer. Connect GitHub any time in Projects.'));
+  },
   /* The same account card as the Store's Registry tab (25b-registry.js). */
   registry(){ if(typeof regAcct==='function') regAcct() },
   /* Where a copy of this machine is kept (offsite.py). Each door opens its card in Settings →

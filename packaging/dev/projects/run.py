@@ -1,13 +1,14 @@
-"""Projects, live: connect GitHub, Netlify and Supabase, make a project from a template, preview it,
-have the agent change it from the chat, ship it.
+"""Projects, live: sign in to GitHub, make a project with a company of its own, see its page, add to
+what it knows, chat about it (the brief reaches the model), have its site-builder change it and use
+the Supabase extension (the gate asks), then a second project inside a company you already have.
 
     .venv/bin/python packaging/dev/projects/run.py OUT_DIR [TREE]
 
-A real `bento serve` on a throwaway home, a stand-in GitHub / Netlify / Supabase (standin.py: real
-bare git repositories, a Netlify that serves what was deployed, a Supabase that records every
-query) and a scripted model (brain.py) that calls the real project tools. Pictures at 1440x900 and
-on a 390px phone, and the terminal's face as a rendered transcript. TREE is the code to run (run
-it from a frozen copy).
+A real `bento serve` on a throwaway home, a stand-in GitHub (standin.py: real bare git
+repositories), a stand-in Supabase MCP server (supabase_mcp.py, set up as the person's "supabase"
+server) and a scripted model (brain.py) that calls the real tools. Pictures at 1440x900 and on a
+390px phone, and the terminal's face as a rendered transcript. TREE is the code to run (run it
+from a frozen copy).
 """
 import asyncio
 import html
@@ -72,16 +73,19 @@ def up():
     shutil.rmtree(HOME, ignore_errors=True)
     home = HOME / "home"
     (home / "work").mkdir(parents=True)
+    here = Path(__file__).parent
     (home / "config.json").write_text(json.dumps({
         "agent_name": "Bento", "setup_complete": True, "permissions_migrated": True, "autonomy": "balanced",
         "default_model": "custom/fake-1", "workspace": str(home / "work"), "port": PORT,
         "sandbox": {"root": str(home / "work")},
         "pricing": {"custom/fake-1": {"in": 0, "out": 0}}, "pricing_skip": ["custom/fake-1"],
         "memory": {"inject_facts": 0, "auto_learn": False}, "browser": {"auto": False},
+        "mcp_servers": {"supabase": {"transport": "stdio", "command": PY,
+                                     "args": f'{TREE / "packaging/dev/projects/supabase_mcp.py"} '
+                                             f'{HOME / "supabase-calls.jsonl"}', "enabled": True}},
         "providers": {"custom": {"enabled": True, "base_url": f"http://127.0.0.1:{BRAIN}/v1",
                                  "api_key": "", "models": ["fake-1"]}}}))
     env = environ()
-    here = Path(__file__).parent
     procs = [subprocess.Popen([PY, str(here / "standin.py"), str(STANDIN), str(HOME / "git")], env=env,
                               stdout=open(HOME / "standin.log", "w"), stderr=subprocess.STDOUT),
              subprocess.Popen([PY, str(here / "brain.py"), str(BRAIN)], env=env,
@@ -91,6 +95,8 @@ def up():
                               stdout=open(HOME / "server.log", "w"), stderr=subprocess.STDOUT)]
     assert wait(lambda: call(BASE, "GET", "/api/platform", t=3), 60), "the server did not start"
     assert wait(lambda: call(SBASE, "POST", "/_test/state", {}, t=3), 20), "the stand-in did not start"
+    ok = wait(lambda: any(x.get("status") == "connected" for x in call(BASE, "GET", "/api/mcp", t=3)["servers"]), 40)
+    check(bool(ok), "the Supabase extension is connected")
     return procs, env
 
 
@@ -127,7 +133,7 @@ async def tidy(p):
 
 async def open_projects(p, maxed=True):
     await p.evaluate("()=>{try{PROJ.view='list';PROJ.name=''}catch(e){}openApp('projects');try{projLoad()}catch(e){}}")
-    await p.wait_for_selector(".pj .pj-conn", timeout=20000)
+    await p.wait_for_selector(".pj .pj-hero", timeout=20000)
     if maxed:
         await p.evaluate("()=>{const w=WM.wins.get('projects');if(w&&!w.max&&typeof toggleMax==='function')toggleMax(w)}")
     await p.wait_for_timeout(600)
@@ -138,7 +144,7 @@ async def text(p, sel):
 
 
 async def allow_cards(p, t=8.0):
-    """Click Allow on any approval card that shows up (a write_file at balanced, say)."""
+    """Click Allow on any approval card that shows up."""
     end = time.time() + t
     n = 0
     while time.time() < end:
@@ -148,128 +154,155 @@ async def allow_cards(p, t=8.0):
     return n
 
 
+async def tab(p, name):
+    await p.locator(".pj-tabs button", has_text=name).click()
+    await p.wait_for_timeout(500)
+
+
 async def desk(pw):
     b, ctx, p, errs = await page_for(pw)
     await open_projects(p)
-    print("\n1. Nothing connected: three connections, and New project waits for GitHub", flush=True)
-    dis = await p.evaluate("()=>document.querySelector('.pj-top .pact').disabled")
-    check(dis, "New project is greyed until GitHub is connected")
+    print("\n1. No project yet: what you can make, and GitHub", flush=True)
+    kinds = await text(p, ".pj-kind b")
+    check(all(k in kinds for k in ("SaaS web app", "Landing page", "Mobile app", "Influencer and social",
+                                    "Ad campaign", "Your own idea")), f"seven kinds to start from: {kinds}")
     await tidy(p)
     await p.screenshot(path=str(OUT / "projects-empty-desk.png"))
 
     print("\n2. Sign in with GitHub: the device code", flush=True)
     await p.get_by_role("button", name="Sign in with GitHub").click()
     await p.wait_for_selector(".pj-code", timeout=10000)
-    code = await text(p, ".pj-code")
-    check(len(code) >= 8, f"a code to type on GitHub: {code}")
-    await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-github-code-desk.png"))
     call(SBASE, "POST", "/_test/approve", {})
     ok = await p.wait_for_function("()=>/Connected as ada/.test(document.querySelector('.pj-conn').textContent)",
                                    timeout=30000)
     check(bool(ok), "after the yes on GitHub the card says Connected as ada")
 
-    print("\n3. Netlify and Supabase: a pasted token each", flush=True)
-    for name, tok in (("Netlify", "ok-netlify-x"), ("Supabase", "ok-supabase-x")):
-        card = p.locator(".pj-cc", has_text=name)
-        await card.get_by_role("button", name="Paste a token").click()
-        await card.locator(".pj-tok input").fill(tok)
-        await card.get_by_role("button", name="Save").click()
-        await p.wait_for_function(f"()=>[...document.querySelectorAll('.pj-cc')].some(c=>c.textContent.startsWith({json.dumps(name)})&&/Connected/.test(c.textContent))", timeout=15000)
-    vault_has = "ok-netlify-x" not in (HOME / "home" / "config.json").read_text()
-    check(vault_has, "the tokens are not in config.json")
-    await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-connected-desk.png"))
-
-    print("\n4. A new project from the Landing site template", flush=True)
+    print("\n3. A new landing page, with a company of its own", flush=True)
     await p.get_by_role("button", name="＋ New project").click()
-    await p.locator(".pj-tpl", has_text="Landing site").click()
-    await p.locator(".pj-fld", has_text="Name").locator("input").fill("launch")
-    await p.locator(".pj-fld", has_text="Title on screen").locator("input").fill("Launch")
-    await p.wait_for_function("()=>document.querySelectorAll('.pj-plan li').length>=4", timeout=10000)
+    await p.locator(".pj-kind", has_text="Landing page").click()
+    await p.locator(".pj-fld", has_text="Name").locator("input").fill("Launch")
+    await p.locator(".pj-fld", has_text="Goal").locator("textarea").fill("Get 500 people on the waitlist before we open")
+    await p.locator(".pj-fld", has_text="Who it's for").locator("input").fill("Small bakeries")
+    await p.wait_for_function("()=>document.querySelectorAll('.pj-plan li').length>=5", timeout=10000)
     steps = await text(p, ".pj-plan li")
-    check("ada/launch" in steps and "Netlify site" in steps and "Supabase project" in steps,
-          f"the plan names the repository, the site and the database: {steps[:200]}")
+    check("ada/launch" in steps and "company for it" in steps and "Netlify" in steps,
+          f"the plan names the repository, the company and the extensions: {steps[:240]}")
     await tidy(p)
     await p.screenshot(path=str(OUT / "projects-new-desk.png"))
     await p.get_by_role("button", name="Make it").click()
-    await p.wait_for_selector(".pj-links", timeout=60000)
-    await p.wait_for_timeout(800)
-    links = await text(p, ".pj-links a")
-    check("Repository" in links and "Supabase" in links, f"the project page links its places: {links}")
-    st = call(SBASE, "POST", "/_test/state", {})
-    check("ada/launch" in st["repos"] and st["sites"], "GitHub has the repository and Netlify the site")
-    sb = next(iter(st["sb"].values()), {})
-    check(sb.get("applied") == ["0001_waitlist.sql"], f"the waitlist migration ran once: {sb.get('applied')}")
+    await p.wait_for_selector(".pj-head", timeout=60000)
+    await p.wait_for_selector(".pj-frame", timeout=20000)
+    await p.wait_for_timeout(1800)
+    one = call(BASE, "GET", "/api/projects/launch")
+    check(one.get("company", {}).get("made") and one["company"]["name"] == "Launch",
+          f"a company of its own: {one.get('company')}")
+    check(set(one.get("people") or []) == {"site-builder", "copywriter"}, f"its people: {one.get('people')}")
+    frame = p.frame_locator(".pj-frame")
+    h1 = await frame.locator("h1").text_content()
+    check("get it done" in (h1 or ""), f"the page it built is shown here: {h1}")
     await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-one-desk.png"))
+    await p.screenshot(path=str(OUT / "projects-overview-desk.png"))
 
-    print("\n5. Deploy a preview from the page", flush=True)
-    await p.get_by_role("button", name="Deploy a preview").click()
-    await p.wait_for_function("()=>/Preview of main is up at/.test(document.querySelector('.pj').textContent)",
-                              timeout=60000)
-    said = await text(p, ".pj-ok")
-    url = said.split(" at ")[-1].split(" ")[0]
-    pg = await ctx.new_page()
-    await pg.goto(url)
-    h1 = await pg.text_content("h1")
-    check(h1 == "Launch", f"the preview address serves the page: {h1}")
-    await pg.set_viewport_size({"width": 1440, "height": 900})
-    await pg.screenshot(path=str(OUT / "projects-preview-page.png"))
-    await pg.close()
+    print("\n4. Team, extensions and knowledge", flush=True)
+    await tab(p, "Team")
+    people = await text(p, ".pj-pcard b")
+    check("@site-builder" in people and "@copywriter" in people, f"the team: {people}")
     await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-previewed-desk.png"))
+    await p.screenshot(path=str(OUT / "projects-team-desk.png"))
+    await tab(p, "Extensions")
+    ext = await text(p, ".pj-ext")
+    check("Supabase" in ext and "Set up" in ext and "✓ Connected · 2 tools" in ext,
+          f"Supabase is connected with its two tools, Netlify isn't set up: {ext}")
+    await tidy(p)
+    await p.screenshot(path=str(OUT / "projects-extensions-desk.png"))
+    await tab(p, "Knowledge")
+    await p.locator(".pj-add textarea").fill("We open on a Tuesday, never a Monday")
+    await p.get_by_role("button", name="Add it").click()
+    await p.wait_for_function("()=>/never a Monday/.test(document.querySelector('.pj-mem').textContent)", timeout=10000)
+    check(True, "a note is in what it knows")
+    await tidy(p)
+    await p.screenshot(path=str(OUT / "projects-knowledge-desk.png"))
 
-    print("\n6. Ask the agent in chat to change the headline and preview it", flush=True)
-    await p.evaluate("()=>openApp('chat')")
+    print("\n5. Chat about it: the brief reaches the model, the work goes to its people", flush=True)
+    await tab(p, "Overview")
+    await p.get_by_role("button", name="Chat about it").click()
     await p.wait_for_selector("#input", timeout=20000)
-    await p.evaluate("()=>{const w=WM.wins.get('chat');if(w&&!w.max&&typeof toggleMax==='function')toggleMax(w)}")
-    await p.fill("#input", "Change the launch page headline to Plan your week in a minute and give me a preview")
-    await p.press("#input", "Enter")
-    await p.wait_for_selector("button.allow", timeout=30000)
-    await p.wait_for_timeout(400)
-    await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-chat-ask-desk.png"))
-    asked = await allow_cards(p, 6)
-    print(f"       (allowed {asked} card(s) on the way)", flush=True)
-    await p.wait_for_function("()=>/Try it at/.test(document.querySelector('#feed').textContent)", timeout=90000)
     await p.wait_for_timeout(800)
-    reply = await text(p, "#feed .msg.agent:last-of-type, #feed .msg:last-child")
-    import re
-    addr = re.findall(r"http://127\.0\.0\.1:\d+/site/[0-9a-f]+/", reply)
-    check(bool(addr), f"the answer gives the preview address: {reply[-160:]}")
-    if addr:
-        pg = await ctx.new_page()
-        await pg.goto(addr[-1])
-        h1 = await pg.text_content("h1")
-        check(h1 == "Plan your week in a minute", f"the branch's preview has the new headline: {h1}")
-        await pg.close()
-    st = call(SBASE, "POST", "/_test/state", {})
+    await p.evaluate("()=>{const w=WM.wins.get('chat');if(w&&!w.max&&typeof toggleMax==='function')toggleMax(w)}")
+    await p.fill("#input", "What is this project's goal?")
+    await p.press("#input", "Enter")
+    await p.wait_for_function("()=>/500 people/.test(document.querySelector('#feed').textContent)", timeout=60000)
+    check(True, "asked in the project's chat, the answer quotes its goal")
+    await p.fill("#input", "Change the headline to Plan your week in a minute and open a pull request")
+    await p.press("#input", "Enter")
+    asked = 0
+    end = time.time() + 120
+    saw_ext = False
+    while time.time() < end:
+        card = await p.evaluate("()=>{const b=[...document.querySelectorAll('button.allow')].find(x=>x.getClientRects().length);"
+                                "if(!b)return '';const c=b.closest('.ap-card,.approval,.apcard,.ap-float')||b.parentElement.parentElement;return c?c.textContent:''}")
+        if card and "migration" in card.lower() and not saw_ext:
+            saw_ext = True
+            await tidy(p)
+            await p.screenshot(path=str(OUT / "projects-extension-asks-desk.png"))
+        if card:
+            await p.evaluate("()=>{const b=[...document.querySelectorAll('button.allow')].find(x=>x.getClientRects().length);if(b)b.click()}")
+            asked += 1
+        done = await p.evaluate("()=>/added the signups table|Sure, happy to help/.test(document.querySelector('#feed').textContent)")
+        if done:
+            break
+        await p.wait_for_timeout(500)
+    print(f"       (allowed {asked} card(s) on the way)", flush=True)
+    check(saw_ext, "the Supabase extension's change was asked of the person")
+    calls = [json.loads(x) for x in (HOME / "supabase-calls.jsonl").read_text().splitlines()] \
+        if (HOME / "supabase-calls.jsonl").exists() else []
+    check([c["tool"] for c in calls][-1:] == ["apply_migration"], f"the migration reached Supabase: {calls[-1:]}")
     bare = HOME / "git" / "ada" / "launch.git"
+    br = subprocess.run(["git", "--git-dir", str(bare), "show", "new-headline:site/index.html"],
+                        capture_output=True, text=True).stdout
+    check("Plan your week in a minute" in br, "the branch has the new headline")
     main_page = subprocess.run(["git", "--git-dir", str(bare), "show", "main:site/index.html"],
                                capture_output=True, text=True).stdout
     check("Plan your week" not in main_page, "main is untouched: the change is on its branch")
+    await p.wait_for_timeout(800)
     await tidy(p)
     await p.screenshot(path=str(OUT / "projects-chat-desk.png"))
+    led = call(BASE, "GET", "/api/audit?limit=400")
+    acts = {r.get("action") for r in led.get("entries") or []}
+    check({"project.preview", "project.create", "mcp.use"} <= acts,
+          f"the ledger has the project's steps and the extension's: {sorted(a for a in acts if a and (a.startswith('project') or a.startswith('mcp')))}")
 
-    print("\n7. Back in the project: the pull request is listed, then ship to production", flush=True)
+    print("\n6. The pull request on the project's Code tab", flush=True)
     await open_projects(p)
     await p.locator(".pj-card", has_text="Launch").click()
+    await p.wait_for_selector(".pj-head", timeout=20000)
+    await tab(p, "Code")
     await p.wait_for_selector(".pj-pr", timeout=20000)
     prs = await text(p, ".pj-pr")
     check("A clearer headline" in prs, f"the pull request is on the page: {prs[:160]}")
-    await p.get_by_role("button", name="Ship to production").click()
-    await p.locator(".dlg-ok").click()
-    await p.wait_for_function("()=>/shipped from main/.test(document.querySelector('.pj').textContent)", timeout=60000)
-    st = call(SBASE, "POST", "/_test/state", {})
-    live = [d for d in st["deploys"].values() if not d["draft"]]
-    check(len(live) == 1, f"one production deploy: {len(live)}")
-    led = call(BASE, "GET", "/api/audit?limit=300")
-    acts = {r.get("action") for r in led.get("entries") or []}
-    check({"project.preview", "project.ship", "project.create"} <= acts,
-          f"the ledger has the project's actions: {sorted(a for a in acts if a and a.startswith('project'))}")
     await tidy(p)
-    await p.screenshot(path=str(OUT / "projects-shipped-desk.png"))
+    await p.screenshot(path=str(OUT / "projects-code-desk.png"))
+
+    print("\n7. A second project inside the company you already have", flush=True)
+    await open_projects(p)
+    await p.get_by_role("button", name="＋ New project").click()
+    await p.locator(".pj-kind", has_text="Influencer and social").click()
+    await p.locator(".pj-fld", has_text="Name").locator("input").fill("Buzz")
+    await p.get_by_role("button", name="A company I have").click()
+    await p.get_by_role("button", name="This computer only").click()
+    await p.wait_for_function("()=>/Work in your company/.test(document.querySelector('.pj-plan').textContent)", timeout=10000)
+    await tidy(p)
+    await p.screenshot(path=str(OUT / "projects-existing-company-desk.png"))
+    await p.get_by_role("button", name="Make it").click()
+    await p.wait_for_selector(".pj-head", timeout=60000)
+    two = call(BASE, "GET", "/api/projects/buzz")
+    check(two.get("company", {}).get("name") == "Launch" and not two["company"].get("made"),
+          f"Buzz works in the company it was given: {two.get('company')}")
+    check(two.get("space_id") and two["space_id"] != one.get("space_id"), "with a space of its own")
+    await open_projects(p)
+    await p.wait_for_selector(".pj-card >> nth=1", timeout=10000)
+    await tidy(p)
+    await p.screenshot(path=str(OUT / "projects-list-desk.png"))
     check(not errs, f"no page errors: {errs[:3]}")
     await b.close()
 
@@ -286,17 +319,19 @@ async def phone(pw):
     check(not small, f"every button on the list is 44px or more: {small}")
     wide = await p.evaluate("()=>document.querySelector('.pj').scrollWidth<=document.querySelector('.pj').clientWidth+1")
     check(wide, "nothing runs past the right edge")
-    await p.locator(".pj-card", has_text="Launch").click()
-    await p.wait_for_selector(".pj-links", timeout=20000)
-    await p.wait_for_timeout(500)
+    await p.locator(".pj-card", has_text="Landing page").click()
+    await p.wait_for_selector(".pj-head", timeout=20000)
+    await p.wait_for_timeout(1500)
     await tidy(p)
     await p.screenshot(path=str(OUT / "projects-one-phone.png"))
     small = await p.evaluate("""()=>[...document.querySelectorAll('.pj button,.pj .pj-link')].filter(b=>b.getClientRects().length)
         .map(b=>[b.textContent.trim().slice(0,24),Math.round(b.getBoundingClientRect().height)]).filter(x=>x[1]<44)""")
     check(not small, f"every control on the project is 44px or more: {small}")
-    await p.locator(".pj-top .pj-quiet").click()
+    wide = await p.evaluate("()=>document.querySelector('.pj').scrollWidth<=document.querySelector('.pj').clientWidth+1")
+    check(wide, "the project page fits the phone")
+    await p.locator(".pj-back").click()
     await p.get_by_role("button", name="＋ New project").click()
-    await p.wait_for_selector(".pj-tpl", timeout=10000)
+    await p.wait_for_selector(".pj-kind", timeout=10000)
     await tidy(p)
     await p.screenshot(path=str(OUT / "projects-new-phone.png"))
     check(not errs, f"no page errors on the phone: {errs[:3]}")
@@ -306,11 +341,12 @@ async def phone(pw):
 def terminal(env):
     print("\n9. The terminal's face", flush=True)
     out = []
-    for args in (["project"], ["project", "templates"], ["project", "show", "launch"]):
+    for args in (["project"], ["project", "kinds"], ["project", "show", "launch"]):
         r = subprocess.run([PY, "-m", "agentos", *args], env=env, cwd=TREE, capture_output=True, text=True, timeout=60)
         out.append("$ bento " + " ".join(args) + "\n" + (r.stdout or r.stderr))
         check(r.returncode == 0, f"bento {' '.join(args)} answers")
     txt = "\n".join(out)
+    check("We open on a Tuesday" not in txt and "Knowledge   1 memories" in txt, "show counts what it knows")
     (OUT / "projects-terminal.txt").write_text(txt)
     page = ("<html><body style='margin:0;background:#1c1b22;color:#e8e6f0;font:14px/1.5 ui-monospace,Menlo,monospace'>"
             f"<pre style='padding:28px;margin:0;white-space:pre-wrap'>{html.escape(txt)}</pre></body></html>")

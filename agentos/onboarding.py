@@ -109,6 +109,15 @@ STEPS: list[Step] = [
     # but offered before the build steps, since a fork can satisfy several of
     # them at once (the skills, agents, flows and apps it brings tick their own
     # steps through the same probes).
+    # What the person came to make. Asked for as "the use cases / projects should also be in the
+    # onboarding": a SaaS, a landing page, a mobile app, a backend, an influencer channel, an ad
+    # campaign or an idea of their own, made with its team, its knowledge and its repository
+    # (projects.py). Evidence is a project that exists.
+    Step("project", "What do you want to build?", icon="◆", needs=("model",),
+         blurb="Pick what you want to make. Bento sets up a team for it, a space for what it "
+               "learns, a repository for its files, and the missions that keep it moving.",
+         produces="a project with its own team, knowledge and repository",
+         panel="projects"),
     Step("fork", "Start from a shared agent", icon="⑂",
          blurb="Somebody shared their agent? Point at it — a file, a link, "
                "owner/repo, or their hosted share with the key they minted. "
@@ -222,9 +231,9 @@ SHAPES = ("one", "company")
 #: shows every step, and each one still lives in Settings. Kept as data so the wizard,
 #: `bento setup` and the tests read one table.
 PLANS = {
-    "one": ("account", "shape", "name", "model", "hello", "app", "schedule", "channel", "look", "registry",
-            "copy"),
-    "company": ("account", "shape", "name", "model", "hello", "company", "crew", "schedule",
+    "one": ("account", "shape", "name", "model", "hello", "project", "app", "schedule", "channel", "look",
+            "registry", "copy"),
+    "company": ("account", "shape", "name", "model", "hello", "project", "company", "crew", "schedule",
                 "channel", "look", "registry", "copy"),
 }
 #: Added to either plan when the machine has a screen of its own (a kiosk, a Pi).
@@ -406,6 +415,13 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             # Evidence, not a flag: a conversation exists because a turn happened.
             n = _count(store, "conversations")
             return ("done", f"{n} conversation{'' if n == 1 else 's'}") if n else ("todo", "")
+        if sid == "project":
+            try:
+                from . import projects as projectsmod
+                rows = projectsmod.load_all()
+            except Exception:
+                rows = []
+            return ("done", ", ".join(p.get("title") or p["name"] for p in rows[:3])) if rows else ("todo", "")
         if sid == "fork":
             # Evidence: a fork records a pin under registry.agents (whom I took
             # from), so the step is done exactly when an import ever happened.

@@ -198,6 +198,13 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
         mem_text = zeromind.mem_text(zctx, (zeromind.hub_link(cfg) or {}).get("label") or "the hub") \
             + MEMORY_IS_DATA
         return mem_text, zctx
+    if space_id:
+        # a project's brief, for everybody working in its space (projects.note)
+        try:
+            from . import projects as _projects
+            mem_text += _projects.note(space_id)
+        except Exception:
+            pass
     # Scoped to the space this turn happens in: what is true here, plus what is
     # true everywhere. Injecting three clients' constraints into one answer is
     # exactly what spaces exist to stop.

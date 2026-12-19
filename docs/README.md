@@ -69,7 +69,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Bento skills](skills.md) | The Stage, Blueprint, Brief and Mission as Agent Skills you can download into Claude Code or any agent |
 | [The Brief](brief.md) | How a mission delivers: things to act on, not a message — one living page a day, on the desktop, the phone, Telegram and out loud, where a decision is one tap and the reply comes back to the item |
 | [Missions](missions.md) | What this machine does for you every day: the catalogue by persona (founder, coder, consultant), what a mission may read, what it did, and `bento job` |
-| [Projects](projects.md) | Build an app with your agents: a template, a GitHub repository, Netlify and Supabase, previews for every change and missions that follow the repository |
+| [Projects](projects.md) | Say what you want to build (a SaaS, a site, an app, a campaign): a team, a repository, extensions and a memory of its own |
 | [Chat](chat.md) | Edit, Try again (also on another brain) and versions, attaching files, connecting a tool ranked best first, the / commands and what an answer used |
 | [Spaces, Gallery, Timeline, Audit](spaces.md) | Scoping memory and facts to a project, keeping what media servers return, the milestone timeline, and the structured access ledger |
 | [Building Apps](building-apps.md) | App Studio, the Store, app data stores, letting apps call the OS |

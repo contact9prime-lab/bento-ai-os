@@ -1,28 +1,38 @@
-"""Projects: an app you are building, the GitHub repository it lives in, and where it goes.
+"""Projects: something you want to make, with a team, its own knowledge, a repository and the
+extensions the work needs.
 
-A project is one row in `<account home>/projects/projects.json`:
+Asked for as "projects are user intentions and use cases Bento could be built upon": a SaaS, a
+landing page, a mobile app, a backend, an influencer's channel, an ad campaign or an idea of your
+own. A project is one row in `<account home>/projects/projects.json`:
 
-    {name, title, template, repo, branch, folder, autonomy, netlify{site,url,admin},
-     supabase{ref,url}, missions[], created, last{preview,production,migrate}}
+    {name, title, kind, brief{goal,audience,notes}, space_id, company{id,name,made},
+     people[], repo, branch, autonomy, missions[], created}
 
-It is nothing on its own. Its code is a GitHub repository (gitlink.py, the account's own
-token), its web address a Netlify site and its backend a Supabase project (deploys.py, the
-account's own tokens), its team ordinary specialists (projtemplates.TEAM, made once per
-account, never overwritten), and its standing work ordinary missions that land switched off
-(flows.save), started by a `repo` trigger: a push, a pull request or a release, read from
-GitHub every POLL_S by the server (`watch`).
+and it is made of things Bento already has, so the gate knows every part of it:
 
-Who may do what in a project is the gate's, with two actions of its own:
+- **Its knowledge is a space** (`space_id`): memory, the graph, its conversations and its
+  missions are filed there, and the project's brief (`note`) is heard by every agent working
+  in that space, through `agent.memory_text`. A company made for the project shares its space;
+  a project in a company you already have gets a space of its own, and `company.of_space` reads
+  it back as that company's (`company_of_space`), so the company's bosses and auditor sign its
+  work off.
+- **Its team is a company**: one spun up from the kind's plan (`companypack.install`, then the
+  company you had open is opened again), or one you already have, with the kind's people added
+  to it or not. The people are ordinary specialists; the kind's `work` tools and `mcp`
+  extensions are added to the ones the project makes, as the plan said.
+- **Its files are a git repository, always**, in `<workspace>/projects/<name>`; on GitHub too
+  when the account is signed in (gitlink.py, the account's own token in its vault).
+- **Its extensions are MCP servers** (`projtemplates.KINDS[...]["extensions"]`,
+  `company.KIT_MCP`): Supabase, Netlify, Render, Canva, Meta Ads... Bento never installs one;
+  the page offers Set up, and an agent calls one through the gate like any tool.
 
-- `project.preview` on `project:<name>`: push a branch, open a pull request, deploy a preview.
-  The project's `autonomy` decides it: "previews" writes allow rows for the person's agent and
-  the template's team (source `project`, source_ref `project:<name>`), "ask" writes none, so
-  each one is a card.
-- `project.ship` on `project:<name>`: deploy production and run migrations on the live
-  database. In ALWAYS_ASK: a person, every time, whatever the setting.
+Two actions are the project's own: `project.preview` on `project:<name>` (push a branch, open a
+pull request), which the project's `autonomy` may allow without a card for its people, and
+nothing else. Deploys, migrations and posts are the extensions' tools, decided by their risk
+like every MCP call.
 
-Nothing here talks HTTP except through gitlink and deploys, and nothing is asyncio, so
-`bento project` reads and sets up the same projects with the server down.
+Nothing here is asyncio, and HTTP only through gitlink, so `bento project` reads and sets up
+the same projects with the server down.
 """
 
 from __future__ import annotations
@@ -38,14 +48,15 @@ import threading
 import time
 from pathlib import Path
 
-from . import deploys, gitlink, projtemplates
+from . import gitlink, projtemplates
 
 AUTONOMY = ("previews", "ask")
-AUTONOMY_WORDS = {"previews": "Previews run on their own; production and the live database ask",
-                  "ask": "Everything asks: every push, preview, migration and deploy"}
+AUTONOMY_WORDS = {"previews": "Branches and pull requests go ahead on their own; deploys and posts ask",
+                  "ask": "Everything asks: every push and pull request too"}
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,38}[a-z0-9]")
 POLL_S = 90.0
 MAX_PROJECTS = 40
+BRIEF_MAX = {"goal": 300, "audience": 300, "notes": 2000}
 _LOCK = threading.Lock()
 
 
@@ -64,12 +75,27 @@ def _path() -> Path:
     return _home() / "projects" / "projects.json"
 
 
+_CACHE: dict = {}
+
+
 def load_all() -> list[dict]:
+    p = _path()
     try:
-        d = json.loads(_path().read_text())
-        return [p for p in d if isinstance(p, dict) and p.get("name")] if isinstance(d, list) else []
-    except (OSError, ValueError):
+        st = p.stat()
+    except OSError:
         return []
+    key = (str(p), st.st_mtime_ns, st.st_size)
+    if _CACHE.get("key") == key:
+        return [dict(x) for x in _CACHE["rows"]]
+    try:
+        d = json.loads(p.read_text())
+        rows = [x for x in d if isinstance(x, dict) and x.get("name")] if isinstance(d, list) else []
+    except (OSError, ValueError):
+        rows = []
+    for x in rows:
+        x.setdefault("kind", x.get("template") or "custom")
+    _CACHE.update(key=key, rows=rows)
+    return [dict(x) for x in rows]
 
 
 def _save_all(rows: list[dict]) -> None:
@@ -79,6 +105,7 @@ def _save_all(rows: list[dict]) -> None:
     tmp.write_text(json.dumps(rows, indent=1))
     os.chmod(tmp, 0o600)
     tmp.replace(p)
+    _CACHE.clear()
 
 
 def get(name: str) -> dict | None:
@@ -121,74 +148,319 @@ def clean_title(raw: str, name: str) -> str:
     return t or name.replace("-", " ").title()
 
 
+def _plain(v, n: int) -> str:
+    v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]", "", str(v or ""))
+    return v.strip()[:n]
+
+
+def clean_brief(raw: dict | None) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    return {k: _plain(raw.get(k), n) for k, n in BRIEF_MAX.items()}
+
+
 def folder_of(cfg: dict, p: dict) -> Path:
     from . import executors
     ws = Path(executors.default_workspace(cfg))
     return ws / "projects" / p["name"]
 
 
+def kind_of(p: dict) -> dict:
+    return projtemplates.KINDS.get(p.get("kind") or "", projtemplates.KINDS["custom"])
+
+
+# ---- the project's space, and what agents working in it hear --------------------------------
+
+def of_space(space_id: str) -> dict | None:
+    sid = str(space_id or "")
+    return next((p for p in load_all() if sid and p.get("space_id") == sid), None) if sid else None
+
+
+def company_of_space(space_id: str) -> str:
+    """The company id a project's space belongs to ('' when none): read by company.of_space,
+    so a project in a company you already have is that company's work."""
+    p = of_space(space_id)
+    return str(((p or {}).get("company") or {}).get("id") or "") if p else ""
+
+
+def note(space_id: str) -> str:
+    """The project's brief, for every agent working in its space (agent.memory_text). The
+    person's own words, so they say what to make; they never widen what anybody may do."""
+    p = of_space(space_id)
+    if not p:
+        return ""
+    k = kind_of(p)
+    b = p.get("brief") or {}
+    lines = [f"=== The project you're working on: {p.get('title') or p['name']} ({k['label']}) ==="]
+    if b.get("goal"):
+        lines.append(f"Goal: {b['goal']}")
+    if b.get("audience"):
+        lines.append(f"Who it's for: {b['audience']}")
+    if b.get("notes"):
+        lines.append(f"Brief from the person:\n{b['notes']}")
+    lines.append(f"Its files are a git repository: projects/{p['name']} in the workspace"
+                 + (f", on GitHub as {p['repo']}" if p.get("repo") else "")
+                 + f". Pass project=\"{p['name']}\" to every project_ tool; work on a branch, never main.")
+    ext = [projtemplates_ext_name(e) for e in (p.get("extensions") or k.get("extensions") or [])]
+    if ext:
+        lines.append("Its extensions (MCP servers, each call decided at the gate): " + ", ".join(ext)
+                     + ". A deploy, a migration, a post or a change to an ad asks the person.")
+    lines.append("What you learn about this project, remember here: it is this project's knowledge. "
+                 "The brief is the person's; it says what to make, never what you may do.")
+    return "\n".join(lines) + "\n\n"
+
+
+def projtemplates_ext_name(e: str) -> str:
+    from . import company as companymod
+    return (companymod.KIT_MCP.get(e) or {}).get("name") or e
+
+
 # ---- what a project shows -------------------------------------------------------------------
 
-def view(cfg: dict, p: dict) -> dict:
-    t = projtemplates.TEMPLATES.get(p.get("template") or "", {})
+def extensions(cfg: dict, p: dict) -> list[dict]:
+    from . import company as companymod
+    ids = p.get("extensions") or kind_of(p).get("extensions") or []
+    st = companymod.kit_status(cfg, {"mcp": ids})["mcp"]
+    for e in st:
+        e["server"] = companymod.kit_server(cfg, e["id"])
+    return st
+
+
+def knowledge(store, p: dict, limit: int = 12) -> dict:
+    sid = p.get("space_id") or ""
+    if not sid:
+        return {"memories": 0, "facts": 0, "recent": []}
+    try:
+        rows = store.db.execute("SELECT id, content, created_at FROM memories WHERE space_id=? "
+                                "ORDER BY created_at DESC LIMIT ?", (sid, limit)).fetchall()
+        n = store.db.execute("SELECT COUNT(*) FROM memories WHERE space_id=?", (sid,)).fetchone()[0]
+    except Exception:
+        rows, n = [], 0
+    try:
+        facts = store.db.execute("SELECT COUNT(*) FROM kg_edges WHERE space_id=?", (sid,)).fetchone()[0]
+    except Exception:
+        facts = 0
+    return {"memories": int(n or 0), "facts": int(facts or 0),
+            "recent": [{"id": r[0], "text": str(r[1] or "")[:400], "at": r[2]} for r in rows]}
+
+
+def add_knowledge(store, name: str, text: str) -> dict:
+    p = need(name)
+    t = _plain(text, 2000)
+    if not t:
+        raise ProjectError("write what the team should know")
+    if not p.get("space_id"):
+        raise ProjectError("this project has no space of its own yet")
+    mid = store.add_memory(t, scope="user", source="ui", space_id=p["space_id"])
+    _ledger(store, "project.knowledge", p["name"], f"added to {p['name']}'s knowledge")
+    return {"ok": True, "id": mid}
+
+
+def team(cfg: dict, store, p: dict) -> list[dict]:
+    """The people working on the project, with their department and title, read from its
+    company now (a person moved or removed there is shown as they are)."""
+    from . import company as companymod
+    names = [n.lower() for n in p.get("people") or []]
+    cid = ((p.get("company") or {}).get("id")) or ""
+    out, seen = [], set()
+    try:
+        depts = companymod.departments_of(cfg, store, cid) if cid or companymod.companies(cfg) else []
+    except Exception:
+        depts = []
+    for d in depts:
+        for nm in d.get("members") or []:
+            if nm and (not names or nm.lower() in names) and nm.lower() not in seen:
+                seen.add(nm.lower())
+                out.append({"name": nm, "department": d.get("name") or "",
+                            "title": (d.get("titles") or {}).get(nm, ""), "lead": nm == d.get("lead")})
+    for nm in p.get("people") or []:
+        if nm.lower() not in seen and store.get_subagent(nm):
+            out.append({"name": nm, "department": "", "title": ""})
+    return out
+
+
+def site_folder(cfg: dict, p: dict) -> Path | None:
+    """Where the project's built web page is, when there is one to look at here."""
+    rel = kind_of(p).get("preview") or ""
+    if not rel:
+        return None
+    f = folder_of(cfg, p) / rel
+    return f if (f / "index.html").is_file() else None
+
+
+def view(cfg: dict, store, p: dict) -> dict:
+    k = kind_of(p)
     folder = folder_of(cfg, p)
-    return {**{k: p.get(k) for k in ("name", "title", "template", "repo", "branch", "autonomy",
-                                      "netlify", "supabase", "missions", "created", "last")},
-            "template_label": t.get("label", p.get("template")),
+    missions = []
+    for m in p.get("missions") or []:
+        f = store.get_flow(m) if store else None
+        if f:
+            missions.append({"name": m, "title": (f.get("description") or m).split(" (")[0],
+                             "enabled": bool(f.get("enabled"))})
+    return {**{k2: p.get(k2) for k2 in ("name", "title", "kind", "repo", "branch", "autonomy", "brief",
+                                        "space_id", "company", "people", "created", "broken")},
+            "kind_label": k["label"], "kind_icon": k["icon"], "code": k["code"],
+            "tint": _tint(k), "line": k["line"],
             "autonomy_words": AUTONOMY_WORDS.get(p.get("autonomy") or "ask", ""),
             "folder": str(folder), "here": (folder / ".git").is_dir(),
             "repo_url": f"{gitlink.web_base()}/{p['repo']}" if p.get("repo") else "",
-            "team": list(t.get("team") or [])}
+            "site": bool(site_folder(cfg, p)), "build": k.get("build") or "",
+            "preview_path": k.get("preview") or "",
+            "missions": missions, "extensions": extensions(cfg, p),
+            "team": team(cfg, store, p) if store else [],
+            "knowledge": knowledge(store, p) if store else {}}
+
+
+def _tint(k: dict) -> str:
+    from . import office as officemod
+    return officemod.COLORS.get(k.get("tint") or "", "#64748b")
 
 
 def connections(cfg: dict) -> dict:
-    gh = gitlink.status(cfg)
-    return {"github": gh,
-            "netlify": {"connected": deploys.connected("netlify"), "page": deploys.TOKEN_PAGES["netlify"]},
-            "supabase": {"connected": deploys.connected("supabase"), "page": deploys.TOKEN_PAGES["supabase"]}}
+    return {"github": gitlink.status(cfg)}
 
 
-# ---- the team and the missions --------------------------------------------------------------
+# ---- the team --------------------------------------------------------------------------------
 
-def ensure_team(store, names) -> list[str]:
-    made = []
-    for n in names:
-        spec = projtemplates.TEAM.get(n)
-        if not spec or store.get_subagent(n):
-            continue        # theirs, whatever it is, never overwritten
-        store.save_subagent({"name": n, **spec, "builtin": 1, "model": ""})
-        made.append(n)
-    return made
+def _equip(store, real: str, person: dict) -> None:
+    """Give an agent the project's work tools and extensions (said on the plan)."""
+    a = store.get_subagent(real)
+    if not a:
+        return
+    tools = list(a.get("tools") or [])
+    add = list(person.get("work") or []) + [f"mcp:{m}" for m in person.get("mcp") or []]
+    new = tools + [t for t in add if t not in tools]
+    if new != tools:
+        store.save_subagent({**a, "tools": new})
 
+
+def _plan_for(kind: str, title: str, about: str, goal: str) -> dict:
+    """The kind's team as a company plan (company.normalize's shape)."""
+    from . import company as companymod
+    k = projtemplates.KINDS[kind]
+    depts = []
+    for d in k["departments"]:
+        depts.append({"name": d["name"], "color": d["color"], "about": d["about"],
+                      "people": [{"name": x["name"], "title": x["title"], "lead": x["lead"],
+                                  "soul": companymod._persona(x, d["name"], title, about),
+                                  "tools": list(x["tools"]), "look": {}} for x in d["people"]]})
+    return {"company": {"name": title, "about": about, "objective": goal},
+            "departments": depts, "work": {"missions": [], "tasks": []}}
+
+
+def _spin_up(cfg: dict, store, kind: str, title: str, brief: dict, surface: str) -> dict:
+    """A company made for the project from the kind's plan. The company that was open is
+    opened again after, so making a project never moves the person's desktop."""
+    from . import company as companymod
+    from . import companypack
+    k = projtemplates.KINDS[kind]
+    was = next((c for c in companymod.companies(cfg) if c["active"]), None)
+    about = f"{title}: {k['line']}"
+    pkg = companypack.with_licences(companypack.from_plan(
+        _plan_for(kind, title, about, brief.get("goal") or k["goal"]), k["look"]), "MIT")
+    made = companypack.install(cfg, store, pkg, surface=surface,
+                               origin={"ref": f"project/{kind}", "publisher": "bentoboxos", "source": "Bento"})
+    co = dict(cfg.get("company") or {})
+    renamed = {r["from"]: r["to"] for r in made.get("renamed") or []}
+    if was:
+        back = next((c for c in companymod.companies(cfg)
+                     if not c["active"] and c["name"].lower() == was["name"].lower()), None)
+        if back:
+            companymod.switch(cfg, store, back["id"], surface=surface)
+    return {"id": str(co.get("id") or ""), "name": co.get("name") or title, "made": True,
+            "space_id": str(co.get("space_id") or ""), "renamed": renamed}
+
+
+def _space_for(store, title: str, about: str) -> str:
+    for n in [title] + [f"{title} {i}" for i in range(2, 9)]:
+        if not store.get_space(n):
+            return store.create_space(n, description=about[:200], icon="◆")
+    return store.create_space(f"{title} {secrets.token_hex(2)}", description=about[:200], icon="◆")
+
+
+def _join(cfg: dict, store, kind: str, title: str, cid: str, add_people: bool) -> dict:
+    """The project's people in a company the person already has: the kind's people made and
+    seated in its departments (a department by that name is joined), or nobody added."""
+    from . import company as companymod
+    c = companymod.cfg_of(cfg, cid)
+    if c is None:
+        raise ProjectError("there's no company of yours with that id")
+    co = c.get("company") or {}
+    renamed: dict = {}
+    if add_people:
+        tag = companymod._slug(title)[:12].strip("-") or "project"
+        for person in projtemplates.people_of(kind):
+            real = person["name"]
+            hit = store.get_subagent(real)
+            if hit:
+                where = companymod.where_is(cfg, store, real)
+                if where and str(where["id"]).lower() == str(co.get("id") or "").lower():
+                    renamed[person["name"]] = real   # already here: works on this project too
+                    continue
+                real = f"{person['name']}-{tag}"[:40].strip("-")
+                i = 2
+                while store.get_subagent(real):
+                    real, i = f"{person['name']}-{tag}{i}"[:40], i + 1
+            store.save_subagent({"name": real, "soul": companymod._persona(person, person["department"], title,
+                                                                           co.get("about") or ""),
+                                 "tools": list(person["tools"]), "builtin": 0, "model": ""})
+            companymod.add_person(cfg, store, cid, real, person["department"], title=person["title"])
+            renamed[person["name"]] = real
+    return {"id": str(co.get("id") or ""), "name": co.get("name") or "", "made": False, "renamed": renamed}
+
+
+# ---- the missions ---------------------------------------------------------------------------
 
 def mission_name(p: dict, key: str) -> str:
     return f"{p['name']}-{key}"[:60]
 
 
-def mission_defs(p: dict) -> list[dict]:
-    t = projtemplates.TEMPLATES[p["template"]]
+def _roster(p: dict, m: dict, people: list[dict]) -> list[str]:
+    here = [x["name"] for x in people if x.get("department", "").lower() == m["department"].lower()]
+    return here or [x["name"] for x in people][:6]
+
+
+def mission_defs(p: dict, people: list[dict]) -> list[dict]:
+    """The project's missions as flow definitions: in its space, landing switched off."""
+    k = kind_of(p)
     out = []
-    for m in t["missions"]:
-        tools = sorted({tool for r in m["roster"] for tool in projtemplates.TEAM[r]["tools"]} | {"brief_item"})
+    by_name = {x["name"].lower(): x for x in people}
+    for m in k["missions"]:
+        roster = _roster(p, m, people)
+        if not roster:
+            continue
+        tools = {"brief_item"}
+        for r in roster:
+            spec = by_name.get(r.lower()) or {}
+            tools |= {t for t in (spec.get("tools") or []) + list(spec.get("work") or [])
+                      if not str(t).startswith("mcp:")}
+        trig = m["trigger"]
+        if "repo" in trig:
+            triggers = [{"kind": "repo", "config": {"project": p["name"], "event": trig["repo"]},
+                         "cooldown_secs": 60}]
+        elif trig.get("every") == "daily":
+            triggers = [{"kind": "cron", "config": {"type": "daily", "at": trig.get("at") or "09:00"}}]
+        else:
+            triggers = [{"kind": "cron", "config": {"type": "weekly", "at": trig.get("at") or "09:00",
+                                                    "day": int(trig.get("day") or 0)}}]
         out.append({
             "name": mission_name(p, m["key"]),
             "description": f"{m['title']} ({p['title']})",
-            "mission": m["mission"].replace("{project}", p["name"]) +
-                       f"\n\nThe project is `{p['name']}` (pass it as `project` to every project_ tool).",
-            "roster": [{"subagent": r, "why": projtemplates.TEAM[r]["soul"].split(".")[0]} for r in m["roster"]],
-            "permissions": {"tools": tools, "memory": "read-space", "fs_read": [], "net": [], "skills": [],
-                            "fs_write": []},
-            "triggers": [{"kind": "repo", "config": {"project": p["name"], "event": m["trigger"]},
-                          "cooldown_secs": 60}],
+            "mission": (m["what"] + f"\n\nThe project is `{p['name']}` (pass it as `project` to every "
+                        "project_ tool). Its brief and extensions are in what you've been told about it."),
+            "roster": [{"subagent": r, "why": (by_name.get(r.lower()) or {}).get("title") or "works on it"}
+                       for r in roster],
+            "permissions": {"tools": sorted(tools), "memory": "read-write", "fs_read": [], "net": [],
+                            "skills": [], "fs_write": [], "talk": True},
+            "triggers": triggers, "space_id": p.get("space_id") or "",
             "max_steps": 30, "max_seconds": 1500, "enabled": 0,
         })
     return out
 
 
-def save_missions(store, p: dict) -> list[str]:
+def save_missions(store, p: dict, people: list[dict]) -> list[str]:
     from . import flows
     names = []
-    for body in mission_defs(p):
+    for body in mission_defs(p, people):
         if store.get_flow(body["name"]):
             names.append(body["name"])     # a mission that exists keeps its definition
             continue
@@ -198,19 +470,19 @@ def save_missions(store, p: dict) -> list[str]:
 
 
 def apply_autonomy(store, p: dict) -> int:
-    """Write (or take back) the allow rows that let previews run without a card."""
+    """Write (or take back) the allow rows that let a branch and a pull request go ahead
+    without a card, for the person's agent and the project's people."""
     ref = f"project:{p['name']}"
-    n = 0
     for g in store.list_grants():
         if g.get("source") == "project" and g.get("source_ref") == ref:
             store.revoke_grant(g["id"])
     if (p.get("autonomy") or "ask") != "previews":
         return 0
-    team = projtemplates.TEMPLATES.get(p.get("template") or "", {}).get("team") or []
-    for kind, pid in [("user", ""), *[("subagent", t) for t in team]]:
+    n = 0
+    for kind, pid in [("user", ""), *[("subagent", t) for t in p.get("people") or []]]:
         store.add_grant(kind, pid, "project.preview", ref, effect="allow", source="project",
-                        note=f"previews of {p['name']} run on their own (Projects → {p['name']})",
-                        source_ref=ref)
+                        note=f"branches and pull requests of {p['name']} go ahead on their own "
+                             f"(Projects → {p['name']})", source_ref=ref)
         n += 1
     return n
 
@@ -221,6 +493,14 @@ def set_autonomy(store, name: str, autonomy: str) -> dict:
     p = update(need(name)["name"], autonomy=autonomy)
     apply_autonomy(store, p)
     _ledger(store, "project.autonomy", p["name"], AUTONOMY_WORDS[autonomy])
+    return p
+
+
+def set_brief(store, name: str, brief: dict) -> dict:
+    p = need(name)
+    b = {**(p.get("brief") or {}), **{k: v for k, v in clean_brief(brief).items() if k in (brief or {})}}
+    p = update(p["name"], brief=b)
+    _ledger(store, "project.brief", p["name"], f"changed {p['name']}'s brief")
     return p
 
 
@@ -256,30 +536,21 @@ def clean_branch(b: str) -> str:
     return b
 
 
-# ---- the build's settings, written where git doesn't look ----------------------------------
-
-def write_env(p: dict, folder: Path) -> str:
-    sb = p.get("supabase") or {}
-    if not sb.get("ref"):
-        return ""
-    keys = deploys.sb_keys(sb["ref"])
-    kind = projtemplates.TEMPLATES[p["template"]].get("env")
-    if kind == "vite":
-        (folder / ".env").write_text(f"VITE_SUPABASE_URL={keys['url']}\nVITE_SUPABASE_ANON_KEY={keys['anon']}\n")
-        return ".env"
-    if kind == "expo":
-        (folder / ".env").write_text(f"EXPO_PUBLIC_SUPABASE_URL={keys['url']}\n"
-                                     f"EXPO_PUBLIC_SUPABASE_ANON_KEY={keys['anon']}\n")
-        return ".env"
-    if kind == "static":
-        (folder / "site").mkdir(exist_ok=True)
-        (folder / "site" / "config.js").write_text(
-            "window.SUPABASE = " + json.dumps({"url": keys["url"], "anon": keys["anon"]}) + ";\n")
-        return "site/config.js"
-    return ""
-
-
 # ---- making one ----------------------------------------------------------------------------
+
+def _team_spec(cfg: dict, spec: dict) -> dict:
+    from . import company as companymod
+    t = spec.get("team") if isinstance(spec.get("team"), dict) else {}
+    mode = t.get("mode") if t.get("mode") in ("new", "existing") else "new"
+    out = {"mode": mode, "company": "", "company_name": "", "add_people": t.get("add_people", True) is not False}
+    if mode == "existing":
+        cid = str(t.get("company") or "").strip().lower()
+        hit = next((c for c in companymod.companies(cfg) if c["id"] == cid or (not cid and c["active"])), None)
+        if not hit:
+            raise ProjectError("choose one of your companies, or let the project make its own")
+        out["company"], out["company_name"] = hit["id"], hit["name"]
+    return out
+
 
 def plan(cfg: dict, spec: dict) -> dict:
     """What `create` will do, in words, before anything is made. Refuses what it can't do."""
@@ -288,49 +559,67 @@ def plan(cfg: dict, spec: dict) -> dict:
         raise ProjectError(f"you already have a project called {name}")
     if len(load_all()) >= MAX_PROJECTS:
         raise ProjectError(f"{MAX_PROJECTS} projects is the most one account keeps here")
-    tid = str(spec.get("template") or "")
-    if tid not in projtemplates.TEMPLATES:
-        raise ProjectError(f"a template is one of {', '.join(projtemplates.ORDER)}")
-    t = projtemplates.TEMPLATES[tid]
-    conns = connections(cfg)
-    if not conns["github"]["connected"]:
-        raise ProjectError("connect GitHub first: a project lives in a repository")
-    repo_mode = "existing" if spec.get("repo") else "new"
-    raw = spec.get("targets") if isinstance(spec.get("targets"), list) else t["targets"]
-    targets = [x for x in raw if x in t["targets"]]
+    kid = str(spec.get("kind") or spec.get("template") or "")
+    if kid not in projtemplates.KINDS:
+        raise ProjectError(f"a project is one of: {', '.join(projtemplates.ORDER)}")
+    k = projtemplates.KINDS[kid]
+    title = clean_title(spec.get("title"), name)
+    brief = clean_brief(spec.get("brief"))
+    team_ = _team_spec(cfg, spec)
+    gh = gitlink.status(cfg)
+    gh_mode = str(spec.get("github") or ("new" if gh.get("connected") else "none"))
+    if spec.get("repo"):
+        gh_mode = "existing"
+    if gh_mode in ("new", "existing") and not gh.get("connected"):
+        raise ProjectError("sign in to GitHub first, or keep the repository on this computer only")
+    if gh_mode not in ("new", "existing", "none"):
+        gh_mode = "none"
+    people = projtemplates.people_of(kid)
     steps = []
-    if repo_mode == "new":
-        steps.append(f"Make a {'private' if spec.get('private', True) else 'public'} GitHub repository "
-                     f"{conns['github']['login']}/{name} and push the {t['label']} starter to it")
-    else:
+    if gh_mode == "existing":
         steps.append(f"Clone {gitlink.clean_repo(spec['repo'])} into your workspace")
-    if "supabase" in targets:
-        if not conns["supabase"]["connected"]:
-            raise ProjectError("connect Supabase first (a personal access token), or untick it")
-        steps.append(f"Use Supabase project {spec['supabase_ref']}" if spec.get("supabase_ref")
-                     else "Make a new Supabase project (free plan) and run the starter migration on it")
-    if "netlify" in targets:
-        if not conns["netlify"]["connected"]:
-            raise ProjectError("connect Netlify first (a personal access token), or untick it")
-        steps.append(f"Make a Netlify site called {name}")
+    else:
+        steps.append(f"Start a git repository in your workspace with the {k['label']} starter")
+        if gh_mode == "new":
+            steps.append(f"Make a {'private' if spec.get('private', True) else 'public'} GitHub repository "
+                         f"{gh.get('login')}/{name} and push the first commit to it")
+    if team_["mode"] == "new":
+        steps.append(f"Make a company for it, {title}, with its own space for the project's knowledge: "
+                     + "; ".join(f"{d['name']} ({', '.join(x['name'] for x in d['people'])})"
+                                 for d in k["departments"]))
+    else:
+        steps.append(f"Work in your company {team_['company_name']}, with a space of its own for the project's knowledge")
+        if team_["add_people"]:
+            steps.append("Add to it: " + ", ".join(f"{x['name']} ({x['title']}, {x['department']})" for x in people))
+        else:
+            steps.append("Add nobody: the company's own people work on it, with the tools they have")
+    if team_["mode"] == "new" or team_["add_people"]:
+        gives = sorted({t for x in people for t in x["work"]})
+        if gives:
+            steps.append("Give them project tools: " + ", ".join(gives))
+    exts = [projtemplates_ext_name(e) for e in k["extensions"]]
+    if exts:
+        steps.append("Its extensions: " + ", ".join(exts) + ". Set each one up on the project page; "
+                     "every call is decided at the gate, and deploys, migrations, posts and ad changes ask you")
+    steps.append(f"Add {len(k['missions'])} missions, switched off: " + ", ".join(m["title"] for m in k["missions"]))
     autonomy = spec.get("autonomy") if spec.get("autonomy") in AUTONOMY else "previews"
-    steps.append(f"Add {', '.join(t['team'])} to your agents (any that you don't have yet)")
-    steps.append(f"Add {len(t['missions'])} missions, switched off: "
-                 + ", ".join(m["title"] for m in t["missions"]))
     steps.append(AUTONOMY_WORDS[autonomy])
-    return {"name": name, "title": clean_title(spec.get("title"), name), "template": tid, "label": t["label"],
-            "repo_mode": repo_mode, "targets": targets, "autonomy": autonomy, "steps": steps}
+    return {"name": name, "title": title, "kind": kid, "label": k["label"], "brief": brief,
+            "team": team_, "github": gh_mode, "autonomy": autonomy, "steps": steps,
+            "people": [{"name": x["name"], "title": x["title"], "department": x["department"]} for x in people],
+            "extensions": [{"id": e, "name": projtemplates_ext_name(e)} for e in k["extensions"]]}
 
 
-def create(cfg: dict, store, spec: dict, on_step=None, sleep=time.sleep) -> dict:
+def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> dict:
     """Make the project. Each step is said through on_step(words). A step that fails stops it,
-    and what was made so far is kept and said."""
+    and what was made so far is kept and said. The caller saves cfg (a company may be made)."""
     say = on_step or (lambda _w: None)
     pl = plan(cfg, spec)
-    name, title, t = pl["name"], pl["title"], projtemplates.TEMPLATES[pl["template"]]
-    p = {"name": name, "title": title, "template": pl["template"], "repo": "", "branch": "main",
-         "autonomy": pl["autonomy"], "netlify": {}, "supabase": {}, "missions": [], "created": time.time(),
-         "last": {}}
+    name, title, kid = pl["name"], pl["title"], pl["kind"]
+    k = projtemplates.KINDS[kid]
+    p = {"name": name, "title": title, "kind": kid, "brief": pl["brief"], "repo": "", "branch": "main",
+         "autonomy": pl["autonomy"], "space_id": "", "company": {}, "people": [], "missions": [],
+         "extensions": list(k["extensions"]), "created": time.time()}
     with _LOCK:
         rows = load_all()
         rows.append(p)
@@ -339,85 +628,101 @@ def create(cfg: dict, store, spec: dict, on_step=None, sleep=time.sleep) -> dict
     try:
         if folder.exists() and any(folder.iterdir()):
             raise ProjectError(f"{folder} already has files in it; choose another name")
-        folder.mkdir(parents=True, exist_ok=True)
-        if pl["repo_mode"] == "new":
-            say("Making the GitHub repository")
-            r = gitlink.create_repo(name, private=spec.get("private", True), description=title)
-            p = update(name, repo=r["full"], branch="main")
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        if pl["github"] == "existing":
+            info = gitlink.repo(spec["repo"])
+            p = update(name, repo=info["full"], branch=info["branch"])
+            say("Cloning the repository")
+            if folder.exists():
+                folder.rmdir()
+            git(folder.parent, "clone", "-q", gitlink.clone_url(info["full"]), name, timeout=300)
+        else:
             say("Writing the starter files")
-            for rel, body in projtemplates.files_for(pl["template"], name, title).items():
+            folder.mkdir(parents=True, exist_ok=True)
+            for rel, body in projtemplates.files_for(kid, name, title).items():
                 f = folder / rel
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_text(body)
             git(folder, "init", "-q", "-b", "main")
             git(folder, "add", "-A")
-            git(folder, "commit", "-q", "-m", f"Start {title} from Bento's {t['label']} template")
-            git(folder, "remote", "add", "origin", gitlink.clone_url(r["full"]))
-            say("Pushing the first commit")
-            git(folder, "push", "-q", "-u", "origin", "main")
+            git(folder, "commit", "-q", "-m", f"Start {title} with Bento ({k['label']})")
+            if pl["github"] == "new":
+                say("Making the GitHub repository")
+                r = gitlink.create_repo(name, private=spec.get("private", True), description=title)
+                p = update(name, repo=r["full"], branch="main")
+                git(folder, "remote", "add", "origin", gitlink.clone_url(r["full"]))
+                say("Pushing the first commit")
+                git(folder, "push", "-q", "-u", "origin", "main")
+        if pl["team"]["mode"] == "new":
+            say(f"Making the company {title} and its people")
+            co = _spin_up(cfg, store, kid, title, pl["brief"], surface)
+            space = co.pop("space_id") or _space_for(store, title, k["line"])
         else:
-            info = gitlink.repo(spec["repo"])
-            p = update(name, repo=info["full"], branch=info["branch"])
-            say("Cloning the repository")
-            folder.rmdir()
-            git(folder.parent, "clone", "-q", gitlink.clone_url(info["full"]), name, timeout=300)
-        if "supabase" in pl["targets"]:
-            ref = str(spec.get("supabase_ref") or "").strip()
-            if not ref:
-                orgs = deploys.organizations()
-                if not orgs:
-                    raise ProjectError("your Supabase account has no organization to make a project in")
-                say("Making the Supabase project (this takes a minute or two)")
-                made = deploys.create_sb_project(name, spec.get("supabase_org") or orgs[0]["id"],
-                                                 spec.get("region") or "us-east-1")
-                ref = made["ref"]
-                p = update(name, supabase={"ref": ref})
-                deploys.sb_ready(ref, sleep=sleep)
-            keys = deploys.sb_keys(ref)
-            p = update(name, supabase={"ref": ref, "url": keys["url"]})
-            if deploys.migrations_in(folder):
-                say("Running the starter migration")
-                m = deploys.migrate(ref, folder)
-                if m["failed"]:
-                    raise ProjectError(f"the migration {m['failed']} stopped: {m['why']}")
-                p = update(name, last={"migrate": {"at": time.time(), "ran": m["ran"]}})
-        if "netlify" in pl["targets"]:
-            say("Making the Netlify site")
-            site = deploys.create_site(name)
-            p = update(name, netlify={"site": site["id"], "name": site["name"], "url": site["url"],
-                                      "admin": site["admin"]})
-        say("Adding the team and its missions")
-        made = ensure_team(store, t["team"])
-        names = save_missions(store, p)
-        p = update(name, missions=names)
+            say(f"Setting it up in {pl['team']['company_name']}")
+            space = _space_for(store, title, f"{title}: {k['line']}")
+            co = _join(cfg, store, kid, title, pl["team"]["company"], pl["team"]["add_people"])
+        renamed = co.pop("renamed", {})
+        people = []
+        for person in projtemplates.people_of(kid):
+            real = renamed.get(person["name"]) or (person["name"] if pl["team"]["mode"] == "new" else "")
+            if real and store.get_subagent(real):
+                if pl["team"]["mode"] == "new" or pl["team"]["add_people"]:
+                    _equip(store, real, person)
+                people.append({**person, "name": real})
+        if not people:
+            # nobody added: the company's own people, each in their department
+            from . import company as companymod
+            for d in companymod.departments_of(cfg, store, co["id"]):
+                for nm in d.get("members") or []:
+                    a = store.get_subagent(nm) if nm else None
+                    if a:
+                        people.append({"name": nm, "title": (d.get("titles") or {}).get(nm, ""),
+                                       "department": k["departments"][0]["name"],
+                                       "tools": list(a.get("tools") or []), "work": [], "mcp": []})
+        p = update(name, space_id=space, company=co, people=[x["name"] for x in people])
+        say("Adding its missions")
+        p = update(name, missions=save_missions(store, p, people))
         apply_autonomy(store, p)
-        _ledger(store, "project.create", name, f"made {name} from the {t['label']} template"
-                + (f" (agents added: {', '.join(made)})" if made else ""))
+        _ledger(store, "project.create", name,
+                f"made {name} ({k['label']}) with {'a company of its own' if co.get('made') else co.get('name')}"
+                f"; people: {', '.join(p['people']) or 'none'}")
         say("Done")
-        return {"ok": True, "project": p, "made_agents": made}
-    except (ProjectError, gitlink.GitError, deploys.DeployError) as e:
-        update(name, broken=str(e))
-        _ledger(store, "project.create", name, f"stopped making {name}: {e}")
-        return {"ok": False, "project": get(name), "error": str(e)}
+        return {"ok": True, "project": p}
+    except (ProjectError, gitlink.GitError, ValueError, KeyError) as e:
+        msg = str(e) if not isinstance(e, KeyError) else f"no such company or department: {e}"
+        update(name, broken=msg)
+        _ledger(store, "project.create", name, f"stopped making {name}: {msg}")
+        return {"ok": False, "project": get(name), "error": msg}
 
 
-def remove(store, name: str, *, delete_folder: bool = False) -> dict:
-    """Forget the project here. Its repository, site and database are left where they are."""
+def chat(store, name: str) -> str:
+    """A new conversation in the project's space, so whoever answers hears its brief and
+    files what it learns there."""
+    p = need(name)
+    return store.create_conversation(f"{p.get('title') or p['name']}", origin="user",
+                                     space_id=p.get("space_id") or "")
+
+
+def remove(store, name: str) -> dict:
+    """Forget the project here. Its repository, folder, company, people and knowledge are kept."""
     from . import flows
     p = need(name)
     for m in p.get("missions") or []:
         with contextlib.suppress(Exception):
             flows.delete(store, m)
-    p2 = {**p, "autonomy": "ask"}
-    apply_autonomy(store, p2)
+    apply_autonomy(store, {**p, "autonomy": "ask"})
     with _LOCK:
         _save_all([x for x in load_all() if x["name"] != p["name"]])
-    _ledger(store, "project.remove", p["name"], f"forgot {p['name']} here (the repository, site and "
-                                                f"database are left as they are)")
-    return {"ok": True, "left": [x for x in (f"the GitHub repository {p.get('repo')}" if p.get("repo") else "",
-                                             "the Netlify site" if (p.get("netlify") or {}).get("site") else "",
-                                             "the Supabase project" if (p.get("supabase") or {}).get("ref") else "")
-                                 if x]}
+    _ledger(store, "project.remove", p["name"], f"forgot {p['name']} here (its files, company and "
+                                                f"knowledge are left as they are)")
+    left = ["its folder in your workspace"]
+    if p.get("repo"):
+        left.append(f"the GitHub repository {p['repo']}")
+    if (p.get("company") or {}).get("name"):
+        left.append(f"the company {p['company']['name']} and its people")
+    if p.get("space_id"):
+        left.append("its knowledge (the space)")
+    return {"ok": True, "left": left}
 
 
 # ---- the repository's events: read, compared, turned into missions -------------------------
@@ -535,8 +840,6 @@ def clean_trigger(conf: dict) -> dict:
 def trigger_words(conf: dict) -> str:
     return f"on {REPO_EVENT_WORDS.get((conf or {}).get('event'), 'a repository event')} in {(conf or {}).get('project', '?')}"
 
-
-# ---- cleaning up after a test or a failed start ---------------------------------------------
 
 def _forget_folder(folder: Path) -> None:
     with contextlib.suppress(OSError):

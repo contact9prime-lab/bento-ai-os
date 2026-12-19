@@ -424,6 +424,46 @@ def _step_app(cfg, store) -> None:
     print(f"  ✓ {d['name']} exists — open it from the desktop or the launcher")
 
 
+def _step_project(cfg, store) -> None:
+    """What you want to make (projects.py): the same kinds and the same make as the Projects
+    app, with a company of its own and the repository on GitHub when it's connected."""
+    from . import config as cfgmod
+    from . import gitlink, projtemplates
+    from . import projects as pm
+    kinds = projtemplates.catalogue()
+    print()
+    for i, k in enumerate(kinds, 1):
+        print(f"    {i}. {k['label']:<24} {k['line']}")
+    pick = _ask("Which one", "1")
+    if not (pick.isdigit() and 1 <= int(pick) <= len(kinds)):
+        return
+    k = kinds[int(pick) - 1]
+    title = _ask("Its name", "")
+    if not title.strip():
+        return
+    gh = gitlink.status(cfg).get("connected")
+    spec = {"name": pm.clean_name(title) if title else "", "title": title, "kind": k["id"],
+            "brief": {"goal": _ask("What should it achieve", k.get("goal") or "")},
+            "team": {"mode": "new"}, "github": "new" if gh else "none"}
+    try:
+        pl = pm.plan(cfg, spec)
+    except (pm.ProjectError, gitlink.GitError) as e:
+        print(f"  ✗ {e}")
+        return
+    print()
+    for st in pl["steps"]:
+        print(_wrap(f"· {st}"))
+    if not _yes("Make it?"):
+        return
+    res = pm.create(cfg, store, spec, on_step=lambda w: print(f"  … {w}"), surface="cli")
+    cfgmod.save_config(cfg)
+    if not res["ok"]:
+        print(f"  ✗ {res['error']}")
+        return
+    p = res["project"]
+    print(f"  ✓ {p['title']} is ready: {pm.folder_of(cfg, p)}. Its page is in Projects, or: bento project show {p['name']}")
+
+
 def _step_flow(cfg, store) -> None:
     from . import flows as flowsmod
     roster = [s["name"] for s in store.list_subagents() if not s.get("builtin")]
@@ -855,7 +895,7 @@ def _step_account(cfg, store) -> None:
 HANDLERS = {
     "shape": _step_shape, "company": _step_company,
     "name": _step_name, "model": _step_model, "hello": _step_hello,
-    "fork": _step_fork, "app": _step_app,
+    "fork": _step_fork, "app": _step_app, "project": _step_project,
     "agent": _step_agent, "crew": _step_crew, "screen": _step_screen, "voice": _step_voice,
     "flow": _step_flow, "schedule": _step_schedule,
     "channel": _step_channel, "look": _step_look, "registry": _step_registry, "copy": _step_copy, "account": _step_account,
