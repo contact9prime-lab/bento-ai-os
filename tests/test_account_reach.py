@@ -295,7 +295,10 @@ def test_the_settings_page_can_send_back_what_it_read(running):
     assert running.put("/api/mcp", json={"servers": sent}).status_code == 200
     now = cfg["mcp_servers"]["x"]
     assert now["env"] == {"NAME": "real-env-value-long", "ADDED": "new-value"}
-    assert now["headers"]["Authorization"] == "Bearer real-token-long"
+    # a header naming a token moves into the vault, and the reference opens to the real value
+    from agentos import vault as vaultmod
+    held = now["headers"]["Authorization"]
+    assert held == "Bearer real-token-long" or vaultmod.resolve(held, "test") == "Bearer real-token-long"
     # the MCP app reads /api/mcp, and the same rule covers what it shows
     status = running.get("/api/mcp").json()["servers"][0]
     assert "real-env-value" not in json.dumps(status)
