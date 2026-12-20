@@ -777,10 +777,15 @@ def _secret_places(cfg: dict):
                 if f.secret:
                     yield sec, f.key, f"channels.{ch.id}.{f.key}"
     from .trace import SECRET
-    for srv in cfg.get("mcp_servers") or []:
+    # Config keeps servers by name ({name: conf}); an older shape was a list of confs with a "name".
+    # Read only as a list, a real config's servers were never seen, and every MCP key stayed in
+    # clear in config.json (found adding GitHub's own server with the GitHub sign-in).
+    servers = cfg.get("mcp_servers") or []
+    pairs = list(servers.items()) if isinstance(servers, dict) else [("", x) for x in servers]
+    for key_name, srv in pairs:
         if not isinstance(srv, dict):
             continue
-        sname = _clean(srv.get("name") or "server")
+        sname = _clean(srv.get("name") or key_name or "server")
         for part in ("env", "headers"):
             d = srv.get(part)
             if isinstance(d, dict):

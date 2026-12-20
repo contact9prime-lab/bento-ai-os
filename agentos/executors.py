@@ -3413,7 +3413,10 @@ def translate(event: dict, run: Run) -> list[dict]:
 
     elif kind == "rate_limit_event":
         info = event.get("rate_limit_info") or {}
-        if info.get("status") not in (None, "allowed"):
+        # "allowed_warning" is Claude Code saying the account is NEAR its limit while it carries on;
+        # read as a stop, it sat on the status line for the rest of the turn (reported with a chat
+        # that was really waiting on a browser sign-in). Only a refusal is a wait.
+        if info.get("status") not in (None, "allowed", "allowed_warning"):
             # `message`, not `text`: every surface reads the status line from
             # `message`, so the one event that explains a multi-minute stall was
             # the one event nobody could see.

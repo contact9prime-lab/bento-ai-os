@@ -18,7 +18,7 @@
    here touches the compositor. */
 
 var PROJ={view:'list',d:null,one:null,name:'',tab:'overview',busy:'',err:'',steps:{},form:null,plan:null,planErr:'',
-  repos:null,device:null,seq:0,briefDirty:false,ghOpen:''};
+  repos:null,device:null,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
 var PROJ_ICON={app:'k_layout',web:'k_target',phone:'k_phone',server:'k_server',camera:'k_camera',megaphone:'k_megaphone',spark:'sparkles'};
 
 function projWin(){return (winsOf('projects')||[])[0]}
@@ -57,8 +57,10 @@ function projPaint(){
   const body=projBody();if(!body)return;
   const root=body.querySelector(':scope > .k');if(!root)return;
   if(PROJ.briefDirty&&PROJ.view==='one'&&root.contains(document.activeElement))return;   // never repaint under somebody typing a brief
+  if(PROJ.chatEl&&PROJ.chatEl.contains(document.activeElement)&&PROJ.view==='one'){PROJ.owed=true;return}  // nor under somebody typing to the team
+  PROJ.owed=false;
   const sc=root.scrollTop;
-  const page=kPage();
+  const page=kPage(PROJ.view==='one'?{wide:true}:{});
   if(PROJ.err)page.append(kNote(PROJ.err,'err'));
   else if(!PROJ.d)page.append(kText('loading…'));
   else if(PROJ.view==='new')projNew(page);
@@ -92,40 +94,78 @@ function projCard(p){
   return c;
 }
 
+/* Connecting GitHub is a wizard: choose how, do the few steps on GitHub with the field right
+   there, connected. Sign in with GitHub needs the machine's GitHub app (set up once by an admin,
+   walked through here); a token works anywhere. Once connected, GitHub's own MCP server can give
+   the agents its tools with the same sign-in. */
+var PROJ_GH_STEPS=['Choose how','On GitHub','Connected'];
+function projGhBase(c){return String(c.token_page||'https://github.com/settings').replace(/\/settings.*$/,'')}
 function projGitHub(inWizard){
-  const d=PROJ.d,c=d.connections.github;
+  const d=PROJ.d,c=d.connections.github,prim=inWizard?'':'primary';
   if(c.connected){
-    return kSec({title:'GitHub'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
-      sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
-      meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
-        await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]})]));
+    return kSec({title:'GitHub'},kList([
+      kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
+        sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
+        meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
+          await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]}),
+      kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',
+        sub:c.mcp?'Issues, reviews and actions, through GitHub\'s MCP server ('+c.mcp+').':'Issues, pull request reviews and actions, through GitHub\'s MCP server. It uses this same sign-in.',
+        meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]})]));
   }
-  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer.'});
-  if(PROJ.device){
-    card.append(kText('Open GitHub and type this code:'),kCode(PROJ.device.user_code,true),
-      kBar({},kBtn('Open github.com/login/device',null,{href:PROJ.device.verification_uri,kind:'primary',out:true}),kBtn('Cancel',()=>{PROJ.device=null;projPaint()})),
-      kText('Waiting for you…'));
-  }else if(PROJ.ghOpen==='token'){
-    const inp=kSecret('Paste the token');
-    card.append(kText('Make a fine-grained token on GitHub. It goes into your vault and nothing shows it again.'),kField('Token',inp),
-      kBar({},kBtn('Save',async()=>{const v=inp.value.trim();if(!v)return;PROJ.ghOpen='';
-        await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}))},{kind:'primary'}),kBtn('Get a token',null,{href:c.token_page,out:true}),
-        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
-    setTimeout(()=>inp.focus(),0);
-  }else if(PROJ.ghOpen==='app'){
-    const inp=kInput({placeholder:'Client ID (starts Ov23)'});inp.spellcheck=false;
-    card.append(kText('Register a GitHub OAuth app once for this machine (GitHub, Settings, Developer settings, OAuth Apps), tick Enable Device Flow, and paste its client ID. It goes into the machine\'s vault and every account here signs in through it.'),
-      kField('Client ID',inp),kBar({},kBtn('Save',async()=>{PROJ.ghOpen='';await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:inp.value.trim()}))},{kind:'primary'}),
-        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
-    setTimeout(()=>inp.focus(),0);
+  const g=PROJ.gh=PROJ.gh||{step:0,way:''};
+  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer. Three short steps.'});
+  card.append(kStepper(PROJ_GH_STEPS,g.step,i=>{g.step=i;PROJ.device=null;projPaint()}));
+  const base=projGhBase(c);
+  if(g.step===0){
+    card.append(kChoices([
+      {value:'signin',title:'Sign in with GitHub',icon:'k_git',tint:'#24292f',
+        body:c.can_sign_in?'Open GitHub, type a short code, done. Nothing to copy.'
+          :d.is_admin?'This machine needs a GitHub app first. You set it up once, in about five minutes, and then everyone here can sign in.'
+          :'This machine needs a GitHub app first. Ask whoever looks after it, or use a token.'},
+      {value:'token',title:'Paste a token',icon:'keys',tint:'#6d5bd0',body:'Make a token on GitHub and paste it here. Works on any machine.'}],g.way,v=>{
+        if(v==='signin'&&!c.can_sign_in&&!d.is_admin){toast('Ask whoever looks after this machine to set up Sign in with GitHub, or paste a token.');return}
+        g.way=v;g.step=1;projPaint();if(v==='signin'&&c.can_sign_in)projSignIn()},230));
+  }else if(g.way==='signin'&&c.can_sign_in){
+    if(PROJ.device){
+      card.append(kSteps([{label:'Open GitHub\'s device page.',state:'now'},{label:'Type this code and press Continue, then Authorize.'},{label:'Come back here. It connects by itself.'}]),
+        kCode(PROJ.device.user_code,true),
+        kBar({},kBtn('Open '+PROJ.device.verification_uri.replace(/^https?:\/\//,''),null,{href:PROJ.device.verification_uri,kind:prim,out:true}),
+          kBtn('Cancel',()=>{PROJ.device=null;g.step=0;projPaint()},{kind:'quiet'})),kText('Waiting for you…'));
+    }else card.append(kBar({},kBtn('Get a code',projSignIn,{kind:prim})));
+  }else if(g.way==='signin'){
+    const inp=kInput({placeholder:'Client ID (starts with Ov23)',label:'Client ID'});inp.spellcheck=false;
+    const here=location.origin;
+    card.append(kText('Set up once for this machine. Then you and everyone else here sign in with a code.',true),
+      kSteps([
+        {label:'Open GitHub\'s Register a new OAuth app page (button below).'},
+        {label:'Application name: Bento on '+location.hostname+'. Homepage URL and Authorization callback URL: '+here+' (signing in with a code doesn\'t use the callback).'},
+        {label:'Press Register application.'},
+        {label:'On the app\'s page, tick Enable Device Flow and press Update application.'},
+        {label:'Copy the Client ID (it starts with Ov23) and paste it here. It goes into this machine\'s vault.'}]),
+      kBar({},kBtn('Open the page on GitHub',null,{href:base+'/settings/applications/new',out:true})),
+      kField('Client ID',inp),
+      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
+        kBtn('Save and sign in',async()=>{const v=inp.value.trim();if(!v)return;
+          const r=await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}));if(r!==undefined)projSignIn()},{kind:prim||'primary'})));
   }else{
-    const bar=kBar({});
-    if(c.can_sign_in)bar.append(kBtn('Sign in with GitHub',projSignIn,{kind:inWizard?'':'primary'}));
-    bar.append(kBtn('Paste a token',()=>{PROJ.ghOpen='token';projPaint()}));
-    if(!c.can_sign_in&&d.is_admin)bar.append(kBtn('Set up Sign in with GitHub for this machine',()=>{PROJ.ghOpen='app';projPaint()},{kind:'quiet'}));
-    card.append(bar);
+    const inp=kSecret('Paste the token');
+    card.append(kSteps([
+        {label:'Open GitHub\'s new fine-grained token page (button below).'},
+        {label:'Name it Bento, choose when it expires, and pick the repositories it may use. All repositories lets Bento make new ones.'},
+        {label:'Under Repository permissions, set Contents, Pull requests and Administration to Read and write. Metadata is added for you. Administration is only for making new repositories.'},
+        {label:'Press Generate token, copy it and paste it here. It goes into your vault and nothing shows it again.'}]),
+      kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true})),
+      kField('Token',inp),
+      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
+        kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
+          const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{kind:prim||'primary'})));
   }
   return kSec({title:'GitHub'},card);
+}
+function projGhDone(login){PROJ.gh=null;PROJ.device=null;toast('✓ Connected to GitHub'+(login?' as '+login:''))}
+async function projGhMcp(){
+  const r=await projDo('ghmcp',()=>projApi('/api/projects/github/mcp','POST',{}));
+  if(r)toast('✓ Your agents have GitHub\'s tools ('+r.name+'). Every call still goes through the gate.');
 }
 async function projSignIn(){
   try{PROJ.device=await projApi('/api/projects/github/start','POST',{})}catch(e){toast(e.message,{kind:'err'});return}
@@ -135,7 +175,7 @@ async function projSignIn(){
     let r;try{r=await projApi('/api/projects/github/poll','POST',{})}catch(e){r={state:'error',words:e.message}}
     if(r.state==='waiting'){setTimeout(tick,(PROJ.device.interval||5)*1000);return}
     PROJ.device=null;
-    if(r.state==='done')toast('✓ Connected to GitHub as '+r.login);else toast(r.words||'Sign in with GitHub stopped',{kind:'err'});
+    if(r.state==='done')projGhDone(r.login);else{toast(r.words||'Sign in with GitHub stopped',{kind:'err'});if(PROJ.gh)PROJ.gh.step=0}
     projLoad();
   };
   setTimeout(tick,(PROJ.device.interval||5)*1000);
@@ -157,7 +197,8 @@ function projStartNew(kid){
   PROJ.view='new';PROJ.plan=null;PROJ.planErr='';PROJ.steps={};
   PROJ.form={kind:kid||'saas',name:'',title:'',goal:(projKind(kid||'saas').goal||''),audience:'',
     team:'new',company:(cos.find(c=>c.active)||cos[0]||{}).id||'',addPeople:true,
-    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false,step:kid?1:0};
+    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false,step:kid?1:0,leaveOut:[],extra:[]};
+  PROJ.add=null;
   projPaint();
 }
 var PROJ_PLAN_T=0;
@@ -165,7 +206,8 @@ function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPla
 function projSpec(){
   const f=PROJ.form;
   return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
-    team:f.team==='new'?{mode:'new'}:{mode:'existing',company:f.company,add_people:f.addPeople},
+    team:f.team==='new'?{mode:'new',leave_out:f.leaveOut,extra:f.extra}
+      :{mode:'existing',company:f.company,add_people:f.addPeople,leave_out:f.leaveOut,extra:f.extra},
     github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
 }
 function projSlug(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)}
@@ -230,7 +272,15 @@ function projNew(page){
       if(!f.addPeople)team.append(kText('Its own people work on the project with the tools they have.'));
     }
     if(f.team==='new'||f.addPeople)team.append(projTeamPreview(k));
-    page.append(kSec({title:'Who works on it',sub:cos.length?'Its own company, or people added to one you have.':'You have no company yet, so it gets one of its own.'},team),nav);
+    if(f.extra.length)team.append(kList(f.extra.map((x,i)=>kRow({lead:projExtraFace(x),title:projExtraTitle(x),sub:projExtraSub(x),
+      meta:[kBtn('Remove',()=>{f.extra.splice(i,1);projPaint()},{size:'sm',kind:'quiet',icon:'x'})]}))));
+    const kept=(k.departments||[]).reduce((n,dp)=>n+dp.people.filter(x=>!f.leaveOut.includes(x.name)).length,0);
+    next.disabled=f.team==='new'&&!kept&&!f.extra.length;
+    const add=projAddForm((k.departments||[]).map(dp=>dp.name),[],spec=>{f.extra.push(spec);PROJ.add=null;projPaint()});
+    page.append(kSec({title:'Who works on it',sub:cos.length?'Its own company, or people added to one you have. Leave anyone out, or add someone.':'You have no company yet, so it gets one of its own. Leave anyone out, or add someone.'},team),
+      kSec({title:'Add someone',sub:'A role Bento knows, one you describe, or one of your agents.'},add));
+    if(next.disabled)page.append(kNote('Keep at least one person on the team, or add one.','warn'));
+    page.append(nav);
     return;
   }
   if(f.step===3){
@@ -267,9 +317,54 @@ function projNew(page){
   page.append(kBar({end:true},back,go));
 }
 function projTeamPreview(k){
-  const rows=[];
-  (k.departments||[]).forEach(dp=>dp.people.forEach(x=>rows.push(kRow({lead:kFace(avatarSrc(x.name)),title:x.title,sub:dp.name}))));
+  const f=PROJ.form,rows=[];
+  (k.departments||[]).forEach(dp=>dp.people.forEach(x=>{
+    const out=f.leaveOut.includes(x.name);
+    rows.push(kRow({lead:kFace(avatarSrc(x.name)),title:x.title,sub:out?'Left out':dp.name,
+      meta:[out?kBtn('Put back',()=>{f.leaveOut=f.leaveOut.filter(n=>n!==x.name);projPaint()},{size:'sm'})
+        :kBtn('Leave out',()=>{f.leaveOut.push(x.name);projPaint()},{size:'sm',kind:'quiet',icon:'x'})]}));
+  }));
   return kList(rows);
+}
+function projRole(id){return ((PROJ.d&&PROJ.d.roles)||[]).find(r=>r.role===id)||{}}
+function projExtraFace(x){return kFace(avatarSrc(x.agent||x.role||x.title||'teammate'))}
+function projExtraTitle(x){return x.agent?'@'+x.agent:x.role?projRole(x.role).title||x.role:x.title}
+function projExtraSub(x){
+  const first=((projKind((PROJ.form||{}).kind).departments||[])[0]||{}).name;
+  const where=x.department||(x.role?projRole(x.role).department:'')||first||'its first department';
+  return (x.agent?'Yours':x.role?'A role from '+(projRole(x.role).kind||'Bento'):'A role you described')+' · '+where;
+}
+/* add someone: a role Bento knows, one you describe, or one of your agents. `onAdd(spec)` gets
+   {role}|{title,about}|{agent} with a department; the form's state is PROJ.add, kept across repaints */
+function projAddForm(depts,taken,onAdd){
+  const a=PROJ.add=PROJ.add||{how:'role',role:'',title:'',about:'',agent:'',department:''};
+  const c=kCard({});
+  c.append(kSeg([{value:'role',label:'A role'},{value:'new',label:'Describe one'},{value:'agent',label:'One of your agents'}],a.how,v=>{a.how=v;projPaint()}));
+  const go=kBtn('Add to the team',()=>{
+    const spec={department:a.department};
+    if(a.how==='role')spec.role=a.role;else if(a.how==='new'){spec.title=a.title.trim();spec.about=a.about.trim()}else spec.agent=a.agent;
+    onAdd(spec);
+  },{kind:'primary',icon:'plus'});
+  const ready=()=>{go.disabled=!(a.how==='role'?a.role:a.how==='new'?a.title.trim():a.agent)};
+  if(a.how==='role'){
+    const roles=(PROJ.d.roles||[]);
+    c.append(kField('Role',kSelect([{value:'',label:'Choose a role'}].concat(roles.map(r=>({value:r.role,label:r.title+' · '+r.kind}))),a.role,v=>{a.role=v;projPaint()}),a.role?projRole(a.role).about:''));
+  }else if(a.how==='new'){
+    c.append(kField('What they are',kInput({placeholder:'Copywriter',value:a.title,max:60,on:v=>{a.title=v;ready()}})),
+      kField('What they do',kInput({rows:2,placeholder:'You write every caption and headline, short and in our voice.',value:a.about,max:400,on:v=>{a.about=v}}),
+        'This becomes their soul. You can change it later in Agents.'));
+  }else{
+    const mine=(PROJ.d.agents||[]).filter(x=>!taken.map(t=>t.toLowerCase()).includes(x.name.toLowerCase()));
+    c.append(kField('Agent',kSelect([{value:'',label:mine.length?'Choose one of your agents':'You have no agents of your own yet'}].concat(mine.map(x=>({value:x.name,
+      label:'@'+x.name+(x.company?' (in '+x.company+(x.department?', '+x.department:'')+')':'')}))),a.agent,v=>{a.agent=v;projPaint()}),
+      a.agent&&(mine.find(x=>x.name===a.agent)||{}).company?'They move into this project\'s company.':''));
+  }
+  const usual=a.how==='role'&&a.role?projRole(a.role).department:'';
+  c.append(kField('Department',kSelect([{value:'',label:usual?'Their usual one ('+usual+')':'The first one'+(depts[0]?' ('+depts[0]+')':'')}]
+    .concat(depts.map(n=>({value:n,label:n}))),a.department,v=>{a.department=v})));
+  c.append(kBar({end:true},go));
+  ready();
+  return c;
 }
 async function projRepos(){if(PROJ.repos)return;try{PROJ.repos=(await projApi('/api/projects/github/repos')).repos}catch(e){PROJ.repos=[];toast(e.message,{kind:'err'})}projPaint()}
 
@@ -302,16 +397,35 @@ function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
   const co=p.company||{};
-  const acts=[kBtn('Chat about it',()=>projChat(p.name,''),{kind:'primary',icon:'k_chat'})];
-  if(p.repo_url)acts.push(kBtn('GitHub',null,{href:p.repo_url,out:true}));
+  const acts=[kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
+    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
   page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
     title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
     facts:[co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
       kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
-  page.append(kTabs(PROJ_TABS.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
-  ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(page,p);
+  /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
+     window, its own tab on a narrow one. The panel is made once per conversation and moved into
+     each repaint, because making it again replays the whole thread. */
+  const body=projBody(),wide=!!body&&body.clientWidth>=1000;
+  const tabs=(wide?[]:[['chat','Chat']]).concat(PROJ_TABS);
+  if(wide&&PROJ.tab==='chat')PROJ.tab='overview';
+  const main=kStack();
+  main.append(kTabs(tabs.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
+  if(PROJ.tab==='chat')main.append(projChatBox(p,560));
+  else ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(main,p);
+  page.append(wide?kAside(main,projChatBox(p,680)):main);
+}
+function projChatBox(p,height){
+  if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},
+    kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
+  if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
+    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team about '+(p.title||p.name)+'…');PROJ.chatCid=p.chat;
+    PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
+  }
+  PROJ.chatEl.style.setProperty('--h',height+'px');
+  return PROJ.chatEl;
 }
 
 function projOverview(page,p){
@@ -350,22 +464,63 @@ function projOverview(page,p){
 
 function projTeam(page,p){
   const co=p.company||{};
-  const rows=(p.team||[]).map(t=>kRow({lead:kFace(avatarSrc(t.name),true),title:'@'+t.name,sub:[t.title,t.department].filter(Boolean).join(' · ')||'agent',
-    on:()=>{if(typeof agentEdit==='function')agentEdit(t.name)}}));
+  const rows=(p.team||[]).map(t=>kRow({lead:kFace(avatarSrc(t.name),true),title:'@'+t.name,
+    sub:[t.title,t.department,t.made?'made for it':''].filter(Boolean).join(' · ')||'agent',
+    meta:[kBtn('Open',()=>{if(typeof agentEdit==='function')agentEdit(t.name)},{size:'sm',kind:'quiet'}),
+      kBtn('Take off',async()=>{
+        if(!await osConfirm('Take @'+t.name+' off '+(p.title||p.name)+'?',co.made?'They leave its company too, and stay one of your agents.':'They stay one of your agents and in '+(co.name||'their company')+'.',{confirmText:'Take off'}))return;
+        const r=await projDo('off',()=>projApi(projUrl(p.name,'/team/'+encodeURIComponent(t.name)),'DELETE'));if(r)toast(r.words);
+      },{size:'sm',kind:'quiet',icon:'x'})]}));
   page.append(kSec({title:co.name?(co.made?'Its own company, '+co.name:'Working in '+co.name):'Its team',
-    sub:'Ordinary agents in an ordinary company. Tap one to change its brain, tools or soul.',actions:[kBtn('Open the Office',()=>openApp('office'),{size:'sm'})]},
-    rows.length?kList(rows):kEmpty({icon:'team',title:'Nobody is on it yet',body:'Add people to its company in the Office.'})));
+    sub:'Ordinary agents in an ordinary company. Open one to change its brain, tools or soul.',actions:[kBtn('Open the Office',()=>openApp('office'),{size:'sm'})]},
+    rows.length?kList(rows):kEmpty({icon:'team',title:'Nobody is on it yet',body:'Add someone below.'})));
+  if(!co.name){page.append(kNote('It has no company yet, so there\'s nowhere to seat anybody.','warn'));return}
+  page.append(kSec({title:'Add someone',sub:'They sit in '+co.name+' and hear the project\'s brief.'},
+    projAddForm(p.departments||[],(p.team||[]).map(t=>t.name),spec=>projTeamAdd(p,spec,false))));
+}
+async function projTeamAdd(p,spec,move){
+  let r;
+  try{r=await projApi(projUrl(p.name,'/team'),'POST',{...spec,move})}
+  catch(e){
+    const m=/works in (.+?)\. Move them/.exec(e.message||'');
+    if(m&&!move&&await osConfirm('Move @'+spec.agent+' from '+m[1]+'?','They leave '+m[1]+' and work on '+(p.title||p.name)+'.',{confirmText:'Move them'}))return projTeamAdd(p,spec,true);
+    if(!m)toast(e.message,{kind:'err'});
+    return;
+  }
+  PROJ.add=null;toast('✓ @'+r.agent+' is on the team, in '+r.department);projLoad();
 }
 
 function projKnowledge(page,p){
   const k=p.knowledge||{};
   const t=kInput({rows:3,placeholder:'Something the team should know: a decision, a fact, a link'});
   page.append(kSec({title:'What it knows',sub:'This project\'s own memory: what its agents learn here, and what you add. It stays out of your other work.'},
-    kGrid(170,kStat(String(k.memories||0),'memories'),kStat(String(k.facts||0),'facts in its graph')),
+    kGrid(170,kStat(String(k.memories||0),'memories'),kStat(String(k.facts||0),'facts in its graph',()=>openApp('profile'))),
     kCard({},kField('Add something',t),kBar({},kBtn('Add it',async()=>{const v=t.value.trim();if(!v)return;
-      await projDo('know',()=>projApi(projUrl(p.name,'/knowledge'),'POST',{text:v}));toast('✓ Added to what it knows')},{kind:'primary'}))),
-    (k.recent||[]).length?kList((k.recent||[]).map(m=>kRow({lead:kMark('k_book',p.tint,'sm'),title:m.text}))):
-      kEmpty({icon:'k_book',title:'Nothing yet',body:'Chat about it, or add something above.'})));
+      await projDo('know',()=>projApi(projUrl(p.name,'/knowledge'),'POST',{text:v}));toast('✓ Added to what it knows')},{kind:'primary'})))));
+  /* its graph: the facts filed in its space, drawn by the Graph page's own drawing (17b-kg.js) */
+  const g=PROJ.kg&&PROJ.kg.name===p.name?PROJ.kg:(PROJ.kg={name:p.name,d:null,sel:''});
+  if(g.d&&g.n!==(k.facts||0))g.d=null;           // the facts changed since it was drawn
+  g.n=k.facts||0;
+  const holder=kStack();
+  page.append(kSec({title:'How it connects',sub:'The people, tools and things this project\'s facts name. Tap one to see what it joins.',
+    actions:[kBtn('All of it in Profile',()=>{openApp('profile');setTimeout(()=>{if(typeof profileSetTab==='function')profileSetTab(2)},80)},{size:'sm'})]},holder));
+  const paint=()=>{
+    const d=g.d;
+    if(!d){holder.replaceChildren(kText('loading…'));return}
+    if(d.error){holder.replaceChildren(kNote(d.error,'err'));return}
+    if(!(d.facts||[]).length){holder.replaceChildren(kEmpty({icon:'k_graph',title:'No facts yet',
+      body:'They come as the team works and as you chat about it. What you add above is read into the graph too.',
+      action:kBtn('Fill from memory',async()=>{await kgFill();g.d=null;projPaint()},{kind:'primary'})}));return}
+    const sel=(d.nodes||[]).find(n=>n.id===g.sel);
+    const facts=sel?(d.facts||[]).filter(f=>f.s.toLowerCase()===sel.id||f.o.toLowerCase()===sel.id):(d.facts||[]);
+    holder.replaceChildren(kgGraphBox(g,420,()=>paint()),
+      kSec({title:sel?sel.name:'Its facts',sub:sel?kCount(sel.degree,'connection','connections'):'Newest first.'},kgFactList(facts,sel?40:20)));
+  };
+  paint();
+  if(!g.d)projApi('/api/kg/view?project='+encodeURIComponent(p.name)).then(d=>{g.d=d;g.pos=null;g.cam=null;if(PROJ.tab==='knowledge')paint()},
+    e=>{g.d={error:e.message};paint()});
+  (k.recent||[]).length&&page.append(kSec({title:'Its memories',sub:'Newest first.'},
+    kList((k.recent||[]).map(m=>kRow({lead:kMark('k_book',p.tint,'sm'),title:m.text})))));
 }
 
 function projExtensions(page,p){
@@ -405,11 +560,38 @@ function projCode(page,p){
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
     kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
       v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
-  page.append(kSec({title:'Forget it here',sub:'Its missions and settings here go. Its files, repository, company, people and knowledge are kept.'},
-    kBar({},kBtn('Forget this project here',async()=>{
-      if(!await osConfirm('Forget '+p.name+' here?','Its missions and settings here go. Its files, repository, company, people and knowledge are kept.',{danger:true,confirmText:'Forget it'}))return;
-      await projDo('forget',()=>projApi(projUrl(p.name),'DELETE'));projBack();
-    },{kind:'danger'}))));
+}
+
+/* change what it's called on screen and its brief; the folder and the repository keep the name */
+function projEditSheet(p){
+  const b=p.brief||{},v={title:p.title||'',goal:b.goal||'',audience:b.audience||'',notes:b.notes||''};
+  const save=kBtn('Save',async()=>{sh.close();await projDo('edit',()=>projApi(projUrl(p.name),'PUT',v));toast('✓ Saved. The team hears it from their next step.')},{kind:'primary'});
+  const sh=kSheet({title:'Edit '+(p.title||p.name),sub:'Its folder and repository stay '+p.name+'.',
+    actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    kField('Name',kInput({value:v.title,max:60,on:x=>{v.title=x}})),
+    kField('Goal',kInput({rows:2,value:v.goal,max:300,on:x=>{v.goal=x}})),
+    kField('Who it\'s for',kInput({value:v.audience,max:300,on:x=>{v.audience=x}})),
+    kField('Notes for the team',kInput({rows:4,value:v.notes,max:2000,on:x=>{v.notes=x}})));
+}
+/* delete: what always goes, what the person may tick, and what is never touched, before the button */
+function projDeleteSheet(p){
+  const r=p.removable||{},t={people:false,folder:false,knowledge:false};
+  const kids=[kNote('Its missions, settings and permissions go.'+(r.repo?' The GitHub repository '+r.repo+' is never touched.':''),'')];
+  if((r.people||[]).length||r.company){
+    const words=r.people.length?('Also remove the '+kCount(r.people.length,'person','people')+' made for it'+(r.company?' and its company, '+r.company:'')):('Also remove its company, '+r.company);
+    kids.push(kCheck(words,false,x=>{t.people=x}));
+    if(r.company_open)kids.push(kText(r.company+' is the company open now, so it stays: open another first to remove it.'));
+  }
+  kids.push(kCheck('Also delete its folder on this computer',false,x=>{t.folder=x}));
+  if(r.folder)kids.push(kText(r.folder));
+  if(r.knowledge)kids.push(kCheck(r.knowledge_shared?'Also forget what it knows (only once its company is removed too)':'Also forget what it knows',false,x=>{t.knowledge=x}));
+  const go=kBtn('Delete '+(p.title||p.name),async()=>{
+    sh.close();
+    const q='?people='+(t.people?1:0)+'&folder='+(t.folder?1:0)+'&knowledge='+(t.knowledge?1:0);
+    const res=await projDo('del',()=>projApi(projUrl(p.name,q),'DELETE'));
+    if(res){toast('✓ Deleted '+(p.title||p.name)+(res.left&&res.left.length?'. Kept: '+res.left.join(', '):''));projBack()}
+  },{kind:'danger',icon:'k_trash'});
+  const sh=kSheet({title:'Delete '+(p.title||p.name)+'?',sub:'Choose what goes with it.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),go]},...kids);
 }
 
 /* the project's conversation (one per project, made the first time), in Chat's Projects tab: its

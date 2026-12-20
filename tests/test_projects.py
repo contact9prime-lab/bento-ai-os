@@ -509,3 +509,100 @@ def test_setup_asks_what_you_want_to_build(world):
     projects.create(world["cfg"], world["store"], {"name": "launch", "title": "Launch", "kind": "landing"})
     st = {s["id"]: s for s in onboarding.state(world["cfg"], world["store"], show_all=True)["steps"]}
     assert st["project"]["status"] == "done" and "Launch" in st["project"]["detail"]
+
+
+# ---- the team is the person's to shape, and a project can be changed and deleted ------------
+# Reported with a screenshot of the wizard's "Who works on it": "I don't have an option to add
+# more team members, the project cannot be deleted or modified".
+
+def test_the_wizard_leaves_people_out_and_adds_a_role_one_of_your_own_and_an_agent_you_have(world):
+    _agent(world, "nora")
+    spec = {"name": "buzz", "kind": "social", "team": {
+        "mode": "new", "leave_out": ["audience-analyst"],
+        "extra": [{"role": "app-builder"}, {"title": "Copywriter", "about": "You write the captions."},
+                  {"agent": "nora", "department": "Content"}]}}
+    pl = projects.plan(world["cfg"], spec, world["store"])
+    names = [x["name"] for x in pl["people"]]
+    assert "audience-analyst" not in names and {"app-builder", "copywriter", "nora"} <= set(names)
+    assert any("Also on the team" in s for s in pl["steps"])
+    p = projects.create(world["cfg"], world["store"], spec)["project"]
+    team = {t["name"]: t for t in projects.team(world["cfg"], world["store"], p)}
+    assert "audience-analyst" not in team and not world["store"].get_subagent("audience-analyst")
+    assert {"app-builder", "copywriter", "nora"} <= set(team) and team["nora"]["department"] == "Content"
+    assert "Copywriter" in world["store"].get_subagent("copywriter")["soul"]
+    assert "nora" not in p["added"] and "copywriter" in p["added"]          # yours, not made for it
+
+
+def test_the_wizard_refuses_a_team_of_nobody_and_an_unknown_role(world):
+    every = [x["name"] for x in projtemplates.people_of("landing")]
+    with pytest.raises(projects.ProjectError, match="at least one person"):
+        projects.plan(world["cfg"], {"name": "launch", "kind": "landing", "team": {"mode": "new", "leave_out": every}},
+                      world["store"])
+    with pytest.raises(projects.ProjectError, match="no role called"):
+        projects.plan(world["cfg"], {"name": "launch", "kind": "landing", "team": {"extra": [{"role": "wizard"}]}},
+                      world["store"])
+
+
+def test_people_are_added_to_and_taken_off_a_project_after_it_is_made(world):
+    cfg, store = world["cfg"], world["store"]
+    p = projects.create(cfg, store, {"name": "launch", "kind": "landing"})["project"]
+    got = projects.add_to_team(cfg, store, "launch", {"title": "Photographer", "department": "Studio"})
+    assert got["made"] and got["department"] == "Studio"
+    names = [t["name"] for t in projects.team(cfg, store, projects.get("launch"))]
+    assert got["agent"] in names
+    # somebody of yours working in another company moves only when asked
+    other = _company(world, "Acme")
+    with pytest.raises(companymod.WorksElsewhere):
+        projects.add_to_team(cfg, store, "launch", {"agent": "maya"})
+    projects.add_to_team(cfg, store, "launch", {"agent": "maya"}, move=True)
+    assert companymod.where_is(cfg, store, "maya")["id"] == p["company"]["id"]
+    assert other
+    r = projects.remove_from_team(cfg, store, "launch", got["agent"])
+    assert "still one of your agents" in r["words"] and store.get_subagent(got["agent"])
+    assert got["agent"] not in [t["name"] for t in projects.team(cfg, store, projects.get("launch"))]
+    rows = [r["detail"] for r in store.db.execute("SELECT detail FROM audit WHERE action='project.team'")]
+    assert len(rows) == 3
+
+
+def test_a_project_is_edited_and_its_folder_and_repository_keep_their_name(world):
+    projects.create(world["cfg"], world["store"], {"name": "launch", "kind": "landing"})
+    p = projects.edit(world["store"], "launch", "Launch Week", {"goal": "Sell out the beta"})
+    assert p["title"] == "Launch Week" and p["brief"]["goal"] == "Sell out the beta" and p["name"] == "launch"
+    assert world["store"].db.execute("SELECT COUNT(*) FROM audit WHERE action='project.edit'").fetchone()[0] == 1
+
+
+def test_deleting_a_project_takes_only_what_was_ticked(world):
+    cfg, store = world["cfg"], world["store"]
+    _company(world, "Acme")                   # so the project's own company is parked, not open
+    p = projects.create(cfg, store, {"name": "launch", "kind": "landing"})["project"]
+    folder = projects.folder_of(cfg, p)
+    made = list(p["added"])
+    assert made and folder.is_dir()
+    can = projects.removable(cfg, p)
+    assert can["people"] == made and can["company"] and not can["company_open"]
+    r = projects.remove(store, "launch", cfg, people=True, folder=True, knowledge=True)
+    assert not folder.exists() and all(not store.get_subagent(n) for n in made)
+    assert not companymod.find(cfg, p["company"]["id"])
+    assert any("company" in g for g in r["gone"]) and any("knowledge" in g for g in r["gone"])
+    assert companymod.find(cfg, "Acme")                       # nobody else's company is touched
+
+
+def test_githubs_own_tools_use_the_same_sign_in_and_the_key_goes_to_the_vault(world):
+    with pytest.raises(projects.ProjectError, match="connect GitHub first"):
+        projects.add_github_mcp(world["cfg"])
+    gitlink.paste("ok-pasted-token")
+    name = projects.add_github_mcp(world["cfg"])
+    conf = world["cfg"]["mcp_servers"][name]
+    assert conf["url"] == projects.GITHUB_MCP and conf["headers"]["Authorization"].endswith("ok-pasted-token")
+    assert projects.connections(world["cfg"])["github"]["mcp"] == name
+    assert projects.add_github_mcp(world["cfg"]) == name              # the same server, not a second
+    from agentos import vault
+    vault.adopt(world["cfg"])
+    assert "ok-pasted-token" not in str(world["cfg"]["mcp_servers"])  # the save moves it into the vault
+
+
+def test_connecting_github_is_a_wizard_with_the_steps_on_github():
+    js = (ROOT / "agentos/ui/src/js/27e-projects.js").read_text()
+    for words in ("PROJ_GH_STEPS", "Enable Device Flow", "Register a new OAuth app", "Repository permissions",
+                  "/api/projects/github/mcp"):
+        assert words in js, words

@@ -623,6 +623,25 @@ chose: Supabase, Netlify and the rest are MCP extensions; Git stays built in. Ei
   ends after `SITE_TICKET_S` or at sign-out; the gate and `resolve_user` read it as they read an app token.
 - **Found by the live run**: an MCP server's `args` must be one string in config, or it never starts and every tab
   read "Set up"; so the tab now reads the server's live state (`_project_ext_live`), never only the config.
+- **A project's team is the person's to shape, and a project is edited and deleted** (`projects.clean_extra`/`roles`/
+  `_seat`/`add_to_team`/`remove_from_team`/`edit`/`removable`/`remove(people=,folder=,knowledge=)`, `p["added"]`,
+  `/api/projects/{name}/team`, `PUT /api/projects/{name}`, `DELETE …?people=&folder=&knowledge=`, `projAddForm`,
+  `projEditSheet`/`projDeleteSheet`, `bento project team|edit|delete`; `tests/test_projects.py`, live run
+  `packaging/dev/kg-team/run.py`). Reported as "no option to add more team members, the project cannot be deleted
+  or modified". An extra is read field by field: a role from any kind, one described (its words become the soul), or
+  the person's agent (moved from another company only with `move`, a 409 first). `added` is who was MADE for the
+  project; only those go when deleting with people. `team()` filters strictly by `people` once a project has the
+  key. Delete never touches GitHub, and a company made for the project that is the open one stays, said.
+- **A project's chat is on its own page** (`kChat`/`kAside` in the kit, `projChatBox`, view's `chat`). The panel is
+  initCopilot pinned to the project's conversation (`data-cid`), the same thread as Chat's. It is made once per
+  conversation and MOVED into each repaint (making it again replays the thread), and a repaint waits while the
+  person types there (`PROJ.owed`). Beside every tab at 1000px and wider, the first tab below.
+- **Connecting GitHub is a wizard** (`PROJ_GH_STEPS`, `projGitHub`, `projects.add_github_mcp`/`github_mcp`,
+  `/api/projects/github/mcp`). Choose how, the steps on GitHub's page written out with the field, connected. The
+  machine's OAuth app is walked through for an admin. GitHub's own MCP server (`GITHUB_MCP`) takes the same
+  token as a Bearer header, which the save moves into the vault. Found doing it: `vault._secret_places` read
+  `mcp_servers` as a list, and config keeps them by name, so no MCP key had ever moved into the vault
+  (`tests/test_away.py` used the list shape). It reads both now.
 
 ## Blocks: each one has its own executor, and calling never lends it
 
@@ -1059,6 +1078,27 @@ server's `_world_org`; none of the three pages asks `/api/company` or decides me
   its lease and feelings are untouched, only what is drawn is grouped.
 - A room somebody filled by hand has a FIRST person, not a head: `named` is false and no
   star is drawn.
+
+## The knowledge graph: filled, found, searched, and heard
+
+`agentos/kgview.py` (`facts`, `setup`, `view`, `source_words`) + `knowledge.kg_from_memories` + `Store.kg_delete_edge`/
+`kg_unmined`/`kg_mark_mined` (table `kg_mined`, column `kg_edges.source`) + `agent.graph_facts` + `/api/kg/view|fill|edges`
++ `17b-kg.js` (on the kit; `kgGraphBox` is the one drawing, also in a project's Knowledge tab) + `bento kg`;
+`docs/agent.md#the-knowledge-graph`, `tests/test_knowledge_graph.py`, live run `packaging/dev/kg-team/run.py`. Reported as
+"the knowledge graph doesn't look good, I can't search anything in it, and it isn't populated or used much". Six rules:
+- **A thread that read outside content learns from the person's words only** (`extract_from_turn` replaces the reply).
+  It used to learn nothing ever again, and on a Claude Code brain a shell in any turn marked the thread, so nearly
+  nothing was learned. Never feed such a reply to the extractor: a planted fact speaks in every later turn.
+- **The lead hears the facts that name something in the message, then the newest** (`graph_facts`). It read every
+  fact and kept the last twelve of a newest-first list: the oldest.
+- **Filling from memory reads each memory once** (`kg_mined`), files each fact in its memory's space, and runs from
+  the maintenance loop and the page's button. Clearing the graph clears `kg_mined`.
+- **Your setup is read, never stored** (`kgview.setup`: companies, departments, people, projects), drawn hollow.
+- **One drawing, drawn on demand**: laid out once per answer, drawn on a pan, zoom, hover or resize, labels placed
+  most-connected first and skipped where they'd cover another. Search is the server's (`view`: every word, plus
+  what each match joins). A tapped thing is said in words beside the drawing.
+- **Where a fact came from is kept** (`source`: `chat:`, `memory:`, `ui`, `agent`) and shown, and one fact can be
+  taken back.
 
 ## The Stage: an answer shown, not only written
 
@@ -4097,6 +4137,8 @@ guidelines and based on that we should have components and only those components
 - **A tab, a chip and a button never shrink into each other** (`flex:none` on `.k-tab`): the first phone picture had
   the tab row printed on top of itself while "fits the phone" passed, so the harness checks overlaps now.
 - **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
+- **The chat panel is the one part the kit doesn't draw** (`kChat` wraps 04a's pinned panel); `kSheet`, `kSearch` and `kCanvas`
+  (a framed surface the app draws on, always beside the same things in words) are the kit's.
 
 ## The immersive look is a MODE over the theme, not a theme
 
@@ -6009,6 +6051,9 @@ or a CAPTCHA is handed to the person in the same session the agent then carries 
   the type-anywhere omnibar and the palette skip it, as they skip `.xterm`.
 - **A forwarded chat reaches them through the team door** (`executors.WORKSPACE_DOOR_TOOLS`,
   `workspace_note`), each call through the gate; its own fetch sees only the anonymous web.
+- **A browser sign-in in chat says where to go** (`browserNeedHTML` for `browser_sign_in` and `browser_wait_for_person`,
+  `browserAttention` brings the Web window to the front and keeps its toast `ms:120000`). Reported as "it opens the
+  browser but I didn't know". Claude Code's `rate_limit_event` with `allowed_warning` is not a wait (`translate`).
 - **A wall met during a phone turn is asked of that phone** (`cdpbrowser.reach`/`unreach`/`from_phone`/
   `phone_words`/`phone_shot`, `TelegramBridge.ask_wall`, `WhatsAppBridge.ask_wall`; `tests/test_phone_wall.py`).
   Asked for as "every AI agent dies at the login screen; mine texts me". A channel's turn registers its chat

@@ -271,14 +271,41 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
                 f"- {_recalled(m['content'])}" for m in sess_mems) + "\n=== end session memory ===\n"
     n_facts = int(mc.get("inject_facts", 12))
     if n_facts > 0:
-        facts = store.kg_query("", limit=10**6, space=space_id)
+        facts = graph_facts(store, query, space_id, n_facts)
         if facts:
-            mem_text += ("\n=== Knowledge graph highlights (query more with kg_query) ===\n"
-                         + "\n".join(f"- {_recalled(f)}" for f in facts[-n_facts:])
+            mem_text += ("\n=== Knowledge graph: facts about what this is about, then the newest "
+                         "(ask kg_query for more) ===\n"
+                         + "\n".join(f"- {_recalled(f)}" for f in facts)
                          + "\n=== end knowledge graph ===\n")
     if mem_text.strip():
         mem_text += MEMORY_IS_DATA
     return mem_text, zctx
+
+
+_FACT_STOP = frozenset("""the and for with that this what when where which who why how are was were you your
+have has had not but can could would should will just about into from they them their there then than
+some any all our out get got make made please tell show give want need know like also more most""".split())
+
+
+def graph_facts(store, query: str, space_id: str, n: int) -> list[str]:
+    """The facts a turn hears: those naming something the question names, then the newest. It
+    read every fact in the account and kept the last twelve of a newest-first list, so the lead
+    heard the OLDEST facts and never the ones about what it was asked."""
+    words = [w for w in re.findall(r"[\w'-]{3,}", str(query or "").lower()) if w not in _FACT_STOP][:12]
+    out: list[str] = []
+    if words:
+        for w in words:
+            for f in store.kg_query(w, limit=n, space=space_id):
+                if f not in out:
+                    out.append(f)
+            if len(out) >= n:
+                break
+    for f in store.kg_query("", limit=n, space=space_id):
+        if len(out) >= n:
+            break
+        if f not in out:
+            out.append(f)
+    return out[:n]
 
 
 def skills_text(store, tool: str = "`use_skill(name)`") -> str:

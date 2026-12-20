@@ -325,3 +325,15 @@ def test_the_card_draws_with_text_nodes():
 def test_a_backup_carries_the_service_key():
     from agentos import backup
     assert backup._vault_scope("away.json") == away.SCOPE
+
+
+def test_mcp_keys_in_a_config_kept_by_name_move_to_the_vault(home):
+    """Config keeps servers by name. The list shape above was the only one the vault read, so a
+    real config's MCP keys stayed in clear."""
+    u, _ = _ada()
+    cfg = {"mcp_servers": {"github": {"transport": "http", "url": "https://example.test/mcp/",
+                                      "headers": {"Authorization": "Bearer xyz"}}}}
+    usersmod.save_user_cfg(u, cfg)
+    assert "Bearer xyz" not in usersmod.cfg_path_for(u).read_text()
+    with usersmod.as_user(u):
+        assert vault.get(cfg["mcp_servers"]["github"]["headers"]["Authorization"]) == "Bearer xyz"

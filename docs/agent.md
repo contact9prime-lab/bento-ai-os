@@ -264,13 +264,41 @@ restarts.
   duplicate knowledge-graph entities ("Ada" / "ada lovelace").
 - **Profile ()** — one page showing everything the agent knows about you: stats, user
   memories, graph facts, and soul, with links to manage each.
-- **Knowledge Graph ()** — structured relationships (people, projects, tools) shown as a live
-  graph in **Profile → Graph**; recent facts are also injected into the agent's context.
+- **Knowledge Graph ()** — how the people, companies, projects, tools and places you work with
+  connect, in **Profile → Graph** (see [The knowledge graph](#the-knowledge-graph) below). Each turn
+  hears the facts that name something in your message, then the newest.
 - **Soul ()** — a persistent identity/personality file injected into every conversation. You can
   edit it directly, and the agent can refine it over time as it learns about you.
 
 Clearing a conversation (the button, or "clear session") wipes just that conversation; your
 user memory, graph, and soul persist. Deleting a conversation also deletes its session memories.
+
+### The knowledge graph
+
+![Profile → Graph: people, organisations, tools and places in their colours, how they connect on small labels, and what the colours mean beside it](screenshots/kg-graph-desk.png)
+
+**Profile → Graph** draws every fact as a dot and a line, coloured by what each thing is, and says
+the same in words beside it. Search finds a name or a relation and keeps what it joins, so "ada"
+shows Ada, where she works and what that company sells. Tap a dot to see its facts, take a wrong one
+back, or ask your agent about it. **List** shows every fact with where it came from (learned in a
+chat, filled in from your memory, added by you or by an agent). **Show your setup** adds your
+companies, departments, people and projects, drawn hollow: they're read from those records each time
+and never written into the graph.
+
+![The graph searched for "ada", with Ada tapped: her three facts beside the drawing, each with Take back](screenshots/kg-selected-desk.png)
+
+How it fills:
+
+- **After each chat.** Auto-learn keeps the facts you told it. A chat that read a web page or ran a
+  command learns only from your own words in that turn: the reply may carry what the page said, and a
+  planted fact would speak in every later answer.
+- **From your memory.** **Fill from memory** reads what is remembered but not in the graph yet, 30
+  memories at a time with one model call, and files each fact in the space its memory is in. The
+  maintenance loop does it too, every half hour. Each memory is read once.
+- **By hand.** **Add a fact**, or ask your agent (it has `kg_add`).
+
+A project's **Knowledge** tab draws that project's own graph. `bento kg`, `bento kg search WORDS`,
+`bento kg fill` and `bento kg forget ID` do the same from a terminal.
 
 ### Where each of them reaches
 

@@ -10799,7 +10799,7 @@ body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-car
 
 /* ---- page ---- */
 .k .k-page{max-width:1120px;margin:0 auto;padding:var(--k-page-pad);display:flex;flex-direction:column;gap:var(--k-gap)}
-.k .k-page.wide{max-width:none}
+.k .k-page.wide{max-width:1560px}
 
 /* ---- header: eyebrow, title, one line, at most two actions, then quiet facts ---- */
 .k .k-head{display:flex;flex-direction:column;gap:14px}
@@ -11014,6 +11014,40 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touc
 .k .k-sep{height:1px;background:var(--k-line);border:0;margin:4px 0}
 
 @media (prefers-reduced-motion:reduce){.k .k-btn,.k .k-card{transition:none}.k button.k-card:hover{transform:none}}
+
+/* ---- search: a field with the magnifier inside it ---- */
+.k .k-search{position:relative;display:flex;align-items:center;min-width:0;flex:1 1 220px;max-width:420px;margin:0}
+.k .k-search>.k-ic{position:absolute;left:11px;width:16px;height:16px;color:var(--k-faint);pointer-events:none}
+.k .k-search>.k-in{padding-left:34px;width:100%}
+
+/* ---- sheet: one decision over everything (its root is .k too, so the kit holds inside) ---- */
+.k.k-scrim{position:fixed;inset:0;z-index:12000;height:auto;overflow:auto;display:grid;place-items:center;padding:16px;
+  background:color-mix(in srgb,#000 46%,transparent);backdrop-filter:blur(3px)}
+.k .k-sheet{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px;
+  padding:22px;border-radius:var(--k-r-hero);background:var(--k-surface);border:1px solid var(--k-line-strong);
+  box-shadow:0 24px 60px -18px color-mix(in srgb,#000 55%,transparent)}
+.k .k-sheet-h{display:flex;align-items:flex-start;gap:12px}
+.k .k-sheet-h>div{flex:1;min-width:0}
+.k .k-sheet-b{display:flex;flex-direction:column;gap:14px}
+@container k (max-width:620px){.k .k-sheet{padding:18px}}
+.k .k-search>.k-ic svg{width:16px;height:16px}
+
+/* ---- canvas: a framed drawing surface the app draws in ---- */
+.k .k-canvas{position:relative;height:var(--h,520px);border-radius:var(--k-r-card);border:1px solid var(--k-line);overflow:hidden;
+  background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--acc) 5%,var(--k-sunk)),var(--k-sunk));touch-action:none}
+.k .k-canvas>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+.k .k-canvas>canvas:active{cursor:grabbing}
+.k .k-canvas>.k-bar{position:absolute;right:10px;bottom:10px;gap:6px}
+@container k (max-width:620px){.k .k-canvas{height:min(var(--h,520px),62vh)}}
+
+/* ---- chat: the desktop's own chat panel, pinned to one conversation, in a kit frame ---- */
+.k .k-chat{display:flex;height:var(--h,640px);border:1px solid var(--k-line);border-radius:var(--k-r-card);overflow:hidden;background:var(--k-surface)}
+.k .k-chat>.task-chat{flex:1;min-width:0;min-height:0}
+/* ---- aside: main content with a column kept beside it ---- */
+.k .k-aside{display:grid;grid-template-columns:minmax(0,1fr) var(--aside,400px);gap:var(--k-gap);align-items:start}
+.k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
+.k .k-aside>:last-child{position:sticky;top:12px}
+@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}}
 </style>
 </head>
 <body>
@@ -12023,6 +12057,10 @@ var UI_ICONS={
   k_puzzle:'M10 4a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V7a1 1 0 0 1 1-1h4z',
   k_chevron:'M9 6l6 6-6 6',
   k_out:'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  k_edit:'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  k_trash:'M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6',
+  k_graph:'M6 6a2 2 0 1 0 0 .01M18 5a2 2 0 1 0 0 .01M12 18a2 2 0 1 0 0 .01M7.5 7.2l3.3 9M16.6 6.5l-3.4 9.6M8 6h8',
+  k_list:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   k_info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01',
   k_alert:'M12 4l9 15.5H3zM12 10v4.5M12 17.5h.01',
   k_flag:'M5 21V4M5 4h11l-2 4 2 4H5',
@@ -13438,6 +13476,65 @@ function kSteps(steps){
 
 function kCount(n,one,many){return n+' '+(n===1?one:many)}
 
+/* a drawing surface (a graph, a chart): a canvas in a framed box `height` tall; the caller draws.
+   Returns the box; its canvas is box.firstChild */
+function kCanvas(height,label){
+  const b=kEl('div','k-canvas'),c=kEl('canvas');
+  if(height)b.style.setProperty('--h',height+'px');
+  if(label){c.setAttribute('role','img');c.setAttribute('aria-label',label)}
+  b.append(c);return b;
+}
+
+/* the person's own chat, pinned to one conversation (the desktop's chat panel, 04a-copilot.js),
+   for a page that has a thread of its own, like a project. It is the same conversation as Chat's,
+   so a message from either place is one thread. The panel is the one element the kit doesn't draw
+   itself; keep the box and move it between repaints, never build it again (it replays the thread). */
+function kChat(w,cid,title,height,placeholder){
+  const box=kEl('div','k-chat');
+  if(height)box.style.setProperty('--h',height+'px');
+  const p=document.createElement('div');p.className='task-chat';p.dataset.cid=cid;p.dataset.title=title||'';
+  box.append(p);
+  if(typeof initCopilot==='function')initCopilot(w,p);
+  const i=p.querySelector('.cp-in');if(i&&placeholder)i.placeholder=placeholder;
+  return box;
+}
+/* main content with something kept beside it (a chat): two columns on a wide page, one under the
+   other on a narrow one */
+function kAside(main,aside){return kKids(kEl('div','k-aside'),[main,aside])}
+
+/* a search box: the magnifier, then the field; `on` hears each change (the caller waits a beat) */
+function kSearch(placeholder,value,on){
+  const w=kEl('label','k-search');w.append(kIc('search'));
+  const i=kInput({placeholder:placeholder||'Search',value:value||'',label:placeholder||'Search',on});i.type='search';
+  w.append(i);return w;
+}
+
+/* a sheet over everything, for one decision that needs more than yes or no (change a project,
+   choose what deleting takes). Its own root is `k`, so the kit's colours and sizes hold inside it.
+   Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
+function kSheet(o,...kids){
+  const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  if(o.title)sh.setAttribute('aria-label',o.title);
+  const head=kEl('div','k-sheet-h'),txt=kEl('div');
+  txt.append(kEl('h2','k-sec-t',o.title||''));
+  if(o.sub)txt.append(kEl('p','k-sec-s',o.sub));
+  head.append(txt);
+  const x=kBtn('',null,{kind:'quiet',size:'sm',icon:'x',title:'Close'});x.setAttribute('aria-label','Close');head.append(x);
+  const body=kKids(kEl('div','k-sheet-b'),kids);
+  sh.append(head,body);
+  if(o.actions&&o.actions.length)sh.append(kKids(kEl('div','k-bar end'),o.actions));
+  scr.append(sh);
+  let done=false;
+  const close=()=>{if(done)return;done=true;scr.remove();if(o.onClose)o.onClose()};
+  x.onclick=close;
+  scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
+  scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  document.body.append(scr);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  return {el:sh,close};
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -13448,6 +13545,9 @@ function kGallery(){
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
+    kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
+      kBtn('Open a sheet',()=>{const s=kSheet({title:'A sheet',sub:'One decision that needs more than yes or no.',
+        actions:[kBtn('Cancel',()=>s.close(),{kind:'quiet'}),kBtn('Save',()=>s.close(),{kind:'primary'})]},kField('Name',kInput({value:'Launch'})))},{kind:'quiet'})),
     kSplit('1fr',
       kSec({title:'Buttons and chips',sub:'Primary once per view; the rest are quiet.'},kCard({},
         kBar({},kBtn('Primary',noop,{kind:'primary'}),kBtn('Secondary',noop),kBtn('Quiet',noop,{kind:'quiet'}),kBtn('Danger',noop,{kind:'danger'}),kBtn('Small',noop,{size:'sm'})),
@@ -20859,9 +20959,13 @@ function browserPaint(w,m){
    seven seconds and the dock's pulse is easy to miss, so the row itself says what it waits
    for and has the door. The window's own bar has Done. */
 function browserNeedHTML(name,args){
-  if(String(name||'').replace(/^mcp__bento__/,'')!=='browser_wait_for_person')return '';
-  const why=String((args||{}).reason||'').trim();
-  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(String(why).replace(/[.\s]+$/,'')):''}. Do it there, then press Done.</span>`
+  const n=String(name||'').replace(/^mcp__bento__/,'');
+  if(n!=='browser_wait_for_person'&&n!=='browser_sign_in')return '';
+  const a=args||{};
+  const say=n==='browser_sign_in'
+    ?'🔐 Sign in to '+esc(String(a.site||'the site').trim())+' in the browser. Your agent waits, and carries on when the sign-in is done.'
+    :'🔐 Waiting for you in the browser'+(String(a.reason||'').trim()?': '+esc(String(a.reason).trim().replace(/[.\s]+$/,'')):'')+'. Do it there, then press Done.';
+  return `<div class="tool-need" role="status"><span>${say}</span>`
     +`<button type="button" class="pact" onclick="event.stopPropagation();openApp('browser')">Open the browser</button></div>`;
 }
 /* The browser needs the person and its window may not be open: open it, or offer to. */
@@ -20874,8 +20978,17 @@ function browserAttention(ev){
   if(BROWSER_STATE.asked===key&&now-(BROWSER_STATE.askedAt||0)<60000)return;
   BROWSER_STATE.asked=key;BROWSER_STATE.askedAt=now;
   const what=ev.kind==='captcha'?'a CAPTCHA':ev.kind==='code'?'a sign-in code':ev.kind==='login'?'a sign-in':'your help';
-  toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} needs ${what} in the browser${ev.site?' on '+ev.site:''}`,
-    {kind:'warn',label:open?'Show':'Open',go:()=>openApp('browser')});
+  /* Reported as "it opens the browser but I didn't know, it didn't inform and I missed it": the
+     window opened behind the chat and a toast of four seconds was the only word. The agent is
+     waiting on the person, so the window comes to the front (opened when it isn't), and the
+     toast stays for two minutes or until it is tapped. The chat's own row says the same. */
+  if(document.visibilityState==='visible'){
+    const bw=winsOf('browser')[0];
+    if(bw){if(typeof focusWin==='function')focusWin(bw)}else openApp('browser');
+  }
+  if(BROWSER_STATE.toast&&BROWSER_STATE.toast.isConnected)BROWSER_STATE.toast.remove();
+  BROWSER_STATE.toast=toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} is waiting for ${what} in the browser${ev.site?' on '+ev.site:''}`,
+    {kind:'warn',ms:120000,label:'Show me',go:()=>openApp('browser')});
   if(typeof suiAttention==='function')suiAttention();
 }
 
@@ -40370,112 +40483,293 @@ async function soulSave(){
   toast(r.ok?(SOUL_ZERO?'the soul of '+SOUL_ZERO+' saved':'soul saved'):(d.error||'could not save the soul'));
 }
 
-/* ================= knowledge graph app ================= */
+/* ================= Profile → Graph: how the things you work with connect ======================
+   Built from the kit (00l-kit.js, docs/design/guidelines.md) and nothing else (tests/test_design_kit.py).
+   Reported as "the knowledge graph doesn't look good, I can't search anything in it, and it isn't
+   populated or used much". The page is one answer, /api/kg/view (agentos/kgview.py):
+
+   - a search that asks the server and keeps each match's neighbours, so a name shows what it joins;
+   - the graph drawn on a canvas (laid out once, then drawn only when something changes: a pan, a
+     zoom, a hover, a resize), beside a side panel that says the same thing in words;
+   - a list of every fact with where it came from and a way to take it back;
+   - "Show your setup": your companies, departments, people and projects said as facts, read from
+     them now and never stored in the graph (drawn hollow, so they never pass for something learned);
+   - how it fills: auto-learn, and "Fill from memory" for what is remembered but not in the graph yet.
+
+   Nothing here decides anything; every change is a route. Text nodes only: a name and a relation are
+   words somebody (or a model) wrote, never markup.
+   GUI: this. TUI: `bento kg`. SUI: this page; nothing here touches the compositor. */
+
+var KG={q:'',view:'graph',setup:false,sel:'',d:null,seq:0,cam:null,pos:null,hover:'',t:0,busy:false};
+var KG_TYPES={person:['#6d5bd0','People'],org:['#0284c7','Organisations'],project:['#d97706','Projects'],
+  tool:['#16a34a','Tools'],place:['#db2777','Places'],concept:['#64748b','Ideas'],'':['#8a94a6','Other']};
+
+function kgBody(w){return w&&w._kgBody&&w._kgBody.isConnected?w._kgBody:null}
 async function renderKG(body,w){
-  body.innerHTML=`<div class="apptop">
-      <span class="psearch" style="flex:0 1 210px">${SVG_SEARCH}<input id="kg-q" placeholder="Filter the graph…" value="${esc(w._kgq||'')}"></span>
-      <input id="kg-s" placeholder="subject"><input id="kg-r" placeholder="relation"><input id="kg-o" placeholder="object">
-      <button class="save" style="margin:0;flex:0 0 64px;padding:8px" onclick="kgAdd()">Add</button>
-      <button class="endbtn" title="merge duplicate entities, roll up idle sessions, re-index memory" onclick="tidyKnowledge()">Tidy</button>
-      <button class="endbtn" onclick="kgClear()">Clear graph</button>
-    </div>
-    <div style="flex:1;min-height:0;position:relative">
-      <canvas id="kgc" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
-      <div id="kg-empty" class="mut" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px">
-        The graph is empty.<br>Ask the agent to "add what you know about me to the knowledge graph",<br>or add a (subject, relation, object) triple above.</div>
-    </div>`;
-  {const qi=$('#kg-q');let t;
-   qi.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{w._kgq=qi.value;renderKG(body,w).then(()=>{const q2=$('#kg-q');if(q2){q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)}})},250)};}
-  const r=await fetch('/api/kg');const g=await r.json();
-  if(!r.ok){$('#kg-empty').style.display='flex';$('#kg-empty').textContent=g.error||'The graph could not be read.';return}
-  if(g.kept_on&&!body.querySelector('.mind-kept'))body.querySelector('.apptop').insertAdjacentHTML('afterend',mindKeptOn(g));
-  const q=(w._kgq||'').toLowerCase().trim();
-  if(q){
-    const keep=new Set(g.nodes.filter(n=>(n.name||'').toLowerCase().includes(q)).map(n=>n.id));
-    g.edges.forEach(e=>{if(e.relation.toLowerCase().includes(q)){keep.add(e.src);keep.add(e.dst)}});
-    g.edges.forEach(e=>{if(keep.has(e.src)||keep.has(e.dst)){keep.add(e.src);keep.add(e.dst)}}); // 1-hop neighbours
-    g.nodes=g.nodes.filter(n=>keep.has(n.id));
-    g.edges=g.edges.filter(e=>keep.has(e.src)&&keep.has(e.dst));
+  w=w||{};
+  const root=kRoot(),page=kPage({wide:true});root.append(page);
+  body.replaceChildren(root);
+  const add=kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'});
+  KG.head=kStack();
+  page.append(KG.head);
+  const search=kSearch('Search names and how they connect',KG.q,v=>{KG.q=v;clearTimeout(KG.t);KG.t=setTimeout(()=>kgLoad(w),250)});
+  const bar=kBar({},search,
+    kSeg([{value:'graph',label:'Graph'},{value:'list',label:'List'}],KG.view,v=>{KG.view=v;kgPaint(w)}),
+    kCheck('Show your setup',KG.setup,v=>{KG.setup=v;kgLoad(w)}));
+  const holder=kStack();
+  page.append(bar,holder);
+  w._kgBody=holder;
+  await kgLoad(w);
+}
+async function kgLoad(w){
+  const seq=++KG.seq;
+  let d;
+  try{d=await apiJSON('/api/kg/view?q='+encodeURIComponent(KG.q||'')+(KG.setup?'&setup=1':''))}
+  catch(e){d={error:e.message}}
+  if(seq!==KG.seq)return;
+  KG.d=d;KG.pos=null;KG.cam=null;
+  if(KG.sel&&!(d.nodes||[]).some(n=>n.id===KG.sel))KG.sel='';
+  kgPaint(w);
+}
+function kgPaint(w){
+  const holder=kgBody(w);if(!holder)return;
+  const d=KG.d||{};
+  const kids=[];
+  if(KG.head&&KG.head.isConnected){
+    const c=d.counts||{};
+    KG.head.replaceChildren(kHead({title:'Knowledge graph',sub:'People, companies, projects and tools, and how they connect. Every agent hears the facts about what it is asked.',
+      mark:{icon:'k_graph'},tint:'#6d5bd0',actions:[kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'})].concat(d.unmined?[kBtn('Fill from memory ('+d.unmined+')',kgFill)]:[]),
+      facts:[kCount(c.things||0,'thing','things'),kCount(c.facts||0,'connection','connections'),(c.learned||0)+' learned on its own',
+        d.unmined?kChip(kCount(d.unmined,'memory','memories')+' not in it yet','warn'):kChip('Everything remembered is in it','ok')]}));
   }
-  const canvas=$('#kgc');if(!canvas)return;
-  cancelAnimationFrame(w.raf);w.raf=0;
-  stopWinTicks(w);                       // a re-render (search, refresh) replaces the old loop
-  if(!g.nodes.length){$('#kg-empty').style.display='flex';
-    if(q)$('#kg-empty').innerHTML='Nothing in the graph matches “'+esc(w._kgq)+'”.';return}
-  const dpr=devicePixelRatio||1;
-  const nodes=g.nodes.map((n,i)=>({...n,
-    x:Math.cos(i/g.nodes.length*6.283)*120+(i%7)*13, y:Math.sin(i/g.nodes.length*6.283)*120+(i%5)*11, vx:0,vy:0}));
-  const byid={};nodes.forEach(n=>byid[n.id]=n);
-  const edges=g.edges.filter(e=>byid[e.src]&&byid[e.dst]);
-  const COLORS={person:'#5eead4',org:'#22d3ee',project:'#fbbf24',tool:'#c084fc','':'#8a94a6'};
-  let ticks=0;
-  const step=()=>{
-    w.raf=0;
-    if(!canvas.isConnected)return;
-    if(!winAwake(w))return;               // nobody is looking — kick() repaints on the way back
-    const W=canvas.clientWidth,H=canvas.clientHeight;
-    canvas.width=W*dpr;canvas.height=H*dpr;
-    // physics
-    if(ticks<400){
-      for(const a of nodes){
-        for(const b of nodes){ if(a===b)continue;
-          let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.01,d=Math.sqrt(d2);
-          const f=1800/d2; a.vx+=dx/d*f; a.vy+=dy/d*f; }
-        a.vx-=a.x*.012; a.vy-=a.y*.012;   // gravity to center
-      }
-      for(const e of edges){
-        const a=byid[e.src],b=byid[e.dst];
-        let dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+.01;
-        const f=(d-110)*.02; a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f;
-      }
-      for(const n of nodes){n.x+=n.vx*.5;n.y+=n.vy*.5;n.vx*=.6;n.vy*=.6}
-      ticks++;
-    }
-    // draw
-    const ctx=canvas.getContext('2d');
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,W,H);
-    ctx.save();ctx.translate(W/2,H/2);
-    ctx.font='10px sans-serif';
-    for(const e of edges){
-      const a=byid[e.src],b=byid[e.dst];
-      ctx.strokeStyle='rgba(94,234,212,.22)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-      ctx.fillStyle='rgba(138,148,166,.85)';
-      ctx.fillText(e.relation,(a.x+b.x)/2+4,(a.y+b.y)/2-3);
-    }
-    ctx.font='600 11.5px sans-serif';
-    for(const n of nodes){
-      ctx.fillStyle=COLORS[n.type]||COLORS[''];
-      ctx.beginPath();ctx.arc(n.x,n.y,7,0,6.283);ctx.fill();
-      ctx.strokeStyle='#0b0d10';ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle='#e6ebf2';ctx.fillText(n.name,n.x+11,n.y+4);
-    }
-    ctx.restore();
-    // The layout settles after 400 ticks and then nothing moves. Holding a 60fps
-    // loop open to redraw an identical picture forever is the single most
-    // expensive idle thing this shell used to do — so the loop simply ends, and
-    // a resize or a wake kicks one more frame. An idle graph costs nothing.
-    if(ticks<400)w.raf=requestAnimationFrame(step);
-  };
-  const kick=()=>{if(!w.raf)w.raf=requestAnimationFrame(step)};
-  if(w._kgro)w._kgro.disconnect();
-  w._kgro=new ResizeObserver(kick);w._kgro.observe(canvas);
-  winTick(w,kick,0,{key:'paint'});                      // ms:0 — repaint when the window comes back, never on a timer
-  kick();
-}
-async function kgAdd(){
-  const s=$('#kg-s').value.trim(),rel=$('#kg-r').value.trim(),o=$('#kg-o').value.trim();
-  if(!s||!rel||!o)return toast('need subject, relation and object');
-  await fetch('/api/kg',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({subject:s,relation:rel,object:o})});
-  refreshApp('kg');
-}
-async function kgClear(){
-  if(!await osConfirm('Clear the entire knowledge graph?','This cannot be undone.',{danger:true,confirmText:'Clear'}))return;
-  await fetch('/api/kg',{method:'DELETE'});refreshApp('kg');
+  if(d.error){holder.replaceChildren(kNote(d.error,'err'));return}
+  if(d.kept_on)kids.push(kNote('This machine\'s graph is kept on its hub, '+d.kept_on+'. Change it there.'));
+  if(!(d.facts||[]).length){
+    kids.push(d.q?kEmpty({icon:'search',title:'Nothing matches “'+d.q+'”',body:'Try one word, or a name.'})
+      :kEmpty({icon:'k_graph',title:'Nothing in the graph yet',
+        body:d.unmined?'You have '+kCount(d.unmined,'memory','memories')+' it hasn\'t read yet. Fill it from them, or tell your agent about the people and things you work with.'
+          :'It fills as you chat: tell your agent about the people, companies and tools you work with. Or turn on Show your setup.',
+        action:d.unmined?kBtn('Fill from memory',kgFill,{kind:'primary'}):null}));
+    kids.push(kgHowItFills(d));
+    holder.replaceChildren(...kids);
+    return;
+  }
+  if(d.total>d.shown)kids.push(kNote('Showing '+d.shown+' of '+d.total+'. Search to narrow it down.'));
+  if(KG.view==='list'){
+    kids.push(kSec({title:d.q?kCount(d.matched,'fact matches','facts match')+(d.total>d.matched?', and what they join':''):'Every fact',sub:'Newest first. Take back one that is wrong.'},kgFactList(d.facts,200)));
+  }else{
+    const box=kgGraphBox(KG,560,()=>kgPaint(w));
+    kids.push(kSplit('320px',box,kgSide(w)));
+    holder.replaceChildren(...kids,kgHowItFills(d));
+    return;
+  }
+  kids.push(kgHowItFills(d));
+  holder.replaceChildren(...kids);
 }
 
+/* ---- the side panel: the selected thing in words, or the key ---------------------------- */
+function kgSide(w){
+  const d=KG.d||{},n=(d.nodes||[]).find(x=>x.id===KG.sel);
+  if(!n){
+    const used=new Set((d.nodes||[]).map(x=>x.type||''));
+    return kSec({title:'What the colours mean',sub:'Tap a thing to see what it connects to.'},
+      kList(Object.keys(KG_TYPES).filter(t=>used.has(t)).map(t=>kRow({lead:kMark('k_graph',KG_TYPES[t][0],'sm'),title:KG_TYPES[t][1],
+        sub:kCount((d.nodes||[]).filter(x=>(x.type||'')===t).length,'thing','things')}))
+        .concat(KG.setup?[kRow({lead:kMark('k_layout','#8a94a6','sm'),title:'Your setup',sub:'Drawn hollow: read from your companies and projects, not learned'})]:[])));
+  }
+  const facts=(d.facts||[]).filter(f=>f.s.toLowerCase()===n.id||f.o.toLowerCase()===n.id);
+  return kSec({title:n.name,sub:(KG_TYPES[n.type||'']||KG_TYPES[''])[1].replace(/s$/,'')+' · '+kCount(n.degree,'connection','connections'),
+      actions:[kBtn('Close',()=>{KG.sel='';kgPaint(w)},{size:'sm',kind:'quiet',icon:'x'})]},
+    kgFactList(facts,40),
+    kBar({},kBtn('Ask your agent about it',()=>kgAsk(n.name),{size:'sm',icon:'k_chat'}),
+      kBtn('Search for it',()=>{KG.q=n.name;KG.sel='';kgSetSearch(n.name);kgLoad(w)},{size:'sm',kind:'quiet',icon:'search'})));
+}
+function kgSetSearch(v){const b=document.querySelector('.k .k-search input');if(b)b.value=v}
+function kgFactList(facts,max){
+  const rows=facts.slice(0,max).map(f=>kRow({lead:kMark('k_graph',(KG_TYPES[f.st]||KG_TYPES[''])[0],'sm'),
+    title:f.s+'  '+f.r+'  '+f.o,sub:f.from||'',
+    meta:f.id?[kBtn('Take back',()=>kgForget(f),{size:'sm',kind:'quiet',icon:'x',title:'Take this fact back'})]:[kChip('setup')]}));
+  if(facts.length>max)rows.push(kRow({title:'and '+(facts.length-max)+' more',sub:'Search to narrow it down.'}));
+  return kList(rows);
+}
+
+/* ---- how it fills, and tidying ----------------------------------------------------------- */
+function kgHowItFills(d){
+  const rows=[kRow({lead:kMark('sparkles',d.auto_learn?'#16a34a':'#8a94a6','sm'),title:d.auto_learn?'Auto-learn is on':'Auto-learn is off',
+    sub:d.auto_learn?'After each chat it keeps the facts you told it. A chat that read a web page or ran a command learns only from your own words.'
+      :'Nothing is learned from your chats until you turn it on.',
+    meta:[kBtn(d.auto_learn?'Turn off':'Turn on',async()=>{await setAutoLearn(!d.auto_learn);refreshApp('profile')},{size:'sm'})]}),
+    kRow({lead:kMark('k_book','#6d5bd0','sm'),title:'Fill from memory',
+      sub:d.unmined?kCount(d.unmined,'memory isn\'t','memories aren\'t')+' in the graph yet. It reads them in batches of 30, one model call each.':'Everything it remembers has been read into the graph.',
+      meta:[kBtn('Fill now',kgFill,{size:'sm',disabled:!d.unmined||KG.busy})]}),
+    kRow({lead:kMark('refresh','#0284c7','sm'),title:'Tidy',sub:'Merges the same thing written two ways, and rolls finished chats into memory.',
+      meta:[kBtn('Tidy now',()=>tidyKnowledge(),{size:'sm'})]}),
+    kRow({lead:kMark('k_trash','#dc2626','sm'),title:'Clear the graph',sub:'Every fact goes. Your memories stay, so you can fill it again.',
+      meta:[kBtn('Clear',kgClear,{size:'sm',kind:'danger'})]})];
+  return kSec({title:'How it fills'},kList(rows));
+}
+async function kgFill(){
+  if(KG.busy)return;KG.busy=true;toast('Reading your memories into the graph…');
+  let r;try{r=await apiJSON('/api/kg/fill',{method:'POST'})}catch(e){KG.busy=false;toast(e.message,{kind:'err'});return}
+  KG.busy=false;
+  toast(r.why?r.why:'✓ '+kCount(r.facts||0,'fact','facts')+' from '+kCount(r.read||0,'memory','memories')+(r.left?'. More to read: press Fill again.':''),{kind:r.why?'warn':'ok'});
+  refreshApp('profile');refreshApp('projects');
+}
+async function kgForget(f){
+  try{await apiJSON('/api/kg/edges/'+encodeURIComponent(f.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'});return}
+  toast('✓ Taken back: '+f.s+' '+f.r+' '+f.o);refreshApp('profile');refreshApp('projects');
+}
+async function kgClear(){
+  if(!await osConfirm('Clear the whole knowledge graph?','Every fact goes. Your memories stay, so you can fill it again.',{danger:true,confirmText:'Clear'}))return;
+  try{await apiJSON('/api/kg',{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'});return}
+  refreshApp('profile');
+}
+function kgAddSheet(){
+  const v={subject:'',relation:'',object:'',subject_type:'',object_type:''};
+  const types=[{value:'',label:'Kind of thing (optional)'}].concat(Object.keys(KG_TYPES).filter(Boolean).map(t=>({value:t,label:KG_TYPES[t][1].replace(/s$/,'')})));
+  const save=kBtn('Add it',async()=>{
+    if(!v.subject.trim()||!v.relation.trim()||!v.object.trim()){toast('Fill in the three parts');return}
+    try{await apiJSON('/api/kg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)})}catch(e){toast(e.message,{kind:'err'});return}
+    sh.close();toast('✓ Added: '+v.subject+' '+v.relation+' '+v.object);refreshApp('profile');
+  },{kind:'primary'});
+  const sh=kSheet({title:'Add a fact',sub:'One thing, how it relates, another thing. Like: Ada · works at · Northwind.',
+    actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    kField('A thing',kInput({placeholder:'Ada',max:120,on:x=>{v.subject=x}})),kSelect(types,'',x=>{v.subject_type=x}),
+    kField('How it relates',kInput({placeholder:'works at',max:60,on:x=>{v.relation=x}})),
+    kField('Another thing',kInput({placeholder:'Northwind',max:120,on:x=>{v.object=x}})),kSelect(types,'',x=>{v.object_type=x}));
+}
+function kgAsk(name){
+  openApp('chat');
+  setTimeout(()=>{const i=document.getElementById('input');if(i){i.value='What do you know about '+name+', and how does it connect to my work?';i.dispatchEvent(new Event('input'));i.focus()}},250);
+}
+
+/* ---- the drawing: laid out once, drawn on demand ----------------------------------------- */
+/* One drawing for every place a graph is shown (Profile → Graph, a project's Knowledge). Each has
+   its own state `st` = {d (a /api/kg/view answer), sel, hover, pos, cam}; `onSel(id)` hears a tap. */
+function kgGraphBox(st,height,onSel){
+  const d=st.d||{};
+  const box=kCanvas(height,'The knowledge graph: '+kCount((d.nodes||[]).length,'thing','things')+'. The same facts are in the list.');
+  box.append(kBar({},kBtn('',()=>kgZoom(st,1.25),{size:'sm',icon:'plus',title:'Zoom in'}),
+    kBtn('−',()=>kgZoom(st,0.8),{size:'sm',title:'Zoom out'}),kBtn('Fit',()=>{st.cam=null;kgDraw(st)},{size:'sm'})));
+  kgCanvas(st,box.firstChild,onSel);
+  return box;
+}
+function kgLayout(nodes,edges){
+  const N=nodes.length,pos={};
+  nodes.forEach((n,i)=>{const a=i*2.39996,r=18*Math.sqrt(i+1);pos[n.id]={x:Math.cos(a)*r,y:Math.sin(a)*r,vx:0,vy:0}});
+  const it=N<60?320:N<160?180:N<300?110:70,L=N<40?90:70;
+  for(let k=0;k<it;k++){
+    const t=1-k/it;
+    for(let i=0;i<N;i++){const a=pos[nodes[i].id];
+      for(let j=i+1;j<N;j++){const b=pos[nodes[j].id];
+        let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.01;if(d2>90000)continue;
+        const f=2600/d2,d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
+      a.vx-=a.x*.006;a.vy-=a.y*.006}
+    for(const e of edges){const a=pos[e.src],b=pos[e.dst];if(!a||!b||a===b)continue;
+      let dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)+.01;const f=(d-L)*.03;
+      a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+    for(const n of nodes){const p=pos[n.id];const m=Math.hypot(p.vx,p.vy)||1,sp=Math.min(30*t+2,m);
+      p.x+=p.vx/m*sp;p.y+=p.vy/m*sp;p.vx*=.5;p.vy*=.5}
+  }
+  return pos;
+}
+function kgRadius(n){return 5+Math.min(11,2.2*Math.sqrt(n.degree||1))}
+function kgCanvas(st,cv,onSel){
+  const d=st.d||{},nodes=d.nodes||[],edges=d.edges||[];
+  if(!st.pos)st.pos=kgLayout(nodes,edges);
+  st.cv=cv;
+  if(st.ro)try{st.ro.disconnect()}catch(e){}
+  st.ro=new ResizeObserver(()=>kgDraw(st));st.ro.observe(cv);
+  let drag=null;
+  const at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  const pick=p=>{const c=st.cam;if(!c)return null;let best=null,bd=1e9;
+    for(const n of nodes){const q=st.pos[n.id];const sx=q.x*c.k+c.x,sy=q.y*c.k+c.y;const dd=Math.hypot(sx-p.x,sy-p.y);
+      if(dd<Math.max(12,kgRadius(n)*c.k+4)&&dd<bd){bd=dd;best=n}}return best};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={p:at(e),c:{...st.cam},moved:false}};
+  cv.onpointermove=e=>{const p=at(e);
+    if(drag){const dx=p.x-drag.p.x,dy=p.y-drag.p.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+      if(drag.moved){st.cam={...drag.c,x:drag.c.x+dx,y:drag.c.y+dy};kgDraw(st)}return}
+    const n=pick(p),id=n?n.id:'';if(id!==st.hover){st.hover=id;kgDraw(st)}};
+  cv.onpointerup=e=>{const p=at(e);const was=drag;drag=null;
+    if(was&&!was.moved){const n=pick(p);st.sel=n?n.id:'';if(onSel)onSel(st.sel);else kgDraw(st)}};
+  cv.onpointerleave=()=>{if(st.hover){st.hover='';kgDraw(st)}};
+  cv.onwheel=e=>{e.preventDefault();kgZoom(st,e.deltaY<0?1.12:0.89,at(e))};
+}
+function kgZoom(st,f,p){
+  const cv=st.cv;if(!cv||!st.cam)return;
+  p=p||{x:cv.clientWidth/2,y:cv.clientHeight/2};
+  const c=st.cam,k=Math.max(.2,Math.min(4,c.k*f)),r=k/c.k;
+  st.cam={k,x:p.x-(p.x-c.x)*r,y:p.y-(p.y-c.y)*r};kgDraw(st);
+}
+function kgDraw(st){
+  const cv=st.cv;if(!cv||!cv.isConnected)return;
+  const d=st.d||{},nodes=d.nodes||[],edges=d.edges||[],pos=st.pos||{};
+  const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  const dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  if(!st.cam){
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const n of nodes){const p=pos[n.id];x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+    if(!nodes.length){x0=y0=-1;x1=y1=1}
+    const k=Math.min(2,Math.max(.25,Math.min((W-160)/Math.max(1,x1-x0),(H-80)/Math.max(1,y1-y0))));
+    st.cam={k,x:W/2-(x0+x1)/2*k,y:H/2-(y0+y1)/2*k};
+  }
+  const c=st.cam,ctx=cv.getContext('2d');
+  const cs=getComputedStyle(cv),ink=cs.getPropertyValue('--txt').trim()||'#222',bg=cs.getPropertyValue('--bg2').trim()||'#fff',acc=cs.getPropertyValue('--acc').trim()||'#6d5bd0';
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const focus=st.hover||st.sel,near=new Set();
+  if(focus){near.add(focus);edges.forEach(e=>{if(e.src===focus)near.add(e.dst);if(e.dst===focus)near.add(e.src)})}
+  const S=p=>({x:p.x*c.k+c.x,y:p.y*c.k+c.y});
+  const placed=[];
+  const fits=(x,y,w,h)=>{for(const r of placed)if(x<r.x+r.w&&x+w>r.x&&y<r.y+r.h&&y+h>r.y)return false;placed.push({x,y,w,h});return true};
+  ctx.lineCap='round';
+  // lines first
+  for(const e of edges){const a=pos[e.src],b=pos[e.dst];if(!a||!b)continue;
+    const on=focus&&(e.src===focus||e.dst===focus);
+    const A=S(a),B=S(b);
+    ctx.globalAlpha=focus?(on?.95:.1):.38;ctx.strokeStyle=on?acc:ink;ctx.lineWidth=on?1.8:1.1;
+    ctx.setLineDash(e.setup?[4,4]:[]);
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // the dots, and room kept for each
+  const many=nodes.length>70,R={};
+  for(const n of nodes){const p=pos[n.id];if(!p)continue;const P=S(p);
+    const col=(KG_TYPES[n.type||'']||KG_TYPES[''])[0],r=kgRadius(n)*Math.max(.7,Math.min(1.4,c.k));R[n.id]={P,r};
+    const dim=focus&&!near.has(n.id);
+    ctx.globalAlpha=dim?.22:1;
+    if(n.id===st.sel||n.hit){ctx.beginPath();ctx.arc(P.x,P.y,r+5,0,6.283);ctx.fillStyle=acc;ctx.globalAlpha=dim?.15:.22;ctx.fill();ctx.globalAlpha=dim?.22:1}
+    ctx.beginPath();ctx.arc(P.x,P.y,r,0,6.283);
+    if(n.setup){ctx.fillStyle=bg;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=col;ctx.stroke()}
+    else{ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=bg;ctx.stroke()}
+    placed.push({x:P.x-r,y:P.y-r,w:2*r,h:2*r});
+  }
+  // names, the most connected first; one that would cover another waits for a zoom
+  const order=nodes.slice().sort((a,b)=>(b.id===focus)-(a.id===focus)||(near.has(b.id)-near.has(a.id))||b.degree-a.degree);
+  for(const n of order){const o=R[n.id];if(!o)continue;
+    const dim=focus&&!near.has(n.id);if(dim)continue;
+    if(many&&!(n.degree>=3||n.hit||near.has(n.id)||c.k>1.3))continue;
+    ctx.font=(n.degree>=3||n.id===focus?'650 12.5px':'500 12px')+' system-ui,sans-serif';
+    const name=n.name.length>34?n.name.slice(0,33)+'…':n.name,tw=ctx.measureText(name).width;
+    const x=o.P.x+o.r+5,y=o.P.y+4;
+    if(!fits(x-2,y-12,tw+4,16)&&n.id!==focus)continue;
+    ctx.globalAlpha=1;ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(name,x,y);ctx.fillStyle=ink;ctx.fillText(name,x,y);
+  }
+  // what joins them, as small labels on a pill, only where they fit
+  const fewEdges=edges.length<=40;
+  ctx.font='500 11px system-ui,sans-serif';
+  for(const e of edges){const a=pos[e.src],b=pos[e.dst];if(!a||!b)continue;
+    const on=focus&&(e.src===focus||e.dst===focus);
+    if(!(on||(fewEdges&&!focus)||c.k>1.6))continue;
+    const A=S(a),B=S(b),mx=(A.x+B.x)/2,my=(A.y+B.y)/2,tw=ctx.measureText(e.relation).width,w=tw+10,h=16;
+    if(!fits(mx-w/2,my-h/2,w,h))continue;
+    ctx.globalAlpha=on?1:.92;ctx.fillStyle=bg;ctx.strokeStyle=on?acc:ink;ctx.lineWidth=1;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx-w/2,my-h/2,w,h,8);else ctx.rect(mx-w/2,my-h/2,w,h);ctx.fill();
+    ctx.globalAlpha=on?.9:.18;ctx.stroke();
+    ctx.globalAlpha=on?1:.8;ctx.fillStyle=on?acc:ink;ctx.fillText(e.relation,mx-tw/2,my+4);
+  }
+  ctx.globalAlpha=1;
+}
 /* ================= themes app ================= */
 async function renderThemes(body){
   await loadThemes();
@@ -62915,7 +63209,7 @@ async function nwClick(b){
    here touches the compositor. */
 
 var PROJ={view:'list',d:null,one:null,name:'',tab:'overview',busy:'',err:'',steps:{},form:null,plan:null,planErr:'',
-  repos:null,device:null,seq:0,briefDirty:false,ghOpen:''};
+  repos:null,device:null,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
 var PROJ_ICON={app:'k_layout',web:'k_target',phone:'k_phone',server:'k_server',camera:'k_camera',megaphone:'k_megaphone',spark:'sparkles'};
 
 function projWin(){return (winsOf('projects')||[])[0]}
@@ -62954,8 +63248,10 @@ function projPaint(){
   const body=projBody();if(!body)return;
   const root=body.querySelector(':scope > .k');if(!root)return;
   if(PROJ.briefDirty&&PROJ.view==='one'&&root.contains(document.activeElement))return;   // never repaint under somebody typing a brief
+  if(PROJ.chatEl&&PROJ.chatEl.contains(document.activeElement)&&PROJ.view==='one'){PROJ.owed=true;return}  // nor under somebody typing to the team
+  PROJ.owed=false;
   const sc=root.scrollTop;
-  const page=kPage();
+  const page=kPage(PROJ.view==='one'?{wide:true}:{});
   if(PROJ.err)page.append(kNote(PROJ.err,'err'));
   else if(!PROJ.d)page.append(kText('loading…'));
   else if(PROJ.view==='new')projNew(page);
@@ -62989,40 +63285,78 @@ function projCard(p){
   return c;
 }
 
+/* Connecting GitHub is a wizard: choose how, do the few steps on GitHub with the field right
+   there, connected. Sign in with GitHub needs the machine's GitHub app (set up once by an admin,
+   walked through here); a token works anywhere. Once connected, GitHub's own MCP server can give
+   the agents its tools with the same sign-in. */
+var PROJ_GH_STEPS=['Choose how','On GitHub','Connected'];
+function projGhBase(c){return String(c.token_page||'https://github.com/settings').replace(/\/settings.*$/,'')}
 function projGitHub(inWizard){
-  const d=PROJ.d,c=d.connections.github;
+  const d=PROJ.d,c=d.connections.github,prim=inWizard?'':'primary';
   if(c.connected){
-    return kSec({title:'GitHub'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
-      sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
-      meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
-        await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]})]));
+    return kSec({title:'GitHub'},kList([
+      kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
+        sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
+        meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
+          await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]}),
+      kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',
+        sub:c.mcp?'Issues, reviews and actions, through GitHub\'s MCP server ('+c.mcp+').':'Issues, pull request reviews and actions, through GitHub\'s MCP server. It uses this same sign-in.',
+        meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]})]));
   }
-  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer.'});
-  if(PROJ.device){
-    card.append(kText('Open GitHub and type this code:'),kCode(PROJ.device.user_code,true),
-      kBar({},kBtn('Open github.com/login/device',null,{href:PROJ.device.verification_uri,kind:'primary',out:true}),kBtn('Cancel',()=>{PROJ.device=null;projPaint()})),
-      kText('Waiting for you…'));
-  }else if(PROJ.ghOpen==='token'){
-    const inp=kSecret('Paste the token');
-    card.append(kText('Make a fine-grained token on GitHub. It goes into your vault and nothing shows it again.'),kField('Token',inp),
-      kBar({},kBtn('Save',async()=>{const v=inp.value.trim();if(!v)return;PROJ.ghOpen='';
-        await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}))},{kind:'primary'}),kBtn('Get a token',null,{href:c.token_page,out:true}),
-        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
-    setTimeout(()=>inp.focus(),0);
-  }else if(PROJ.ghOpen==='app'){
-    const inp=kInput({placeholder:'Client ID (starts Ov23)'});inp.spellcheck=false;
-    card.append(kText('Register a GitHub OAuth app once for this machine (GitHub, Settings, Developer settings, OAuth Apps), tick Enable Device Flow, and paste its client ID. It goes into the machine\'s vault and every account here signs in through it.'),
-      kField('Client ID',inp),kBar({},kBtn('Save',async()=>{PROJ.ghOpen='';await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:inp.value.trim()}))},{kind:'primary'}),
-        kBtn('Cancel',()=>{PROJ.ghOpen='';projPaint()},{kind:'quiet'})));
-    setTimeout(()=>inp.focus(),0);
+  const g=PROJ.gh=PROJ.gh||{step:0,way:''};
+  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer. Three short steps.'});
+  card.append(kStepper(PROJ_GH_STEPS,g.step,i=>{g.step=i;PROJ.device=null;projPaint()}));
+  const base=projGhBase(c);
+  if(g.step===0){
+    card.append(kChoices([
+      {value:'signin',title:'Sign in with GitHub',icon:'k_git',tint:'#24292f',
+        body:c.can_sign_in?'Open GitHub, type a short code, done. Nothing to copy.'
+          :d.is_admin?'This machine needs a GitHub app first. You set it up once, in about five minutes, and then everyone here can sign in.'
+          :'This machine needs a GitHub app first. Ask whoever looks after it, or use a token.'},
+      {value:'token',title:'Paste a token',icon:'keys',tint:'#6d5bd0',body:'Make a token on GitHub and paste it here. Works on any machine.'}],g.way,v=>{
+        if(v==='signin'&&!c.can_sign_in&&!d.is_admin){toast('Ask whoever looks after this machine to set up Sign in with GitHub, or paste a token.');return}
+        g.way=v;g.step=1;projPaint();if(v==='signin'&&c.can_sign_in)projSignIn()},230));
+  }else if(g.way==='signin'&&c.can_sign_in){
+    if(PROJ.device){
+      card.append(kSteps([{label:'Open GitHub\'s device page.',state:'now'},{label:'Type this code and press Continue, then Authorize.'},{label:'Come back here. It connects by itself.'}]),
+        kCode(PROJ.device.user_code,true),
+        kBar({},kBtn('Open '+PROJ.device.verification_uri.replace(/^https?:\/\//,''),null,{href:PROJ.device.verification_uri,kind:prim,out:true}),
+          kBtn('Cancel',()=>{PROJ.device=null;g.step=0;projPaint()},{kind:'quiet'})),kText('Waiting for you…'));
+    }else card.append(kBar({},kBtn('Get a code',projSignIn,{kind:prim})));
+  }else if(g.way==='signin'){
+    const inp=kInput({placeholder:'Client ID (starts with Ov23)',label:'Client ID'});inp.spellcheck=false;
+    const here=location.origin;
+    card.append(kText('Set up once for this machine. Then you and everyone else here sign in with a code.',true),
+      kSteps([
+        {label:'Open GitHub\'s Register a new OAuth app page (button below).'},
+        {label:'Application name: Bento on '+location.hostname+'. Homepage URL and Authorization callback URL: '+here+' (signing in with a code doesn\'t use the callback).'},
+        {label:'Press Register application.'},
+        {label:'On the app\'s page, tick Enable Device Flow and press Update application.'},
+        {label:'Copy the Client ID (it starts with Ov23) and paste it here. It goes into this machine\'s vault.'}]),
+      kBar({},kBtn('Open the page on GitHub',null,{href:base+'/settings/applications/new',out:true})),
+      kField('Client ID',inp),
+      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
+        kBtn('Save and sign in',async()=>{const v=inp.value.trim();if(!v)return;
+          const r=await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}));if(r!==undefined)projSignIn()},{kind:prim||'primary'})));
   }else{
-    const bar=kBar({});
-    if(c.can_sign_in)bar.append(kBtn('Sign in with GitHub',projSignIn,{kind:inWizard?'':'primary'}));
-    bar.append(kBtn('Paste a token',()=>{PROJ.ghOpen='token';projPaint()}));
-    if(!c.can_sign_in&&d.is_admin)bar.append(kBtn('Set up Sign in with GitHub for this machine',()=>{PROJ.ghOpen='app';projPaint()},{kind:'quiet'}));
-    card.append(bar);
+    const inp=kSecret('Paste the token');
+    card.append(kSteps([
+        {label:'Open GitHub\'s new fine-grained token page (button below).'},
+        {label:'Name it Bento, choose when it expires, and pick the repositories it may use. All repositories lets Bento make new ones.'},
+        {label:'Under Repository permissions, set Contents, Pull requests and Administration to Read and write. Metadata is added for you. Administration is only for making new repositories.'},
+        {label:'Press Generate token, copy it and paste it here. It goes into your vault and nothing shows it again.'}]),
+      kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true})),
+      kField('Token',inp),
+      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
+        kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
+          const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{kind:prim||'primary'})));
   }
   return kSec({title:'GitHub'},card);
+}
+function projGhDone(login){PROJ.gh=null;PROJ.device=null;toast('✓ Connected to GitHub'+(login?' as '+login:''))}
+async function projGhMcp(){
+  const r=await projDo('ghmcp',()=>projApi('/api/projects/github/mcp','POST',{}));
+  if(r)toast('✓ Your agents have GitHub\'s tools ('+r.name+'). Every call still goes through the gate.');
 }
 async function projSignIn(){
   try{PROJ.device=await projApi('/api/projects/github/start','POST',{})}catch(e){toast(e.message,{kind:'err'});return}
@@ -63032,7 +63366,7 @@ async function projSignIn(){
     let r;try{r=await projApi('/api/projects/github/poll','POST',{})}catch(e){r={state:'error',words:e.message}}
     if(r.state==='waiting'){setTimeout(tick,(PROJ.device.interval||5)*1000);return}
     PROJ.device=null;
-    if(r.state==='done')toast('✓ Connected to GitHub as '+r.login);else toast(r.words||'Sign in with GitHub stopped',{kind:'err'});
+    if(r.state==='done')projGhDone(r.login);else{toast(r.words||'Sign in with GitHub stopped',{kind:'err'});if(PROJ.gh)PROJ.gh.step=0}
     projLoad();
   };
   setTimeout(tick,(PROJ.device.interval||5)*1000);
@@ -63054,7 +63388,8 @@ function projStartNew(kid){
   PROJ.view='new';PROJ.plan=null;PROJ.planErr='';PROJ.steps={};
   PROJ.form={kind:kid||'saas',name:'',title:'',goal:(projKind(kid||'saas').goal||''),audience:'',
     team:'new',company:(cos.find(c=>c.active)||cos[0]||{}).id||'',addPeople:true,
-    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false,step:kid?1:0};
+    files:gh?'new':'local',repo:'',private:true,autonomy:'previews',making:false,step:kid?1:0,leaveOut:[],extra:[]};
+  PROJ.add=null;
   projPaint();
 }
 var PROJ_PLAN_T=0;
@@ -63062,7 +63397,8 @@ function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPla
 function projSpec(){
   const f=PROJ.form;
   return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
-    team:f.team==='new'?{mode:'new'}:{mode:'existing',company:f.company,add_people:f.addPeople},
+    team:f.team==='new'?{mode:'new',leave_out:f.leaveOut,extra:f.extra}
+      :{mode:'existing',company:f.company,add_people:f.addPeople,leave_out:f.leaveOut,extra:f.extra},
     github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
 }
 function projSlug(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)}
@@ -63127,7 +63463,15 @@ function projNew(page){
       if(!f.addPeople)team.append(kText('Its own people work on the project with the tools they have.'));
     }
     if(f.team==='new'||f.addPeople)team.append(projTeamPreview(k));
-    page.append(kSec({title:'Who works on it',sub:cos.length?'Its own company, or people added to one you have.':'You have no company yet, so it gets one of its own.'},team),nav);
+    if(f.extra.length)team.append(kList(f.extra.map((x,i)=>kRow({lead:projExtraFace(x),title:projExtraTitle(x),sub:projExtraSub(x),
+      meta:[kBtn('Remove',()=>{f.extra.splice(i,1);projPaint()},{size:'sm',kind:'quiet',icon:'x'})]}))));
+    const kept=(k.departments||[]).reduce((n,dp)=>n+dp.people.filter(x=>!f.leaveOut.includes(x.name)).length,0);
+    next.disabled=f.team==='new'&&!kept&&!f.extra.length;
+    const add=projAddForm((k.departments||[]).map(dp=>dp.name),[],spec=>{f.extra.push(spec);PROJ.add=null;projPaint()});
+    page.append(kSec({title:'Who works on it',sub:cos.length?'Its own company, or people added to one you have. Leave anyone out, or add someone.':'You have no company yet, so it gets one of its own. Leave anyone out, or add someone.'},team),
+      kSec({title:'Add someone',sub:'A role Bento knows, one you describe, or one of your agents.'},add));
+    if(next.disabled)page.append(kNote('Keep at least one person on the team, or add one.','warn'));
+    page.append(nav);
     return;
   }
   if(f.step===3){
@@ -63164,9 +63508,54 @@ function projNew(page){
   page.append(kBar({end:true},back,go));
 }
 function projTeamPreview(k){
-  const rows=[];
-  (k.departments||[]).forEach(dp=>dp.people.forEach(x=>rows.push(kRow({lead:kFace(avatarSrc(x.name)),title:x.title,sub:dp.name}))));
+  const f=PROJ.form,rows=[];
+  (k.departments||[]).forEach(dp=>dp.people.forEach(x=>{
+    const out=f.leaveOut.includes(x.name);
+    rows.push(kRow({lead:kFace(avatarSrc(x.name)),title:x.title,sub:out?'Left out':dp.name,
+      meta:[out?kBtn('Put back',()=>{f.leaveOut=f.leaveOut.filter(n=>n!==x.name);projPaint()},{size:'sm'})
+        :kBtn('Leave out',()=>{f.leaveOut.push(x.name);projPaint()},{size:'sm',kind:'quiet',icon:'x'})]}));
+  }));
   return kList(rows);
+}
+function projRole(id){return ((PROJ.d&&PROJ.d.roles)||[]).find(r=>r.role===id)||{}}
+function projExtraFace(x){return kFace(avatarSrc(x.agent||x.role||x.title||'teammate'))}
+function projExtraTitle(x){return x.agent?'@'+x.agent:x.role?projRole(x.role).title||x.role:x.title}
+function projExtraSub(x){
+  const first=((projKind((PROJ.form||{}).kind).departments||[])[0]||{}).name;
+  const where=x.department||(x.role?projRole(x.role).department:'')||first||'its first department';
+  return (x.agent?'Yours':x.role?'A role from '+(projRole(x.role).kind||'Bento'):'A role you described')+' · '+where;
+}
+/* add someone: a role Bento knows, one you describe, or one of your agents. `onAdd(spec)` gets
+   {role}|{title,about}|{agent} with a department; the form's state is PROJ.add, kept across repaints */
+function projAddForm(depts,taken,onAdd){
+  const a=PROJ.add=PROJ.add||{how:'role',role:'',title:'',about:'',agent:'',department:''};
+  const c=kCard({});
+  c.append(kSeg([{value:'role',label:'A role'},{value:'new',label:'Describe one'},{value:'agent',label:'One of your agents'}],a.how,v=>{a.how=v;projPaint()}));
+  const go=kBtn('Add to the team',()=>{
+    const spec={department:a.department};
+    if(a.how==='role')spec.role=a.role;else if(a.how==='new'){spec.title=a.title.trim();spec.about=a.about.trim()}else spec.agent=a.agent;
+    onAdd(spec);
+  },{kind:'primary',icon:'plus'});
+  const ready=()=>{go.disabled=!(a.how==='role'?a.role:a.how==='new'?a.title.trim():a.agent)};
+  if(a.how==='role'){
+    const roles=(PROJ.d.roles||[]);
+    c.append(kField('Role',kSelect([{value:'',label:'Choose a role'}].concat(roles.map(r=>({value:r.role,label:r.title+' · '+r.kind}))),a.role,v=>{a.role=v;projPaint()}),a.role?projRole(a.role).about:''));
+  }else if(a.how==='new'){
+    c.append(kField('What they are',kInput({placeholder:'Copywriter',value:a.title,max:60,on:v=>{a.title=v;ready()}})),
+      kField('What they do',kInput({rows:2,placeholder:'You write every caption and headline, short and in our voice.',value:a.about,max:400,on:v=>{a.about=v}}),
+        'This becomes their soul. You can change it later in Agents.'));
+  }else{
+    const mine=(PROJ.d.agents||[]).filter(x=>!taken.map(t=>t.toLowerCase()).includes(x.name.toLowerCase()));
+    c.append(kField('Agent',kSelect([{value:'',label:mine.length?'Choose one of your agents':'You have no agents of your own yet'}].concat(mine.map(x=>({value:x.name,
+      label:'@'+x.name+(x.company?' (in '+x.company+(x.department?', '+x.department:'')+')':'')}))),a.agent,v=>{a.agent=v;projPaint()}),
+      a.agent&&(mine.find(x=>x.name===a.agent)||{}).company?'They move into this project\'s company.':''));
+  }
+  const usual=a.how==='role'&&a.role?projRole(a.role).department:'';
+  c.append(kField('Department',kSelect([{value:'',label:usual?'Their usual one ('+usual+')':'The first one'+(depts[0]?' ('+depts[0]+')':'')}]
+    .concat(depts.map(n=>({value:n,label:n}))),a.department,v=>{a.department=v})));
+  c.append(kBar({end:true},go));
+  ready();
+  return c;
 }
 async function projRepos(){if(PROJ.repos)return;try{PROJ.repos=(await projApi('/api/projects/github/repos')).repos}catch(e){PROJ.repos=[];toast(e.message,{kind:'err'})}projPaint()}
 
@@ -63199,16 +63588,35 @@ function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
   const co=p.company||{};
-  const acts=[kBtn('Chat about it',()=>projChat(p.name,''),{kind:'primary',icon:'k_chat'})];
-  if(p.repo_url)acts.push(kBtn('GitHub',null,{href:p.repo_url,out:true}));
+  const acts=[kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
+    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
   page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
     title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
     facts:[co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
       kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
-  page.append(kTabs(PROJ_TABS.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
-  ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(page,p);
+  /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
+     window, its own tab on a narrow one. The panel is made once per conversation and moved into
+     each repaint, because making it again replays the whole thread. */
+  const body=projBody(),wide=!!body&&body.clientWidth>=1000;
+  const tabs=(wide?[]:[['chat','Chat']]).concat(PROJ_TABS);
+  if(wide&&PROJ.tab==='chat')PROJ.tab='overview';
+  const main=kStack();
+  main.append(kTabs(tabs.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
+  if(PROJ.tab==='chat')main.append(projChatBox(p,560));
+  else ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(main,p);
+  page.append(wide?kAside(main,projChatBox(p,680)):main);
+}
+function projChatBox(p,height){
+  if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},
+    kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
+  if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
+    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team about '+(p.title||p.name)+'…');PROJ.chatCid=p.chat;
+    PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
+  }
+  PROJ.chatEl.style.setProperty('--h',height+'px');
+  return PROJ.chatEl;
 }
 
 function projOverview(page,p){
@@ -63247,22 +63655,63 @@ function projOverview(page,p){
 
 function projTeam(page,p){
   const co=p.company||{};
-  const rows=(p.team||[]).map(t=>kRow({lead:kFace(avatarSrc(t.name),true),title:'@'+t.name,sub:[t.title,t.department].filter(Boolean).join(' · ')||'agent',
-    on:()=>{if(typeof agentEdit==='function')agentEdit(t.name)}}));
+  const rows=(p.team||[]).map(t=>kRow({lead:kFace(avatarSrc(t.name),true),title:'@'+t.name,
+    sub:[t.title,t.department,t.made?'made for it':''].filter(Boolean).join(' · ')||'agent',
+    meta:[kBtn('Open',()=>{if(typeof agentEdit==='function')agentEdit(t.name)},{size:'sm',kind:'quiet'}),
+      kBtn('Take off',async()=>{
+        if(!await osConfirm('Take @'+t.name+' off '+(p.title||p.name)+'?',co.made?'They leave its company too, and stay one of your agents.':'They stay one of your agents and in '+(co.name||'their company')+'.',{confirmText:'Take off'}))return;
+        const r=await projDo('off',()=>projApi(projUrl(p.name,'/team/'+encodeURIComponent(t.name)),'DELETE'));if(r)toast(r.words);
+      },{size:'sm',kind:'quiet',icon:'x'})]}));
   page.append(kSec({title:co.name?(co.made?'Its own company, '+co.name:'Working in '+co.name):'Its team',
-    sub:'Ordinary agents in an ordinary company. Tap one to change its brain, tools or soul.',actions:[kBtn('Open the Office',()=>openApp('office'),{size:'sm'})]},
-    rows.length?kList(rows):kEmpty({icon:'team',title:'Nobody is on it yet',body:'Add people to its company in the Office.'})));
+    sub:'Ordinary agents in an ordinary company. Open one to change its brain, tools or soul.',actions:[kBtn('Open the Office',()=>openApp('office'),{size:'sm'})]},
+    rows.length?kList(rows):kEmpty({icon:'team',title:'Nobody is on it yet',body:'Add someone below.'})));
+  if(!co.name){page.append(kNote('It has no company yet, so there\'s nowhere to seat anybody.','warn'));return}
+  page.append(kSec({title:'Add someone',sub:'They sit in '+co.name+' and hear the project\'s brief.'},
+    projAddForm(p.departments||[],(p.team||[]).map(t=>t.name),spec=>projTeamAdd(p,spec,false))));
+}
+async function projTeamAdd(p,spec,move){
+  let r;
+  try{r=await projApi(projUrl(p.name,'/team'),'POST',{...spec,move})}
+  catch(e){
+    const m=/works in (.+?)\. Move them/.exec(e.message||'');
+    if(m&&!move&&await osConfirm('Move @'+spec.agent+' from '+m[1]+'?','They leave '+m[1]+' and work on '+(p.title||p.name)+'.',{confirmText:'Move them'}))return projTeamAdd(p,spec,true);
+    if(!m)toast(e.message,{kind:'err'});
+    return;
+  }
+  PROJ.add=null;toast('✓ @'+r.agent+' is on the team, in '+r.department);projLoad();
 }
 
 function projKnowledge(page,p){
   const k=p.knowledge||{};
   const t=kInput({rows:3,placeholder:'Something the team should know: a decision, a fact, a link'});
   page.append(kSec({title:'What it knows',sub:'This project\'s own memory: what its agents learn here, and what you add. It stays out of your other work.'},
-    kGrid(170,kStat(String(k.memories||0),'memories'),kStat(String(k.facts||0),'facts in its graph')),
+    kGrid(170,kStat(String(k.memories||0),'memories'),kStat(String(k.facts||0),'facts in its graph',()=>openApp('profile'))),
     kCard({},kField('Add something',t),kBar({},kBtn('Add it',async()=>{const v=t.value.trim();if(!v)return;
-      await projDo('know',()=>projApi(projUrl(p.name,'/knowledge'),'POST',{text:v}));toast('✓ Added to what it knows')},{kind:'primary'}))),
-    (k.recent||[]).length?kList((k.recent||[]).map(m=>kRow({lead:kMark('k_book',p.tint,'sm'),title:m.text}))):
-      kEmpty({icon:'k_book',title:'Nothing yet',body:'Chat about it, or add something above.'})));
+      await projDo('know',()=>projApi(projUrl(p.name,'/knowledge'),'POST',{text:v}));toast('✓ Added to what it knows')},{kind:'primary'})))));
+  /* its graph: the facts filed in its space, drawn by the Graph page's own drawing (17b-kg.js) */
+  const g=PROJ.kg&&PROJ.kg.name===p.name?PROJ.kg:(PROJ.kg={name:p.name,d:null,sel:''});
+  if(g.d&&g.n!==(k.facts||0))g.d=null;           // the facts changed since it was drawn
+  g.n=k.facts||0;
+  const holder=kStack();
+  page.append(kSec({title:'How it connects',sub:'The people, tools and things this project\'s facts name. Tap one to see what it joins.',
+    actions:[kBtn('All of it in Profile',()=>{openApp('profile');setTimeout(()=>{if(typeof profileSetTab==='function')profileSetTab(2)},80)},{size:'sm'})]},holder));
+  const paint=()=>{
+    const d=g.d;
+    if(!d){holder.replaceChildren(kText('loading…'));return}
+    if(d.error){holder.replaceChildren(kNote(d.error,'err'));return}
+    if(!(d.facts||[]).length){holder.replaceChildren(kEmpty({icon:'k_graph',title:'No facts yet',
+      body:'They come as the team works and as you chat about it. What you add above is read into the graph too.',
+      action:kBtn('Fill from memory',async()=>{await kgFill();g.d=null;projPaint()},{kind:'primary'})}));return}
+    const sel=(d.nodes||[]).find(n=>n.id===g.sel);
+    const facts=sel?(d.facts||[]).filter(f=>f.s.toLowerCase()===sel.id||f.o.toLowerCase()===sel.id):(d.facts||[]);
+    holder.replaceChildren(kgGraphBox(g,420,()=>paint()),
+      kSec({title:sel?sel.name:'Its facts',sub:sel?kCount(sel.degree,'connection','connections'):'Newest first.'},kgFactList(facts,sel?40:20)));
+  };
+  paint();
+  if(!g.d)projApi('/api/kg/view?project='+encodeURIComponent(p.name)).then(d=>{g.d=d;g.pos=null;g.cam=null;if(PROJ.tab==='knowledge')paint()},
+    e=>{g.d={error:e.message};paint()});
+  (k.recent||[]).length&&page.append(kSec({title:'Its memories',sub:'Newest first.'},
+    kList((k.recent||[]).map(m=>kRow({lead:kMark('k_book',p.tint,'sm'),title:m.text})))));
 }
 
 function projExtensions(page,p){
@@ -63302,11 +63751,38 @@ function projCode(page,p){
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
     kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
       v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
-  page.append(kSec({title:'Forget it here',sub:'Its missions and settings here go. Its files, repository, company, people and knowledge are kept.'},
-    kBar({},kBtn('Forget this project here',async()=>{
-      if(!await osConfirm('Forget '+p.name+' here?','Its missions and settings here go. Its files, repository, company, people and knowledge are kept.',{danger:true,confirmText:'Forget it'}))return;
-      await projDo('forget',()=>projApi(projUrl(p.name),'DELETE'));projBack();
-    },{kind:'danger'}))));
+}
+
+/* change what it's called on screen and its brief; the folder and the repository keep the name */
+function projEditSheet(p){
+  const b=p.brief||{},v={title:p.title||'',goal:b.goal||'',audience:b.audience||'',notes:b.notes||''};
+  const save=kBtn('Save',async()=>{sh.close();await projDo('edit',()=>projApi(projUrl(p.name),'PUT',v));toast('✓ Saved. The team hears it from their next step.')},{kind:'primary'});
+  const sh=kSheet({title:'Edit '+(p.title||p.name),sub:'Its folder and repository stay '+p.name+'.',
+    actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    kField('Name',kInput({value:v.title,max:60,on:x=>{v.title=x}})),
+    kField('Goal',kInput({rows:2,value:v.goal,max:300,on:x=>{v.goal=x}})),
+    kField('Who it\'s for',kInput({value:v.audience,max:300,on:x=>{v.audience=x}})),
+    kField('Notes for the team',kInput({rows:4,value:v.notes,max:2000,on:x=>{v.notes=x}})));
+}
+/* delete: what always goes, what the person may tick, and what is never touched, before the button */
+function projDeleteSheet(p){
+  const r=p.removable||{},t={people:false,folder:false,knowledge:false};
+  const kids=[kNote('Its missions, settings and permissions go.'+(r.repo?' The GitHub repository '+r.repo+' is never touched.':''),'')];
+  if((r.people||[]).length||r.company){
+    const words=r.people.length?('Also remove the '+kCount(r.people.length,'person','people')+' made for it'+(r.company?' and its company, '+r.company:'')):('Also remove its company, '+r.company);
+    kids.push(kCheck(words,false,x=>{t.people=x}));
+    if(r.company_open)kids.push(kText(r.company+' is the company open now, so it stays: open another first to remove it.'));
+  }
+  kids.push(kCheck('Also delete its folder on this computer',false,x=>{t.folder=x}));
+  if(r.folder)kids.push(kText(r.folder));
+  if(r.knowledge)kids.push(kCheck(r.knowledge_shared?'Also forget what it knows (only once its company is removed too)':'Also forget what it knows',false,x=>{t.knowledge=x}));
+  const go=kBtn('Delete '+(p.title||p.name),async()=>{
+    sh.close();
+    const q='?people='+(t.people?1:0)+'&folder='+(t.folder?1:0)+'&knowledge='+(t.knowledge?1:0);
+    const res=await projDo('del',()=>projApi(projUrl(p.name,q),'DELETE'));
+    if(res){toast('✓ Deleted '+(p.title||p.name)+(res.left&&res.left.length?'. Kept: '+res.left.join(', '):''));projBack()}
+  },{kind:'danger',icon:'k_trash'});
+  const sh=kSheet({title:'Delete '+(p.title||p.name)+'?',sub:'Choose what goes with it.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),go]},...kids);
 }
 
 /* the project's conversation (one per project, made the first time), in Chat's Projects tab: its

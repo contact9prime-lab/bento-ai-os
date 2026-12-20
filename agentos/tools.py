@@ -3157,7 +3157,7 @@ class Toolbox(usersmod.Scoped):
                                        object=object, subject_type=subject_type, object_type=object_type)
         target_space = "" if everywhere and not self.store.is_section(space_id) else (space_id or "")
         eid = self.store.kg_add(subject, relation, object, subject_type, object_type,
-                                space_id=target_space)
+                                space_id=target_space, source="agent")
         where = "everywhere" if not target_space else "in this space"
         return f"added to knowledge graph {where}: {subject} —{relation}→ {object} (edge {eid})"
 
@@ -8967,7 +8967,9 @@ WORKSPACE_TOOL_SCHEMAS = [
                        "with no API). Opens the site; when it asks for a sign-in, a code or a check, the "
                        "person does it in the browser window or from their phone, and the browser keeps them "
                        "signed in. You never see or type their password. Use it when they say 'log in to my "
-                       "Instagram' or before building a mission on a site they have not signed in to yet.",
+                       "Instagram' or before building a mission on a site they have not signed in to yet. "
+                       "Not for GitHub repositories: a project's repository is worked on with the git and "
+                       "project_ tools through the person's GitHub connection (Projects, Connect GitHub).",
         "parameters": {"type": "object", "properties": {
             "site": {"type": "string", "description": "the site, like instagram.com or portal.acme.com"},
             "page": {"type": "string", "description": "a sign-in page if the front page has none, optional"}},

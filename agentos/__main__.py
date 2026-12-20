@@ -5465,14 +5465,101 @@ def _project_cli(args):
             fail(e)
         print("✓ Added to the project's knowledge.")
         return
-    if act == "forget":
-        if not args.yes and input(f"  Forget {p['name']} here? Its files, company and knowledge stay. [y/N] "
+    if act == "edit":
+        brief = {k: getattr(args, k) for k in ("goal", "audience") if getattr(args, k)}
+        if not args.title and not brief:
+            fail("bento project edit NAME [--title T] [--goal G] [--audience A]")
+        p = pm.edit(store, p["name"], args.title or None, brief or None)
+        print(f"✓ {p['title']} is saved. Its folder and repository stay {p['name']}.")
+        return
+    if act == "team":
+        how = rest[1] if len(rest) > 1 else "list"
+        if how == "list":
+            for t in pm.team(cfg, store, p):
+                print(f"  @{t['name']:<22} {t.get('title') or '':<24} {t.get('department') or ''}"
+                      + ("   (made for it)" if t.get("made") else ""))
+            print("\n  Add:    bento project team NAME add ROLE | --title T [--about A] | --agent NAME  [--department D]")
+            print("  Roles:  " + ", ".join(r["role"] for r in pm.roles()))
+            print("  Remove: bento project team NAME remove AGENT")
+            return
+        if how == "add":
+            spec = {"department": args.department or ""}
+            if args.agent:
+                spec["agent"] = args.agent
+            elif args.title:
+                spec.update(title=args.title, about=args.about or "")
+            elif len(rest) > 2:
+                spec["role"] = rest[2]
+            else:
+                fail("say who: a role, --title, or --agent")
+            try:
+                got = pm.add_to_team(cfg, store, p["name"], spec, move=args.move)
+            except companymod.WorksElsewhere as e:
+                fail(f"{e} Add --move to move them.")
+            except (pm.ProjectError, ValueError) as e:
+                fail(e)
+            save()
+            print(f"✓ @{got['agent']} is on the team, in {got['department']}.")
+            return
+        if how == "remove" and len(rest) > 2:
+            try:
+                r = pm.remove_from_team(cfg, store, p["name"], rest[2])
+            except pm.ProjectError as e:
+                fail(e)
+            save()
+            print(f"✓ {r['words']}")
+            return
+        fail("bento project team NAME [list|add|remove]")
+    if act in ("forget", "delete"):
+        r0 = pm.removable(cfg, p)
+        also = [w for w, on in (("the people made for it" + (f" and {r0['company']}" if r0["company"] else ""), args.people),
+                                ("its folder", args.folder), ("what it knows", args.knowledge)) if on]
+        if not args.yes and input(f"  Delete {p['name']}? Its missions and settings go"
+                                  + (", and " + ", ".join(also) if also else "") + ". [y/N] "
                                   ).strip().lower() not in ("y", "yes"):
             return
-        r = pm.remove(store, p["name"])
-        print("✓ Forgotten here. Kept: " + (", ".join(r["left"]) or "nothing else"))
+        r = pm.remove(store, p["name"], cfg, people=args.people, folder=args.folder, knowledge=args.knowledge)
+        if args.people:
+            save()
+        print("✓ Deleted. Removed: " + ", ".join(r["gone"]) + ". Kept: " + (", ".join(r["left"]) or "nothing else"))
         return
-    fail("bento project [list|kinds|github|new|show|brief|know|autonomy|forget]")
+    fail("bento project [list|kinds|github|new|show|edit|team|brief|know|autonomy|delete]")
+
+
+def _kg_cli(args):
+    """`bento kg` — the knowledge graph (agentos/kgview.py): search it, fill it from what is
+    remembered, take a fact back. Reads and writes the account's own database, so it works with
+    the server down (filling asks the machine's brain)."""
+    import asyncio
+    from . import kgview, knowledge
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+    if act in ("show", "search"):
+        rows = kgview.facts(store)
+        if args.setup:
+            rows = rows + kgview.setup(cfg, store)
+        v = kgview.view(rows, " ".join(rest))
+        c = kgview.counts(kgview.facts(store))
+        print(f"  {c['things']} things, {c['facts']} connections, {c['learned']} learned on its own"
+              f"; {len(store.kg_unmined(10**6))} memories not in it yet (bento kg fill)")
+        for f in v["facts"][:args.limit]:
+            src = kgview.source_words(f["source"])
+            print(f"  {f['id'] or '-':<12} {f['s']}  —{f['r']}→  {f['o']}" + (f"   ({src})" if src else ""))
+        if v["total"] > args.limit:
+            print(f"  … and {v['total'] - args.limit} more (search to narrow it down)")
+        return
+    if act == "fill":
+        r = asyncio.run(knowledge.kg_from_memories(cfg, store))
+        print(f"✗ {r['why']}" if r.get("why") else
+              f"✓ {r['facts']} facts from {r['read']} memories" + (". More to read: run it again." if r.get("left") else "."))
+        return
+    if act == "forget":
+        if not rest:
+            print("  bento kg forget FACT_ID   (the id is the first column of bento kg)")
+            raise SystemExit(1)
+        ok = store.kg_delete_edge(rest[0])
+        print("✓ Taken back." if ok else "✗ there's no fact with that id")
+        raise SystemExit(0 if ok else 1)
 
 
 def _ways_cli(args):
@@ -14717,8 +14804,8 @@ def main():
     p_proj = verb("project", help="your projects: something to make, with a team, its own knowledge, git and extensions",
                   aliases=("projects",))
     p_proj.add_argument("action", nargs="?", default="list",
-                        choices=["list", "kinds", "templates", "github", "new", "show", "brief", "know",
-                                 "autonomy", "forget"])
+                        choices=["list", "kinds", "templates", "github", "new", "show", "edit", "team", "brief", "know",
+                                 "autonomy", "forget", "delete"])
     p_proj.add_argument("rest", nargs="*")
     p_proj.add_argument("--kind", default="saas", choices=["saas", "landing", "mobile", "api", "social", "ads", "custom"])
     p_proj.add_argument("--title", default="")
@@ -14730,8 +14817,21 @@ def main():
     p_proj.add_argument("--local", action="store_true", help="new: keep the repository on this computer only")
     p_proj.add_argument("--public", action="store_true", help="new: make the GitHub repository public")
     p_proj.add_argument("--ask", action="store_true", help="new: every push and pull request asks too")
+    p_proj.add_argument("--agent", default="", help="team add: one of your agents")
+    p_proj.add_argument("--about", default="", help="team add, with --title: what they do")
+    p_proj.add_argument("--department", default="", help="team add: which department they sit in")
+    p_proj.add_argument("--move", action="store_true", help="team add: move an agent from another company")
+    p_proj.add_argument("--people", action="store_true", help="delete: also the people (and company) made for it")
+    p_proj.add_argument("--folder", action="store_true", help="delete: also its folder on this computer")
+    p_proj.add_argument("--knowledge", action="store_true", help="delete: also what it knows")
     p_proj.add_argument("--yes", action="store_true")
     p_proj.add_argument("--user", default="")
+    p_kg = verb("kg", help="the knowledge graph: search it, fill it from memory, take a fact back")
+    p_kg.add_argument("action", nargs="?", default="show", choices=["show", "search", "fill", "forget"])
+    p_kg.add_argument("rest", nargs="*")
+    p_kg.add_argument("--setup", action="store_true", help="show/search: include your companies and projects")
+    p_kg.add_argument("--limit", type=int, default=60)
+    p_kg.add_argument("--user", default="")
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -15126,6 +15226,8 @@ def main():
         _recordings_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
+    elif args.cmd == "kg":
+        _kg_cli(args)
     elif args.cmd in ("project", "projects"):
         _project_cli(args)
     elif args.cmd == "services":
