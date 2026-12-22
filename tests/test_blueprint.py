@@ -259,7 +259,7 @@ def test_the_doors_to_an_xray():
     ws = (ROOT / "agentos/ui/src/js/09-websocket.js").read_text()
     assert "xrayLive(_cid,curBody.closest('.msg'))" in ws
     hist = (ROOT / "agentos/ui/src/js/14c-history.js").read_text()
-    assert "data-xray-run" in hist and "data-xray-conv" in hist
+    assert "stageXray({run:r.run_id}" in hist and "stageXray({conversation:r.conversation_id}" in hist
     fab = (ROOT / "agentos/ui/src/js/13-fabric.js").read_text()
     assert "stageXray({run:FG.run}" in fab
     srv = (ROOT / "agentos/server.py").read_text()

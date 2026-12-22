@@ -451,7 +451,7 @@ function deckNativeHTML(){
   </div>`;
 }
 /* The places inside apps (05b-places.js), as tiles that only a search shows: typing
-   "channel" on the wall finds Settings → Channels, "flow" finds Missions → Build. */
+   "channel" on the wall finds Settings → Channels, "flow" finds Missions. */
 var DECK_PLACES=[];      // what the wall's place tiles were drawn from, by index
 function deckPlacesHTML(){
   if(typeof placesAll!=='function')return '';

@@ -1886,7 +1886,7 @@ def seed_builtin(store) -> bool:
 
     Seeded WITHOUT triggers on purpose: a fresh install that starts doing things
     unattended at 08:00 because it was installed is a surprise, not a feature. The
-    trigger is one click away in Missions → Build, made deliberately.
+    trigger is one click away in Missions, made deliberately.
     """
     if store.list_flows():
         return False
@@ -1909,7 +1909,7 @@ def seed_builtin(store) -> bool:
     })
     try:
         store.log("system", "flows: seeded the built-in 'daily-briefing' flow (no trigger — "
-                            "add one in Missions → Build to make it run by itself)")
+                            "add one in Missions to make it run by itself)")
     except Exception:
         pass
     return True

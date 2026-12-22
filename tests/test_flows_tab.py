@@ -19,18 +19,18 @@ JS = ROOT / "agentos/ui/src/js"
 
 def test_flows_is_a_tab_and_not_under_the_list():
     jobs = (JS / "14a-jobs.js").read_text()
-    assert "['Missions','Flows','History','Edit','Shortcuts']" in jobs
+    assert "JOB_TAB_NAMES={run:'Missions',flows:'Flows',history:'History',routines:'Shortcuts'}" in jobs
     assert "flows:'Steps that run the same way every time" in jobs
-    lst = jobs[jobs.index("const rows=jobGroups(JOBS.installed);"):jobs.index("function jobNewView(")]
-    assert "job-flows" not in lst and "jobFlows(" not in lst, "the list of missions no longer ends on Flows"
+    lst = jobs[jobs.index("function jobListView("):jobs.index("function jobGroups(")]
+    assert "renderFlows" not in lst and "Flow" not in lst, "the list of missions no longer ends on Flows"
 
 
 def test_the_flows_tab_says_what_a_flow_is_once():
-    rec = (JS / "04h-recordings.js").read_text()
-    fn = rec[rec.index("async function jobFlows(box)"):]
+    tab = (JS / "14f-flows.js").read_text()
+    fn = tab[tab.index("function flowList("):]
     fn = fn[:fn.index("\n}\n")]
-    assert "Steps that run the same way" not in fn, "the tab's line says it; the section does not repeat it"
-    assert "＋ New flow" in fn
+    assert "Steps that run the same way" not in fn, "the tab's line says it; the list does not repeat it"
+    assert "'New flow'" in fn
 
 
 def test_a_flow_says_which_missions_play_it(tmp_path, monkeypatch):
@@ -53,8 +53,8 @@ def test_a_flow_says_which_missions_play_it(tmp_path, monkeypatch):
             assert row["missions"] == ["price-watch-t"]
         finally:
             store.delete_flow("price-watch-t")
-    rec = (JS / "04h-recordings.js").read_text()
-    assert "Played by " in rec and "jobStudio(m)" in rec
+    tab = (JS / "14f-flows.js").read_text()
+    assert "Played by " in tab and "jobStudio(m)" in tab
 
 
 def test_the_launchers_find_the_flows_tab():

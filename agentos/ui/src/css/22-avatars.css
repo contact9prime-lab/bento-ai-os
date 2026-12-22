@@ -9,7 +9,6 @@ img.av{image-rendering:pixelated;image-rendering:crisp-edges;display:inline-bloc
 .tool .head img.av-tool{width:20px;height:20px;margin-right:6px;border-radius:6px;vertical-align:-5px}
 img.av-log{width:22px;height:22px;margin-right:7px;border-radius:6px;vertical-align:-6px}
 .approval .atitle img.av-ap{width:26px;height:26px;margin-right:8px;border-radius:8px;vertical-align:-8px}
-.teamcard img.av-card,img.av-card{width:44px;height:44px;flex:0 0 44px;border-radius:12px}
 .hm-now img.av-home{width:22px;height:22px;margin-right:8px;border-radius:6px;vertical-align:-6px}
 img.av-set{width:30px;height:30px;border-radius:8px;margin-right:8px}
 .av-set-btn{display:inline-flex;align-items:center}

@@ -77,13 +77,13 @@ def test_the_page_opens_it_and_says_what_each_tab_is():
     js = (UI / "14a-jobs.js").read_text()
     st = (UI / "14d-missionstudio.js").read_text()
     # Open on a mission row opens the Mission Studio, which reads the detail route
-    assert "onclick=\"jobStudio(" in js and "if(JOBS.view==='studio')return msRender(body)" in js
+    assert "on:()=>jobStudio(j.name)" in js and "if(JOBS.view==='studio')return msRender(body)" in js
     assert "'/api/missions/'+encodeURIComponent(name)+'/detail'" in st
     for fn in ("function msFlow(", "function msExecutor(", "function msRunsPane(", "function msInspector("):
         assert fn in st, fn
-    # text nodes only: the one innerHTML is a face (avatarImg) and the app's own tab bar
-    assert "innerHTML" not in st.replace("s.innerHTML=avatarImg(", "").replace("tabs.innerHTML=jobTabs()", "")
-    for tab in ("run", "history", "build", "routines"):
-        assert f"{tab}:" in js[js.index("var JOB_TAB_WORDS="):js.index("function jobTabs(")]
+    assert "innerHTML" not in st, "text nodes only"
+    words = js[js.index("var JOB_TAB_WORDS="):]
+    for tab in ("run", "flows", "history", "routines"):
+        assert f"{tab}:" in words[:words.index("};")]
     srv = (Path(__file__).parent.parent / "agentos" / "server.py").read_text()
     assert '@app.get("/api/missions/{name}/detail")' in srv

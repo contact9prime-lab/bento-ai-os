@@ -20,7 +20,7 @@ from agentos.memory import Store                             # noqa: E402
 ROOT = Path(__file__).parent.parent
 UI = ROOT / "agentos" / "ui" / "src"
 STUDIO = (UI / "js" / "14d-missionstudio.js").read_text()
-CSS = (UI / "css" / "50-missionstudio.css").read_text()
+KIT = (UI / "css" / "52-kit.css").read_text()
 
 
 def _mission(tmp_path):
@@ -74,13 +74,13 @@ def test_permissions_and_refusals_are_said_in_words():
 def test_the_studio_is_one_place_with_a_flow_an_executor_and_runs():
     for part in ("'starts'", "'told'", "'master'", "'own'", "'delivers'", "'agent:'+m.name"):
         assert part in STUDIO, part
-    for tab in ("['flow','What it does']", "['exec','Executor']", "['runs','Runs']"):
+    for tab in ("{id:'flow',label:'What it does'}", "{id:'exec',label:'Executor'}", "{id:'runs',label:'Runs'}"):
         assert tab in STUDIO, tab
     # the executor groups permissions by who holds them, from the parts' own keys
     ex = STUDIO[STUDIO.index("function msExecutor("):STUDIO.index("function msAddBox(")]
     assert "(d.master||{}).grants" in ex and "m.grants" in ex
     # runs are the History rows for this mission, and can be downloaded
-    assert "/api/missions/history?mission=" in STUDIO and "/api/trace/run/" in STUDIO
+    assert "/api/missions/history?mission=" in STUDIO and "jobHistDoors(r)" in STUDIO
     assert "(x.runs||[])" in STUDIO          # runlog.history answers {"runs": …}
     # its switch, Run now, Edit and the X-ray are the ones the list already uses
     for fn in ("enableFlow(d.name", "jobRunNow(d.name)", "jobEdit(d.name)", "stageXray({mission:d.name}"):
@@ -92,7 +92,22 @@ def test_the_studio_keeps_the_page_rules():
     for line in STUDIO.splitlines():
         assert not line.startswith(("let ", "const ")), line
     assert "var MSTUDIO=" in STUDIO
-    # a phone gets one column with 44px controls, decided by the window's own width
-    assert "container-name:mstudio" in CSS and "@container mstudio (max-width:700px)" in CSS
-    phone = CSS[CSS.index("@container mstudio (max-width:700px)"):]
-    assert "min-height:44px" in phone and "scroll-snap-type:x mandatory" in phone and ".ms-wrap .ms .ms-back" in phone
+    # drawn from the kit alone: other missions beside it only where there's room, and the part you
+    # tap opens over the page where there's no column for it
+    assert "@container k (max-width:1180px)" in KIT and "kSide(JOBS.installed" in STUDIO
+    assert "function msBeside(" in STUDIO and "msSheet(d)" in STUDIO
+    # a switch keeps the page where it was and the sheet open
+    assert "replaceChildren(...kids.body)" in STUDIO
+
+
+def test_what_only_the_old_edit_tab_had_is_on_the_missions_page():
+    """Edit listed the same missions a second time. Its run with something to work on, the web
+    address that starts one, what the AI assumed in a draft, and deleting are here now."""
+    for words in ("Something for this run (optional)", "Copy the address", "It assumed: ", "Delete this mission",
+                  "Discard this draft"):
+        assert words in STUDIO, words
+    srv = (ROOT / "agentos/server.py").read_text()
+    assert 'd["hook"] = flowsmod.hook_url(' in srv
+    fab = (UI / "js" / "13-fabric.js").read_text()
+    for gone in ("function renderFabric(", "function flowDetail(", "function renderFabRuns("):
+        assert gone not in fab, gone

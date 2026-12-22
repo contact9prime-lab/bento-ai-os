@@ -131,10 +131,10 @@ def test_the_plan_route_proposes_and_saves_nothing(client, monkeypatch):
 
 def test_the_page_offers_a_draft_and_hands_the_web_part_to_the_agent():
     js = (ROOT / "agentos/ui/src/js/04h-recordings.js").read_text()
-    assert "m.appendChild(rcdPlanBox(r))" in js
-    assert "/plan'" in js and "/browse'" in js and "Do it in the browser" in js
-    i = js.index("function rcdPlanBox")
-    assert "innerHTML" not in js[i:], "the proposal is the AI's words: text nodes only"
+    tab = (ROOT / "agentos/ui/src/js/14f-flows.js").read_text()
+    assert "flowPlan(r)" in tab and "rcdPlanBrowse(r," in tab and "Do it in the browser" in tab
+    assert "/plan'" in js and "/browse'" in js
+    assert "innerHTML" not in tab, "the proposal is the AI's words: text nodes only"
 
 
 def test_the_risk_words_name_the_flow_not_its_id(tmp_path, monkeypatch):

@@ -11,7 +11,7 @@ later, and a card asks:
 **Make it one click** saves a Routine (the desktop's own replayable sequence, in Missions →
 Routines) and pins it to the desktop as a card with a Play button. Tick **Also play it every
 day at 9:00** and it becomes a daily schedule too, which you can change or stop in
-Missions → Schedule. **Not this one** means that sequence is never offered again in this
+Missions. **Not this one** means that sequence is never offered again in this
 browser.
 
 ![The routine, pinned to the desktop](screenshots/watch-widget.png)
@@ -37,4 +37,4 @@ Switch it off in Settings → Appearance → Characters → **Notice my routines
 
 - **Desktop and session UI:** the card, the pinned routine and its Play button.
 - **Terminal:** a terminal has no desktop to watch. A routine made here plays from the
-  prompt bar, from Missions → Routines, and from any chat through `run_automation`.
+  prompt bar, from Missions → Shortcuts, and from any chat through `run_automation`.

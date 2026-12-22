@@ -11148,7 +11148,7 @@ ALERTS & CHANNELS — bake delivery in; the user should not have to keep the win
 - For anything the user wants tracked/monitored, ALSO wire background checking:
   appTool('schedule_task',{prompt:'check <thing>; if <condition>, send the user a telegram_send alert',
   schedule_type:'interval', interval_minutes:N}) — this keeps working with the app closed.
-  A schedule the app creates is linked to it: it is listed with the app in Missions → Schedule
+  A schedule the app creates is linked to it: it is listed with the app in Missions
   and in App Studio, and asking twice for the same schedule keeps one.
 - To keep the app's NUMBERS fresh while it is closed, the schedule's prompt saves them into the
   app's data: 'fetch <data>; save it with update_app_data key "<key>"'. The app reads that key
@@ -21814,7 +21814,7 @@ async def api_device_permits(body: dict):
 
 @app.get("/api/devices/things")
 async def api_device_things():
-    """What a device trigger can name (Missions → Build → ＋ device): this hub's own boards for an
+    """What a device trigger can name (Missions → ＋ device): this hub's own boards for an
     admin, and the machines this hub set up for you, each thing with its id, name, kind and unit,
     and whether the machine sends its events live. Reads what is kept here; asks no machine."""
     from . import devtrig, teamlink
@@ -24302,13 +24302,16 @@ async def api_run_subagent(name: str, body: dict):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/missions/{name}/detail")
-async def api_mission_detail(name: str):
+async def api_mission_detail(name: str, request: Request):
     """A mission taken apart (missionview.py): how it starts, what it is told, who works on
     it, what it may reach, where it delivers, and its last run step by step."""
     from . import missionview
     d = missionview.detail(state["store"], state["cfg"], name)
     if not d:
         return JSONResponse({"error": f"no mission called {name}"}, status_code=404)
+    hook = next((t for t in state["store"].flow_triggers(name) if t["kind"] == "webhook"), None) if d["enabled"] else None
+    if hook:                    # its web address, built from how this request arrived, as /api/flows does
+        d["hook"] = flowsmod.hook_url(state["cfg"], name, hook, base=_base_url(request))
     return d
 
 
@@ -27772,7 +27775,7 @@ async def _run_chat(cid: str, data: dict):
             started = True
             await evsend({"type": "turn_start", "model": model})
             await evsend({"type": "status",
-                          "message": f"flow '{flow['name']}' started — watch it in Missions → Build"})
+                          "message": f"flow '{flow['name']}' started — watch it in Missions"})
             res = await state["fabric"].run_flow(
                 flow, text, origin={"surface": "gui", "ref": trig["id"]},
                 conversation_id=cid, trigger_id=trig["id"], approver=approver,
@@ -28979,7 +28982,7 @@ async def _run_build(data: dict):
 
         def sched_note() -> str:
             return "".join(f"\nScheduled for this app: {re.sub(r'^(already )?scheduled task [0-9a-f]+( for this app)?: ?', '', o)} "
-                           f"(Missions → Schedule)." for o in build_scheds)
+                           f"(Missions)." for o in build_scheds)
 
         async def bemit(ev):
             if ev.get("type") == "tool_end" and ev.get("name") == "schedule_task" and ev.get("ok"):
@@ -29014,7 +29017,7 @@ async def _run_build(data: dict):
             return False
 
         # The app being changed, so a schedule asked for here ("update it every 10
-        # minutes") is set up FOR it: listed with the app in Missions → Schedule and in
+        # minutes") is set up FOR it: listed with the app in Missions and in
         # the Studio, and its runs may save into the app's data. A new app has no id yet;
         # its own appTool('schedule_task') links itself when it runs.
         build_app_id = (existing or {}).get("id", "")
@@ -29022,7 +29025,7 @@ async def _run_build(data: dict):
             "\n=== SCHEDULES FOR THIS APP ===\nIf the person asks for something to happen on a "
             "clock while the app is closed (refresh it every 10 minutes, check a price every "
             "hour), set it up ONCE with {tool}: it belongs to this app, is listed with it in "
-            "Missions → Schedule, and each run can save into the app's data with "
+            "Missions, and each run can save into the app's data with "
             "update_app_data, which the app reads on open (and hears as the `appdata` event "
             "while open). Write the app to read that key. Refreshing while it is open is "
             "setInterval in the app. Say in one line which of the two you set up.\n")

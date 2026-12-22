@@ -1534,7 +1534,7 @@ async function paintTeamBrains(){
   let sa={},mods={};
   try{[sa,mods]=await Promise.all([fetch('/api/subagents').then(r=>r.json()),brainChoices()])}catch(e){}
   const list=(sa.subagents||[]);
-  if(!list.length){box.textContent='No specialists yet. Ask for one, or create one in Missions → Build → Agents.';return}
+  if(!list.length){box.textContent='No specialists yet. Ask for one, or create one in Settings → Agents.';return}
   // provider models and the agent CLIs installed here (Claude Code, Antigravity CLI, Codex)
   const models=((mods||{}).models||[]).map(m=>m.id);
   const names={};((mods||{}).models||[]).forEach(m=>names[m.id]=m.name||m.id);

@@ -555,6 +555,18 @@ function copilotAsk(appId,prompt,extra){
   };
   setTimeout(t,160);
 }
+/* A window that opens a view needing more width than it has is widened once, where the screen has room;
+   a maximised or snapped window, a phone, and one already wide enough are left alone. */
+function winRoom(w,want){
+  try{
+    if(!w||!w.el||w.max||w.snap||w.fs||document.body.classList.contains('phone'))return;
+    const have=w.el.offsetWidth,room=window.innerWidth-24;
+    if(have>=want||room<=have+40)return;
+    const nw=Math.min(want,room),left=parseInt(w.el.style.left,10)||0;
+    w.el.style.width=nw+'px';
+    if(left+nw>window.innerWidth-12)w.el.style.left=Math.max(12,window.innerWidth-12-nw)+'px';
+  }catch(e){}
+}
 function segTabs(id,labels,active,fn){
   return `<span class="seg" id="${id}">${labels.map((l,i)=>
     `<button class="${i===active?'on':''}" onclick="${fn}(${i})">${esc(l)}</button>`).join('')}</span>`;

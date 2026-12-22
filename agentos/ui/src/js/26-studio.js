@@ -483,7 +483,7 @@ function studioPanel(){
   const on=document.querySelector('.sttabs button.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 /* The schedules that keep this app fresh or watch for it (tasks.app_id), the same rows
-   Missions → Schedule lists. Asked for as "if I ask to set up the schedule, that
+   Missions lists. Asked for as "if I ask to set up the schedule, that
    connection should be there": a schedule set up for an app, from the app itself, from
    Chat or from here, is one row in both places. */
 async function studioSchedRows(){
@@ -508,9 +508,9 @@ async function studioSchedules(){
         <span class="sub">${t.last_status?'last run '+esc(st[t.last_status]||t.last_status)+(t.last_at&&typeof jobAgo==='function'?' '+esc(jobAgo(t.last_at)):''):'has not run yet'}</span></span>
       <button class="endbtn" onclick="studioOpenSchedules()">Open in Missions</button></div>`).join('')
     ||`<p class="mut" style="font-size:12px">Nothing runs for this app on its own yet. Ask above, for example
-       <i>check the prices every 10 minutes</i>, and it is set up here and in Missions → Schedule.</p>`;
+       <i>check the prices every 10 minutes</i>, and it is set up here and in Missions.</p>`;
 }
-function studioOpenSchedules(){openApp('tasks');refreshApp('tasks')}   // Missions → Schedule
+function studioOpenSchedules(){openApp('tasks');refreshApp('tasks')}   // Missions
 async function studioVersions(){
   const box=$('#st-panel'),live=$('#st-live');
   if(!box)return;

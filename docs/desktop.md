@@ -158,7 +158,7 @@ your text straight to the agent.
 
 It also finds the places inside apps by the words people use for them. Type **channel**,
 **telegram** or **whatsapp** and you get Settings → Channels. **flow**, **workflow** or
-**trigger** gives Missions → Build → Flows, **job** gives Missions, **api key** gives AI
+**trigger** gives Missions, **job** gives Missions, **api key** gives AI
 providers, **mail** gives Accounts. They are listed under "In apps", and Enter opens the pane
 itself, not just the app. The app wall's search finds them too, but only while you are
 searching, so the wall itself stays a wall of apps.
@@ -499,7 +499,7 @@ says so.
 Everybody on this machine has a small pixel-art character: **you**, **your agent**, and **every
 specialist** in Missions. It is the same character everywhere it appears — beside each message in
 Chat, on the approval card when it asks for something, on its lines in Logs, on its card in
-Missions → Build → Agents, on the home line, and on the Crew stage — so you learn who is who at a
+Settings → Agents, on the home line, and on the Crew stage — so you learn who is who at a
 glance instead of reading names.
 
 ![Chat with faces: you, a reply from the validator in its own face, and the writer asking for approval](screenshots/characters-chat.png)
@@ -599,7 +599,7 @@ an unbound corner teaches you nothing:
 | Bottom left | **All apps** — the app wall |
 | Bottom right | **Widgets** — the wall's other face |
 
-Rebind any corner in **Missions → Routines → Hot corners** to a desktop action, an app,
+Rebind any corner in **Missions → Shortcuts → Hot corners** to a desktop action, an app,
 or one of your automations. The action list is the same table the keyboard uses,
 so a corner can never do something a shortcut cannot.
 
@@ -618,18 +618,16 @@ phone a swipe still does it, because there is no corner to rest a finger in.
 
 ---
 
-## Automations
+## Shortcuts you make (automations)
 
-![Routines, in Missions, with saved routines, the hot-corner map and the step builder](screenshots/automations.png)
+![Editing a shortcut in Missions → Shortcuts: its name and three steps, and adding another](screenshots/automations.png)
 
-Routines live in **Missions → Routines** (they were an app of their own called Automations,
-and the screenshot still shows that title).
-
+They live in **Missions → Shortcuts**, with the hot corners under them.
 
 An automation is a **named, repeatable sequence of desktop steps**. Set one up
 once, and from then on it does exactly that — every time, from anywhere.
 
-Build one in **Missions → Routines**, or just describe it:
+Build one in **Missions → Shortcuts**, or just describe it:
 
 > *"Whenever I start work: open chat and the terminal, switch to the minimal
 > theme, and summarise what changed in my workspace. Call it Start work."*
@@ -884,7 +882,7 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **Permissions** | what your agents may do and what they did. Tabs: the policy map, grants, review, **Quarantine**, **Rules** (always-allow / always-deny) and the **Ledger** (every decision) |
 | **Logs** | everything the system did. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
 | **Token Analytics** | tokens in, out and in all, and money, by LLM and by account; an admin sets the shared LLMs and daily quotas |
-| **Missions** | what the machine does for you. Tabs: **Run** (your missions), **Build** (flows, agents, runs), **Schedule** (plain scheduled prompts) and **Routines** (named sequences and hot corners) |
+| **Missions** | what the machine does for you. Tabs: **Missions** (your missions and your agent's schedules), **Flows**, **History** and **Shortcuts** (named sequences and hot corners) |
 | **Personalize** | wallpapers and gallery |
 | **Snapshots** | restore points for the whole system |
 | **Settings** | providers, model, autonomy, appearance, voice, sandbox |

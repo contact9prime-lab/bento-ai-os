@@ -746,7 +746,7 @@ var OB_WIRE={
         setTimeout(()=>obRefresh(true),900);
       }finally{b.disabled=false}
     };
-    $('#ob-agent-studio').onclick=()=>{obClose();openApp('fabric')};
+    $('#ob-agent-studio').onclick=()=>{obClose();openApp('jobs')};
   },
 
   app(){
@@ -795,7 +795,7 @@ var OB_WIRE={
       if(r.error){out.innerHTML='';return obMsg(r.error,'warn')}
       obMsg('running — the inspector will follow it','ok');
       obClose();
-      if(typeof fgWatch==='function')fgWatch(r.run_id);else openApp('fabric');
+      if(typeof fgWatch==='function')fgWatch(r.run_id);else openApp('jobs');
     };
     $('#ob-flow-go').onclick=()=>make(false);
     $('#ob-flow-run').onclick=()=>make(true);
@@ -805,13 +805,12 @@ var OB_WIRE={
     const box=$('#ob-jobs');if(!box)return;
     if(typeof jobsLoad!=='function'){box.innerHTML='<p class="mut">Jobs are unavailable.</p>';return}
     await jobsLoad();
-    box.innerHTML=jobReadyLine()+jobPersonaBar()+'<div class="job-catalogue">'+jobCards(JOBS.pick)+'</div><div class="job-slot"></div>';
-    box._jobAfter=(slot,res)=>{
+    // the same catalogue Missions draws, from the kit, inside this step
+    const host=kInline();box.replaceChildren(host);
+    jobCatalogue(host,res=>{
       obMsg(`${res.flow.name} — runs ${res.next||'when you say so'}`,'ok');
       setTimeout(()=>obRefresh(true),1100);
-    };
-    jobPickable(box,box._jobAfter);
-    jobWirePersona(box,()=>jobRedrawCards(box));
+    });
   },
 
   channel(){

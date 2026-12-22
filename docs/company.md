@@ -296,7 +296,7 @@ bento company edit Forgeline --rename "Forgeline Works"
 
 Nothing new. A company is things this OS already has:
 
-- **Agents.** Each person is an ordinary specialist, in Missions → Build → Agents and
+- **Agents.** Each person is an ordinary specialist, in
   Settings → Agents, and editable there like any other. An agent that already exists
   with the same name joins its department as it is. Nothing about it is rewritten.
 - **Departments.** They are the Office's rooms. A department's head wears a ★ on the
@@ -725,7 +725,7 @@ desks and missions arrive switched off. See [the registry guide](registry.md#com
   mandate and the desk stay with the department.
 - **Add somebody, or move them between companies:** Companies & spaces → **＋ People** on the
   department. See [Add people, or move them](#add-people-or-move-them).
-- **Change a person:** Missions → Build → Agents, or Settings → Agents.
+- **Change a person:** Settings → Agents.
 - **Remove a department:** Design → ✕ next to it. Its people move to the open floor; the
   agents and the desk are not deleted.
 
@@ -821,7 +821,7 @@ asks you.
 
 **A mission belongs to the company it was made in.** It runs with that company's people,
 and keeps running with them while another company is open. Nobody from another company can
-be put on its roster. Missions → Build shows whose each mission is.
+be put on its roster. Missions shows whose each mission is.
 
 **Memory has two shelves.** What your agent learns about a business is kept in that
 company and read only there. What is about you (who you are, how you like to work) is

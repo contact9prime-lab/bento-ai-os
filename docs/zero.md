@@ -182,7 +182,7 @@ is written when the hub sets the Zero up (and for older Zeros when the hub start
 only that.
 
 Network → the Zero → *Manage* → **Schedules** lists them, with **Cancel**. They're also in
-Missions → Schedule with your other schedules.
+Missions with your other schedules.
 
 ![The hub's Network: a Zero's schedules, with when they run, what they last said, and Cancel](screenshots/zero-schedules-hub.png)
 

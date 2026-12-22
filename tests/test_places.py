@@ -35,7 +35,7 @@ def test_the_words_that_were_reported_find_their_place():
             by_word.setdefault(w, []).append(label)
     assert "Channels" in by_word["channel"] and "Channels" in by_word["whatsapp"]
     assert "Flows" in by_word["flow"] and "Flows" in by_word["workflow"]
-    assert "Run missions" in by_word["job"]
+    assert "Missions" in by_word["job"]
     # the app itself answers to its old names too
     assert re.search(r"jobs:\[[^\]]*'flow'[^\]]*'workflow'", _js("05b-places.js"))
 
@@ -49,9 +49,19 @@ def test_every_place_goes_somewhere_that_exists():
         m = re.match(r"placeSettings\('(\w+)'\)", go)
         if m:
             assert m.group(1) in tabs, f"{label} opens Settings tab {m.group(1)}, which does not exist"
-    fab = _js("13-fabric.js")
-    for sub in re.findall(r"placeMissions\('build','(\w+)'\)", _js("05b-places.js")):
-        assert f"fabTab==='{sub}'" in fab or sub == "flows"
+    tabs = re.search(r"var JOB_TABS=\[([^\]]*)\]", _js("14a-jobs.js")).group(1)
+    for tab in re.findall(r"placeMissions\('(\w+)'", _js("05b-places.js")):
+        assert f"'{tab}'" in tabs, f"Missions has no tab called {tab}"
+
+
+def test_every_door_into_settings_opens_a_tab_that_exists():
+    """A button that opened Settings on a tab with the wrong name showed an empty pane."""
+    st = _js("11-settings.js")
+    tabs = set(re.findall(r"^\s*\['(\w+)','[^']*','[^']+','[\w-]+'\]", st, re.M))
+    tabs |= set(re.findall(r"(\w+):'\w+'", re.search(r"SETTAB_ALIAS=\{([^}]*)\}", st).group(1)))
+    for f in JS.glob("*.js"):
+        for tab in re.findall(r"placeSettings\('(\w+)'", f.read_text()):
+            assert tab in tabs, f"{f.name} opens Settings tab {tab}, which does not exist"
 
 
 def test_every_launcher_reads_the_one_index():

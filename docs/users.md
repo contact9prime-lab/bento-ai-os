@@ -163,9 +163,7 @@ an app is a safe version of it; a copy of the quarter's invoices is a stale seco
 copy of the quarter's invoices, which is the problem rather than the fix. See
 [Safe folders](#safe-folders-the-agent-working-outside-its-own-home) below.
 
-Share from where the thing lives — an agent in Missions → Build, an app in App Studio:
-
-![The Agents tab in Missions → Build, each agent row carrying a Share button next to Test in chat](screenshots/sharing-agent-share-button.png)
+Share from where the thing lives: an agent in Settings → Agents, an app in App Studio.
 
 ![A confirmation: "Share market-watcher with everybody on this machine? They get a COPY. Changing yours afterwards does not change theirs, and nothing else of yours becomes visible."](screenshots/sharing-consent.png)
 

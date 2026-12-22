@@ -201,7 +201,6 @@ body.dev-mobile table.loglist td:nth-child(2){width:70px}
 body.dev-mobile .phead .ps{display:none}
 /* hot corners need a pointer that can rest in a corner; a phone has neither the
    pointer nor the corners to spare, so the picker isn't offered here */
-body.dev-mobile .hc-box{display:none}
 /* A segmented tab row is exactly as wide as its labels, and a phone is not.
    `.seg` is shared by every app that has tabs, so this was not one app's bug:
    measured in the App Store, six tabs came to 469px on a 390px screen and the

@@ -69,12 +69,10 @@ async def tidy(p):
 
 async def open_missions(p):
     await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove();JOBS.tab='flows';openApp('jobs');refreshApp('jobs')}")
-    await p.wait_for_selector(".job-flows .rcd-row", timeout=20000)
-    row = p.locator(".job-flows .rcd-row", has_text="Statement digest")
-    if await row.locator(".rcd-plan").count() == 0:
-        await row.locator(".rcd-steps").click()
-    await row.locator(".rcd-plan").wait_for(timeout=10000)
-    return row
+    await p.evaluate("id=>flowOpen(id)", next(r["id"] for r in call("GET", "/api/recordings")["recordings"] if r["name"] == "Statement digest"))
+    plan = p.locator(".win .k-sec", has=p.locator("h2", has_text="Or let the AI draft them")).last
+    await plan.wait_for(timeout=20000)
+    return plan
 
 
 async def main():
@@ -109,18 +107,18 @@ async def main():
                                       reduced_motion="reduce")
             p = await ctx.new_page()
             await p.goto(BASE + "/")
-            await p.wait_for_function("() => typeof openApp === 'function' && typeof rcdPlanBox === 'function'", timeout=30000)
+            await p.wait_for_function("() => typeof openApp === 'function' && typeof flowPlan === 'function'", timeout=30000)
             await p.wait_for_timeout(2000)
             print("\n1. The AI drafts the steps", flush=True)
             row = await open_missions(p)
-            await row.locator(".rcd-plan textarea").fill(
+            await row.locator("textarea").fill(
                 "Every Monday, get my statement from the Ledger, have it summed up in two lines, and tell me")
-            await row.locator(".rcd-plan .pact").click()
-            await p.wait_for_selector(".rcd-plan-list li", timeout=30000)
-            items = await p.eval_on_selector_all(".rcd-plan-list li span", "els=>els.map(e=>e.textContent)")
+            await row.get_by_role("button", name="Draft the steps").click()
+            await row.locator(".k-row").first.wait_for(timeout=30000)
+            items = await row.locator(".k-row-t").all_text_contents()
             print("     proposed:", items, flush=True)
             check(len(items) == 3 and items[0].startswith("In the browser:"), "three steps proposed, the web part in words")
-            left = await p.inner_text(".rcd-plan")
+            left = await row.inner_text()
             check("made up" in left, "the click the AI made up is left out, and said")
             check(flow()["count"] == 0, "a draft adds nothing by itself")
             await row.scroll_into_view_if_needed()
@@ -128,19 +126,21 @@ async def main():
             await p.screenshot(path=str(OUT / "flow-ai-draft-desk.png"))
             print("\n2. The person adds the agent's and the message step", flush=True)
             for i in (1, 2):
-                await p.locator(".rcd-plan-list li").nth(i).locator("button").click()
+                await row.locator(".k-row").nth(i).locator("button").click()
                 await p.wait_for_timeout(900)
             check(bool(wait(lambda: flow()["count"] == 2, 10)), "the two added steps are in the flow")
             print("\n3. The agent does the web part and hands the sign-in over", flush=True)
             row = await open_missions(p)
-            await row.locator(".rcd-plan-list li").first.locator("button").click()
+            await row.locator(".k-row").first.locator("button").click()
             # the chat says the agent waits for the person in the browser; they open it from there
             await p.wait_for_selector(".tool-need", timeout=60000)
             need = await p.inner_text(".tool-need")
             check("Sign in to the Ledger" in need and ".." not in need, f"the chat says what it waits for ({' '.join(need.split())[:90]!r})")
             await tidy(p)
             await p.screenshot(path=str(OUT / "flow-ai-waiting-desk.png"))
-            await p.locator(".tool-need button").first.click()
+            # the Web window comes to the front by itself; if it hasn't, the chat's button brings it
+            if not await p.locator(".win.active .bw-ask:not([hidden])").count():
+                await p.locator(".tool-need button").first.click()
             await p.wait_for_selector(".bw-ask:not([hidden])", timeout=30000)
             await p.wait_for_function("()=>{const c=document.querySelector('.bw-view .sv-cv');return c&&c.width>300}", timeout=30000)
             await p.wait_for_timeout(1200)
@@ -181,16 +181,16 @@ async def main():
                                       device_scale_factor=3, reduced_motion="reduce")
             p = await ctx.new_page()
             await p.goto(BASE + "/")
-            await p.wait_for_function("() => typeof rcdPlanBox === 'function'", timeout=30000)
+            await p.wait_for_function("() => typeof flowPlan === 'function'", timeout=30000)
             await p.wait_for_timeout(2000)
             row = await open_missions(p)
-            await row.locator(".rcd-plan textarea").fill("Get my statement and tell me")
-            await row.locator(".rcd-plan .pact").click()
-            await p.wait_for_selector(".rcd-plan-list li", timeout=30000)
-            await p.locator(".rcd-plan").scroll_into_view_if_needed()
+            await row.locator("textarea").fill("Get my statement and tell me")
+            await row.get_by_role("button", name="Draft the steps").click()
+            await row.locator(".k-row").first.wait_for(timeout=30000)
+            await row.scroll_into_view_if_needed()
             await tidy(p)
             await p.screenshot(path=str(OUT / "flow-ai-draft-phone.png"))
-            sizes = await p.eval_on_selector_all(".rcd-plan-list button", "els=>els.map(e=>Math.round(e.getBoundingClientRect().height))")
+            sizes = await row.locator(".k-row button").evaluate_all("els=>els.map(e=>Math.round(e.getBoundingClientRect().height))")
             check(all(s >= 40 for s in sizes), f"every button is finger-sized on a phone ({sizes})")
             wide = await p.evaluate("()=>document.documentElement.scrollWidth")
             check(wide <= 390, f"nothing runs off a 390px phone ({wide})")

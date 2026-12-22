@@ -60,6 +60,7 @@ or dark, plain or immersive.
 | List and row | `kList`, `kRow` | Rows inside one card divided by hairlines, each with a lead (a face, a mark), a title, a line and quiet facts on the right. |
 | Button | `kBtn` | `primary` (one per view), secondary (the default), `quiet` (a link-like action), `danger`. `size: 'sm'` for inside a row. |
 | Field | `kField`, `kInput`, `kSelect`, `kCheck` | A label above, the control, a hint below. |
+| Typing kept | `kKeep`, `kUsed` | A page is drawn again when what it shows changes. `kKeep(root)` before drawing, and what it returns after, keep a half-typed word, the caret and the focus. `kUsed(field)` when a button has used it. |
 | Choice | `kSeg`, `kChoices` | A few short options (`kSeg`), or options that need a sentence each (`kChoices`, cards). |
 | Chip | `kChip` | A fact or a status. A status chip (`ok`, `warn`, `err`) has a dot and a word. |
 | Stat | `kStat` | One number and what it counts. Pressable when it opens the place it counts. |
@@ -72,6 +73,10 @@ or dark, plain or immersive.
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
+| Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
+| Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
+| Words | `kWords`, `kInLink` | Text somebody wrote, kept as they wrote it, and a link inside a sentence that opens what the sentence names. |
+| Inline | `kInline` | A root inside another app's screen (setup's mission step), with no scrolling or background of its own. |
 | Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
 
 `kGallery` draws every component on one page (the picture at the top). `kEl` (a tag, a class and its text) is what the others are made of. An app calls it only with a kit class,
@@ -87,5 +92,5 @@ for an element no builder covers (a plain wrapper).
 
 ## Which apps are on the kit
 
-Projects is the first. Missions, the Registry, App Studio, Chat and Settings move one at a time,
-each with screenshots before and after. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Projects, the knowledge graph and Missions. The Registry, App Studio, Chat and Settings move one at
+a time, each with screenshots before and after. `KIT_APPS` in `tests/test_design_kit.py` is the list.

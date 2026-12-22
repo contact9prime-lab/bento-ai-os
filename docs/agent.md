@@ -337,7 +337,7 @@ process.
 
 ## Scheduler & jobs
 
-**Missions → Schedule** (once an app of its own called Scheduler) runs recurring background **jobs** — a prompt executed on a schedule (interval,
+**Missions** (once an app of its own called Scheduler) runs recurring background **jobs** — a prompt executed on a schedule (interval,
 daily, or once). A job runs headless and is told to deliver its result: save a report and/or message
 you on Telegram. Create one from the app, or just ask: *"every morning at 9, summarize my calendar
 and send it to Telegram."*

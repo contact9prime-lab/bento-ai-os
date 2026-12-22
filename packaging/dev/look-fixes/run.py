@@ -55,7 +55,7 @@ raw["company"].update(name="Quant Trading", about="a trading desk")
 plan, _ = company.normalize(raw, names)
 company.apply(cfg, store, plan, {"mail": False, "calendar": False}, talk=False)
 cfgmod.save_config(cfg)
-# a mission with one run recorded, for its Details panel
+# a mission with one run recorded
 from agentos import jobs
 name = jobs.install(cfg, store, "page-watch", {"url": "https://example.com/pricing", "deliver": "report"})["flow"]["name"]
 rid = store.fabric_run_start("flow", name, "go", flow=name)
@@ -264,32 +264,6 @@ async def step_cards(pw):
     await b.close()
 
 
-async def mission_detail(pw, phone=False):
-    b, p, errs = await page_for(pw, phone=phone, motion=False)
-    await p.evaluate("()=>{JOBS.tab='run';openApp('jobs')}")
-    await p.wait_for_selector(".job-row", timeout=20000)
-    await p.locator(".job-row button", has_text="Open").first.click()
-    await p.wait_for_selector(".ms-step", timeout=15000)
-    await p.wait_for_timeout(500)
-    steps = await p.locator(".ms-flow > li").count()
-    run = " ".join((await p.inner_text(".ms-insp")).split())
-    check(steps >= 5 and "hands “Fetch the pricing page" in run and "uses fetch_url" in run,
-          f"the mission opens as {steps} parts, with its last run: {run[:90]!r}")
-    await p.screenshot(path=str(OUT / f"mission-details-{'phone' if phone else 'desk'}.png"))
-    if not phone:
-        await p.evaluate("()=>{JOBS.view='list';refreshApp('jobs')}")
-        await p.wait_for_timeout(800)
-        say = await p.inner_text(".job-tabsay")
-        check("Open one" in say, f"the tab says what it is: {say!r}")
-        await p.evaluate("()=>jobSetTab(4)")
-        await p.wait_for_timeout(1200)
-        say = await p.inner_text(".job-tabsay")
-        check("Shortcuts on this desktop" in say, "Routines says what it is")
-        await p.screenshot(path=str(OUT / "missions-routines-desk.png"))
-    check(not errs, f"no page errors in Missions: {errs[:2]}")
-    await b.close()
-
-
 async def approvals_and_reads(pw):
     b, p, errs = await page_for(pw, motion=False)
     # the server's own read-only mark arrives through the real MCP SDK
@@ -387,9 +361,6 @@ async def main():
             await toast_over_dialog(pw)
             print("\n4. Step cards", flush=True)
             await step_cards(pw)
-            print("\n5. A mission taken apart", flush=True)
-            await mission_detail(pw)
-            await mission_detail(pw, phone=True)
             print("\n6. Approvals, and a tool that only reads", flush=True)
             await approvals_and_reads(pw)
             print("\n7. A private registry", flush=True)

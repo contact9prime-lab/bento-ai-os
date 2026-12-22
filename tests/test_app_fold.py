@@ -64,8 +64,9 @@ def test_each_host_draws_the_tab():
     # Schedule was folded into Missions (2026-12): your agent on a schedule is a mission whose
     # team is your agent, listed in the same tab (docs/design/blocks.md)
     # Flows (fixed steps a mission can play) have a tab of their own, not the list's bottom
-    assert "var JOB_TABS=['run','flows','history','build','routines'];" in jobs
-    assert "renderTasks(sch,{inline:true})" in jobs and "await renderAutomations(" in jobs
+    assert "var JOB_TABS=['run','flows','history','routines'];" in jobs, "Edit was the same missions a second time"
+    assert "['tasks','schedule'].includes" in jobs or "function jobOldTab(" in jobs, "an old door still lands somewhere"
+    assert "jobSchedules(" in jobs and "return renderJobShortcuts(body)" in jobs
 
 
 def test_the_old_id_opens_the_host_on_its_tab():

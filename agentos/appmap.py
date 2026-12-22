@@ -237,7 +237,7 @@ def gather(store, aid: str, cfg: dict | None = None, mcp=None, now: float | None
                            task_id=r.get("id"), last_status=r.get("last_status") or ""))
     if items:
         groups.append({"id": "sched", "label": "On a schedule", "glyph": "◷", "items": items,
-                       "words": "What runs for the app with the app closed (Missions → Schedule)."})
+                       "words": "What runs for the app with the app closed (Missions)."})
 
     # what it offers your agent
     items = [_item("svc:" + s["name"], s["name"], "service", "offered", s.get("description") or "")

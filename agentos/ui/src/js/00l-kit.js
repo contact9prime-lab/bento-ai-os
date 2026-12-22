@@ -148,7 +148,8 @@ function kInput(o){
   if(o.placeholder)i.placeholder=o.placeholder;
   if(o.max)i.maxLength=o.max;
   if(o.label)i.setAttribute('aria-label',o.label);
-  if(o.on)i.addEventListener('input',()=>o.on(i.value));
+  // a field given a value is the app's to remember; one that isn't is kept by kKeep across a redraw
+  i.addEventListener('input',()=>{if(o.value===undefined)i.dataset.typed='1';if(o.on)o.on(i.value)});
   if(o.enter)i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!o.rows){e.preventDefault();o.enter(i.value)}});
   return i;
 }
@@ -159,6 +160,21 @@ function kSecret(placeholder){
   i.autocomplete='off';i.spellcheck=false;i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');
   return i;
 }
+/* A page is drawn again when something it shows changed, and that must not lose what somebody is in the
+   middle of typing. Call it before drawing: what comes back puts the words, the caret and the focus
+   into the same field of the new page. A button that has used a field's words calls kUsed on it. */
+function kKeep(root){
+  const sig=()=>{const seen={},m=[];root.querySelectorAll('input.k-in,textarea.k-in').forEach(i=>{
+    const k=(i.getAttribute('aria-label')||'')+'|'+(i.placeholder||'')+'|'+i.type;seen[k]=(seen[k]||0)+1;m.push([k+'#'+seen[k],i])});return m};
+  const kept=new Map();
+  sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
+    let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
+    kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
+  return ()=>{if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
+    if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
+    if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
+}
+function kUsed(...fields){fields.forEach(i=>{delete i.dataset.typed})}
 function kSelect(options,value,on){
   const s=kEl('select','k-in');
   options.forEach(o=>{const op=kEl('option','',o.label);op.value=o.value;if(o.value===value)op.selected=true;s.append(op)});
@@ -309,6 +325,42 @@ function kSheet(o,...kids){
   return {el:sh,close};
 }
 
+/* the kit inside a page that isn't on it yet (a step of setup): the tokens and the components, with no
+   scrolling and no page of its own */
+function kInline(...kids){return kKids(kEl('div','k k-inline'),kids)}
+
+/* what happens, top to bottom: each part {title, lines, on, selected, state, tint, kids} is a card on a
+   line, pressable when it has `on`. For a mission's parts, a flow's steps, anything that runs in order */
+function kFlow(parts){
+  const f=kEl('ol','k-flow');
+  parts.filter(Boolean).forEach(p=>{
+    const li=kEl('li','k-flow-i'+(p.state?' '+p.state:''));kTint(li,p.tint);
+    const c=kCard({title:p.title,sub:p.sub,side:p.side,on:p.on,selected:p.selected,label:p.label});
+    if(p.on)c.setAttribute('aria-pressed',p.selected?'true':'false');
+    if((p.lines||[]).length)c.append(kLines(p.lines));
+    kKids(c,p.kids);
+    li.append(c);f.append(li)});
+  return f;
+}
+function kLines(lines){const d=kEl('div','k-lines');lines.filter(Boolean).forEach(l=>d.append(l instanceof Node?l:kEl('div','',l)));return d}
+
+/* the other things like this one, beside the one that's open: {value,title,sub}. A narrow page has no
+   room for it and goes back to the list instead */
+function kSide(items,value,on,...main){
+  const n=kEl('nav','k-nav');
+  items.forEach(it=>{const b=kEl('button','k-nav-i'+(it.value===value?' on':''));b.type='button';
+    if(it.value===value)b.setAttribute('aria-current','true');
+    b.append(kEl('b','',it.title));if(it.sub)b.append(kEl('span','',it.sub));
+    b.onclick=()=>on(it.value);n.append(b)});
+  const w=kEl('div','k-side');w.append(n,kKids(kEl('div','k-stack'),main));return w;
+}
+
+/* a name inside a sentence that opens what it names */
+function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='button';if(title)b.title=title;
+  b.onclick=e=>{e.stopPropagation();on(e)};return b}
+/* words somebody wrote (a brief, an answer), kept as they wrote them */
+function kWords(text){return kEl('div','k-words',text)}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -336,6 +388,10 @@ function kGallery(){
       {value:'b',title:'Mobile app',icon:'k_phone',tint:'#0284c7',body:'One codebase for both phones.',foot:['Supabase']},
       {value:'c',title:'Ad campaign',icon:'k_megaphone',tint:'#ea580c',body:'Copy, creatives and a spend check.',foot:['Meta Ads']}],'a',noop,220)),
     kGrid(170,kStat('12','people on it',noop),kStat('3 of 4','extensions set up'),kStat('48','things it knows'),kStat('2 of 3','missions on')),
+    kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
+      {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
+      {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
+      {title:'Delivers',lines:['to your Brief']}])),
     kSplit('1fr',
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),

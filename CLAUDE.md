@@ -330,14 +330,12 @@ refuses to lock rather than shipping a door that never opens again. Full reasoni
 
 ## One object, one app: a mission is a flow, and the app is Missions
 
-The app in the dock is **Missions**. Its *Run* tab is the value view (the catalogue by
-persona, what each mission did, what it holds); its *Build* tab is the flows editor —
-flows, the agents on their rosters, every run — that used to be a separate app called
-Workflows. They were two apps over one table: a mission is a flow with a recipe behind
-it (`flows.job`), and enabling one under Run put a row in Workflows. So Workflows is gone
-from the dock, the deck and the docs; `openApp('fabric')` and `refreshApp('fabric')` are
-ALIASED to Missions → Build (`APP_ALIAS` in `04-wm.js`), so every handoff, onboarding
-step and fabric event lands where the thing now lives without remembering the rename.
+The app in the dock is **Missions**: tabs Missions, Flows, History, Shortcuts. It once had an
+Edit (Build) tab, the flows editor that used to be an app called Workflows, and that listed the
+same missions a second time. What only it had is on the mission's own page now (a run with
+something to work on, the web address that starts one, what the AI assumed in a draft, delete),
+agents are Settings → Agents, runs are History. `openApp('fabric')` and an old tab name land where
+the thing now lives (`APP_ALIAS` in `04-wm.js`, `jobOldTab` in `14a-jobs.js`).
 
 The code keeps saying `flow` (`flows` table, `/api/flows`, `flow.write`, `create_flow`)
 and `job` (`flows.job`, `/api/jobs`) — an identifier rename would cost every install its
@@ -345,7 +343,7 @@ grants' `source_ref` for a word nobody sees. That is the one divergence left, an
 invisible: neither word is on screen.
 
 **The same rule folded eight more apps into tabs (UX review S2).** Scheduler and
-Automations are Missions → Schedule and Routines; Policies, Audit and Quarantine are
+Automations are Missions → Missions and Shortcuts; Policies, Audit and Quarantine are
 Permissions → Rules, Ledger and Quarantine; Memory, Knowledge Graph and Soul are Profile →
 Memory, Graph and Soul. `APP_FOLD` in `04-wm.js` maps each old id to its host and tab, so
 `openApp('audit')`, a handoff, a place and an old stored deck all land on the tab. Two
@@ -498,21 +496,28 @@ output box is looked up again after the await. Writing into the element captured
 how the card vanished. Drafts (`flows.compose`, `compose_subagent`) ask `executors.ask_brain`, the
 MACHINE's brain. Asking only `default_model` said "no model configured" on a Claude Code machine.
 
-**The Missions tab is every flow** (`jobs.installed(every=True, cfg=)`, `kind` mission/desk/builtin/flow and `company` per row, `jobGroups`/`jobEdit` in 14a-jobs.js; `tests/test_missions_one_list.py`, live run `packaging/dev/missions-list/run.py`). Asked as "how is this different from Edit": Edit listed every flow and Missions only the recipes. `installed()` with no argument stays recipe-only for `bento job list`. Edit loads `/api/flows` before `openFLW`, or a Missions tab opened first opened an empty new mission.
+**The Missions tab is every flow** (`jobs.installed(every=True, cfg=)`, `kind` mission/desk/builtin/flow and `company` per row, `jobGroups`/`jobEdit` in 14a-jobs.js; `tests/test_missions_one_list.py`, live run `packaging/dev/missions-kit/run.py`). Asked as "how is this different from Edit": Edit listed every flow and Missions only the recipes. `installed()` with no argument stays recipe-only for `bento job list`. Edit loads `/api/flows` before `openFLW`, or a Missions tab opened first opened an empty new mission.
 
-**The Missions tab is two views, never one long page** (`JOBS.view`, `jobNewView`, `#job-new`/`#job-back` in 14a-jobs.js;
-live run `packaging/dev/missions-list/run.py`). Reported as "the mission page is
-completely scattered, why does it have things in the bottom". **Your missions** is what exists (missions by company, your
-agent on a schedule) and Open shows one in the Mission Studio; **＋ New mission** is describe-your-own, then the catalogue
-by persona. Arriving to make one (`JOBS.pick`, `aiDraft`, `want`) or having none opens New mission; a mission just made goes
-back to the list. Never put the catalogue or the draft box under the list again.
+**Missions is on the design kit** (`14a-jobs.js` list and catalogue, `14d-missionstudio.js` one mission, `14f-flows.js`,
+`14c-history.js`, `14g-shortcuts.js`, all in `KIT_APPS`; `docs/missions.md`, live walk `packaging/dev/missions-kit/run.py`, which
+photographs every tab at both sizes and then presses every control and reads the change back). Asked for as "also fix mission
+onto new look". Seven rules:
+- **Two views, never one long page**: the list, and New mission (describe your own, then the catalogue). Arriving to make
+  one (`JOBS.pick`, `aiDraft`, `want`) or having none opens New mission. Never put the catalogue under the list again.
+- **A redraw keeps what somebody is typing** (`kKeep` before drawing, `kUsed` when a button has used the words; `jobPaint`
+  does it for every tab). Found by the walk: turning a permission off redrew the page a moment later, and a site being
+  typed in the box beside it was gone. A field given a `value` is the app's to remember; a recipe's answers are
+  `JOBS.answers`.
+- **The part you tap** is beside the flow over 1000px (`msBeside`), and in a sheet under that, repainted after a switch.
+- **A row's words are never crushed** (`.k-row` wraps, its text has a 180px basis): an input and a button in a row left
+  one letter per line. More than one control beside a title goes in a card.
+- **A function name is shared by the whole bundle**: `renderShortcuts` was already the keyboard list, so the Shortcuts
+  tab showed keys. `placeSettings(tab)` with a name that isn't a tab is an empty pane; `test_places.py` reads every one.
+- **Setup draws the same catalogue** (`jobCatalogue(kInline(), after)`), so the two can't drift.
+- A tab folded away takes its buttons with it: Try it, Share and Delete for an agent were only on the old Agents tab, and
+  are on its card in Settings → Agents.
 
-Keep `jobs.py` free of HTTP and asyncio. That is what lets `bento job` be the same
-catalogue and the same install on a headless Pi, which is where a standing job earns its
-keep and where there is no wizard.
-
-**A mission opens as its whole flow** (`agentos/missionview.py`, `/api/missions/{name}/detail`, `jobDetail`/`jobFlowNode`
-in 14a-jobs.js, `bento job show`; `tests/test_mission_view.py`). Asked as "I don't get the details, what the flow of the
+**A mission opens as its whole flow** (`agentos/missionview.py`, `/api/missions/{name}/detail`, `bento job show`; `tests/test_mission_view.py`). Asked as "I don't get the details, what the flow of the
 mission is". Six steps read from the records it already has (flow row, triggers, `declared_grants`, runs and their
 events, a hand-over's child run for its tools); never stored twice. The panel is text nodes. Each tab has one line
 saying what it is (`JOB_TAB_WORDS`), because "what is routine for? also flows" was a fair question.
@@ -531,9 +536,9 @@ link should be in the final result". Four rules:
   (`enableFlow`), after the mission's summary and its permissions in words. No agent tool approves or enables.
 - Text nodes only; 44px buttons on a touch screen (the touch kit's 40px is not the floor).
 
-**Flows have a tab of their own, and a mission's names are doors** (`JOB_TABS` 'flows', `jobFlows` in 04h, `missions` on
+**Flows have a tab of their own, and a mission's names are doors** (`JOB_TABS` 'flows', `renderFlows` in 14f, `missions` on
 `/api/recordings`, `missionview.link_of`, `msOpen`/`msLinked` in 14d, `PDP._declared_app_state`, rules `flow-off`/`turned-off`,
-`jobRunNow`'s dialog; `tests/test_flows_tab.py`, `tests/test_mission_links.py`, live run `packaging/dev/flows-tab/run.py`).
+`jobRunNow`'s dialog; `tests/test_flows_tab.py`, `tests/test_mission_links.py`).
 Reported as "why is flow at the bottom of the mission?" and "I should be able to click things from here". A flow is fixed
 steps a mission plays, not a mission, so it is not under the list. A permission's `link` names what it opens (an agent, an
 app, a mission, a flow) and the page makes only that part of the words a button; a thing that is gone has none. The same
@@ -541,17 +546,14 @@ screenshot had an app call refused 8 times with "add it to the apps it may call"
 switched off: a mission that is off holds no grants, so an app it lists is now an ask that says so, and Run now offers to
 turn it on first.
 
-**A mission opens as a studio, like an app in App Studio** (`14d-missionstudio.js`, `50-missionstudio.css`, `JOBS.view`
-'studio', `jobStudio`, `missionview.summary` and the `grants` keys on `master` and each roster member;
-`tests/test_mission_studio.py`, live run `packaging/dev/mission-studio/run.py`). Asked for as "it doesn't have the layout
-that shows the executors for the mission like in App Studio … today it is very vague in terms of the flow". Four rules:
+**A mission opens as a studio, like an app in App Studio** (`14d-missionstudio.js`, `JOBS.view` 'studio', `jobStudio`,
+`missionview.summary` and the `grants` keys on `master` and each roster member; `tests/test_mission_studio.py`). Asked for as
+"it doesn't have the layout that shows the executors for the mission like in App Studio … today it is very vague in terms of
+the flow". Three rules:
 - **Every permission sits with the part that holds it**, read from `who` on the grant (a row for nobody on the flow is the
-  orchestrator's), so the Flow, the Executor tab and the inspector are one reading of `declared_grants`.
+  orchestrator's), so the Flow, the Executor tab and the part you tap are one reading of `declared_grants`.
 - **The summary is built from the definition**, never a model's words, and `bento job show` prints it too.
-- **The layout follows its own width** (container `mstudio`): three columns, the inspector under the flow below 1080px,
-  one column and a swipeable mission row below 700px. Below 1080 the inspector is under the flow, so a tapped part scrolls
-  the studio to it (`msReveal`). Opening widens a narrow Missions window once (`msRoom`), never a snapped or maximised one.
-- Text nodes only; the one `innerHTML` is a face and the app's own tab bar. The in-row Details panel is gone.
+- Opening widens a narrow window once (`winRoom`), never a snapped or maximised one.
 
 **Every run that happened on its own is in Missions → History, and a schedule's runs are
 one tap from its row** (`agentos/runlog.py`, `14c-history.js`, `/api/missions/history`,
@@ -674,20 +676,20 @@ their tests: `tests/test_chat_mode.py`, `test_permission_hold.py`, `test_mission
   is a flow, so a department started this way gets its head, bosses and auditor. A name already on the chain is a
   loop and is refused, `CALL_DEPTH` deep at most; the chain is a contextvar set in `run_flow`, so `flow_done`
   chaining (after a run ends) never sees it.
-- **Missions and Schedule are one app**: tabs run/flows/history/build/routines read as Missions/Flows/History/Edit/Shortcuts;
-  `openApp('tasks')` and an old `schedule` tab land on run, where `renderTasks(…, {inline:true})` draws schedules.
+- **Missions and Schedule are one app**: tabs run/flows/history/routines read as Missions/Flows/History/Shortcuts;
+  `openApp('tasks')` and an old `schedule` tab land on run, where `jobSchedules` draws schedules.
 - **A flow's work steps are a closed set** (`recordings.WORK_KINDS`: code, ask, app, send), each turned into the
   agent's own tool call (`work_call`) and passed through the gate like a browser step; `{last}` is the previous
   step's answer. Steps are added only through the routes and the CLI (`insert_step`), never from a caller's list.
   A flow with no browser step never starts a browser (`has_browser`).
 - **A flow is built in Bento, and the recorder is one way to add steps** (`recordings.save(empty_ok=)`/`splice`,
-  `POST /api/recordings/new`, the `draft` branch of `POST /api/recordings/{rid}/steps`, `jobFlows`/`rcdNew`/
+  `POST /api/recordings/new`, the `draft` branch of `POST /api/recordings/{rid}/steps`, `renderFlows` (14f)/`rcdNew`/
   `rcdRecordInto` in 04h, `bento recordings new`, `flow_add_step` making a new flow; `tests/test_flow_builder.py`, live
   run `packaging/dev/flow-builder/run.py`). A flow may be empty; a recorder draft that kept nothing is still refused.
   Recorded steps reach a flow only by the server's draft (`_REC_DRAFTS`, the uid checked, used once), never a list
   from the page. The X-ray counts the steps, never its parts ("What it answers" is not a step).
 - **The AI only proposes a flow's steps, and a web part is the agent's own trail** (`recordings.plan_prompt`/`read_plan`/
-  `browse_task`, `POST /api/recordings/{rid}/plan|browse`, `rcdPlanBox` in 04h, `flow_add_browser_steps`, `bento recordings
+  `browse_task`, `POST /api/recordings/{rid}/plan|browse`, `flowPlan` in 14f, `flow_add_browser_steps`, `bento recordings
   plan`; `tests/test_flow_ai_steps.py`, live run `packaging/dev/flow-ai-steps/run.py`). A model's click or typed value is
   dropped and named: a page part is words the person hands to their agent ("Do it in the browser" sends `browse_task` as
   their message), it signs in through `browser_wait_for_person`, and `flow_add_browser_steps` (ALWAYS_ASK, `recording.write`)
@@ -864,7 +866,7 @@ replay; the leak-after-a-secret check and a commit's ask still run. Never set it
 
 **A mission's executor is laid out as an app's: each permission, its switch, and what it was used for** (`missionview.usage`/
 `_run_ids`, `detail()["usage"]`/`["parts"]`, `flows.set_parts`, `PUT /api/missions/{name}/executor/parts`, step 4 and
-`jobExecParts` in 14a-jobs.js; `docs/missions.md`, `tests/test_mission_editor_boxes.py`). Asked for as "the executors of the
+`msExecParts` in 14d-missionstudio.js; `docs/missions.md`, `tests/test_mission_editor_boxes.py`). Asked for as "the executors of the
 mission should be the same way as the app and agents, with the permission list and what has been permitted to execute; it's
 too crowded in the mission". Four rules:
 - **Usage is read from the ledger, never counted beside it**: audit rows whose `run_id` is one of this mission's runs (and two
@@ -875,7 +877,6 @@ too crowded in the mission". Four rules:
 - **Sites, recordings, own tools and the run limit are added and taken out in the executor** (`set_parts` → `save`, so the
   same cleaners decide and a recording that isn't kept is refused), never in the Edit form, which stays short and never
   touches them. A person's route, a `flow.write` ledger row; no agent tool.
-- Its Add box stays open across its own repaints (`JOB_DETAIL.addOpen`).
 
 **A company is addressed by name, and the lead decides who does the work** (`company.parse_company`/
 `open_here`/`route_note`/`others_note`/`of_flow`/`place_mission`, `ControlPlane.open_company`, `fabric.company_turn`,
@@ -2819,7 +2820,7 @@ versions with no chat and the Studio can't tell which chats are the app's. The B
 
 ## A schedule for an app belongs to the app
 
-`tasks.app_id` names the app a schedule keeps fresh or watches; Missions → Schedule
+`tasks.app_id` names the app a schedule keeps fresh or watches; the Missions tab
 (`runlog.schedules` → `app_name`/`app_gone`), App Studio's Schedules tab, the chat chip,
 `bento job schedules` and the TUI all read it. Asked as "if I ask to set up the schedule, that
 connection should be there in the chat". `tests/test_app_schedules.py`. Five things to keep:
@@ -4127,7 +4128,7 @@ from a package file sends the `media` folder beside it (`registryhub.publish(med
 guidelines and based on that we should have components and only those components should be used". Five rules:
 - **An app on the kit uses only the kit** (`KIT_APPS` in the test): no element by hand, no class written by hand,
   no markup, no style but a custom property, every `kEl` class one the kit draws, and no stylesheet of its own
-  (its old prefix may appear in no CSS file). Projects is first; Missions, the Registry, App Studio, Chat and
+  (its old prefix may appear in no CSS file). Projects, the knowledge graph and Missions are on it; the Registry, App Studio, Chat and
   Settings follow one at a time. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
 - **Tokens only**: every colour is mixed from the theme's (`--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
   status colours), so it holds on Porcelain and Nova; the test refuses a raw colour but white and black.

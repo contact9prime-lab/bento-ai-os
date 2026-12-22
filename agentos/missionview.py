@@ -430,6 +430,9 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         "summary": summary(f["name"], starts, roster, grants, sinks, bool(f.get("enabled")),
                            calls=[c["words"] for c in calls]),
         "last": last_run(store, f["name"]),
+        # what the AI assumed when it drafted this one, until a person turns it on (flows.save_draft)
+        "draft": {k: (f.get("draft") or {}).get(k) for k in ("notes", "warnings", "agents_created")}
+                 if (f.get("draft") or {}).get("model") else None,
     }
 
 

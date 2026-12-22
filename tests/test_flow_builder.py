@@ -88,7 +88,8 @@ def test_chat_can_make_a_new_flow_on_a_card(tmp_path, monkeypatch):
 
 def test_the_page_offers_new_flow_and_record_here():
     js = (ROOT / "agentos/ui/src/js/04h-recordings.js").read_text()
-    assert "/api/recordings/new" in js and "Record browser steps here" in js
+    tab = (ROOT / "agentos/ui/src/js/14f-flows.js").read_text()
+    assert "/api/recordings/new" in js and "Record browser steps here" in tab and "rcdRecordInto(r," in tab
     assert "draft:r.draft,at:into.at" in js, "the splice names the server's draft, never steps"
     jobs = (ROOT / "agentos/ui/src/js/14a-jobs.js").read_text()
-    assert "jobFlows(body.querySelector('.job-flows'))" in jobs and "if(JOBS.tab==='flows')" in jobs
+    assert "if(JOBS.tab==='flows')return renderFlows(body)" in jobs

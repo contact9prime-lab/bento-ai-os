@@ -1,73 +1,10 @@
 /* ================= scheduler app ================= */
-async function renderTasks(body,opts){
-  opts=opts||{};
-  const r=await fetch('/api/tasks');const d=await r.json();
-  /* Each schedule says what it did (runlog.schedules): how many runs this week, how the
-     last one went, and Runs opens Missions → History on just this schedule. A mission's
-     schedule is named by its mission, not the prompt it carries. */
-  const st={ok:'done',failed:'failed',skipped:'skipped',running:'running',stopped:'stopped',waiting:'waiting for you',partial:'partly done'};
-  const items=d.tasks.map(t=>{
-    const last=t.last_status?`last run ${st[t.last_status]||t.last_status}${t.last_at?' '+jobAgo(t.last_at):''}`:'has not run yet';
-    return `<div class="item task-row" data-f="${esc(t.title||t.prompt)}"><div class="grow">
-      ${t.flow?`<span class="job-hkind">mission</span> `:''}${esc(t.title||t.prompt)}
-      ${t.app_name?`<div class="sub task-app">for <b>${esc(t.app_name)}</b> <button class="endbtn" onclick="taskOpenApp('${jsq(t.app_id)}')">Open app</button></div>`
-        :t.app_gone?'<div class="sub">for an app that was deleted</div>':''}
-      <div class="sub">${esc(t.words||'')} · ${t.enabled?(t.next_run?'next: '+new Date(t.next_run*1000).toLocaleString():'waiting for its event'):'switched off'}</div>
-      <div class="sub"><span class="task-last ${esc(t.last_status||'')}">${esc(last)}</span>${t.runs_7d?` · ${t.runs_7d} run${t.runs_7d===1?'':'s'} this week`:''}${t.failed_7d?` · <b class="job-bad">${t.failed_7d} failed</b>`:''}</div>
-      ${t.last_said?`<div class="sub job-hsaid">${esc(t.last_said)}</div>`:''}</div>
-    <button class="endbtn" onclick="jobHistoryFor({task_id:'${jsq(t.id)}'})">Runs</button>
-    <button title="${t.enabled?'Pause':'Resume'}" aria-label="${t.enabled?'Pause':'Resume'}" onclick="toggleTask('${jsq(t.id)}',${t.enabled?0:1})">${t.enabled?'⏸':'▶'}</button>
-    <button title="Delete" aria-label="Delete" onclick="delTask('${jsq(t.id)}')">✕</button></div>`}).join('');
-  if(opts.inline){
-    /* Inside Missions: your agent on a schedule is a mission with your agent as its team. */
-    body.innerHTML=`<h3 style="margin-top:18px">Your agent, on a schedule</h3>
-      <p class="mut">A mission whose whole team is your agent. It runs on its own, with nobody watching: reading runs, and what would change something waits for you in the Brief.</p>
-      ${items||'<p class="mut">Nothing yet. Ask in chat, like "every morning at 8, summarise my unread mail".</p>'}
-      <div class="sect">Your agent, every so often</div>
-      <input id="task-prompt" placeholder="What should your agent do each time?">
-      <div class="row" style="margin-top:8px">
-        <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-          <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
-        <input id="task-when" placeholder="minutes, like 60">
-        <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
-      </div>`;
-    return;
-  }
-  const pb=panelShell(body,{
-    title:'Schedule',
-    sub:`${d.tasks.length} task${d.tasks.length===1?'':'s'} · ${d.tasks.filter(t=>t.enabled).length} active`,
-    search:{id:'task-q',placeholder:'Search tasks…'},
-  });
-  pb.innerHTML=`
-    ${items||emptyBox('Nothing scheduled yet','Schedule any prompt to run on its own — "check disk space every hour and notify me", "every morning summarize my unread mail". Add one below or just ask in chat.','','tasks','Set up a useful daily schedule for me.')}
-    <div class="sect">New scheduled task</div>
-    <input id="task-prompt" placeholder="What should the agent do when this fires?">
-    <div class="row" style="margin-top:8px">
-      <select id="task-type" style="flex:0 0 190px" onchange="taskTypeHint()">
-        <option value="interval">every N minutes</option><option value="daily">daily at a time</option><option value="weekdays">weekdays at a time</option><option value="once">once, after N minutes</option></select>
-      <input id="task-when" placeholder="minutes — e.g. 60">
-      <button class="pact" style="flex:0 0 90px" onclick="addTask()">Add</button>
-    </div>
-    <p class="mut" style="margin-top:10px">Background tasks take risky actions only when autonomy is <b>Full</b>; otherwise they stay read-only.</p>`;
-}
 /* A schedule set up for an app (tasks.app_id) opens that app in App Studio, where
    the same schedule is listed under it. */
 function taskOpenApp(id){
   if(typeof STUDIO!=='undefined')STUDIO.sel=id;
   openApp('studio');refreshApp('studio');
 }
-function taskTypeHint(){
-  const t=$('#task-type').value,w=$('#task-when');if(!w)return;
-  w.placeholder=t==='daily'||t==='weekdays'?'time — e.g. 09:00':t==='once'?'minutes from now — e.g. 15':'minutes — e.g. 60';
-}
-async function addTask(){
-  const type=$('#task-type').value,when=$('#task-when').value.trim(),prompt=$('#task-prompt').value.trim();
-  if(!prompt)return;
-  const body={prompt,schedule_type:type};
-  if(type==='interval')body.interval_minutes=+when||60;
-  if(type==='daily'||type==='weekdays')body.at_time=when||'09:00';
-  if(type==='once')body.delay_minutes=+when||0;
-  await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});refreshApp('tasks');}
 async function toggleTask(id,en){await fetch('/api/tasks/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!!en})});refreshApp('tasks');}
 async function delTask(id){await fetch('/api/tasks/'+id,{method:'DELETE'});refreshApp('tasks');}
 

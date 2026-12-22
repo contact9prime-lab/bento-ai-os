@@ -310,7 +310,7 @@ def test_every_face_shows_the_huddle_and_the_brain():
     say = crew.split("function crewSay(")[1].split("\nfunction ")[0]
     assert "if(turn)for(const k in CREW.said)if(CREW.said[k].turn)delete" in say
     # the roster, Settings and the terminal
-    assert "brainChip(s.brain.model,s.brain.provider_name)" in (JS / "13-fabric.js").read_text()
+    assert "m.brain" in (JS / "14d-missionstudio.js").read_text(), "a mission says what each agent thinks with"
     st = (JS / "11-settings.js").read_text()
     assert "function paintTeamBrains(" in st and "/brain'" in st and "s-team-own" in st
     assert 't == "agent_say"' in (ROOT / "agentos" / "tui_app.py").read_text()

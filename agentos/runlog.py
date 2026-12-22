@@ -221,7 +221,7 @@ def schedules_text(rows: list[dict], app: str = "") -> str:
         rows = [r for r in rows if (r.get("app_name") or "").lower() == want or r.get("app_id") == app]
     if not rows:
         return ("nothing is scheduled for that app." if app else
-                "nothing is scheduled. Ask in Chat, or add one in Missions → Schedule.")
+                "nothing is scheduled. Ask in Chat, or add one in Missions.")
     out = []
     for r in rows:
         state = "" if r.get("enabled") else "  (off)"

@@ -202,7 +202,8 @@ function agCardHTML(a){
   {const au=a.authority,fams=Object.entries(au.families||{});
       return `<div class="ag-card">
       <div class="ag-h"><button class="ag-face" onclick="avatarEdit('${jsq(a.key)}')" title="Change how ${esc(a.name)} looks" aria-label="Change how ${esc(a.name)} looks">${avatarImg(a.key,'av-tool')}</button><b>${esc(a.name)}</b>${a.builtin?'<span class="brainchip">built in</span>':''}
-        <span class="sp"></span><button class="endbtn" onclick="agentEdit('${jsq(a.key)}')">Edit</button></div>
+        <span class="sp"></span>${a.key==='@agent'?'':`<button class="endbtn" onclick="testSubagent('${jsq(a.key)}')" title="Try it in chat: @${esc(a.key)}">Try it</button>${
+          (typeof USERS!=='undefined'&&(USERS.me||{}).multiuser)?`<button class="endbtn" onclick="usersShare('agent','${jsq(a.key)}')" title="Share a copy with everybody on this machine">Share</button>`:''}<button class="endbtn" onclick="agentDelete('${jsq(a.key)}')">Delete</button>`}<button class="endbtn" onclick="agentEdit('${jsq(a.key)}')">Edit</button></div>
       ${a.soul?`<div class="mut ag-soul">${esc(a.soul)}</div>`:''}
       <div class="ag-rows">
         <div><span class="ag-k">Look</span><button class="endbtn" onclick="avatarEdit('${jsq(a.key)}')">Change…</button><button class="endbtn" onclick="avatarDesignAsk('${jsq(a.key)}')">✦ Describe it</button></div>
@@ -215,6 +216,15 @@ function agCardHTML(a){
         ${a.missions.length?`<div><span class="ag-k">Missions</span>${a.missions.map(esc).join(', ')}</div>`:''}
         ${(a.links||[]).filter(l=>l.they_may_ask||(l.their_missions||[]).length).map(l=>`<div><span class="ag-k">${esc(l.label)}</span>may ask it${l.standing?` · ${l.standing} standing permission${l.standing===1?'':'s'}`:''}${(l.their_missions||[]).length?' · their missions: '+l.their_missions.map(esc).join(', '):''}</div>`).join('')}
       </div></div>`}
+}
+async function agentDelete(name){
+  if(!await osDialog({title:'Delete @'+name+'?',message:'Its soul, tools and permissions go. What it wrote stays, and a mission that hands it work will say it is missing.',confirmText:'Delete',danger:true}))return;
+  try{
+    const row=((await apiJSON('/api/subagents')).subagents||[]).find(x=>x.name===name);
+    if(!row)throw new Error('there is no @'+name+' any more');
+    await apiJSON('/api/subagents/'+encodeURIComponent(row.id),{method:'DELETE'});toast('@'+name+' is gone');
+  }catch(e){toast(e.message||'could not delete it',{kind:'err'})}
+  renderAgentsList();renderAgentsGraph();
 }
 async function agentEdit(name){
   // the Missions editor's wizard, borrowed: one way to define an agent, not two

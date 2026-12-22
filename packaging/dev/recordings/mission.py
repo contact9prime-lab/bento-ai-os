@@ -47,11 +47,12 @@ async def page_for(pw, phone=False):
 
 
 async def steps_open(p):
-    row = p.locator(".rcd-row", has_text=NAME)
-    if await row.locator(".rcd-more").get_attribute("hidden") is not None:
-        await row.locator(".rcd-steps").click()
-    await p.wait_for_selector(".rcd-sec", timeout=10000)
-    return row
+    """The recording's page in Missions: its steps, and the passwords your vault types for it."""
+    rid = next(r["id"] for r in call("GET", "/api/recordings")["recordings"] if r["name"] == NAME)
+    await p.evaluate("id=>{JOBS.tab='flows';openApp('jobs');flowOpen(id)}", rid)
+    sec = p.locator(".win .k-sec", has=p.locator("h2", has_text="What only you know")).last
+    await sec.wait_for(timeout=15000)
+    return sec
 
 
 async def secrets_card(p):
@@ -91,22 +92,24 @@ async def by_hand(pw):
 
     print("\n2. Keep both in the vault, from the recording's Steps", flush=True)
     row = await steps_open(p)
-    said = await row.locator(".rcd-sec").all_inner_texts()
+    said = await row.locator(".k-card").all_inner_texts()
     check(len(said) == 2 and all("stops here for you to type it" in s for s in said), "each says a replay stops there for you")
-    kinds = await row.locator(".rcd-secacts input").evaluate_all("els=>els.map(e=>e.type)")
+    kinds = await row.locator("input").evaluate_all("els=>els.map(e=>e.type)")
     check(kinds == ["text", "text"], f"the boxes are text drawn as dots, never password fields ({kinds})")
-    await row.locator(".rcd-secacts input").nth(0).fill(PW)
+    await row.locator("input").nth(0).fill(PW)
     await tidy(p)
     await p.screenshot(path=str(OUT / "recordings-vault-ask-desk.png"))
-    await row.locator(".rcd-secacts .pact").nth(0).click()
-    await p.wait_for_function("()=>[...document.querySelectorAll('.rcd-sec')].filter(e=>/Your vault keeps it/.test(e.textContent)).length===1", timeout=10000)
+    await row.get_by_role("button", name="Keep in my vault").first.click()
+    await p.wait_for_timeout(1200)
+    print("     toasts:", await p.locator("#toasts").inner_text(), flush=True)
+    await p.wait_for_function("()=>[...document.querySelectorAll('.win .k .k-card')].filter(e=>/Your vault keeps it/.test(e.textContent)).length===1", timeout=10000)
     row = await steps_open(p)
-    await row.locator(".rcd-secacts input").nth(0).fill(TOKEN)
-    await row.locator(".rcd-secacts input").nth(0).press("Enter")
-    await p.wait_for_function("()=>[...document.querySelectorAll('.rcd-sec')].filter(e=>/Your vault keeps it/.test(e.textContent)).length===2", timeout=10000)
+    await row.locator("input").nth(0).fill(TOKEN)
+    await row.locator("input").nth(0).press("Enter")
+    await p.wait_for_function("()=>[...document.querySelectorAll('.win .k .k-card')].filter(e=>/Your vault keeps it/.test(e.textContent)).length===2", timeout=10000)
     await tidy(p)
     await p.screenshot(path=str(OUT / "recordings-vault-kept-desk.png"))
-    steps = await p.locator(".rcd-row", has_text=NAME).locator(".rcd-more ol li").all_inner_texts()
+    steps = await p.locator(".win .k .k-flow > li").all_inner_texts()
     check(sum("your vault keeps" in s for s in steps) == 2, f"the steps say the vault types them ({steps[2]!r})")
 
     print("\n3. Replay it: nothing to type", flush=True)
@@ -169,24 +172,24 @@ async def by_hand(pw):
         await p.click(".bw-recs")
     await p.wait_for_selector(".rcd-row", timeout=10000)
     await p.locator(".rcd-row", has_text=NAME).locator(".rcd-sched").click()
-    await p.wait_for_selector("#jf-recording", timeout=20000)
+    k = p.locator(".win .k", has=p.locator("h2", has_text="What you’re agreeing to")).last
+    await k.wait_for(timeout=20000)
     await p.wait_for_timeout(1800)                  # Missions paints twice as it opens; the form is kept through both
-    await p.wait_for_selector("#jf-recording", timeout=5000)
-    picked = await p.eval_on_selector("#jf-recording", "e=>e.options[e.selectedIndex].textContent")
+    which = k.locator("select", has=p.locator("option", has_text=NAME)).first
+    picked = await which.evaluate("e=>e.options[e.selectedIndex].textContent")
     check(NAME in picked, f"Missions opens on the recipe with this recording chosen ({picked!r})")
-    await p.fill("#jf-then", "Tell me which month the statement is for.")
-    await p.dispatch_event("#jf-then", "change")
-    await p.wait_for_function("()=>/Get my statement/.test((document.getElementById('jf-consent')||{}).textContent||'')", timeout=15000)
-    consent = " ".join((await p.inner_text("#jf-consent")).split())
+    await k.get_by_label("What should happen with the result?", exact=False).last.fill("Tell me which month the statement is for.")
+    agree = k.locator(".k-sec", has=p.locator("h2", has_text="What you’re agreeing to")).last
+    await agree.locator("text=Get my statement").first.wait_for(timeout=15000)
+    consent = " ".join((await agree.inner_text()).split())
     print("     consent:", consent[:400], flush=True)
     check("127.0.0.1" in consent and "6 steps" in consent, "the consent names the recording, its steps and the site it works on")
     check("types 2 passwords or codes your vault keeps for it, with nobody there" in consent,
           "and says it types two things from your vault with nobody there")
-    await p.evaluate("()=>document.getElementById('jf-consent').scrollIntoView({block:'center'})")
     await p.wait_for_timeout(400)
     await tidy(p)
     await p.screenshot(path=str(OUT / "recordings-mission-desk.png"))
-    await p.click("#jf-save")
+    await k.get_by_role("button", name="Set it up").click()
     flow = wait(lambda: next((j for j in call("GET", "/api/jobs").get("installed", []) if j.get("recipe") == "replay-recording"), None), 20)
     check(bool(flow), f"saved as a mission ({(flow or {}).get('name')})")
     await ctx.close()
@@ -266,16 +269,10 @@ async def phone(pw):
     check(await p.evaluate("()=>document.documentElement.scrollWidth<=window.innerWidth"), "nothing runs off the side")
     await tidy(p)
     await p.screenshot(path=str(OUT / "vault-list-phone.png"))
-    await p.evaluate("()=>openApp('browser')")
-    await p.wait_for_selector(".bw-recs", timeout=20000)
-    await p.wait_for_timeout(1500)
-    await p.tap(".bw-recs")
-    await p.wait_for_selector(".rcd-row", timeout=10000)
-    await p.locator(".rcd-row", has_text=NAME).locator(".rcd-steps").tap()
-    await p.wait_for_selector(".rcd-sec", timeout=10000)
-    await p.evaluate("()=>document.querySelector('.rcd-sec').scrollIntoView({block:'center'})")
+    sec = await steps_open(p)
+    await sec.scroll_into_view_if_needed()
     await p.wait_for_timeout(400)
-    sizes = await p.eval_on_selector_all(".rcd-sec button, .rcd-acts button", "els=>els.filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.textContent.trim().slice(0,12),Math.round(r.width),Math.round(r.height)]})")
+    sizes = await p.eval_on_selector_all(".win .k button", "els=>els.filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.textContent.trim().slice(0,12),Math.round(r.width),Math.round(r.height)]})")
     small = [s for s in sizes if s[2] < 44]
     check(not small, f"the recording's own buttons too ({small or sizes})")
     await tidy(p)

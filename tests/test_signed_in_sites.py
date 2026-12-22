@@ -225,7 +225,7 @@ def test_the_tools_are_classified_offered_and_drawn():
     assert action_of("browser_sign_in", {"site": "https://www.instagram.com/"}) == ("browser.read", "site:instagram.com")
     ui = "".join(p.read_text() for p in (ROOT / "agentos/ui/src/js").glob("*.js"))
     assert "function renderSites" in ui and "/api/sites/signin" in ui and "'Websites','Websites'" in ui
-    assert "n.kind==='choice'" in ui and "job-signin" in ui
+    assert "n.kind==='choice'" in ui and "'sign in to '+h,()=>sitesSignIn(h)" in ui
     main = (ROOT / "agentos/__main__.py").read_text()
     assert 'verb("sites"' in main and "def _sites_cli" in main
 

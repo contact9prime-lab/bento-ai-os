@@ -2,48 +2,12 @@
    `var`, not `let`: the bundle is one concatenated script in filename order, and a
    top-level `let` here is in the temporal dead zone for anything earlier that reaches
    it (09-websocket.js calls fgApply on every fabric event). */
-/* This is the BUILD tab of the Missions app (14a-jobs.js): flows, the agents on their
-   rosters, and every run. It used to be its own app called Workflows; a mission IS a
-   flow with a recipe behind it, so two apps over one table was one too many. Three
-   sub-tabs, not five: "Executions" and "Observability" were both answering "what
-   happened". The code underneath says `flows` throughout — see CLAUDE.md. */
+/* What is behind Missions: the specialist editor, the mission editor (openFLW), and the Run
+   Inspector that draws one run while it happens. The lists it once drew (missions, agents, runs) were
+   a tab called Edit that showed the same missions a second time; the Mission Studio, Settings →
+   Agents and History hold those now. `fabTab` is what an old door asked for (jobOldTab, 14a-jobs.js).
+   The code underneath says `flows` throughout, see CLAUDE.md. */
 var fabTab='flows';
-var FAB_TABS=['flows','agents','runs'];
-async function renderFabric(body,w){
-  if(fabTab==='agents')return renderFabAgents(body);
-  if(fabTab==='runs')return renderFabRuns(body);
-  return renderFabFlows(body,w);
-}
-function fabTabs(){
-  return `<div style="margin-bottom:12px">${segTabs('fab-tabs',['Missions','Agents','Runs'],
-    Math.max(0,FAB_TABS.indexOf(fabTab)),'fabSetTab')}</div>`;
-}
-function fabSetTab(i){fabTab=FAB_TABS[i]||'flows';refreshApp('jobs')}
-async function renderFabAgents(body){
-  // the roster asks /api/avatars too: that is what gives a specialist made a moment
-  // ago its face, the same one it will wear on the stage and beside its messages
-  const [sa]=await Promise.all([fetch('/api/subagents').then(r=>r.json()),avatarsLoad()]);
-  window.__subagents=Object.fromEntries(sa.subagents.map(s=>[s.name,s]));
-  const cards=sa.subagents.map(s=>`<div class="teamcard" onclick="openSAW('${jsq(s.name)}')">
-      ${avatarImg(s.name,'av-card')||`<div class="tile">${esc((s.name||'?')[0].toUpperCase())}</div>`}
-      <div class="grow">
-        <div class="n">${esc(s.name)}${s.builtin?'<span class="badge">built-in</span>':''}</div>
-        <div class="meta">${s.brain?brainChip(s.brain.model,s.brain.provider_name):esc(s.model||'inherits OS model')}${s.brain&&s.brain.note?` <span class="mut" title="pinned to ${esc(s.brain.pinned)}">· ${esc(s.brain.note)}</span>`:''} · ${s.tools.length?s.tools.length+' tools':'safe read-only set'}${(s.skills||[]).length?' · '+s.skills.length+' skills':''} · autonomy ≤ ${esc(s.autonomy_cap)} · ${s.max_steps} steps / ${s.max_seconds}s</div>
-        <div class="persona">${esc((s.soul||'').slice(0,120))}</div>
-      </div>
-      ${AVATARS.off?'':`<button title="change how ${esc(s.name)} looks — everywhere it appears" onclick="event.stopPropagation();avatarEdit('${jsq(s.name)}')">Look</button>`}
-      <button title="try it in chat: @${esc(s.name)}" onclick="event.stopPropagation();testSubagent('${jsq(s.name)}')">Test in chat</button>
-      ${(typeof USERS!=='undefined'&&(USERS.me||{}).multiuser)?`<button title="share a copy with everybody on this machine" onclick="event.stopPropagation();usersShare('agent','${jsq(s.name)}')">Share</button>`:''}
-      <button title="delete" onclick="event.stopPropagation();delSubagent('${jsq(s.id)}')">✕</button></div>`).join('')
-    ||'<p class="mut">No specialists yet — press ＋ New agent and describe the first one in a sentence.</p>';
-  body.innerHTML=`<div class="pad">${fabTabs()}
-    <button class="save" style="margin:0 0 12px" onclick="openSAW()">＋ New agent</button>
-    ${cards}
-    <p class="mut" style="margin-top:10px">Address any of them directly from Agent Chat (or Telegram / TUI) with
-    <code>@name your task</code> — the run streams into the chat and is tracked under Runs.
-    Click a card to edit. <i>inherit</i> follows the OS model; pin one to mix (e.g. generation local, validation on Claude).</p></div>`;
-}
-async function delSubagent(id){if(!await osConfirm('Delete this agent?','',{danger:true,confirmText:'Delete'}))return;await fetch('/api/subagents/'+id,{method:'DELETE'});refreshApp('fabric');}
 
 /* --- subagent wizard: pick from what exists (tools, skills, models), don't type it --- */
 var SAW=null;   // `var`: the flow editor borrows this wizard, so it is reached from more
@@ -156,7 +120,7 @@ async function sawAi(){
    Now: the agent's face and name at the top, the three steps as named tabs you can jump
    between, describing it FIRST and at full width, trust as three plain choices rather
    than a select, and Save on every step once it has a name — a drafted agent is often
-   ready as it arrives. One editor for Missions → Build and Settings → Agents. */
+   ready as it arrives. One editor for Settings → Agents. */
 var SAW_STEPS=[['Who it is','Who'],['What it can use','Tools'],['Limits & trust','Limits']];
 var SAW_CAPS=[['paranoid','Asks first','Anything but reading waits for you.'],
   ['balanced','Careful','Safe steps run; risky ones ask you, and are refused when nobody is watching.'],
@@ -349,7 +313,7 @@ function testSubagent(name){
   // test runs live in the chat: open it with the mention prefilled
   openApp('chat');
   setTimeout(()=>{const i=$('#input');if(i){i.value='@'+name+' ';i.focus();i.dispatchEvent(new Event('input'))}},250);
-  toast('type the task after @'+name+' — the run streams right here and lands under Missions → Build → Runs');
+  toast('type the task after @'+name+' — the run streams right here and lands under Missions → History');
 }
 
 /* The static-DAG "workflow" engine, its tool and its API are gone (2026-09). A flow
@@ -357,49 +321,12 @@ function testSubagent(name){
    screen was the trap CLAUDE.md warned about. */
 
 
-async function fabPlaneStats(){
-  const o=await fetch('/api/fabric/observability').then(r=>r.json());
-  const runs=(await fetch('/api/fabric/runs?limit=40').then(r=>r.json()));
-  const dur=r=>r.finished_at?`${Math.round(r.finished_at-r.started_at)}s`:'…';
-  const badge=s=>`<b style="color:${s==='ok'?'var(--ok,#34d399)':s==='running'?'var(--acc,#5eead4)':'var(--err,#f87171)'}">${esc(s)}</b>`;
-  const live=runs.live.map(i=>`<div class="item"><div class="grow"><b>${esc(i.ref)}</b> <span class="sub">beat ${Math.round(Date.now()/1000-i.last_beat)}s ago${i.stale?' · <b style="color:var(--err,#f87171)">STALE</b>':''}</span></div>
-      <button onclick="cancelRun('${jsq(i.run_id)}')">⏹</button></div>`).join('');
-  const planes=Object.entries(o.per_plane).map(([k,p])=>`<tr><td>${esc(k)}</td><td>${p.runs}</td><td>${p.ok}</td>
-      <td>${p.faults?`<b style="color:var(--err,#f87171)">${p.faults}</b>`:0}</td>
-      <td>${p.runs?Math.round(p.secs/p.runs):0}s</td><td>${p.tokens_in+p.tokens_out}</td></tr>`).join('');
-  const rows=runs.runs.map(r=>`<div class="item" style="cursor:pointer" onclick="showRun('${jsq(r.id)}')">
-      <div class="grow"><span class="lbadge" style="margin-right:4px">${r.kind==='workflow'?'flow':'agent'}</span><b>${esc(r.ref)}</b> ${badge(r.status)}
-        <div class="sub">${new Date(r.started_at*1000).toLocaleString()} · ${dur(r)} · ${(r.tokens_in||0)+(r.tokens_out||0)} tok · model ${esc(r.model||'—')}${r.fault?' · <span style="color:var(--err,#f87171)">'+esc(r.fault.slice(0,80))+'</span>':''}</div></div>
-      ${r.status==='running'?`<button onclick="event.stopPropagation();cancelRun('${jsq(r.id)}')">⏹</button>`:''}</div>`).join('')
-    ||'<p class="mut">No fabric runs yet — delegate a task or run a workflow.</p>';
-  body.innerHTML=`<div class="pad">${fabTabs()}
-    ${live?`<div class="ptitle">Live data planes</div>${live}`:''}
-    <div class="ptitle">Data planes — faults · performance · usage</div>
-    <table style="width:100%;font-size:12px;border-collapse:collapse">
-      <tr class="mut"><th style="text-align:left">plane</th><th>runs</th><th>ok</th><th>faults</th><th>avg</th><th>tokens</th></tr>
-      <tr><td>main agent (L0 — this OS)</td><td>${o.main_agent.runs}</td><td>—</td>
-        <td>${o.main_agent.faults?`<b style="color:var(--err,#f87171)">${o.main_agent.faults}</b>`:0}</td><td>—</td><td>${o.main_agent.tokens_in+o.main_agent.tokens_out}</td></tr>
-      ${planes}</table>
-    <div class="ptitle" style="margin-top:12px">Runs</div><div id="fab-run-detail"></div>${rows}</div>`;
-}
 async function cancelRun(id){await fetch('/api/fabric/runs/'+id+'/cancel',{method:'POST'});toast('⏹ cancel sent');}
-async function showRun(id){
-  const d=await fetch('/api/fabric/runs/'+id).then(r=>r.json());
-  const ev=d.events.filter(e=>e.type!=='heartbeat').map(e=>`<div class="sub">${new Date(e.ts*1000).toLocaleTimeString()} · ${esc(e.type)} ${esc(JSON.stringify(e.payload).slice(0,140))}</div>`).join('');
-  const steps=(d.steps||[]).map(s=>`<div class="sub">↳ step <b>${esc(s.ref)}</b> ${esc(s.status)} · ${(s.tokens_in||0)+(s.tokens_out||0)} tok · model ${esc(s.model||'—')}</div>`).join('');
-  $('#fab-run-detail').innerHTML=`<div class="provbox"><div class="ptitle">${esc(d.run.ref)} · ${esc(d.run.status)}</div>
-    ${steps}${d.run.output?`<pre style="white-space:pre-wrap;font-size:11.5px;max-height:160px;overflow:auto">${esc(d.run.output.slice(0,2500))}</pre>`:''}
-    <details><summary class="mut">events (${d.events.length})</summary>${ev}</details></div>`;
-}
 var fabRefreshT=0;
 function fabricLiveRefresh(){
-  // The flow graph updates itself from the event stream; a full re-render would restart
-  // the SVG mid-animation and throw away the log's scroll position.
-  if(fabTab==='flow'&&FG.run&&!FG.ended)return;
-  const now=Date.now();
-  if(now-fabRefreshT<800)return;
-  fabRefreshT=now;
-  if(WM.wins.get('fabric'))refreshApp('fabric');
+  // the list says what's running and how the last run went; the Run Inspector follows a run itself
+  const now=Date.now();if(now-fabRefreshT<1500)return;fabRefreshT=now;
+  if(WM.wins.get('jobs')&&JOBS.tab==='run'&&JOBS.view==='list')refreshApp('jobs');
 }
 
 /* ================= the control plane: a flow run, drawn while it happens =============
@@ -736,7 +663,7 @@ function fgPaintDetail(){
   box.innerHTML=`<div class="ptitle" style="margin-top:0">${esc(n.label||'')}
       <span class="sub">${esc(n.status||'')}${n.model?' · '+esc(n.model.split('/').pop()):''}
       ${n.handle?' · → '+esc(n.handle):''}</span>
-      ${n.child_run?`<button style="float:right" onclick="showRunInAudit('${jsq(n.child_run)}')">full run</button>`:''}</div>
+      ${n.child_run?`<button style="float:right" onclick="stageXray({run:'${jsq(n.child_run)}'},'X-ray')">X-ray</button>`:''}</div>
     ${n.task?`<div class="sub" style="margin-bottom:6px"><b>asked:</b> ${esc(n.task)}</div>`:''}
     ${n.fault?`<div class="sub" style="color:var(--err,#f87171)"><b>fault:</b> ${esc(n.fault)}</div>`:''}
     ${n.approval&&n.approval!=='allowed'?`<div class="sub" style="color:var(--warn,#f59e0b)">⏸ approval ${esc(n.approval)}</div>`:''}
@@ -765,7 +692,6 @@ async function fgLoadDetail(nodeId,childRun){
     FG.dirty=true;fgPaint();
   }catch(e){}
 }
-function showRunInAudit(rid){fabTab='runs';refreshApp('fabric');setTimeout(()=>showRun(rid),150)}
 async function fgOpenHandle(h){
   if(!FG.run)return;
   const box=$('#fg-artifact');if(!box)return;
@@ -783,120 +709,6 @@ async function fgOpenHandle(h){
 
 /* --- the Flows tab: definitions on the left, the live run on the right ------------- */
 var FLOWS_CACHE=[];
-var FLOW_SEL='';    // the flow shown in the detail pane
-async function renderFabFlows(body,w){
-  const [fl,runs]=await Promise.all([
-    fetch('/api/flows').then(r=>r.json()).catch(()=>({flows:[]})),
-    fetch('/api/fabric/runs?limit=40').then(r=>r.json()).catch(()=>({runs:[],live:[]}))]);
-  FLOWS_CACHE=fl.flows||[];
-  const flowRuns=(runs.runs||[]).filter(r=>r.kind==='flow');
-  const latest={};flowRuns.forEach(r=>{if(!latest[r.flow||r.ref])latest[r.flow||r.ref]=r});
-  if(FLOW_FOCUS)FLOW_SEL=FLOW_FOCUS;FLOW_FOCUS='';
-  if(!FLOWS_CACHE.some(f=>f.name===FLOW_SEL))FLOW_SEL=(FLOWS_CACHE[0]||{}).name||'';
-  const sel=FLOWS_CACHE.find(f=>f.name===FLOW_SEL);
-
-  /* Left: every flow, one line each, readable at a glance. The detail lives on the right,
-     so adding a tenth flow costs one row instead of another screenful. */
-  const list=FLOWS_CACHE.map(f=>{
-    const run=latest[f.name];
-    const dot=f.enabled?'var(--ok,#34d399)':(f.draft&&f.draft.model?'var(--acc,#5eead4)':'var(--dim2,#5b6474)');
-    return `<div class="item" style="cursor:pointer;padding:7px 8px;border-radius:8px;
-        background:${f.name===FLOW_SEL?'rgba(94,234,212,.08)':'transparent'}"
-        onclick="flowSelect('${jsq(f.name)}')">
-      <span style="color:${dot};font-size:9px;margin-right:6px">●</span>
-      <div class="grow"><b>${esc(f.name)}</b>
-        <div class="sub">${f.enabled?'live':(f.draft&&f.draft.model?'drafted':'off')}${
-          run?' · last '+esc(run.status):''}${f.company?' · '+esc(f.company.name):''}</div></div></div>`;
-  }).join('')||'<p class="mut" style="padding:6px">nothing yet</p>';
-
-  /* `.two-pane`: list beside detail on a desktop; on a phone one at a time — the
-     list, then the detail pushed over it with a way back. This was the desktop
-     layout squeezed into 390px: a 300px column of wrapped prose, and "Starts /
-     Granted (10)" wrapping word by word. Settings turned its rail sideways for
-     the same reason; this is the same rule for list/detail apps. */
-  const detailView=FLOW_VIEW==='detail'&&!!sel;
-  body.innerHTML=`<div class="pad">${fabTabs()}
-    <div class="row two-pane${detailView?' detail':''}" style="align-items:flex-start;gap:14px">
-      <div class="tp-list" style="flex:0 0 210px;min-width:180px">
-        <textarea id="flw-ask" rows="3" placeholder="Every morning check my disk and tell me on Telegram if it is filling up"></textarea>
-        <button class="save" style="margin:6px 0 0" onclick="composeFlow()">✦ Draft a mission</button>
-        <button style="width:100%;margin-top:4px" onclick="openFLW()">＋ Build one by hand</button>
-        <div id="flw-ask-status" class="sub" style="margin:4px 0"></div>
-        <div class="sawgrp">Missions</div>
-        ${list}
-      </div>
-      <div class="tp-detail" style="flex:1;min-width:0" id="flow-detail">
-        <button class="tp-back" onclick="flowBack()">‹ Missions</button>
-        ${sel?flowDetail(sel,latest[sel.name]):
-        `<p class="mut">No missions yet. A mission is standing work: what you want, who may work on it,
-         what it may touch, and what starts it. The orchestrator picks the agents and the order while it runs.</p>`}</div>
-    </div></div>`;
-}
-var FLOW_VIEW='list';   // phone only: which pane is on screen
-function flowSelect(name){FLOW_SEL=name;FLOW_VIEW='detail';refreshApp('fabric')}
-function flowBack(){FLOW_VIEW='list';refreshApp('fabric')}
-function trigLabel(t){
-  const c=t.config||{};
-  if(t.kind==='cron')return c.type==='daily'?('cron '+(c.at||'08:00'))
-    :c.type==='weekly'?('every '+WEEKDAY_NAMES[+c.day||0]+' '+(c.at||'08:00'))
-    :c.type==='interval'?('every '+(c.minutes||60)+' min'):'once';
-  if(t.kind==='message')return 'message "'+(c.pattern||'')+'"';
-  if(t.kind==='os_event')return 'on '+(c.event||'event');
-  if(t.kind==='flow_done')return 'after '+(c.flow||'another flow')+(c.status&&c.status!=='any'?' ('+c.status+')':'');
-  if(t.kind==='device')return devTrigWords(c);
-  return 'webhook';
-}
-/* One flow, in full. Everything that used to be crammed into a card, with room to read it. */
-function flowDetail(f,run){
-  const drafted=f.draft&&f.draft.model&&!f.enabled;
-  const trigs=(f.triggers||[]).map(t=>`<span class="lbadge" title="${esc(t.kind)}${
-    t.dropped?' · '+t.dropped+' fires dropped by the cooldown':''}">${esc(trigLabel(t))}${
-    f.enabled?'':' (not armed)'}</span>`).join(' ')
-    ||'<span class="mut">no triggers — runs when you say so</span>';
-  const hook=f.enabled&&(f.triggers||[]).find(t=>t.kind==='webhook');
-  const gr=f.enabled?(f.grants||[]):(f.would_grant||[]);
-  const allow=gr.filter(g=>g.effect!=='deny');
-  return `<div class="ptitle" style="margin-top:0">${esc(f.name)}
-      ${drafted?'<span class="lbadge" title="drafted by '+esc(f.draft.model)+'">✦ drafted</span>':''}
-      <span class="sub">· ${f.enabled?'live':'not enabled'}${f.company?' · a mission of '+esc(f.company.name)
-        +(f.company.active?'':', run by its people while another company is open'):''}</span>
-      <span style="float:right">
-        <button class="save" style="margin:0;display:inline-block;width:auto;padding:4px 12px"
-          onclick="enableFlow('${jsq(f.name)}',${f.enabled?'false':'true'})">${f.enabled?'Turn off':'Enable'}</button>
-        <button onclick="openFLW('${jsq(f.name)}')">✎ Edit</button>
-        <button title="${drafted?'discard this draft':'delete'}"
-          onclick="${drafted?`discardFlow('${jsq(f.name)}')`:`delFlow('${jsq(f.name)}')`}">✕</button></span></div>
-    <div class="sub" style="margin:2px 0 8px">${esc(f.mission||'')}</div>
-    <div style="border:1px solid var(--line,#232a35);border-radius:10px;padding:6px;overflow-x:auto">${fgPredictSvg(f)}</div>
-    <div class="row" style="margin-top:8px;gap:10px;align-items:flex-start">
-      <div style="flex:1;min-width:0">
-        <div class="sawgrp" style="margin-top:0">Starts</div><div class="sub">${trigs}</div>
-        <div class="sawgrp">Answers to</div>
-        <div class="sub">${esc((f.sinks||[]).map(s=>s.kind).join(', ')||'wherever it was triggered from')}</div>
-      </div>
-      <div style="flex:1;min-width:0">
-        <div class="sawgrp" style="margin-top:0">${f.enabled?'Granted':'Would grant'} (${gr.length})</div>
-        <div class="sub">${allow.length?esc(allow.slice(0,6).map(g=>g.resource
-          .replace(/^tool:|^agent:subagent\//,'')).join(', '))+(allow.length>6?' …':''):'nothing'}</div>
-        ${f.enabled?'':'<div class="sub" style="color:var(--warn,#f59e0b);margin-top:3px">holds none of it until you Enable</div>'}
-      </div>
-    </div>
-    ${drafted&&f.draft.notes?`<div class="sub" style="margin-top:6px">✦ assumed: ${esc(f.draft.notes)}</div>`:''}
-    ${drafted&&(f.draft.agents_created||[]).length?`<div class="sub">✦ created for it: ${esc(f.draft.agents_created.join(', '))}</div>`:''}
-    ${drafted?(f.draft.warnings||[]).map(w=>`<div class="sub" style="color:var(--warn,#f59e0b)">⚠ ${esc(w)}</div>`).join(''):''}
-    ${hook?`<div class="sub" style="margin-top:6px">hook: <code style="font-size:11px">${esc(hook.url||'')}</code>
-      <button onclick="navigator.clipboard.writeText('${jsq(hook.url||'')}');toast('hook URL copied')">copy</button></div>`:''}
-    <div class="row" style="margin-top:10px"><input id="fl-in-${esc(f.name)}" placeholder="input for this run (optional)…">
-      <button class="save" style="margin:0;flex:0 0 ${f.enabled?'80':'110'}px"
-        title="${f.enabled?'run it now':'try it with you watching — it holds no permissions, so every risky step asks you'}"
-        onclick="runFlow('${jsq(f.name)}')">${f.enabled?'Run':'Test run'}</button></div>
-    <div class="sub" style="margin-top:4px">${f.enabled
-      ?'Opens the Run Inspector — the graph, the log and every tool call.'
-      :'A test run works with you watching: every risky step stops and asks. Nothing fires on its own until you Enable.'}</div>
-    ${run?`<div class="sub" style="margin-top:8px;cursor:pointer" onclick="fgWatch('${jsq(run.id)}')">
-      last run: ${esc(run.status)} · ${new Date(run.started_at*1000).toLocaleString()}${
-      run.fault?' · <span style="color:var(--err,#f87171)">'+esc(run.fault.slice(0,70))+'</span>':''} → open</div>`:''}`;
-}
 /* Say what actually went wrong. A blanket "could not reach the model" is worse than no
    message: it sent someone looking at Ollama when the real answer was that the server was
    running code older than the page it had just served. */
@@ -914,26 +726,6 @@ async function apiJSON(path,opts){
       +((data&&(data.warnings||[]).length)?' — '+data.warnings.join(' · '):''));
   if(!data)throw new Error(path+' answered with something that was not JSON');
   return data;
-}
-async function composeFlow(){
-  const box=$('#flw-ask'),st=$('#flw-ask-status');
-  const req=(box&&box.value||'').trim();
-  if(!req)return toast('say what you want to happen');
-  if(st)st.innerHTML='thinking… (a local model can take a minute)';
-  try{
-    // The draft lands in the list as a disabled card, not in a modal you have to answer.
-    // Disabled means it holds no permissions and no armed trigger, so it is inert until
-    // you read it and press Enable — which is what makes creating it without asking safe.
-    const r=await apiJSON('/api/flows/draft',{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({request:req})});
-    if(box)box.value='';
-    if(st)st.innerHTML='';
-    FLOW_FOCUS=r.flow.name;
-    toast('drafted “'+r.flow.name+'” — read it, then Enable');
-    refreshApp('fabric');
-  }catch(e){
-    if(st)st.innerHTML='<span style="color:var(--err,#f87171)">'+esc(e.message||String(e))+'</span>';
-  }
 }
 var FLOW_FOCUS='';   // the card to highlight after a draft lands
 async function enableFlow(name,on){
@@ -971,69 +763,6 @@ async function discardFlow(name){
 async function fgWatch(runId){await fgLoad(runId);openRunInspector(runId);fgPaint()}
 
 /* ---- Executions: what has actually been running on this machine -------------------- */
-var EXEC_FILTER='';
-async function renderFabRuns(body){
-  /* One "what happened" view. Executions and Observability were the same question asked of
-     two endpoints; the per-plane numbers are a strip at the top of the history rather than
-     a tab of their own. */
-  const [d,o,all]=await Promise.all([
-    fetch('/api/flows/runs'+(EXEC_FILTER?'?flow='+encodeURIComponent(EXEC_FILTER):''))
-      .then(r=>r.json()).catch(()=>({runs:[],flows:[],live:[]})),
-    fetch('/api/fabric/observability').then(r=>r.json()).catch(()=>({per_plane:{},main_agent:{},recent_faults:[]})),
-    fetch('/api/fabric/runs?limit=40').then(r=>r.json()).catch(()=>({runs:[]}))]);
-  const badge=s=>`<b style="color:${s==='ok'?'var(--ok,#34d399)':s==='running'?'var(--acc,#5eead4)'
-    :s==='partial'?'var(--warn,#f59e0b)':'var(--err,#f87171)'}">${esc(s)}</b>`;
-  const chips=['<button class="sawchip'+(EXEC_FILTER?'':' on')+'" onclick="execFilter(\'\')">all flows</button>']
-    .concat((d.flows||[]).map(f=>`<button class="sawchip${EXEC_FILTER===f?' on':''}"
-      onclick="execFilter('${jsq(f)}')">${esc(f)}</button>`)).join(' ');
-  const rows=(d.runs||[]).map(r=>{
-    const when=new Date(r.started_at*1000);
-    return `<div class="item" style="cursor:pointer" onclick="fgWatch('${jsq(r.id)}')">
-      <div class="grow">
-        <b>${esc(r.flow||r.ref)}</b> ${badge(r.status)}
-        <span class="sub">· ${r.delegations} delegation${r.delegations===1?'':'s'}
-          · ${r.seconds}s · ${(r.tokens_in||0)+(r.tokens_out||0)} tok · via ${esc(r.origin_surface||'manual')}</span>
-        <div class="sub">${when.toLocaleString()}${r.agents.length?' · '+esc(r.agents.join(', ')):''}${
-          r.failed_steps.length?' · <span style="color:var(--err,#f87171)">failed: '
-            +esc(r.failed_steps.join(', '))+'</span>':''}</div>
-        ${r.fault?`<div class="sub" style="color:var(--err,#f87171)">${esc(r.fault.slice(0,140))}</div>`:''}
-        ${r.output?`<div class="sub">${esc(r.output.slice(0,150))}</div>`:''}
-      </div>
-      ${r.status==='running'?`<button onclick="event.stopPropagation();cancelRun('${jsq(r.id)}')">⏹</button>`:''}
-      </div>`;
-  }).join('')||`<p class="mut">Nothing has run yet${EXEC_FILTER?' for “'+esc(EXEC_FILTER)+'”':''}.
-    Runs started by a trigger, from chat, from Telegram or by hand all land here.</p>`;
-  const live=(d.live||[]).map(i=>`<div class="item"><div class="grow"><b>${esc(i.ref)}</b>
-      <span class="sub">${esc(i.state||'running')} · beat ${Math.round(Date.now()/1000-i.last_beat)}s ago
-      ${i.stale?'· <b style="color:var(--err,#f87171)">STALE</b>':''}</span></div>
-      <button onclick="fgWatch('${jsq(i.run_id)}')">watch</button></div>`).join('');
-  const m=o.main_agent||{};
-  const planes=Object.entries(o.per_plane||{}).map(([k,p])=>`<tr><td>${esc(k)}</td><td>${p.runs}</td>
-      <td>${p.faults?`<b style="color:var(--err,#f87171)">${p.faults}</b>`:0}</td>
-      <td>${p.runs?Math.round(p.secs/p.runs):0}s</td><td>${p.tokens_in+p.tokens_out}</td></tr>`).join('');
-  const other=(all.runs||[]).filter(r=>r.kind!=='flow').slice(0,12).map(r=>
-    `<div class="sub" style="cursor:pointer" onclick="showRun('${jsq(r.id)}')">${esc(r.kind)} ·
-      <b>${esc(r.ref)}</b> ${esc(r.status)} · ${new Date(r.started_at*1000).toLocaleString()}</div>`).join('');
-  body.innerHTML=`<div class="pad">${fabTabs()}
-    ${live?`<div class="ptitle" style="margin-top:0">Running now</div>${live}`:''}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:${live?'10px':'0'} 0 8px">${chips}</div>
-    ${rows}
-    <details style="margin-top:14px"><summary class="mut">Per-agent totals &amp; other runs</summary>
-      <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px">
-        <tr class="mut"><th style="text-align:left">agent</th><th>runs</th><th>faults</th><th>avg</th><th>tokens</th></tr>
-        <tr><td>main agent (this OS)</td><td>${m.runs||0}</td>
-          <td>${m.faults?`<b style="color:var(--err,#f87171)">${m.faults}</b>`:0}</td><td>—</td>
-          <td>${(m.tokens_in||0)+(m.tokens_out||0)}</td></tr>
-        ${planes}</table>
-      ${(o.recent_faults||[]).slice(0,5).map(f=>`<div class="sub" style="color:var(--err,#f87171)">
-        fault · ${esc(f.ref)}: ${esc(String(f.fault||'').slice(0,90))}</div>`).join('')}
-      ${other?`<div class="sawgrp">Delegations &amp; static workflows</div>${other}`:''}
-      <div id="fab-run-detail"></div>
-    </details>
-    <p class="mut" style="margin-top:10px">Click an execution to replay it in the Run Inspector —
-      the graph, the control-plane log and every tool call, exactly as it happened.</p></div>`;
-}
-function execFilter(f){EXEC_FILTER=f;refreshApp('fabric')}
 
 /* ---- the run inspector: what a manual run is actually doing ----------------------
    Triggering a flow by hand is nearly always debugging, so the log comes to you rather
@@ -1052,7 +781,7 @@ function renderFlowRun(body,w){
   if(!FG.run){
     body.innerHTML=`<div class="pad fr-empty"><div class="fr-glyph big">▲</div>
       <p><b>No run open.</b></p><p class="mut">Run a mission, or click one of its past runs to replay it here.</p>
-      <button class="save" onclick="openApp('fabric');fabSetTab(1)">Open Missions</button></div>`;
+      <button class="save" onclick="openApp('jobs')">Open Missions</button></div>`;
     return;
   }
   body.innerHTML=`<div class="fr">
@@ -1234,21 +963,6 @@ async function fgOpenBoardRaw(){
       esc((d.events||[]).filter(e=>e.type!=='heartbeat')
         .map(e=>new Date(e.ts*1000).toLocaleTimeString()+'  '+e.type+'  '
           +JSON.stringify(e.payload)).join('\n'))}</pre></div>`;
-}
-async function runFlow(name){
-  const i=$('#fl-in-'+name);
-  let r;
-  try{
-    r=await apiJSON('/api/flows/'+encodeURIComponent(name)+'/run',{method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({input:(i&&i.value||'').trim(),surface:'gui'})});
-  }catch(e){return toast(e.message||String(e))}
-  // Only reset if flow_start has not already landed: the server hands back the run id the
-  // moment the row exists, which is a beat BEFORE it broadcasts flow_start — so a reset
-  // here can arrive second and wipe the master node the event just created.
-  if(FG.run!==r.run_id)fgReset(r.run_id,name);
-  openRunInspector(r.run_id);   // running by hand is debugging: bring the log to them
-  fgPaint();
 }
 async function delFlow(name){
   if(!await osConfirm('Delete the flow “'+name+'”?',
@@ -1520,7 +1234,7 @@ function drawFLW(){
       // Chaining, expressed in the OS: this flow starts when another one ends. The
       // list is every OTHER flow — a flow that followed itself would be a loop with
       // no exit, which the save refuses anyway.
-      const others=(FLOWS_CACHE||[]).map(x=>x.name).filter(n=>n&&n!==FLOW_SEL);
+      const others=(FLOWS_CACHE||[]).map(x=>x.name).filter(n=>n&&n!==(FLW&&FLW.d&&FLW.d.name));
       f=`<span class="sub">after</span>
       <select data-trig="${i}" data-key="flow" style="width:auto">
         <option value="">— pick a flow —</option>

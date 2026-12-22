@@ -125,13 +125,6 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
   .saw-lims{grid-template-columns:1fr}
   .saw-look-go{flex-wrap:wrap}.saw-look .saw-face{width:52px;height:52px;flex-basis:52px}
 }
-.teamcard{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:8px;cursor:pointer;transition:border-color var(--d-fast) var(--ease-out);background:var(--bg3)}
-.teamcard:hover{border-color:var(--acc)}
-.teamcard .tile{flex:0 0 38px;width:38px;height:38px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-base);color:var(--bg);background:var(--acc-grad)}
-.teamcard .n{font-size:var(--fs-base);font-weight:650;color:var(--txt)}
-.teamcard .meta{font-size:var(--fs-sm);color:var(--dim);margin-top:3px;line-height:1.5}
-.teamcard .meta b{color:var(--txt);font-weight:600}
-.teamcard .persona{font-size:var(--fs-sm);color:var(--dim2);margin-top:3px;font-style:italic}
 .badge{display:inline-block;padding:1px 8px;border:1px solid var(--line);border-radius:var(--r-full);font-size:var(--fs-2xs);color:var(--dim2);margin-left:6px;vertical-align:1px}
 
 #welcome{text-align:center;padding-top:7vh}

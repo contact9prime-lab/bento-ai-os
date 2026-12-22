@@ -192,8 +192,8 @@ def test_missions_the_studio_and_the_terminal_show_the_app(tmp_path):
     assert '"schedules", ' in main and "runlog.schedules_text" in main
     tui = (ROOT / "agentos/tui_app.py").read_text()
     assert 'tk.get("app_name")' in tui
-    tasks = (JS / "15-scheduler-taskmgr.js").read_text()
-    assert "t.app_name?" in tasks and "taskOpenApp(" in tasks and "app that was deleted" in tasks
+    tasks = (JS / "14a-jobs.js").read_text()
+    assert "t.app_name?" in tasks and "taskOpenApp(t.app_id)" in tasks and "app that was deleted" in tasks
     studio = (JS / "26-studio.js").read_text()
     assert "studioTab('sched')" in studio and "t.app_id===STUDIO.sel" in studio
     assert "ev.name==='schedule_task'" in studio and "Open in Missions" in studio
@@ -212,7 +212,7 @@ def test_the_history_says_which_app_a_run_refreshed(tmp_path):
     row = runlog.history(store)["runs"][0]
     assert (row["app_id"], row["app_name"]) == (aid, "Volume Tracker")
     hist = (JS / "14c-history.js").read_text()
-    assert "r.app_name?'for '+esc(r.app_name)" in hist and "taskOpenApp('${jsq(r.app_id)}')" in hist
+    assert "r.app_name?'for '+r.app_name" in hist and "taskOpenApp(r.app_id)" in hist
 
 
 def test_an_answered_approval_takes_its_toast_with_it():

@@ -266,12 +266,11 @@ loud, and in a terminal as `bento brief`. [The Brief →](docs/brief.md)
 
 ### Missions: what this machine does for you
 
-Missions is the app for standing work. **Run** shows each mission, what it did last, this week's
-runs and tokens, and the permissions it holds. You can also describe a new one in your own words and
-get a draft card with its trigger and permissions spelled out before anything is enabled.
-**Build** is the editor underneath: flows, the specialists on each roster, and every run.
+Missions is the app for standing work. It shows each mission, what it did last, this week's runs,
+and the permissions it holds. You can also describe a new one in your own words and get a draft
+with its trigger and permissions spelled out before anything is turned on.
 
-![The Missions app on the Run tab: two missions with their next run and the permissions they hold, and a box to describe your own](docs/screenshots/readme-missions.png)
+![The Missions app: this week's numbers, then a card for each mission with its last run and its next](docs/screenshots/readme-missions.png)
 
 A mission is a flow run by a master agent that picks specialists as it goes. It can start on a
 schedule, a message, a webhook, something happening on the machine, or another mission finishing.

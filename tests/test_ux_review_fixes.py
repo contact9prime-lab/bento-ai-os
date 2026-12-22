@@ -193,8 +193,10 @@ def test_one_composer_on_a_phone():
 def test_list_detail_apps_push_on_a_phone():
     s = css("15-responsive.css")
     assert ".two-pane.detail .tp-list{display:none}" in s
-    assert 'class="row two-pane' in js("13-fabric.js")
-    assert "function flowBack" in js("13-fabric.js")
+    assert "querySelector('.two-pane.detail .tp-back')" in js("06c-phone.js"), "the phone's back closes the detail first"
+    # a page on the kit names where it goes back to, and a list is never squeezed beside the thing
+    assert "back:{label:'All missions'" in js("14d-missionstudio.js") and "back:{label:'All flows'" in js("14f-flows.js")
+    assert ".k .k-side>.k-nav{display:none}" in css("52-kit.css")
 
 
 def test_no_key_hints_on_a_touch_screen_and_the_legend_says_what_differs():
