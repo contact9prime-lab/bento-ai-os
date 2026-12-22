@@ -166,7 +166,10 @@ _DEFINE = (_NO_FLOW_WRITE + _NO_AGENT_WRITE + _NO_PLUGIN_WRITE + _NO_MCP_INSTALL
 _NO_CAPABILITY = [("capability.grant", "*")]
 # Moving the desk to another company, or starting one, is the person's own agent's to ask
 # and the person's to answer. A specialist, a mission, an app or another machine never.
-_NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*")]
+# The person's goals (goals.py) are the same: theirs, and their own agent's to keep. Whoever
+# works on one hears it in the task they are given.
+_NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*"),
+               ("goal.write", "*"), ("goal.read", "*")]
 # Convening a huddle is the user's agent's alone. A specialist that could start one
 # would be an agent invoking agents (the tree stays two deep); an app or a peer that
 # could would be spending on several models with nobody at the keyboard; and a flow's
@@ -699,6 +702,10 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     # the same kind of question and must be grantable apart.
     # Enabling is its own: "may draft a flow" must never cover switching it on, which is the
     # moment its declared permissions become real (Remember on a "stays disabled" card did).
+    if name in ("goal_save", "goal_update"):
+        return "goal.write", "goal:" + (" ".join(str(args.get("goal") or args.get("title") or "*").split()).lower()[:80] or "*")
+    if name == "goal_status":
+        return "goal.read", "goal:*"
     if name == "create_flow":
         return "flow.write", f"flow:{args.get('name', '') or '*'}"
     if name == "enable_flow":
@@ -881,7 +888,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # After untrusted content these are held for a person like a risky step, because a web
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
-TAINT_WATCH = {"remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
+TAINT_WATCH = {"goal_save", "goal_update", "remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # steps kept to be replayed later, and steps replayed now: never on a page's say-so
                "save_recording", "replay_recording", "flow_add_step", "flow_add_browser_steps",
                # a routine replays steps as if you had started it: never on a page's say-so
@@ -903,7 +910,7 @@ PARANOID_FREE = {
     "mail_search", "mail_read", "calendar_events", "find_tools", "find_services", "use_skill",
     "discover_mcp_servers", "list_openclaw_plugins", "openclaw_report",
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
-    "notify", "brief_item", "finish", "note", "read_handle", "show_scene",
+    "notify", "brief_item", "finish", "note", "read_handle", "show_scene", "goal_status",
     # reading a mission's own tables, in its own file (writing them is asked for in paranoid mode)
     "mission_db_query",
 }

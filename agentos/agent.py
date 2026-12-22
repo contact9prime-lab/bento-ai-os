@@ -1137,7 +1137,9 @@ class Agent:
                 # what the person already chose for this kind of work, then how to ask (ways.py)
                 from . import ways as _ways
                 from . import needs as _needs
-                lead = _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
+                from . import goals as _goals
+                lead = _goals.line(self.cfg, store, self._task_text or query or "", self.conversation_id or "",
+                                   self.space_id or "") + _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
                     + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note() \
                     + _needs.general_note()
                 mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)
@@ -1440,6 +1442,9 @@ class Agent:
                         args["_pin"] = str(listed.get("pin") or "?")
                 except Exception:
                     args["_pin"] = "?"
+        if name in ("goal_save", "goal_update"):
+            # the chat a goal is kept with: the turn's, never the model's
+            args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}

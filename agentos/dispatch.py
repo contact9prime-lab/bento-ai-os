@@ -285,8 +285,12 @@ TOOLING = re.compile(r"\b(find|get|install|connect|add|set up|setup)\b.{0,60}\b(
 
 
 def shape_of(text: str) -> str:
-    """'standing' work that repeats, 'tooling' (getting a tool, a skill or a connector), or ''."""
+    """'standing' work that repeats, 'tooling' (getting a tool, a skill or a connector), 'goal'
+    (something they want to reach over time, goals.py), or ''."""
     t = str(text or "")
+    from . import goals
+    if goals.looks_like_goal(t):
+        return "goal"
     if TOOLING.search(t):
         return "tooling"
     if STANDING.search(t):
@@ -402,6 +406,11 @@ def line(d: dict, prefix: str = "") -> str:
         return head + "this is conversation or a quick answer. Answer it yourself; don't hand it over.\n"
     o = d.get("owner")
     gap = d.get("gap")
+    if d.get("shape") == "goal":
+        if not o:
+            return ""
+        return (head + f"this is a goal, and planning it is yours. {o['name']} fits the parts of the plan that are "
+                "work" + (f", and so may {' or '.join(d['others'])}" if d.get("others") else "") + ": name them in those steps' `by`.\n")
     if not o and d.get("shape") == "tooling":
         return (head + f"this asks for a tool, a skill or a connection. Look here first and in the open with "
                 f"{prefix}find_tools, offer the best fit, and connect or install it only when the person says yes. "
@@ -460,6 +469,8 @@ def offer(d: dict) -> set:
     if d.get("shape") == "tooling":
         return {"find_tools", "install_mcp_server", "install_skill", "discover_skills", "discover_mcp_servers"}
     out = {"department_task", "delegate", "huddle"}
+    if d.get("shape") == "goal":
+        out |= {"goal_save", "goal_update", "fetch_url"}
     if d.get("shape") == "standing":
         out |= {"create_flow", "list_flows"}
     if not d.get("owner"):
@@ -476,6 +487,8 @@ def firm(d: dict) -> bool:
     tools (packaging/dev/handoff-measure): gated on certainty, 2 of 9 requests were handed over."""
     if d.get("mode") != "firm" or d.get("kind") != "work" or d.get("self"):
         return False
+    if d.get("shape") == "goal":
+        return False          # the plan is the lead's to write; the parts of it go to the team on their day
     # standing work is a mission and asking for a tool is find_tools: neither needs the lead's
     # own shell, files or web, and with them it built a stand-in of its own instead
     return bool(d.get("owner")) or d.get("shape") in ("standing", "tooling")

@@ -2145,6 +2145,8 @@ TEAM_TOOLS = ("delegate", "huddle", "department_task", "create_flow", "list_flow
               # the work asked for is another company's, or no company's: the lead offers to
               # open that one or start one, and the person answers on a card (company.others_note)
               "open_company", "new_company", "add_to_company",
+              # what the person is trying to reach: kept, changed and read (goals.py)
+              "goal_save", "goal_update", "goal_status",
               # the machines this one leads: work handed to their own hardware (pool.py). Offered
               # only where there is a community (Toolbox.schemas), each piece asked for as risky.
               "pool_task", "community_recall",
@@ -2542,6 +2544,10 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
             route = _needs.line(_needs.decide(cfg, store, text, space_id, _needs.live_of(toolbox),
                                               conversation_id), "mcp__bento__") + route
             route = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + route
+            # a goal they keep, or one they just said: the first thing, because it decides what is
+            # made of everything else (goals.py)
+            from . import goals as _goals
+            route = _goals.line(cfg, store, text, conversation_id, space_id, "mcp__bento__") + route
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI
             _dispatch.begin(_users.current() or "", conversation_id, text, dec, space_id)

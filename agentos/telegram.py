@@ -1437,6 +1437,17 @@ class TelegramBridge(usersmod.Scoped):
             except ValueError as e:
                 await self.send(f"✗ {e}", cq.get("from", {}).get("id"))
                 return
+            from . import goals as goalsmod
+            goal_hit = goalsmod.brief_acted(self.cfg, self.store, item, action, choice)
+            if goal_hit is not None:
+                # the goal's plan is looked at in the background when the answer calls for it
+                # (server._goals_tick); here the person hears what is next
+                g = goal_hit.get("goal") or {}
+                if g:
+                    v = goalsmod.view(self.store, g, self.cfg)
+                    if v["next"] and action in ("done", "decide"):
+                        item = {**item, "title": f"{item.get('title', '')}\nNext: {v['next']['title']}"
+                                                 + (f", {v['next']['when']}" if v["next"]["when"] else "")}
             said = {"done": "✓ done", "later": "⏸ later"}.get(action, f"→ {choice}")
             msg = cq.get("message", {})
             if msg:
@@ -1464,7 +1475,7 @@ class TelegramBridge(usersmod.Scoped):
                     except Exception:
                         pass
                 self._answer_task = asyncio.create_task(_carry_on())
-            elif action == "decide" and scheduler is not None:
+            elif action == "decide" and scheduler is not None and goal_hit is None:
                 # behind the poll loop, not in it: the answer is a whole turn, and a
                 # bot that ignores every tap for a minute reads as broken
                 who = cq.get("from", {}).get("id")

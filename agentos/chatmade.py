@@ -25,7 +25,7 @@ import re
 from pathlib import Path
 
 MAX = 8                       # things listed under one answer
-KINDS = ("app", "mission", "file")
+KINDS = ("app", "mission", "goal", "file")
 _NAME = re.compile(r'"name":\s*"((?:[^"\\]|\\.){1,120})"')
 
 
@@ -58,7 +58,7 @@ def made(store, cid: str, since: float, reply: str = "", roots: list | None = No
     try:
         rows = store.db.execute(
             "SELECT action, resource FROM audit WHERE conversation_id=? AND ts>=? AND effect='allow' "
-            "AND (action IN ('flow.write','flow.enable','fs.write') "
+            "AND (action IN ('flow.write','flow.enable','fs.write','goal.write') "
             "OR (action='tool.use' AND resource LIKE 'tool:create_app %')) ORDER BY ts",
             (cid, since)).fetchall()
     except Exception:                                         # noqa: BLE001
@@ -78,6 +78,16 @@ def made(store, cid: str, since: float, reply: str = "", roots: list | None = No
             name = res[5:]
             if name and name != "*" and store.get_flow(name):
                 add({"kind": "mission", "name": name})
+    if any(action == "goal.write" for action, _r in rows):
+        # the goals this chat kept or changed since the turn began, read from the goals themselves
+        try:
+            from . import goals
+            for g in goals.listing(store):
+                if float(g.get("created_at") or 0) >= since or (float(g.get("updated_at") or 0) >= since
+                                                                and g["conversation_id"] == cid):
+                    add({"kind": "goal", "id": g["id"], "name": g["title"], "new": float(g["created_at"] or 0) >= since})
+        except Exception:                                     # noqa: BLE001
+            pass
     files: list[Path] = []
     for action, resource in rows:
         if action == "fs.write" and str(resource or "").startswith("fs:"):
@@ -115,6 +125,8 @@ def clean(items) -> list[dict]:
             continue
         if it["kind"] == "app" and isinstance(it.get("id"), str):
             out.append({"kind": "app", "id": it["id"][:64]})
+        elif it["kind"] == "goal" and isinstance(it.get("id"), str):
+            out.append({"kind": "goal", "id": it["id"][:64]})
         elif it["kind"] == "mission" and isinstance(it.get("name"), str):
             out.append({"kind": "mission", "name": it["name"][:120]})
         elif it["kind"] == "file" and isinstance(it.get("path"), str):
@@ -137,6 +149,16 @@ def state(store, items, roots: list, app_manifest=None) -> list[dict]:
             out.append({**it, "name": a.get("name") or "", "icon": a.get("icon") or "",
                         "status": status, "asks": len(perms),
                         "waiting": status == "proposed" and bool(perms)})
+        elif it["kind"] == "goal":
+            from . import goals
+            g = goals.get(store, it["id"])
+            if not g:
+                out.append({**it, "gone": True})
+                continue
+            v = goals.view(store, g)
+            out.append({**it, "name": g["title"], "state": v["standing"]["words"], "left": v["left"],
+                        "next": (v["next"] or {}).get("title") or "", "when": (v["next"] or {}).get("when") or "",
+                        "waiting": False})
         elif it["kind"] == "mission":
             f = store.get_flow(it["name"])
             if not f:
@@ -170,6 +192,8 @@ def words(items: list[dict]) -> str:
     for it in items:
         if it["kind"] == "app":
             lines.append(f"app: {it.get('name')}" + (" (its permissions wait for your yes)" if it.get("waiting") else ""))
+        elif it["kind"] == "goal":
+            lines.append(f"goal: {it.get('name')}" + (f" (next: {it['next']})" if it.get("next") else ""))
         elif it["kind"] == "mission":
             lines.append(f"mission: {it.get('name')}" + (" (switched off)" if it.get("waiting") else ""))
         else:

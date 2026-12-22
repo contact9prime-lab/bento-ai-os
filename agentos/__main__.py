@@ -11894,6 +11894,8 @@ def _brief_cli(args):
             sys.exit(2)
         try:
             item = briefmod.act(store, args.id, act)
+            from . import goals as goalsmod
+            goalsmod.brief_acted(cfg, store, item, act)
         except ValueError as e:
             print(f"✗ {e}")
             sys.exit(1)
@@ -11917,6 +11919,14 @@ def _brief_cli(args):
         except OSError:
             item = store.brief_get(args.id) or {}
             run_id = briefmod.parked_run(item)
+            from . import goals as goalsmod
+            if goalsmod.is_goal_item(item):
+                # a goal's checkpoint or question: recorded here, and the plan is looked at when
+                # the server next runs
+                item = briefmod.act(store, args.id, "decide", args.choice)
+                goalsmod.brief_acted(cfg, store, item, "decide", args.choice)
+                print(f"→ {args.choice}. Kept with your goal; `bento goals` shows it.")
+                return
             if not run_id:
                 print("✗ AgentOS is not running here — a decision starts the agent, so start it with `bento serve`")
                 sys.exit(1)
