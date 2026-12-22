@@ -677,6 +677,9 @@ SAFE_TOOLS = {
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
     "show_scene", "stage_file",
+    # a document, a deck or a spreadsheet, written only into the workspace's own documents folder and
+    # never over a file somebody else made or changed (maker.place); file_source reads how one was made
+    "make_document", "make_deck", "make_sheet", "make_page", "file_source",
     "set_avatar", "set_office", "set_wallpaper", "save_asset",
     # a machine's own screen: which face, which widgets. Cosmetic and undone with a tap
     "screen_face",
@@ -2394,6 +2397,111 @@ class Toolbox(usersmod.Scoped):
             return f"[error] the file could not be made: {e}"
         return (f"[saved · {stagedoc.FORMATS[fmt][0]}] {p}\nName this path in your reply, exactly as written: "
                 f"that is how the person gets the file, on a phone too.")
+
+    # -- files people keep (agentos/maker): the agent says what it says, Bento makes it --------
+
+    def _made_place(self, name: str) -> "tuple[Path, Path, str]":
+        """The documents folder of this account's workspace, its home, and why not ('' when it may)."""
+        from . import maker
+        folder = Path(os.path.expanduser(self.cfg["workspace"])) / maker.FOLDER
+        home = Path(self.store.path).parent
+        if folder.is_symlink():
+            return folder, home, "[denied] the documents folder is a link, so nothing was saved there."
+        real = os.path.realpath(folder / name)
+        if (deny := self._sandbox_deny(real, write=True)):
+            return folder, home, deny
+        if (why := protected.write_refused(real)):
+            return folder, home, f"[denied] {why}"
+        return folder, home, ""
+
+    def _made_picture(self, name: str) -> bytes:
+        """A picture for a page: one of the person's assets by its id, or a file their agent may read."""
+        a = self.store.asset_get(name) if re.fullmatch(r"[0-9a-zA-Z_-]{6,64}", str(name)) else None
+        p = Path((a or {}).get("path") or os.path.expanduser(str(name)))
+        if not p.is_absolute():
+            p = Path(os.path.expanduser(self.cfg["workspace"])) / p
+        real = Path(os.path.realpath(p))
+        if self._sandbox_deny(real) if not a else False:
+            raise ValueError("it isn't in a folder you can reach")
+        if not real.is_file():
+            raise ValueError("there is no such picture here")
+        if real.stat().st_size > 12 * 1024 * 1024:
+            raise ValueError("it is over 12 MB")
+        return real.read_bytes()
+
+    async def _make(self, kind: str, spec: dict, format, file_name: str, conv: str = "") -> str:
+        from . import maker, safeopen
+        spec = {k: v for k, v in spec.items() if v not in (None, "", [], {})}
+        for k in ("slides", "sheets", "invoice"):                     # some models send a list as its JSON
+            if isinstance(spec.get(k), str):
+                try:
+                    spec[k] = json.loads(spec[k])
+                except ValueError:
+                    return f"[error] {k} has to be JSON, not text"
+        try:
+            exts = maker.formats(kind, format)
+            made = await asyncio.to_thread(maker.build, self.cfg, kind, spec, self._made_picture)
+        except maker.MakeError as e:
+            return f"[error] {e}"
+        name = maker.slug(file_name or made.title)
+        folder, home, no = self._made_place(name)
+        if no:
+            return no
+        folder.mkdir(parents=True, exist_ok=True)
+        saved, missed = [], ""
+        for ext in exts:
+            data = await maker.produce(made, ext, self.cfg)
+            if not data:
+                missed = ("[not saved] this machine has no browser to print with (Settings → System → Browser gets one). "
+                          + ("Make it with make_document instead." if kind == "page" else f"Make it as {maker.KINDS[kind][0]} instead."))
+                continue
+            p = maker.place(home, folder, name, ext)
+            try:
+                safeopen.write_bytes(os.path.realpath(p), data)
+            except OSError as e:
+                return f"[error] could not save it: {e.strerror or e}"
+            maker.keep(home, p, kind, spec, data, conv)
+            saved.append(p)
+        if not saved:
+            return missed
+        self.store.log("system", "made " + ", ".join(p.name for p in saved), {"kind": kind, "said": made.said[:6], "wrong": made.wrong[:6]})
+        if self.broadcast:
+            await self.broadcast({"type": "files"})
+        return maker.report(made, saved, missed)
+
+    async def make_document(self, title: str = "", body: str = "", subtitle: str = "", by: str = "", style: str = "", theme: str = "", accent: str = "",
+                            invoice: dict | None = None, date: str | None = None, format="docx", file_name: str = "", _conv: str = "") -> str:
+        """A Word document or a PDF from its words (agentos/maker)."""
+        return await self._make("document", {"title": title, "body": body, "subtitle": subtitle, "by": by, "style": style, "theme": theme, "accent": accent,
+                                             "invoice": invoice, "date": date}, format, file_name, _conv)
+
+    async def make_deck(self, title: str = "", slides: list | None = None, by: str = "", theme: str = "", accent: str = "", date: str | None = None,
+                        format="pptx", file_name: str = "", _conv: str = "") -> str:
+        """A PowerPoint deck, or a PDF of it, from its slides (agentos/maker)."""
+        return await self._make("deck", {"title": title, "slides": slides, "by": by, "theme": theme, "accent": accent, "date": date}, format, file_name, _conv)
+
+    async def make_sheet(self, title: str = "", sheets: list | None = None, currency: str = "", theme: str = "", accent: str = "", format="xlsx", file_name: str = "", _conv: str = "") -> str:
+        """An Excel workbook whose formulas are written by name and worked out here (agentos/maker)."""
+        return await self._make("sheet", {"title": title, "sheets": sheets, "currency": currency, "theme": theme, "accent": accent}, format, file_name, _conv)
+
+    async def make_page(self, html: str = "", title: str = "", size: str = "a4", format="", file_name: str = "", _conv: str = "") -> str:
+        """One page the agent drew, on paper of the exact size, as a PDF and a picture (agentos/maker/page.py)."""
+        return await self._make("page", {"title": title, "html": html, "size": size}, format, file_name, _conv)
+
+    async def file_source(self, path: str) -> str:
+        """What a file Bento made was made from, so a change starts from it and not from memory."""
+        from . import maker
+        p = Path(os.path.expanduser(str(path)))
+        if not p.is_absolute():
+            p = Path(os.path.expanduser(self.cfg["workspace"])) / p
+        if (deny := self._sandbox_deny(os.path.realpath(p))):
+            return deny
+        row = maker.kept(Path(self.store.path).parent, p)
+        if not row:
+            return "[nothing kept] this file wasn't made with make_document, make_deck or make_sheet here. Read it with read_file."
+        return (("[note] somebody has changed this file since Bento made it, and those changes aren't below. Making it again under the same name saves a "
+                 "second file beside it.\n" if row["edited"] else "")
+                + f"Made with make_{row['kind']}, file_name “{p.stem}”, from:\n" + json.dumps(row["spec"], ensure_ascii=False, indent=1))
 
     async def show_scene(self, kind: str = "", title: str = "", _conv: str = "", **spec) -> str:
         """One scene of the answer onto the person's Stage (agentos/stage.py). The chat is
@@ -7430,7 +7538,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "create_app", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9611,6 +9719,78 @@ GOAL_TOOL_SCHEMAS = [
      "parameters": {"type": "object", "properties": {"goal": {"type": "string"}}, "required": []}},
 ]
 TOOL_SCHEMAS.extend(GOAL_TOOL_SCHEMAS)
+
+# Files people keep (agentos/maker). The words here are most of what decides how good one is.
+_THEME = {"type": "string", "enum": ["studio", "paper", "forest", "ocean", "sun", "mono", "night"],
+          "description": "studio (clean, indigo), paper (warm, serif), forest (green, serif), ocean (blue), sun (bright, friendly), mono (black and red), night (dark). Pick what suits the reader."}
+_ACCENT = {"type": "string", "description": "the person's own brand colour as hex, only when they gave one"}
+_FILE_NAME = {"type": "string", "description": "a short plain name; use the same one again to replace the version you made"}
+MAKER_TOOL_SCHEMAS = [
+    {
+        "name": "make_document",
+        "description": "Make a finished Word document or PDF: a proposal, a report, a letter, a plan, a CV, minutes, an invoice or a quote. You write the words, Bento does the layout, "
+                       "styles, page numbers and sums. Write it for the person who will read it: start with what they need to know, use their words, real numbers and dates, and no filler. "
+                       "`body` is markdown: ## headings, lists, tables (a last row starting with Total is set as one), > for one line that matters, ![words](picture), and three blocks: "
+                       "```facts (Label: value per line), ```sign (one party per line, for signatures) and ```chart {\"type\":\"bar|row|line|area|pie\",\"title\":\"\",\"labels\":[],\"values\":[],\"unit\":\"₹\",\"source\":\"\"}. "
+                       "Don't repeat the title in the body. Put [Square brackets] only where nobody told you something, and never invent it. For an invoice, a quote or a receipt pass `invoice` and never add up yourself.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string"}, "subtitle": {"type": "string", "description": "one line under the title"},
+            "body": {"type": "string", "description": "the document in markdown"}, "by": {"type": "string", "description": "who it is from"},
+            "style": {"type": "string", "enum": ["report", "letter", "plain"], "description": "report (a title block), letter (the date, then your words, no title), plain"},
+            "invoice": {"type": "object", "description": "{kind: Invoice|Quote|Receipt, number, date, due (YYYY-MM-DD), from: [name, address lines], to: [name, address lines], currency, "
+                        "items: [{item, qty, price}], discount: 10 or \"5%\", taxes: [{name, percent}], paid, pay: how to pay, note}"},
+            "theme": _THEME, "accent": _ACCENT, "date": {"type": "string", "description": "YYYY-MM-DD; today when left out"},
+            "format": {"type": "string", "enum": ["docx", "pdf", "both"], "description": "docx (Word, the default), pdf, or both"}, "file_name": _FILE_NAME}},
+    },
+    {
+        "name": "make_deck",
+        "description": "Make a finished PowerPoint deck (or a PDF of it). You say what each slide says, Bento designs and fits it. A good deck argues: open with what the audience gets, give every slide ONE point, "
+                       "and write its title as that point in a sentence (“You keep ₹270 on every box”, never “Revenue”). Mix the kinds, few words per slide, numbers as numbers or a chart, and end on what you ask for. "
+                       "No contents slide. Kinds: cover {title, text} · statement {title, text} one big sentence · points {title, text, points:[{title, text}] or [\"line\"]} up to 6 · numbers {title, items:[{value, label, note}]} up to 4 · "
+                       "steps {title, items:[{title, text}]} up to 5 · compare {title, left:{title, points}, right:{title, points}, pick:\"right\"} · chart {title, text, chart:{type: bar|row|line|area|pie, labels, values or series:[{name, values}], unit, highlight: a label}} · "
+                       "table {title, columns, rows} · quote {text, by} · image {title, text, image} · section {title} only in a long deck · close {title, text, items, note}. "
+                       "Any slide takes source (where its numbers came from), say (what the speaker says, kept in the notes) and most take image: a picture's path or asset id.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string", "description": "the deck's short name, shown at the foot of each slide"},
+            "slides": {"type": "array", "items": {"type": "object"}, "description": "the slides in order: {kind, title, text, …}"},
+            "by": {"type": "string", "description": "who is presenting"}, "theme": _THEME, "accent": _ACCENT,
+            "date": {"type": "string", "description": "YYYY-MM-DD; today when left out"},
+            "format": {"type": "string", "enum": ["pptx", "pdf", "both"], "description": "pptx (PowerPoint, the default), pdf, or both"}, "file_name": _FILE_NAME},
+            "required": ["slides"]},
+    },
+    {
+        "name": "make_sheet",
+        "description": "Make a finished Excel workbook that calculates: a budget, a tracker, a comparison, a plan, a price list. Bento lays it out, colours the cells to fill in, writes the formulas into the right cells and checks every one. "
+                       "Write formulas by name and never by cell: [Column] is this row's value, SUM([Column]) the whole column, {Label} a number from the top, Sheet![Column] another sheet's column, e.g. =[Qty]*[Price], =SUM([Cost]), "
+                       "={Budget}-SUM([Cost]), =SUMIF(Costs![Group],[Group],Costs![Cost]). Anything that can be worked out is a formula, never a typed result, so changing a number changes the answer. "
+                       "Each sheet: {name, title, note, numbers:[{label, value, type, big, note}] shown above the table (typed values are the ones to change), "
+                       "columns:[{name, type: text|number|money|percent|date|check, formula, total: sum|average|count, input: true, options:[…]}], rows:[[…]] in column order with null for a formula column, "
+                       "spare: how many empty rows to leave for more, charts:[{type: bar|row|line, title, labels: column name, values:[column names]}]}.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string"}, "sheets": {"type": "array", "items": {"type": "object"}}, "currency": {"type": "string", "description": "₹, $, €, £ or a code; the person's own when left out"},
+            "theme": _THEME, "accent": _ACCENT, "format": {"type": "string", "enum": ["xlsx", "pdf", "both"]}, "file_name": _FILE_NAME},
+            "required": ["sheets"]},
+    },
+    {
+        "name": "make_page",
+        "description": "Make one designed page to print, post or send: a flyer, a poster, an invitation, a menu, a certificate, a card, a social post. You draw it, Bento puts it on paper of the exact size, checks that every word is on it, "
+                       "and saves a PDF to print and a PNG to send. Design it like a poster and not like a document: one idea, one or two huge words readable from across a street, a strong flat colour or two that suit the occasion, "
+                       "little text, and real drawings in inline SVG of what it is about (books, a cake, a guitar), never emoji or grey placeholder boxes. `html` is a <style> block and the markup; the body is exactly the paper, so use the whole of it "
+                       "with position:absolute or grid. Pixels at 96 to an inch: a4 794x1123, a5 559x794, a3 1123x1587, letter 816x1056, square 1080x1080, story 1080x1920, wide 1920x1080, card 336x192; add “landscape” to turn one. "
+                       "System fonts only (Arial Black, Impact, Georgia, Trebuchet MS, sans-serif), nothing from the web, no script. <img src> takes a file in the workspace or an asset id. [Square brackets] only for what nobody told you, like an address.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string"}, "html": {"type": "string", "description": "a <style> block and the markup of the one page"},
+            "size": {"type": "string", "description": "a4 (the default), a5, a3, letter, square, story, wide or card, with “landscape” if turned"},
+            "format": {"type": "string", "enum": ["both", "pdf", "png"], "description": "both by default: the PDF to print, the PNG to send"}, "file_name": _FILE_NAME},
+            "required": ["html"]},
+    },
+    {
+        "name": "file_source",
+        "description": "What a document, deck or spreadsheet Bento made was made from. Call it before changing one from an earlier chat, then make it again with the same file_name and your change.",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+    },
+]
+TOOL_SCHEMAS.extend(MAKER_TOOL_SCHEMAS)
 
 # The Stage (agentos/stage.py): an answer shown on the person's screen while it is
 # written. One tool, a closed set of kinds; the page draws them and the chat keeps them.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.111.0 — 2026-12-22
+
+- **Bento makes documents, decks and spreadsheets itself.** Ask for a proposal, a pitch, an invoice or a budget and you get a finished Word, PowerPoint, Excel or PDF file, laid out in one of seven looks or in your own brand colour. The agent used to write a script for each one, and on a machine without the right library there was no file at all. A Word proposal took 163 seconds before and 49 now; an invoice takes 10.
+- **You see the pages before you open anything.** The first pages are under the answer. Open shows all of them, on a phone too, and Ask for a change starts the message for you.
+- **The sums are Bento's.** An invoice's totals and every formula in a spreadsheet are worked out and checked when the file is made. A formula that can't work is named to the agent, so it's fixed before you see it.
+- **What nobody told it is marked.** Your phone number or a bank account you never gave is a highlighted blank in the file and a line in the reply, never a made-up one.
+- **Flyers, posters, menus and invitations.** One designed page, on paper of the exact size, as a PDF to print and a picture to send. Bento checks that every word is on the page.
+- **A story saved from the Stage is a real deck.** Numbers, charts, tables, steps, timelines and maps are slides you can edit, under a proper title. They used to be pictures of dark phone cards, with your whole request as the title.
+- **The answer comes first.** What the agent said while it worked is folded above its reply in Chat, and a phone gets only the reply.
+- **A change starts from the last version.** Bento keeps what each file was made from. It replaces its own version and never writes over a file you have changed.
+- **`bento make`** in a terminal: a document from a markdown file, a deck or a sheet from JSON, with the server down.
+
 ## 0.110.0 — 2026-12-22
 
 - **Goals: say what you want to reach, and Bento gets you there a step at a time.** Tell it in Chat or in the new Goals app. It works out a plan with dates, does its own part, and brings you the next step on the day: on the desktop, at the top of your phone's Home, in your Brief and in an empty chat. One tap records it.

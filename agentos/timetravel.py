@@ -58,7 +58,7 @@ KEEP_DAYS = 7
 KEEP_POINTS = 500
 FILE_CAP = 5 * 1024 * 1024
 #: Tools whose step can change a file, and how to find which one.
-FILE_TOOLS = ("write_file", "save_report", "update_soul")
+FILE_TOOLS = ("write_file", "save_report", "update_soul", "make_document", "make_deck", "make_sheet", "make_page")
 #: Tools that change the agent's memory, graph or skills (journalled by the triggers).
 MEMORY_TOOLS = ("remember", "forget", "kg_add", "save_skill", "update_memory")
 #: A step that changes things this module cannot see.
@@ -237,6 +237,11 @@ def targets(tool: str, args: dict, resolve, soul_path=None, workspace: str = "")
         import re
         slug = re.sub(r"[^a-z0-9]+", "-", str(args["title"]).lower()).strip("-")[:50] or "report"
         return [Path(workspace).expanduser() / "reports" / f"{time.strftime('%Y-%m-%d')}-{slug}.html"]
+    if tool.startswith("make_") and (args.get("file_name") or args.get("title")):
+        from . import maker                             # only what it could replace: the version it made before
+        name = maker.slug(args.get("file_name") or args.get("title"))
+        folder = Path(workspace).expanduser() / maker.FOLDER
+        return [p for p in (folder / f"{name}.{e}" for e in maker.KINDS[tool[5:]]) if p.exists()]
     if tool == "update_soul" and soul_path:
         return [Path(soul_path)]
     return []

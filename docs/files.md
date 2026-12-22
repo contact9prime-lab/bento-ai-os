@@ -3,6 +3,51 @@
 When your agent makes something, a deck, a report or a spreadsheet, you can open it from
 wherever you read about it.
 
+## Documents, decks and spreadsheets
+
+Ask for the thing you need, in your own words:
+
+- "Write a proposal for a cafe website, ₹1,80,000, six weeks. Make it a Word document."
+- "Make a deck to pitch my notebook box to a shop owner."
+- "Make a wedding budget in Excel, 150 guests, 8 lakh."
+- "Design a menu for my bakery that I can print and put on the counter."
+- "Invoice Marigold Cafe for 20 notebooks at ₹450, plus 18% GST, as a PDF."
+
+Bento makes the file itself, so it works the same on any machine and with any AI. The first
+pages show under the answer.
+
+![A pitch deck under an answer in Chat: the first slides, with Open and Download](screenshots/outputs-chat.png)
+
+**Open** shows all the pages, without leaving Bento. From there you can download the file, open
+it in its own app at the machine, or tap **Ask for a change** and say what you want different.
+
+![A proposal open in Bento: its title, the price and what the client gets, with Ask for a change, Open in its app and Download](screenshots/outputs-open.png)
+
+On a phone it fills the screen, and a page's words stay a readable size.
+
+![A deck, a proposal, a budget and a flyer, each open on a phone](screenshots/outputs-phone.png)
+
+**A flyer, a poster, a menu or an invitation** is drawn for you, as a PDF to print and a picture
+to send:
+
+![A yard sale flyer and a bakery menu, each made from one sentence](screenshots/outputs-page.png)
+
+A few things to know:
+
+- **Blanks are marked.** What you didn't say, your phone number or a bank account, is highlighted
+  in the file and listed in the reply.
+- **Sums are worked out by Bento.** Invoice totals and spreadsheet formulas are checked when the
+  file is made. In a spreadsheet the coloured cells are the ones to change.
+- **Looks.** Say which you like: *studio*, *paper*, *forest*, *ocean*, *sun*, *mono* or *night*.
+  Give your brand's colour and it's used, darkened where words need it to be readable.
+- **PDF needs a browser on the machine.** Bento brings its own. Without one it says so and makes the
+  Word, PowerPoint or Excel file.
+- **Your edits are safe.** A change replaces the version Bento made. If you have edited the file
+  yourself, the new version is saved beside it.
+
+They're saved in `documents` in your workspace. A story on the [Stage](stage.md) saves as a deck, a
+document or a PDF the same way.
+
 ## In chat
 
 A reply that names a file gets a card for it underneath, with **Open** and **Download**. The
@@ -42,6 +87,15 @@ everything your agents made, newest first, each with Open and Download.
 ```
 bento files            # the 20 newest, with size, age and full path
 bento files --limit 50
+```
+
+`bento make` makes one without the chat, with the server up or down:
+
+```
+bento make document notes.md --theme paper --pdf   # Word and PDF from a markdown file
+bento make deck pitch.json                         # {"title": …, "slides": [{"kind": "points", …}]}
+bento make sheet budget.json                       # {"title": …, "sheets": […]}
+bento make show documents/pitch.pptx               # what a file was made from, to change and make again
 ```
 
 ## Where files live

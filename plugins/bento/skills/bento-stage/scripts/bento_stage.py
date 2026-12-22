@@ -1336,8 +1336,8 @@ PHONE_LINE = ("This person is on their phone ({surface}). They do not see the St
 FILE_LINE = ("Asked for a story as a deck, slides, a presentation, a Word document or a PDF: call stage_file with "
              "the format and name the path it gives in your reply. When this chat already has a story on the "
              "Stage, call it straight away: it saves that story as it was shown, so do not research, redraw or "
-             "hand the work to anybody first unless they asked for changes. With nothing shown yet, show the "
-             "story first. Never write the document by hand when the Stage has the story.")
+             "hand the work to anybody first unless they asked for changes. That is only for a story already "
+             "shown here: a deck or a document they ask for on its own is make_deck or make_document.")
 
 
 def note(cfg: dict, tool: str = "show_scene", surface: str = "") -> str:
@@ -1349,7 +1349,10 @@ def note(cfg: dict, tool: str = "show_scene", surface: str = "") -> str:
     line = BIG_LINE if settings(cfg)["big"] else ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
     out = "THE STAGE. " + line.replace("show_scene", tool)
     if tool.endswith("show_scene"):
-        out += " " + FILE_LINE.replace("stage_file", tool[:-len("show_scene")] + "stage_file")
+        from . import maker
+        pre = tool[:-len("show_scene")]
+        out += " " + FILE_LINE.replace("stage_file", pre + "stage_file").replace("make_", pre + "make_")
+        out = maker.LINE.replace("make_", pre + "make_") + "\n\n" + out
     if surface in ("telegram", "whatsapp"):
         out += " " + PHONE_LINE.format(surface={"telegram": "Telegram", "whatsapp": "WhatsApp"}[surface])
     return out

@@ -1,0 +1,19 @@
+/* The pages of a file Bento made (10k-madeview.js): the peek under an answer, and the view. */
+.mpv-frame{border:0;background:#fff;transform-origin:0 0;display:block;position:absolute;top:0;left:0;pointer-events:none;color-scheme:light}
+.made-row .made-card .mpv-peek{grid-column:1 / -1;position:relative;overflow:hidden;width:100%;height:196px;padding:0;margin:2px 0 0;border:1px solid var(--line);
+  border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 7%,var(--bg2));cursor:pointer;min-height:0}
+.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:250px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
+.mpv-peek:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.mpv-peek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mpv-peek::after{content:"";position:absolute;inset:auto 0 0 0;height:34px;background:linear-gradient(transparent,color-mix(in srgb,#000 10%,transparent));pointer-events:none}
+.mpv-peek.mpv-deck::after{display:none}
+#madeview{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:color-mix(in srgb,#000 62%,transparent)}
+#madeview .mpv-box{display:flex;flex-direction:column;width:min(1120px,100%);height:min(900px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 24px 56px #0006}
+#madeview .mpv-top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#madeview .mpv-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--txt)}
+#madeview .mpv-top button{flex:none}
+#madeview .mpv-room{position:relative;flex:1;min-height:0;overflow:hidden;background:color-mix(in srgb,var(--txt) 9%,var(--bg2))}
+#madeview .mpv-frame{pointer-events:auto;background:transparent}
+body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
+@media (max-width:620px){#madeview{padding:0}#madeview .mpv-box{height:100%;border:0;border-radius:0;padding-top:env(safe-area-inset-top)}
+  #madeview .mpv-top{flex-wrap:wrap}#madeview .mpv-top button:not(.mpv-x){flex:1 1 0;padding-inline:6px;font-size:var(--fs-xs,12px);white-space:nowrap}#madeview .mpv-top b{flex-basis:calc(100% - 60px)}#madeview .mpv-top .mpv-x{order:-1;margin-left:auto}#madeview .mpv-top b{order:-2}}

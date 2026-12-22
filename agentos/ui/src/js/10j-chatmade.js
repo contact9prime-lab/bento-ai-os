@@ -36,9 +36,14 @@ async function madePut(msgEl,items){
   const row=madeEl('div','made-row');row._items=items;
   row.append(madeEl('div','made-h',now.length===1?'Made in this answer':'Made in this answer: '+now.length));
   const list=madeEl('div','made-list');
-  now.forEach(it=>list.append(madeCard(it,msgEl,items)));
+  const stem=it=>String(it.path||'').replace(/\.[^.\/]*$/,'');
+  now.forEach((it,i)=>{if(it.made&&now.slice(0,i).some(x=>x.made&&stem(x)===stem(it)))it.again=true;   // the PDF of a deck shown above it
+    list.append(madeCard(it,msgEl,items))});
   row.append(list);
   msgEl.append(row);
+  // the same file named in the reply had a chip; the card says it once, with its pages
+  msgEl.querySelectorAll('.fc[data-path]').forEach(f=>{if(row.querySelector(`.made-card[data-path="${CSS.escape(f.dataset.path)}"]`)){
+    const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
 }
 function madeIcon(kind,ext){
   return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':'▤';
@@ -47,9 +52,10 @@ function madeCard(it,msgEl,items){
   const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
   const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
   const tx=madeEl('div','made-tx');
-  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':'File';
+  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
   tx.append(madeEl('span','made-k',kind));
   tx.append(madeEl('b','made-n',it.kind==='mission'?(it.title||it.name):(it.name||it.path||'')));
+  if(it.path)c.dataset.path=it.path;
   let say='';
   if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
   else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
@@ -70,9 +76,11 @@ function madeCard(it,msgEl,items){
   }else if(it.kind==='goal'){
     acts.append(madeBtn('Open the goal','pact made-go',()=>{if(typeof goalOpen==='function')goalOpen(it.id)}));
   }else{
-    acts.append(madeBtn('Open','endbtn made-open',()=>{if(typeof fileOpen==='function')fileOpen(it.path,it.ext)}));
+    acts.append(madeBtn('Open',it.made&&!it.again?'pact made-go':'endbtn made-open',()=>{if(typeof fileOpen==='function')fileOpen(it.path,it.ext)}));
+    if(it.made)acts.append(madeBtn('Download','endbtn made-open',()=>fileDownload(it.path)));
   }
   c.append(acts);
+  if(it.made&&!it.again&&typeof madePeek==='function')c.append(madePeek(it));
   return c;
 }
 async function madeOpenApp(it){

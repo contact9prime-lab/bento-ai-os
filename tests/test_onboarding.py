@@ -410,6 +410,7 @@ def test_a_machine_that_is_not_set_up_says_so_when_the_server_starts(monkeypatch
     monkeypatch.setattr(cli, "_run_server", lambda *a, **k: None)
 
     monkeypatch.setattr(cfgmod, "is_first_run", lambda: True)
+    monkeypatch.setenv("AGENTOS_BOUND_PORT", "8399")         # serve() sets it; this puts it back for whatever runs next
     cli.serve("127.0.0.1", 8399, False, "fail")
     assert "bento setup" in capsys.readouterr().out
 

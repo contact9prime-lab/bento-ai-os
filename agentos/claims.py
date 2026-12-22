@@ -38,7 +38,7 @@ CLAIMS = (
      r"(?:over |off )?to\b"),
     ("set up a schedule", ("schedule_task", "create_flow", "create_trigger"),
      _I + r"(?:scheduled (?:a|an|the|this|that|it|your)\b|set up (?:a|an|the|your) (?:[\w-]+ ){0,2}(?:schedule|reminder|scheduled task))"),
-    ("saved a file", ("write_file", "save_report", "stage_file", "save_asset", "create_app"),
+    ("saved a file", ("write_file", "save_report", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "save_asset", "create_app"),
      _I + r"(?:saved|written|exported|created|generated) (?:a|an|the|your) "
      r"(?:[\w-]+ ){0,4}(?:file|report|pdf|document|spreadsheet|presentation|deck)\b"),
     ("saved it to memory", ("remember", "kg_add"),

@@ -6,6 +6,15 @@ commands you can type.
 
 ![An answer that was asked again: the question shows 2/2](screenshots/chat/chat-try-again-desk.png)
 
+## The answer first
+
+While your agent works it says what it's doing. When it's done, those notes fold into one line,
+**What it said while working**, and the answer is what you read. Telegram and WhatsApp get only the
+answer.
+
+What it made is under the answer: a [document, a deck or a spreadsheet](files.md#documents-decks-and-spreadsheets)
+with its first pages, an app, a mission.
+
 ## Copy, Edit and Try again
 
 Point at a message to see its buttons. The newest answer keeps them in view.

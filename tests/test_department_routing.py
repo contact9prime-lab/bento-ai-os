@@ -389,7 +389,7 @@ def test_a_gap_is_a_job_not_a_memo(tmp_path):
         assert ("capability.grant", "*") in policy.BUILTIN_DENY[kind], kind
     assert ("capability.grant", "*") not in policy.BUILTIN_DENY["subagent"], "a specialist may ask"
     fab = (ROOT / "agentos/fabric.py").read_text()
-    assert '"brief_item", "request_capability"):' in fab, "every specialist can ask"
+    assert '"brief_item", "request_capability"' in fab, "every specialist can ask"
 
 
 def test_asking_for_code_switches_the_department_and_writes_no_grant(tmp_path):

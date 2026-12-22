@@ -61,6 +61,8 @@ function fileChipSize(n){return n<1024?n+' B':n<1e6?Math.round(n/1024)+' KB':(n/
 function fileGetURL(path,download){return '/api/files/get?path='+encodeURIComponent(path)+(download?'&download=1':'&view=1')}
 async function fileOpen(path,ext){
   if(FILECHIP_MEDIA.test(ext||''))return fileMediaView(path,ext);
+  // a document, deck or sheet Bento made opens as its pages, wherever you are (10k-madeview.js)
+  if(/^(docx|pptx|xlsx|pdf|png)$/.test(ext||'')&&typeof madeView==='function'&&await madeView(path))return;
   if(typeof remoteClient==='function'&&remoteClient()){
     // opening on the host would start an app in another room: show it here instead
     if(FILECHIP_INLINE.test(ext||''))window.open(fileGetURL(path),'_blank','noopener');
@@ -97,6 +99,21 @@ function fileChipWire(root){
     c.querySelector('.fc-dl').onclick=()=>fileDownload(p);
   });
 }
+/* A full path written out in a sentence reads as noise and runs off a phone: it becomes the file's
+   name, which opens it. The path is its tooltip, and Copy still copies the words as they were sent. */
+function filePathNames(b,files){
+  const full=files.filter(f=>f.path&&f.path[0]==='/').sort((x,y)=>y.path.length-x.path.length);if(!full.length)return;
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('pre,a,button,.fc-row,.made-row')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{let at=n;
+    for(const f of full){const i=at.data.indexOf(f.path);if(i<0)continue;
+      const rest=at.splitText(i),after=rest.splitText(f.path.length);
+      if(rest.parentElement.matches('code')){rest.data=f.name;at=after;continue}
+      const c=document.createElement('code');c.className='fc-link';c.textContent=f.name;c.title=f.path;c.setAttribute('role','link');c.tabIndex=0;
+      c.onclick=()=>fileOpen(f.path,f.ext);c.onkeydown=e=>{if(e.key==='Enter')fileOpen(f.path,f.ext)};
+      rest.replaceWith(c);at=after}
+  });
+}
 /* Every reply body under `root` that has not been looked at yet. One request per reply,
    and only for a reply that mentions something with a file extension at all. */
 function fileChips(root){
@@ -104,21 +121,25 @@ function fileChips(root){
   const bodies=root.matches&&root.matches('.body')?[root]:[...root.querySelectorAll('.body')];
   bodies.forEach(async b=>{
     if(b.dataset.fc)return;b.dataset.fc='1';
-    const text=b.textContent||'';
+    const text=b.innerText||b.textContent||'';     // with its line breaks: "….pdf" and the next item's "To send" are two things
     if(!/\.[A-Za-z0-9]{1,8}\b/.test(text))return;
     let d;
     try{const r=await fetch('/api/files/which',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({text:text.slice(0,20000)})});if(!r.ok)return;d=await r.json()}catch(e){return}
-    const files=(d&&d.files)||[];if(!files.length||!b.isConnected)return;
+    let files=(d&&d.files)||[];const all=files;if(!files.length||!b.isConnected)return;
     // the code span that names a file becomes a link to it
     b.querySelectorAll('code').forEach(c=>{
       if(c.closest('pre'))return;
-      const t=c.textContent.trim(),f=files.find(x=>x.path===t||t.endsWith('/'+x.rel)||t===x.rel||t===x.name);
+      const t=c.textContent.trim(),f=all.find(x=>x.path===t||t.endsWith('/'+x.rel)||t===x.rel||t===x.name);
       if(!f)return;
       c.classList.add('fc-link');c.setAttribute('role','link');c.tabIndex=0;c.title='Open '+f.name;
       c.onclick=()=>fileOpen(f.path,f.ext);
       c.onkeydown=e=>{if(e.key==='Enter')fileOpen(f.path,f.ext)};
     });
+    filePathNames(b,all);
+    // a file already shown under the answer as something made (10j) needs no second card
+    const m=b.closest('.msg'),shown=m?[...m.querySelectorAll('.made-card[data-path]')].map(x=>x.dataset.path):[];
+    files=files.filter(f=>!shown.includes(f.path));if(!files.length)return;
     b.insertAdjacentHTML('beforeend',`<div class="fc-row">${files.map(fileChipHTML).join('')}</div>`);
     fileChipWire(b);
   });

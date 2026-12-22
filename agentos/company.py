@@ -59,7 +59,7 @@ from . import office as officemod
 #: tests; images. Nothing that writes outside a report, runs a shell, pushes, sends or
 #: reconfigures the machine.
 ALLOWED_TOOLS = (
-    "recall", "remember", "kg_query", "kg_add", "timeline", "save_report", "brief_item",
+    "recall", "remember", "kg_query", "kg_add", "timeline", "save_report", "make_document", "make_deck", "make_sheet", "make_page", "brief_item",
     "read_file", "list_dir", "search_files", "fetch_url", "search_docs", "notify",
     "mail_search", "mail_read", "calendar_events",
     "git_status", "git_log", "git_diff", "run_tests",

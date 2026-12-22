@@ -348,7 +348,7 @@ DEFAULTS = {
     "tools": {
         "scope": "all",           # all | auto | always
         "budget": 30,             # tools offered per step when narrowing
-        "window_share": 0.25,     # narrow once schemas exceed this share of the window
+        "window_share": 0.28,     # narrow once schemas exceed this share of the window
         "cloud_context": 128000,  # assumed window when the provider does not say
     },
     # How a conversation is replayed to the model each turn (agentos/history.py).

@@ -89,6 +89,11 @@ def made(store, cid: str, since: float, reply: str = "", roots: list | None = No
         except Exception:                                     # noqa: BLE001
             pass
     files: list[Path] = []
+    try:                                                      # made with make_document and the like, in this chat
+        from . import maker
+        files += maker.lately(Path(store.path).parent, cid, since)
+    except Exception:                                         # noqa: BLE001
+        pass
     for action, resource in rows:
         if action == "fs.write" and str(resource or "").startswith("fs:"):
             files.append(Path(str(resource)[3:]))
@@ -180,6 +185,12 @@ def state(store, items, roots: list, app_manifest=None) -> list[dict]:
             try:
                 st = Path(item["path"]).stat()
                 item.update(size=st.st_size, mtime=st.st_mtime)
+                from . import maker
+                row = maker.kept(Path(store.path).parent, item["path"])
+                if row and not row["edited"]:                 # its pages can be shown under the answer
+                    item["made"] = row["kind"]
+                    if row["kind"] == "page":
+                        item["paper"] = list(maker.page.size_of(row["spec"].get("size"))[1:])
             except OSError:
                 pass
             out.append(item)
