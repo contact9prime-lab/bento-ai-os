@@ -223,7 +223,7 @@ function palIntent(q){
   }
   if(m=P(/^(?:open|launch|start|show)\s+(.+)$/i)){
     const hit=palFindApp(m[1]);
-    if(hit&&hit.id)act('▸',`Open ${APPS[hit.id].title}`,'AgentOS app',()=>openApp(hit.id));
+    if(hit&&hit.id)act('▸',`Open ${APPS[hit.id].title}`,'Bento app',()=>openApp(hit.id));
     if(hit&&hit.nat)act('▸',`Open ${hit.nat.name}`,'system app',()=>launchNative(hit.nat.id,hit.nat.name));
   }
   if(m=P(/^close\s+(.+)$/i)){
@@ -607,7 +607,7 @@ document.addEventListener('keydown',e=>{
 /* ---- the session's Alt-Tab overlay -------------------------------------
    In session mode the compositor owns Alt-Tab, so the shell cannot see the key
    at all — it is told what to draw. Same overlay as the in-shell switcher, fed
-   from the server's ring (the AgentOS desktop, then every native window). */
+   from the server's ring (the Bento desktop, then every native window). */
 function sessionSwitcher(ev){
   const box=$('#switcher');if(!box)return;
   if(!ev.open){box.classList.remove('show');return}

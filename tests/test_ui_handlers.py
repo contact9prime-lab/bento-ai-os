@@ -132,8 +132,9 @@ def test_every_data_do_function_is_on_the_list():
 
 def test_the_named_sites_carry_no_javascript():
     """A Brief option, a guest pass, an SSID, a device and a plugin: outside text, data only."""
-    for name, needle in (("24b-brief.js", "doAttrs('briefAct',it.id,'decide',o)"),
-                         ("01e-world.js", "doAttrs('tlPassHuddle',g.agent,g.label)"),
+    # a Brief option is a button's words and an argument it was made with, never markup
+    assert "hands.push(act(o,'decide',o))" in (JS / "24b-brief.js").read_text()
+    for name, needle in (("01e-world.js", "doAttrs('tlPassHuddle',g.agent,g.label)"),
                          ("11-settings.js", "doAttrs('tlPassHuddle',p.agent,l.label)"),
                          ("23-syssettings.js", "doAttrs('wifiJoin',n.ssid"),
                          ("23-syssettings.js", "doAttrs('btRemove',dev.path,dev.name)"),

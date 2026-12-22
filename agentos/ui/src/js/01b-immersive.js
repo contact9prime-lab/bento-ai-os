@@ -396,7 +396,7 @@ function homeRender(){
   const said=work?`${who} is working on ${work}`:(br?`Your Brief: ${br}`:(brain?`${who} · ${brain}`:`${who} is ready`));
   const html=(typeof avatarImg==='function'?avatarImg('@agent','av-home'):'')+esc(said);
   if(line.dataset.said!==html){line.dataset.said=html;line.innerHTML=html}
-  line.classList.toggle('br-open',!work&&!!br);
+  line.classList.toggle('door',!work&&!!br);
   line.onclick=(!work&&br)?()=>openApp('brief'):null;
   // the playground's front door: the crew's own faces, one tap to the Office. The same
   // characters as everywhere else (avatarImg); nothing here says anyone is busy unless

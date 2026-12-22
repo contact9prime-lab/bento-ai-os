@@ -57,8 +57,8 @@ async function renderMCP(body){
   pb.innerHTML=`
     ${d.available?'':'<div class="errmsg">python package <code>mcp</code> is not installed — run <code>uv add mcp</code> and restart.</div>'}
     <div class="sect" style="display:flex;align-items:center;gap:10px">Connected channels
-      <button class="endbtn" style="font-size:10.5px;margin-left:auto" onclick="STORE_TAB='discover';openApp('store');refreshApp('store')">🔭 Discover more — search the worldwide MCP registry</button></div>
-    ${items||emptyBox('No MCP servers yet','Pick one from the catalog below, or use Store → Discover to search the worldwide MCP registry — the agent instantly gains every tool the server exposes.','','mcp','Find me a useful MCP server and set it up.')}
+      <button class="endbtn" style="font-size:10.5px;margin-left:auto" onclick="STORE_TAB='discover';openApp('store');refreshApp('store')">Find more in the Store</button></div>
+    ${items||emptyBox('No MCP servers yet','Pick one from the catalog below, or search for more in Store → Connectors. The agent instantly gains every tool the server exposes.','','mcp','Find me a useful MCP server and set it up.')}
     <div class="sect" style="display:flex;align-items:center;gap:10px">From your Claude ${pInfo('Connectors you added in Claude work only inside Claude. Bento runs every service through its own permissions and ledger, so bring each one in here and sign in once.')}</div>
     <div id="mcp-claude">${mcpClaudeHTML()}</div>
     ${CURCATS.map(cat=>{
@@ -299,7 +299,7 @@ function mcpOAuthEvent(ev){
 }
 async function mcpSignOut(name){
   if(!await osConfirm('Sign out of '+name+'?',
-     'AgentOS forgets the tokens and its registration with that service. Its tools stop working until you sign in again.'))return;
+     'Bento forgets the tokens and its registration with that service. Its tools stop working until you sign in again.'))return;
   await fetch('/api/mcp/oauth/'+encodeURIComponent(name),{method:'DELETE'});
   toast('signed out of '+name);
   setTimeout(()=>refreshApp('mcp'),1200);

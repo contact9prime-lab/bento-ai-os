@@ -24,130 +24,111 @@ async function briefLoad(){
 function briefGoal(gid){if(typeof goalOpen==='function')goalOpen(gid)}
 function briefHeadline(){return (BRIEF.page&&BRIEF.page.headline)||''}
 
-function briefItemHTML(it,idx){
-  const src=it.source||{};
-  const open=it.state==='open'||it.state==='later';
-  const kindTag={needs_you:'needs you',decide:'decide',fyi:'FYI',done:'done for you'}[it.kind]||it.kind;
-  const meta=[it.who?esc(it.who):'',it.due?'by '+esc(it.due):'',it.mission?'<i>'+esc(it.mission)+'</i>':''].filter(Boolean).join(' · ');
-  let hands='';
-  if(open&&it.kind==='decide'){
-    hands=(it.options||[]).map(o=>`<button class="endbtn br-opt" ${doAttrs('briefAct',it.id,'decide',o)}>${esc(o)}</button>`).join('');
-  }else if(open&&src.type==='goal'&&String(it.key||'').startsWith('goalq:')){
-    // a goal's question is answered on the goal: Done would say it was, with no answer
-    hands=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Answer it</button>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>Later</button>`;
-  }else if(open){
-    const step=src.type==='goal'&&it.kind==='needs_you';
-    hands=`<button class="endbtn" ${doAttrs('briefAct',it.id,'done')}>${step?'I did it':'Done'}</button>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>${step?'Not today':'Later'}</button>`;
-  }else{
-    const who=(typeof agentName==='function')?agentName():'the agent';
-    hands=`<span class="br-state">${it.state==='decided'?'decided: '+esc(it.decision||'')+(it.answer_cid?'':' · '+esc(who)+' is writing the reply…'):esc(it.state)}</span>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'reopen')}>Reopen</button>`;
-  }
-  if(it.draft&&open)hands+=`<button class="endbtn" onclick="briefSend('${jsq(it.id)}')" title="Send the draft as you — it will ask first">Send draft…</button>`;
-  if(src.type==='mail'&&src.ref)hands+=`<button class="endbtn" ${doAttrs('briefOpenMail',src.ref)}>Open mail</button>`;
-  if(src.type==='goal'&&src.goal)hands+=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Open the goal</button>`;
+/* One item as a card: what it is, what it says, and its hands. Every word is a text node. */
+var BRIEF_KIND={needs_you:['Needs you','acc'],decide:['Decide','warn'],fyi:['Good to know',''],done:['Done for you','ok']};
+function briefCard(it,alone){
+  const src=it.source||{},open=it.state==='open'||it.state==='later',goal=src.type==='goal';
+  const k=BRIEF_KIND[it.kind]||[it.kind,''],twins=(it.twins||[]).length;
+  const act=(label,...a)=>kBtn(label,()=>briefAct(it.id,...a),{size:'sm'});
+  const hands=[];
+  if(open&&it.kind==='decide')(it.options||[]).forEach(o=>hands.push(act(o,'decide',o)));
+  // a goal's question is answered on the goal: Done would say it was, with no answer
+  else if(open&&goal&&String(it.key||'').startsWith('goalq:'))hands.push(kBtn('Answer it',()=>briefGoal(src.goal),{size:'sm'}),act('Later','later'));
+  else if(open){const step=goal&&it.kind==='needs_you';hands.push(act(step?'I did it':'Done','done'),act(step?'Not today':'Later','later'))}
+  else hands.push(kChip(it.state==='decided'?'You chose: '+(it.decision||''):'Handled','ok'),act('Reopen','reopen'));
+  if(it.draft&&open)hands.push(kBtn('Send the draft…',()=>briefSend(it.id),{size:'sm',title:'It goes as you, and asks first'}));
+  if(src.type==='mail'&&src.ref)hands.push(kBtn('Open the mail',()=>briefOpenMail(src.ref),{size:'sm',kind:'quiet'}));
+  if(goal&&src.goal)hands.push(kBtn('Open the goal',()=>briefGoal(src.goal),{size:'sm',kind:'quiet'}));
   // an item Bento filed about itself (selfcheck.py) carries the place that fixes it
-  if(src.place&&src.type!=='goal'&&open&&typeof selfGo==='function')hands+=`<button class="endbtn" ${doAttrs('selfGo',src.place)}>Open it</button>`;
-  if(src.type==='report'&&src.ref)hands+=`<button class="endbtn" onclick="openApp('files')">Open report</button>`;
-  if(it.answer_cid)hands+=`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(it.answer_cid)}'),500)">The reply</button>`;
-  return `<div class="br-item k-${esc(it.kind)} s-${esc(it.state)}" data-id="${esc(it.id)}">
-    <div class="br-head"><span class="br-kind">${esc(kindTag)}</span>${(it.twins||[]).length?`<span class="br-twins" title="Filed by ${it.twins.length+1} runs; one tap answers all of them">×${it.twins.length+1}</span>`:''}${idx!=null?`<span class="br-n">${idx+1}</span>`:''}</div>
-    <b class="br-title">${esc(it.title)}</b>
-    ${meta?`<div class="br-meta">${meta}</div>`:''}
-    ${it.body?(it.body.length>220?`<details class="br-more"><summary><span class="br-body">${esc(it.body.slice(0,200).trim())}…</span></summary><div class="br-body">${esc(it.body)}</div></details>`:`<div class="br-body">${esc(it.body)}</div>`):''}
-    ${it.draft?`<details class="br-draft"><summary>Draft</summary><pre>${esc(it.draft)}</pre></details>`:''}
-    <div class="br-hands">${hands}</div>
-  </div>`;
+  if(src.place&&!goal&&open&&typeof selfGo==='function')hands.push(kBtn('Open it',()=>selfGo(src.place),{size:'sm'}));
+  if(src.type==='report'&&src.ref)hands.push(kBtn('Open the report',()=>openApp('files'),{size:'sm',kind:'quiet'}));
+  if(it.answer_cid)hands.push(kBtn('The reply',()=>{openApp('chat');setTimeout(()=>openConv(it.answer_cid),500)},{size:'sm'}));
+  const body=it.body||'',long=body.length>220;
+  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
+    body?kWords(long?body.slice(0,200).trim()+'…':body,true):null,
+    long?kFold('Read all of it',{},kWords(body,true)):null,
+    it.draft?kFold('The draft',{},kWords(it.draft)):null,
+    it.state==='decided'&&!it.answer_cid?kNote(agentName()+' is writing the reply. It lands here.'):null,
+    kBar({},hands));
+  c.dataset.item=it.id;
+  return c;
 }
 
 async function renderBrief(body){
   // Suggested and How I'm doing are tabs of this app (24bb-selfloop.js)
-  if(BRIEF.tab&&BRIEF.tab!=='today'&&typeof selfRender==='function')return selfRender(body);
-  body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
+  if(BRIEF.tab&&BRIEF.tab!=='today')return selfRender(body);
+  if(!BRIEF.page)body.replaceChildren(kRoot(kPage({},kText('Reading…'))));
   await briefLoad();
   const pg=BRIEF.page;
-  if(!pg){body.innerHTML='<div class="pad"><p class="mut">Could not read the Brief.</p></div>';return}
+  if(BRIEF.tab&&BRIEF.tab!=='today')return;        // a tab was chosen while this was being read
+  if(!pg)return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'inbox',title:'The Brief couldn’t be read',body:'Bento didn’t answer.',action:kBtn('Try again',()=>refreshApp('brief'))}))));
   const day=new Date(pg.day+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
-  const phone=document.body.classList.contains('dev-mobile');
   // a decision stays in view after it is made: the reply lands where the question
   // was, not under a collapsed "handled". Only Done goes there.
   const shown=i=>i.state==='open'||i.state==='later'||i.state==='decided';
-  const live=pg.items.filter(shown);
-  const rest=pg.items.filter(i=>!shown(i));
-  let main;
-  if(!pg.items.length){
-    main=`<p class="mut br-empty">Nothing yet. When a mission runs, what it finds lands here — as things to act on, not a page to read. Missions are in the dock.</p>`;
-  }else if(phone){
-    BRIEF.i=Math.min(BRIEF.i,Math.max(0,live.length-1));
-    const it=live[BRIEF.i];
-    main=it?`<div class="br-stack">${briefItemHTML(it,BRIEF.i)}
-      <div class="br-nav"><button class="endbtn" onclick="briefStep(-1)" ${BRIEF.i===0?'disabled':''}>‹</button>
-        <span>${BRIEF.i+1} of ${live.length}</span>
-        <button class="endbtn" onclick="briefStep(1)" ${BRIEF.i>=live.length-1?'disabled':''}>›</button></div></div>`
-      :`<p class="mut br-empty">Everything is handled.</p>`;
-    if(rest.length)main+=`<details class="br-done"><summary>${rest.length} handled</summary>${rest.map(i=>briefItemHTML(i)).join('')}</details>`;
-  }else{
-    main=pg.groups.map(g=>{const its=g.items.filter(shown);if(!its.length)return '';
-      return `<h3 data-k="${esc(g.kind)}">${esc(g.label)} <span class="br-count">${its.length}</span></h3><div class="br-list">${its.map(i=>briefItemHTML(i)).join('')}</div>`}).join('');
-    if(rest.length)main+=`<details class="br-done"><summary>${rest.length} handled</summary><div class="br-list">${rest.map(i=>briefItemHTML(i)).join('')}</div></details>`;
-    if(!live.length)main=`<p class="mut br-empty">Everything is handled.</p>`+main;
-  }
-  const c=pg.counts||{};
-  const tiles=[['needs_you','Need you'],['decide','Decide'],['fyi','FYI'],['done','Done for you']]
-    .map(([k,l])=>`<button class="br-tile k-${k}" onclick="briefJump('${jsq(k)}')" ${c[k]?'':'disabled'}><b>${c[k]||0}</b><span>${l}</span></button>`).join('');
+  const live=pg.items.filter(shown),rest=pg.items.filter(i=>!shown(i)),main=[];
+  const none=t=>kEmpty({icon:'check',title:t,body:pg.items.length?'New things land here when your missions run.':'When a mission runs, what it finds lands here, as things to act on.',
+    action:pg.items.length?null:kBtn('Open Missions',()=>openApp('jobs'))});
+  if(!live.length)main.push(none(pg.items.length?'Everything is handled':'Nothing yet'));
+  else if(document.body.classList.contains('dev-mobile')){
+    // a phone shows one item at a time, and its hands
+    // the one just decided stays in front, wherever its new state sorts it
+    const at=BRIEF.stay?live.findIndex(i=>i.id===BRIEF.stay):-1;if(at>=0)BRIEF.i=at;BRIEF.stay='';
+    BRIEF.i=Math.min(BRIEF.i,live.length-1);
+    const step=(label,d,off)=>kBtn(label,()=>briefStep(d),{disabled:off,title:d<0?'The one before':'The next one'});
+    main.push(briefCard(live[BRIEF.i],true),kBar({},step('Back',-1,BRIEF.i===0),kChip((BRIEF.i+1)+' of '+live.length),step('Next',1,BRIEF.i>=live.length-1)));
+  }else pg.groups.forEach(g=>{
+    const its=g.items.filter(shown);if(!its.length)return;
+    const s=kSec({title:(BRIEF_KIND[g.kind]||[g.label])[0]},its.length>1?kGrid(420,its.map(i=>briefCard(i))):briefCard(its[0]));
+    s.dataset.kind=g.kind;main.push(s)});
+  if(rest.length)main.push(kFold(rest.length+' handled',{},kGrid(420,rest.map(i=>briefCard(i,true)))));
   const h=new Date().getHours(),greet=(h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening')
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
-  if(BRIEF.tab&&BRIEF.tab!=='today')return;        // a tab was chosen while this was being read
-  body.innerHTML=`<div class="pad br-app">
-    ${typeof selfTabs==='function'?selfTabs('today'):''}
-    <div class="br-hero"><div class="br-glow"></div>
-      <div class="br-day">${esc(day)}</div>
-      <h2 class="br-hl">${esc(greet)}. ${pg.open?esc(pg.headline):'Nothing is waiting for you.'}</h2>
-      ${pg.missions.length?`<div class="br-from">from ${pg.missions.map(esc).join(', ')}</div>`:''}
-      <div class="br-tiles">${tiles}</div>
-      <div class="br-actions">
-        <button class="br-play" onclick="briefPlay()" ${pg.items.length?'':'disabled'}><span>▶</span> Play your Brief</button>
-        <button class="endbtn" onclick="briefWalk()" title="${esc(agentName())} talks you through it, as a story">Walk me through it</button>
-        <button class="endbtn" data-ic="mic" onclick="briefSpeak()">Read it</button>
-        <button class="endbtn" onclick="openApp('jobs')">Missions</button></div>
-      <div class="br-sched">${briefSchedLine(pg.schedule)}</div>
-    </div>
-    ${main}</div>`;
-  if(typeof selfCount==='function')selfCount();
+  const c=pg.counts||{};
+  const root=kRoot(kPage({},selfTabs('today'),
+    kHead({eyebrow:day,title:greet,tint:'var(--acc)',
+      sub:pg.open?'Here is what your missions found.':'Nothing is waiting for you.',
+      actions:pg.items.length?[kBtn('Play your Brief',()=>briefPlay(),{kind:'primary',title:'As a short story, read aloud'}),
+        kBtn('Walk me through it',()=>briefWalk(),{title:agentName()+' talks you through it in a chat'}),
+        kBtn('Read it',()=>briefSpeak(),{kind:'quiet',icon:'volume'})]:[]}),
+    pg.items.length?kGrid(130,Object.keys(BRIEF_KIND).map(k=>kStat(String(c[k]||0),BRIEF_KIND[k][0],c[k]?()=>briefJump(k):null))):null,
+    main,briefSchedLine(pg.schedule)));
+  root.dataset.brief='today';
+  body.replaceChildren(root);
+  selfCount();
 }
-function briefJump(k){const h=[...document.querySelectorAll('.br-app h3')].find(x=>x.dataset.k===k);if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}
+/* the stat, and a card in the story, take you to that kind (a phone turns its stack to it) */
+function briefJump(k){
+  const h=document.querySelector('[data-brief] [data-kind="'+k+'"]');
+  if(h)return h.scrollIntoView({behavior:'smooth',block:'start'});
+  const at=((BRIEF.page||{}).items||[]).filter(i=>i.state==='open'||i.state==='later'||i.state==='decided').findIndex(i=>i.kind===k);
+  if(at>=0){BRIEF.i=at;refreshApp('brief')}
+}
 function briefWhen(ts){if(!ts)return '';const d=new Date(ts*1000),t=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   const today=new Date();return d.toDateString()===today.toDateString()?t:d.toLocaleDateString(undefined,{weekday:'short'})+' '+t}
-/* When the Brief comes: the schedule line, and its editor in place. */
+/* When the Brief comes: the line at the end of the page, and a sheet to change it. */
 function briefSchedLine(s){
-  if(!s)return '';
+  if(!s)return null;
   const on=s.times&&s.times.length;
-  if(s.on===false)return `<span>Your Brief is switched off${on?' (it was set for '+s.times.map(esc).join(', ')+')':''}</span>
-    <button class="linkbtn" onclick="briefSwitch(true)">Turn it on</button>`;
+  if(s.on===false)return kCard({sunk:true},kBar({},kText('Your Brief is switched off'+(on?'. It was set for '+s.times.join(', ')+'.':'.')),kBtn('Turn it on',()=>briefSwitch(true),{size:'sm'})));
   const cos=((BRIEF.page&&BRIEF.page.companies)||[]).filter(c=>!c.on).map(c=>c.name);
-  return `<span>${on?`Your Brief comes at ${s.times.map(esc).join(', ')}${s.days==='weekdays'?' on weekdays':' every day'}${s.next_at?' · next '+esc(briefWhen(s.next_at)):''}`:'No scheduled Brief'}${cos.length?' · without '+cos.map(esc).join(', '):''}</span>
-    <button class="linkbtn" onclick="briefSchedEdit(this)">${on?'Change':'Set times'}</button>`;
+  return kCard({sunk:true},kBar({},
+    kText(on?`It comes at ${s.times.join(', ')}${s.days==='weekdays'?' on weekdays':' every day'}${s.next_at?'. Next: '+briefWhen(s.next_at):''}${cos.length?'. Without '+cos.join(', '):''}.`:'It isn’t delivered anywhere yet.'),
+    kBtn(on?'Change':'Set times',briefSchedEdit,{size:'sm'})));
 }
-function briefSchedEdit(btn){
+function briefSchedEdit(){
   const s=(BRIEF.page&&BRIEF.page.schedule)||{times:[],days:'daily'};
-  const box=btn.closest('.br-sched');
-  box.innerHTML=`<label>Times <input class="br-times" value="${esc((s.times||[]).join(', '))}" placeholder="08:00, 18:00"></label>
-    <label class="tlk-chk"><input type="checkbox" class="br-wk" ${s.days==='weekdays'?'checked':''}> weekdays only</label>
-    <label class="tlk-chk"><input type="checkbox" class="br-ai" ${s.summary==='ai'?'checked':''}> AI summary on top${pInfoB('One short model call per Brief, from your brain.')}</label>
-    <label class="tlk-chk"><input type="checkbox" class="br-tg" ${s.telegram!==false?'checked':''}> on Telegram too</label>
-    ${briefCompanyTicks()}
-    <button class="endbtn" onclick="briefSchedSave(this)">Save</button>
-    <button class="linkbtn" onclick="briefSwitch(false)">Turn my Brief off</button>`;
+  const f={times:kInput({value:(s.times||[]).join(', '),placeholder:'08:00, 18:00'}),wk:kCheck('Weekdays only',s.days==='weekdays'),
+    ai:kCheck('A short AI summary on top',s.summary==='ai'),tg:kCheck('Send it to Telegram too',s.telegram!==false),cos:briefCompanyTicks()};
+  const sh=kSheet({title:'When your Brief comes',sub:'It plays here, and is sent to your phone if one is set up.',
+      actions:[kBtn('Turn my Brief off',()=>{sh.close();briefSwitch(false)},{kind:'quiet'}),kBtn('Save',()=>briefSchedSave(f,sh),{kind:'primary'})]},
+    kField('Times',f.times,'As many as you like, with commas.'),kStack(f.wk,f.ai,f.tg),
+    f.cos.length?kSec({title:'Companies in it',sub:'Their items stay in this app either way.'},kStack(f.cos.map(c=>c.el))):null);
 }
-/* Which of your companies are in your Brief: one tick each, only when you keep more than
-   one. A company's items stay in this app either way; unticked, they are left out of the
-   Brief that is delivered. */
+/* Which of your companies are in your Brief: one tick each, only when you keep more than one. */
 function briefCompanyTicks(){
   const cos=(BRIEF.page&&BRIEF.page.companies)||[];
-  if(cos.length<2)return '';
-  return `<span class="br-cos">In the Brief: ${cos.map(c=>`<label class="tlk-chk"><input type="checkbox" class="br-co" data-co="${esc(c.name)}" ${c.on?'checked':''}> ${esc(c.name)}</label>`).join('')}</span>`;
+  return cos.length<2?[]:cos.map(c=>({name:c.name,el:kCheck(c.name,c.on)}));
 }
 /* This account's Brief on or off. Off keeps the times. */
 async function briefSwitch(on){
@@ -157,16 +138,13 @@ async function briefSwitch(on){
     await briefLoad();refreshApp('brief');
   }catch(e){toast('could not save: '+(e.message||e))}
 }
-function pInfoB(t){return typeof pInfo==='function'?pInfo(t):''}
-async function briefSchedSave(btn){
-  const box=btn.closest('.br-sched');
-  const times=box.querySelector('.br-times').value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean);
+async function briefSchedSave(f,sheet){
+  const ticked=e=>e.querySelector('input').checked;
   try{const r=await fetch('/api/brief/schedule',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      times,days:box.querySelector('.br-wk').checked?'weekdays':'daily',summary:box.querySelector('.br-ai').checked?'ai':'plain',
-      telegram:box.querySelector('.br-tg').checked,
-      companies:Object.fromEntries([...box.querySelectorAll('.br-co')].map(c=>[c.dataset.co,c.checked]))})});
+      times:f.times.value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean),days:ticked(f.wk)?'weekdays':'daily',summary:ticked(f.ai)?'ai':'plain',
+      telegram:ticked(f.tg),companies:Object.fromEntries(f.cos.map(c=>[c.name,ticked(c.el)]))})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
-    toast(j.times.length?'The Brief comes at '+j.times.join(', '):'No more scheduled Briefs');
+    sheet.close();toast(j.times.length?'The Brief comes at '+j.times.join(', '):'No more scheduled Briefs');
     await briefLoad();refreshApp('brief');
   }catch(e){toast('could not save: '+(e.message||e))}
 }
@@ -212,7 +190,7 @@ function briefSpeak(){
 }
 async function briefAct(id,action,choice){
   if(BRIEF.busy)return;BRIEF.busy=true;
-  const el=document.querySelector(`.br-item[data-id="${id}"]`);if(el)el.classList.add('busy');
+  const el=document.querySelector(`[data-brief] [data-item="${id}"]`);if(el)el.setAttribute('aria-busy','true');
   try{
     const r=await fetch(`/api/brief/${encodeURIComponent(id)}/act`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,choice:choice||''})});
     const j=await r.json();
@@ -223,11 +201,12 @@ async function briefAct(id,action,choice){
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action==='decide'?'done':action})}).catch(()=>{})));
     // a mission that stopped waiting closes its question, so the page is read again
     if(j.error){toast(j.error);await briefLoad();refreshApp('brief');return}
+    if(action==='decide')BRIEF.stay=id;
     if(action==='decide'&&j.resumed)toast(`→ ${choice}. The mission carries on from where it stopped.`);
-    else if(action==='decide'){toast(`→ ${choice} — ${agentName?agentName():'the agent'} is on it; the reply lands here`);}
+    else if(action==='decide'){toast(`→ ${choice}. ${agentName()} is on it, and the reply lands here.`)}
     await briefLoad();refreshApp('brief');if(typeof homeRender==='function')homeRender();
   }catch(e){toast('could not reach the server')}
-  finally{BRIEF.busy=false;if(el)el.classList.remove('busy')}
+  finally{BRIEF.busy=false;if(el)el.removeAttribute('aria-busy')}
 }
 /* Send the draft as you: through /api/tool, which is the gate — mail_send asks
    first (an approval card), and the answer says what happened. */

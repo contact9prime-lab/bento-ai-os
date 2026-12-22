@@ -4203,8 +4203,8 @@ from a package file sends the `media` folder beside it (`registryhub.publish(med
 guidelines and based on that we should have components and only those components should be used". Five rules:
 - **An app on the kit uses only the kit** (`KIT_APPS` in the test): no element by hand, no class written by hand,
   no markup, no style but a custom property, every `kEl` class one the kit draws, and no stylesheet of its own
-  (its old prefix may appear in no CSS file). Projects, the knowledge graph and Missions are on it; the Registry, App Studio, Chat and
-  Settings follow one at a time. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
+  (its old prefix may appear in no CSS file). Projects, the knowledge graph, Missions, Goals, the Brief, the Store (25d) and App
+  Studio's start page (26g) are on it. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
 - **Tokens only**: every colour is mixed from the theme's (`--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
   status colours), so it holds on Porcelain and Nova; the test refuses a raw colour but white and black.
 - **Selectors are `.k .k-x` and the file loads late**, which beats the immersive look's field rules (0,1,1). Two
@@ -4215,6 +4215,18 @@ guidelines and based on that we should have components and only those components
 - **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
 - **The chat panel is the one part the kit doesn't draw** (`kChat` wraps 04a's pinned panel); `kSheet`, `kSearch` and `kCanvas`
   (a framed surface the app draws on, always beside the same things in words) are the kit's.
+- **The screens not on it yet are drawn by one late file** (`53-kit-older.css`: `.endbtn`, `.pact`, `.item`, `.pgroup`,
+  `.seg`, `.reg-card`… under `body.immersive`, tokens only). Asked for as "also the ui fix em all". Settings, Chat, App
+  Studio's editor and the Registry's get, publish and account cards keep their markup, because their tests read it line
+  by line. Restyle a shared class there, never in one app's file, and move the app to the kit to do more. A Settings
+  section whose card repeats the tab's name drops it (`ssub-same`, 11l).
+- **The Store is five tabs** (`STORE_TABS`: registry as Browse, extensions as Connectors, skills, apps, import) and `STORE_ALIAS`
+  keeps the old ids working: other files set `STORE_TAB='discover'` and must still land. Installing is where it was
+  (storeImportStage, mcpPreset, regGet). A kit page is measured by using it: `packaging/dev/kit-screens/shots.py`
+  photographs every tab at both sizes, measures each control and presses the rebuilt screens, reading each change back.
+- **`--tap` is 44px**, the number the kit used already; 40 left some forty controls of the older screens under it.
+- **A selector a live run waits on is a data attribute** (`data-brief`, `data-item`, `data-key`, `data-store`, `data-apps`), because
+  the kit's classes say how a thing looks and are shared by every app.
 
 ## The immersive look is a MODE over the theme, not a theme
 

@@ -75,7 +75,7 @@ function omniOpen(){return OMNI.pop}
    - the name is what matters; a hint only counts as a whole-word match
    - when anything matches by prefix/substring, scattered-letter matches are
      dropped entirely (they are what turned "logs" into "Clipboard Manager")
-   - AgentOS apps outrank built-in actions, which outrank host apps */
+   - Bento apps outrank built-in actions, which outrank host apps */
 function omniScore(q,it){
   const ql=q.toLowerCase();
   const t=palScore(q,it.label);                       // 3 prefix · 2 substring · 1 scattered
@@ -211,7 +211,7 @@ function omniCardsYield(){
 function omniContext(){
   const open=[];WM.wins.forEach(w=>{if(!w.min)open.push(w.app.title)});
   return [
-    `You are ${agentName()}, answering from the AgentOS omnibar — the always-present prompt bar on the desktop.`,
+    `You are ${agentName()}, answering from the Bento omnibar — the always-present prompt bar on the desktop.`,
     `The user asked in passing; be FAST and BRIEF (1-3 sentences unless asked for more), and prefer acting`,
     `through tools over explaining. It is its own thread in Chat, titled with what they asked.`,
     open.length?`Open right now: ${open.join(', ')}. Current desktop ${curDesk}/${DESKS}, theme ${CURRENT_THEME}.`:'',

@@ -715,11 +715,11 @@ var FLOWS_CACHE=[];
 async function apiJSON(path,opts){
   let res;
   try{ res=await fetch(path,opts); }
-  catch(e){ throw new Error('could not reach AgentOS itself ('+(e.message||'network error')+')') }
+  catch(e){ throw new Error('could not reach Bento itself ('+(e.message||'network error')+')') }
   let data=null;
   try{ data=await res.json() }catch(e){}
   if(res.status===404||res.status===405)
-    throw new Error('this AgentOS server does not have '+path+' — it is running older code '
+    throw new Error('this Bento server does not have '+path+' — it is running older code '
       +'than this page. Restart it to pick up the change.');
   if(!res.ok)
     throw new Error(((data&&(data.error||data.detail))||('HTTP '+res.status+' from '+path))

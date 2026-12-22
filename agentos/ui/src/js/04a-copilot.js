@@ -340,7 +340,7 @@ function copilotContext(w){
   try{state=app.context?String(app.context(w)||''):''}catch(e){}
   const others=[];WM.wins.forEach(o=>{if(o.id!==w.id&&!o.min)others.push(o.app.title)});
   return [
-    `You are ${agentName()}, embedded as the copilot panel INSIDE the "${app.title}" app of AgentOS.`,
+    `You are ${agentName()}, embedded as the copilot panel INSIDE the "${app.title}" app of Bento.`,
     `The user sees the app right beside your panel. Prefer ACTING through your tools over explaining;`,
     `keep replies short (a sentence or two unless asked). The app refreshes automatically after your tools run.`,
     `App: ${app.title} — ${app.desc||''}.`,

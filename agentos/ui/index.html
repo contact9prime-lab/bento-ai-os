@@ -1568,7 +1568,8 @@ body.dev-touch #jarvis-ov.compact .jbtns .endbtn{min-height:44px}
   padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--dim) 55%,transparent);background:transparent;
   color:var(--dim);font:italic 700 10px/1 Georgia,serif;vertical-align:1px;cursor:help;flex:0 0 auto}
 .pinfo:hover,.pinfo:focus-visible{color:var(--txt);border-color:var(--acc);outline:none}
-body.dev-touch .pinfo{width:var(--tap);height:var(--tap);font-size:13px;vertical-align:middle}
+body.dev-touch .pinfo{width:var(--tap);height:var(--tap);margin:0;font-size:12px;vertical-align:middle;border-color:transparent;
+  background:radial-gradient(circle,transparent 9px,color-mix(in srgb,var(--dim) 60%,transparent) 9.6px,color-mix(in srgb,var(--dim) 60%,transparent) 10.2px,transparent 11px)}
 #pinfo-tip{position:fixed;z-index:99990;padding:9px 12px;border-radius:var(--r-md,10px);background:var(--bg3);
   color:var(--txt);border:1px solid var(--line);box-shadow:var(--el-4);font-size:var(--fs-sm);line-height:1.45;
   pointer-events:none;width:max-content}
@@ -2610,7 +2611,7 @@ body.dev-mobile #voicestop{bottom:auto;top:calc(46px + env(safe-area-inset-top,0
    `--tap` is a token so a place that genuinely cannot afford it (the traffic
    lights, which are a shape people recognise) can say so once, in one line, and
    still be big enough to hit. */
-body.dev-touch{--tap:40px}
+body.dev-touch{--tap:44px}
 body.dev-touch .win button,body.dev-touch .win select,
 body.dev-touch .win input:not([type=checkbox]):not([type=radio]):not([type=range]),
 body.dev-touch #startmenu button,body.dev-touch #ccpop button,
@@ -3774,11 +3775,11 @@ body.immersive ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--txt)
    place. It is a border, so it costs nothing. */
 body.immersive .win,body.immersive .deck-group,body.immersive #taskbar,body.immersive #omnibar,body.immersive #startmenu,
 body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,body.immersive #omnilist,
-body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive .toast,body.immersive .pgroup{
+body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive .toast{
   border-top-color:color-mix(in srgb,var(--txt) 26%,transparent);border-bottom-color:rgba(0,0,0,.42)}
 body.immersive .win.active{border-top-color:color-mix(in srgb,var(--txt) 34%,transparent)}
 :root[data-theme=light] body.immersive .win,:root[data-theme=light] body.immersive .deck-group,:root[data-theme=light] body.immersive #taskbar,
-:root[data-theme=light] body.immersive #omnibar,:root[data-theme=light] body.immersive #startmenu,:root[data-theme=light] body.immersive .pgroup{
+:root[data-theme=light] body.immersive #omnibar,:root[data-theme=light] body.immersive #startmenu{
   border-top-color:rgba(255,255,255,.9);border-bottom-color:rgba(0,0,0,.14)}
 
 /* ---- dock: a shelf of glass with a lit rim ---- */
@@ -4052,7 +4053,7 @@ body.immersive .tool .out{border-top-color:color-mix(in srgb,var(--txt) 7%,trans
 body.immersive .think{border-left-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 body.immersive #composer{padding:10px 20px 18px}
 body.immersive #welcome{padding-top:9vh}
-body.immersive #welcome h1{font-size:var(--fs-3xl);font-weight:650;letter-spacing:-.03em;-webkit-text-fill-color:initial;color:var(--txt);background:none;filter:none;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+body.immersive #welcome h1{font-size:var(--fs-3xl);font-weight:650;letter-spacing:-.03em;-webkit-text-fill-color:initial;color:var(--txt);background:none;filter:none;text-shadow:none}
 body.immersive #welcome p{font-size:var(--fs-lg);color:color-mix(in srgb,var(--txt) 62%,transparent)}
 body.immersive .chips{max-width:640px;gap:10px}
 body.immersive .chip{padding:10px 16px;font-size:var(--fs-md)}
@@ -4067,7 +4068,7 @@ body.immersive #send:disabled{background:color-mix(in srgb,var(--txt) 14%,var(--
 body.immersive .msg.user .bubble{border-radius:18px 18px 6px 18px;
   background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--bg3)),color-mix(in srgb,var(--acc2) 16%,var(--bg3)));
   border-color:color-mix(in srgb,var(--acc) 40%,transparent);color:var(--txt)}
-body.immersive .chip{border-radius:14px;background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:color-mix(in srgb,var(--txt) 10%,transparent)}
+body.immersive .chip{border-radius:14px;color:var(--txt);background:var(--bg2);border-color:color-mix(in srgb,var(--txt) 13%,transparent)}
 body.immersive .chip:hover{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);transform:translateY(-2px)}
 body.immersive #newchat,body.immersive .conv{border-radius:12px}
 body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,var(--bg3));box-shadow:inset 2.5px 0 0 var(--acc);color:var(--txt);font-weight:500}
@@ -4128,84 +4129,9 @@ body.immersive.dev-mobile .win,body.immersive.dev-mobile .win.active{background:
   backdrop-filter:none;-webkit-backdrop-filter:none}
 body.immersive.dev-mobile .wiz.ob{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 body.immersive.dev-mobile #taskbar{border-left:none;border-right:none;border-bottom:none}
-/* ================= the Brief ================= */
-.br-app h2.br-hl{margin:2px 0 0;font-size:var(--fs-xl);font-weight:650;letter-spacing:-.01em}
-.br-day{font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);font-weight:700}
-.br-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-3);margin-bottom:var(--sp-4);flex-wrap:wrap}
-.br-tools{display:flex;gap:8px}
-.br-app h3{font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);font-weight:700;margin:var(--sp-4) 0 var(--sp-2)}
-.br-count{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--bg3);color:var(--txt);font-weight:600}
-.br-list{display:flex;flex-direction:column;gap:10px}
-.br-item{position:relative;padding:12px 14px;border:1px solid var(--hairline);border-radius:var(--r-lg);background:var(--bg2);
-  display:flex;flex-direction:column;gap:6px;transition:opacity var(--d-fast) var(--ease-out)}
-.br-item.busy{opacity:.5;pointer-events:none}
-.br-item.k-needs_you{border-left:3px solid var(--acc)}
-.br-item.k-decide{border-left:3px solid var(--warn)}
-.br-item.k-done{border-left:3px solid var(--ok)}
-.br-item.s-done,.br-item.s-decided{opacity:.7}
-.br-head{display:flex;justify-content:space-between;align-items:center}
-.br-kind{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:700}
-.br-n{font-family:var(--mono);font-size:var(--fs-xs);color:var(--dim2)}
-.br-title{font-size:var(--fs-base);font-weight:650;line-height:1.35}
-.br-meta{font-size:var(--fs-sm);color:var(--dim)}
-.br-meta i{font-style:normal;color:var(--dim2)}
-.br-body{font-size:var(--fs-sm);line-height:1.55;color:var(--txt);white-space:pre-line}
-.br-draft summary{font-size:var(--fs-xs);color:var(--dim);cursor:pointer}
-.br-draft pre{white-space:pre-wrap;font:inherit;font-size:var(--fs-sm);line-height:1.5;padding:8px 10px;border-radius:var(--r-sm);background:var(--bg);margin:6px 0 0}
-.br-hands{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
-.br-hands .endbtn{min-height:var(--tap,32px)}
-.br-opt{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
-.br-state{font-size:var(--fs-xs);color:var(--dim)}
-.br-done{margin-top:var(--sp-4)}
-.br-done summary{font-size:var(--fs-sm);color:var(--dim);cursor:pointer;margin-bottom:8px}
-.br-empty{line-height:1.6}
-/* the phone: one item per screen, big hands, a step bar */
-.br-stack .br-item{padding:16px}
-.br-stack .br-title{font-size:var(--fs-lg)}
-.br-nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:var(--fs-sm);color:var(--dim)}
-.br-nav .endbtn{min-height:var(--tap,40px);min-width:var(--tap,40px);font-size:var(--fs-lg)}
-/* the home scene's line is a door */
-body.immersive .hm-now.br-open{pointer-events:auto;cursor:pointer;color:var(--txt);font-weight:600}
 
-/* the top of the Brief: a greeting, the counts as tiles, Play (asked for as "if that is the
-   first thing I hear after a while, it must be immersive") */
-.br-hero{position:relative;overflow:hidden;padding:22px 22px 16px;margin:-4px -4px var(--sp-4);border-radius:var(--r-lg);
-  background:radial-gradient(120% 140% at 0 0,color-mix(in srgb,var(--acc) 26%,transparent),transparent 60%),
-             radial-gradient(90% 120% at 100% 100%,color-mix(in srgb,var(--warn) 14%,transparent),transparent 60%),var(--bg2);
-  border:1px solid var(--hairline)}
-.br-glow{position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,color-mix(in srgb,var(--acc) 12%,transparent),transparent 40%);
-  animation:br-spin 24s linear infinite;pointer-events:none}
-@keyframes br-spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.br-glow{animation:none}}
-.br-hero>*{position:relative}
-.br-hero h2.br-hl{font-size:clamp(22px,3.2vw,34px);font-weight:750;letter-spacing:-.02em;line-height:1.15;margin:6px 0 4px}
-.br-from{font-size:var(--fs-sm);color:var(--dim)}
-.br-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 14px}
-.br-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:var(--r-md);cursor:pointer;
-  border:1px solid var(--hairline);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--txt);text-align:left;min-height:var(--tap,40px)}
-.br-tile b{font-size:28px;font-weight:800;line-height:1}
-.br-tile span{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.br-tile:disabled{opacity:.45;cursor:default}
-.br-tile.k-needs_you b{color:var(--acc)}.br-tile.k-decide b{color:var(--warn)}.br-tile.k-done b{color:var(--ok)}
-.br-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.br-play{display:inline-flex;align-items:center;gap:8px;padding:0 18px;min-height:var(--tap,40px);border:0;border-radius:999px;cursor:pointer;
-  font:700 var(--fs-base) var(--sans);background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);box-shadow:0 6px 22px color-mix(in srgb,var(--acc) 35%,transparent)}
-.br-play:disabled{opacity:.5;cursor:default}
-.br-sched{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:var(--fs-sm);color:var(--dim)}
-.br-sched input.br-times{width:12em}
-.br-twins{font:700 var(--fs-xs) var(--mono);padding:0 6px;border-radius:999px;background:var(--bg3);color:var(--dim)}
-.br-more summary{list-style:none;cursor:pointer}.br-more summary::-webkit-details-marker{display:none}
-.br-more[open] summary{display:none}
-@media (max-width:560px){.br-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.br-item.br-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .4s}
-
-/* which companies are in the Brief: a row of ticks under the times, wrapping on a phone */
-.br-sched .br-cos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;flex-basis:100%}
-/* each tick and its words stay together, and are a real target on a phone; the editor
-   wrapped mid-label at 390px ("weekdays / only") and its ticks were 16px tall */
-.br-sched .tlk-chk{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:var(--tap,40px)}
-.br-sched .linkbtn{min-height:var(--tap,40px)}
-
+/* the home scene's line about the Brief is a door */
+body.immersive .hm-now.door{pointer-events:auto;cursor:pointer;color:var(--txt);font-weight:600}
 /* ================= Characters (00e-avatars.js) =================
    Every face on the desktop is the server's PNG of one stored recipe, and it is
    pixel art: never smoothed, whatever size it is shown at. These rules are NOT
@@ -7120,7 +7046,6 @@ body.dev-mobile .zm-b,body.dev-mobile .zm-q,body.dev-mobile .zm-kid,body.dev-mob
    moving, because it ends when the work does and it is how the screen says "busy". */
 body.lite-screen #omni-orb:not(.busy),
 body.lite-screen .av-sprite,
-body.lite-screen .br-glow,
 body.lite-screen .stg-bg,
 body.lite-screen .stg-pic img,
 body.lite-screen .dm-bg line{animation:none!important}
@@ -7736,7 +7661,7 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
    The editor is a textarea under a highlighted <pre>: the two must share every metric
    (font, line height, padding, tab size, no wrapping), or the caret drifts off the
    letters it sits on. The immersive look's field kit is reset here for the same reason. */
-.stide{--ide-bg:color-mix(in srgb,var(--bg) 88%,#000);display:grid;height:100%;min-height:0;min-width:0;
+.stide{--ide-bg:color-mix(in srgb,var(--bg) 55%,var(--bg2));display:grid;height:100%;min-height:0;min-width:0;
   grid-template-columns:var(--ide-side,210px) 4px minmax(0,1fr) 4px var(--ide-prev,380px);
   grid-template-rows:minmax(0,1fr) 24px;
   grid-template-areas:"side s1 center s2 right" "status status status status status"}
@@ -7884,8 +7809,8 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .ide-pill.warn{color:var(--warn,#e8b04b);border-color:var(--warn,#e8b04b)}
 .ide-pill.err{color:var(--err);border-color:var(--err)}
 
-.ide-status{display:flex;align-items:center;gap:14px;padding:0 12px;font-size:11px;color:var(--on-acc,#fff);
-  background:var(--acc-grad,var(--acc));white-space:nowrap;overflow:hidden}
+.ide-status{display:flex;align-items:center;gap:14px;padding:0 12px;font-size:12px;color:var(--dim);
+  background:var(--bg2);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
 .ide-status .sp{flex:1}
 .ide-status .bad{font-weight:700}
 .ide-status .acc{font-weight:700}
@@ -7965,35 +7890,6 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
 .st-mapempty{font-size:12px;padding:10px 12px}
 .zm-n.stmapg .zm-c{fill:color-mix(in srgb,var(--acc) 10%,var(--bg3))}
 
-/* The start page (studioHome): one box to make an app, then every app as a card. */
-.st-home{padding:20px 24px 28px;overflow:auto;height:100%;box-sizing:border-box;container-type:inline-size}
-.st-home h3{margin:0 0 4px;font-size:var(--fs-lg);font-weight:600;text-transform:none;letter-spacing:0;color:var(--txt)}
-.st-home-new{max-width:760px;padding:18px;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--bg2)}
-.st-home-new p{margin:0 0 12px}
-.st-home-box{display:flex;gap:8px;align-items:stretch}
-.st-home-box textarea{flex:1;min-width:0;resize:vertical;font:inherit;font-size:var(--fs-md)}
-.st-home-box .pact{flex:none;padding:0 18px}
-.st-home-alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.st-home-h{margin-top:24px!important}
-.st-home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px}
-.st-start-card{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--r-lg,14px);
-  background:var(--bg2);cursor:pointer;min-width:0}
-.st-start-card:hover,.st-start-card:focus-visible{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
-.st-start-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.st-start-t b{font-size:var(--fs-md);font-weight:600}
-.st-start-t span{color:var(--dim);font-size:var(--fs-sm);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.st-start-t small{color:var(--dim2);font-size:var(--fs-xs)}
-.st-start-run{align-self:flex-start}
-.st-home-none{margin-top:14px}
-@container (max-width:560px){
-  .st-home{padding:14px}
-  .st-home-box{flex-direction:column}
-  .st-home-box .pact{min-height:var(--tap,40px)}
-  .st-home-grid{grid-template-columns:1fr}
-  .st-start-card{flex-direction:row;align-items:center}
-  .st-start-run{align-self:center;min-height:var(--tap,40px)}
-}
-
 /* The panel under the editor: its tabs in sentence case like every other tab row, and the
    change box taking the width, with the model a compact choice beside it. The tabs were
    upper case with letter spacing and the model select was wider than the box. */
@@ -8004,7 +7900,6 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   .stide .stcompose input{flex:1 1 auto;min-width:0}
   .stide .stcompose .stmodel{flex:0 0 auto;width:auto;min-width:0;max-width:170px}
 }
-.ide-sec{letter-spacing:.04em}
 /* App Studio's ready-made apps (26c-studio-registry.js): in the Preview pane while no app is picked,
    and in the Builder's log before a new build. */
 #st-prev>.streg{height:100%;overflow:auto;padding:16px;box-sizing:border-box}
@@ -8809,14 +8704,6 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* The Store's Registry tab (25b-registry.js). Colours from the theme's tokens. */
 .reg{display:flex;flex-direction:column;gap:16px;max-width:1180px;margin:0 auto;width:100%}
 
-/* The heading: what this is, in one line. */
-.reg-hero{display:flex;gap:14px;align-items:center;padding:4px 2px 0}
-.reg-mark{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;
-  color:var(--on-acc);background:var(--acc-grad,var(--acc));box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 30%,transparent)}
-.reg-hero-t{min-width:0}
-.reg-hero h2{margin:0;font-size:var(--fs-xl,20px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
-.reg-hero p{margin:3px 0 0;font-size:var(--fs-sm,13px);color:var(--dim2);line-height:1.45}
-
 /* The account strip: words on the left, a form at its natural size on the right. */
 .reg-acct{border:1px solid var(--line);border-radius:var(--r-lg,14px);padding:14px 16px;
   background:color-mix(in srgb,var(--bg2) 88%,transparent)}
@@ -8847,7 +8734,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-kinds button{flex:none;scroll-snap-align:start;min-height:var(--tap,34px);white-space:nowrap;border:0;background:none;color:var(--dim2);
   padding:0 12px;border-radius:calc(var(--r-md,10px) - 3px);font-size:var(--fs-sm,13px);font-weight:600;cursor:pointer}
 .reg-kinds button:hover{color:var(--txt)}
-.reg-kinds button.on{background:var(--bg4,var(--bg3));color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.reg-kinds button.on{background:var(--bg2);color:var(--txt);box-shadow:0 1px 3px color-mix(in srgb,#000 16%,transparent)}
 
 /* The listings: a grid that fills the width, every card the same shape. */
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -8861,7 +8748,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
   background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
 .reg-kind{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--dim2)}
 .reg-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-full,99px);
-  color:var(--on-acc);background:var(--acc-grad,var(--acc))}
+  color:color-mix(in srgb,var(--acc) 82%,var(--txt));background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .reg-name{margin:0;font-size:var(--fs-md,15px);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .reg-sum{margin:0;font-size:var(--fs-sm,13px);color:var(--dim2);line-height:1.45;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
@@ -8869,9 +8756,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
   color:var(--warn,#d29922);background:color-mix(in srgb,var(--warn,#d29922) 14%,transparent);
   border:1px solid color-mix(in srgb,var(--warn,#d29922) 35%,transparent)}
 .reg-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dim2);margin-top:auto;padding-top:6px}
-.reg-foot{padding-top:12px;margin-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);
-  display:flex;align-items:center;justify-content:space-between;gap:10px}
-.reg-foot .pact{min-height:34px !important;padding:0 22px !important;margin:0 !important;align-self:auto !important}
+.reg-foot{padding-top:8px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px}
 .reg-meta span:first-child{color:var(--txt);font-weight:600}
 .reg-acts{display:flex;gap:6px;align-items:center;margin-left:auto}
 .reg-acts .pact{min-height:34px !important;padding:0 18px !important;margin:0 !important}
@@ -9892,85 +9777,6 @@ body.dev-touch .ind-card,body.dev-touch .ind-go button,body.dev-touch .ind-back,
 .co-ind-h{padding:10px 16px 6px;font-size:var(--fs-sm,12px);font-weight:600;color:var(--txt)}
 .co-ind{margin-top:4px}
 .ob-ind > span{display:block;margin-bottom:6px}
-/* Bento knows itself: the Brief's Suggested and How I'm doing tabs (24bb-selfloop.js).
-   Every colour is a theme token. A card is a `.br-item` in shape so the two lists read as one app. */
-.sl-tabs{margin:0 0 var(--sp-3);max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory}
-.sl-tabs button{scroll-snap-align:start;white-space:nowrap}
-.sl-n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);font-size:var(--fs-2xs);font-weight:700;line-height:18px;text-align:center}
-.sl-n[hidden]{display:none}
-.sl-lead{display:flex;gap:var(--sp-3);align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 var(--sp-3)}
-.sl-lead p{margin:0;color:var(--dim);flex:1 1 280px}
-.sg-list,.sl-list{display:grid;gap:var(--sp-2)}
-.sg-card{position:relative;padding:14px 16px;border:1px solid var(--hairline);border-left:3px solid var(--acc);border-radius:var(--r-lg);background:var(--bg2)}
-.sg-card.busy{opacity:.5;pointer-events:none}
-.sg-card.s-later,.sg-card.s-approved,.sg-card.s-never{border-left-color:var(--hairline-strong,var(--hairline));opacity:.75}
-.sg-kind{font-size:var(--fs-2xs);letter-spacing:.08em;text-transform:uppercase;color:var(--dim2);font-weight:700}
-.sg-ai{margin-left:6px;padding:1px 6px;border-radius:8px;border:1px solid var(--hairline);text-transform:none;letter-spacing:0;font-weight:600;color:var(--dim)}
-.sg-title{display:block;margin:4px 0 6px;font-size:var(--fs-md);line-height:1.3}
-.sg-why,.sl-ga{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 8px;margin:2px 0;color:var(--dim);line-height:1.45;overflow-wrap:anywhere}
-.sg-why>span,.sl-ga>span{color:var(--dim2);font-size:var(--fs-xs);padding-top:2px}
-.sl-lead .tlk-chk{display:flex;align-items:center;gap:8px;white-space:nowrap;flex:0 0 auto}
-.sl-lead .tlk-chk input{flex:0 0 auto;margin:0;width:auto;min-width:0}
-.sl-list.caps{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
-.sg-what{margin:6px 0 0;padding:8px 10px;border-radius:var(--r-md);background:var(--bg3);overflow-wrap:anywhere}
-.sg-more{margin:8px 0 0}
-.sg-more summary{cursor:pointer;color:var(--dim)}
-.sg-more ul{margin:6px 0 0;padding-left:18px;color:var(--dim)}
-.sg-more pre{margin:6px 0 0;padding:10px;border-radius:var(--r-md);background:var(--bg3);white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
-.sg-card .br-hands{margin-top:10px}
-.sg-quiet{margin:var(--sp-2) 0;color:var(--dim)}
-.sl-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:0 0 var(--sp-2)}
-.sl-tile{padding:12px 14px;border:1px solid var(--hairline);border-radius:var(--r-lg);background:var(--bg2);min-width:0}
-.sl-tile b{display:block;font-size:var(--fs-xl);line-height:1.1}
-.sl-tile span{color:var(--dim);font-size:var(--fs-xs)}
-.sl-tile.warn b{color:var(--warn)}
-.sl-tile.bad b{color:var(--err)}
-.sl-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--hairline);border-radius:var(--r-md);background:var(--bg2)}
-.sl-dot{flex:0 0 9px;height:9px;margin-top:6px;border-radius:50%;background:var(--dim2)}
-.sl-row.st-ok .sl-dot{background:var(--ok)}
-.sl-row.st-warn .sl-dot{background:var(--warn)}
-.sl-row.st-bad .sl-dot{background:var(--err)}
-.sl-rt{flex:1 1 auto;min-width:0}
-.sl-st{color:var(--dim2);font-size:var(--fs-xs)}
-.sl-ln{color:var(--dim);line-height:1.4;overflow-wrap:anywhere}
-.sl-go{flex:0 0 auto}
-.sl-note{margin:0 0 var(--sp-2);color:var(--dim)}
-.sl-gap{padding:10px 12px;border:1px solid var(--hairline);border-left:3px solid var(--warn);border-radius:var(--r-md);background:var(--bg2)}
-.sl-gap.k-error,.sl-gap.k-unbacked{border-left-color:var(--err)}
-.sl-gap.off{opacity:.6}
-.sl-gk{font-size:var(--fs-xs);color:var(--dim)}
-.sl-gk b{color:var(--txt)}
-.sl-gap .br-hands{margin-top:8px}
-.sl-read{padding:12px 14px;border:1px solid var(--hairline);border-radius:var(--r-md);background:var(--bg2)}
-.sl-read p{margin:0 0 6px;line-height:1.5}
-.sl-by{color:var(--dim2);font-size:var(--fs-xs)}
-.sl-hist{display:flex;gap:3px;margin:0 0 var(--sp-2)}
-.sl-hist i{width:10px;height:18px;border-radius:3px;background:var(--ok)}
-.sl-hist i.warn{background:var(--warn)}
-.sl-hist i.bad{background:var(--err)}
-.sl-set{display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;margin-top:var(--sp-3)}
-.sl-at{width:64px;margin-left:4px}
-body.dev-mobile .sl-tabs button,body.dev-mobile .sg-card .endbtn,body.dev-mobile .sg-card .pact,
-body.dev-mobile .sl-row .endbtn,body.dev-mobile .sl-gap .endbtn,body.dev-mobile .sl-set .pact,
-body.dev-mobile .sl-app .br-hands .endbtn{min-height:var(--tap,44px)}
-body.dev-mobile .sl-row{flex-wrap:wrap}
-body.dev-mobile .sl-go{margin-left:19px}
-body.dev-mobile .sg-why,body.dev-mobile .sl-ga{grid-template-columns:minmax(0,1fr)}
-body.dev-mobile .sl-lead{flex-direction:column;align-items:flex-start}
-body.dev-mobile .sl-lead p{flex:0 0 auto}
-body.dev-mobile .sl-lead .tlk-chk{min-height:var(--tap,44px)}
-body.dev-mobile .sl-set .tlk-chk{min-height:var(--tap,44px);display:flex;align-items:center}
-
-/* one line of the soul, before and after */
-.sg-soul{display:grid;gap:6px;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line);
-  border-radius:var(--r-md);background:color-mix(in srgb,var(--txt) 3%,var(--bg2))}
-.sg-soul>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline}
-.sg-soul span{color:var(--dim);font-size:var(--fs-sm)}
-.sg-soul q{quotes:none;font-size:var(--fs-md);line-height:1.45}
-.sg-soul .sg-was q{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--txt) 35%,transparent)}
-.sg-soul .sg-new q{font-weight:600}
-.sg-soul .sg-prob{grid-template-columns:1fr;color:var(--warn);font-size:var(--fs-sm)}
-body.dev-mobile .sg-soul>div{grid-template-columns:1fr;gap:2px}
 /* Which service do you use: buttons under the lead's question (10g-needs.js). */
 .needs-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px}
 .needs-row .needs-lab{color:var(--dim);font-size:var(--fs-sm);margin-right:2px}
@@ -10499,15 +10305,15 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
 /* ---- buttons: primary (one per view), secondary, quiet, danger ---- */
 .k .k-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--k-ctl);padding:0 16px;border-radius:var(--k-r-ctl);
   font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
-  color:var(--k-ink);background:var(--k-tone);border:1px solid var(--k-line);box-shadow:none;
+  color:var(--k-ink);background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);box-shadow:0 1px 2px color-mix(in srgb,#000 7%,transparent);
   transition:background var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
-.k .k-btn:hover{background:var(--k-tone-hover)}
+.k .k-btn:hover{background:color-mix(in srgb,var(--txt) 6%,var(--bg2))}
 .k .k-btn:active{transform:translateY(1px)}
 .k .k-btn:disabled{opacity:.45;cursor:default;transform:none}
 .k .k-btn.primary{color:var(--on-acc);background:var(--acc-grad);border-color:transparent;
   box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
 .k .k-btn.primary:hover{filter:brightness(1.06)}
-.k .k-btn.quiet{background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
+.k .k-btn.quiet{box-shadow:none;background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
 .k .k-btn.quiet:hover{background:var(--k-acc-soft)}
 .k .k-btn.danger{color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent);border-color:color-mix(in srgb,var(--err) 22%,transparent)}
 .k .k-btn.sm{min-height:30px;padding:0 12px;font-size:var(--fs-sm);border-radius:8px}
@@ -10690,6 +10496,8 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 
 /* ---- search: a field with the magnifier inside it ---- */
 .k .k-search{position:relative;display:flex;align-items:center;min-width:0;flex:1 1 220px;max-width:420px;margin:0}
+/* on a line of its own it takes the width, never a height */
+.k :is(.k-page,.k-stack,.k-sec)>.k-search{flex:none;max-width:none;width:100%}
 .k .k-search>.k-ic{position:absolute;left:11px;width:16px;height:16px;color:var(--k-faint);pointer-events:none}
 .k .k-search>.k-in{padding-left:34px;width:100%}
 
@@ -10755,6 +10563,134 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
   padding:12px 14px;border-radius:12px;background:var(--k-sunk);border:1px solid var(--k-line)}
 body.dev-touch .k .k-in-link{display:inline-flex;align-items:center}
 .k .k-list-in>.k-card{border-radius:12px;box-shadow:none}
+
+/* ---- fold: one line, and more under it ---- */
+.k .k-fold>summary{display:inline-flex;align-items:center;gap:6px;min-height:var(--k-ctl);cursor:pointer;list-style:none;font-size:var(--fs-md);font-weight:600;color:var(--k-mute)}
+.k .k-fold>summary::-webkit-details-marker{display:none}
+.k .k-fold>summary:before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform var(--d-fast) var(--ease-out)}
+.k .k-fold[open]>summary:before{transform:rotate(45deg)}
+.k .k-fold>summary:hover{color:var(--k-ink)}
+.k .k-fold-b{display:flex;flex-direction:column;gap:12px;padding-top:4px;min-width:0}
+body.dev-touch .k .k-fold>summary{min-height:44px}
+
+/* something on its way: dimmed, and a second press does nothing */
+.k [aria-busy=true]{opacity:.55;pointer-events:none}
+
+/* an app's own icon, as the dock draws it */
+.k .k-appmark{flex:none;display:inline-flex}
+
+/* somebody's words with no box of their own, inside a card */
+.k .k-words.plain{padding:0;border:0;background:none;border-radius:0;max-height:none}
+/* a file to pick: the browser's own button, drawn as ours */
+.k .k-in[type=file]{padding:5px 6px;display:flex;align-items:center;height:auto}
+.k .k-in[type=file]::file-selector-button{font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--k-ink);margin-right:10px;padding:5px 12px;cursor:pointer;
+  background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);border-radius:8px}
+/* ================= The kit, for the screens that came before it =================
+   Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
+   Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
+   classes (.endbtn, .pact, .item, .pgroup, .seg…). This file draws those classes as the kit draws its
+   own, so one Bento looks like one app while they move over. docs/design/guidelines.md.
+
+   Only the shared classes, only colours mixed from the theme's tokens, and only under body.immersive,
+   so the plain desktop is untouched. Nothing here lays an app out: a rule for one screen goes in that
+   screen's file. It loads after everything, so a tie goes to it. */
+
+body.immersive{
+  --s-line:color-mix(in srgb,var(--txt) 11%,transparent);
+  --s-line-2:color-mix(in srgb,var(--txt) 19%,transparent);
+  --s-tone:color-mix(in srgb,var(--txt) 5%,transparent);
+  --s-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
+  --s-soft:color-mix(in srgb,var(--acc) 12%,transparent);
+  --s-lift:0 1px 2px color-mix(in srgb,#000 7%,transparent);
+}
+
+/* ---- buttons: secondary is a plain surface with an edge, primary is the only filled one ---- */
+body.immersive .win :is(.endbtn,.pghost,.reg-ghost){min-height:34px;padding:0 14px;border-radius:10px;font-weight:600;color:var(--txt);
+  background:var(--bg2);border:1px solid var(--s-line-2);box-shadow:var(--s-lift)}
+body.immersive .win :is(.endbtn,.pghost,.reg-ghost):hover{background:color-mix(in srgb,var(--txt) 6%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent);color:var(--txt)}
+body.immersive .win :is(.endbtn,.pghost).on{background:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+body.immersive .win .endbtn[style*="--err"]{color:var(--err);background:color-mix(in srgb,var(--err) 7%,var(--bg2));border-color:color-mix(in srgb,var(--err) 26%,transparent)}
+body.immersive .win :is(.endbtn,.pghost,.pact,.save):disabled{opacity:.5;box-shadow:none;cursor:default}
+body.immersive .win :is(.save,.pact){border-radius:10px;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.2)}
+
+/* ---- a choice between a few: a soft track, the chosen one on a white tile ---- */
+body.immersive .win .seg{background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:transparent;border-radius:12px;box-shadow:none}
+body.immersive .win .seg button{border-radius:9px;color:var(--s-mute);background:none}
+body.immersive .win .seg button:hover{color:var(--txt)}
+body.immersive .win .seg button.on{background:var(--bg2);color:var(--txt);box-shadow:0 1px 3px color-mix(in srgb,#000 16%,transparent)}
+
+/* ---- cards and rows ---- */
+body.immersive .win :is(.catcard,.item,.provbox,.stat,.teamcard,.sawrow,.np-item,.ab-entry,.reg-card,.reg-acct,.pgroup){
+  background:var(--bg2);border:1px solid var(--s-line);border-radius:16px;box-shadow:var(--s-lift)}
+body.immersive .win :is(.item,.np-item,.ab-entry,.stat){border-radius:12px}
+body.immersive .win :is(.catcard,.teamcard,.sawrow,.reg-card):hover{border-color:var(--s-line-2);box-shadow:var(--el-2);transform:translateY(-1px)}
+body.immersive .win .empty{background:none;border:1px dashed var(--s-line-2);border-radius:16px;box-shadow:none}
+body.immersive .win .item .grow>b{font-weight:600}
+
+/* ---- labels are words, not shouts ---- */
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.pm-sech,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
+  .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.usg-t th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
+  text-transform:none;letter-spacing:0}
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.pm-sech,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
+body.immersive .win .pgroup>h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--txt)}
+body.immersive .win :is(.reg-kind,.convgrp,.ide-sec,.made-h,.made-k,.stat .lbl){font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+
+/* ---- Settings: a quiet rail, one calm column, tabs that read as tabs ---- */
+body.immersive .win .phead{border-bottom-color:var(--s-line)}
+body.immersive .prefs-side{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
+body.immersive .prefs-side button{padding:7px 10px;color:var(--s-mute)}
+body.immersive .prefs-side button:hover{background:var(--s-tone);color:var(--txt)}
+body.immersive .prefs-side button.on{background:var(--s-soft);color:var(--txt);box-shadow:none}
+body.immersive .prefs-side button .psi.psi{background:none;color:inherit;box-shadow:none;width:22px;height:22px}
+body.immersive .prefs-side button.on .psi.psi{color:var(--acc)}
+body.immersive .prefs-side .psi svg{width:17px;height:17px}
+body.immersive .prefs-main{--set-w:860px}
+body.immersive .prefs-main>:is(h2,.lead,.pgroup,.pgh,.chsec,.mut,.item,.set-note,.act-list,.ghint,[id]):not(:has(.zm-host,.zm-wrap,.dev-map,canvas)){max-width:var(--set-w);margin-inline:auto}
+/* a part drawn inside a wrapper of its own keeps the same column; only a map takes the width */
+body.immersive .prefs-main>:has(.zm-host,.zm-wrap,.dev-map,canvas)>:not(:has(.zm-host,.zm-wrap,.dev-map,canvas)),body.immersive .prefs-main .net-part{max-width:var(--set-w);margin-inline:auto}
+body.immersive .prefs-main .pgroup:has(>#s-prov:empty){display:none}
+body.immersive .prefs-main .net-part{border-top:0;font-size:var(--fs-lg);letter-spacing:-.01em}
+body.immersive .prefs-main>h2{font-size:28px;font-weight:650;letter-spacing:-.02em}
+body.immersive .prefs-main>.lead{font-size:var(--fs-base);color:var(--s-mute)}
+body.immersive .prefs-main>.set-subs{gap:2px;background:var(--bg2);border-bottom:0;box-shadow:0 1px 0 var(--s-line);padding-block:0;margin-bottom:22px;
+  padding-inline:max(26px,calc((100% - var(--set-w)) / 2))}
+body.immersive .prefs-main>.set-subs>button{position:relative;min-height:44px;padding:0 14px;border:0;border-radius:8px 8px 0 0;background:none;color:var(--s-mute);font-size:var(--fs-md)}
+body.immersive .prefs-main>.set-subs>button:hover{background:var(--s-tone);color:var(--txt)}
+body.immersive .prefs-main>.set-subs>button.on{background:none;color:var(--txt)}
+body.immersive .prefs-main>.set-subs>button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--acc-grad)}
+body.immersive .win .pgroup>h3{padding-top:16px}
+body.immersive .win .prow{border-top-color:var(--s-line);padding-block:13px}
+
+/* the tab above already says a section's name */
+body.immersive .prefs-main:not(.searching):has(>.set-subs) .pgroup.ssub-same>h3{display:none}
+body.phone .prefs-main>.set-subs.set-subs{background:var(--bg)}
+
+/* ---- Chat: the list is quiet, the talk is the page ---- */
+body.immersive .cside{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
+body.immersive .conv{border-radius:10px}
+body.immersive .conv.active{background:var(--s-soft);box-shadow:none;border-color:transparent}
+
+/* what to do about it, in the tone of a note: nothing has failed yet on an empty chat */
+body.immersive #welcome .errmsg{margin:18px auto;text-align:left;max-width:560px;color:var(--txt);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);background:color-mix(in srgb,var(--warn) 9%,var(--bg2));border-radius:14px}
+
+/* a phone's editor: the apps have a tab of their own, so the header is its three doors on one line */
+body.phone .win .phead:has(#st-q) .psearch{display:none}
+
+/* ---- what an app may do, asked before it runs (showConsent) ---- */
+.consent-box{width:min(560px,92vw);max-height:84vh;overflow:auto;box-sizing:border-box;padding:22px;border-radius:20px;color:var(--txt);
+  background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 13%,transparent);box-shadow:var(--el-5)}
+.consent-box .item{padding:12px 14px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--txt) 9%,transparent);border-radius:0;background:none;box-shadow:none}
+.consent-say{font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
+.consent-box .endbtn{min-height:36px;padding:0 16px;border-radius:10px;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);font-weight:600}
+/* a message said meanwhile goes to the top of a phone, off the buttons */
+body.phone:has(.consent-box) #toasts{top:10px;bottom:auto}
+body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
+
+@media (pointer:coarse){
+  body.immersive .win :is(.endbtn,.pghost,.reg-ghost,.pact,.save,.linkbtn,.reg-link),body.immersive .win .seg button,
+  body.immersive .win .prefs-side button,body.immersive .win :is(.phead,.psearch,.apptop) input{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -11617,7 +11553,7 @@ trackViewportHeight();
    the user — taking Ctrl+W out of somebody's own tab would be hostile.
 
    Escape hatches stay: Ctrl+Shift+R reloads the shell (the recovery move when
-   the desktop itself is wedged), and the power menu has "Restart AgentOS". */
+   the desktop itself is wedged), and the power menu has "Restart Bento". */
 
 function shellOwnsScreen(){
   // PLATFORM loads async; until it answers, assume hosted and take nothing away
@@ -12983,6 +12919,9 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
+/* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
+function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+
 function kHead(o){
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
@@ -13033,7 +12972,7 @@ function kCard(o,...kids){
   if(o.label)c.setAttribute('aria-label',o.label);
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
-    if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
+    if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
     const t=kEl('div','k-row-txt');
     if(o.title)t.append(kEl('div','k-card-t',o.title));
     if(o.sub)t.append(kEl('div','k-card-s',o.sub));
@@ -13234,6 +13173,12 @@ function kChat(w,cid,title,height,placeholder){
    other on a narrow one */
 function kAside(main,aside){return kKids(kEl('div','k-aside'),[main,aside])}
 
+/* something you can open to read more: one line, and what is under it. `open` starts it open */
+function kFold(label,o,...kids){
+  const d=kEl('details','k-fold');if(o&&o.open)d.open=true;
+  d.append(kEl('summary','',label));return kKids(d,[kKids(kEl('div','k-fold-b'),kids)]);
+}
+
 /* a search box: the magnifier, then the field; `on` hears each change (the caller waits a beat) */
 function kSearch(placeholder,value,on){
   const w=kEl('label','k-search');w.append(kIc('search'));
@@ -13301,7 +13246,7 @@ function kSide(items,value,on,...main){
 function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='button';if(title)b.title=title;
   b.onclick=e=>{e.stopPropagation();on(e)};return b}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
-function kWords(text){return kEl('div','k-words',text)}
+function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
@@ -13342,6 +13287,7 @@ function kGallery(){
         kRow({lead:kMark('k_flag','#6d5bd0','sm'),title:'Weekly report',sub:'Fridays at 9:00',on:noop})])),
       kSec({title:'Notes and steps'},kNote('Something worth knowing.'),kNote('It worked.','ok'),kNote('This needs you.','warn'),
         kCard({sunk:true},kSteps([{label:'Start the repository',state:'done'},{label:'Make the company',state:'now'},{label:'Push the first commit'}])))),
+    kFold('More about this',{},kText('What most people never need, one tap away.')),
     kEmpty({icon:'k_book',title:'Nothing here yet',body:'An empty place says what fills it, with the one action that does.',action:kBtn('Add the first one',noop,{kind:'primary'})})));
 }
 /* ================= app icon system =================
@@ -13459,6 +13405,8 @@ function iconTile(icon,label,seed,px,cls){
   return `<span class="aicon${cls?' '+cls:''}" style="${st};background:${tileBg(seed||label||'?')}">`+
     `<span class="em" style="font-size:${Math.round(px*.44)}px;font-weight:800;color:#fff">${esc(ch)}</span></span>`;
 }
+/* the same tile as an element, for a page built from nodes */
+function iconTileEl(icon,label,seed,px){const s=document.createElement('span');s.innerHTML=iconTile(icon,label,seed,px);return s.firstElementChild||s}
 function appIcon(id,px,cls){
   px=px||46;
   const st=`width:${px}px;height:${px}px`;
@@ -13956,7 +13904,7 @@ function homeRender(){
   const said=work?`${who} is working on ${work}`:(br?`Your Brief: ${br}`:(brain?`${who} · ${brain}`:`${who} is ready`));
   const html=(typeof avatarImg==='function'?avatarImg('@agent','av-home'):'')+esc(said);
   if(line.dataset.said!==html){line.dataset.said=html;line.innerHTML=html}
-  line.classList.toggle('br-open',!work&&!!br);
+  line.classList.toggle('door',!work&&!!br);
   line.onclick=(!work&&br)?()=>openApp('brief'):null;
   // the playground's front door: the crew's own faces, one tap to the Office. The same
   // characters as everywhere else (avatarImg); nothing here says anyone is busy unless
@@ -17997,7 +17945,7 @@ body.immersive ::placeholder{color:#6b6876}
 :root[data-theme=light] #menubar,:root[data-theme=light] body.immersive #menubar{background:color-mix(in srgb,#fff 90%,transparent);color:var(--txt);border-bottom-color:rgba(22,21,29,.08)}
 body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k,var(--acc)) 12%,transparent),transparent 42%),
   color-mix(in srgb,#fff 97%,transparent);box-shadow:var(--el-4)}`},
-  agentos:{label:'AgentOS (teal)',mode:'dark',v:{bg:'#0b0d10',bg2:'#111419',bg3:'#171b22',bg4:'#1e242e',line:'#232a35',txt:'#e6ebf2',dim:'#8a94a6',dim2:'#5c6577',acc:'#5eead4',acc2:'#22d3ee',warn:'#fbbf24',err:'#f87171',ok:'#4ade80',glass:'rgba(17,20,25,.82)'}},
+  agentos:{label:'Bento (teal)',mode:'dark',v:{bg:'#0b0d10',bg2:'#111419',bg3:'#171b22',bg4:'#1e242e',line:'#232a35',txt:'#e6ebf2',dim:'#8a94a6',dim2:'#5c6577',acc:'#5eead4',acc2:'#22d3ee',warn:'#fbbf24',err:'#f87171',ok:'#4ade80',glass:'rgba(17,20,25,.82)'}},
   ubuntu:{label:'Ember (dark)',mode:'dark',v:{bg:'#1c1a1b',bg2:'#242021',bg3:'#2c2727',bg4:'#383231',line:'#3a3433',txt:'#ffffff',dim:'#c7c2bf',dim2:'#8f8987',acc:'#E95420',acc2:'#F29879',warn:'#f9c74f',err:'#f87171',ok:'#26a269',glass:'rgba(36,32,33,.86)'}},
   'ubuntu-light':{label:'Ember (light)',mode:'light',v:{bg:'#faf9f8',bg2:'#f2f0ee',bg3:'#ecebe9',bg4:'#e0ddda',line:'#d3cfcb',txt:'#1d1b19',dim:'#5e5b58',dim2:'#8f8b87',acc:'#E95420',acc2:'#c7451d',warn:'#b98900',err:'#c01c28',ok:'#26a269',glass:'rgba(245,243,241,.92)'}},
   dracula:{label:'Dracula',mode:'dark',v:{bg:'#191a21',bg2:'#21222c',bg3:'#282a36',bg4:'#343746',line:'#3b3d4d',txt:'#f8f8f2',dim:'#b8bcc8',dim2:'#6272a4',acc:'#bd93f9',acc2:'#ff79c6',warn:'#f1fa8c',err:'#ff5555',ok:'#50fa7b',glass:'rgba(33,34,44,.86)'}},
@@ -19766,7 +19714,7 @@ function copilotContext(w){
   try{state=app.context?String(app.context(w)||''):''}catch(e){}
   const others=[];WM.wins.forEach(o=>{if(o.id!==w.id&&!o.min)others.push(o.app.title)});
   return [
-    `You are ${agentName()}, embedded as the copilot panel INSIDE the "${app.title}" app of AgentOS.`,
+    `You are ${agentName()}, embedded as the copilot panel INSIDE the "${app.title}" app of Bento.`,
     `The user sees the app right beside your panel. Prefer ACTING through your tools over explaining;`,
     `keep replies short (a sentence or two unless asked). The app refreshes automatically after your tools run.`,
     `App: ${app.title} — ${app.desc||''}.`,
@@ -21453,7 +21401,7 @@ const APP_CTX={
   browser:()=>'the web launcher (opens URLs in the host browser)',
   apps:()=>`the installed native applications grid (${(typeof NATIVEAPPS!=='undefined'&&NATIVEAPPS.length)||0} apps)`,
   hostscreen:()=>`a live still of the host machine's physical screen (native app windows are visible here and nowhere else)`,
-  remotedesk:()=>'the interactive Remote Desktop — the real screen, clickable, relayed through AgentOS',
+  remotedesk:()=>'the interactive Remote Desktop — the real screen, clickable, relayed through Bento',
   control:()=>'Quick Settings: volume, brightness, network, battery, DND',
   syssettings:()=>`System Settings, "${(typeof SYS_TABS!=='undefined'&&SYS_TABS[SYS.tab])||'Network'}" tab open`,
   setup:()=>(typeof OB!=='undefined'&&OB.state)
@@ -21468,7 +21416,7 @@ const APP_CTX={
   jobs:()=>`the Missions app, "${typeof JOBS!=='undefined'?(JOB_TAB_NAMES[JOBS.tab]||'Missions'):'Missions'}" tab${
     typeof JOBS!=='undefined'&&JOBS.tab==='run'&&JOBS.view==='studio'&&MSTUDIO.sel?', mission "'+MSTUDIO.sel+'" open':''}`,
   flowrun:()=>`the Run Inspector, watching flow run ${typeof FG!=='undefined'&&FG.run?FG.run.slice(0,8):'(none)'}`,
-  docs:()=>'the AgentOS manual',
+  docs:()=>'the Bento manual',
   mcp:()=>'MCP server management (connections, tools, env)',
   telegram:()=>'the Telegram bridge (chats, channels, permissions)',
   logs:()=>'the system log viewer',
@@ -22920,7 +22868,7 @@ function deckGroupHTML(g){
   </div>`;
 }
 /* ---- system apps ----
-   The machine's own applications belong on the same shelf as AgentOS's. This is
+   The machine's own applications belong on the same shelf as Bento's. This is
    a SYNTHESIZED group rather than a stored one: the host's app list changes
    whenever something is installed, so it is read from /api/native/apps every
    time instead of being frozen into localStorage like the user's own groups.
@@ -24911,7 +24859,7 @@ async function shellCmd(ev){
     switch(ev.action){
       case 'open_app':{
         const id=shellResolveApp(target);
-        if(!id)throw `no AgentOS app matches "${target}"`;
+        if(!id)throw `no Bento app matches "${target}"`;
         openApp(id);data=`opened ${APPS[id].title}`;break}
       case 'close_app':{
         const id=shellResolveApp(target);
@@ -26682,7 +26630,7 @@ function showWelcome(){
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())
-    w.appendChild(errBox({message:'Nothing can answer yet — this machine has no brain.',action:'brain'}));
+    w.insertBefore(errBox({message:'Nothing can answer yet. Choose an AI for '+agentName()+' to think with.',action:'brain'}),w.querySelector('.chips'));
   feed.appendChild(w);
 }
 async function loadModels(){
@@ -28847,7 +28795,7 @@ function setTab(body,all){
        rest of the brains. The code still calls them executors (agentos/executors.py):
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
-    P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('AgentOS keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
+    P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('Bento keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
     P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-offers"></div>`);
@@ -28988,7 +28936,7 @@ function setTab(body,all){
         {desc:'What happens when a thread no longer fits the model.',more:'Either way, the conversation tells you when it happens.',
          f:'history compaction summary context window long thread conversation'}),
       pRow('Build model','<select id="s-build-model"><option value="">Use my default model</option></select>',
-        {desc:'The model App Studio builds apps with.',more:'AgentOS won’t switch to another model on its own.',f:'build model app studio'}),
+        {desc:'The model App Studio builds apps with.',more:'Bento won’t switch to another model on its own.',f:'build model app studio'}),
     ],{f:'agent workspace steps history build'}));
     /* Moved here from Team & Communications (2026-10): the models each agent answers on, how
        agents and departments talk to each other, and huddles are about your agents, so they
@@ -29263,7 +29211,7 @@ function setTab(body,all){
     P.push(`<h2>System</h2><p class="lead">The machine itself. Network, displays, sound and the session are in System Settings.</p>`);
     P.push(pGroup('Version',[
       pRow('This build','<span id="s-ver" class="mut">checking…</span>',
-        {desc:'AgentOS checks for updates and asks before installing one.',
+        {desc:'Bento checks for updates and asks before installing one.',
          more:'An update is tested before it’s applied. Then the service restarts and this page reloads.',
          f:'version update upgrade check for updates auto-update'}),
       pRow('Check automatically',pSwitch('s-upd-on',true),
@@ -29286,7 +29234,7 @@ function setTab(body,all){
     P.push(pGroup('People',[
       pRow('People on this machine','<button class="endbtn" onclick="openApp(\'users\')">Open Users</button>',
         {desc:'Who can sign in, their roles, and what they share.',
-         more:'AgentOS stays single-user until you add the first account. After that it asks who you are, at the keyboard and from a phone.',
+         more:'Bento stays single-user until you add the first account. After that it asks who you are, at the keyboard and from a phone.',
          f:'users accounts people roles admin executor sign in multi-user shared folders'}),
     ],{f:'users accounts multi-user'}));
     /* The Pi switch. It is in Settings and not only in the installer because the
@@ -29529,7 +29477,7 @@ function verRollback(d){
     <button class="endbtn" onclick="updateRollback(this,'${jsq(r.to)}','${jsq(r.version||r.to)}')">Roll back to ${esc(r.version||r.to)}</button></div>`;
 }
 async function updateRollback(btn,to,label){
-  if(!confirm('Roll back to '+label+' ('+to+')? AgentOS restarts on the older code. Your data stays, and you can update again later.'))return;
+  if(!confirm('Roll back to '+label+' ('+to+')? Bento restarts on the older code. Your data stays, and you can update again later.'))return;
   btn.disabled=true;btn.textContent='Rolling back…';
   try{
     const r=await fetch('/api/update/rollback',{method:'POST'});
@@ -29911,12 +29859,12 @@ async function renderExecutors(){
     ${pRow('Folder',pText('s-exec-ws',c.workspace),
       {desc:'The only folder it can read or write.',
        more:'The same folder and tools also apply to Antigravity CLI and Codex when one of them is the brain.',f:'executor workspace folder antigravity agy codex'})}
-    ${pRow('Let it work on AgentOS itself',pSwitch('s-exec-src',c.allow_source),
-      {desc:`Also gives it the AgentOS source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
+    ${pRow('Let it work on Bento itself',pSwitch('s-exec-src',c.allow_source),
+      {desc:`Also gives it the Bento source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
        more:'Off until you turn it on. It’s told how the UI is built and that the tests must pass.',
        f:'executor agentos source develop self edit'})}
     ${pRow('Model',pText('s-exec-model',c.model,'its own default'),
-      {desc:'Leave empty to let Claude Code choose.',more:'It signs in with its own account, separate from your AgentOS provider keys.',f:'executor model'})}
+      {desc:'Leave empty to let Claude Code choose.',more:'It signs in with its own account, separate from your Bento provider keys.',f:'executor model'})}
     ${pRow(b.mode==='subscription'?'Work limit':'Spend limit',
       pText('s-exec-budget',c.budget_usd,'','number'),
       {desc:b.mode==='subscription'
@@ -30856,7 +30804,7 @@ async function waLink(){
 }
 async function waUnlink(){
   if(!await osConfirm('Unlink this device?',
-    'AgentOS forgets the WhatsApp credentials and the paired chat. You can scan again at any time.',
+    'Bento forgets the WhatsApp credentials and the paired chat. You can scan again at any time.',
     {confirmText:'Unlink'}))return;
   await fetch('/api/whatsapp/link',{method:'DELETE'});
   waPanel();
@@ -30922,7 +30870,7 @@ async function renderOcPlugins(){
     </div>`;
   }).join('');
   box.innerHTML = `<h3>OpenClaw plugins</h3>
-    <div class="ghint">Add-ons for OpenClaw. AgentOS scans each one and can hold it, but can't block its calls once it runs.
+    <div class="ghint">Add-ons for OpenClaw. Bento scans each one and can hold it, but can't block its calls once it runs.
       ${pInfo("Before you turn a plugin on, what it may reach is written as permissions you can revoke. Its calls run inside OpenClaw's own process.")}</div>
     <div class="prow">
       <input id="ocp-spec" placeholder="clawhub:name · npm:pkg · git:github.com/owner/repo · a path"
@@ -31063,7 +31011,7 @@ function ocpDisclaimer(p){
     <div class="ghint">${esc(c.headline||'')}</div>
     ${li.headline?`<div class="ghint"><b>${esc(li.headline)}</b>. ${esc(li.implication||'')}</div>`:''}
     ${gaps.map(row).join('')}
-    ${((p.native||{}).buildable)?`<div class="ghint">AgentOS can rebuild this plugin from its own parts, where every call is checked.
+    ${((p.native||{}).buildable)?`<div class="ghint">Bento can rebuild this plugin from its own parts, where every call is checked.
       ${pInfo('It uses MCP servers, flows and skills, checks its own work, and leaves everything it makes switched off.')}</div>`:''}
   </div>`;
 }
@@ -31644,7 +31592,7 @@ function acctClientsCard(){
     </div>`).join('');
   return `<div class="pgroup chan" id="acct-clients" data-f="app registration oauth client id secret">
     <h3>App registration <small class="mut">${ACCTS.admin?'':'admins only'}</small></h3>
-    <div class="ghint">Google and Microsoft sign-in need an app registered for this machine. It takes about five minutes, once. ${pInfo('A self-hosted install has no shared app, so AgentOS ships none. Every account on this machine uses the one you register.')}</div>
+    <div class="ghint">Google and Microsoft sign-in need an app registered for this machine. It takes about five minutes, once. ${pInfo('A self-hosted install has no shared app, so Bento ships none. Every account on this machine uses the one you register.')}</div>
     ${/* folded: it is done once, by an admin, and open it was most of the page */''}
     <details class="chsteps acct-reg" id="acct-reg"><summary>Steps and fields</summary>
     ${rows}
@@ -33400,7 +33348,9 @@ function setSubsApply(main){
   const selI=found.find(f=>f.label===sel).i;
   units.forEach(u=>{const s=of.get(u);
     u.classList.toggle('ssub-off',s>=0&&s!==selI);
-    if(s>=0&&u.dataset.ssub!==defs[s][0])u.dataset.ssub=defs[s][0]});
+    if(s>=0&&u.dataset.ssub!==defs[s][0])u.dataset.ssub=defs[s][0];
+    // the tab says the name already: a card called the same drops its own title (53-kit-older.css)
+    u.classList.toggle('ssub-same',s>=0&&norm(setSubTitle(u))===defs[s][0].toLowerCase())});
   bar.querySelectorAll('button').forEach(b=>{const on=b.dataset.sub===sel;
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1});
 }
@@ -33480,7 +33430,7 @@ async function chanAuthPaint(){
   if(d.telegram_group_link)notes.push(`<div class="wa-line"><b>Telegram groups.</b> ${d.telegram_groups?'':'None has shown up yet. '}A group appears here when you add the bot to it or make it an admin there.
     <a class="endbtn" href="${esc(d.telegram_group_link)}" target="_blank" rel="noopener">Add the bot to a group</a> ${pInfo('A group the bot was already in only shows up once you make the bot an admin there.')}</div>`);
   if(d.telegram_privacy)notes.push(`<div class="wa-line warn"><b>Telegram groups.</b> ${esc(d.telegram_privacy)}</div>`);
-  if(d.whatsapp_mode==='cloud')notes.push(`<div class="wa-line mut">WhatsApp groups need the QR-code link. ${pInfo('The Business (Cloud) API does not deliver group messages.')}</div>`);
+  if(d.whatsapp_mode==='cloud')notes.push(`<div class="wa-line ghint mut">WhatsApp groups need the QR-code link. ${pInfo('The Business (Cloud) API does not deliver group messages.')}</div>`);
   box.innerHTML=`<div class="ghint">Who may talk to your agent on Telegram and WhatsApp. New people and groups wait here until you decide. ${pInfo('You get the same question on your Telegram and WhatsApp, and can answer there.')}</div>
     ${notes.join('')}
     <div class="seg" style="margin:8px 16px">${seg}</div>
@@ -35301,11 +35251,11 @@ var FLOWS_CACHE=[];
 async function apiJSON(path,opts){
   let res;
   try{ res=await fetch(path,opts); }
-  catch(e){ throw new Error('could not reach AgentOS itself ('+(e.message||'network error')+')') }
+  catch(e){ throw new Error('could not reach Bento itself ('+(e.message||'network error')+')') }
   let data=null;
   try{ data=await res.json() }catch(e){}
   if(res.status===404||res.status===405)
-    throw new Error('this AgentOS server does not have '+path+' — it is running older code '
+    throw new Error('this Bento server does not have '+path+' — it is running older code '
       +'than this page. Restart it to pick up the change.');
   if(!res.ok)
     throw new Error(((data&&(data.error||data.detail))||('HTTP '+res.status+' from '+path))
@@ -36879,7 +36829,7 @@ async function obLoad(){
    server did not answer". */
 function obUnavailableHTML(){
   return '<p class="mut" style="padding:16px">Setup is unavailable — this server '
-    +'has no step list to show. If AgentOS was updated while it was running, '
+    +'has no step list to show. If Bento was updated while it was running, '
     +'restart it and open Setup again.</p>';
 }
 function obStep(id){return ((OB.state||{}).steps||[]).find(s=>s.id===id)}
@@ -39223,8 +39173,8 @@ async function renderMCP(body){
   pb.innerHTML=`
     ${d.available?'':'<div class="errmsg">python package <code>mcp</code> is not installed — run <code>uv add mcp</code> and restart.</div>'}
     <div class="sect" style="display:flex;align-items:center;gap:10px">Connected channels
-      <button class="endbtn" style="font-size:10.5px;margin-left:auto" onclick="STORE_TAB='discover';openApp('store');refreshApp('store')">🔭 Discover more — search the worldwide MCP registry</button></div>
-    ${items||emptyBox('No MCP servers yet','Pick one from the catalog below, or use Store → Discover to search the worldwide MCP registry — the agent instantly gains every tool the server exposes.','','mcp','Find me a useful MCP server and set it up.')}
+      <button class="endbtn" style="font-size:10.5px;margin-left:auto" onclick="STORE_TAB='discover';openApp('store');refreshApp('store')">Find more in the Store</button></div>
+    ${items||emptyBox('No MCP servers yet','Pick one from the catalog below, or search for more in Store → Connectors. The agent instantly gains every tool the server exposes.','','mcp','Find me a useful MCP server and set it up.')}
     <div class="sect" style="display:flex;align-items:center;gap:10px">From your Claude ${pInfo('Connectors you added in Claude work only inside Claude. Bento runs every service through its own permissions and ledger, so bring each one in here and sign in once.')}</div>
     <div id="mcp-claude">${mcpClaudeHTML()}</div>
     ${CURCATS.map(cat=>{
@@ -39465,7 +39415,7 @@ function mcpOAuthEvent(ev){
 }
 async function mcpSignOut(name){
   if(!await osConfirm('Sign out of '+name+'?',
-     'AgentOS forgets the tokens and its registration with that service. Its tools stop working until you sign in again.'))return;
+     'Bento forgets the tokens and its registration with that service. Its tools stop working until you sign in again.'))return;
   await fetch('/api/mcp/oauth/'+encodeURIComponent(name),{method:'DELETE'});
   toast('signed out of '+name);
   setTimeout(()=>refreshApp('mcp'),1200);
@@ -40490,7 +40440,7 @@ async function snapCreate(){
   toast('snapshot saved');refreshApp('snapshots');
 }
 async function snapRestore(id){
-  if(!await osConfirm('Restore this snapshot?','Current config, data, and source will be replaced and AgentOS will restart.',{danger:true,confirmText:'Restore'}))return;
+  if(!await osConfirm('Restore this snapshot?','Current config, data, and source will be replaced and Bento will restart.',{danger:true,confirmText:'Restore'}))return;
   await fetch('/api/snapshots/'+id+'/restore',{method:'POST'});
   toast('↩ restoring — reconnecting…');
 }
@@ -41005,6 +40955,11 @@ async function reviewManifest(aid){
 }
 /* consent modal: manifest permissions with required/optional toggles + prerequisite installs.
    missing = [{label, run:async fn}] */
+/* what a permission lets the app do, in the Permissions app's own words (pmSay), as a sentence */
+function consentSay(p){
+  const t=typeof pmSay==='function'?String(pmSay({action:p.action||'*',resource:p.resource||'*',effect:'allow'})):(p.action||'*')+' '+(p.resource||'*');
+  const x=t.replace(/<[^>]*>/g,'').replace(/^may /,'');return x.charAt(0).toUpperCase()+x.slice(1);
+}
 function showConsent(manifest,missing,onApprove,trust){
   const perms=(manifest&&manifest.permissions)||[];
   /* Required items are deliberately locked — an app that cannot work without a
@@ -41015,26 +40970,25 @@ function showConsent(manifest,missing,onApprove,trust){
      locked row stops pretending to be a control. */
   const optional=perms.filter(p=>!p.required).length;
   const howTo=!perms.length?''
-    :optional?' You can untick optional items — and revoke anything later in Permissions.'
-    :' Every item here is required for this app to work, so it is all of it or none — '
-     +'and you can revoke it later in Permissions.';
+    :optional?' You can untick what you don’t want, and take anything back later in Permissions.'
+    :' It needs all of these to work. You can take them back later in Permissions.';
   const shield='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--acc,#5eead4)"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/></svg>';
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.55);backdrop-filter:blur(4px)';
-  ov.innerHTML=`<div style="width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--glass,#171b22);border:1px solid var(--border,#232a35);border-radius:14px;padding:20px">
-    <div style="display:flex;align-items:center;gap:10px">${shield}<b style="font-size:15px">${esc(manifest.name||'This app')} requests permission</b></div>
+  ov.innerHTML=`<div class="consent-box" role="dialog" aria-modal="true" aria-label="What this app may do">
+    <div style="display:flex;align-items:center;gap:10px">${shield}<b style="font-size:15px">${esc(manifest.name||'This app')} asks for your permission</b></div>
     ${trust&&trust.registry?`<div class="consent-reg" style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
         trust.registry.revoked?'var(--warn,#f0b429)':'var(--ok,#34d399)'}">✓ From the Bento Registry: signed by <b>${esc(trust.registry.publisher||'?')}</b>, and the file matches that signature${
         trust.registry.revoked?' · the machine that signed it was revoked since':''}</div>`:''}
     ${trust?`<div style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
-        trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--bad,#f87171)':'var(--border,#232a35)'}">${
+        trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--err)':'var(--line)'}">${
         trust.status==='verified'?'✓ Verified — '
         :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — '
         :trust.registry&&trust.status==='unsigned'?'○ The package: ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
           ?'its checksum holds, and it carries no signature of its own besides the registry’s':(trust.note||''))}${
         trust.security&&trust.security!=='unscanned'?` · this machine's scan: ${esc(trust.security)}`:' · not security-scanned'}</div>${
       trust.drift?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid var(--warn,#f0b429)">⚠ ${esc(trust.drift)}</div>`:''}${
-      (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--bad,#f87171)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
+      (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--err)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
@@ -41043,13 +40997,13 @@ function showConsent(manifest,missing,onApprove,trust){
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
-      <div class="grow"><div style="font-family:var(--mono);font-size:12.5px">${esc(p.action||'*')} · ${esc(p.resource||'*')}</div>
-        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · required':' · optional'}</div></div></label>`).join('')
-      :'<p class="mut">No capabilities requested — this app only uses its own private data.</p>'}
+      <div class="grow" title="${esc((p.action||'*')+' · '+(p.resource||'*'))}"><div class="consent-say">${esc(consentSay(p))}</div>
+        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':' · you can untick it'}</div></div></label>`).join('')
+      :'<p class="mut">It asks for nothing: this app only uses its own data.</p>'}
     ${(missing&&missing.length)?'<label style="display:block;margin-top:12px">Missing prerequisites</label>'+missing.map((m,j)=>`<div class="item"><div class="grow">${esc(m.label)}</div><button class="prq" data-j="${j}">Install</button></div>`).join(''):''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
-      <button class="c-cancel">Cancel</button><button class="c-ok save" style="margin:0">${
-        optional?'Grant selected':'Grant'}</button></div>
+      <button class="c-cancel endbtn">Cancel</button><button class="c-ok save" style="margin:0">${
+        optional?'Allow what’s ticked':'Allow'}</button></div>
   </div>`;
   document.body.appendChild(ov);
   ov.querySelectorAll('.prq').forEach(b=>{b.onclick=async()=>{
@@ -41364,7 +41318,7 @@ function pmSay(g){
     a==='*'?'do anything'
     :a==='legacy policy'?pmPattern(r)
     :a==='tool.use'?(tool.startsWith('run_command ')?'run '+glob(tool.slice(12)+(v.endsWith('*')?'*':''))
-      :tool==='run_command'?'run any command':tool?'use '+tool:'use any tool')
+      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?'use '+tool:'use any tool')
     :a==='fs.read'?'read files in '+glob(v)
     :a==='fs.write'?'write files in '+glob(v)
     :a==='net.fetch'?(v==='*'?'fetch any web address':'fetch '+glob(v.replace(/^https?:\/\//,'')))
@@ -42406,7 +42360,7 @@ async function sysInput(el){
       ${chk('in-dwt',tp.dwt!==false,'Disable while typing','Ignore the touchpad mid-sentence.')}
       <div class="prow"><div class="pl"><b>Pointer speed</b><small>-1 slowest · 0 default · 1 fastest.</small></div>
         <div class="pc"><input type="number" step="0.1" min="-1" max="1" id="in-accel" value="${tp.accel??0}"></div></div>
-      <div class="prow"><div class="pl"><b></b><small>${d.session?'Changes apply to this session immediately.':'Saved now; applied when you log into the AgentOS session.'}</small></div>
+      <div class="prow"><div class="pl"><b></b><small>${d.session?'Changes apply to this session immediately.':'Saved now; applied when you log into the Bento session.'}</small></div>
         <div class="pc"><button class="pact" onclick="saveInput()">Save</button></div></div>
     </div>`;
 }
@@ -42454,7 +42408,7 @@ async function sysPower(el){
         <button class="endbtn" onclick="powerDo('lock','Lock the screen?')">🔒 Lock screen</button>
         <button class="endbtn" onclick="powerDo('suspend','Suspend the machine?')">🌙 Suspend</button>
       </div>
-      <p class="mut" style="margin-top:8px">Idle timers for the AgentOS session live in config
+      <p class="mut" style="margin-top:8px">Idle timers for the Bento session live in config
       (<code>desktop.idle_lock_secs</code>, <code>desktop.idle_screen_off_secs</code>) —
       re-run <code>agentos install-session</code> after changing them.</p></div>`;
 }
@@ -42467,11 +42421,11 @@ async function sysSession(el){
       <div class="row" style="margin-top:8px">${modes.map(m=>
         `<button class="endbtn" style="${m===pin?'border-color:var(--acc,#5eead4)':''}" onclick="pinMode('${jsq(m)}')">${m===pin?'✓ ':''}${m}</button>`).join('')}</div>
       <p class="mut" style="margin-top:8px">"auto" follows how you logged in. Pinning takes effect on the next server start.</p></div>
-    <div class="provbox"><div class="ptitle">AgentOS as your desktop</div>
-      <p class="mut" style="margin-top:6px">Install AgentOS as a login session — it appears next to Ubuntu at the login
+    <div class="provbox"><div class="ptitle">Bento as your desktop</div>
+      <p class="mut" style="margin-top:6px">Install Bento as a login session — it appears next to Ubuntu at the login
       screen and changes nothing else. Run in the Terminal:</p>
       <p style="margin-top:6px"><code>agentos install-session</code> — selectable Wayland session (needs sway)</p>
-      <p style="margin-top:4px"><code>agentos install-session --autologin</code> — boot straight into AgentOS</p>
+      <p style="margin-top:4px"><code>agentos install-session --autologin</code> — boot straight into Bento</p>
       <p class="mut" style="margin-top:6px">Escape hatch, always: <b>Ctrl+Alt+F3</b> for a raw terminal, then
       <code>agentos install-session --remove --autologin</code>. Switching back is just logging out and picking Ubuntu.</p></div>`;
 }
@@ -42487,7 +42441,7 @@ async function pinMode(mode){
    — not a Debian command shown to a Fedora user. When there is no route to a
    component at all, `c.available` is false and `c.reason` says why: a sentence
    beats a button that cannot work. */
-const COMPGROUPS=[['required','Required','Without these there is no AgentOS session.'],
+const COMPGROUPS=[['required','Required','Without these there is no Bento session.'],
                   ['recommended','Recommended','A desktop that behaves like one.'],
                   ['optional','Optional','']];
 async function sysComponents(el){
@@ -42514,7 +42468,7 @@ async function sysComponents(el){
       ${note?`<p class="mut" style="font-size:11.5px;margin:2px 0 6px">${note}</p>`:''}
       ${mine.map(card).join('')}`;
   }).join('');
-  el.innerHTML+=`<p class="mut" style="margin-top:4px">These aren't bundled with AgentOS — some carry other licences
+  el.innerHTML+=`<p class="mut" style="margin-top:4px">These aren't bundled with Bento — some carry other licences
     (shown above), so each one installs only when you say yes to it. From a terminal: <code>agentos installer</code>.</p>`;
 }
 
@@ -42634,7 +42588,7 @@ async function sysRemote(el){
         <b>Share → Add to Home Screen</b> (iOS) or <b>⋮ → Install app</b> (Android) for a
         full-screen app with no browser chrome. The layout adapts to the phone on its own.</p>
       ${REMOTE.listening_on&&REMOTE.listening_on!=='127.0.0.1'?'':
-        '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart AgentOS for this to take effect — it is still listening on loopback only.</p>'}
+        '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart Bento for this to take effect — it is still listening on loopback only.</p>'}
     </div>`:''}
 
     <div class="provbox" id="rm-handoff">
@@ -42689,7 +42643,7 @@ async function rmToggle(on){
   const d=await rmPost({enabled:on});
   if(!d)return;
   const gone=(d.tunnels_stopped||[]).length?` Stopped ${d.tunnels_stopped.join(' and ')}.`:'';
-  toast(on?'remote access on — restart AgentOS to start listening':(d.note||'remote access off')+gone);
+  toast(on?'remote access on — restart Bento to start listening':(d.note||'remote access off')+gone);
   refreshApp('syssettings');
 }
 async function rmSetHosts(){
@@ -43667,7 +43621,7 @@ async function renderHostScreen(body,w){
       ${capable?`<div class="hs-stage"><img id="hs-img" alt="the host machine's screen"></div>
         <div class="hs-foot"><span class="mut" id="hs-stat">loading…</span></div>`
        :`<div class="empty"><div class="eh">${capNote('screen.capture')||
-          'Screen capture is not available here — it needs the AgentOS Wayland session and grim.'}</div></div>`}
+          'Screen capture is not available here — it needs the Bento Wayland session and grim.'}</div></div>`}
       <p class="mut hs-note">This is a picture, refreshed — you can see the host screen but not click on
         it. Native windows can still be <b>moved, focused, minimised and closed</b> from the taskbar and the
         Window menu, which go through the compositor and work from anywhere.</p>
@@ -43732,7 +43686,7 @@ async function hsControl(){
     ? `<div class="rm-addr" style="margin-top:10px"><div class="rm-row">
          <b style="flex:1">Open on this device</b>
          <button class="pact" style="flex:0 0 auto" onclick="openRemoteDesktop()">Remote Desktop ↗</button></div></div>
-       <p class="mut" style="margin-top:6px">On your phone, open AgentOS, sign in, and go to
+       <p class="mut" style="margin-top:6px">On your phone, open Bento, sign in, and go to
          <code>/remote-desktop</code> — or tap <b>Remote Desktop</b> in Quick Settings. No VNC app needed;
          it runs in the browser over the same passphrase-protected connection.</p>`
     : d.running&&!d.novnc
@@ -43841,130 +43795,111 @@ async function briefLoad(){
 function briefGoal(gid){if(typeof goalOpen==='function')goalOpen(gid)}
 function briefHeadline(){return (BRIEF.page&&BRIEF.page.headline)||''}
 
-function briefItemHTML(it,idx){
-  const src=it.source||{};
-  const open=it.state==='open'||it.state==='later';
-  const kindTag={needs_you:'needs you',decide:'decide',fyi:'FYI',done:'done for you'}[it.kind]||it.kind;
-  const meta=[it.who?esc(it.who):'',it.due?'by '+esc(it.due):'',it.mission?'<i>'+esc(it.mission)+'</i>':''].filter(Boolean).join(' · ');
-  let hands='';
-  if(open&&it.kind==='decide'){
-    hands=(it.options||[]).map(o=>`<button class="endbtn br-opt" ${doAttrs('briefAct',it.id,'decide',o)}>${esc(o)}</button>`).join('');
-  }else if(open&&src.type==='goal'&&String(it.key||'').startsWith('goalq:')){
-    // a goal's question is answered on the goal: Done would say it was, with no answer
-    hands=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Answer it</button>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>Later</button>`;
-  }else if(open){
-    const step=src.type==='goal'&&it.kind==='needs_you';
-    hands=`<button class="endbtn" ${doAttrs('briefAct',it.id,'done')}>${step?'I did it':'Done'}</button>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>${step?'Not today':'Later'}</button>`;
-  }else{
-    const who=(typeof agentName==='function')?agentName():'the agent';
-    hands=`<span class="br-state">${it.state==='decided'?'decided: '+esc(it.decision||'')+(it.answer_cid?'':' · '+esc(who)+' is writing the reply…'):esc(it.state)}</span>
-      <button class="endbtn" ${doAttrs('briefAct',it.id,'reopen')}>Reopen</button>`;
-  }
-  if(it.draft&&open)hands+=`<button class="endbtn" onclick="briefSend('${jsq(it.id)}')" title="Send the draft as you — it will ask first">Send draft…</button>`;
-  if(src.type==='mail'&&src.ref)hands+=`<button class="endbtn" ${doAttrs('briefOpenMail',src.ref)}>Open mail</button>`;
-  if(src.type==='goal'&&src.goal)hands+=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Open the goal</button>`;
+/* One item as a card: what it is, what it says, and its hands. Every word is a text node. */
+var BRIEF_KIND={needs_you:['Needs you','acc'],decide:['Decide','warn'],fyi:['Good to know',''],done:['Done for you','ok']};
+function briefCard(it,alone){
+  const src=it.source||{},open=it.state==='open'||it.state==='later',goal=src.type==='goal';
+  const k=BRIEF_KIND[it.kind]||[it.kind,''],twins=(it.twins||[]).length;
+  const act=(label,...a)=>kBtn(label,()=>briefAct(it.id,...a),{size:'sm'});
+  const hands=[];
+  if(open&&it.kind==='decide')(it.options||[]).forEach(o=>hands.push(act(o,'decide',o)));
+  // a goal's question is answered on the goal: Done would say it was, with no answer
+  else if(open&&goal&&String(it.key||'').startsWith('goalq:'))hands.push(kBtn('Answer it',()=>briefGoal(src.goal),{size:'sm'}),act('Later','later'));
+  else if(open){const step=goal&&it.kind==='needs_you';hands.push(act(step?'I did it':'Done','done'),act(step?'Not today':'Later','later'))}
+  else hands.push(kChip(it.state==='decided'?'You chose: '+(it.decision||''):'Handled','ok'),act('Reopen','reopen'));
+  if(it.draft&&open)hands.push(kBtn('Send the draft…',()=>briefSend(it.id),{size:'sm',title:'It goes as you, and asks first'}));
+  if(src.type==='mail'&&src.ref)hands.push(kBtn('Open the mail',()=>briefOpenMail(src.ref),{size:'sm',kind:'quiet'}));
+  if(goal&&src.goal)hands.push(kBtn('Open the goal',()=>briefGoal(src.goal),{size:'sm',kind:'quiet'}));
   // an item Bento filed about itself (selfcheck.py) carries the place that fixes it
-  if(src.place&&src.type!=='goal'&&open&&typeof selfGo==='function')hands+=`<button class="endbtn" ${doAttrs('selfGo',src.place)}>Open it</button>`;
-  if(src.type==='report'&&src.ref)hands+=`<button class="endbtn" onclick="openApp('files')">Open report</button>`;
-  if(it.answer_cid)hands+=`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(it.answer_cid)}'),500)">The reply</button>`;
-  return `<div class="br-item k-${esc(it.kind)} s-${esc(it.state)}" data-id="${esc(it.id)}">
-    <div class="br-head"><span class="br-kind">${esc(kindTag)}</span>${(it.twins||[]).length?`<span class="br-twins" title="Filed by ${it.twins.length+1} runs; one tap answers all of them">×${it.twins.length+1}</span>`:''}${idx!=null?`<span class="br-n">${idx+1}</span>`:''}</div>
-    <b class="br-title">${esc(it.title)}</b>
-    ${meta?`<div class="br-meta">${meta}</div>`:''}
-    ${it.body?(it.body.length>220?`<details class="br-more"><summary><span class="br-body">${esc(it.body.slice(0,200).trim())}…</span></summary><div class="br-body">${esc(it.body)}</div></details>`:`<div class="br-body">${esc(it.body)}</div>`):''}
-    ${it.draft?`<details class="br-draft"><summary>Draft</summary><pre>${esc(it.draft)}</pre></details>`:''}
-    <div class="br-hands">${hands}</div>
-  </div>`;
+  if(src.place&&!goal&&open&&typeof selfGo==='function')hands.push(kBtn('Open it',()=>selfGo(src.place),{size:'sm'}));
+  if(src.type==='report'&&src.ref)hands.push(kBtn('Open the report',()=>openApp('files'),{size:'sm',kind:'quiet'}));
+  if(it.answer_cid)hands.push(kBtn('The reply',()=>{openApp('chat');setTimeout(()=>openConv(it.answer_cid),500)},{size:'sm'}));
+  const body=it.body||'',long=body.length>220;
+  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
+    body?kWords(long?body.slice(0,200).trim()+'…':body,true):null,
+    long?kFold('Read all of it',{},kWords(body,true)):null,
+    it.draft?kFold('The draft',{},kWords(it.draft)):null,
+    it.state==='decided'&&!it.answer_cid?kNote(agentName()+' is writing the reply. It lands here.'):null,
+    kBar({},hands));
+  c.dataset.item=it.id;
+  return c;
 }
 
 async function renderBrief(body){
   // Suggested and How I'm doing are tabs of this app (24bb-selfloop.js)
-  if(BRIEF.tab&&BRIEF.tab!=='today'&&typeof selfRender==='function')return selfRender(body);
-  body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
+  if(BRIEF.tab&&BRIEF.tab!=='today')return selfRender(body);
+  if(!BRIEF.page)body.replaceChildren(kRoot(kPage({},kText('Reading…'))));
   await briefLoad();
   const pg=BRIEF.page;
-  if(!pg){body.innerHTML='<div class="pad"><p class="mut">Could not read the Brief.</p></div>';return}
+  if(BRIEF.tab&&BRIEF.tab!=='today')return;        // a tab was chosen while this was being read
+  if(!pg)return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'inbox',title:'The Brief couldn’t be read',body:'Bento didn’t answer.',action:kBtn('Try again',()=>refreshApp('brief'))}))));
   const day=new Date(pg.day+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
-  const phone=document.body.classList.contains('dev-mobile');
   // a decision stays in view after it is made: the reply lands where the question
   // was, not under a collapsed "handled". Only Done goes there.
   const shown=i=>i.state==='open'||i.state==='later'||i.state==='decided';
-  const live=pg.items.filter(shown);
-  const rest=pg.items.filter(i=>!shown(i));
-  let main;
-  if(!pg.items.length){
-    main=`<p class="mut br-empty">Nothing yet. When a mission runs, what it finds lands here — as things to act on, not a page to read. Missions are in the dock.</p>`;
-  }else if(phone){
-    BRIEF.i=Math.min(BRIEF.i,Math.max(0,live.length-1));
-    const it=live[BRIEF.i];
-    main=it?`<div class="br-stack">${briefItemHTML(it,BRIEF.i)}
-      <div class="br-nav"><button class="endbtn" onclick="briefStep(-1)" ${BRIEF.i===0?'disabled':''}>‹</button>
-        <span>${BRIEF.i+1} of ${live.length}</span>
-        <button class="endbtn" onclick="briefStep(1)" ${BRIEF.i>=live.length-1?'disabled':''}>›</button></div></div>`
-      :`<p class="mut br-empty">Everything is handled.</p>`;
-    if(rest.length)main+=`<details class="br-done"><summary>${rest.length} handled</summary>${rest.map(i=>briefItemHTML(i)).join('')}</details>`;
-  }else{
-    main=pg.groups.map(g=>{const its=g.items.filter(shown);if(!its.length)return '';
-      return `<h3 data-k="${esc(g.kind)}">${esc(g.label)} <span class="br-count">${its.length}</span></h3><div class="br-list">${its.map(i=>briefItemHTML(i)).join('')}</div>`}).join('');
-    if(rest.length)main+=`<details class="br-done"><summary>${rest.length} handled</summary><div class="br-list">${rest.map(i=>briefItemHTML(i)).join('')}</div></details>`;
-    if(!live.length)main=`<p class="mut br-empty">Everything is handled.</p>`+main;
-  }
-  const c=pg.counts||{};
-  const tiles=[['needs_you','Need you'],['decide','Decide'],['fyi','FYI'],['done','Done for you']]
-    .map(([k,l])=>`<button class="br-tile k-${k}" onclick="briefJump('${jsq(k)}')" ${c[k]?'':'disabled'}><b>${c[k]||0}</b><span>${l}</span></button>`).join('');
+  const live=pg.items.filter(shown),rest=pg.items.filter(i=>!shown(i)),main=[];
+  const none=t=>kEmpty({icon:'check',title:t,body:pg.items.length?'New things land here when your missions run.':'When a mission runs, what it finds lands here, as things to act on.',
+    action:pg.items.length?null:kBtn('Open Missions',()=>openApp('jobs'))});
+  if(!live.length)main.push(none(pg.items.length?'Everything is handled':'Nothing yet'));
+  else if(document.body.classList.contains('dev-mobile')){
+    // a phone shows one item at a time, and its hands
+    // the one just decided stays in front, wherever its new state sorts it
+    const at=BRIEF.stay?live.findIndex(i=>i.id===BRIEF.stay):-1;if(at>=0)BRIEF.i=at;BRIEF.stay='';
+    BRIEF.i=Math.min(BRIEF.i,live.length-1);
+    const step=(label,d,off)=>kBtn(label,()=>briefStep(d),{disabled:off,title:d<0?'The one before':'The next one'});
+    main.push(briefCard(live[BRIEF.i],true),kBar({},step('Back',-1,BRIEF.i===0),kChip((BRIEF.i+1)+' of '+live.length),step('Next',1,BRIEF.i>=live.length-1)));
+  }else pg.groups.forEach(g=>{
+    const its=g.items.filter(shown);if(!its.length)return;
+    const s=kSec({title:(BRIEF_KIND[g.kind]||[g.label])[0]},its.length>1?kGrid(420,its.map(i=>briefCard(i))):briefCard(its[0]));
+    s.dataset.kind=g.kind;main.push(s)});
+  if(rest.length)main.push(kFold(rest.length+' handled',{},kGrid(420,rest.map(i=>briefCard(i,true)))));
   const h=new Date().getHours(),greet=(h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening')
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
-  if(BRIEF.tab&&BRIEF.tab!=='today')return;        // a tab was chosen while this was being read
-  body.innerHTML=`<div class="pad br-app">
-    ${typeof selfTabs==='function'?selfTabs('today'):''}
-    <div class="br-hero"><div class="br-glow"></div>
-      <div class="br-day">${esc(day)}</div>
-      <h2 class="br-hl">${esc(greet)}. ${pg.open?esc(pg.headline):'Nothing is waiting for you.'}</h2>
-      ${pg.missions.length?`<div class="br-from">from ${pg.missions.map(esc).join(', ')}</div>`:''}
-      <div class="br-tiles">${tiles}</div>
-      <div class="br-actions">
-        <button class="br-play" onclick="briefPlay()" ${pg.items.length?'':'disabled'}><span>▶</span> Play your Brief</button>
-        <button class="endbtn" onclick="briefWalk()" title="${esc(agentName())} talks you through it, as a story">Walk me through it</button>
-        <button class="endbtn" data-ic="mic" onclick="briefSpeak()">Read it</button>
-        <button class="endbtn" onclick="openApp('jobs')">Missions</button></div>
-      <div class="br-sched">${briefSchedLine(pg.schedule)}</div>
-    </div>
-    ${main}</div>`;
-  if(typeof selfCount==='function')selfCount();
+  const c=pg.counts||{};
+  const root=kRoot(kPage({},selfTabs('today'),
+    kHead({eyebrow:day,title:greet,tint:'var(--acc)',
+      sub:pg.open?'Here is what your missions found.':'Nothing is waiting for you.',
+      actions:pg.items.length?[kBtn('Play your Brief',()=>briefPlay(),{kind:'primary',title:'As a short story, read aloud'}),
+        kBtn('Walk me through it',()=>briefWalk(),{title:agentName()+' talks you through it in a chat'}),
+        kBtn('Read it',()=>briefSpeak(),{kind:'quiet',icon:'volume'})]:[]}),
+    pg.items.length?kGrid(130,Object.keys(BRIEF_KIND).map(k=>kStat(String(c[k]||0),BRIEF_KIND[k][0],c[k]?()=>briefJump(k):null))):null,
+    main,briefSchedLine(pg.schedule)));
+  root.dataset.brief='today';
+  body.replaceChildren(root);
+  selfCount();
 }
-function briefJump(k){const h=[...document.querySelectorAll('.br-app h3')].find(x=>x.dataset.k===k);if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}
+/* the stat, and a card in the story, take you to that kind (a phone turns its stack to it) */
+function briefJump(k){
+  const h=document.querySelector('[data-brief] [data-kind="'+k+'"]');
+  if(h)return h.scrollIntoView({behavior:'smooth',block:'start'});
+  const at=((BRIEF.page||{}).items||[]).filter(i=>i.state==='open'||i.state==='later'||i.state==='decided').findIndex(i=>i.kind===k);
+  if(at>=0){BRIEF.i=at;refreshApp('brief')}
+}
 function briefWhen(ts){if(!ts)return '';const d=new Date(ts*1000),t=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   const today=new Date();return d.toDateString()===today.toDateString()?t:d.toLocaleDateString(undefined,{weekday:'short'})+' '+t}
-/* When the Brief comes: the schedule line, and its editor in place. */
+/* When the Brief comes: the line at the end of the page, and a sheet to change it. */
 function briefSchedLine(s){
-  if(!s)return '';
+  if(!s)return null;
   const on=s.times&&s.times.length;
-  if(s.on===false)return `<span>Your Brief is switched off${on?' (it was set for '+s.times.map(esc).join(', ')+')':''}</span>
-    <button class="linkbtn" onclick="briefSwitch(true)">Turn it on</button>`;
+  if(s.on===false)return kCard({sunk:true},kBar({},kText('Your Brief is switched off'+(on?'. It was set for '+s.times.join(', ')+'.':'.')),kBtn('Turn it on',()=>briefSwitch(true),{size:'sm'})));
   const cos=((BRIEF.page&&BRIEF.page.companies)||[]).filter(c=>!c.on).map(c=>c.name);
-  return `<span>${on?`Your Brief comes at ${s.times.map(esc).join(', ')}${s.days==='weekdays'?' on weekdays':' every day'}${s.next_at?' · next '+esc(briefWhen(s.next_at)):''}`:'No scheduled Brief'}${cos.length?' · without '+cos.map(esc).join(', '):''}</span>
-    <button class="linkbtn" onclick="briefSchedEdit(this)">${on?'Change':'Set times'}</button>`;
+  return kCard({sunk:true},kBar({},
+    kText(on?`It comes at ${s.times.join(', ')}${s.days==='weekdays'?' on weekdays':' every day'}${s.next_at?'. Next: '+briefWhen(s.next_at):''}${cos.length?'. Without '+cos.join(', '):''}.`:'It isn’t delivered anywhere yet.'),
+    kBtn(on?'Change':'Set times',briefSchedEdit,{size:'sm'})));
 }
-function briefSchedEdit(btn){
+function briefSchedEdit(){
   const s=(BRIEF.page&&BRIEF.page.schedule)||{times:[],days:'daily'};
-  const box=btn.closest('.br-sched');
-  box.innerHTML=`<label>Times <input class="br-times" value="${esc((s.times||[]).join(', '))}" placeholder="08:00, 18:00"></label>
-    <label class="tlk-chk"><input type="checkbox" class="br-wk" ${s.days==='weekdays'?'checked':''}> weekdays only</label>
-    <label class="tlk-chk"><input type="checkbox" class="br-ai" ${s.summary==='ai'?'checked':''}> AI summary on top${pInfoB('One short model call per Brief, from your brain.')}</label>
-    <label class="tlk-chk"><input type="checkbox" class="br-tg" ${s.telegram!==false?'checked':''}> on Telegram too</label>
-    ${briefCompanyTicks()}
-    <button class="endbtn" onclick="briefSchedSave(this)">Save</button>
-    <button class="linkbtn" onclick="briefSwitch(false)">Turn my Brief off</button>`;
+  const f={times:kInput({value:(s.times||[]).join(', '),placeholder:'08:00, 18:00'}),wk:kCheck('Weekdays only',s.days==='weekdays'),
+    ai:kCheck('A short AI summary on top',s.summary==='ai'),tg:kCheck('Send it to Telegram too',s.telegram!==false),cos:briefCompanyTicks()};
+  const sh=kSheet({title:'When your Brief comes',sub:'It plays here, and is sent to your phone if one is set up.',
+      actions:[kBtn('Turn my Brief off',()=>{sh.close();briefSwitch(false)},{kind:'quiet'}),kBtn('Save',()=>briefSchedSave(f,sh),{kind:'primary'})]},
+    kField('Times',f.times,'As many as you like, with commas.'),kStack(f.wk,f.ai,f.tg),
+    f.cos.length?kSec({title:'Companies in it',sub:'Their items stay in this app either way.'},kStack(f.cos.map(c=>c.el))):null);
 }
-/* Which of your companies are in your Brief: one tick each, only when you keep more than
-   one. A company's items stay in this app either way; unticked, they are left out of the
-   Brief that is delivered. */
+/* Which of your companies are in your Brief: one tick each, only when you keep more than one. */
 function briefCompanyTicks(){
   const cos=(BRIEF.page&&BRIEF.page.companies)||[];
-  if(cos.length<2)return '';
-  return `<span class="br-cos">In the Brief: ${cos.map(c=>`<label class="tlk-chk"><input type="checkbox" class="br-co" data-co="${esc(c.name)}" ${c.on?'checked':''}> ${esc(c.name)}</label>`).join('')}</span>`;
+  return cos.length<2?[]:cos.map(c=>({name:c.name,el:kCheck(c.name,c.on)}));
 }
 /* This account's Brief on or off. Off keeps the times. */
 async function briefSwitch(on){
@@ -43974,16 +43909,13 @@ async function briefSwitch(on){
     await briefLoad();refreshApp('brief');
   }catch(e){toast('could not save: '+(e.message||e))}
 }
-function pInfoB(t){return typeof pInfo==='function'?pInfo(t):''}
-async function briefSchedSave(btn){
-  const box=btn.closest('.br-sched');
-  const times=box.querySelector('.br-times').value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean);
+async function briefSchedSave(f,sheet){
+  const ticked=e=>e.querySelector('input').checked;
   try{const r=await fetch('/api/brief/schedule',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      times,days:box.querySelector('.br-wk').checked?'weekdays':'daily',summary:box.querySelector('.br-ai').checked?'ai':'plain',
-      telegram:box.querySelector('.br-tg').checked,
-      companies:Object.fromEntries([...box.querySelectorAll('.br-co')].map(c=>[c.dataset.co,c.checked]))})});
+      times:f.times.value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean),days:ticked(f.wk)?'weekdays':'daily',summary:ticked(f.ai)?'ai':'plain',
+      telegram:ticked(f.tg),companies:Object.fromEntries(f.cos.map(c=>[c.name,ticked(c.el)]))})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
-    toast(j.times.length?'The Brief comes at '+j.times.join(', '):'No more scheduled Briefs');
+    sheet.close();toast(j.times.length?'The Brief comes at '+j.times.join(', '):'No more scheduled Briefs');
     await briefLoad();refreshApp('brief');
   }catch(e){toast('could not save: '+(e.message||e))}
 }
@@ -44029,7 +43961,7 @@ function briefSpeak(){
 }
 async function briefAct(id,action,choice){
   if(BRIEF.busy)return;BRIEF.busy=true;
-  const el=document.querySelector(`.br-item[data-id="${id}"]`);if(el)el.classList.add('busy');
+  const el=document.querySelector(`[data-brief] [data-item="${id}"]`);if(el)el.setAttribute('aria-busy','true');
   try{
     const r=await fetch(`/api/brief/${encodeURIComponent(id)}/act`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,choice:choice||''})});
     const j=await r.json();
@@ -44040,11 +43972,12 @@ async function briefAct(id,action,choice){
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action==='decide'?'done':action})}).catch(()=>{})));
     // a mission that stopped waiting closes its question, so the page is read again
     if(j.error){toast(j.error);await briefLoad();refreshApp('brief');return}
+    if(action==='decide')BRIEF.stay=id;
     if(action==='decide'&&j.resumed)toast(`→ ${choice}. The mission carries on from where it stopped.`);
-    else if(action==='decide'){toast(`→ ${choice} — ${agentName?agentName():'the agent'} is on it; the reply lands here`);}
+    else if(action==='decide'){toast(`→ ${choice}. ${agentName()} is on it, and the reply lands here.`)}
     await briefLoad();refreshApp('brief');if(typeof homeRender==='function')homeRender();
   }catch(e){toast('could not reach the server')}
-  finally{BRIEF.busy=false;if(el)el.classList.remove('busy')}
+  finally{BRIEF.busy=false;if(el)el.removeAttribute('aria-busy')}
 }
 /* Send the draft as you: through /api/tool, which is the gate — mail_send asks
    first (an approval card), and the answer says what happened. */
@@ -44085,22 +44018,25 @@ async function briefOpenMail(uid){
 var SELFLOOP=(typeof SELFLOOP==='object'&&SELFLOOP)||{n:0,busy:false,told:{}};
 
 function selfTabs(cur){
-  const n=SELFLOOP.n||0;
-  return `<div class="seg sl-tabs" role="tablist">`+[['today','Today'],['suggested','Suggested'],['self','How I’m doing']]
-    .map(([k,l])=>`<button class="${k===cur?'on':''}" role="tab" aria-selected="${k===cur}" ${doAttrs('selfTab',k)}>${l}${k==='suggested'?`<span class="sl-n"${n?'':' hidden'}>${n}</span>`:''}</button>`).join('')+`</div>`;
+  const t=kTabs([{id:'today',label:'Today'},{id:'suggested',label:'Suggested',n:SELFLOOP.n||null},{id:'self',label:'How I’m doing'}],cur,selfTab);
+  t.dataset.selfTabs=cur;return t;
 }
 function selfTab(k){if(typeof BRIEF!=='object'||!BRIEF)return;BRIEF.tab=k;refreshApp('brief')}
-function selfBox(body,tab){
-  const b=body&&body.isConnected?body.querySelector('.sl-body'):null;
-  return b&&BRIEF.tab===tab?b:null;
+/* Draw one of the two tabs, unless the person moved on while it was being read. */
+function selfShow(body,tab,...kids){
+  if(!body||!body.isConnected||BRIEF.tab!==tab)return false;
+  const old=body.querySelector('[data-brief]'),top=old&&old.dataset.brief===tab?old.scrollTop:0;
+  const root=kRoot(kPage({},selfTabs(tab),kids));root.dataset.brief=tab;
+  body.replaceChildren(root);root.scrollTop=top;return true;
 }
+function selfBody(){const w=winsOf('brief')[0];return w?w.el.querySelector('.wbody'):null}
 /* the number on the Suggested tab, kept current without repainting the Brief */
 async function selfCount(){
-  try{
-    const v=await (await fetch('/api/self/suggestions')).json();
-    SELFLOOP.n=(v.open||[]).length;
-    document.querySelectorAll('.sl-tabs .sl-n').forEach(e=>{e.textContent=SELFLOOP.n;e.hidden=!SELFLOOP.n});
-  }catch(e){}
+  try{const v=await (await fetch('/api/self/suggestions')).json();selfCountSet((v.open||[]).length)}catch(e){}
+}
+function selfCountSet(n){
+  if(n===SELFLOOP.n)return;SELFLOOP.n=n;
+  document.querySelectorAll('[data-self-tabs]').forEach(t=>t.replaceWith(selfTabs(t.dataset.selfTabs)));
 }
 async function selfApi(path,method,body){
   const r=await fetch(path,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
@@ -44110,10 +44046,9 @@ async function selfApi(path,method,body){
 }
 
 async function selfRender(body){
-  const tab=BRIEF.tab;
-  body.innerHTML=`<div class="pad br-app sl-app">${selfTabs(tab)}<div class="sl-body"><p class="mut">Reading…</p></div></div>`;
-  if(tab==='suggested')return sugPaint(body,true);
-  return selfPaint(body);
+  const tab=BRIEF.tab,on=body.querySelector('[data-brief]');
+  if(!on||on.dataset.brief!==tab)selfShow(body,tab,kText('Reading…'));
+  return tab==='suggested'?sugPaint(body,true):selfPaint(body);
 }
 
 /* ---- doors a card or a row opens ---- */
@@ -44138,58 +44073,44 @@ function selfChat(cid,text){
 }
 
 /* ---- Suggested ---- */
-function sugCardHTML(r,state){
-  const a=r.action||{},open=state==='open';
-  const grants=(r.grants||[]).length&&typeof jobGrantWords==='function'
-    ?`<details class="sg-more" open><summary>What it would be allowed</summary><ul>${r.grants.map(g=>`<li>${esc(jobGrantWords(g))}</li>`).join('')}</ul></details>`:'';
-  const skill=a.type==='skill'?`<details class="sg-more"><summary>The skill, in full</summary><pre>${esc(a.text||'')}</pre></details>`:'';
-  const sched=a.type==='schedule'?`<div class="sg-what">“${esc(a.prompt||'')}” · every day at ${esc(a.at||'')}</div>`:'';
+function sugCard(r,state){
+  const a=r.action||{},open=state==='open',sp=r.soul;
+  const does=(label,choice,o)=>{const b=kBtn(label,()=>sugAct(r.key,choice),{size:'sm',...o});b.dataset.choice=choice;return b};
   /* one line of the soul: what is there now and what it would say, and the reason when the
      soul has changed since and the line can no longer be made as proposed */
-  const sp=r.soul,soul=a.type==='soul'&&sp?`<div class="sg-soul">
-      ${sp.before?`<div class="sg-was"><span>Now</span><q>${esc(sp.before)}</q></div>`:''}
-      <div class="sg-new"><span>${sp.before?'After':'New line'}</span><q>${esc(sp.after)}</q></div>
-      ${sp.problem&&open?`<div class="sg-prob">This can’t be made as proposed: ${esc(sp.problem)}.</div>`:''}</div>`:'';
-  let hands;
-  if(open)hands=`<button class="pact" ${doAttrs('sugAct',r.key,'approve')}>${esc(r.button||'Yes')}</button>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'later')}>Not now</button>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'never')} title="Don’t suggest this again">Never</button>`;
-  else hands=`<span class="br-state">${state==='later'?'sleeping':state==='approved'?'you said yes':'you said never'}</span>
-      ${r.can_undo?`<button class="endbtn" ${doAttrs('sugAct',r.key,'undo')} title="Put the soul back as it was before this line">Undo</button>`
-        :a.type==='soul'&&state==='approved'?'':`<button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`}`;
-  return `<div class="sg-card s-${esc(state)}" data-key="${esc(r.key)}">
-    <div class="sg-kind">${esc(r.kind_words||'')}${r.from_model?` <span class="sg-ai" title="A model proposed this from your chats. It is its reading, and nothing happens unless you say yes.">proposed by the AI</span>`:''}</div>
-    <b class="sg-title">${esc(r.title)}</b>
-    <div class="sg-why"><span>Why</span> ${esc(r.why||'')}</div>
-    <div class="sg-why"><span>A yes would</span> ${esc(r.touches||'')}</div>
-    ${sched}${soul}${grants}${skill}
-    <div class="br-hands">${hands}</div></div>`;
+  const soul=a.type==='soul'&&sp?kCard({sunk:true},sp.before?kText('Now: “'+sp.before+'”'):null,kText((sp.before?'After: “':'New line: “')+sp.after+'”',true),
+    sp.problem&&open?kNote('This can’t be made as proposed: '+sp.problem+'.','warn'):null):null;
+  if(soul)soul.dataset.soul='1';
+  const hands=open?[does(r.button||'Yes','approve',{kind:'primary'}),does('Not now','later'),does('Never','never',{kind:'quiet',title:'Don’t suggest this again'})]
+    :[kChip(state==='later'?'Sleeping':state==='approved'?'You said yes':'You said never',state==='approved'?'ok':''),
+      r.can_undo?does('Undo','undo',{title:'Put the soul back as it was before this line'})
+        :a.type==='soul'&&state==='approved'?null:does(state==='approved'?'Show again':'Bring it back','reopen')];
+  const c=kCard({title:r.title,sub:r.kind_words||'',side:r.from_model?kChip('From the AI','acc'):null},
+    kLines(['Why: '+(r.why||''),'A yes would: '+(r.touches||'')]),
+    a.type==='schedule'?kNote('“'+(a.prompt||'')+'” every day at '+(a.at||'')):null,soul,
+    (r.grants||[]).length&&typeof jobGrantWords==='function'?kFold('What it would be allowed',{open:true},kLines(r.grants.map(jobGrantWords))):null,
+    a.type==='skill'?kFold('The skill, in full',{},kCode(a.text||'')):null,kBar({},hands));
+  c.dataset.key=r.key;c.dataset.state=state;return c;
 }
 async function sugPaint(body,look){
   const v=await selfApi('/api/self/suggestions'+(look?'?look=1':''));
-  const box=selfBox(body,'suggested');if(!box)return;
-  if(v.error){box.innerHTML=`<p class="mut">${esc(v.error)}</p>`;return}
-  SELFLOOP.n=(v.open||[]).length;
-  document.querySelectorAll('.sl-tabs .sl-n').forEach(e=>{e.textContent=SELFLOOP.n;e.hidden=!SELFLOOP.n});
-  const s=v.settings||{};
-  const quiet=(v.quiet||[]).map(q=>`<div class="sg-quiet">Not suggesting ${esc(q.words)} any more, because you said never twice.
-    <button class="linkbtn" ${doAttrs('sugAgain',q.kind)}>Suggest these again</button></div>`).join('');
-  box.innerHTML=`<div class="sl-lead">
-      <p>Things I think you’d want. Nothing here happens until you say yes.${pInfoB('I notice these from what this machine already knows: what is connected, what you keep asking, what was left open. At most '+(s.per_day||3)+' new ones a day.')}</p>
-      <label class="tlk-chk"><input type="checkbox" class="sg-on" ${s.on?'checked':''}> Suggest things to me</label></div>
-    ${(v.open||[]).length?`<div class="sg-list">${v.open.map(r=>sugCardHTML(r,'open')).join('')}</div>`
-      :`<p class="mut br-empty">${s.on?'Nothing to suggest right now. I’ll put it here when I notice something.':'Suggestions are off.'}</p>`}
-    ${quiet}
-    ${(v.later||[]).length?`<details class="br-done"><summary>${v.later.length} sleeping</summary><div class="sg-list">${v.later.map(r=>sugCardHTML(r,'later')).join('')}</div></details>`:''}
-    ${(v.decided||[]).length?`<details class="br-done"><summary>${v.decided.length} answered</summary><div class="sg-list">${v.decided.map(r=>sugCardHTML(r,r.state)).join('')}</div></details>`:''}`;
-  const on=box.querySelector('.sg-on');
-  if(on)on.onchange=async()=>{const j=await selfApi('/api/self/settings','PUT',{suggest:{on:on.checked}});
-    if(j.error)toast(j.error,{kind:'err'});else toast(on.checked?'I’ll suggest things again.':'I won’t suggest anything new.');
-    const b=(winsOf('brief')[0]||{}).el;if(b)sugPaint(b.querySelector('.wbody'))};
+  if(v.error)return selfShow(body,'suggested',kNote(v.error,'err'));
+  const s=v.settings||{},cards=(l,st)=>kGrid(420,l.map(r=>sugCard(r,st||r.state)));
+  selfCountSet((v.open||[]).length);
+  const on=kCheck('Suggest things to me',s.on,async x=>{const j=await selfApi('/api/self/settings','PUT',{suggest:{on:x}});
+    if(j.error)toast(j.error,{kind:'err'});else toast(x?'I’ll suggest things again.':'I won’t suggest anything new.');
+    sugPaint(selfBody())});
+  selfShow(body,'suggested',
+    kHead({title:'Things I think you’d want',sub:'Nothing here happens until you say yes.',actions:[on]}),
+    (v.open||[]).length?cards(v.open,'open'):kEmpty({icon:'sparkles',title:s.on?'Nothing to suggest right now':'Suggestions are off',
+      body:s.on?'I notice things from what this machine already knows, at most '+(s.per_day||3)+' new ones a day.':'Switch them on above and I’ll put what I notice here.'}),
+    (v.quiet||[]).map(q=>kBar({},kText('Not suggesting '+q.words+' any more, because you said never twice.'),kBtn('Suggest these again',()=>sugAgain(q.kind),{size:'sm'}))),
+    (v.later||[]).length?kFold(v.later.length+' sleeping',{},cards(v.later,'later')):null,
+    (v.decided||[]).length?kFold(v.decided.length+' answered',{},cards(v.decided)):null);
 }
 async function sugAct(key,choice){
   if(SELFLOOP.busy)return;SELFLOOP.busy=true;
-  const el=document.querySelector(`.sg-card[data-key="${CSS.escape(key)}"]`);if(el)el.classList.add('busy');
+  const el=document.querySelector(`[data-brief] [data-key="${CSS.escape(key)}"]`);if(el)el.setAttribute('aria-busy','true');
   try{
     const j=await selfApi('/api/self/suggestions/'+encodeURIComponent(key)+'/act','POST',{choice});
     if(j.error){toast(j.error,{kind:'err'});return}
@@ -44203,108 +44124,84 @@ async function sugAct(key,choice){
     else if(choice==='later')toast('I’ll bring it back in a week if it still holds.');
   }finally{
     SELFLOOP.busy=false;
-    const w=winsOf('brief')[0];
-    if(w&&BRIEF.tab==='suggested')sugPaint(w.el.querySelector('.wbody'));else selfCount();
+    if(selfBody()&&BRIEF.tab==='suggested')sugPaint(selfBody());else selfCount();
   }
 }
 async function sugAgain(kind){
   const j=await selfApi('/api/self/suggestions/again','POST',{kind});
   if(j.error){toast(j.error,{kind:'err'});return}
-  const w=winsOf('brief')[0];if(w)sugPaint(w.el.querySelector('.wbody'),true);
+  if(selfBody())sugPaint(selfBody(),true);
 }
 
 /* ---- How I'm doing ---- */
-var SELF_DOT={ready:'ok',needs:'warn',off:'off',unknown:'off',ok:'ok',warn:'warn',bad:'bad',skip:'off'};
-var SELF_STATE={ready:'working',needs:'needs a step',off:'not set up',unknown:'not checked',ok:'passed',warn:'look at it',bad:'not working',skip:'not checked'};
-function selfRowHTML(r,door){
-  const st=r.state;
-  return `<div class="sl-row st-${esc(SELF_DOT[st]||'off')}">
-    <span class="sl-dot" aria-hidden="true"></span>
-    <div class="sl-rt"><b>${esc(r.name)}</b> <span class="sl-st">${esc(SELF_STATE[st]||st)}</span><div class="sl-ln">${esc(r.line||'')}</div></div>
-    ${door&&r.place?`<button class="endbtn sl-go" ${doAttrs('selfGo',r.place)}>${st==='ready'||st==='ok'?'Open':st==='off'?'Set it up':'Fix it'}</button>`:''}</div>`;
+var SELF_STATE={ready:['Working','ok'],needs:['Needs a step','warn'],off:['Not set up',''],unknown:['Not checked',''],ok:['Passed','ok'],warn:['Look at it','warn'],bad:['Not working','err'],skip:['Not checked','']};
+function selfRow(r,door){
+  const st=SELF_STATE[r.state]||[r.state,''];
+  return kRow({title:r.name,sub:r.line||'',meta:[kChip(st[0],st[1]),
+    door&&r.place?kBtn(r.state==='ready'||r.state==='ok'?'Open':r.state==='off'?'Set it up':'Fix it',()=>selfGo(r.place),{size:'sm'}):null].filter(Boolean)});
 }
-function selfGapHTML(g,words){
-  const when=new Date(g.at*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+new Date(g.at*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  return `<div class="sl-gap k-${esc(g.kind)}${g.dismissed?' off':''}">
-    <div class="sl-gk"><b>${esc((words||{})[g.kind]||g.kind)}</b> · ${esc(when)}${g.brain?' · '+esc(g.brain):''}</div>
-    ${g.asked?`<div class="sl-ga"><span>You asked</span> ${esc(g.asked)}</div>`:''}
-    <div class="sl-ga"><span>What happened</span> ${esc(g.happened||'')}</div>
-    <div class="br-hands">
-      <button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(g.conversation_id)}'),500)">Open the chat</button>
-      <button class="endbtn" ${doAttrs('selfGapDismiss',g.id,!g.dismissed)}>${g.dismissed?'Count it again':'Not a problem'}</button></div></div>`;
+function selfCap(t){t=String(t||'');return t.charAt(0).toUpperCase()+t.slice(1)}
+function selfGap(g,words){
+  const at=new Date(g.at*1000),when=at.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const c=kCard({sunk:!!g.dismissed,title:selfCap((words||{})[g.kind]||g.kind),sub:when+(g.brain?' · '+g.brain:'')},
+    kLines([g.asked?'You asked: '+g.asked:'','What happened: '+(g.happened||'')].filter(Boolean)),
+    kBar({},kBtn('Open the chat',()=>{openApp('chat');setTimeout(()=>openConv(g.conversation_id),500)},{size:'sm'}),
+      kBtn(g.dismissed?'Count it again':'Not a problem',()=>selfGapDismiss(g.id,!g.dismissed),{size:'sm',kind:'quiet'})));
+  c.dataset.gap=g.kind;return c;
 }
 async function selfPaint(body){
   const [me,gp]=await Promise.all([selfApi('/api/self'),selfApi('/api/self/gaps')]);
-  const box=selfBox(body,'self');if(!box)return;
-  if(me.error){box.innerHTML=`<p class="mut">${esc(me.error)}</p>`;return}
-  const lt=me.lately||{},ck=me.check,s=me.settings||{},sum=gp.summary||lt;
-  const bad=(me.not_working||[]).filter(r=>r.state==='bad'),look=(me.not_working||[]).filter(r=>r.state!=='bad');
-  const gaps=(gp.gaps||[]);
-  const tiles=`<div class="sl-tiles">
-    <div class="sl-tile"><b>${sum.turns||0}</b><span>answers in ${sum.days||14} days</span></div>
-    <div class="sl-tile${sum.short?' warn':''}"><b>${sum.short||0}</b><span>fell short${sum.turns?' ('+(sum.rate||0)+'%)':''}</span></div>
-    <div class="sl-tile${ck&&ck.bad?' bad':''}"><b>${ck?(ck.bad?ck.bad+' ✗':'✓'):'–'}</b><span>${ck?'last self-check':'no self-check yet'}</span></div></div>`;
-  const rv=gp.review||me.review;
-  const hist=(me.history||[]).slice().reverse().map(h=>`<i class="${h.bad?'bad':h.warn?'warn':'ok'}" title="${esc(new Date(h.at*1000).toLocaleString())}: ${h.bad} not working, ${h.warn} to look at"></i>`).join('');
-  box.innerHTML=`${tiles}
-    <h3>What I can do here</h3>
-    <div class="sl-list caps">${(me.can||[]).map(r=>selfRowHTML(r,true)).join('')}</div>
-    ${me.live?'':'<p class="mut">Bento’s server isn’t answering, so channels and tool servers weren’t checked.</p>'}
-    ${bad.length?`<h3>Not working right now</h3><div class="sl-list">${bad.map(r=>selfRowHTML(r,true)).join('')}</div>`:''}
-    ${look.length?`<h3>Worth a look</h3><div class="sl-list">${look.map(r=>selfRowHTML(r,true)).join('')}</div>`:''}
-    <h3>Where I fell short <span class="br-count">${gaps.filter(g=>!g.dismissed).length}</span></h3>
-    <p class="sl-note">${esc(sum.words||'')}${(sum.from_words||[]).length?' Corrections, repeats and “I can’t” are read from the words used, so a few may be miscounted.':''}</p>
-    ${gaps.length?`<div class="sl-list">${gaps.slice(0,8).map(g=>selfGapHTML(g,gp.words)).join('')}</div>
-      ${gaps.length>8?`<details class="br-done"><summary>${gaps.length-8} more</summary><div class="sl-list">${gaps.slice(8,60).map(g=>selfGapHTML(g,gp.words)).join('')}</div></details>`:''}`:''}
-    <h3>The weekly reading</h3>
-    ${rv&&rv.reading?`<div class="sl-read"><p>${esc(rv.reading)}</p>
-        <div class="sl-by">${esc(new Date(rv.at*1000).toLocaleDateString())}${rv.by?' · read by '+esc(rv.by):''} · the AI’s reading of the list above, not a measurement${rv.proposals?' · '+rv.proposals+' proposal'+(rv.proposals===1?'':'s')+' under Suggested':''}</div></div>`
-      :`<p class="sl-note">${rv&&rv.why?esc(rv.why):'Once a week, when a few answers fell short, the AI reads them and may propose something under Suggested.'}</p>`}
-    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill, a note or one line of my soul, and each waits for your yes.')}</div>
-    <h3>Self-check</h3>
-    <p class="sl-note">${ck?esc(ck.words):'I check myself once a night and file what isn’t working here in your Brief.'}</p>
-    ${hist?`<div class="sl-hist" aria-label="The last self-checks">${hist}</div>`:''}
-    ${ck?`<div class="sl-list">${(ck.results||[]).map(r=>selfRowHTML(r,r.state==='bad'||r.state==='warn')).join('')}</div>`:''}
-    <div class="sl-set">
-      <button class="pact sl-check"${me.running?' disabled':''}>${me.running?'Checking…':'Check now'}</button>
-      <label class="tlk-chk"><input type="checkbox" class="sl-on" ${s.on?'checked':''}> Every night at <input class="sl-at" value="${esc(s.at||'03:30')}" size="5" aria-label="Time of the nightly self-check"></label>
-      <label class="tlk-chk"><input type="checkbox" class="sl-ai" ${s.model?'checked':''}> Ask the AI too${pInfoB(me.cost||'')}</label>
-      <label class="tlk-chk"><input type="checkbox" class="sl-rv" ${s.review?'checked':''}> Weekly reading</label>
-    </div>`;
-  const q=x=>box.querySelector(x),again=()=>{const w=winsOf('brief')[0];if(w&&BRIEF.tab==='self')selfPaint(w.el.querySelector('.wbody'))};
+  if(me.error)return selfShow(body,'self',kNote(me.error,'err'));
+  const lt=me.lately||{},ck=me.check,s=me.settings||{},sum=gp.summary||lt,gaps=gp.gaps||[],rv=gp.review||me.review;
+  const bad=(me.not_working||[]).filter(r=>r.state==='bad'),look=(me.not_working||[]).filter(r=>r.state!=='bad'),count=gaps.filter(g=>!g.dismissed).length;
+  const again=()=>{if(selfBody()&&BRIEF.tab==='self')selfPaint(selfBody())};
   const save=async patch=>{const j=await selfApi('/api/self/settings','PUT',{selfcheck:patch});
     if(j.error){toast(j.error,{kind:'err'});again()}else toast('Saved.')};
-  q('.sl-on').onchange=e=>save({on:e.target.checked});
-  q('.sl-ai').onchange=e=>save({model:e.target.checked});
-  q('.sl-rv').onchange=e=>save({review:e.target.checked});
-  q('.sl-at').onchange=e=>save({at:e.target.value.trim()});
-  q('.sl-check').onclick=async e=>{e.target.disabled=true;e.target.textContent='Checking…';
+  const check=kBtn(me.running?'Checking…':'Check now',async()=>{check.disabled=true;check.textContent='Checking…';
     const j=await selfApi('/api/self/check','POST');
-    if(j.error)toast(j.error,{kind:'err'});else toast(j.words||'Checked.',{kind:j.bad?'warn':'ok'});
-    again()};
-  q('.sl-review').onclick=async e=>{e.target.disabled=true;e.target.textContent='Reading…';
+    if(j.error)toast(j.error,{kind:'err'});else toast(j.words||'Checked.',{kind:j.bad?'warn':'ok'});again()},{kind:'primary',disabled:me.running});
+  const read=kBtn('Read them now',async()=>{read.disabled=true;read.textContent='Reading…';
     const j=await selfApi('/api/self/review','POST');
-    if(j.error)toast(j.error,{kind:'err'});else if(j.why)toast(j.why,{kind:'warn'});
-    again();selfCount()};
+    if(j.error)toast(j.error,{kind:'err'});else if(j.why)toast(j.why,{kind:'warn'});again();selfCount()},
+    {size:'sm',disabled:!count,title:'One AI call. It can only propose something, and each waits for your yes.'});
+  const at=kInput({value:s.at||'03:30',label:'Time of the nightly self-check'});at.onchange=()=>save({at:at.value.trim()});
+  const list=l=>kGrid(420,l.map(g=>selfGap(g,gp.words)));
+  const said=rv&&rv.reading?kCard({tint:'var(--acc)',title:'The weekly reading',sub:new Date(rv.at*1000).toLocaleDateString()+(rv.by?' · read by '+rv.by:'')+(rv.proposals?' · '+rv.proposals+(rv.proposals===1?' proposal':' proposals')+' on Suggested':'')+' · the AI’s reading, not a measurement'},kWords(rv.reading,true)):null;
+  if(said)said.dataset.reading='1';
+  selfShow(body,'self',
+    kHead({title:'How I’m doing',sub:ck?ck.words:'I check myself once a night and file what isn’t working here in your Brief.',actions:[check]}),
+    kGrid(170,kStat(String(sum.turns||0),'answers in '+(sum.days||14)+' days'),kStat(String(sum.short||0),'fell short'+(sum.turns?' ('+(sum.rate||0)+'%)':'')),
+      kStat(ck?(ck.bad?String(ck.bad):'All good'):'–',ck?(ck.bad?'not working at the last self-check':'at the last self-check'):'no self-check yet')),
+    bad.length?kSec({title:'Not working right now'},kList(bad.map(r=>selfRow(r,true)))):null,
+    look.length?kSec({title:'Worth a look'},kList(look.map(r=>selfRow(r,true)))):null,
+    kSec({title:'What I can do here',sub:me.live?'':'Bento’s server isn’t answering, so channels and tool servers weren’t checked.'},kList((me.can||[]).map(r=>selfRow(r,true)))),
+    kSec({title:'Where I fell short',sub:(sum.words||'')+((sum.from_words||[]).length?' Corrections, repeats and “I can’t” are read from the words used, so a few may be miscounted.':''),actions:[read]},
+      said?said:rv&&rv.why?kNote(rv.why):null,
+      gaps.length?list(gaps.slice(0,6)):null,gaps.length>6?kFold((gaps.length-6)+' more',{},list(gaps.slice(6,60))):null),
+    kSec({title:'Self-check'},kCard({},
+      kCheck('Every night',s.on,x=>save({on:x})),kField('At',at),
+      kCheck('Ask the AI too',s.model,x=>save({model:x})),me.cost?kText(me.cost):null,
+      kCheck('Read what fell short once a week',s.review,x=>save({review:x}))),
+      ck?kFold('What the last one checked',{},kList((ck.results||[]).map(r=>selfRow(r,r.state==='bad'||r.state==='warn')))):null));
 }
 async function selfGapDismiss(id,on){
   const j=await selfApi('/api/self/gaps/'+encodeURIComponent(id)+'/dismiss','POST',{on:!!on});
   if(j.error){toast(j.error,{kind:'err'});return}
-  const w=winsOf('brief')[0];if(w&&BRIEF.tab==='self')selfPaint(w.el.querySelector('.wbody'));
+  if(selfBody()&&BRIEF.tab==='self')selfPaint(selfBody());
 }
 
 /* the server's news: a new suggestion is said once, a finished self-check repaints */
 function selfPulse(ev){
-  const w=(typeof winsOf==='function'?winsOf('brief'):[])[0];
+  const box=typeof winsOf==='function'?selfBody():null;
   if(ev.suggested&&ev.suggested.length){
     const fresh=ev.suggested.filter(s=>!SELFLOOP.told[s.key]);
     fresh.forEach(s=>SELFLOOP.told[s.key]=1);
     if(fresh.length)toast(fresh.length===1?'A suggestion: '+String(fresh[0].title||'').slice(0,80):fresh.length+' suggestions are waiting in your Brief',
       {label:'Look',go:()=>{if(typeof BRIEF==='object'&&BRIEF)BRIEF.tab='suggested';openApp('brief');refreshApp('brief')},ms:9000});
     selfCount();
-    if(w&&BRIEF.tab==='suggested')sugPaint(w.el.querySelector('.wbody'));
+    if(box&&BRIEF.tab==='suggested')sugPaint(box);
   }
-  if((ev.check||ev.review)&&w&&BRIEF.tab==='self'&&!w.el.querySelector('.sl-app :focus'))selfPaint(w.el.querySelector('.wbody'));
+  if((ev.check||ev.review)&&box&&BRIEF.tab==='self'&&!box.querySelector(':focus'))selfPaint(box);
   if(ev.review)selfCount();
 }
 /* ================= Team Chat: people on linked teams =================
@@ -46165,7 +46062,7 @@ async function officeSnap(){
   try{
     const r=await fetch('/api/office/snap',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     const d=await r.json().catch(()=>({}));
-    if(r.status===404)return toast('this AgentOS server is running older code than this page — restart it to snap',{kind:'err'});
+    if(r.status===404)return toast('this Bento server is running older code than this page — restart it to snap',{kind:'err'});
     if(!r.ok)return toast('could not send it — '+(d.error||'HTTP '+r.status),
       {kind:'warn',label:'Open the picture',go:()=>window.open('/api/office/rollcall.png?t='+Date.now(),'_blank')});
     toast('✓ the office, sent to '+d.sent.join(' and ')+((d.notes||[]).length?' · '+d.notes.join(' · '):''));
@@ -51279,18 +51176,18 @@ async function stageOpenRef(ref){
   openApp('brief');
   // the Brief paints after a fetch: wait for it, then show the item or the group
   for(let n=0;n<40;n++){
-    const app=document.querySelector('.br-app');
+    const app=document.querySelector('[data-brief="today"]');
     if(app){
       if(/^(needs_you|decide|fyi|done)$/.test(m[1])){if(typeof briefJump==='function')briefJump(m[1]);return}
-      let el=[...app.querySelectorAll('.br-item')].find(x=>x.dataset.id===m[1]);
+      let el=[...app.querySelectorAll('[data-item]')].find(x=>x.dataset.item===m[1]);
       // a phone shows one item at a time: turn the stack to this one
       const live=((typeof BRIEF==='object'&&BRIEF&&BRIEF.page&&BRIEF.page.items)||[])
         .filter(i=>i.state==='open'||i.state==='later'||i.state==='decided');
       const at=live.findIndex(i=>i.id===m[1]);
-      if(!el&&at>=0&&app.querySelector('.br-stack')){BRIEF.i=at;await renderBrief(app.parentElement);
-        el=document.querySelector('.br-app .br-item[data-id="'+m[1]+'"]')}
-      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('br-flash');
-        setTimeout(()=>el.classList.remove('br-flash'),2400)}
+      if(!el&&at>=0){BRIEF.i=at;await renderBrief(app.parentElement);
+        el=document.querySelector('[data-brief] [data-item="'+m[1]+'"]')}
+      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('on');
+        setTimeout(()=>el.classList.remove('on'),2400)}
       else toast('That one is already handled.');
       return}
     await new Promise(r=>setTimeout(r,100))}
@@ -57235,184 +57132,11 @@ function openFile(rel,ext){
 }
 
 /* ================= store ================= */
-let STORE_TAB='apps';
-async function renderStore(body,w){
-  const TABS=['apps','discover','registry','extensions','skills','import','build'];
-  const box=panelShell(body,{
-    title:'Store',
-    search:STORE_TAB==='import'||STORE_TAB==='build'||STORE_TAB==='discover'||STORE_TAB==='registry'?null:{id:'store-q',placeholder:'Search the catalog…'},
-    actions:segTabs('store-tabs',['Apps','Discover','Registry','Extensions','Skills','Import','Build with AI'],TABS.indexOf(STORE_TAB),'storeSetTab'),
-  });
-  if(STORE_TAB==='discover'){renderStoreDiscover(box);return}
-  if(STORE_TAB==='registry'){renderStoreRegistry(box);return}
-  if(STORE_TAB==='apps'){
-    const d=await (await fetch('/api/store/templates')).json();
-    box.innerHTML=`${typeof regUpdStoreLine==='function'?regUpdStoreLine():''}<p class="mut" style="margin-bottom:10px">One-click apps — install instantly, then open or pin them to the desktop.</p>
-      <div class="cat">${d.templates.map(t=>`<div class="catcard" data-f="${esc(t.name+' '+t.desc)}">
-        <span class="cn">${esc(t.name)}</span><span class="cd">${esc(t.desc)}</span>
-        <button class="save" style="margin-top:8px;padding:6px" ${t.installed?'disabled':''} onclick="storeInstall('${jsq(t.id)}')">${t.installed?'✓ Installed':'Install'}</button>
-      </div>`).join('')}</div>`;
-  } else if(STORE_TAB==='extensions'){
-    const r=await fetch('/api/mcp');const md=await r.json();
-    MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
-    md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
-    const have=new Set(md.servers.map(s=>s.name));
-    box.innerHTML=`<p class="mut" style="margin-bottom:10px">Extensions (MCP) give the agent new powers — browser control, GitHub, search, and more.</p>
-      ${MCP_GROUPS.map((g,gi)=>`<div data-fgroup><div class="sect">${esc(g)}</div>
-      <div class="cat">${MCP_CATALOG.filter(e=>e.g===gi).map(e=>`<div class="catcard${have.has(e.k)?' inst':''}" data-f="${esc(e.n+' '+e.d)}">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        ${mcpBadge(e)}
-        <button class="save" style="margin-top:8px;padding:6px" ${have.has(e.k)?'disabled':''} onclick="mcpPreset('${jsq(e.k)}');toast('connecting ${jsq(e.n)}…')">${have.has(e.k)?'✓ Connected':'Add'}</button>
-      </div>`).join('')}</div></div>`).join('')}`;
-  } else if(STORE_TAB==='skills'){
-    const d=await (await fetch('/api/skills')).json();
-    box.innerHTML=`<p class="mut" style="margin-bottom:10px">Skills are reusable procedures the agent follows. Install from the catalog, a git repo, or a raw .md URL.</p>
-      ${skillsCatalogHTML(d.skills)}
-      <div class="row" style="margin-top:8px"><input id="store-sk" placeholder="https://github.com/user/repo.git  ·  or a raw .md URL">
-        <button class="pact" style="flex:0 0 90px" onclick="storeInstallSkill()">Install</button></div>
-      <div data-fgroup><div class="sect">Installed (${d.skills.length})</div>
-      ${d.skills.map(s=>`<div class="item" data-f="${esc(s.name+' '+(s.description||''))}"><div class="grow"><b>${esc(s.name)}</b><div class="sub">${esc(s.description||'')}</div></div></div>`).join('')||'<p class="mut">none yet</p>'}</div>`;
-  } else if(STORE_TAB==='import'){
-    box.innerHTML=`<p class="mut" style="margin-bottom:10px">Install an app from anywhere — a package URL, a file, or an author's own GitHub repo.
-      You review its permissions before anything runs; your machine re-scans the code itself and remembers each app's source and signer, so a changed one raises an alarm.</p>
-      <div class="row"><input id="store-pkg-url" placeholder="owner/repo · owner/repo@commit · or https://…/app.agentapp.json">
-        <button class="pact" style="flex:0 0 110px" onclick="storeImportURL()">Fetch</button></div>
-      <div class="row" style="margin-top:8px"><input type="file" id="store-pkg-file" accept=".json,.agentapp.json" style="flex:1">
-        <button class="pact" style="flex:0 0 110px" onclick="storeImportFile()">Import file</button></div>
-      <div class="sect" style="margin-top:16px">The commons — apps in their authors' own repos (GitHub topic <code>bento-app</code>)</div>
-      <div class="row"><input id="store-fed-q" placeholder="search community apps…" onkeydown="if(event.key==='Enter')storeFedSearch()">
-        <button class="pact" style="flex:0 0 110px" onclick="storeFedSearch()">Search</button></div>
-      <div id="store-fed" class="cat" style="margin-top:8px"></div>
-      <p class="mut" style="margin-top:12px;font-size:11px">Packages carry a checksum — modified packages are refused. Secrets are never inside a package.
-        Pinning a commit (<code>owner/repo@hash</code>) names immutable bytes: nobody can change what it installs after the fact.</p>`;
-    storeFedSearch();
-  } else {
-    box.innerHTML=`<div style="text-align:center;padding:24px">
-      <div style="font-size:16px;font-weight:700;margin:8px 0">Build any app with AI</div>
-      <p class="mut" style="max-width:420px;margin:0 auto 16px">Describe what you want and ${esc(agentName())} builds a working app for it — live. It can call the OS, run tools, and fetch data.</p>
-      <input id="store-build" placeholder="e.g. a habit tracker with daily checkboxes" style="width:100%;max-width:460px">
-      <div style="margin-top:10px"><button class="save" style="display:inline-block;width:auto;padding:9px 22px" onclick="storeBuild()">Build it</button></div>
-      <p class="mut" style="margin-top:12px;font-size:11px">Tip: builds work best with a tool-capable model (a qwen model) selected in chat.</p>
-    </div>`;
-    $('#store-build').addEventListener('keydown',e=>{if(e.key==='Enter')storeBuild()});
-  }
-}
-function storeSetTab(i){STORE_TAB=['apps','discover','registry','extensions','skills','import','build'][i];refreshApp('store')}
-
-/* ---- Discover: search the worldwide public MCP registry, install with consent,
-   record in the local MCP Registry (+ generated docs), then build an app on top ---- */
-let STORE_DISC={q:'',results:[],seq:0,ctl:null};
-function renderStoreDiscover(box){
-  box.innerHTML=`<p class="mut" style="margin-bottom:10px">Search the public MCP registry — thousands of servers published by the community.
-    Installing one adds it to your <b>MCP Registry</b>, writes a manual page into Docs, and puts it under the permission framework. Then build an app around it.</p>
-    <div class="row"><input id="disc-q" placeholder="What capability do you need? e.g. weather, github, postgres, calendar…" value="${esc(STORE_DISC.q)}" autocomplete="off">
-      <span class="mut" id="disc-st" style="flex:0 0 auto;font-size:11px"></span></div>
-    <div id="disc-results" class="cat" style="margin-top:10px">${storeDiscoverCards()}</div>`;
-  STORE_DISC._sig=discSig();  // the grid just rendered — cache its signature
-  const inp=$('#disc-q');
-  let deb; // results come in as you type — no Search button to wait on
-  inp.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>storeDiscover(inp.value.trim()),350)});
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(deb);storeDiscover(inp.value.trim())}});
-  inp.focus();
-  if(STORE_DISC.q&&!STORE_DISC.results.length)storeDiscover(STORE_DISC.q);
-}
-function storeDiscoverCards(){
-  if(!STORE_DISC.results.length)
-    return `<p class="mut" style="grid-column:1/-1">${STORE_DISC.q?'nothing found — try a broader term':'start typing to search the worldwide registry…'}</p>`;
-  return STORE_DISC.results.map((c,i)=>{
-    const req=[...(c.env||[]).filter(e=>e.required).map(e=>e.name),
-               ...(c.remote_headers||[]).filter(h=>h.required).map(h=>h.name)];
-    const kind=c.origin_source==='github'?'GitHub repo':c.origin_source==='npm'?'npm (beyond the registry)'
-              :c.remote_url?'remote':(c.registry_type||'package');
-    return `<div class="catcard${c.installed?' inst':''}" title="${esc(c.registry_name)}${c.version?' · v'+esc(c.version):''}">
-      <span class="cn">${esc(c.registry_name.split(/[/:]/).pop())}</span>
-      <span class="cd" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(c.description||'(no description)')}</span>
-      <span class="ck">${esc(kind)}${req.length?' · 🔑 key needed':''}${/^https:\/\//i.test(c.homepage||'')?` · <a href="${esc(c.homepage)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc2,#22d3ee)" onclick="event.stopPropagation()">homepage ↗</a>`:''}</span>
-      ${c.agentic
-        ?`<button class="save" style="margin-top:8px;padding:6px" title="No published package — the agent reads the repo, works out how to run it, and connects it (you approve each step)" onclick="storeAgentSetup(${i})">🤖 Set up with AI</button>`
-        :`<button class="save" style="margin-top:8px;padding:6px" onclick="storeDiscoverInstall(${i})">Install</button>`}
-    </div>`}).join('');
-}
-function discSig(){
-  return STORE_DISC.results.map(c=>c.registry_name+(c.installed?'+':'')).join('|')
-         +'|'+(STORE_DISC.q?'q':'');
-}
-function storeDiscoverPaint(status){
-  const st=$('#disc-st');if(st&&status!==undefined)st.textContent=status;
-  const el=$('#disc-results');if(!el)return;
-  const sig=discSig();
-  if(sig===STORE_DISC._sig)return;  // same cards — leave the DOM alone (no flicker)
-  STORE_DISC._sig=sig;
-  el.innerHTML=storeDiscoverCards();
-}
-async function storeDiscover(q){
-  STORE_DISC.q=q;
-  const seq=++STORE_DISC.seq;               // newer keystrokes win…
-  if(STORE_DISC.ctl)STORE_DISC.ctl.abort(); // …and stale requests are cancelled
-  clearTimeout(STORE_DISC.poll);
-  if(!q){STORE_DISC.results=[];storeDiscoverPaint('');return}
-  const ctl=new AbortController();STORE_DISC.ctl=ctl;
-  // only announce "searching" when the grid is empty — sync-poll re-queries shouldn't
-  // blink the status while results are already on screen
-  const st=$('#disc-st');if(st&&!STORE_DISC.results.length)st.textContent='searching…';
-  try{
-    // searches hit the locally-synced index — instant; while the background sync is
-    // still pulling the catalog down, results keep growing and we re-query on a timer
-    const r=await fetch('/api/store/mcp/search?q='+encodeURIComponent(q)+'&limit=30',{signal:ctl.signal});
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.error||'search failed');
-    if(seq!==STORE_DISC.seq)return;
-    STORE_DISC.results=d.candidates||[];
-    const ix=d.index||{};
-    let status=STORE_DISC.results.length+' result'+(STORE_DISC.results.length===1?'':'s');
-    if(ix.syncing)status+=' · indexing the registry — '+(ix.count||0)+' servers so far…';
-    if(seq===STORE_DISC.seq&&ix.syncing)
-      STORE_DISC.poll=setTimeout(()=>{if(seq===STORE_DISC.seq)storeDiscover(q)},4000);
-    storeDiscoverPaint(status);
-    // the registry isn't always enough — when results are sparse, the system widens
-    // the net itself: npm + GitHub, fetched once per query (sync-poll re-queries
-    // reuse the cached extras instead of re-sweeping and re-flickering)
-    if(STORE_DISC.results.length<6){
-      let extras=(STORE_DISC._deep&&STORE_DISC._deep.q===q)?STORE_DISC._deep.extras:null;
-      if(!extras){
-        storeDiscoverPaint(status+' · widening the search (npm & GitHub)…');
-        const rd=await fetch('/api/store/mcp/discover_more?q='+encodeURIComponent(q),{signal:ctl.signal});
-        const dd=await rd.json();
-        if(seq!==STORE_DISC.seq)return;
-        extras=rd.ok?(dd.candidates||[]):[];
-        STORE_DISC._deep={q,extras};
-      }
-      const seen=new Set(STORE_DISC.results.map(c=>c.registry_name));
-      STORE_DISC.results.push(...extras.filter(c=>!seen.has(c.registry_name)));
-      let s2=STORE_DISC.results.length+' result'+(STORE_DISC.results.length===1?'':'s');
-      if(ix.syncing)s2+=' · registry still indexing…';
-      storeDiscoverPaint(s2);
-    }
-  }catch(e){
-    if(e.name==='AbortError')return;
-    if(seq===STORE_DISC.seq)storeDiscoverPaint('search failed — '+(e.message||e));
-  }
-}
-function storeAgentSetup(i){
-  const c=STORE_DISC.results[i];if(!c)return;
-  // no published package to run — hand the repo to the agent: it reads the README,
-  // derives the config, asks for keys, and connects it (approval-gated end to end)
-  openApp('chat');
-  setTimeout(()=>{
-    if(!input)return;
-    input.value='Set up the MCP server from '+c.homepage+' — fetch the README, work out how to '
-      +'run it (npx / uvx / docker) and which API keys or config it needs, ask me for anything '
-      +'required, then connect it with add_mcp_server and confirm its tools appear. '
-      +'I was searching the store for: "'+STORE_DISC.q+'".';
-    input.dispatchEvent(new Event('input'));send();
-  },350);
-  toast('handed to '+agentName()+' — it will read the repo and set the server up with you');
-}
 async function storeDiscoverInstall(i){
   const c=STORE_DISC.results[i];if(!c)return;
   const short=c.registry_name.split('/').pop();
   // discovery never installs silently — this is the user's yes/no gate
-  if(!await osConfirm(`Discovered "${short}" — would you like to build around it and add it to your MCP Registry?`,c.description||'',{confirmText:'Install'}))return;
+  if(!await osConfirm(`Connect ${short}?`,c.description||'',{confirmText:'Connect'}))return;
   const env={};
   const wants=[...c.env.map(e=>({n:e.name,req:e.required,d:e.description})),
                ...(c.remote_headers||[]).flatMap(h=>((h.value||'').match(/\{([\w.-]+)\}/g)||[]).map(v=>({n:v.slice(1,-1),req:h.required,d:h.description})))];
@@ -57443,46 +57167,6 @@ async function storeDiscoverInstall(i){
       setTimeout(()=>{if($('#st-prompt')){$('#st-prompt').value=p;studioBuild()}},300);
     }
   },400);
-}
-async function storeInstall(id){
-  const r=await fetch('/api/store/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
-  const d=await r.json();
-  if(d.ok)toast('installed '+d.name);
-  refreshApp('store');
-}
-async function storeInstallSkill(){
-  const src=$('#store-sk').value.trim();if(!src)return toast('enter a git or raw URL');
-  toast('⏳ installing…');
-  const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
-  const d=await r.json();toast(d.ok?`installed ${d.count} skill(s)`:d.error);refreshApp('store');
-}
-function storeBuild(){
-  const p=$('#store-build').value.trim();if(!p)return;
-  openApp('studio');
-  setTimeout(()=>{if($('#st-prompt')){$('#st-prompt').value=p;studioBuild()}},200);
-}
-async function storeImportURL(){
-  const src=$('#store-pkg-url').value.trim();if(!src)return toast('enter a URL or owner/repo');
-  await storeImportStage({source:src});
-}
-async function storeFedSearch(){
-  const boxEl=$('#store-fed');if(!boxEl)return;
-  boxEl.innerHTML='<p class="mut">searching…</p>';
-  const q=($('#store-fed-q')||{value:''}).value.trim();
-  const r=await fetch('/api/store/federated?q='+encodeURIComponent(q));
-  const d=await r.json();
-  if(!r.ok){boxEl.innerHTML=`<p class="mut">${esc(d.error||'search failed')}</p>`;return}
-  if(!(d.apps||[]).length){boxEl.innerHTML=`<p class="mut">nothing tagged <code>${esc(d.topic)}</code>${q?' matching that':''} yet — tag your app repo with the topic and it appears here for everyone, no registry needed</p>`;return}
-  boxEl.innerHTML=d.apps.map(a=>`<div class="catcard">
-    <span class="cn">${esc(a.source)}</span><span class="cd">${esc(a.description||'')}</span>
-    <span class="mut" style="font-size:11px">★ ${a.stars}</span>
-    <button class="save" style="margin-top:8px;padding:6px" onclick="storeImportStage({source:'${jsq(a.source)}'})">Install…</button>
-  </div>`).join('');
-}
-async function storeImportFile(){
-  const f=$('#store-pkg-file').files[0];if(!f)return toast('choose a package file');
-  let pkg; try{pkg=JSON.parse(await f.text())}catch(e){return toast('not a valid package file')}
-  await storeImportStage({package:pkg});
 }
 /* opts.into: an update of an app that is here (appupdates.py). It goes into that app by
    its name here, so its data stays, and the overwrite question isn't asked: replacing it
@@ -57708,12 +57392,6 @@ var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
-    <header class="reg-hero">
-      <span class="reg-mark" aria-hidden="true">◈</span>
-      <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, whole companies, scenes, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
-    </header>
-    <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
       <label class="reg-search"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="reg-q" type="search" placeholder="Search the Bento Registry" value="${esc(REG.q)}" aria-label="Search the Bento Registry"></label>
@@ -57725,6 +57403,7 @@ async function renderStoreRegistry(box){
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
     <div id="ags-fork"></div>
+    <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
         <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
@@ -57956,7 +57635,7 @@ async function regSearch(){
         :`<span title="downloads">↓ ${Number(it.downloads||0).toLocaleString()}</span>`}</span>
       <div class="reg-foot">
         ${Number(it.version_count)>1?`<button class="reg-link" data-ver="${i}">${it.version_count} versions</button>`:'<span></span>'}
-        <button class="pact" data-get="${i}">Get</button>
+        <button class="endbtn" data-get="${i}">Get</button>
       </div>
     </article>`).join('');
   el.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>regGet(REG.items[+b.dataset.get]));
@@ -58962,6 +58641,193 @@ async function regUpdNotesDraft(rep){
 
 /* A little after the page opens, and whenever the server says something moved. */
 setTimeout(()=>{ regUpdLoad().then(regUpdNews) }, 8000);
+/* ================= The Store, on the kit =================
+   One place to get things, in five tabs: Browse (the Bento Registry, 25b), Connectors (services your
+   agent can use: the ones Bento knows, and a search over everything published), Skills, Starter apps,
+   and Add your own (an app from a repository, an address or a file). It was seven: Discover was a second
+   search for the same connectors, and Build with AI is App Studio's start page.
+
+   Installing itself is elsewhere and unchanged: the consent screen (storeImportStage, 25-files-store),
+   the connector's own set-up (mcpPreset, 16), the registry's checked download (regGet, 25b).
+
+   Faces. GUI and SUI: this window. Phone: the same page in one column. TUI: `bento registry`, `bento mcp`,
+   `bento studio samples`. `var`: other files set STORE_TAB before this one has run. */
+var STORE_TAB=(typeof STORE_TAB==='string'&&STORE_TAB)||'registry';
+var STORE_DISC={q:'',results:[],seq:0,ctl:null,said:''};
+var STORE_TABS=[['registry','Browse'],['extensions','Connectors'],['skills','Skills'],['apps','Starter apps'],['import','Add your own']];
+var STORE_ALIAS={discover:'extensions'};
+function storeSetTab(id){STORE_TAB=id;refreshApp('store')}
+
+async function renderStore(body){
+  STORE_TAB=STORE_ALIAS[STORE_TAB]||STORE_TAB;
+  if(STORE_TAB==='build'){STORE_TAB='registry';openApp('studio');if(typeof studioGoHome==='function')studioGoHome()}
+  const tab=STORE_TAB,keep=kKeep(body),old=body.querySelector('[data-store]'),top=old&&old.dataset.store===tab?old.scrollTop:0;
+  const draw=(...kids)=>{const r=kRoot(kPage({},kTabs(STORE_TABS.map(([id,label])=>({id,label})),tab,storeSetTab),kids));
+    r.dataset.store=tab;body.replaceChildren(r);r.scrollTop=top;if(keep)keep(body)};
+  if(tab==='registry'){const box=kEl('div');
+    draw(kHead({title:'Bento Registry',sub:'Apps, agents, companies and more that people share. Everything is checked again on this machine before it runs.'}),box);return renderStoreRegistry(box)}
+  if(!old||old.dataset.store!==tab)draw(kText('Loading…'));
+  try{const kids=await ({extensions:storeConnectors,skills:storeSkills,apps:storeStarters,import:storeOwn}[tab])();
+    if(STORE_TAB===tab&&body.isConnected){draw(kids);if(tab==='import')storeFedSearch('');if(tab==='extensions')storeDiscoverPaint()}}
+  catch(e){if(STORE_TAB===tab)draw(kEmpty({icon:'bag',title:'The Store couldn’t be read',body:String(e.message||e),action:kBtn('Try again',()=>refreshApp('store'))}))}
+}
+/* A thing on offer: its name, one line, what it needs, and one button at the foot. */
+function storeCard(o){
+  const go=o.have?kChip(o.haveWord||'Added','ok'):kBtn(o.button,async()=>{go.disabled=true;try{await o.on()}finally{go.disabled=false}},{size:'sm'});
+  return kCard({title:o.title,mark:o.icon?{icon:o.icon,tint:o.tint,size:'sm'}:null,body:o.body,foot:[...(o.needs?[kChip(o.needs)]:[]),...(o.more||[]),go]});
+}
+
+/* ---- Starter apps ---- */
+async function storeStarters(){
+  const d=await apiJSON('/api/store/templates');
+  return [kHead({title:'Starter apps',sub:'Small apps that open right away. Change them in App Studio whenever you like.',
+      actions:[kBtn('Build one with '+agentName(),()=>{openApp('studio');if(typeof studioGoHome==='function')studioGoHome()},{kind:'primary',icon:'sparkles'})]}),
+    kGrid(240,d.templates.map(t=>storeCard({title:t.name,body:t.desc,icon:'k_layout',tint:'#6d5bd0',have:t.installed,button:'Get',on:()=>storeInstall(t.id)})))];
+}
+async function storeInstall(id){
+  const r=await fetch('/api/store/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  const d=await r.json();
+  if(d.ok)toast(d.name+' is on your desktop',{label:'Open',go:()=>openApp('ua_'+d.id)});else toast(d.error||'It couldn’t be added',{kind:'err'});
+  refreshApp('store');
+}
+
+/* ---- Connectors: the ones Bento knows, and a search over everything published ---- */
+var STORE_GROUP=['Work right away','Web and search','For developers','Apps you already use'];
+async function storeConnectors(){
+  const md=await apiJSON('/api/mcp');
+  MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
+  md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
+  const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
+  find.querySelector('input').id='disc-q';
+  const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
+  const known=kStack(MCP_GROUPS.map((g,gi)=>kSec({title:STORE_GROUP[gi]||g},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
+    title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))));
+  known.dataset.known='1';known.hidden=!!STORE_DISC.q;
+  return [kHead({title:'Connectors',sub:'Services your agent can use for you. Connect one and it’s ready in every chat.',
+      actions:[kBtn('What’s connected',()=>openApp('mcp'),{kind:'quiet'})]}),find,box,known];
+}
+/* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
+function storeNeeds(e){return e.oauth?'Asks you to sign in':e.opt?'A key helps':e.env||e.bearer?'Needs a key':''}
+function storeDiscoverSoon(v){clearTimeout(STORE_DISC.wait);STORE_DISC.wait=setTimeout(()=>storeDiscover(v.trim()),350)}
+function storeFound(c,i){
+  const key=[...(c.env||[]),...(c.remote_headers||[])].some(e=>e.required),home=/^https:\/\//i.test(c.homepage||'');
+  return storeCard({title:c.registry_name.split(/[/:]/).pop(),body:c.description||'No description was given.',have:c.installed,haveWord:'Connected',
+    needs:key?'Needs a key':'',more:[kChip(c.origin_source==='github'?'From GitHub':c.origin_source==='npm'?'From npm':c.remote_url?'Runs online':'Runs here'),home?kLink('Its page',c.homepage):null].filter(Boolean),
+    button:c.agentic?'Set up with '+agentName():'Connect',on:()=>c.agentic?storeAgentSetup(i):storeDiscoverInstall(i)});
+}
+function storeDiscoverPaint(status){
+  if(status!==undefined)STORE_DISC.said=status;
+  const w=winsOf('store')[0],box=w&&w.el.querySelector('[data-found]');if(!box)return;
+  const known=w.el.querySelector('[data-known]');if(known)known.hidden=!!STORE_DISC.q;
+  box.hidden=!STORE_DISC.q;
+  if(!STORE_DISC.q)return box.replaceChildren();
+  // the same cards are left alone: a search that is still filling must not blink
+  const sig=STORE_DISC.results.map(c=>c.registry_name+(c.installed?'+':'')).join('|')+'|'+STORE_DISC.said;
+  if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+  box.replaceChildren(kText(STORE_DISC.said),STORE_DISC.results.length?kGrid(260,STORE_DISC.results.map(storeFound))
+    :/^Searching/.test(STORE_DISC.said)?'':kEmpty({icon:'search',title:'Nothing found',body:'Try a broader word, or ask '+agentName()+' to look for it.'}));
+}
+async function storeDiscover(q){
+  STORE_DISC.q=q;
+  const seq=++STORE_DISC.seq;               // newer keystrokes win…
+  if(STORE_DISC.ctl)STORE_DISC.ctl.abort(); // …and stale requests are cancelled
+  clearTimeout(STORE_DISC.poll);
+  if(!q){STORE_DISC.results=[];storeDiscoverPaint('');return}
+  const ctl=new AbortController();STORE_DISC.ctl=ctl;
+  // a repeat of the same search (the index is still arriving) keeps what is on screen
+  if(!STORE_DISC.results.length||STORE_DISC.shown!==q)storeDiscoverPaint('Searching…');
+  const count=()=>STORE_DISC.results.length+(STORE_DISC.results.length===1?' result':' results');
+  try{
+    // searches hit the locally-synced index, so they are instant; while the background sync is
+    // still pulling the catalogue down, results keep growing and we ask again on a timer
+    const r=await fetch('/api/store/mcp/search?q='+encodeURIComponent(q)+'&limit=30',{signal:ctl.signal});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'search failed');
+    if(seq!==STORE_DISC.seq)return;
+    STORE_DISC.results=d.candidates||[];STORE_DISC.shown=q;
+    const ix=d.index||{},more=ix.syncing?' so far. The list is still being fetched.':'.';
+    if(ix.syncing)STORE_DISC.poll=setTimeout(()=>{if(seq===STORE_DISC.seq)storeDiscover(q)},4000);
+    // the registry isn't always enough: when results are sparse the search widens to npm and
+    // GitHub, fetched once per query
+    if(STORE_DISC.results.length<6){
+      let extras=(STORE_DISC.deep&&STORE_DISC.deep.q===q)?STORE_DISC.deep.extras:null;
+      if(!extras){
+        storeDiscoverPaint('Searching npm and GitHub too…');
+        const rd=await fetch('/api/store/mcp/discover_more?q='+encodeURIComponent(q),{signal:ctl.signal});
+        const dd=await rd.json();
+        if(seq!==STORE_DISC.seq)return;
+        extras=rd.ok?(dd.candidates||[]):[];
+        STORE_DISC.deep={q,extras};
+      }
+      const seen=new Set(STORE_DISC.results.map(c=>c.registry_name));
+      STORE_DISC.results.push(...extras.filter(c=>!seen.has(c.registry_name)));
+    }
+    storeDiscoverPaint(count()+more);
+  }catch(e){
+    if(e.name==='AbortError')return;
+    if(seq===STORE_DISC.seq)storeDiscoverPaint('The search didn’t work: '+(e.message||e));
+  }
+}
+function storeAgentSetup(i){
+  const c=STORE_DISC.results[i];if(!c)return;
+  // no published package to run: the agent reads the README, derives the config, asks for keys
+  // and connects it (approval-gated end to end)
+  openApp('chat');
+  setTimeout(()=>{
+    if(!input)return;
+    input.value='Set up the MCP server from '+c.homepage+' — fetch the README, work out how to '
+      +'run it (npx / uvx / docker) and which API keys or config it needs, ask me for anything '
+      +'required, then connect it with add_mcp_server and confirm its tools appear. '
+      +'I was searching the store for: "'+STORE_DISC.q+'".';
+    input.dispatchEvent(new Event('input'));send();
+  },350);
+  toast(agentName()+' is reading how to set it up, and will ask you for anything it needs');
+}
+
+/* ---- Skills ---- */
+async function storeSkills(){
+  const d=await apiJSON('/api/skills'),have=e=>d.skills.some(x=>(x.source||'')===e.src);
+  const src=kInput({placeholder:'https://github.com/someone/a-skill.git, or a link to a .md file',label:'Where the skill is',enter:()=>storeInstallSkill(src)});
+  return [kHead({title:'Skills',sub:'Know-how your agent follows when the job calls for it.'}),
+    kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)}))),
+    kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src))))),
+    d.skills.length?kSec({title:'On this machine',sub:d.skills.length===1?'One skill.':d.skills.length+' skills.'},kList(d.skills.map(s=>({title:s.name,sub:s.description||''})))):null];
+}
+async function storeInstallSkill(field){
+  const src=field.value.trim();if(!src)return field.focus();
+  toast('Fetching it…');
+  const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
+  const d=await r.json();
+  if(d.ok){kUsed(field);toast(d.count===1?'Added one skill':'Added '+d.count+' skills')}else toast(d.error||'It couldn’t be added',{kind:'err'});
+  refreshApp('store');
+}
+
+/* ---- Add your own: a repository, an address or a file ---- */
+async function storeOwn(){
+  const at=kInput({placeholder:'owner/repo, or https://…/app.agentapp.json',label:'Where the app is',enter:()=>get()});
+  const get=()=>{const source=at.value.trim();if(!source)return at.focus();return storeImportStage({source})};
+  const file=kInput({type:'file',label:'An app package'});file.accept='.json,.agentapp.json';
+  const q=kSearch('Search apps in their authors’ own repositories','',v=>{clearTimeout(STORE_DISC.fedWait);STORE_DISC.fedWait=setTimeout(()=>storeFedSearch(v.trim()),400)});
+  const fed=kStack(kText('Looking…'));fed.dataset.fed='1';
+  return [kHead({title:'Add your own',sub:'An app somebody sent you, or one from their repository. You see what it may do before it runs.'}),
+    kSplit('1fr',
+      kCard({title:'From a repository or an address'},kField('Address',at,'Add @ and a commit to keep exactly that version.'),kBar({end:true},kBtn('Look at it',get,{kind:'primary'}))),
+      kCard({title:'From a file'},kField('Package',file,'A changed package is refused, and secrets are never inside one.'),kBar({end:true},kBtn('Look at it',()=>storeImportFile(file))))),
+    kSec({title:'Shared by their authors',sub:'Apps people keep in their own GitHub repositories.'},q,fed)];
+}
+async function storeFedSearch(q){
+  const box=()=>{const w=winsOf('store')[0];return w&&w.el.querySelector('[data-fed]')};
+  const r=await fetch('/api/store/federated?q='+encodeURIComponent(q||'')).catch(()=>null),d=r?await r.json().catch(()=>({})):{},b=box();
+  if(!b)return;
+  if(!r||!r.ok)return b.replaceChildren(kNote(d.error||'GitHub couldn’t be reached.','warn'));
+  if(!(d.apps||[]).length)return b.replaceChildren(kEmpty({icon:'k_git',title:q?'No app matches that':'Nobody has shared one yet',body:'Give a repository the topic '+d.topic+' and its app shows here for everyone.'}));
+  b.replaceChildren(kGrid(260,d.apps.map(a=>storeCard({title:a.source,body:a.description||'',needs:a.stars?'★ '+a.stars:'',button:'Look at it',on:()=>storeImportStage({source:a.source})}))));
+}
+async function storeImportFile(field){
+  const f=field.files[0];if(!f)return field.click();
+  let pkg;try{pkg=JSON.parse(await f.text())}catch(e){return toast('That isn’t an app package',{kind:'err'})}
+  await storeImportStage({package:pkg});
+}
 /* ================= app studio (agentic builder) =================
 
    Three things this panel owes the person watching it, learned from a build
@@ -59970,80 +59836,6 @@ function studioPane(k){
   if(k==='code'&&STUDIO.ed)STUDIO.ed.set(STUDIO.ed.get(),true);   // a hidden textarea had no size to paint at
 }
 function studioDirty(aid){const d=STUDIO.docs[aid];return !!(d&&d.text!==d.saved)}
-/* The start page: what the person has made, as cards, with one box to describe the next.
-   Asked as "App Studio should have a start page for all the apps". The editor opens when an
-   app is picked, or when a new one is described (the text goes into the Builder's box and
-   the build starts there, so there is still one way a build starts). */
-function studioGoHome(){STUDIO.home=true;STUDIO.sel='';STUDIO._hard=true;const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w)}
-function studioAgo(ts){
-  if(!ts)return '';const s=Math.max(0,Date.now()/1000-ts);
-  if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';
-  if(s<129600)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago';
-}
-function studioHome(body){
-  body._ideSel='';
-  const n=STUDIO.apps.length;
-  const pb=panelShell(body,{title:'App Studio',sub:n?`${n} app${n===1?'':'s'}`:'',flush:true,
-    search:n?{id:'st-q',placeholder:'Search your apps…'}:null,
-    actions:`<button class="pghost" onclick="studioRegistry()" title="Find free apps people shared">◈ Registry</button>`});
-  pb.innerHTML=`<div class="st-home">
-    <div class="st-home-new">
-      <h3>Make an app</h3>
-      <p class="mut">Say what it should do and ${esc(agentName())} builds it. You can change anything after.</p>
-      <div class="st-home-box">
-        <textarea id="st-home-in" rows="2" maxlength="4000" placeholder="A pomodoro timer that keeps a log of my sessions"></textarea>
-        <button class="pact" id="st-home-go">Build it</button>
-      </div>
-      <div class="st-home-alt">
-        <button class="endbtn" onclick="studioNewBlank()">Start from a blank file</button>
-        <button class="endbtn" onclick="studioRegistry()">Get a free one from the Registry</button>
-      </div>
-    </div>
-    ${n?'<h3 class="st-home-h">Your apps</h3>':''}
-    <div class="st-home-grid" id="st-home-grid"></div>
-    ${n?'':'<p class="mut st-home-none">Apps you make or get from the Registry show here.</p>'}
-  </div>`;
-  // a repaint (every save anywhere broadcasts `apps`) keeps what was typed here
-  const inp=$('#st-home-in'),go=$('#st-home-go'),qq=$('#st-q');
-  inp.value=STUDIO.homeDraft||'';inp.oninput=()=>{STUDIO.homeDraft=inp.value};
-  if(qq){qq.value=STUDIO.homeQ||'';qq.addEventListener('input',()=>{STUDIO.homeQ=qq.value})}
-  studioHomeGrid();
-  go.onclick=()=>studioHomeBuild();
-  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
-  if(qq)qq.addEventListener('input',studioHomeGrid);
-}
-function studioHomeGrid(){
-  const box=$('#st-home-grid');if(!box)return;
-  const q=(($('#st-q')||{}).value||'').trim().toLowerCase();
-  const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
-  box.textContent='';
-  apps.forEach(a=>{
-    const c=document.createElement('div');c.className='st-start-card';c.tabIndex=0;c.setAttribute('role','button');
-    c.title='Open '+a.name+' in the editor';
-    c.innerHTML=iconTile(a.icon,a.name,a.id,40);
-    const t=document.createElement('div');t.className='st-start-t';
-    const b=document.createElement('b');b.textContent=a.name;t.append(b);
-    const d=document.createElement('span');d.textContent=a.description||'';if(a.description)t.append(d);
-    const m=document.createElement('small');m.textContent=a.updated_at?'changed '+studioAgo(a.updated_at):'';t.append(m);
-    c.append(t);
-    const run=document.createElement('button');run.className='endbtn st-start-run';run.textContent='Open app';
-    run.title='Run '+a.name+' in its own window';
-    run.onclick=e=>{e.stopPropagation();openApp('ua_'+a.id)};
-    c.append(run);
-    c.onclick=()=>studioSelect(a.id);
-    c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();studioSelect(a.id)}};
-    box.append(c);
-  });
-  if(q&&!apps.length){const p=document.createElement('p');p.className='mut';p.textContent='No app matches.';box.append(p)}
-}
-async function studioHomeBuild(){
-  const inp=$('#st-home-in');const req=((inp||{}).value||'').trim();
-  if(!req){if(inp)inp.focus();return toast('say what the app should do')}
-  studioSelect('');
-  for(let i=0;i<40&&!$('#st-prompt');i++)await new Promise(r=>setTimeout(r,50));
-  const p=$('#st-prompt');if(!p)return;
-  STUDIO.homeDraft='';p.value=req;studioBuildLabel();studioBuild();
-}
 function studioList(){
   const box=$('#st-list');if(!box)return;
   const q=(($('#st-q')||{}).value||'').trim();
@@ -60968,6 +60760,53 @@ function studioDepsToast(aid, name, pend){
   if(!names.length) return;
   toast(`${name} is waiting on ${names.join(', ')}`, {label:'See what it needs', ms:12000, go:()=>{
     STUDIO.sel = aid; STUDIO.tab = 'perms'; openApp('studio'); refreshApp('studio') }});
+}
+/* App Studio's start page, on the kit: one box to describe a new app, then every app you have.
+   Asked as "App Studio should have a start page for all the apps". The editor opens when an app is
+   picked, or when a new one is described: the words go into the Builder's own box and the build starts
+   there, so there is still one way a build starts. TUI: `bento studio` lists the same apps. */
+function studioGoHome(){STUDIO.home=true;STUDIO.sel='';STUDIO._hard=true;const w=WM.wins.get('studio');if(w)renderStudio(w.el.querySelector('.wbody'),w)}
+function studioAgo(ts){
+  if(!ts)return '';const s=Math.max(0,Date.now()/1000-ts);
+  if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';
+  if(s<129600)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago';
+}
+function studioHome(body){
+  body._ideSel='';
+  const n=STUDIO.apps.length,old=body.querySelector('[data-studio-home]'),top=old?old.scrollTop:0,keep=kKeep(body);
+  const box=kInput({rows:3,label:'What should it do?',placeholder:'A pomodoro timer that keeps a log of my sessions',
+    value:STUDIO.homeDraft||'',on:v=>{STUDIO.homeDraft=v}});
+  box.id='st-home-in';box.maxLength=4000;
+  box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
+  const list=kStack();list.dataset.apps='1';
+  const root=kRoot(kPage({},
+    kHead({title:'App Studio',sub:'Say what an app should do and '+agentName()+' builds it. You can change anything after.'}),
+    kCard({},kField('What should it do?',box),
+      kBar({},kBtn('Build it',studioHomeBuild,{kind:'primary',icon:'sparkles'}),kBtn('Start from a blank file',()=>studioNewBlank()),
+        kBtn('Look in the Registry first',()=>studioRegistry(),{kind:'quiet',title:'Free apps people shared'}))),
+    n?kSec({title:'Your apps',sub:n===1?'One app.':n+' apps.'},n>6?kSearch('Search your apps',STUDIO.homeQ||'',v=>{STUDIO.homeQ=v;studioHomeGrid()}):null,list)
+     :kEmpty({icon:'k_layout',title:'No apps yet',body:'The ones you make, or get from the Registry, show here.'})));
+  root.dataset.studioHome='1';
+  // a repaint (every save anywhere broadcasts `apps`) keeps what was typed here, and your place
+  body.replaceChildren(root);studioHomeGrid();root.scrollTop=top;if(keep)keep(body);
+}
+function studioHomeGrid(){
+  const w=WM.wins.get('studio'),box=w&&w.el.querySelector('[data-apps]');if(!box)return;
+  const q=(STUDIO.homeQ||'').trim().toLowerCase();
+  const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
+  box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
+      mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
+      foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
+        kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]})))
+    :kText('No app matches.'));
+}
+async function studioHomeBuild(){
+  const req=(STUDIO.homeDraft||'').trim();
+  if(!req){const i=$('#st-home-in');if(i)i.focus();return toast('Say what the app should do')}
+  studioSelect('');
+  for(let i=0;i<40&&!$('#st-prompt');i++)await new Promise(r=>setTimeout(r,50));
+  const p=$('#st-prompt');if(!p)return;
+  STUDIO.homeDraft='';p.value=req;studioBuildLabel();studioBuild();
 }
 /* ================= mission control (lifecycle) ================= */
 async function renderMission(body,w){
@@ -63548,7 +63387,7 @@ function renderAbout(body){
 }
 /* The version, whether there is a newer one, and what this build actually
    contains. About is where people look for "which one am I running" — answering
-   only "AgentOS" was the version of that question nobody needed. The changelog
+   only "Bento" was the version of that question nobody needed. The changelog
    is read from disk, so it describes the code that is running rather than
    whatever the website says. */
 async function aboutVersion(){
@@ -63699,7 +63538,7 @@ function omniOpen(){return OMNI.pop}
    - the name is what matters; a hint only counts as a whole-word match
    - when anything matches by prefix/substring, scattered-letter matches are
      dropped entirely (they are what turned "logs" into "Clipboard Manager")
-   - AgentOS apps outrank built-in actions, which outrank host apps */
+   - Bento apps outrank built-in actions, which outrank host apps */
 function omniScore(q,it){
   const ql=q.toLowerCase();
   const t=palScore(q,it.label);                       // 3 prefix · 2 substring · 1 scattered
@@ -63835,7 +63674,7 @@ function omniCardsYield(){
 function omniContext(){
   const open=[];WM.wins.forEach(w=>{if(!w.min)open.push(w.app.title)});
   return [
-    `You are ${agentName()}, answering from the AgentOS omnibar — the always-present prompt bar on the desktop.`,
+    `You are ${agentName()}, answering from the Bento omnibar — the always-present prompt bar on the desktop.`,
     `The user asked in passing; be FAST and BRIEF (1-3 sentences unless asked for more), and prefer acting`,
     `through tools over explaining. It is its own thread in Chat, titled with what they asked.`,
     open.length?`Open right now: ${open.join(', ')}. Current desktop ${curDesk}/${DESKS}, theme ${CURRENT_THEME}.`:'',
@@ -64208,7 +64047,7 @@ function palIntent(q){
   }
   if(m=P(/^(?:open|launch|start|show)\s+(.+)$/i)){
     const hit=palFindApp(m[1]);
-    if(hit&&hit.id)act('▸',`Open ${APPS[hit.id].title}`,'AgentOS app',()=>openApp(hit.id));
+    if(hit&&hit.id)act('▸',`Open ${APPS[hit.id].title}`,'Bento app',()=>openApp(hit.id));
     if(hit&&hit.nat)act('▸',`Open ${hit.nat.name}`,'system app',()=>launchNative(hit.nat.id,hit.nat.name));
   }
   if(m=P(/^close\s+(.+)$/i)){
@@ -64592,7 +64431,7 @@ document.addEventListener('keydown',e=>{
 /* ---- the session's Alt-Tab overlay -------------------------------------
    In session mode the compositor owns Alt-Tab, so the shell cannot see the key
    at all — it is told what to draw. Same overlay as the in-shell switcher, fed
-   from the server's ring (the AgentOS desktop, then every native window). */
+   from the server's ring (the Bento desktop, then every native window). */
 function sessionSwitcher(ev){
   const box=$('#switcher');if(!box)return;
   if(!ev.open){box.classList.remove('show');return}
@@ -64748,7 +64587,7 @@ async function powerDo(action,confirmMsg){
     const r=await fetch('/api/power',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
     const d=await r.json();
     if(!r.ok)return toast(d.error||action+' failed');
-    if(action==='agentos-restart')toast('AgentOS is restarting — the desktop reconnects automatically');
+    if(action==='agentos-restart')toast('Bento is restarting — the desktop reconnects automatically');
     else toast('✓ '+action);
   }catch(e){toast(action+': '+e)}
 }

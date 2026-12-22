@@ -61,7 +61,7 @@ async function powerDo(action,confirmMsg){
     const r=await fetch('/api/power',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
     const d=await r.json();
     if(!r.ok)return toast(d.error||action+' failed');
-    if(action==='agentos-restart')toast('AgentOS is restarting — the desktop reconnects automatically');
+    if(action==='agentos-restart')toast('Bento is restarting — the desktop reconnects automatically');
     else toast('✓ '+action);
   }catch(e){toast(action+': '+e)}
 }

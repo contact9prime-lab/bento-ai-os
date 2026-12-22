@@ -78,9 +78,9 @@ count. Chats nobody typed into, like a schedule's run, aren't read.
 Once a week, when at least four answers fell short, the AI reads them and writes a short paragraph on what
 keeps going wrong. It may propose up to three things: a way you want a kind of work done, a skill, a note, or one line of
 its soul.
-Each waits under Suggested, marked **proposed by the AI**, for your yes.
+Each waits under Suggested, marked **From the AI**, for your yes.
 
-![Two cards marked "proposed by the AI": save a skill, and remember how sales reports should be done](screenshots/self-proposed-by-ai.png)
+![Two cards marked "From the AI": save a skill, and remember how sales reports should be done](screenshots/self-proposed-by-ai.png)
 
 It can't propose a change to a permission, a security setting or a password. Anything like that is dropped
 before you see it. **Read them now** runs the reading when you ask, with one AI call.
@@ -90,7 +90,7 @@ before you see it. **Read them now** runs the reading when you ask, with one AI 
 When you corrected how your agent behaves more than once (how it answers, what it checks first), the
 weekly reading may propose one line for its soul: a new line, or one existing line said better.
 
-![A card from the weekly review: the soul line as it is now, struck through, and the line it would become](screenshots/self-soul-card.png)
+![A card from the weekly review: the soul line as it is now, above the line it would become](screenshots/self-soul-card.png)
 ![The same card on a 390px phone](screenshots/self-phone-soul-card.png)
 
 - The card shows the line as it is now and the line it would become. Nothing else in the soul changes.

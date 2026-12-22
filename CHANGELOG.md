@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.112.0 — 2026-12-22
+
+- **The rest of Bento has the new look.** The Store, the Brief, App Studio's start page, Settings and Chat now look like Projects and Missions: calm cards, one filled button on a page, tabs that read as tabs, and labels in ordinary words instead of small capitals.
+- **The Store is five tabs instead of seven.** Browse opens first and is the Bento Registry. Connectors has the services Bento knows and one search over everything published. Skills, Starter apps and Add your own are the rest. Building with AI is App Studio's own start page.
+- **The Brief is easier to act on.** Each item is a card with what it says and its answers as buttons. Its times are changed in one small sheet, and on a phone the item you just answered stays in front of you.
+- **Suggested and How I'm doing** are drawn the same way, with Why, what a yes would do, and three answers on each card.
+- **Permission screens are in plain words.** An app asks to "read its own data" or "use your AI", with what it's for underneath. The technical name shows when you point at it.
+- **Settings is quieter.** One readable column, plain icons, and a card no longer repeats the name of the tab it's under.
+- **Buttons on a phone are 44 pixels tall everywhere.** About forty in Settings, Chat, the Store and App Studio were smaller. The ⓘ is a small mark again, and just as easy to hit.
+- **App Studio's code is on paper**, not grey, and an app's assistant button follows your theme.
+- **Small fixes.** An empty chat says how to choose an AI above its suggestions, and a browser that couldn't be downloaded says which address couldn't be reached. "AgentOS" is gone from forty more sentences on screen.
+
 ## 0.111.0 — 2026-12-22
 
 - **Bento makes documents, decks and spreadsheets itself.** Ask for a proposal, a pitch, an invoice or a budget and you get a finished Word, PowerPoint, Excel or PDF file, laid out in one of seven looks or in your own brand colour. The agent used to write a script for each one, and on a machine without the right library there was no file at all. A Word proposal took 163 seconds before and 49 now; an invoice takes 10.

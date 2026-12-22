@@ -1028,18 +1028,18 @@ async function stageOpenRef(ref){
   openApp('brief');
   // the Brief paints after a fetch: wait for it, then show the item or the group
   for(let n=0;n<40;n++){
-    const app=document.querySelector('.br-app');
+    const app=document.querySelector('[data-brief="today"]');
     if(app){
       if(/^(needs_you|decide|fyi|done)$/.test(m[1])){if(typeof briefJump==='function')briefJump(m[1]);return}
-      let el=[...app.querySelectorAll('.br-item')].find(x=>x.dataset.id===m[1]);
+      let el=[...app.querySelectorAll('[data-item]')].find(x=>x.dataset.item===m[1]);
       // a phone shows one item at a time: turn the stack to this one
       const live=((typeof BRIEF==='object'&&BRIEF&&BRIEF.page&&BRIEF.page.items)||[])
         .filter(i=>i.state==='open'||i.state==='later'||i.state==='decided');
       const at=live.findIndex(i=>i.id===m[1]);
-      if(!el&&at>=0&&app.querySelector('.br-stack')){BRIEF.i=at;await renderBrief(app.parentElement);
-        el=document.querySelector('.br-app .br-item[data-id="'+m[1]+'"]')}
-      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('br-flash');
-        setTimeout(()=>el.classList.remove('br-flash'),2400)}
+      if(!el&&at>=0){BRIEF.i=at;await renderBrief(app.parentElement);
+        el=document.querySelector('[data-brief] [data-item="'+m[1]+'"]')}
+      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('on');
+        setTimeout(()=>el.classList.remove('on'),2400)}
       else toast('That one is already handled.');
       return}
     await new Promise(r=>setTimeout(r,100))}

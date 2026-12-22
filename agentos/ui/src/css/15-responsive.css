@@ -40,7 +40,7 @@
    `--tap` is a token so a place that genuinely cannot afford it (the traffic
    lights, which are a shape people recognise) can say so once, in one line, and
    still be big enough to hit. */
-body.dev-touch{--tap:40px}
+body.dev-touch{--tap:44px}
 body.dev-touch .win button,body.dev-touch .win select,
 body.dev-touch .win input:not([type=checkbox]):not([type=radio]):not([type=range]),
 body.dev-touch #startmenu button,body.dev-touch #ccpop button,

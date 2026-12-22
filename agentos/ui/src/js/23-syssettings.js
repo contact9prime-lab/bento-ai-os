@@ -153,7 +153,7 @@ async function sysInput(el){
       ${chk('in-dwt',tp.dwt!==false,'Disable while typing','Ignore the touchpad mid-sentence.')}
       <div class="prow"><div class="pl"><b>Pointer speed</b><small>-1 slowest · 0 default · 1 fastest.</small></div>
         <div class="pc"><input type="number" step="0.1" min="-1" max="1" id="in-accel" value="${tp.accel??0}"></div></div>
-      <div class="prow"><div class="pl"><b></b><small>${d.session?'Changes apply to this session immediately.':'Saved now; applied when you log into the AgentOS session.'}</small></div>
+      <div class="prow"><div class="pl"><b></b><small>${d.session?'Changes apply to this session immediately.':'Saved now; applied when you log into the Bento session.'}</small></div>
         <div class="pc"><button class="pact" onclick="saveInput()">Save</button></div></div>
     </div>`;
 }
@@ -201,7 +201,7 @@ async function sysPower(el){
         <button class="endbtn" onclick="powerDo('lock','Lock the screen?')">🔒 Lock screen</button>
         <button class="endbtn" onclick="powerDo('suspend','Suspend the machine?')">🌙 Suspend</button>
       </div>
-      <p class="mut" style="margin-top:8px">Idle timers for the AgentOS session live in config
+      <p class="mut" style="margin-top:8px">Idle timers for the Bento session live in config
       (<code>desktop.idle_lock_secs</code>, <code>desktop.idle_screen_off_secs</code>) —
       re-run <code>agentos install-session</code> after changing them.</p></div>`;
 }
@@ -214,11 +214,11 @@ async function sysSession(el){
       <div class="row" style="margin-top:8px">${modes.map(m=>
         `<button class="endbtn" style="${m===pin?'border-color:var(--acc,#5eead4)':''}" onclick="pinMode('${jsq(m)}')">${m===pin?'✓ ':''}${m}</button>`).join('')}</div>
       <p class="mut" style="margin-top:8px">"auto" follows how you logged in. Pinning takes effect on the next server start.</p></div>
-    <div class="provbox"><div class="ptitle">AgentOS as your desktop</div>
-      <p class="mut" style="margin-top:6px">Install AgentOS as a login session — it appears next to Ubuntu at the login
+    <div class="provbox"><div class="ptitle">Bento as your desktop</div>
+      <p class="mut" style="margin-top:6px">Install Bento as a login session — it appears next to Ubuntu at the login
       screen and changes nothing else. Run in the Terminal:</p>
       <p style="margin-top:6px"><code>agentos install-session</code> — selectable Wayland session (needs sway)</p>
-      <p style="margin-top:4px"><code>agentos install-session --autologin</code> — boot straight into AgentOS</p>
+      <p style="margin-top:4px"><code>agentos install-session --autologin</code> — boot straight into Bento</p>
       <p class="mut" style="margin-top:6px">Escape hatch, always: <b>Ctrl+Alt+F3</b> for a raw terminal, then
       <code>agentos install-session --remove --autologin</code>. Switching back is just logging out and picking Ubuntu.</p></div>`;
 }
@@ -234,7 +234,7 @@ async function pinMode(mode){
    — not a Debian command shown to a Fedora user. When there is no route to a
    component at all, `c.available` is false and `c.reason` says why: a sentence
    beats a button that cannot work. */
-const COMPGROUPS=[['required','Required','Without these there is no AgentOS session.'],
+const COMPGROUPS=[['required','Required','Without these there is no Bento session.'],
                   ['recommended','Recommended','A desktop that behaves like one.'],
                   ['optional','Optional','']];
 async function sysComponents(el){
@@ -261,7 +261,7 @@ async function sysComponents(el){
       ${note?`<p class="mut" style="font-size:11.5px;margin:2px 0 6px">${note}</p>`:''}
       ${mine.map(card).join('')}`;
   }).join('');
-  el.innerHTML+=`<p class="mut" style="margin-top:4px">These aren't bundled with AgentOS — some carry other licences
+  el.innerHTML+=`<p class="mut" style="margin-top:4px">These aren't bundled with Bento — some carry other licences
     (shown above), so each one installs only when you say yes to it. From a terminal: <code>agentos installer</code>.</p>`;
 }
 
@@ -381,7 +381,7 @@ async function sysRemote(el){
         <b>Share → Add to Home Screen</b> (iOS) or <b>⋮ → Install app</b> (Android) for a
         full-screen app with no browser chrome. The layout adapts to the phone on its own.</p>
       ${REMOTE.listening_on&&REMOTE.listening_on!=='127.0.0.1'?'':
-        '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart AgentOS for this to take effect — it is still listening on loopback only.</p>'}
+        '<p class="mut" style="margin-top:8px;color:var(--warn)">Restart Bento for this to take effect — it is still listening on loopback only.</p>'}
     </div>`:''}
 
     <div class="provbox" id="rm-handoff">
@@ -436,7 +436,7 @@ async function rmToggle(on){
   const d=await rmPost({enabled:on});
   if(!d)return;
   const gone=(d.tunnels_stopped||[]).length?` Stopped ${d.tunnels_stopped.join(' and ')}.`:'';
-  toast(on?'remote access on — restart AgentOS to start listening':(d.note||'remote access off')+gone);
+  toast(on?'remote access on — restart Bento to start listening':(d.note||'remote access off')+gone);
   refreshApp('syssettings');
 }
 async function rmSetHosts(){

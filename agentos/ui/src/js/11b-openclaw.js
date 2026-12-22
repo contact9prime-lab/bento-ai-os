@@ -59,7 +59,7 @@ async function renderOcPlugins(){
     </div>`;
   }).join('');
   box.innerHTML = `<h3>OpenClaw plugins</h3>
-    <div class="ghint">Add-ons for OpenClaw. AgentOS scans each one and can hold it, but can't block its calls once it runs.
+    <div class="ghint">Add-ons for OpenClaw. Bento scans each one and can hold it, but can't block its calls once it runs.
       ${pInfo("Before you turn a plugin on, what it may reach is written as permissions you can revoke. Its calls run inside OpenClaw's own process.")}</div>
     <div class="prow">
       <input id="ocp-spec" placeholder="clawhub:name · npm:pkg · git:github.com/owner/repo · a path"
@@ -200,7 +200,7 @@ function ocpDisclaimer(p){
     <div class="ghint">${esc(c.headline||'')}</div>
     ${li.headline?`<div class="ghint"><b>${esc(li.headline)}</b>. ${esc(li.implication||'')}</div>`:''}
     ${gaps.map(row).join('')}
-    ${((p.native||{}).buildable)?`<div class="ghint">AgentOS can rebuild this plugin from its own parts, where every call is checked.
+    ${((p.native||{}).buildable)?`<div class="ghint">Bento can rebuild this plugin from its own parts, where every call is checked.
       ${pInfo('It uses MCP servers, flows and skills, checks its own work, and leaves everything it makes switched off.')}</div>`:''}
   </div>`;
 }

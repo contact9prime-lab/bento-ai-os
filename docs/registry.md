@@ -8,7 +8,11 @@ somebody behind it.
 
 ## Installing
 
-In the desktop, open **Store → Registry**. Search, filter by kind and press **Get…**.
+In the desktop, open the **Store**. Browse is the registry. Search, filter by kind and press **Get…**.
+
+![The Store on its Browse tab: the search, the kinds, and listings as cards with a Get button](screenshots/store-browse-desk.png)
+
+<img src="screenshots/store-browse-phone.png" alt="Browse on a 390px phone, one listing under the other with full-size buttons" width="300">
 
 From a terminal:
 
@@ -212,7 +216,7 @@ When you publish an app from the Store, Bento remembers which listing it went to
 which of the app's own saved versions it was. Change the app afterwards (a build, a chat edit or a
 save in App Studio) and Bento notices it's ahead of the registry:
 
-- Store → Registry shows it under **Ready to publish again**, App Studio's bar gets **⇪ Publish 1.1.0**,
+- Store → Browse shows it under **Ready to publish again**, App Studio's bar gets **⇪ Publish 1.1.0**,
   and you hear about it once in a toast.
 - The suggested number is a patch (`1.0.1`) for a small change and a minor version (`1.1.0`) when about
   a fifth of the app changed or it asks for something new. Bento never suggests a major version.
@@ -255,7 +259,7 @@ the same name is left alone and the update says so. An updated tool keeps the ke
 empty boxes for any new ones, and is switched off again, because what it runs may have changed. An agent's
 new version opens the fork preview, which adds what it has that you don't and leaves the rest as it is.
 
-![Store → Registry: updates for an app, a skill and a tool, with Update all](screenshots/registry-updates-all.png)
+![Store → Browse: updates for an app, a skill and a tool, with Update all](screenshots/registry-updates-all.png)
 
 If the registry doesn't answer, Bento tries again later and says so only in the Store. In a terminal,
 `bento registry updates` looks now, `bento registry update KIND/NAME` (or `all`) updates a skill, soul or
@@ -265,7 +269,7 @@ waiting version. Apps and agents update in the desktop, where they show what the
 ## Registries you add
 
 Beside the Bento Registry you can add your own: a GitHub repository, or any https address that serves a
-`bento-registry.json`. In Store → Registry, press **＋ Add a registry**, type `owner/repo` (or
+`bento-registry.json`. In Store → Browse, press **＋ Add a registry**, type `owner/repo` (or
 `owner/repo@branch`, or the address), and tick that you understand. Then pick it from the row of
 registries to browse it.
 
@@ -284,7 +288,7 @@ What Bento still does, on this machine, for everything you get from it:
 Updates for what you installed from a registry come from that registry. Removing a registry keeps what you
 installed from it; it just stops hearing of updates.
 
-![Store → Registry with a registry you added: the warning, the commit it was read at, signed listings](screenshots/registry-sources.png)
+![Store → Browse with a registry you added: the warning, the commit it was read at, signed listings](screenshots/registry-sources.png)
 
 ### A private registry
 
@@ -300,7 +304,7 @@ A company can keep its own registry where outsiders can't read it. Two things ma
 
 Everything else is the same as any registry you add: the hashes, signatures, scans and consent screens.
 
-![Store → Registry → Add a registry: the sign-in box and, for an admin, the own-network tick](screenshots/registry-private.png)
+![Store → Browse → Add a registry: the sign-in box and, for an admin, the own-network tick](screenshots/registry-private.png)
 
 From a terminal: `bento registry add-source WHERE --sign-in` asks for the token without showing it, and
 `--own-network` is the tick.
@@ -338,7 +342,7 @@ On the registry each of them carries its own icon and pictures of it running, be
 ![Registry cards on bentoboxos.com: Daily Planner by bentoboxos with its calendar icon, beside a skill, an agent and a dataset from other publishers](screenshots/registry-cards-icons.png)
 
 Their source is in `agentos/sampleapps`, and their packages are in `registry/apps`, so you can
-also install one from the file through **Store → Import**. From a terminal:
+also install one from the file through **Store → Add your own**. From a terminal:
 
 ```
 bento studio samples          # what they are, and whether each passes the checks

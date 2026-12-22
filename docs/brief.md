@@ -27,6 +27,8 @@ is the long form, behind a button. What reaches you is the items.
 
 There is one Brief per day. It is the same page everywhere:
 
+![The Brief on the desktop: how much of each kind there is, then a card per item with its answers as buttons](screenshots/brief-today-desk.png)
+
 - **The desktop** — the Brief app, grouped: needs you, decide, FYI, done for
   you. The home scene's line under the prompt bar reads `Your Brief: 2 need
   you · 1 decision` and opens it.

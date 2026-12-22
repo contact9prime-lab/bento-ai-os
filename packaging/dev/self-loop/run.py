@@ -262,74 +262,74 @@ async def main():
 
         await boot(p)
         await p.evaluate("openApp('brief')")
-        await p.wait_for_selector(".sl-tabs", timeout=15000)
+        await p.wait_for_selector("[data-self-tabs]", timeout=15000)
         await p.evaluate("(()=>{const w=winsOf('brief')[0];w.el.style.left='170px';w.el.style.top='40px';"
                          "w.el.style.width='1100px';w.el.style.height='820px'})()")
 
         # 1. Suggested
-        await p.click(".sl-tabs button:nth-child(2)")
+        await p.click("[data-self-tabs] button:nth-child(2)")
         try:
-            await until(p, "() => document.querySelectorAll('.sg-card.s-open').length >= 3", 20000)
+            await until(p, "() => document.querySelectorAll('[data-key][data-state=open]').length >= 3", 20000)
         except TimeoutError:
-            print("suggested tab:", str(await p.evaluate("() => (document.querySelector('.br-app')||{}).innerText"))[:600], flush=True)
+            print("suggested tab:", str(await p.evaluate("() => (document.querySelector('[data-brief]')||{}).innerText"))[:600], flush=True)
             print("api:", json.dumps(await api("/api/self/suggestions?look=1"))[:900], flush=True)
             print("errs:", errs, flush=True)
             raise
-        titles = await p.evaluate("() => [...document.querySelectorAll('.sg-card.s-open .sg-title')].map(e=>e.textContent)")
+        titles = await p.evaluate("() => [...document.querySelectorAll('[data-key][data-state=open] .k-card-t')].map(e=>e.textContent)")
         check(len(titles) == 3, f"three cards on the first day: {titles}", f"expected 3 cards, got {titles}")
-        kinds = await p.evaluate("() => [...document.querySelectorAll('.sg-card.s-open')].map(e=>e.dataset.key.split(':')[0])")
+        kinds = await p.evaluate("() => [...document.querySelectorAll('[data-key][data-state=open]')].map(e=>e.dataset.key.split(':')[0])")
         check(set(kinds) == {"flow-off", "repeat", "offer"}, f"a switched-off mission, a repeated question and an open offer: {kinds}")
-        badge = await p.text_content(".sl-tabs .sl-n")
+        badge = await p.text_content("[data-self-tabs] .k-tab:nth-child(2) .k-n")
         check(badge == "3", f"the tab counts them: {badge}")
-        grants = await p.evaluate("() => document.querySelectorAll('.sg-card[data-key^=\"flow-off\"] .sg-more li').length")
+        grants = await p.evaluate("() => document.querySelectorAll('[data-key^=\"flow-off\"] .k-fold .k-lines>*').length")
         check(grants > 0, f"the mission's card lists what it would be allowed ({grants} lines)")
         await p.screenshot(path=str(OUT / "1-suggested.png"))
 
         # 2. the three answers
         tasks0 = len((await api("/api/tasks")).get("tasks") or [])
-        await p.click(".sg-card[data-key^='repeat'] .pact")
-        await until(p, "() => !document.querySelector('.sg-card.s-open[data-key^=\"repeat\"]')")
+        await p.click("[data-key^='repeat'] [data-choice=approve]")
+        await until(p, "() => !document.querySelector('[data-key][data-state=open][data-key^=\"repeat\"]')")
         tasks = (await api("/api/tasks")).get("tasks") or []
         check(len(tasks) == tasks0 + 1 and any("top movers" in (t.get("prompt") or "") for t in tasks),
               "Schedule it added one daily schedule with the question", f"tasks after the yes: {[t.get('prompt') for t in tasks]}")
-        await p.click(".sg-card[data-key^='flow-off'] .pact")
-        await until(p, "() => !document.querySelector('.sg-card.s-open[data-key^=\"flow-off\"]')")
+        await p.click("[data-key^='flow-off'] [data-choice=approve]")
+        await until(p, "() => !document.querySelector('[data-key][data-state=open][data-key^=\"flow-off\"]')")
         flows_now = (await api("/api/flows")).get("flows") or []
         check(any(f.get("enabled") for f in flows_now if "news" in f.get("name", "").lower() or f.get("job") == "news-watch"),
               "Turn it on enabled the mission", f"flows: {[(f.get('name'), f.get('enabled')) for f in flows_now]}")
-        await p.click(".sg-card[data-key^='offer'] .endbtn:nth-of-type(3)")
-        await until(p, "() => [...document.querySelectorAll('details.br-done summary')].some(s=>/3 answered/.test(s.textContent))")
+        await p.click("[data-key^='offer'] [data-choice=never]")
+        await until(p, "() => [...document.querySelectorAll('[data-brief] details.k-fold summary')].some(s=>/3 answered/.test(s.textContent))")
         ok("Never retired the third; all three are under 'answered'")
         led = (await api("/api/audit?limit=60")).get("entries") or []
         acts = sorted({r.get("action") for r in led if str(r.get("action", "")).startswith("suggest.")})
         check(acts == ["suggest.approve", "suggest.never"], f"each answer is a ledger row: {acts}", f"ledger actions: {acts}")
-        await p.evaluate("document.querySelector('details.br-done').open=true")
+        await p.evaluate("document.querySelector('[data-brief] details.k-fold').open=true")
         await p.wait_for_timeout(400)
         await p.screenshot(path=str(OUT / "2-answered.png"))
 
         # 3. How I'm doing
-        await p.click(".sl-tabs button:nth-child(3)")
-        await until(p, "() => document.querySelectorAll('.sl-gap').length >= 4", 20000)
-        tiles = await p.evaluate("() => [...document.querySelectorAll('.sl-tile')].map(e=>e.textContent.trim())")
+        await p.click("[data-self-tabs] button:nth-child(3)")
+        await until(p, "() => document.querySelectorAll('[data-gap]').length >= 4", 20000)
+        tiles = await p.evaluate("() => [...document.querySelectorAll('.k-stat')].map(e=>e.textContent.trim())")
         ok(f"tiles: {tiles}")
-        gk = await p.evaluate("() => [...document.querySelectorAll('.sl-gap .sl-gk b')].map(e=>e.textContent)")
+        gk = await p.evaluate("() => [...document.querySelectorAll('[data-gap] .k-card-t')].map(e=>e.textContent[0].toLowerCase()+e.textContent.slice(1))")
         for want in ("it said it couldn't", "you corrected it", "it ended in an error", "you stopped it",
                      "it said it had done something that never ran"):
             check(want in gk, f"found: {want}", f"missing gap kind '{want}' in {gk}")
-        rows = await p.evaluate("() => [...document.querySelectorAll('.sl-list .sl-row b')].map(e=>e.textContent)")
+        rows = await p.evaluate("() => [...document.querySelectorAll('[data-brief] .k-row .k-row-t')].map(e=>e.textContent)")
         check("Brain" in rows and "Missions" in rows and "Telegram" in rows, f"what it can do here: {rows[:8]}")
         await p.screenshot(path=str(OUT / "3-how-im-doing.png"))
 
         # 4. Check now, with the AI
-        await p.click(".sl-check")
-        await until(p, "() => [...document.querySelectorAll('.sl-row b')].some(e=>e.textContent==='The AI can use Bento’s tools'||e.textContent===\"The AI can use Bento's tools\")", 60000)
+        await p.click("[data-brief] .k-head button.primary")
+        await until(p, "() => [...document.querySelectorAll('[data-brief] .k-row .k-row-t')].some(e=>e.textContent==='The AI can use Bento’s tools'||e.textContent===\"The AI can use Bento's tools\")", 60000)
         chk = (await api("/api/self")).get("check") or {}
         by = {r["id"]: r for r in chk.get("results") or []}
         check((by.get("brain") or {}).get("state") == "ok", f"the AI answered: {(by.get('brain') or {}).get('line')}")
         check((by.get("tools") or {}).get("state") == "ok", f"and called a tool through the gate: {(by.get('tools') or {}).get('line')}",
               f"tool check: {by.get('tools')}")
         check("recall" in STATE["calls"], "the stand-in was asked to call recall, and did")
-        await p.evaluate("document.querySelector('.sl-check').scrollIntoView({block:'center'})")
+        await p.evaluate("document.querySelector('[data-brief] .k-head').scrollIntoView({block:'center'})")
         await p.wait_for_timeout(500)
         await p.screenshot(path=str(OUT / "4-self-check-passed.png"))
 
@@ -340,10 +340,10 @@ async def main():
         check((by.get("brain") or {}).get("state") == "bad", f"the check says so: {(by.get('brain') or {}).get('line')}",
               f"brain check with the AI down: {by.get('brain')}")
         STATE["down"] = False
-        await p.click(".sl-tabs button:nth-child(1)")
-        await until(p, "() => [...document.querySelectorAll('.br-item .br-title')].some(e=>/The AI answers isn.t working/.test(e.textContent))", 15000)
+        await p.click("[data-self-tabs] button:nth-child(1)")
+        await until(p, "() => [...document.querySelectorAll('[data-item] .k-card-t')].some(e=>/The AI answers isn.t working/.test(e.textContent))", 15000)
         ok("the Brief has 'The AI answers isn't working' under Needs you, with a door")
-        door = await p.evaluate("() => !![...document.querySelectorAll('.br-item')].find(e=>/The AI answers/.test(e.textContent)&&[...e.querySelectorAll('button')].some(b=>b.textContent==='Open it'))")
+        door = await p.evaluate("() => !![...document.querySelectorAll('[data-item]')].find(e=>/The AI answers/.test(e.textContent)&&[...e.querySelectorAll('button')].some(b=>b.textContent==='Open it'))")
         check(door, "its card has Open it")
         await p.screenshot(path=str(OUT / "5-brief-item.png"))
         run = await api("/api/self/check", {})
@@ -352,23 +352,23 @@ async def main():
               "the next check that passed cleared it")
 
         # 6. the weekly reading
-        await p.click(".sl-tabs button:nth-child(3)")
-        await p.wait_for_selector(".sl-review", timeout=15000)
-        await p.click(".sl-review")
-        await until(p, "() => !!document.querySelector('.sl-read p')", 40000)
-        by_line = await p.text_content(".sl-by")
+        await p.click("[data-self-tabs] button:nth-child(3)")
+        await p.wait_for_selector("button:has-text('Read them now')", timeout=15000)
+        await p.click("button:has-text('Read them now')")
+        await until(p, "() => !!document.querySelector('[data-reading]')", 40000)
+        by_line = await p.text_content("[data-reading]")
         check("not a measurement" in by_line and "2 proposals" in by_line, f"the reading says whose it is: {by_line.strip()[:120]}",
               f"reading line: {by_line}")
-        await p.evaluate("document.querySelector('.sl-read').scrollIntoView({block:'center'})")
+        await p.evaluate("document.querySelector('[data-reading]').scrollIntoView({block:'center'})")
         await p.wait_for_timeout(400)
         await p.screenshot(path=str(OUT / "6-weekly-reading.png"))
-        await p.click(".sl-tabs button:nth-child(2)")
-        await until(p, "() => document.querySelectorAll('.sg-card.s-open .sg-ai').length >= 2", 15000)
-        ai = await p.evaluate("() => [...document.querySelectorAll('.sg-card.s-open')].map(e=>e.querySelector('.sg-title').textContent)")
+        await p.click("[data-self-tabs] button:nth-child(2)")
+        await until(p, "() => document.querySelectorAll('[data-key][data-state=open] .k-chip.acc').length >= 2", 15000)
+        ai = await p.evaluate("() => [...document.querySelectorAll('[data-key][data-state=open]')].map(e=>e.querySelector('.k-card-t').textContent)")
         check(len(ai) == 2 and not any("grant" in t.lower() for t in ai),
               f"two proposals, marked as the AI's, and the permission it asked for was dropped: {ai}", f"cards: {ai}")
         await p.screenshot(path=str(OUT / "7-proposed-by-the-ai.png"))
-        await p.click(".sg-card[data-key^='review'] .pact")
+        await p.click("[data-key^='review'] [data-choice=approve]")
         await p.wait_for_timeout(1200)
         ways = (await api("/api/ways")).get("ways") or []
         skills = (await api("/api/skills")).get("skills") or []
@@ -381,17 +381,17 @@ async def main():
         q.on("pageerror", lambda e: errs.append("phone: " + str(e)))
         await boot(q)
         await q.evaluate("BRIEF.tab='suggested';openApp('brief')")
-        await until(q, "() => document.querySelectorAll('.sg-card').length >= 1", 20000)
+        await until(q, "() => document.querySelectorAll('[data-brief] [data-key]').length >= 1", 20000)
         await q.wait_for_timeout(800)
-        small = await q.evaluate("() => [...document.querySelectorAll('.sl-app button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<39.5).map(b=>b.textContent.trim().slice(0,20)+':'+Math.round(b.getBoundingClientRect().height))")
-        check(not small, "every button on the phone's Suggested tab is at the touch floor (40px)", f"small buttons on the phone: {small}")
+        small = await q.evaluate("() => [...document.querySelectorAll('[data-brief] button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<43.5).map(b=>b.textContent.trim().slice(0,20)+':'+Math.round(b.getBoundingClientRect().height))")
+        check(not small, "every button on the phone's Suggested tab is at the touch floor (44px)", f"small buttons on the phone: {small}")
         wide = await q.evaluate("() => document.documentElement.scrollWidth > innerWidth + 1")
         check(not wide, "nothing runs off a 390px screen", "the page is wider than the phone")
         await q.screenshot(path=str(OUT / "8-phone-suggested.png"))
         await q.evaluate("selfTab('self')")
-        await until(q, "() => document.querySelectorAll('.sl-row').length >= 5", 20000)
+        await until(q, "() => document.querySelectorAll('[data-brief] .k-row').length >= 5", 20000)
         await q.wait_for_timeout(600)
-        small = await q.evaluate("() => [...document.querySelectorAll('.sl-app button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<39.5).map(b=>b.textContent.trim().slice(0,20)+':'+Math.round(b.getBoundingClientRect().height))")
+        small = await q.evaluate("() => [...document.querySelectorAll('[data-brief] button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<43.5).map(b=>b.textContent.trim().slice(0,20)+':'+Math.round(b.getBoundingClientRect().height))")
         check(not small, "and on How I'm doing", f"small buttons on the phone's How I'm doing: {small}")
         await q.screenshot(path=str(OUT / "9-phone-how-im-doing.png"))
 

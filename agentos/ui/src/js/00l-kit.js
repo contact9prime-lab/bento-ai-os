@@ -49,6 +49,9 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
+/* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
+function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+
 function kHead(o){
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
@@ -99,7 +102,7 @@ function kCard(o,...kids){
   if(o.label)c.setAttribute('aria-label',o.label);
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
-    if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
+    if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
     const t=kEl('div','k-row-txt');
     if(o.title)t.append(kEl('div','k-card-t',o.title));
     if(o.sub)t.append(kEl('div','k-card-s',o.sub));
@@ -300,6 +303,12 @@ function kChat(w,cid,title,height,placeholder){
    other on a narrow one */
 function kAside(main,aside){return kKids(kEl('div','k-aside'),[main,aside])}
 
+/* something you can open to read more: one line, and what is under it. `open` starts it open */
+function kFold(label,o,...kids){
+  const d=kEl('details','k-fold');if(o&&o.open)d.open=true;
+  d.append(kEl('summary','',label));return kKids(d,[kKids(kEl('div','k-fold-b'),kids)]);
+}
+
 /* a search box: the magnifier, then the field; `on` hears each change (the caller waits a beat) */
 function kSearch(placeholder,value,on){
   const w=kEl('label','k-search');w.append(kIc('search'));
@@ -367,7 +376,7 @@ function kSide(items,value,on,...main){
 function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='button';if(title)b.title=title;
   b.onclick=e=>{e.stopPropagation();on(e)};return b}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
-function kWords(text){return kEl('div','k-words',text)}
+function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
@@ -408,5 +417,6 @@ function kGallery(){
         kRow({lead:kMark('k_flag','#6d5bd0','sm'),title:'Weekly report',sub:'Fridays at 9:00',on:noop})])),
       kSec({title:'Notes and steps'},kNote('Something worth knowing.'),kNote('It worked.','ok'),kNote('This needs you.','warn'),
         kCard({sunk:true},kSteps([{label:'Start the repository',state:'done'},{label:'Make the company',state:'now'},{label:'Push the first commit'}])))),
+    kFold('More about this',{},kText('What most people never need, one tap away.')),
     kEmpty({icon:'k_book',title:'Nothing here yet',body:'An empty place says what fills it, with the one action that does.',action:kBtn('Add the first one',noop,{kind:'primary'})})));
 }

@@ -286,19 +286,19 @@ async def main():
         check(len(soul_cards) <= 1, "at most one")
         await p.evaluate("winsOf('chat').forEach(w=>closeWin(w))")
         await p.evaluate("openApp('brief')")
-        await p.wait_for_selector(".sl-tabs", timeout=15000)
+        await p.wait_for_selector("[data-self-tabs]", timeout=15000)
         await p.evaluate("(()=>{const w=winsOf('brief')[0];w.el.style.left='170px';w.el.style.top='40px';"
                          "w.el.style.width='1100px';w.el.style.height='770px'})()")
-        await p.click(".sl-tabs button:nth-child(2)")
+        await p.click("[data-self-tabs] button:nth-child(2)")
         if soul_cards:
-            await p.wait_for_selector(".sg-card .sg-soul", timeout=20000)
+            await p.wait_for_selector("[data-soul]", timeout=20000)
             await p.evaluate("() => { document.querySelectorAll('#toasts .toast, #aibubble').forEach(e=>e.remove());"
-                             "document.querySelector('.sg-soul').scrollIntoView({block:'center'}) }")
+                             "document.querySelector('[data-soul]').scrollIntoView({block:'center'}) }")
             await p.wait_for_timeout(500)
             await p.screenshot(path=str(OUT / "5-soul-card.png"))
             key = soul_cards[0]["key"]
-            await p.click(f".sg-card[data-key='{key}'] .pact")
-            await until(p, f"() => !document.querySelector('.sg-card.s-open[data-key=\"{key}\"]')")
+            await p.click(f"[data-key='{key}'] [data-choice=approve]")
+            await until(p, f"() => !document.querySelector('[data-key][data-state=open][data-key=\"{key}\"]')")
             now = (HOME / "soul.md").read_text()
             new_line = soul_cards[0]["action"]["new"]
             check(new_line in now and now != SOUL, "a yes wrote that one line: " + new_line, "soul after the yes:\n" + now)
@@ -306,14 +306,14 @@ async def main():
             check(len(kept) <= 1, f"nothing else in the soul changed ({len(kept)} line replaced)", f"lines gone: {kept}")
             rows = [r for r in (await api("/api/audit?limit=40")).get("entries") or [] if r.get("action") == "soul.write"]
             check(bool(rows), "a soul.write row is in the ledger")
-            await p.evaluate("document.querySelectorAll('details.br-done').forEach(d=>d.open=true)")
-            await p.wait_for_selector(f".sg-card[data-key='{key}'] button[title^='Put the soul back']", timeout=15000)
+            await p.evaluate("document.querySelectorAll('[data-brief] details.k-fold').forEach(d=>d.open=true)")
+            await p.wait_for_selector(f"[data-key='{key}'] button[title^='Put the soul back']", timeout=15000)
             await p.wait_for_timeout(4500)       # the toast that said so has gone
             await p.evaluate("(k) => { document.querySelectorAll('#toasts .toast, #aibubble').forEach(e=>e.remove());"
-                             "document.querySelector(`.sg-card[data-key='${k}']`).scrollIntoView({block:'center'}) }", key)
+                             "document.querySelector(`[data-key='${k}']`).scrollIntoView({block:'center'}) }", key)
             await p.wait_for_timeout(400)
             await p.screenshot(path=str(OUT / "6-soul-undo.png"))
-            await p.click(f".sg-card[data-key='{key}'] button[title^='Put the soul back']")
+            await p.click(f"[data-key='{key}'] button[title^='Put the soul back']")
             await p.wait_for_timeout(1500)
             check((HOME / "soul.md").read_text() == SOUL, "Undo put the soul back exactly as it was",
                   "soul after undo:\n" + (HOME / "soul.md").read_text())
@@ -325,12 +325,12 @@ async def main():
             await boot(q)
             await api(f"/api/self/suggestions/{key}/act", {"choice": "reopen"})
             await q.evaluate("openApp('brief')")
-            await q.wait_for_selector(".sl-tabs", timeout=15000)
-            await q.click(".sl-tabs button:nth-child(2)")
-            await q.wait_for_selector(".sg-card .sg-soul", timeout=20000)
-            over = await q.evaluate("() => { const c=document.querySelector('.sg-soul').getBoundingClientRect(); return [Math.round(c.left), Math.round(c.right)] }")
+            await q.wait_for_selector("[data-self-tabs]", timeout=15000)
+            await q.click("[data-self-tabs] button:nth-child(2)")
+            await q.wait_for_selector("[data-soul]", timeout=20000)
+            over = await q.evaluate("() => { const c=document.querySelector('[data-soul]').getBoundingClientRect(); return [Math.round(c.left), Math.round(c.right)] }")
             check(over[0] >= 0 and over[1] <= 390, f"the card fits a 390px phone: {over}", f"card runs to {over}")
-            await q.evaluate("() => document.querySelector('.sg-soul').scrollIntoView({block:'center'})")
+            await q.evaluate("() => document.querySelector('[data-soul]').scrollIntoView({block:'center'})")
             await q.wait_for_timeout(500)
             await q.screenshot(path=str(OUT / "7-phone-soul-card.png"))
             await ph.close()

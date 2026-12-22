@@ -54,6 +54,7 @@ import stat
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -210,7 +211,13 @@ def _fetch(url: str, dest: Path | None = None, cap: int = 2 * 1024 * 1024, progr
             return super().redirect_request(req, fp, code, msg, headers, newurl)
     opener = urllib.request.build_opener(_Stay)
     req = urllib.request.Request(url, headers={"User-Agent": "bento-browser-fetch"})
-    with opener.open(req, timeout=60) as r:
+    try:
+        r = opener.open(req, timeout=60)
+    except urllib.error.HTTPError as e:
+        raise ValueError(f"Bento's own browser couldn't be fetched: {u.hostname} answered {e.code}") from None
+    except OSError:         # URLError is one: no network, a proxy's no, a name that doesn't resolve
+        raise ValueError(f"Bento's own browser couldn't be fetched: {u.hostname} couldn't be reached") from None
+    with r:
         total = int(r.headers.get("Content-Length") or 0)
         if total > cap:
             raise ValueError("the download is larger than a browser build should be")

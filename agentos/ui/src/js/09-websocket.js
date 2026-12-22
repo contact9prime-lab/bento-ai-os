@@ -62,7 +62,7 @@ async function shellCmd(ev){
     switch(ev.action){
       case 'open_app':{
         const id=shellResolveApp(target);
-        if(!id)throw `no AgentOS app matches "${target}"`;
+        if(!id)throw `no Bento app matches "${target}"`;
         openApp(id);data=`opened ${APPS[id].title}`;break}
       case 'close_app':{
         const id=shellResolveApp(target);

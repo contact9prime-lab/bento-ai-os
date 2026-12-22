@@ -327,11 +327,11 @@ body.immersive ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--txt)
    place. It is a border, so it costs nothing. */
 body.immersive .win,body.immersive .deck-group,body.immersive #taskbar,body.immersive #omnibar,body.immersive #startmenu,
 body.immersive #powermenu,body.immersive #notifpanel,body.immersive #ctxmenu,body.immersive #ccpop,body.immersive #omnilist,
-body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive .toast,body.immersive .pgroup{
+body.immersive .ocard,body.immersive .dlg,body.immersive .procard,body.immersive .toast{
   border-top-color:color-mix(in srgb,var(--txt) 26%,transparent);border-bottom-color:rgba(0,0,0,.42)}
 body.immersive .win.active{border-top-color:color-mix(in srgb,var(--txt) 34%,transparent)}
 :root[data-theme=light] body.immersive .win,:root[data-theme=light] body.immersive .deck-group,:root[data-theme=light] body.immersive #taskbar,
-:root[data-theme=light] body.immersive #omnibar,:root[data-theme=light] body.immersive #startmenu,:root[data-theme=light] body.immersive .pgroup{
+:root[data-theme=light] body.immersive #omnibar,:root[data-theme=light] body.immersive #startmenu{
   border-top-color:rgba(255,255,255,.9);border-bottom-color:rgba(0,0,0,.14)}
 
 /* ---- dock: a shelf of glass with a lit rim ---- */
@@ -605,7 +605,7 @@ body.immersive .tool .out{border-top-color:color-mix(in srgb,var(--txt) 7%,trans
 body.immersive .think{border-left-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 body.immersive #composer{padding:10px 20px 18px}
 body.immersive #welcome{padding-top:9vh}
-body.immersive #welcome h1{font-size:var(--fs-3xl);font-weight:650;letter-spacing:-.03em;-webkit-text-fill-color:initial;color:var(--txt);background:none;filter:none;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+body.immersive #welcome h1{font-size:var(--fs-3xl);font-weight:650;letter-spacing:-.03em;-webkit-text-fill-color:initial;color:var(--txt);background:none;filter:none;text-shadow:none}
 body.immersive #welcome p{font-size:var(--fs-lg);color:color-mix(in srgb,var(--txt) 62%,transparent)}
 body.immersive .chips{max-width:640px;gap:10px}
 body.immersive .chip{padding:10px 16px;font-size:var(--fs-md)}
@@ -620,7 +620,7 @@ body.immersive #send:disabled{background:color-mix(in srgb,var(--txt) 14%,var(--
 body.immersive .msg.user .bubble{border-radius:18px 18px 6px 18px;
   background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--bg3)),color-mix(in srgb,var(--acc2) 16%,var(--bg3)));
   border-color:color-mix(in srgb,var(--acc) 40%,transparent);color:var(--txt)}
-body.immersive .chip{border-radius:14px;background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:color-mix(in srgb,var(--txt) 10%,transparent)}
+body.immersive .chip{border-radius:14px;color:var(--txt);background:var(--bg2);border-color:color-mix(in srgb,var(--txt) 13%,transparent)}
 body.immersive .chip:hover{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent);transform:translateY(-2px)}
 body.immersive #newchat,body.immersive .conv{border-radius:12px}
 body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 18%,var(--bg3));box-shadow:inset 2.5px 0 0 var(--acc);color:var(--txt);font-weight:500}
@@ -681,3 +681,6 @@ body.immersive.dev-mobile .win,body.immersive.dev-mobile .win.active{background:
   backdrop-filter:none;-webkit-backdrop-filter:none}
 body.immersive.dev-mobile .wiz.ob{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 body.immersive.dev-mobile #taskbar{border-left:none;border-right:none;border-bottom:none}
+
+/* the home scene's line about the Brief is a door */
+body.immersive .hm-now.door{pointer-events:auto;cursor:pointer;color:var(--txt);font-weight:600}

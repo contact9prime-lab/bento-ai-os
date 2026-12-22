@@ -528,7 +528,7 @@ function showWelcome(){
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())
-    w.appendChild(errBox({message:'Nothing can answer yet — this machine has no brain.',action:'brain'}));
+    w.insertBefore(errBox({message:'Nothing can answer yet. Choose an AI for '+agentName()+' to think with.',action:'brain'}),w.querySelector('.chips'));
   feed.appendChild(w);
 }
 async function loadModels(){
