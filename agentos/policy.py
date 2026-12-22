@@ -1131,8 +1131,8 @@ def call_id() -> str:
 _ASKED: "_cv.ContextVar[dict | None]" = _cv.ContextVar("approval_outcome", default=None)
 
 # how: "answered" (a person tapped yes or no; `via` says where, `approved` which),
-# "timeout" (nobody answered within `minutes`), "stopped" (the person pressed Stop)
-OUTCOMES = ("answered", "timeout", "stopped")
+# "timeout" (nobody answered within `minutes`), "nobody" (no screen open, no phone paired), "stopped" (the person pressed Stop)
+OUTCOMES = ("answered", "timeout", "stopped", "nobody")
 
 
 def note_outcome(how: str, **detail) -> None:

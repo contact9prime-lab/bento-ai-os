@@ -341,6 +341,10 @@ var OB_PANES={
      of somebody who has never seen this OS build one is a blank page; a sentence they
      can press is a demonstration. The box is still there, seeded from whichever chip
      they pick, because the thing being taught is that a sentence is the input. */
+  /* What they came to do, in their words; drawn by OB_WIRE.outcome and OB_WIRE.goal on the kit */
+  outcome:s=>`<div id="ob-outcome"></div>`,
+  goal:s=>`<div id="ob-goal"></div>`,
+
   /* what the person came to make (projects.py): drawn by OB_WIRE.project with text nodes,
      because a kind's words come from the server */
   project:s=>`<div id="ob-proj"><p class="mut">Reading what you can make…</p></div>`,
@@ -465,13 +469,72 @@ var OB_APP_IDEAS=[
    /api/setup/brain), the same list `bento setup` reads: no copy here to drift. */
 
 /* ---------- the wiring ---------- */
+/* What the outcome step says about each answer. The kinds are onboarding.OUTCOMES. */
+var OB_OUTCOMES=[
+  {value:'goal',title:'Reach something',icon:'k_flag',tint:'#0f766e',body:'A goal: a plan with dates, and today\'s step brought to you.'},
+  {value:'project',title:'Make something',icon:'k_layout',tint:'#6d5bd0',body:'A project: a website, a product, a campaign, with a team and a repository.'},
+  {value:'app',title:'Have a small tool',icon:'grid',tint:'#0369a1',body:'An app: a tracker, a calculator, a board, on your desktop.'},
+  {value:'look',title:'Just look around',icon:'globe',tint:'#8a94a6',body:'Nothing yet. Ask for anything in Chat when you\'re ready.'}];
+function obSaid(){return (((OB.state||{}).outcome)||{}).text||''}
 var OB_WIRE={
+  /* One sentence, and the card it sounds like lights up by itself. A tap on another card is the
+     person's and stays. The answer decides the next step, which opens with the sentence in it. */
+  outcome(s){
+    const box=$('#ob-outcome');if(!box)return;
+    const was=((OB.state||{}).outcome)||{},st={kind:was.kind||'',text:was.text||'',mine:!!was.kind};
+    let t=0;
+    const cards=kStack(),go=kBtn('Continue',async()=>{
+      if(!st.kind)return obMsg('pick the one that fits, or say it in a sentence','warn');
+      go.disabled=true;let d;
+      try{d=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:st.kind,text:st.text,all:OB.all})})}
+      catch(e){go.disabled=false;return obMsg(e.message,'warn')}
+      OB.state=d;OB.open=st.kind==='look'?(d.next||'outcome'):st.kind;obRender();
+    },{kind:'primary'});
+    const paint=()=>cards.replaceChildren(kChoices(OB_OUTCOMES,st.kind,v=>{st.kind=v;st.mine=true;paint()},210));
+    const inp=kInput({rows:2,max:600,value:st.text,label:'What you want to get done',placeholder:'I want to run a half marathon in March. Or: a website for my bakery. Or: something that tracks what I spend.',
+      on:v=>{st.text=v;clearTimeout(t);if(st.mine)return;t=setTimeout(async()=>{
+        try{const g=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({guess:true,text:v})});
+          if(!st.mine&&g.kind!==st.kind){st.kind=g.kind;paint()}}catch(e){}},350)}});
+    paint();
+    box.replaceChildren(kInline(kField('In your own words',inp),cards,kBar({},go)));
+  },
+  /* The first goal: the Goals app's own draft and save, with the plan shown before it is kept. */
+  goal(s){
+    const box=$('#ob-goal');if(!box)return;
+    const st=OB.goal||(OB.goal={text:obSaid(),draft:null,busy:false});
+    const put=(...k)=>{const b=$('#ob-goal');if(b)b.replaceChildren(kInline(...k))};
+    const paint=()=>{
+      if(st.busy)return put(kCard({mark:{icon:'sparkles',tint:'#0f766e'},title:'Working out a plan',sub:st.text},kText('This usually takes less than a minute.')));
+      const d=st.draft;
+      if(!d){
+        const i=kInput({rows:2,max:600,value:st.text,label:'What you want to reach',placeholder:'I want to…',on:v=>{st.text=v}});
+        return put(kField('What do you want to reach?',i,'A finish line helps: a number, a date, a thing that exists.'),
+          kBar({},kBtn('Make a plan',async()=>{if(st.text.trim().length<4)return i.focus();
+            st.busy=true;paint();
+            try{st.draft=await apiJSON('/api/goals/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:st.text})})}
+            catch(e){obMsg(e.message,'warn')}
+            st.busy=false;paint()},{kind:'primary',icon:'sparkles'})));
+      }
+      const steps=(d.plan||[]).filter(x=>x.kind!=='question');
+      put(kCard({tint:'#0f766e',mark:{icon:'k_flag',tint:'#0f766e'},title:d.title,sub:d.target||'',foot:[d.due?'By '+(d.due_words||d.due):'',d.company_name].filter(Boolean)}),
+        d.no_plan?kNote('No plan yet: '+d.no_plan+'. Keep the goal and ask for one in Chat.','warn'):null,
+        steps.length?kFlow(steps.slice(0,6).map(x=>goalPart(x))):null,
+        steps.length>6?kText('and '+(steps.length-6)+' more. You can change any of it in Goals.'):null,
+        kBar({},kBtn('Keep this goal',async()=>{
+          try{await apiJSON('/api/goals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}
+          catch(e){return obMsg(e.message,'warn')}
+          OB.goal=null;obMsg('✓ Kept. Its next step comes to you on the day.');goalsList(true).then(goalsElsewhere);obRefresh(true)},{kind:'primary',icon:'check'}),
+          kBtn('Say it differently',()=>{st.draft=null;paint()},{kind:'quiet'})));
+    };
+    if(s&&s.status==='done'&&!st.draft&&!st.busy)return put(kNote('Kept: '+s.detail,'ok'),kBar({},kBtn('Open Goals',()=>{obClose();openApp('goals')}),kBtn('Plan another',()=>{OB.goal={text:'',draft:null,busy:false};this.goal({status:'todo'})},{kind:'quiet'})));
+    paint();
+  },
   /* Pick a kind, name it, make it: the Projects app's own routes, with a team of its own and the
      repository on GitHub when it's connected (here otherwise). The rest is on the project page. */
   async project(s){
     const box=$('#ob-proj');if(!box)return;
     let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(kRoot(kNote(e.message,'err')));return}
-    const st={kind:'',name:''};
+    const st={kind:'',name:''},said=obSaid();
     const gh=d.connections.github;
     const inp=kInput({placeholder:'Give it a name',label:'Name',on:v=>{st.name=v.trim();go.disabled=!st.name||!st.kind}});inp.spellcheck=false;
     const go=kBtn('Make it',null,{kind:'primary'});go.disabled=true;
@@ -484,7 +547,7 @@ var OB_WIRE={
     go.onclick=async()=>{
       const slug=projSlug(st.name);if(!st.kind||!slug)return;
       go.disabled=true;obMsg('Making '+st.name+'…');
-      const spec={name:slug,title:st.name,kind:st.kind,team:{mode:'new'},github:gh.connected?'new':'none'};
+      const spec={name:slug,title:st.name,kind:st.kind,...(said?{brief:{goal:said}}:{}),team:{mode:'new'},github:gh.connected?'new':'none'};
       try{await apiJSON('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})}
       catch(e){obMsg(e.message,'warn');go.disabled=false;return}
       for(let i=0;i<60;i++){
@@ -759,6 +822,8 @@ var OB_WIRE={
       if(!box.dataset.touched)box.value=(OB_APP_IDEAS[i]||{}).prompt||'';
     };
     box.oninput=()=>{box.dataset.touched='1'};
+    // they said what they want already, on the outcome step
+    if(obSaid()&&(((OB.state||{}).outcome)||{}).kind==='app'){box.value=obSaid();box.dataset.touched='1'}
     if(picks)picks.querySelectorAll('input[name=ob-app]').forEach(r=>r.onchange=pick);
     pick();
     $('#ob-app-go').onclick=()=>{

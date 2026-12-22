@@ -31,7 +31,7 @@ ACCOUNT_ROUTES = (
     "/api/companies", "/api/company", "/api/ways", "/api/twin", "/api/conversations", "/api/missions", "/api/devices/alarms", "/api/devices/company", "/api/devices/escalation", "/api/devices/share", "/api/voiceprint",
     "/api/drama", "/api/ethics", "/api/evals", "/api/fabric", "/api/files/which", "/api/sites", "/api/recordings", "/api/seal", "/api/vault", "/api/flows", "/api/freetalk",
     "/api/grants", "/api/handoff", "/api/hands", "/api/hooks", "/api/intent", "/api/jobs", "/api/kg", "/api/knowledge",
-    "/api/logs", "/api/mcp", "/api/memories", "/api/office", "/api/onboarding", "/api/oversight", "/api/page", "/api/phone", "/api/plane/llm", "/api/projects",
+    "/api/goals", "/api/logs", "/api/mcp", "/api/memories", "/api/office", "/api/onboarding", "/api/oversight", "/api/page", "/api/phone", "/api/plane/llm", "/api/projects",
     "/api/policy/trace", "/api/provision/zero", "/api/quarantine", "/api/remote/login",
     "/api/remote/logout", "/api/self", "/api/session", "/api/setup/say", "/api/shared", "/api/shell/result",
     "/api/shell/sui", "/api/skills", "/api/spaces", "/api/speech", "/api/stage", "/api/standby/peer",

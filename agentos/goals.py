@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS goals (
 CREATE TABLE IF NOT EXISTS goal_steps (
     id TEXT PRIMARY KEY, goal_id TEXT, pos INTEGER, kind TEXT, title TEXT, detail TEXT DEFAULT '',
     due TEXT DEFAULT '', state TEXT DEFAULT 'todo', owner TEXT DEFAULT '', options TEXT DEFAULT '[]',
-    note TEXT DEFAULT '', result TEXT DEFAULT '', moved INTEGER DEFAULT 0, created_at REAL, done_at REAL DEFAULT 0
+    note TEXT DEFAULT '', result TEXT DEFAULT '', agreed INTEGER DEFAULT 0, moved INTEGER DEFAULT 0, created_at REAL, done_at REAL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS goal_steps_goal ON goal_steps(goal_id, pos);
 CREATE TABLE IF NOT EXISTS goal_log (
@@ -474,12 +474,14 @@ def clean_plan(raw, now: float | None = None, limit: int = MAX_STEPS) -> tuple[l
     return out, dropped
 
 
-def _add_step(store, gid: str, pos: int, s: dict) -> str:
+def _add_step(store, gid: str, pos: int, s: dict, agreed: bool = False) -> str:
+    """`agreed`: the person saw this step and who does it when they said yes, so a department
+    given it needs no second yes to hand it to its own people. One Bento added by itself isn't."""
     sid = secrets.token_hex(5)
-    store.db.execute("INSERT INTO goal_steps (id, goal_id, pos, kind, title, detail, due, owner, options, created_at) "
-                     "VALUES (?,?,?,?,?,?,?,?,?,?)",
+    store.db.execute("INSERT INTO goal_steps (id, goal_id, pos, kind, title, detail, due, owner, options, agreed, created_at) "
+                     "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                      (sid, gid, pos, s["kind"], s["title"], s["detail"], s["due"], s.get("owner") or "",
-                      json.dumps(s.get("options") or []), time.time()))
+                      json.dumps(s.get("options") or []), int(agreed and s["kind"] == "work"), time.time()))
     return sid
 
 
@@ -533,7 +535,7 @@ def create(cfg: dict, store, title: str, target: str = "", due: str = "", start:
                      (gid, g["title"], g["why"], g["start"], g["target"], g["due"], g["unit"], g["from_n"], g["to_n"],
                       g["from_n"], g["company"], g["space_id"], conversation_id or "", g["look"], 6, t, t, t))
     for i, s in enumerate(rows):
-        _add_step(store, gid, i, _place(cfg, store, g, s, dropped))
+        _add_step(store, gid, i, _place(cfg, store, g, s, dropped), agreed=True)
     store.db.commit()
     note_change(store, gid, f"Goal kept{', with ' + _n(len(rows), 'step') if rows else ''}.", "made", who)
     return {"goal": get(store, gid), "dropped": dropped, "company": (co or {}).get("name") or ""}
@@ -653,7 +655,7 @@ def add_steps(cfg: dict, store, gid: str, raw, who: str = "you", now: float | No
         if (s["title"].lower(), s["due"]) in same:
             continue                       # asked again: the step is there already
         s = _place(cfg, store, g, s, dropped)
-        sid = _add_step(store, gid, pos, s)
+        sid = _add_step(store, gid, pos, s, agreed=who == "you")
         pos += 1
         made.append({**s, "id": sid})
     store.db.commit()
@@ -666,7 +668,7 @@ def add_steps(cfg: dict, store, gid: str, raw, who: str = "you", now: float | No
 
 def find_step(store, gid: str, ref: str) -> dict | None:
     rows = steps(store, gid)
-    ref = str(ref or "").strip()
+    ref = str(ref or "").strip().strip("#\"'` ")          # an id is shown to them as #id
     hit = next((s for s in rows if s["id"] == ref), None)
     if hit:
         return hit
@@ -764,6 +766,8 @@ def edit_step(cfg: dict, store, sid: str, patch: dict, who: str = "you") -> dict
         if not o:
             raise GoalError(f"nobody here is called {_plain(patch['owner'], 40)}")
         out["owner"] = o
+    if s["kind"] == "work" and out.keys() & {"title", "detail", "owner"}:
+        out["agreed"] = int(who == "you")          # words the person hasn't seen aren't agreed to
     if out:
         store.db.execute("UPDATE goal_steps SET " + ", ".join(f"{k}=?" for k in out) + " WHERE id=?", (*out.values(), sid))
         store.db.commit()
@@ -1021,7 +1025,9 @@ def work_prompt(store, goal: dict, s: dict, cfg: dict, now: float | None = None)
             + ("\n\nWhat they told us:\n" + "\n".join(known) if known else "")
             + ("\n\nDone before this:\n" + "\n".join(done) if done else "")
             + "\n\nDo the whole step, not a plan for it, and hand back the finished thing: what you made or found, the file "
-              "or link, and anything they must decide. Put files in the workspace and name them.")
+              "or link, and anything they must decide. This runs on its own and nobody is at the screen, so work with the tools "
+              "you have rather than asking for another one. If you can save a file, save it in the workspace and name it. If you "
+              "can't, hand back the finished text itself, in full.")
 
 
 # ---------------------------------------------------------------------------
@@ -1194,7 +1200,8 @@ def preview(cfg: dict, store, d: dict, now: float | None = None) -> dict:
         co = (company_for(cfg, store, words_, named) if named else None) or company_for(cfg, store, words_)
     g = {"company": (co or {}).get("id") or ""}
     placed = [_place(cfg, store, g, s, dropped) for s in rows]
-    return {**d, "company": (co or {}).get("name") or "none", "company_name": (co or {}).get("name") or "",
+    return {**d, "due_words": day_words(d.get("due") or "", now) if d.get("due") else "",
+            "company": (co or {}).get("name") or "none", "company_name": (co or {}).get("name") or "",
             "plan": [{**s, "when": when_words({**s, "state": "todo"}, now),
                       "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in placed],
             "dropped": list(d.get("dropped") or []) + dropped}
@@ -1229,6 +1236,24 @@ def chat(store, gid: str) -> str:
     store.db.execute("UPDATE goals SET conversation_id=? WHERE id=?", (cid, gid))
     store.db.commit()
     return cid
+
+
+def hello(store, gid: str) -> None:
+    """The first message in the chat of a goal kept from the app: what was kept and what comes
+    next, from the rows. A goal kept in a chat already has the conversation that made it."""
+    v = view(store, get(store, gid) or {}, None, full=True)
+    cid = chat(store, gid)
+    if store.get_messages(cid):
+        return
+    work = [s for s in v["steps"] if s["kind"] == "work"]
+    said = [f"Your goal is kept: **{v['title']}**" + (f", by {v['due_words']}." if v["due"] else ".")]
+    if v["next"] and v["next"]["kind"] != "work":
+        said.append(f"Next is {v['next']['title']}" + (f", {v['next']['when']}" if v["next"]["when"] else "") + ". I'll bring it to you on the day.")
+    if work:
+        said.append("I'm doing " + _n(len(work), "step") + " of it: " + "; ".join(s["title"] for s in work[:4]) + ".")
+    said += ["I'd like to know: " + q["title"] for q in v["questions"][:3]]
+    said.append("Tell me here when you've done something, or when something changes, and I'll change the plan.")
+    store.add_message(cid, "assistant", "\n\n".join(said))
 
 
 def chat_index(store) -> dict:

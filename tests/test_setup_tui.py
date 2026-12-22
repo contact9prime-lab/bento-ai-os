@@ -235,5 +235,5 @@ def test_a_new_machine_is_asked_one_agent_or_a_company(machine, monkeypatch, cap
     setup_tui.run(cfg, store)
     saved = cfgmod.load_config()
     assert saved["onboarding"]["shape"] == "one" and saved["persona"] == "founder"
-    assert [s["id"] for s in ob.state(saved, store)["steps"]] == list(ob.PLANS["one"])
+    assert [s["id"] for s in ob.state(saved, store)["steps"]] == [x for x in ob.PLANS["one"] if x not in ("goal", "project", "app")]
     assert "a shows them" in capsys.readouterr().out

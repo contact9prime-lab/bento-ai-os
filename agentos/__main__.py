@@ -5283,6 +5283,117 @@ def _recordings_cli(args):
         raise SystemExit(1)
 
 
+def _goals_cli(args):
+    """`bento goals`: what you want to reach, the plan, and today's step (agentos/goals.py). It reads
+    and writes the same rows as the Goals app, so it works with the server down. Only `plan` needs
+    a brain: it asks the one this machine runs on."""
+    import asyncio
+
+    from . import goals as gm
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+    uid = getattr(args, "user", "") or ""
+
+    def fail(msg):
+        print(f"✗ {msg}")
+        raise SystemExit(1)
+
+    def goal(ref):
+        g = gm.find(store, ref)
+        return g or fail(f"no goal called {ref!r} (bento goals lists them)" if ref else "which goal? bento goals lists them")
+
+    def show(g):
+        print(gm.text(gm.view(store, gm.get(store, g["id"]), cfg, full=True)))
+
+    def line(v):
+        n = v["next"]
+        print(f"  {v['title']}  [{v['standing']['words']}]" + (f"  {v['progress_words']}" if v["progress_words"] else "")
+              + (f"  {v['left']}" if v["left"] else ""))
+        if n:
+            print(f"      {'Bento' if n['kind'] == 'work' else 'next'}: {n['title']}" + (f" ({n['when']})" if n["when"] else ""))
+        for q in v["questions"]:
+            print(f"      ? {q['title']}   bento goals answer \"{v['title']}\" \"...\"")
+
+    def due():
+        from datetime import date, timedelta
+        d = args.day.strip().lower()
+        return "" if not d else (date.today() + timedelta(days=1)).isoformat() if d == "tomorrow" \
+            else date.today().isoformat() if d == "today" else gm.clean_day(d) or fail(f"{args.day!r} isn't a date like 2027-03-14")
+
+    try:
+        if act in ("list", "today"):
+            rows = gm.due_now(store, cfg) if act == "today" else [gm.view(store, g, cfg) for g in gm.listing(store)]
+            if not rows:
+                print("  Nothing is due today." if act == "today" else
+                      "  No goals yet. Say one:  bento goals plan \"I want to run a half marathon in March\"")
+            for v in rows:
+                line(v)
+            return
+        if act == "plan":
+            from . import executors as execmod
+            said = " ".join(rest).strip() or fail("say what you want to reach")
+            print("  Working out a plan…")
+            reply, _who, why = asyncio.run(execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, "", due()), timeout=150))
+            d = None if why else gm.read_draft(reply)
+            if d is None:
+                fail(f"no plan came back: {why or 'the answer could not be read'}. bento goals add keeps it without one")
+            d = gm.preview(cfg, store, d)
+            print(f"\n  {d['title']}" + (f"\n  {d['target']}" if d["target"] else "") + (f"\n  by {d['due']}" if d["due"] else "")
+                  + (f"\n  {d['company_name']} works on it" if d["company_name"] else ""))
+            for s in d["plan"]:
+                print(f"    {'?' if s['kind'] == 'question' else '○'} {s['due'] or '          '}  {s['title']}"
+                      + (f"  ({s['owner_words']})" if s["owner_words"] else "  (checkpoint)" if s["kind"] == "checkpoint" else ""))
+            if not args.yes and input("\n  Keep it? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("  Not kept.")
+                return
+            g = gm.create(cfg, store, d["title"], target=d["target"], due=d["due"], start=d["start"], why=d["why"], plan=d["plan"],
+                          company=d["company"], unit=d["unit"], from_n=d["from_n"], to_n=d["to_n"])["goal"]
+            gm.hello(store, g["id"])
+            gm.ledger(store, uid, "goal.write", g, "kept a goal", surface="tui")
+            print("✓ Kept. Its next step comes to you on the day.")
+            return
+        if act == "add":
+            g = gm.create(cfg, store, " ".join(rest) or fail("what do you want to reach?"), target=args.target, due=due(),
+                          company="none", plan=[{"title": t.rpartition("@")[0] or t, "due": t.rpartition("@")[2] if "@" in t else ""}
+                                                for t in args.step or []])["goal"]
+            gm.hello(store, g["id"])
+            gm.ledger(store, uid, "goal.write", g, "kept a goal", surface="tui")
+            print("✓ Kept.")
+            return show(g)
+        g = goal(rest[0] if rest else "")
+        if act == "show":
+            return show(g)
+        if act == "step":
+            made, dropped = gm.add_steps(cfg, store, g["id"], [{"title": " ".join(rest[1:]), "due": due()}])
+            print("✓ Added." if made else "✗ " + ("; ".join(dropped) or "that step is already in the plan"))
+        elif act in ("done", "skip", "move", "reopen"):
+            s = gm.find_step(store, g["id"], " ".join(rest[1:])) or fail("no step like that (bento goals show lists them)")
+            r = gm.set_step(store, s["id"], act, note=args.note, due=due())
+            print(f"✓ {'Done' if act == 'done' else 'Moved' if act == 'move' else 'Dropped' if act == 'skip' else 'Open again'}: {s['title']}")
+            n = gm.next_up(gm.steps(store, r["goal"]["id"]))
+            if n:
+                print(f"  Next: {n['title']}" + (f" ({gm.when_words(n)})" if gm.when_words(n) else ""))
+        elif act == "answer":
+            q = next((s for s in gm.steps(store, g["id"]) if s["kind"] in ("question", "checkpoint") and s["state"] == "todo"), None) or fail("nothing is being asked about this goal")
+            gm.set_step(store, q["id"], "answer", note=" ".join(rest[1:]))
+            print(f"✓ Answered: {q['title']}")
+        elif act == "progress":
+            n = rest[1] if len(rest) > 1 else fail("what number is it at now?")
+            print("✓ " + (gm.progress_words(gm.set_progress(store, g["id"], n, args.note)) or f"Noted: {n}"))
+        elif act in ("pause", "reached", "drop", "carry-on"):
+            gm.edit(cfg, store, g["id"], {"state": {"pause": "paused", "drop": "dropped", "carry-on": "active"}.get(act, act)})
+            print("✓ " + gm.view(store, gm.get(store, g["id"]), cfg)["standing"]["words"])
+        elif act == "delete":
+            if not args.yes and input(f"  Delete {g['title']!r} and its plan? [y/N] ").strip().lower() not in ("y", "yes"):
+                return
+            gm.remove(store, g["id"])
+            print("✓ Deleted. Its chat stays in Chat.")
+        gm.file_due(store)
+        gm.ledger(store, uid, "goal.write", g, act, surface="tui")
+    except gm.GoalError as e:
+        fail(e)
+
+
 def _project_cli(args):
     """`bento project` — your projects (agentos/projects.py): something you want to make, with a
     team (a company of its own or one you have), its own knowledge, a git repository and the
@@ -14811,6 +14922,17 @@ def main():
     p_recs.add_argument("--send", default="", choices=["", "telegram", "whatsapp", "notify"], help="step: where to send (with --text)")
     p_recs.add_argument("--text", default="", help="step: what to send")
     p_recs.add_argument("--at", type=int, default=-1, help="step: put it before this step number (1 = first); unstep: which to take out")
+    p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
+    p_goal.add_argument("action", nargs="?", default="list",
+                        choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer",
+                                 "progress", "pause", "carry-on", "reached", "drop", "delete"])
+    p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number")
+    p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")
+    p_goal.add_argument("--target", default="", help="add: how you'll know it's reached")
+    p_goal.add_argument("--step", action="append", help="add: a step, with @2027-01-31 after it for its day (repeat it)")
+    p_goal.add_argument("--note", default="", help="done, skip, move, progress: what happened")
+    p_goal.add_argument("--yes", action="store_true", help="plan, delete: don't ask")
+    p_goal.add_argument("--user", default="", help="whose goals, on a machine with accounts")
     p_proj = verb("project", help="your projects: something to make, with a team, its own knowledge, git and extensions",
                   aliases=("projects",))
     p_proj.add_argument("action", nargs="?", default="list",
@@ -15238,6 +15360,8 @@ def main():
         _ways_cli(args)
     elif args.cmd == "kg":
         _kg_cli(args)
+    elif args.cmd in ("goal", "goals"):
+        _goals_cli(args)
     elif args.cmd in ("project", "projects"):
         _project_cli(args)
     elif args.cmd == "services":

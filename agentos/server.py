@@ -12785,6 +12785,20 @@ async def _flow_approval(run_id: str, name: str, args: dict, reason: str,
         nobody["hit"] = True
         if not park:
             await filed()
+    # A step of a goal runs on its own, often with every screen closed. Asking there held the
+    # whole step for a quarter of an hour over a word count nobody had to do. With no screen open
+    # and no phone to ask, the answer is known: no, now, and the work goes on without it. A run
+    # that can wait still waits, on the Brief.
+    uid = usersmod.current()
+    if (origin or {}).get("agreed") is not None and not _someone_here(uid) and not _approval_phones(_run_conversation(run)):
+        from .policy import note_outcome
+        note_outcome("nobody")
+        state["store"].log("policy", f"{flow or run_id} asked for {name} with no screen open and no phone paired: not done",
+                           {"run_id": run_id, "flow": flow, "tool": name})
+        if park:
+            from .agent import PARK
+            return PARK
+        return False
     if origin.get("surface") == "telegram" and state.get("telegram") and chat_id_of(origin, run):
         ok = await state["telegram"].ask_approval(int(chat_id_of(origin, run)), name, args,
                                                   reason, offer=offer, timeout=timeout,
@@ -18112,6 +18126,23 @@ async def api_onboarding_shape(body: dict):
     try:
         onboardmod.set_shape(state["cfg"], str(b.get("shape") or ""), str(b.get("use") or ""),
                              bool(b.get("screen")))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(state["cfg"])
+    return onboardmod.state(state["cfg"], state["store"], show_all=bool(b.get("all")))
+
+
+@app.post("/api/onboarding/outcome")
+async def api_onboarding_outcome(body: dict):
+    """What the person came to do: a goal, a project, an app or a look around. `guess` only
+    reads which one the sentence sounds like, and writes nothing."""
+    from . import teamlink
+    b = body or {}
+    text = teamlink.plain(b.get("text"), 600, newlines=False)
+    if b.get("guess"):
+        return {"kind": onboardmod.guess_outcome(text)}
+    try:
+        onboardmod.set_outcome(state["cfg"], str(b.get("kind") or ""), text)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(state["cfg"])
@@ -26261,7 +26292,7 @@ async def api_goal_create(body: dict):
                               start=b.get("start") or "", why=b.get("why") or "", plan=b.get("plan") or [],
                               company=str(b.get("company") or ""), unit=b.get("unit") or "", from_n=b.get("from_n"),
                               to_n=b.get("to_n"), look=str(b.get("look") or "")))
-        gm.chat(store, got["goal"]["id"])
+        gm.hello(store, got["goal"]["id"])
         gm.file_due(store)
     except Exception as e:                                           # noqa: BLE001
         return _goal_err(e)
@@ -26426,10 +26457,10 @@ async def _goal_job(uid: str, g: dict, step: dict | None, why: str) -> None:
                 ok, said = await _goal_work(uid, g, step, cid)
             else:
                 prefix = "mcp__bento__" if execmod.resolve_engine(state["cfg"]) != "aria" else ""
-                ok, said = await _goal_turn(uid, cid, f"How is this going? ({why})",
+                ok, said = await _goal_turn(uid, cid, f"{state['cfg'].get('agent_name') or 'Bento'} checked on this goal: {why}",
                                             gm.review_prompt(store, gm.get(store, g["id"]), state["cfg"], why, prefix=prefix))
                 if ok:
-                    gm.note_change(store, g["id"], "Bento looked at the plan. " + _first_words(said, 400), "look", "Bento")
+                    gm.note_change(store, g["id"], f"Bento looked at the plan ({why}).", "look", "Bento")   # each change it made has a line of its own
         except Exception as e:                                       # noqa: BLE001
             said = f"{type(e).__name__}: {e}"
             with contextlib.suppress(Exception):
@@ -26475,15 +26506,16 @@ async def _goal_work(uid: str, g: dict, step: dict, cid: str) -> tuple[bool, str
     meta = {"goal": g["id"]}
     if kind == "department":
         res = (await state["fabric"].department_task(name, task, conversation_id=cid, company=g["company"],
-                                                     space_id=g["space_id"]))["result"]
+                                                     space_id=g["space_id"], agreed=bool(step.get("agreed"))))["result"]
         ok, said, meta = res.get("status") in ("ok", "partial"), res.get("content") or res.get("fault") or "", {**meta, "department": name}
     elif kind == "agent" and store.get_subagent(name):
         res = await state["fabric"].run_subagent(store.get_subagent(name), task, conversation_id=cid,
-                                                 space_id=g["space_id"], escalate=True)
+                                                 space_id=g["space_id"], escalate=True,
+                                                 origin={"surface": "chat", "ref": "goal", "agreed": []})
         ok, said, meta = res.get("status") == "ok", res.get("content") or res.get("fault") or "", {**meta, "speaker": name}
     else:
         prefix = "mcp__bento__" if execmod.resolve_engine(cfg) != "aria" else ""
-        ok, said = await _goal_turn(uid, cid, step["title"], "\n\nThis is one of your own steps in this goal. Do it now. Hand parts of it to "
+        ok, said = await _goal_turn(uid, cid, f"{cfg.get('agent_name') or 'Bento'} started its own step: {step['title']}", "\n\nThis is one of your own steps in this goal. Do it now. Hand parts of it to "
                                     f"your team when somebody fits. Bento marks it done when you finish: don't call {prefix}goal_update "
                                     "for this step.\n\n" + task)
         res, meta = {}, None
@@ -27763,7 +27795,9 @@ async def _run_chat(cid: str, data: dict):
             umeta = {**({"images": images} if images else {}),
                      **({"files": files} if files else {}),
                      **({"version": vnum} if vnum else {}),
-                     **({"stage_at": _stage_at(data)} if _stage_at(data) else {})}
+                     **({"stage_at": _stage_at(data)} if _stage_at(data) else {}),
+                     # Bento started this turn on a goal by itself: never shown as the person's words
+                     **({"by": "bento"} if data.get("_goal") else {})}
             user_mid = store.add_message(cid, "user", typed, umeta or None)
             entry = {"role": "user", "content": _stage_words(data) + text}
             if images:

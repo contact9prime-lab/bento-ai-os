@@ -3168,6 +3168,11 @@ def child_env(engine: str = "claude-code") -> dict:
            if (k in ENV_KEEP or k in names or k.startswith("LC_") or k.startswith(prefixes))
            and k not in API_BILLING_VARS and k not in PARENT_SESSION_VARS}
     env["CLAUDE_CODE_ENTRYPOINT"] = "agentos"
+    if engine == "claude-code":
+        # A tool call that runs past two minutes is otherwise moved to the background and the turn
+        # ends without it (measured on 2.1.355): a department came back "being drafted now, nothing
+        # is finished yet". Our calls ARE the work, so the run waits for them (BRIDGE_CALL_MS).
+        env["CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS"] = "0"
     # The CLI shells out to its own helpers (node, ripgrep, git). Under systemd
     # this process's PATH lacks ~/.local/bin, so hand the child the same extended
     # PATH we used to find the CLI itself — resolving the executable and then

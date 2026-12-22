@@ -198,6 +198,7 @@ ASKS = {"needs_you": "Do", "decide": "Decide"}
 EXPECT = (("audit-", "Read what the auditor found, then accept the work or have it redone."),
           ("review-", "A boss did not sign this off. Read why, then accept it or send it back."),
           ("parked:", "A mission is paused until you answer."),
+          ("goalq:", "Your plan waits on this. Open the goal to answer in your own words."),
           ("selfcheck-", "Bento checked itself and found this. Open it to see what fixes it."))
 
 

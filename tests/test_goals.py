@@ -496,3 +496,110 @@ def test_a_draft_with_no_brain_says_so_and_keeps_their_words(app, monkeypatch):
     d = c.post("/api/goals/draft", json={"text": "I want to finish my thesis by May", "due": "2099-05-01"}).json()
     assert d["title"].startswith("Finish my thesis") and d["no_plan"] == "no brain is set up" and d["due"] == "2099-05-01"
     assert goals.listing(store) == []
+
+
+def test_a_step_is_found_by_the_id_as_it_is_shown(w):
+    """The lead reads `#id` in the plan and writes it back that way; its first real look at a plan
+    changed nothing because of the `#`."""
+    cfg, store = w
+    g = goals.create(cfg, store, "Run a half marathon", company="none", plan=[{"title": "Run 3 km"}])["goal"]
+    s = goals.steps(store, g["id"])[0]
+    for ref in ("#" + s["id"], f'"{s["id"]}"', s["id"]):
+        assert goals.find_step(store, g["id"], ref)["id"] == s["id"]
+
+
+def test_claude_code_waits_for_a_long_hand_over():
+    """Newer Claude Code moves a tool call past two minutes to the background and ends its turn, so a
+    department came back "nothing is finished yet"."""
+    from agentos import executors
+    assert executors.child_env("claude-code")["CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS"] == "0"
+    assert "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS" not in executors.child_env("codex")
+
+
+def test_a_goal_kept_from_the_app_has_a_first_message_in_its_chat(w):
+    cfg, store = w
+    g = goals.create(cfg, store, "Run a half marathon", due="2027-03-14", company="none",
+                     plan=[{"title": "Run 3 km"}, {"title": "Find a race", "by": "lead"}, {"kind": "question", "title": "Any injury?"}])["goal"]
+    goals.hello(store, g["id"])
+    goals.hello(store, g["id"])
+    msgs = store.get_messages(goals.get(store, g["id"])["conversation_id"])
+    assert len(msgs) == 1 and msgs[0]["role"] == "assistant"
+    assert "Run 3 km" in msgs[0]["content"] and "Find a race" in msgs[0]["content"] and "Any injury?" in msgs[0]["content"]
+
+
+def test_a_step_the_person_agreed_to_is_marked_and_one_bento_adds_is_not(w):
+    cfg, store = w
+    g = goals.create(cfg, store, "Ten customers", company="none", plan=[{"title": "Find a race", "by": "researcher"}])["goal"]
+    goals.add_steps(cfg, store, g["id"], [{"title": "Draft a page", "by": "researcher"}], who="Bento")
+    goals.add_steps(cfg, store, g["id"], [{"title": "Draft a letter", "by": "researcher"}])
+    got = {s["title"]: s["agreed"] for s in goals.steps(store, g["id"])}
+    assert got == {"Find a race": 1, "Draft a page": 0, "Draft a letter": 1}
+    sid = goals.steps(store, g["id"])[0]["id"]
+    goals.edit_step(cfg, store, sid, {"title": "Find a race and pay for it"}, who="Bento")
+    assert goals.steps(store, g["id"])[0]["agreed"] == 0, "new words are not what they agreed to"
+
+
+def test_an_agreed_step_goes_to_the_departments_own_people_without_a_second_yes():
+    """Live, a department given a step at 08:00 waited for a yes to its own hand-over, with nobody
+    there, and handed back "nothing is finished yet"."""
+    from agentos import fabric
+    from agentos.policy import _NEEDS_PERSON
+    asked = []
+
+    class Bud:
+        def pause(self): pass
+        def resume(self): pass
+
+    async def approvals(run_id, name, args, reason, offer, origin):
+        asked.append((name, args))
+        return False
+    cp = fabric.ControlPlane.__new__(fabric.ControlPlane)
+    cp.approvals, cp.instances = approvals, {}
+
+    async def emit(*a, **k):
+        return None
+    cp._emit = emit
+
+    async def go(origin, name, args, person=False):
+        tok = _NEEDS_PERSON.set(person)
+        try:
+            return await cp._approver("r", "ref", origin, Bud(), "balanced")(name, args, "", None)
+        finally:
+            _NEEDS_PERSON.reset(tok)
+    agreed = {"surface": "chat", "agreed": ["copywriter"]}
+    assert asyncio.run(go(agreed, "delegate", {"subagent": "copywriter"})) is True and not asked
+    assert not asyncio.run(go(agreed, "delegate", {"subagent": "accountant"})), "somebody else's is asked"
+    assert not asyncio.run(go(agreed, "run_command", {"command": "ls"})), "what they then do is asked as always"
+    assert not asyncio.run(go(agreed, "delegate", {"subagent": "copywriter"}, person=True)), "a person's decision stays one"
+    assert not asyncio.run(go({"surface": "chat"}, "delegate", {"subagent": "copywriter"}))
+    assert len(asked) == 4
+
+
+def test_with_no_screen_and_no_phone_a_goals_step_is_told_no_at_once(monkeypatch):
+    """Live: a colleague checking a draft at 08:01 asked to run code, and the step stood still for a
+    quarter of an hour in front of nobody."""
+    from agentos import policy, server
+    seen, asks = {}, []
+
+    async def card(*a, **k):
+        asks.append(a)
+        return True
+    monkeypatch.setattr(server, "request_approval", card)
+    monkeypatch.setattr(server, "_approval_phones", lambda cid: [])
+    monkeypatch.setitem(server.state, "clients", [])
+    goal, other = {"surface": "chat", "agreed": []}, {"surface": "chat"}
+
+    async def go(origin):
+        d = {}
+        tok = policy._ASKED.set(d)
+        try:
+            return await server._flow_approval("no-such-run", "run_python", {"code": "1"}, "", None, origin), d
+        finally:
+            policy._ASKED.reset(tok)
+    ok, seen = asyncio.run(go(goal))
+    assert ok is False and seen["how"] == "nobody" and not asks
+    ok, _ = asyncio.run(go(other))
+    assert ok and len(asks) == 1, "anything that isn't a goal's step asks as before"
+    monkeypatch.setattr(server, "_approval_phones", lambda cid: [("telegram", "1")])
+    ok, _ = asyncio.run(go(goal))
+    assert ok and len(asks) == 2, "a paired phone is somebody to ask"

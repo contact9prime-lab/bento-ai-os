@@ -29,6 +29,7 @@ var LIVE_APPS = {
   brief: ['brief'],
   train: ['train'],
   projects: ['projects'],
+  goals: ['goals', 'brief'],
   oversight: ['oversight'],
   stage: ['stage'],
   devices: ['devices', 'settings'],
@@ -59,6 +60,8 @@ function liveArm(){
 
 function liveChanged(topics){
   liveArm();
+  // today's step stands outside its app too: Home, the phone, an empty chat
+  if((topics || []).includes('goals') && typeof goalsList === 'function') goalsList(true).then(goalsElsewhere);
   (topics || []).forEach(t => (LIVE_APPS[t] || []).forEach(a => LIVE.apps.add(a)));
   if(!LIVE.apps.size) return;
   clearTimeout(LIVE.timer);

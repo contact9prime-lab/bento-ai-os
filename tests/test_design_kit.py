@@ -24,6 +24,7 @@ KIT_APPS = {
     "14d-missionstudio.js": "ms-",
     "14f-flows.js": "rcd-plan",
     "14g-shortcuts.js": "auto-card",
+    "27f-goals.js": "goal-",
 }
 
 

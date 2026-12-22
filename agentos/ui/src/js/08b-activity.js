@@ -28,12 +28,13 @@ var ACT_VERB = {
   run_command:'running', read_file:'reading', write_file:'writing',
   list_dir:'listing', search_files:'searching', fetch_url:'fetching',
   llm_generate:'asking another model', delegate:'delegating',
-  create_app:'building the app', develop_agentos:'changing AgentOS',
+  create_app:'building the app', develop_agentos:'changing Bento',
   read_source:'reading its own source', run_python:'running Python',
   generate_image:'generating an image', generate_wallpaper:'painting a wallpaper',
   take_screenshot:'looking at the screen', remember:'remembering',
   recall:'searching its memory', kg_query:'searching what it knows',
   run_tests:'running the tests', schedule_task:'scheduling it',
+  goal_save:'keeping your goal', goal_update:'updating your goal', goal_status:'looking at your goals',
 };
 
 /* The argument that identifies a call, in a few words. The server sends this as

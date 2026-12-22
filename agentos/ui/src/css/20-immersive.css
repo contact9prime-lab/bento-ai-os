@@ -384,6 +384,13 @@ body.immersive .hm-greet{position:absolute;left:0;right:0;top:20%;text-align:cen
 body.immersive .hm-hi{font-size:44px;font-weight:650;letter-spacing:-.03em;line-height:1.1;
   color:color-mix(in srgb,var(--txt) 96%,transparent);text-shadow:0 2px 24px rgba(0,0,0,.35)}
 body.immersive .hm-date{margin-top:8px;font-size:var(--fs-lg);font-weight:500;color:color-mix(in srgb,var(--txt) 70%,transparent);text-shadow:0 1px 12px rgba(0,0,0,.35)}
+/* today's step (27f-goals.js): under the prompt bar, above the chips; beside the town in its column */
+body.immersive .hm-goal{position:absolute;left:50%;transform:translateX(-50%);top:calc(20% + 74px);width:min(560px,88vw);pointer-events:auto;
+  transition:opacity var(--d-base) var(--ease-out)}
+body.immersive .hm-goal[hidden]{display:none}
+body.immersive.omni-pop .hm-goal,body.immersive:has(#omnicards .ocard) .hm-goal{opacity:0;pointer-events:none}
+body.immersive:has(.hm-goal:not([hidden])) .hm-below{top:calc(20% + 250px)}
+body.immersive .hm-goal .k-card{box-shadow:var(--el-3)}
 body.immersive .hm-below{position:absolute;left:0;right:0;top:calc(20% + 74px);display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px}
 body.immersive .hm-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;pointer-events:auto;
   transition:opacity var(--d-base) var(--ease-out)}

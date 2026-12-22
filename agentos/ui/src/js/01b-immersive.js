@@ -293,14 +293,14 @@ function immersiveWall(){const sc=immersiveSceneNow();return !IMMERSIVE.on?'':sc
    doing. It re-renders once a minute — the greeting and the date are the only
    things that move — and whenever the look is switched. Chips fill the prompt
    bar rather than sending, so the first message is still the person's. */
-var HOME_CHIPS=['How is this machine doing? Check CPU, memory and disk.',
-  'What is taking up the most space in my home folder?',
-  'Every morning at 9, check disk space and tell me if it is low.',
-  'Fetch the top Hacker News stories and summarise them.',
-  'Create a project folder with a starter README in my workspace.',
-  'Remember that I prefer concise answers.',
-  'Watch my Downloads folder and tell me what lands there.',
-  'Draft a flow that briefs me every morning.'];
+var HOME_CHIPS=['I want to run a half marathon in March. Help me get there.',
+  'Build me an app that shows where my money goes each month.',
+  'Every morning at 8, tell me what needs me today.',
+  'Plan a week in Lisbon for two under 1,500 euros.',
+  'Write a one-page plan for something I want to launch.',
+  'Make a slide deck from the notes in my workspace.',
+  'Watch a product page and tell me when the price drops.',
+  'Tell me what is taking up the most space in my home folder.'];
 /* The same three chips, but for the person who said who they are: a founder's
    first message should not be about disk space. Keyed on cfg.persona (a USER_KEY
    the Missions catalogue sets); the neutral list is the fallback. */
@@ -326,6 +326,25 @@ var HOME_CHIPS_BY={
 function homeChips(){
   const p=(typeof cfg!=='undefined'&&cfg&&cfg.persona)||'';
   return HOME_CHIPS_BY[p]||HOME_CHIPS;
+}
+/* What to say first, on Home, on the phone and in an empty chat: about the goals you keep, then
+   things worth asking for. It moves on by itself once a day. */
+function homeOpeners(n){
+  const pool=homeChips(),day=Math.floor(Date.now()/864e5);
+  const mine=((typeof GOALS!=='undefined'&&GOALS&&GOALS.d&&GOALS.d.starters)||[]).filter(t=>!/^I did it/.test(t));   // that one is the card's own button
+  return mine.slice(0,Math.max(1,n-1)).concat(Array.from({length:n},(_,i)=>pool[(day*3+i)%pool.length])).slice(0,n);
+}
+/* Today's step, on the desktop (27f-goals.js draws it). Read at most every half minute here;
+   a change made anywhere asks for a fresh one. */
+var HOME_GOAL={at:0,key:null};
+function homeGoal(h){
+  const box=h.querySelector('.hm-goal');if(!box||typeof goalHome!=='function'||typeof GOALS==='undefined'||!GOALS)return;
+  if(Date.now()-HOME_GOAL.at>30000){HOME_GOAL.at=Date.now();goalsList(Date.now()-GOALS.at>30000).then(()=>homeGoal(h))}
+  const key=goalHomeKey();if(key===HOME_GOAL.key)return;
+  if(box.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;   // somebody is answering
+  HOME_GOAL.key=key;
+  const el=goalHome(1);box.replaceChildren(...(el?[el]:[]));box.hidden=!el;
+  h.querySelector('.hm-chips').dataset.day='';
 }
 /* Linked teams on the home screen: one chip per team with the faces of the people this
    link lets you ask; a tap visits their office (the Office's Visit panel), where each
@@ -356,8 +375,8 @@ function homeRender(){
   let date='';try{date=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}catch(e){date=now.toDateString()}
   h.querySelector('.hm-date').textContent=date;
   const day=Math.floor(now/864e5);
-  const pool=homeChips();
-  const chips=[0,1,2].map(i=>pool[(day*3+i)%pool.length]);
+  homeGoal(h);
+  const chips=homeOpeners(3);
   const box=h.querySelector('.hm-chips');
   const key=String(day)+':'+((typeof cfg!=='undefined'&&cfg&&cfg.persona)||'');
   if(box.dataset.day!==key){box.dataset.day=key;

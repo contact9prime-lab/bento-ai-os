@@ -429,6 +429,7 @@ async function openConv(cid){
     m.dataset.mid=msg.id||'';m.dataset.pos=pos;m._msg=msg;
     if(msg.role==='user'&&chatMachineMsg(msg)){const x=chatMachineMsg(msg);m.dataset.mid=msg.id||'';m.classList.add('from-machine',x.kind);
       m.innerHTML='<div class="who">'+chatMachineWho(x)+'</div><div class="bubble"></div>';m.querySelector('.bubble').textContent=x.text;}
+    else if(msg.role==='user'&&(msg.meta||{}).by==='bento'){m.dataset.mid=msg.id||'';m.classList.add('own-start');m.innerHTML='<span></span>';m.firstChild.textContent=msg.content}
     else if(msg.role==='user'){m.dataset.mid=msg.id||'';m.innerHTML='<div class="who">'+chatWho('@me','you')+'</div><div class="bubble"></div>';const bb=m.querySelector('.bubble');bb.textContent=msg.content;bubbleImgs(bb,msg.meta?.images);}
     else{const sp=msg.meta&&msg.meta.speaker,dp=msg.meta&&msg.meta.department;
       // a specialist's reply is stored with a first line naming it and its model;
@@ -501,24 +502,24 @@ async function clearSession(){
   if(feed){feed.innerHTML='';showWelcome()}
   toast('session cleared');loadConvs();
 }
+/* The empty chat's openers and today's step: about your goals, then things worth asking for. */
+function goalWelcome(w){
+  w=w||(feed&&feed.querySelector('#welcome'));if(!w)return;
+  const chips=w.querySelector('.chips');if(!chips)return;
+  chips.replaceChildren(...homeOpeners(6).map(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;
+    b.onclick=()=>{input.value=t;input.dispatchEvent(new Event('input'));input.focus()};return b}));
+  const box=w.querySelector('.wl-goal'),cards=typeof goalToday==='function'?goalToday(1):null;
+  if(!box.contains(document.activeElement))box.replaceChildren(...(cards?[kInline(...cards)]:[]));
+  if(typeof goalsList==='function'&&typeof GOALS!=='undefined'&&GOALS&&!w._goals){w._goals=true;goalsList().then(d=>{if(d&&w.isConnected)goalWelcome(w)})}
+}
 function showWelcome(){
   if(!feed)return;
   const w=document.createElement('div');w.id='welcome';
   // Immersive: the empty chat greets like the desktop does, and asks the question
   const imm=typeof immersiveOn==='function'&&immersiveOn();
   const hr=new Date().getHours(),part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
-  w.innerHTML=imm?`<h1>${esc(part)}</h1><p>What should ${esc(agentName())} do?</p>`
-    :`<h1>${esc(agentName())}</h1><p>Your machine, with a brain. Local or cloud AI — real actions, your approval.</p>`;
-  w.innerHTML+=`
-  <div class="chips">
-    <button class="chip">How is this machine doing? Check CPU, memory, disk.</button>
-    <button class="chip">What's taking up the most space in my home folder?</button>
-    <button class="chip">Fetch the top Hacker News stories and summarize them.</button>
-    <button class="chip">Create a project folder with a starter README in my workspace.</button>
-    <button class="chip">Every morning at 9:00, check disk space and notify me if it's low.</button>
-    <button class="chip">Remember that I prefer concise answers.</button>
-  </div>`;
-  w.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{input.value=c.textContent.trim();input.dispatchEvent(new Event('input'));input.focus()});
+  w.innerHTML=`<h1>${esc(imm?part:agentName())}</h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
+  goalWelcome(w);
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())

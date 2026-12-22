@@ -413,6 +413,49 @@ def _step_agent(cfg, store) -> None:
     print(f"  ✓ @{d['name']} exists — call it by name from any chat")
 
 
+def _step_outcome(cfg, store) -> None:
+    text = _ask("\n  In a sentence, what do you want to get done? (empty to pick from a list)")
+    guess = ob.guess_outcome(text)
+    kinds = list(ob.OUTCOMES)
+    for i, w in enumerate(("Reach something      a goal, with a plan and today's step brought to you",
+                           "Make something       a project, with a team and a repository",
+                           "Have a small tool    an app on your desktop",
+                           "Just look around     nothing yet"), 1):
+        print(f"    {i}. {w}")
+    pick = _ask("Which", str(kinds.index(guess) + 1 if guess else 4))
+    if not (pick.isdigit() and 1 <= int(pick) <= len(kinds)):
+        return
+    o = ob.set_outcome(cfg, kinds[int(pick) - 1], text)
+    _save(cfg)
+    print("  ✓ " + ("Nothing to set up for that. Say what you want in chat any time." if o["kind"] == "look"
+                    else f"Next: {ob.BY_ID[ob.OUTCOMES[o['kind']]].title}"))
+
+
+def _step_goal(cfg, store) -> None:
+    """The plan `bento goals plan` makes, from the sentence they gave."""
+    from . import executors as _ex
+    from . import goals as gm
+    said = _ask("\n  What do you want to reach?", ob.outcome_of(cfg).get("text") or "")
+    if len(said) < 4:
+        return
+    print("  working out a plan, this can take a minute…")
+    reply, _who, why = asyncio.run(_ex.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said), timeout=150))
+    d = (None if why else gm.read_draft(reply)) or gm.from_words(said)
+    d = gm.preview(cfg, store, d)
+    print(f"\n  {d['title']}" + (f", by {d['due']}" if d["due"] else ""))
+    for s in d["plan"][:12]:
+        print(_wrap(f"· {s['when'] or 'then'}: {s['title']}" + (f" ({s['owner_words']})" if s["owner_words"] else "")))
+    if not d["plan"]:
+        print("  No plan came back. Keep the goal and ask for one in chat.")
+    if not _yes("Keep it?"):
+        return
+    g = gm.create(cfg, store, d["title"], target=d["target"], due=d["due"], start=d["start"], why=d["why"], plan=d["plan"],
+                  company=d["company"], unit=d["unit"], from_n=d["from_n"], to_n=d["to_n"])["goal"]
+    gm.hello(store, g["id"])
+    gm.file_due(store)
+    print("  ✓ Kept. Its next step comes to you on the day, and `bento goals` shows it.")
+
+
 def _step_app(cfg, store) -> None:
     d = ob.starter_app(store)
     print(f"\n  {d['name']} — {d['description']}")
@@ -893,7 +936,7 @@ def _step_account(cfg, store) -> None:
 
 
 HANDLERS = {
-    "shape": _step_shape, "company": _step_company,
+    "shape": _step_shape, "company": _step_company, "outcome": _step_outcome, "goal": _step_goal,
     "name": _step_name, "model": _step_model, "hello": _step_hello,
     "fork": _step_fork, "app": _step_app, "project": _step_project,
     "agent": _step_agent, "crew": _step_crew, "screen": _step_screen, "voice": _step_voice,

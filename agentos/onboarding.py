@@ -41,6 +41,7 @@ the same arc over SSH.
 from __future__ import annotations
 
 import os
+import re
 
 from dataclasses import dataclass, field
 
@@ -103,6 +104,20 @@ STEPS: list[Step] = [
                "step that turns a configuration into a machine that works.",
          produces="a real reply, from your model, in front of you",
          panel="ai"),
+    # What the person came to do, asked in their own words as soon as something can answer.
+    # Asked for as "a step in onboarding, outcome based: project, app, goals, what does the
+    # user intend to do". The answer picks ONE of the three steps below it, with the sentence
+    # already in it; the other two stay one tap away. Looking around is an answer too.
+    Step("outcome", "What do you want to get done?", icon="⚑", needs=("model",),
+         blurb="Say it in a sentence. Something to reach, something to make, a small tool, or "
+               "just a look around: the next step is the one that fits.",
+         produces="a first thing under way, and a setup that asks only about that",
+         panel="goals"),
+    Step("goal", "Plan your first goal", icon="⚑", needs=("model",),
+         blurb="Bento works out the steps and the dates, does its own part, and brings you "
+               "the next one on the day.",
+         produces="a goal with a plan, and its first step on your Home",
+         panel="goals"),
     # Right after the machine first works, because this is the moment somebody
     # who ARRIVED WITH A LINK is here for: a friend's "fork my agent", a team's
     # shared setup. Optional and skippable — most machines start from nothing —
@@ -231,13 +246,58 @@ SHAPES = ("one", "company")
 #: shows every step, and each one still lives in Settings. Kept as data so the wizard,
 #: `bento setup` and the tests read one table.
 PLANS = {
-    "one": ("account", "shape", "name", "model", "hello", "project", "app", "schedule", "channel", "look",
+    "one": ("account", "shape", "name", "model", "hello", "outcome", "goal", "project", "app", "schedule", "channel", "look",
             "registry", "copy"),
-    "company": ("account", "shape", "name", "model", "hello", "project", "company", "crew", "schedule",
+    "company": ("account", "shape", "name", "model", "hello", "outcome", "goal", "project", "app", "company", "crew", "schedule",
                 "channel", "look", "registry", "copy"),
 }
 #: Added to either plan when the machine has a screen of its own (a kiosk, a Pi).
 SCREEN_STEPS = ("crew", "screen", "voice")
+
+
+#: What the person came to do -> the step that does it ('' is a look around).
+OUTCOMES = {"goal": "goal", "project": "project", "app": "app", "look": ""}
+
+#: Words that say which, read in this order. Plain code, and only a suggestion: the card it
+#: lights can be changed with a tap, and nothing is made from it.
+_PROJECT = re.compile(r"\b(web ?site|landing page|saas|web ?app|mobile app|online (shop|store)|e-?commerce|shopify|"
+                      r"(ad|ads|marketing) campaign|influencer|youtube channel|newsletter|back ?end|api|start ?up|portfolio site)\b", re.I)
+_APP = re.compile(r"\b(app|tool|tracker|calculator|dashboard|widget|timer|checklist|planner|game|converter)\b|"
+                  r"\bsomething (that|to|which) (tracks?|counts?|reminds?|shows?|converts?|lists?|calculates?)\b", re.I)
+_REACH = re.compile(r"\s*(please )?((i|we) (want|need|would like|'d like) to |help me (to )?)?(learn|get (fit|better|to|from|a |into)|lose|gain|save|"
+                    r"run|pass|write a (book|novel|thesis)|read|grow|reach|quit|stop|earn|raise|find a|train|finish)\b", re.I)
+
+
+def guess_outcome(text: str) -> str:
+    """goal, project or app from one sentence, or '' when it doesn't say."""
+    from . import goals
+    t = str(text or "").strip()
+    if len(t) < 6:
+        return ""
+    if _PROJECT.search(t):
+        return "project"
+    if _APP.search(t):
+        return "app"
+    return "goal" if goals.looks_like_goal(t) or goals.BY_WHEN.search(t) or _REACH.match(t) else ""
+
+
+def outcome_of(cfg: dict) -> dict:
+    """{kind, text}, or {} when it was never answered."""
+    o = ((cfg or {}).get("onboarding") or {}).get("outcome")
+    return {"kind": o["kind"], "text": str(o.get("text") or "")} if isinstance(o, dict) and o.get("kind") in OUTCOMES else {}
+
+
+def set_outcome(cfg: dict, kind: str, text: str = "") -> dict:
+    """The answer to "What do you want to get done?". With no kind it is read from the words."""
+    text = " ".join(str(text or "").split())[:600]
+    kind = str(kind or "").strip().lower() or guess_outcome(text)
+    if kind not in OUTCOMES:
+        raise ValueError("pick what it is: a goal, a project, an app or a look around")
+    ob = cfg.setdefault("onboarding", {})
+    ob["outcome"] = {"kind": kind, "text": text}
+    # the step it leads to is offered again if it was skipped before
+    ob["skipped"] = [s for s in (ob.get("skipped") or []) if s not in ("outcome", OUTCOMES[kind])]
+    return ob["outcome"]
 
 
 def shape_of(cfg: dict) -> dict:
@@ -264,6 +324,8 @@ def plan(cfg: dict) -> list[str]:
             return [s.id for s in STEPS]
         return ["shape"] if away else ["account", "shape"]
     want = set(PLANS[sh["shape"]]) | (set(SCREEN_STEPS) if sh["screen"] else set())
+    # one of the three things somebody can come to do: the one they said
+    want -= {s for s in OUTCOMES.values() if s} - {OUTCOMES.get(outcome_of(cfg).get("kind"), "")}
     if away:
         want.discard("account")
     return [s.id for s in STEPS if s.id in want]
@@ -415,6 +477,17 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             # Evidence, not a flag: a conversation exists because a turn happened.
             n = _count(store, "conversations")
             return ("done", f"{n} conversation{'' if n == 1 else 's'}") if n else ("todo", "")
+        if sid == "outcome":
+            o = outcome_of(cfg)
+            words = {"goal": "a goal", "project": "a project", "app": "an app", "look": "a look around"}
+            return ("done", words[o["kind"]] + (f": {o['text'][:60]}" if o["text"] else "")) if o else ("todo", "")
+        if sid == "goal":
+            try:
+                from . import goals as goalsmod
+                rows = goalsmod.listing(store) if store is not None else []
+            except Exception:
+                rows = []
+            return ("done", ", ".join(g["title"] for g in rows[:3])) if rows else ("todo", "")
         if sid == "project":
             try:
                 from . import projects as projectsmod
@@ -554,7 +627,7 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             "next": remaining[0]["id"] if remaining else "",
             "done": sum(d["status"] == "done" for d in mine), "total": len(mine),
             "complete": bool(cfg.get("setup_complete")),
-            "shape": shape_of(cfg), "more": more,
+            "shape": shape_of(cfg), "outcome": outcome_of(cfg), "more": more,
             # every step of this setup either done or deliberately skipped
             "finished": all(d["status"] != "todo" for d in mine),
             # no account yet: the wizard can't be left until it is made (Finish later comes after)
@@ -691,7 +764,7 @@ def restart(cfg: dict) -> dict:
     ob["news_seen"] = []
     # and the first question is asked again: "walk me through it" may well mean "I
     # want a company now", and the old answer would hide the steps for it
-    for k in ("shape", "use", "screen"):
+    for k in ("shape", "use", "screen", "outcome"):
         ob.pop(k, None)
     cfg["setup_complete"] = False
     return {"ok": True}

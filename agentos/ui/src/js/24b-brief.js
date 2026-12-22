@@ -21,6 +21,7 @@ async function briefLoad(){
   try{BRIEF.page=await (await fetch('/api/brief')).json()}catch(e){BRIEF.page=null}
   return BRIEF.page;
 }
+function briefGoal(gid){if(typeof goalOpen==='function')goalOpen(gid)}
 function briefHeadline(){return (BRIEF.page&&BRIEF.page.headline)||''}
 
 function briefItemHTML(it,idx){
@@ -31,9 +32,14 @@ function briefItemHTML(it,idx){
   let hands='';
   if(open&&it.kind==='decide'){
     hands=(it.options||[]).map(o=>`<button class="endbtn br-opt" ${doAttrs('briefAct',it.id,'decide',o)}>${esc(o)}</button>`).join('');
-  }else if(open){
-    hands=`<button class="endbtn" ${doAttrs('briefAct',it.id,'done')}>Done</button>
+  }else if(open&&src.type==='goal'&&String(it.key||'').startsWith('goalq:')){
+    // a goal's question is answered on the goal: Done would say it was, with no answer
+    hands=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Answer it</button>
       <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>Later</button>`;
+  }else if(open){
+    const step=src.type==='goal'&&it.kind==='needs_you';
+    hands=`<button class="endbtn" ${doAttrs('briefAct',it.id,'done')}>${step?'I did it':'Done'}</button>
+      <button class="endbtn" ${doAttrs('briefAct',it.id,'later')}>${step?'Not today':'Later'}</button>`;
   }else{
     const who=(typeof agentName==='function')?agentName():'the agent';
     hands=`<span class="br-state">${it.state==='decided'?'decided: '+esc(it.decision||'')+(it.answer_cid?'':' · '+esc(who)+' is writing the reply…'):esc(it.state)}</span>
@@ -41,8 +47,9 @@ function briefItemHTML(it,idx){
   }
   if(it.draft&&open)hands+=`<button class="endbtn" onclick="briefSend('${jsq(it.id)}')" title="Send the draft as you — it will ask first">Send draft…</button>`;
   if(src.type==='mail'&&src.ref)hands+=`<button class="endbtn" ${doAttrs('briefOpenMail',src.ref)}>Open mail</button>`;
+  if(src.type==='goal'&&src.goal)hands+=`<button class="endbtn" ${doAttrs('briefGoal',src.goal)}>Open the goal</button>`;
   // an item Bento filed about itself (selfcheck.py) carries the place that fixes it
-  if(src.place&&open&&typeof selfGo==='function')hands+=`<button class="endbtn" ${doAttrs('selfGo',src.place)}>Open it</button>`;
+  if(src.place&&src.type!=='goal'&&open&&typeof selfGo==='function')hands+=`<button class="endbtn" ${doAttrs('selfGo',src.place)}>Open it</button>`;
   if(src.type==='report'&&src.ref)hands+=`<button class="endbtn" onclick="openApp('files')">Open report</button>`;
   if(it.answer_cid)hands+=`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(it.answer_cid)}'),500)">The reply</button>`;
   return `<div class="br-item k-${esc(it.kind)} s-${esc(it.state)}" data-id="${esc(it.id)}">

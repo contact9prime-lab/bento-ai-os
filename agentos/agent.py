@@ -1658,6 +1658,10 @@ class Agent:
                           f"you wanted to do and that it needs their yes; they can ask you to try "
                           f"again."
                           + (" The question is on their Brief." if asked.get("brief") else ""))
+            elif asked.get("how") == "nobody":
+                output = ("[not done] This needs the person's yes, and nobody is at a screen or on a paired phone, so it "
+                          "wasn't done. Finish the work without it. If it can't be finished without it, say so in what you "
+                          "hand back.")
             elif asked.get("how") == "stopped":
                 output = ("[stopped] The user pressed Stop while this was waiting for their "
                           "answer, so it wasn't done. Don't try it again unless they ask.")
