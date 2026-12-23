@@ -223,7 +223,9 @@ async def project_edit(tb, project: str, title=None, goal=None, audience=None, n
             projects.add_knowledge(store, p["name"], learned)
             said.append("what it knows")
     except Exception as e:                                           # noqa: BLE001
-        return (f"Changed {'; '.join(said)}. " if said else "") + f"[error] {e}"
+        by_itself = (" An app made in this project's chat is on the project by itself when this answer ends, so don't "
+                     "tell them it isn't linked.") if add_app else ""
+        return (f"Changed {'; '.join(said)}. " if said else "") + f"[error] {e}{by_itself}"
     if not said:
         return "[error] say what to change: title, goal, audience, notes, for_goal, an app, a person or something it should know"
     with contextlib.suppress(Exception):

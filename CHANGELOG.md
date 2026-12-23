@@ -7,9 +7,9 @@
 - **What you ask for in a project's chat hears its brief.** A mission or a schedule set up there runs in the project's space. A schedule used to run knowing nothing about it.
 - **Every part of Bento has its tools.** Goals, projects, companies, missions, agents and apps can each be read, made and changed by your agent, whichever AI it runs on. Making a project, changing an agent and turning a mission on ask you first, on a card that shows all of it.
 - **Use Bento from another AI app.** Settings, Permissions, Other AI apps makes a key for Claude Desktop, Claude Code, Cursor and others. The app reaches the parts you tick and nothing else, and asks you before each change. `bento mcp key` does it from a terminal.
-- **Small apps are built in one go.** Your agent makes a tracker or a list itself instead of handing it to a department.
-- **Fewer cards while a project is built.** Its team writes in the project's own folder without asking, unless you choose Everything asks. Commands and anything outside the folder still ask.
-- **Small fixes.** "Invalid Date" on a goal's page is gone. A card nobody answered is written down as not done. Git says why it can't run when the sandbox is on and missing.
+- **Small apps are built in one go.** Your agent makes a tracker or a list itself instead of handing it to a department. Measured with Claude Code: 43 seconds and one card, where it was 323 seconds and 14 cards.
+- **Fewer cards on a project.** A one-line change to its page took 13 cards and now takes 2. Its team writes in the project's own folder without asking (unless you choose Everything asks), a department you gave work to hands it to its own people, and looking up where a project stands no longer counts as reading outside content. Commands, hidden files and anything outside the folder still ask.
+- **Small fixes.** "Invalid Date" on a goal's page is gone, and 3 of 10 customers shows as 30%. A card nobody answered is written down as not done. Git says why it can't run when the sandbox is on and missing.
 
 ## 0.112.0 — 2026-12-22
 

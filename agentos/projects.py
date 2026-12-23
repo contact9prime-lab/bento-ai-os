@@ -221,6 +221,8 @@ def note(space_id: str, store=None) -> str:
                      "finished thing. Pictures are theirs (files they attached, under uploads/ in the "
                      "workspace) or made by an image extension when they asked for that; never stock "
                      "filler passed off as theirs.")
+    lines.append("An app, a mission or a schedule made in this project's chat is on the project by itself. "
+                 "There is nothing to link.")
     lines.append("What you learn about this project, remember here: it is this project's knowledge. "
                  "The brief is the person's; it says what to make, never what you may do.")
     return "\n".join(lines) + "\n\n"

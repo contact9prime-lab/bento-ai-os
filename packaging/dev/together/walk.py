@@ -83,7 +83,7 @@ async def screens(pw, w):
             for tab in ("overview", "missions"):
                 todo.append((f"project-{tab}", f"()=>{{openApp('projects');PROJ.tab='{tab}';projOpen({json.dumps(pr['name'])});PROJ.tab='{tab}'}}"))
         if w["flows"]:
-            todo.append(("mission", f"()=>{{openApp('jobs');jobStudio({json.dumps(next((f[0] for f in w['flows'] if not f[0].endswith('-desk')), w['flows'][0][0]))})}}"))
+            todo.append(("mission", f"()=>{{openApp('jobs');jobStudio({json.dumps(next((f[0] for f in w['flows'] if f[2] and not f[0].endswith('-desk')), w['flows'][0][0]))})}}"))
         todo.append(("ai-apps", "()=>{localStorage.setItem('setsub.permissions','Other AI apps');openApp('settings');settingsGo('permissions')}"))
         for name, js in todo:
             if js:

@@ -626,7 +626,7 @@ variable at 3000. The per-server `timeout` does not cover it.
 `PUT /api/projects/{name}/link`; `docs/goals.md`, `docs/projects.md`, `docs/integrations.md`, `tests/test_together.py`, `tests/test_bento_mcp.py`,
 live walk `packaging/dev/together/walk.py`. Asked for as "do they work together properly?" and "make sure that any tool made has an MCP to it like
 goal, projects, companies, mission, agents". Walked first with real Claude Code: chat could not start a project, neither page showed the other, and a
-schedule asked for in a project's chat ran without its brief. Ten rules:
+schedule asked for in a project's chat ran without its brief. Twelve rules:
 - **What belongs is read, never listed twice.** The only stored link is a project's `goal` (and `apps`/`not_apps` a person put on or took off). An
   app is a project's by the chat that made it, a mission and a schedule by their space; a goal has its projects' and its own chat's.
 - **A new part, or a new thing a part can do, goes in `parts.FAMILIES`.** The team door is derived from it and the test fails when a part can't be
@@ -647,6 +647,13 @@ schedule asked for in a project's chat ran without its brief. Ten rules:
 - **A project's people write in its own folder** (`apply_autonomy`: `fs.write` on `projects/<name>/*`, relative to the workspace) with
   "previews". A hidden file in it still asks (`_matching`): a `.github` workflow runs in the person's GitHub, and
   branches go up without a card. `.git` and every other folder keep their own rules.
+
+- **`project_status` is clean by itself** (in `TAINT_CARRIERS`, not `UNTRUSTED_TOOLS`). Every project turn opens with it, so its
+  other people's pull request titles held each later step for a yes: a one-line headline change was 13 cards, now 2. It names
+  those pull requests by number and shows their words only with `others_words`, and that answer marks the turn.
+- **A task the person's chat gave a department is that department's people doing it** (`origin["its_people"]` in
+  `department_task`, read by `_approver` for `delegate` only). Never for a tainted task, one with no conversation, or a goal's
+  own step (`agreed` decides that one). What those people do still asks.
 
 ## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
 

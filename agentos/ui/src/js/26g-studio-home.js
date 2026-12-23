@@ -34,8 +34,8 @@ function studioHomeGrid(){
   const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
   box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
       mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
-      foot:[...belongsBack(belongsOf('app',a.id)),kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
-        kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]})))
+      foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
+        kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]},belongsLine(belongsOf('app',a.id)))))
     :kText('No app matches.'));
 }
 async function studioHomeBuild(){

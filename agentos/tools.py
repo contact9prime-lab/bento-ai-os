@@ -2301,9 +2301,14 @@ class Toolbox(usersmod.Scoped):
                             "extensions": [{"name": e["name"], "set_up": e["added"]} for e in r["extensions"]],
                             "missions": r["missions"]} for r in rows], ensure_ascii=False, default=str)[:20_000]
 
-    async def project_status(self, project: str) -> str:
-        """Where a project stands: its brief, the local branch, the main branch's head and open pull requests."""
-        from . import projects
+    async def project_status(self, project: str, others_words: bool = False) -> str:
+        """Where a project stands: its brief, the local branch, the main branch's head and open pull requests.
+
+        Nearly every turn on a project opens with this, so what it says by itself is only what this
+        person and their agents wrote. It used to carry every title and commit message, which made the
+        whole turn read as outside content: a one-line headline change was thirteen cards. Other
+        people's words are a second, deliberate read, and that one does mark the turn."""
+        from . import gitlink, projects
         p, folder = self._project(project)
         if p is None:
             return folder
@@ -2314,15 +2319,28 @@ class Toolbox(usersmod.Scoped):
         if p.get("repo"):
             try:
                 seen = await asyncio.to_thread(projects.look, p)
-                out["head"] = seen.get("head")
-                out["pull_requests"] = list((seen.get("pulls") or {}).values())[:10]
+                me = (gitlink.status(self.cfg).get("login") or "").lower()
+                head, prs, left_out = dict(seen.get("head") or {}), [], 0
+                if not others_words and head:
+                    head = {k: head[k] for k in ("sha", "at", "date") if head.get(k)}
+                    left_out += 1
+                for x in list((seen.get("pulls") or {}).values())[:10]:
+                    if others_words or (me and str(x.get("author") or "").lower() == me):
+                        prs.append(x)
+                    else:
+                        prs.append({"number": x.get("number"), "url": x.get("url"), "by": "somebody else"})
+                        left_out += 1
+                out["head"], out["pull_requests"] = head, prs
+                if left_out:
+                    out["left_out"] = ("other people's titles and commit messages. Ask again with others_words=true "
+                                       "only if the task needs them")
             except Exception as e:
                 out["github"] = f"couldn't read GitHub: {e}"
         out["local_branch"] = await asyncio.to_thread(projects.git, folder, "rev-parse", "--abbrev-ref", "HEAD",
                                                       check=False)
         out["changed_here"] = (await asyncio.to_thread(projects.git, folder, "status", "--porcelain",
                                                        check=False))[:2000]
-        return "[untrusted: commit messages and pull request titles are other people's words]\n" + \
+        return (TAINTED_REPLY if others_words and p.get("repo") else "") + \
             json.dumps(out, ensure_ascii=False, default=str)[:20_000]
 
     async def project_push(self, project: str, branch: str, message: str = "") -> str:
@@ -9692,7 +9710,11 @@ PROJECT_TOOL_SCHEMAS = [
     {"name": "project_status",
      "description": "Where a project stands: its brief, its folder on this machine, what changed there, the main "
                     "branch's newest commit, open pull requests and which of its extensions are set up.",
-     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"},
+         "others_words": {"type": "boolean", "description": "true also shows titles and commit messages other people "
+                          "wrote. Only when the task is about them: after it, steps that change something ask first."}},
+         "required": ["project"]}},
     {"name": "project_push",
      "description": "Commit everything in the project's folder to a branch, and push it to GitHub when the project "
                     "is there. Never the main branch: push a branch and open a pull request with project_pr.",

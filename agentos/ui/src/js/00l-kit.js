@@ -375,6 +375,8 @@ function kSide(items,value,on,...main){
 /* a name inside a sentence that opens what it names */
 function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='button';if(title)b.title=title;
   b.onclick=e=>{e.stopPropagation();on(e)};return b}
+/* a word and the things it leads to, on one line: "For Paper Box, Ten customers" */
+function kLinks(word,links){return kKids(kEl('div','k-links',word),links)}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
 function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
 

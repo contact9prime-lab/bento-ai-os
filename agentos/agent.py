@@ -49,7 +49,6 @@ HAND_OUT_AT_ONCE = ("Parts that don't need each other's results go out together:
 _CALL_SAID: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("call_said", default=None)
 
 UNTRUSTED_TOOLS = {
-    "project_status",     # commit messages and pull request titles are whoever wrote them
     "mission_xray",       # a flow's steps name buttons and fields by a page's own words
     "fetch_url",          # any web page, and the most likely carrier
     "mail_search",        # anyone can send you a message; its text is not yours
@@ -84,7 +83,8 @@ UNTRUSTED_TOOLS = {
 # read something from outside, and this turn inherits the ceiling: a `delegate` used to drop
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
-                  "find_tools", "find_services"}   # when its answer lists a server from the open registry
+                  "find_tools", "find_services",   # when its answer lists a server from the open registry
+                  "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
 
@@ -114,6 +114,8 @@ def _untrusted_source(name: str, args: dict) -> str:
         else:
             what = shell_fetches(str(args.get("command") or args.get("text") or ""))
         return f"a download in the shell ({(what or 'network')[:40]})"
+    if name == "project_status":
+        return "other people's pull requests and commits"
     if name in TAINT_CARRIERS:
         who = args.get("subagent") or args.get("agent") or args.get("flow") or args.get("department") or "a colleague"
         return f"what {str(who)[:60]} read"

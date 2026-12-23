@@ -22,8 +22,19 @@ and the agent's tools read the same answer.
 from __future__ import annotations
 
 import contextlib
+import re
 
 KINDS = ("app", "mission", "schedule", "project")
+
+
+def _asked(prompt: str) -> str:
+    """A schedule in one line. What it is told is written for the agent that runs it, so the name is
+    its first sentence with the asides in brackets taken out, cut at a word."""
+    t = re.sub(r"\s*\([^()]*\)", "", " ".join(str(prompt or "").split()))
+    t = re.split(r"(?<=[.!?:])\s", t, maxsplit=1)[0].rstrip(" .:")
+    if len(t) > 70:
+        t = t[:70].rsplit(" ", 1)[0].rstrip(" ,;") + "…"
+    return t or "A schedule"
 
 
 def _title(f: dict) -> str:
@@ -117,7 +128,7 @@ class Map:
                 if a and not p:
                     p, g = a["project"], a["goal"]
                 self._tasks.append({"kind": "schedule", "id": t["id"], "name": str(t.get("prompt") or "")[:120],
-                                    "title": " ".join(str(t.get("prompt") or "").split())[:120],
+                                    "title": _asked(t.get("prompt")),
                                     "words": runlog.schedule_words(t), "enabled": bool(t.get("enabled")),
                                     "project": p, "goal": g})
         return self._tasks
@@ -127,8 +138,10 @@ class Map:
                 for k, rows in (("apps", self.apps()), ("missions", self.missions()), ("schedules", self.schedules()))}
 
     def goal_row(self, gid: str) -> dict | None:
+        from . import goals
         g = self.goals.get(gid)
-        return {"id": gid, "title": g["title"], "due": g.get("due") or "", "state": g.get("state") or ""} if g else None
+        return {"id": gid, "title": g["title"], "due": g.get("due") or "",
+                "due_words": goals.day_words(g.get("due") or ""), "state": g.get("state") or ""} if g else None
 
     def project_row(self, name: str) -> dict | None:
         p = self.projects.get(name)

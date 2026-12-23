@@ -115,7 +115,8 @@ def test_the_lead_hands_work_to_a_department_through_the_gate(tmp_path, monkeypa
     assert ok and "Ten clinics" in out and "Sales · ok" in out
     head = next(d for d in company.departments(c, store) if d["name"] == "Sales").get("lead") or ""
     assert ran == [(desk, "find ten clinics", {"surface": "chat", "ref": "Sales", "department": "Sales",
-                                               "head": head}, "conv-1")]
+                                               "head": head,
+                                               "its_people": ["sales-lead", "prospector", "account-manager"]}, "conv-1")]
     rows = store.audit_rows(limit=5) if hasattr(store, "audit_rows") else None
     if rows is not None:
         assert any(r.get("resource") == f"agent:flow/{desk}" for r in rows)

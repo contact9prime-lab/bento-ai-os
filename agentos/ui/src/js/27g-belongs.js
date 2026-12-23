@@ -25,6 +25,8 @@ function belongsBack(b){
   if(b&&b.goal)out.push(kInLink(b.goal.title,()=>goalOpen(b.goal.id),'Open this goal'));
   return out;
 }
+/* The same as one quiet line for a card: "For Paper Box" */
+function belongsLine(b){const l=belongsBack(b);return l.length?kLinks('For',l):null}
 function belongsProject(name){openApp('projects');projOpen(name)}
 /* One row a thing. `off(app)` adds a way to say an app isn't this project's. */
 function belongsRows(b,o){
