@@ -84,7 +84,11 @@ async function setupNews(){
     fetch('/api/onboarding/news/seen',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({step:s.id})}).catch(()=>{});
     // said, not opened: it used to cover the screen on the first load after setup or an update
-    toast('New in Bento: '+s.title+'.',{label:'Look',go:()=>obShow({step:s.id}),ms:9000});
+    // and only on a bare desktop: over an app it sat on the button being reached for
+    const bare=()=>!document.body.classList.contains('has-win')&&!document.hidden;
+    for(let i=0;i<120&&!bare();i++)await new Promise(r=>setTimeout(r,5000));
+    if(!bare())return;
+    toast('New in Bento: '+s.title+'.',{label:'Look',go:()=>obShow({step:s.id}),ms:9000,until:()=>!bare()});
   }catch(e){}
 }
 const WIZ_SAY_FALLBACK={

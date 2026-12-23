@@ -10692,6 +10692,10 @@ body.immersive .win .seg button{border-radius:9px;color:var(--s-mute);background
 body.immersive .win .seg button:hover{color:var(--txt)}
 body.immersive .win .seg button.on{background:var(--bg2);color:var(--txt);box-shadow:0 1px 3px color-mix(in srgb,#000 16%,transparent)}
 
+/* ---- a field is white paper with an edge, as the kit draws it ---- */
+body.immersive .win :where(.prefs-main,.phead,.psearch,.pshell,.cside,.chead,.formrow) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select):not(.k-in):not(.ide-ta){
+  background-color:var(--bg2);border-color:var(--s-line-2);box-shadow:inset 0 1px 2px color-mix(in srgb,#000 5%,transparent)}
+
 /* ---- cards and rows ---- */
 body.immersive .win :is(.catcard,.item,.provbox,.stat,.teamcard,.sawrow,.np-item,.ab-entry,.reg-card,.reg-acct,.pgroup){
   background:var(--bg2);border:1px solid var(--s-line);border-radius:16px;box-shadow:var(--s-lift)}
@@ -10713,6 +10717,10 @@ body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size
 body.immersive .win .phead{border-bottom-color:var(--s-line)}
 body.immersive .prefs-side{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
 body.immersive .prefs-side button{padding:7px 10px;color:var(--s-mute)}
+body.immersive .prefs-side .pgrp{display:block;padding:16px 10px 5px;font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+body.immersive .prefs-side .pgrp:first-child{padding-top:4px}
+body:not(.immersive) .prefs-side .pgrp{display:block;padding:12px 10px 4px;font-size:var(--fs-xs);color:var(--dim)}
+body.dev-mobile .prefs-side .pgrp{display:none}
 body.immersive .prefs-side button:hover{background:var(--s-tone);color:var(--txt)}
 body.immersive .prefs-side button.on{background:var(--s-soft);color:var(--txt);box-shadow:none}
 body.immersive .prefs-side button .psi.psi{background:none;color:inherit;box-shadow:none;width:22px;height:22px}
@@ -10742,6 +10750,9 @@ body.phone .prefs-main>.set-subs.set-subs{background:var(--bg)}
 /* ---- Chat: the list is quiet, the talk is the page ---- */
 body.immersive .cside{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
 body.immersive .conv{border-radius:10px}
+body.immersive .cside .ctab{background:none;border-color:transparent;color:var(--s-mute);font-size:var(--fs-sm)}
+body.immersive .cside .ctab:hover{background:var(--s-tone);color:var(--txt)}
+body.immersive .cside .ctab.on{background:var(--bg2);border-color:var(--s-line-2);color:var(--txt);box-shadow:var(--s-lift)}
 body.immersive .conv.active{background:var(--s-soft);box-shadow:none;border-color:transparent}
 
 /* what to do about it, in the tone of a note: nothing has failed yet on an empty chat */
@@ -10764,6 +10775,11 @@ body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
   body.immersive .win :is(.endbtn,.pghost,.reg-ghost,.pact,.save,.linkbtn,.reg-link),body.immersive .win .seg button,
   body.immersive .win .prefs-side button,body.immersive .win :is(.phead,.psearch,.apptop) input{min-height:44px}
 }
+
+/* Chat: starting a chat is a plain button, your words a quiet tint: the answer is what's read */
+body.immersive #newchat{background:var(--bg2);border:1px solid var(--s-line-2);color:var(--txt);font-weight:600;box-shadow:var(--s-lift)}
+body.immersive #newchat:hover{background:color-mix(in srgb,var(--txt) 5%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent)}
+body.immersive .win .msg.user:not(.from-machine):not(.own-start) .bubble{background:color-mix(in srgb,var(--acc) 9%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt);box-shadow:none}
 </style>
 </head>
 <body>
@@ -19212,6 +19228,7 @@ function openApp(id,opts){
   }
   dockBounce(id);
   const w=createWin(app);
+  if(id.startsWith('ua_')&&typeof appAsk==='function')setTimeout(()=>appAsk(id.slice(3)),350);
   sessionSave();   // the arrangement changed
   if(typeof deckUsed==='function')deckUsed(id);   // a folded deck group you open into unfolds
   return w;
@@ -21649,7 +21666,8 @@ async function ownbRemove(){
 }
 function ownbEvent(ev){
   if(ev.phase==='progress'){if(OWNB.st){Object.assign(OWNB.st,{busy:true,got:ev.got,total:ev.total});ownbPaintAll()}return}
-  toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
+  // one nobody asked for that didn't come is in Logs and in the Web window, not over your work
+  if(ev.asked!==false||ev.ok)toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
   if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
   ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
 }
@@ -27045,6 +27063,7 @@ function convWhen(ts,long){
   if(days<7)return d.toLocaleDateString([],{weekday:'short'})+(long?' '+hm:'');
   return d.toLocaleDateString([],{day:'numeric',month:'short'})+(long?' '+hm:'');
 }
+var CONVALL=false;
 function convTab(t){CONVTAB=t;try{localStorage.setItem('chat.tab',t)}catch(e){}loadConvs()}
 async function loadConvs(){
   const box=$('#convs'); if(!box)return;
@@ -27055,9 +27074,14 @@ async function loadConvs(){
   if(!$('#convs'))return;
   const all=d.conversations||[],tabs=d.tabs||[];
   const tb=$('#ctabs');
-  if(tb){tb.innerHTML=tabs.map(t=>{const n=d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
-      return `<button role="tab" class="ctab${CONVTAB===t.id?' on':''}" aria-selected="${CONVTAB===t.id}" data-tab="${esc(t.id)}">${esc(t.name)}${n?` <small>${n}</small>`:''}</button>`}).join('');
-    tb.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>convTab(b.dataset.tab))}
+  // the kinds you have chats in; the empty ones are one tap away (seven chips wrapped over three rows)
+  const many=t=>d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
+  const shown=CONVALL?tabs:tabs.filter((t,i)=>!i||many(t)||t.id===CONVTAB),more=tabs.length-shown.length;
+  if(tb){tb.innerHTML=shown.map(t=>{const n=many(t);
+      return `<button role="tab" class="ctab${CONVTAB===t.id?' on':''}" aria-selected="${CONVTAB===t.id}" data-tab="${esc(t.id)}">${esc(t.name)}${n?` <small>${n}</small>`:''}</button>`}).join('')
+      +(more>0||CONVALL?`<button class="ctab ctab-more" aria-expanded="${CONVALL}" title="${CONVALL?'Show only the kinds with chats':'Show every kind of chat'}">${CONVALL?'Fewer':'More'}</button>`:'');
+    tb.querySelectorAll('.ctab[data-tab]').forEach(b=>b.onclick=()=>convTab(b.dataset.tab));
+    const mb=tb.querySelector('.ctab-more');if(mb)mb.onclick=()=>{CONVALL=!CONVALL;loadConvs()}}
   box.innerHTML='';
   const items=all.filter(c=>(c.tabs||[c.tab]).includes(CONVTAB));
   const row=c=>{
@@ -29328,17 +29352,19 @@ const SETTINGS_TABS=[
   ['ai','✦','AI providers','sparkles'],
   ['agent','◈','Agents','agent'],
   ['companies','▦','Companies','bag'],
-  ['network','⌖','Network & Teams','wifi'],
-  ['permissions','⛨','Permissions','shield'],
   ['executors','⇥','Executors','executors'],
+  ['permissions','⛨','Permissions','shield'],
   ['channels','◇','Channels','channels'],
   ['accounts','✉','Accounts','accounts'],
-  ['locale','◐','Locale','locale'],
-  ['keys','⌘','Shortcuts','keys'],
-  ['voice','◉','Voice','voice'],
+  ['network','⌖','Network & Teams','wifi'],
   ['look','◧','Appearance','look'],
+  ['voice','◉','Voice','voice'],
+  ['keys','⌘','Shortcuts','keys'],
+  ['locale','◐','Locale','locale'],
   ['system','⚙','System','system'],
 ];
+/* thirteen names in one list is a list nobody reads: three short ones, by what they're about */
+var SETTINGS_GROUPS={ai:'Your agents',channels:'Connections',look:'This computer'};
 /* Team & Communications was merged into Network & Teams (2026-10): an old stored tab or link
    lands there. */
 var SETTAB_ALIAS={team:'network'};
@@ -29356,7 +29382,7 @@ async function renderSettings(body){
       </div>
       <div class="prefs">
         <div class="prefs-side">${SETTINGS_TABS.filter(([id])=>!zeroTabHidden(id)).map(([id,ic,label,ico])=>
-          `<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
+          `${SETTINGS_GROUPS[id]?`<span class="pgrp">${SETTINGS_GROUPS[id]}</span>`:''}<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
         <div class="prefs-main" id="prefs-main"></div>
       </div>
     </div>`;
@@ -36780,7 +36806,11 @@ async function setupNews(){
     fetch('/api/onboarding/news/seen',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({step:s.id})}).catch(()=>{});
     // said, not opened: it used to cover the screen on the first load after setup or an update
-    toast('New in Bento: '+s.title+'.',{label:'Look',go:()=>obShow({step:s.id}),ms:9000});
+    // and only on a bare desktop: over an app it sat on the button being reached for
+    const bare=()=>!document.body.classList.contains('has-win')&&!document.hidden;
+    for(let i=0;i<120&&!bare();i++)await new Promise(r=>setTimeout(r,5000));
+    if(!bare())return;
+    toast('New in Bento: '+s.title+'.',{label:'Look',go:()=>obShow({step:s.id}),ms:9000,until:()=>!bare()});
   }catch(e){}
 }
 const WIZ_SAY_FALLBACK={
@@ -41767,6 +41797,23 @@ async function reviewManifest(aid){
 function consentSay(p){
   const t=typeof pmSay==='function'?String(pmSay({action:p.action||'*',resource:p.resource||'*',effect:'allow'})):(p.action||'*')+' '+(p.resource||'*');
   const x=t.replace(/<[^>]*>/g,'').replace(/^may /,'');return x.charAt(0).toUpperCase()+x.slice(1);
+}
+/* An app that is waiting for its permissions asks for them as it opens, once in this page.
+   Before, an app somebody had just had made opened on "couldn't load, approve me in App Studio":
+   the question was in another app, and nothing said to go there. */
+var APP_ASKED=APP_ASKED||{};
+async function appAsk(id){
+  if(APP_ASKED[id])return;APP_ASKED[id]=1;
+  let r;try{r=await apiJSON('/api/apps/'+encodeURIComponent(id)+'/manifest')}catch(e){return}
+  if(r.status!=='proposed'||!r.manifest)return;
+  const frames=()=>document.querySelectorAll('iframe[src^="/api/apps/'+id+'/"]');
+  if(!((r.manifest.permissions||[]).length||r.manifest.database))return;
+  showConsent(r.manifest,[],async granted=>{
+    const x=await fetch('/api/apps/'+encodeURIComponent(id)+'/manifest/approve',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
+    if(!x.ok)return toast('That could not be saved. Try again from Permissions.',{kind:'err'});
+    frames().forEach(f=>f.setAttribute('src',f.getAttribute('src')));      // it starts again, with what it may use
+  });
 }
 function showConsent(manifest,missing,onApprove,trust){
   const perms=(manifest&&manifest.permissions)||[];

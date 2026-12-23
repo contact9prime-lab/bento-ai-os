@@ -27,7 +27,7 @@ ASK = ARGS[ARGS.index("--ask") + 1] if "--ask" in ARGS else "something that trac
 PORT = int(os.environ.get("DOES_PORT", "8721"))
 BASE = f"http://127.0.0.1:{PORT}"
 HOME = OUT / "home"
-LIMIT = 900
+LIMIT = 1300
 
 
 def up():
@@ -215,6 +215,13 @@ async def main():
                 me.presses += 1
                 await p.wait_for_timeout(3500)
             await me.look("open")
+            allow = p.locator(".consent-box .c-ok").first      # what it asks for, answered where it's asked
+            if made and await allow.is_visible():
+                await allow.click()
+                me.presses += 1
+                await p.wait_for_timeout(3500)
+                rep["usable_s"] = round(time.time() - me.t0)
+                await me.look("usable")
             if made:                                     # and once it's finished, what Bento thinks is next
                 for _ in range(90):
                     if time.time() - me.t0 > LIMIT or not await p.evaluate("()=>fetch('/api/home').then(r=>r.json()).then(h=>(h.working||[]).length,()=>0)"):
@@ -231,7 +238,7 @@ async def main():
             await b.close()
     finally:
         (OUT / "report.json").write_text(json.dumps(rep, indent=1))
-        print(json.dumps({k: rep.get(k) for k in ("setup", "app", "first_version_s", "finished_s", "total", "page_errors")}, indent=1))
+        print(json.dumps({k: rep.get(k) for k in ("setup", "app", "first_version_s", "usable_s", "finished_s", "total", "page_errors")}, indent=1))
         srv.terminate()
         try:
             srv.wait(20)

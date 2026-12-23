@@ -25894,7 +25894,7 @@ async def api_browser_own():
     return _ownb_status()
 
 
-async def _ownb_install(uid: str, force: bool):
+async def _ownb_install(uid: str, force: bool, asked: bool = True):
     loop = asyncio.get_running_loop()
     told = {"at": 0.0}
 
@@ -25914,7 +25914,7 @@ async def _ownb_install(uid: str, force: bool):
                 else "not fetched: " + str(res.get("words") or "")[:300])
         with contextlib.suppress(Exception):
             state["store"].log("browser", f"Bento's own browser: {res.get('words')}"[:300])
-    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")),
+    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")), "asked": asked,
                                    "words": res.get("words", "")}, uid)
 
 
@@ -25927,7 +25927,7 @@ async def _ownb_auto():
             return
         _ownb.note_try()
         _OWNB["got"] = _OWNB["total"] = 0
-        _OWNB["task"] = asyncio.create_task(_ownb_install("", False))
+        _OWNB["task"] = asyncio.create_task(_ownb_install("", False, asked=False))
     except Exception as e:      # noqa: BLE001  a start never fails on this
         with contextlib.suppress(Exception):
             state["store"].log("browser", f"Bento's own browser was not fetched: {e}"[:300])
@@ -29953,7 +29953,7 @@ async def _run_build(data: dict):
                     return
                 if first_id and (store.get_app(first_id) or {}).get("html") != early:
                     return                          # the person changed it: theirs stays
-                fresh = not first_id
+                fresh, was = not first_id, early
                 nm = (want_name or execmod._unique_app_name(store, execmod._title_of(page) or app_name)) if fresh \
                     else (store.get_app(first_id) or {}).get("name") or app_name
                 out = await toolbox.create_app(nm, want_icon or "", prompt[:160], page, _conv=cid)
@@ -29961,6 +29961,9 @@ async def _run_build(data: dict):
                 if not got:
                     return
                 first_id, early = got["id"], page
+                _finish_build_checks(first_id)      # its permissions are asked as it opens, not after
+                if was:
+                    _review_after_agent_save(first_id, was)
                 await bcast({"type": "apps"})
                 if fresh:
                     await bcast({"type": "build_first", "app_id": first_id, "name": got["name"]})
@@ -30100,6 +30103,8 @@ async def _run_build(data: dict):
             # actually succeeded printed "no app was produced", left the preview
             # empty, and never asked for the app's permissions.
             manifest_status, remaining = _finish_build_checks(built["id"])
+            if first_id and early and _review_after_agent_save(first_id, early):
+                manifest_status = "proposed"
             await bcast({"type": "apps"})
             await terminal({"type": "build_done", "app_id": built["id"],
                             "name": built["name"], "model": "claude-code",

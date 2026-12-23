@@ -52,6 +52,7 @@ function openApp(id,opts){
   }
   dockBounce(id);
   const w=createWin(app);
+  if(id.startsWith('ua_')&&typeof appAsk==='function')setTimeout(()=>appAsk(id.slice(3)),350);
   sessionSave();   // the arrangement changed
   if(typeof deckUsed==='function')deckUsed(id);   // a folded deck group you open into unfolds
   return w;

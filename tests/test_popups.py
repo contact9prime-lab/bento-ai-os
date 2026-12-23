@@ -76,3 +76,13 @@ console.log(JSON.stringify(out));process.exit(0)"""
     assert o["gone"] == 0
     assert o["tucked"] and o["still"] == 1 and o["settled"] == 0, "it waits as a pill and leaves when settled"
     assert o["err"] == 1, "a failure stays longer"
+
+
+def test_news_and_background_work_stay_off_your_work():
+    """Seen in the pictures of Chat and App Studio: "New in Bento" sat on the buttons being used, and
+    a background download nobody asked for said it had failed."""
+    js = ROOT / "agentos" / "ui" / "src" / "js"
+    news = (js / "14-docs-setup.js").read_text()
+    news = news[news.index("async function setupNews("):]
+    assert "has-win" in news[:1600] and "until:()=>!bare()" in news[:1600]
+    assert "ev.asked!==false||ev.ok" in (js / "04i-ownbrowser.js").read_text()

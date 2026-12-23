@@ -117,17 +117,19 @@ const SETTINGS_TABS=[
   ['ai','✦','AI providers','sparkles'],
   ['agent','◈','Agents','agent'],
   ['companies','▦','Companies','bag'],
-  ['network','⌖','Network & Teams','wifi'],
-  ['permissions','⛨','Permissions','shield'],
   ['executors','⇥','Executors','executors'],
+  ['permissions','⛨','Permissions','shield'],
   ['channels','◇','Channels','channels'],
   ['accounts','✉','Accounts','accounts'],
-  ['locale','◐','Locale','locale'],
-  ['keys','⌘','Shortcuts','keys'],
-  ['voice','◉','Voice','voice'],
+  ['network','⌖','Network & Teams','wifi'],
   ['look','◧','Appearance','look'],
+  ['voice','◉','Voice','voice'],
+  ['keys','⌘','Shortcuts','keys'],
+  ['locale','◐','Locale','locale'],
   ['system','⚙','System','system'],
 ];
+/* thirteen names in one list is a list nobody reads: three short ones, by what they're about */
+var SETTINGS_GROUPS={ai:'Your agents',channels:'Connections',look:'This computer'};
 /* Team & Communications was merged into Network & Teams (2026-10): an old stored tab or link
    lands there. */
 var SETTAB_ALIAS={team:'network'};
@@ -145,7 +147,7 @@ async function renderSettings(body){
       </div>
       <div class="prefs">
         <div class="prefs-side">${SETTINGS_TABS.filter(([id])=>!zeroTabHidden(id)).map(([id,ic,label,ico])=>
-          `<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
+          `${SETTINGS_GROUPS[id]?`<span class="pgrp">${SETTINGS_GROUPS[id]}</span>`:''}<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
         <div class="prefs-main" id="prefs-main"></div>
       </div>
     </div>`;

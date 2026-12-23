@@ -259,6 +259,23 @@ function consentSay(p){
   const t=typeof pmSay==='function'?String(pmSay({action:p.action||'*',resource:p.resource||'*',effect:'allow'})):(p.action||'*')+' '+(p.resource||'*');
   const x=t.replace(/<[^>]*>/g,'').replace(/^may /,'');return x.charAt(0).toUpperCase()+x.slice(1);
 }
+/* An app that is waiting for its permissions asks for them as it opens, once in this page.
+   Before, an app somebody had just had made opened on "couldn't load, approve me in App Studio":
+   the question was in another app, and nothing said to go there. */
+var APP_ASKED=APP_ASKED||{};
+async function appAsk(id){
+  if(APP_ASKED[id])return;APP_ASKED[id]=1;
+  let r;try{r=await apiJSON('/api/apps/'+encodeURIComponent(id)+'/manifest')}catch(e){return}
+  if(r.status!=='proposed'||!r.manifest)return;
+  const frames=()=>document.querySelectorAll('iframe[src^="/api/apps/'+id+'/"]');
+  if(!((r.manifest.permissions||[]).length||r.manifest.database))return;
+  showConsent(r.manifest,[],async granted=>{
+    const x=await fetch('/api/apps/'+encodeURIComponent(id)+'/manifest/approve',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
+    if(!x.ok)return toast('That could not be saved. Try again from Permissions.',{kind:'err'});
+    frames().forEach(f=>f.setAttribute('src',f.getAttribute('src')));      // it starts again, with what it may use
+  });
+}
 function showConsent(manifest,missing,onApprove,trust){
   const perms=(manifest&&manifest.permissions)||[];
   /* Required items are deliberately locked — an app that cannot work without a

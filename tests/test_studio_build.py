@@ -202,3 +202,14 @@ def test_a_new_app_can_be_opened_while_the_rest_is_added():
     assert "ends in </html>" in executors.build_task("a tracker", co, "you build", new=True)
     assert "Somebody is waiting" not in executors.build_task("a tracker", co, "you build")
     assert executors._step_words("mcp__bento__work_plan", "x") == "planning"
+
+
+def test_an_app_asks_for_its_permissions_as_it_opens():
+    """Found in the timed first run: a new app opened on "couldn't load, approve its permissions in
+    App Studio", because the question was only in another app."""
+    from pathlib import Path
+    js = Path(__file__).resolve().parents[1] / "agentos" / "ui" / "src" / "js"
+    ask = (js / "20-permissions.js").read_text()
+    fn = ask[ask.index("async function appAsk("):ask.index("function showConsent(")]
+    assert "r.status!=='proposed'" in fn and "/manifest/approve" in fn and "setAttribute('src'" in fn
+    assert "appAsk(id.slice(3))" in (js / "04-wm.js").read_text()
