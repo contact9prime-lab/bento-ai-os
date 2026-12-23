@@ -378,7 +378,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-part.stuck .k-part-n{background:color-mix(in srgb,var(--warn) 22%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--txt))}
 @media (prefers-reduced-motion:reduce){.k .k-part.doing:after{animation:none;width:100%}}
 .k .k-todo{margin:0;padding:0;list-style:none;counter-reset:t;display:flex;flex-direction:column;gap:7px;font-size:var(--fs-md)}
-.k .k-todo li{counter-increment:t;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.k .k-todo li{counter-increment:t;display:flex;align-items:baseline;gap:9px}.k .k-todo li>span{min-width:0}.k .k-todo .k-chip{margin-left:4px;vertical-align:baseline}
 .k .k-todo li:before{content:counter(t);font-size:var(--fs-xs);font-weight:700;color:var(--k-mute);min-width:12px}
 .k .k-stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--k-gap);align-items:start}
 .k .k-stage.alone{grid-template-columns:minmax(0,1fr)}

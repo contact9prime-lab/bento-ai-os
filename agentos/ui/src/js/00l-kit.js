@@ -440,7 +440,7 @@ function kPlan(parts){
 /* a short plan in a card: who does each step is said when it's the person */
 function kTodo(steps){
   const l=kEl('ol','k-todo');
-  steps.forEach(s=>{const li=kEl('li','',s.what);if(s.who==='you')li.append(kChip('You','acc'));l.append(li)});
+  steps.forEach(s=>{const li=kEl('li'),t=kEl('span','',s.what);if(s.who==='you')t.append(' ',kChip('You','acc'));li.append(t);l.append(li)});
   return l;
 }
 /* a room that holds a picture on one side and words on the other; one under the other when it's narrow */

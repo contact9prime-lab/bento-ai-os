@@ -10,8 +10,8 @@ This walks you from a fresh launch to giving the agent real work.
 bento                   # from a git checkout: uv run bento
 ```
 
-The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens onto **setup**: three
-questions, one on each screen.
+The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens onto **setup**:
+three questions, one on each screen.
 
 1. **You.** Your name and a password. They work here and from your phone. The first account is always
    an admin, and it can't be skipped.
@@ -43,9 +43,9 @@ from a hub, or a Zero, belongs to the account that set it up there and is never 
 Every step is in the **Setup** app, and each still lives in Settings. `bento setup` asks the same three
 questions in a terminal, and `a` there shows every step.
 
-![The first-run setup screen: the rail of setup steps down the left with the first one selected, and on the right "Name your agent" with the line "You will end up with: the name on the menu bar and in every reply" above the field](screenshots/onboarding-1-name.png)
+### Everything setup can do
 
-It is not a settings form with a progress bar. Every step **produces something real** and
+The **Setup** app holds every step. Each one **produces something real** and
 shows it happening, and every step says what you will end up with before it asks you for
 anything:
 

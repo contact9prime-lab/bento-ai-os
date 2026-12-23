@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TREE = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/setup-account")
 OUT.mkdir(parents=True, exist_ok=True)
-PY = sys.executable
+PY = os.environ.get("BENTO_PY", sys.executable)      # Bento's own Python; this one has Playwright
 PORT = 18911
 BASE = f"http://127.0.0.1:{PORT}"
 TREE_ENV = {}
@@ -80,7 +80,7 @@ def opened(b, ctx_args):
     pg = ctx.new_page()
     pg.goto(BASE + "/")
     # the wizard opens by itself: nobody calls obShow
-    pg.wait_for_selector("#ob-acct-form", timeout=30000)
+    pg.wait_for_selector("#ob-u-pass", timeout=20000)
     pg.wait_for_timeout(1200)
     return ctx, pg
 
@@ -99,8 +99,6 @@ def main():
         code, d = call("GET", "/api/onboarding")
         ids = [s["id"] for s in d.get("steps", [])]
         check(ids[:1] == ["account"] and d.get("next") == "account", f"the account is the first step ({ids})")
-        code, _ = call("POST", "/api/onboarding/shape", {"shape": "one", "use": "everyone"})
-        check(code == 200, "one agent chosen")
         code, d = call("GET", "/api/onboarding")
         waiting = [s["id"] for s in d.get("steps", []) if s["id"] != "account" and "account" in s.get("blocked", [])]
         check(len(waiting) == len(d.get("steps", [])) - 1, f"every other step waits on the account ({len(waiting)})")
@@ -115,30 +113,39 @@ def main():
                 pane = pg.inner_text("body")
                 check("Make your account" in pane, f"{name}: setup opened on Make your account")
                 check(pg.locator("#ob-skip").count() == 0, f"{name}: no Skip button on it")
-                check(pg.locator("#ob-leave").count() == 0, f"{name}: no Finish later before the account")
+                check("Finish later" not in pane, f"{name}: no Finish later before the account")
+                check(pg.locator(".ob1-top li").count() == 3, f"{name}: three questions across the top")
                 pg.screenshot(path=str(OUT / f"setup-account-{name}.png"))
                 ctx.close()
             ctx, pg = opened(b, DESK)
-            pg.fill("#ob-u-name", "ada")
             pg.fill("#ob-u-disp", "Ada")
             pg.fill("#ob-u-pass", "correct horse battery")
             pg.click("#ob-u-go")
-            pg.wait_for_selector(".dlg .dlg-ok", timeout=10000)
-            pg.click(".dlg .dlg-ok")
             try:                                        # the recovery code, shown once
                 pg.wait_for_selector(".seal-dlg .seal-tick input", timeout=8000)
                 pg.check(".seal-dlg .seal-tick input")
                 pg.click(".seal-dlg .dlg-ok")
             except Exception as e:  # noqa: BLE001
                 print("     no recovery code dialog:", e, flush=True)
-            ok = wait(lambda: pg.locator("#ob-leave").count() > 0, 15)
+            ok = wait(lambda: "Finish later" in pg.inner_text("#ob-wiz"), 15)
             check(ok, "Finish later appears once the account exists")
             pg.wait_for_timeout(800)
             users = pg.evaluate("async () => (await (await fetch('/api/users')).json())")
             mine = [u for u in users.get("users", []) if u.get("name") == "ada"]
             check(bool(mine) and mine[0].get("role") == "admin", "the account was made, an admin")
-            print("     leave button:", repr(pg.inner_text("#ob-leave") if ok else ""), flush=True)
-            pg.screenshot(path=str(OUT / "setup-account-done-desk.png"))
+            # the last question, with an answer somebody would type, at both sizes
+            for name, args in (("desk", DESK), ("phone", PHONE)):
+                pg.set_viewport_size(args["viewport"])
+                pg.evaluate("()=>obShow({step:'outcome'}).then(()=>obRender())")
+                pg.wait_for_selector("#ob-outcome textarea", timeout=15000)
+                pg.fill("#ob-outcome textarea", "something that tracks what I spend")
+                pg.wait_for_timeout(1500)
+                edge = pg.evaluate("()=>Math.max(...[...document.querySelectorAll('.ob1-bar button')].map(b=>b.getBoundingClientRect().right))")
+                check(edge <= args["viewport"]["width"] and pg.evaluate(
+                    "()=>{const b=[...document.querySelectorAll('.ob1-bar button')].map(x=>x.getBoundingClientRect());"
+                    "return b.every((r,i)=>!i||r.left>=b[i-1].right-1)}"), f"{name}: Finish later is beside the steps and on the screen")
+                pg.screenshot(path=str(OUT / f"setup-outcome-{name}.png"))
+            pg.set_viewport_size(DESK["viewport"])
             code = pg.evaluate("async () => (await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status")
             check(code == 200, f"with the account made, setup can be finished ({code})")
             ctx.close()
@@ -159,9 +166,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch()
             ctx, pg = opened(b, DESK)
-            rail = pg.locator(".ob-item").all_inner_texts()
-            check(len(rail) == 1 and "Make your account" in rail[0], f"only the account step is shown ({len(rail)})")
-            pg.screenshot(path=str(OUT / "setup-account-older-desk.png"))
+            check("password" in pg.inner_text("#ob-wiz").lower(), "it asks for the account and nothing before it")
             ctx.close()
             b.close()
     finally:

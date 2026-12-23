@@ -205,7 +205,9 @@ def test_no_key_hints_on_a_touch_screen_and_the_legend_says_what_differs():
 
 
 def test_phone_toasts_sit_above_the_chrome_not_over_the_clock():
-    assert re.search(r"#pops\{[^}]*bottom:var\(--pop-b", css("13-motion.css")) and "--chrome-b" in js("00m-pops.js")
+    pops = js("00m-pops.js")
+    assert re.search(r"#pops\{[^}]*bottom:var\(--pop-b", css("13-motion.css"))
+    assert "'#ptabs'" in pops and "'#omnibar'" in pops and "'--pop-b'" in pops, "measured, above the tabs and the ask bar"
 
 
 def test_the_phone_dock_rests_whole_at_its_left_edge():

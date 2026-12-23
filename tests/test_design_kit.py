@@ -16,6 +16,9 @@ GUIDE = ROOT / "docs" / "design" / "guidelines.md"
 
 # app file -> the class prefix it used before the kit (its old stylesheet must be gone)
 KIT_APPS = {
+    # Home, and work being made
+    "01j-home.js": "hm-card",
+    "28-workboard.js": "wk-",
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
     # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners

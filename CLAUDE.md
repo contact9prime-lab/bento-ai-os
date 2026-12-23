@@ -645,6 +645,29 @@ once they answered, none before; the others stay under more steps. What they sai
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
 variable at 3000. The per-server `timeout` does not cover it.
 
+## Home, work you can watch, and what's next
+
+`agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),
+`01j-home.js` (every surface), `28-workboard.js`, `bento home|next`; `docs/desktop.md#home`, `tests/test_home_works_next.py`, live
+`packaging/dev/home/run.py` and the timed first run `packaging/dev/first-run/walk.py`. Asked for as "how can we further improve the experience of
+the whole bento box", "do all", and "it needs that intuitiveness to guess the next important thing and start planning". Eleven rules:
+- **Home is one answer** for the desktop, the phone and `bento home`. A new thing that waits goes in `home.waiting`, never on a surface.
+- **Work is read off the broadcast** (`works.observe`): a feature never reports progress itself. The parts come from `work_plan`, the worker's own
+  list, field by field; a blueprint is for a real thing somebody asked about, never for what is being made (`stage.BP_LINE`).
+- **A build is saved as soon as its page works** (`first_version` in `_run_build`), never over a person's change, and what it asks for is
+  asked as its window opens (`appAsk`). Measured with real Claude Code: usable at 267 s, and 765 s before.
+- **A build ends when it is quiet** (`_until_quiet`, `build_timeout` seconds of silence), never because it took long.
+- **What's next is plain rules first** (`candidates`, heaviest first), and at most `PER_DAY` drafted plans by `ask_fenced` with no tools
+  (`read_plan` refuses anything about security, money or messaging others). Start sends the person's own message; nothing starts itself.
+- **Setup is three questions** (`onboarding.CORE`); what it stopped asking is a row in `nextup._machine`, offered once it is worth something.
+- **The first account takes the page with it** (`connectAgain`, `_drop_ownerless_sockets`): the socket was opened as nobody, so the first build was
+  filed under no account and Home stayed empty while it was made.
+- **The line about work says the thing's name** (`workWords`), never "Read · SPEC.md · step 6". The ask bar stays a question while Home says it.
+- **Never copy files into a running harness's tree**: the integrity watcher stops its agents, correctly, and the run looks hung.
+- **Pop-ups are one measured column** (`00m-pops.js`, `popsAdd`): a new one joins it, takes `until` when it can stop being true, and never says a
+  background job nobody asked for has failed.
+- **The dock's six are a new desktop's** (`dock` default); an arranged one is never touched.
+
 ## What belongs together, and a tool for every part
 
 `agentos/together.py` (`Map`, `for_goal`, `for_project`, `of`, `words`), `agentos/parts.py` (`FAMILIES`, `card`, the tools it brings),
@@ -4277,6 +4300,7 @@ guidelines and based on that we should have components and only those components
 - **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
 - **The chat panel is the one part the kit doesn't draw** (`kChat` wraps 04a's pinned panel); `kSheet`, `kSearch` and `kCanvas`
   (a framed surface the app draws on, always beside the same things in words) are the kit's.
+- **Settings' rail is three groups** (`SETTINGS_GROUPS`, by the first tab of each), and Chat lists only the kinds of chat somebody has (More shows the rest).
 - **The screens not on it yet are drawn by one late file** (`53-kit-older.css`: `.endbtn`, `.pact`, `.item`, `.pgroup`,
   `.seg`, `.reg-card`… under `body.immersive`, tokens only). Asked for as "also the ui fix em all". Settings, Chat, App
   Studio's editor and the Registry's get, publish and account cards keep their markup, because their tests read it line
@@ -4597,6 +4621,12 @@ Eight rules:
 - **The hour is an input, per browser** (`island.hour` in localStorage, read only in 24t). Live by default,
   repainted a quarter of an hour at a time; lit windows are `toneMapped:false`. At rest the water is the
   only thing moving (and a windmill's sails), at 12 frames a second when `OF3.hq` and 6 otherwise.
+**The town looks real only where a graphics card draws it** (`24tb-townlook.js`: `islSurface` by kind `ISL_K`, `islWaterF`, `islAir`, `islWeather`;
+`tests/test_townlook.py`). Asked for as "the town is getting boring, make it more realistic". Five rules: a surface's kind is a vertex attribute and one
+shader draws them all, so the baked mesh stays one mesh; with software drawing (`OF3.hq` false) every material is the plain one, because the same
+shader took a frame from 112 to 273 ms; smoke rises only from a district with somebody at work and steam only from a carrier carrying work (a new thing
+that moves answers "because of what?" or is named scenery in the docs); weather by itself is never rain or snow, which would read as news; the sun crosses
+the picture so shadows are seen, and nights stay bright enough to read.
 The Town scene is Office HQ with `OFFICE_SCENE.island` (body gets `imm-hq` and `imm-island`): a town
 switch restarts the scene as an HQ switch does.
 **The Town is where Bento opens, and its labels are doors** (`IMMERSIVE.chosen`, `zeroScreen`, `townIntro`

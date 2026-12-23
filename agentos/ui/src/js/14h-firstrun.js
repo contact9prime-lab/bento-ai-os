@@ -27,7 +27,7 @@ function obFirstRender(){
   const top=kInline(kStepper(labels,at,i=>{
     const id=['account','model','outcome'][i];if(obStep(id)){OB.open=id;obRender()}}));
   top.classList.add('ob1-top');
-  const out=S.needs_account?null:kBtn('Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
+  const out=S.needs_account?null:kBtn(innerWidth<560?'Later':'Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
   const bar=kEl('div','ob1-bar');bar.append(top);if(out)bar.append(kInline(out));
   OB.host.replaceChildren(bar,pane);
   OB.host.classList.add('ob1');

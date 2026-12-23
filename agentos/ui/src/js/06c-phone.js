@@ -84,6 +84,7 @@ function phoneTabsBuild(){
   tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>phoneTab(b.dataset.t));
 }
 function phoneTab(t){
+  if(typeof AIB!=='undefined'&&AIB.seen)setTimeout(aiBubble,350);
   if(t==='chat'||t==='brief'){
     phoneSheetClose();
     openApp(t);

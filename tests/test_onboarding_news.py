@@ -30,7 +30,8 @@ def _unregistered():
 
 
 def test_a_new_machine_meets_the_registry_in_the_arc_not_as_news(store):
-    assert "registry" in ob.PLANS["one"] and "registry" in ob.PLANS["company"]
+    # setup asks three things (CORE); the registry is under the rest, never pushed on a new machine
+    assert "registry" not in ob.CORE and "registry" in {s.id for s in ob.STEPS}
     with _unregistered():
         assert ob.news({}, store) == []
 

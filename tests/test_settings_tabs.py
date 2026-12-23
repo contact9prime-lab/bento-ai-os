@@ -30,8 +30,10 @@ def _tab(name: str) -> str:
 def test_the_tabs_sit_after_agents():
     ids = re.findall(r"^\s+\['(\w+)','[^']*','([^']*)','(\w+)'\],", SETTINGS, re.M)
     order = [i for i, _, _ in ids]
-    # Companies sits beside Agents: a company is who works for you, managed next to them
-    assert order[:5] == ["ai", "agent", "companies", "network", "permissions"], order
+    # three groups: your agents, what they connect to, this computer (SETTINGS_GROUPS). Companies sits
+    # beside Agents: a company is who works for you, managed next to them
+    assert order[:5] == ["ai", "agent", "companies", "executors", "permissions"], order
+    assert order.index("channels") < order.index("network") < order.index("look"), order
     labels = {i: l for i, l, _ in ids}
     assert "team" not in labels and labels["permissions"] == "Permissions"
     assert labels["network"] == "Network & Teams"

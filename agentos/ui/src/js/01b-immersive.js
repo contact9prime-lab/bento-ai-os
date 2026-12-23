@@ -251,6 +251,7 @@ function setImmersiveScene(scene){
    through :focus-within and, worse, swallow the keystrokes meant for the window.
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
+  if(typeof AIB!=='undefined'&&AIB.seen)setTimeout(aiBubble,60);   // back on Home, which says what finished
   if(!IMMERSIVE.on)return;
   immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');

@@ -3309,7 +3309,9 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .wiz.ob.ob1{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--bg);overflow-y:auto}
 .ob1-bar{width:min(720px,100%);display:flex;align-items:center;gap:16px;padding:28px 24px 0;box-sizing:border-box;flex:none}
 .ob1-bar>.k{width:auto}
+.ob1-bar>.k:not(.ob1-top){flex:none;container-type:normal}   /* a size container with no width of its own is 0 wide: Finish later ran off the edge */
 .ob1-bar>.ob1-top{flex:1 1 0;min-width:0}
+@media(min-width:700px){.ob1-bar .ob1-top .k-stp:not(.now) .k-stp-l{display:inline}.ob1-bar .ob1-top .k-stepper li{flex:1 0 auto}}
 .ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
 .ob1 .ob-step{max-width:none;gap:10px}
 .ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
@@ -3318,7 +3320,7 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .ob1 .ob-foot{border-top:0;justify-content:space-between;min-height:24px}
 .ob1 .ob-foot .wiz-back{min-height:var(--tap,40px)}
 @media (max-width:640px){
-  .ob1-bar{padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+  .ob1-bar{gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
   .ob1 .ob1-pane{padding:28px 16px calc(env(safe-area-inset-bottom) + 32px)}
   .ob1 .ob-kicker{font-size:27px}
   .ob1 .ob-blurb{font-size:var(--fs-base)}
@@ -10651,7 +10653,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-part.stuck .k-part-n{background:color-mix(in srgb,var(--warn) 22%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--txt))}
 @media (prefers-reduced-motion:reduce){.k .k-part.doing:after{animation:none;width:100%}}
 .k .k-todo{margin:0;padding:0;list-style:none;counter-reset:t;display:flex;flex-direction:column;gap:7px;font-size:var(--fs-md)}
-.k .k-todo li{counter-increment:t;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.k .k-todo li{counter-increment:t;display:flex;align-items:baseline;gap:9px}.k .k-todo li>span{min-width:0}.k .k-todo .k-chip{margin-left:4px;vertical-align:baseline}
 .k .k-todo li:before{content:counter(t);font-size:var(--fs-xs);font-weight:700;color:var(--k-mute);min-width:12px}
 .k .k-stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--k-gap);align-items:start}
 .k .k-stage.alone{grid-template-columns:minmax(0,1fr)}
@@ -13429,7 +13431,7 @@ function kPlan(parts){
 /* a short plan in a card: who does each step is said when it's the person */
 function kTodo(steps){
   const l=kEl('ol','k-todo');
-  steps.forEach(s=>{const li=kEl('li','',s.what);if(s.who==='you')li.append(kChip('You','acc'));l.append(li)});
+  steps.forEach(s=>{const li=kEl('li'),t=kEl('span','',s.what);if(s.who==='you')t.append(' ',kChip('You','acc'));li.append(t);l.append(li)});
   return l;
 }
 /* a room that holds a picture on one side and words on the other; one under the other when it's narrow */
@@ -13983,6 +13985,7 @@ function setImmersiveScene(scene){
    through :focus-within and, worse, swallow the keystrokes meant for the window.
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
+  if(typeof AIB!=='undefined'&&AIB.seen)setTimeout(aiBubble,60);   // back on Home, which says what finished
   if(!IMMERSIVE.on)return;
   immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');
@@ -18132,7 +18135,9 @@ async function homeLoad(force){
   if(typeof homeHere==='function'&&!homeHere())return null;
   if(!force&&HOME.d&&Date.now()-HOME.at<15000)return HOME.d;
   HOME.at=Date.now();
-  try{const r=await fetch('/api/home');if(!r.ok)return HOME.d;HOME.d=await r.json()}catch(e){return HOME.d}
+  try{const r=await fetch('/api/home');if(!r.ok)return HOME.d;HOME.d=await r.json();
+    // on the phone itself, "have this on your phone" is already true
+    if(document.body.classList.contains('phone'))HOME.d.next=(HOME.d.next||[]).filter(x=>x.key!=='machine:phone')}catch(e){return HOME.d}
   homeShow();
   clearTimeout(HOME.tick);HOME.tick=0;
   // while something is being made its line moves; nobody looking means nobody asks
@@ -18158,6 +18163,7 @@ function homeShow(){
   if(typeof homeRender==='function')homeRender();
   if(document.body.classList.contains('phone')&&typeof phoneHomePaint==='function')phoneHomePaint();
   if(typeof workPaintAll==='function')workPaintAll();
+  if(typeof aiBubble==='function')aiBubble();   // Home says what finished: the small line needn't say it again
 }
 
 /* ---- the words ---- */
@@ -23865,6 +23871,7 @@ function phoneTabsBuild(){
   tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>phoneTab(b.dataset.t));
 }
 function phoneTab(t){
+  if(typeof AIB!=='undefined'&&AIB.seen)setTimeout(aiBubble,350);
   if(t==='chat'||t==='brief'){
     phoneSheetClose();
     openApp(t);
@@ -39464,7 +39471,7 @@ function obFirstRender(){
   const top=kInline(kStepper(labels,at,i=>{
     const id=['account','model','outcome'][i];if(obStep(id)){OB.open=id;obRender()}}));
   top.classList.add('ob1-top');
-  const out=S.needs_account?null:kBtn('Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
+  const out=S.needs_account?null:kBtn(innerWidth<560?'Later':'Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
   const bar=kEl('div','ob1-bar');bar.append(top);if(out)bar.append(kInline(out));
   OB.host.replaceChildren(bar,pane);
   OB.host.classList.add('ob1');

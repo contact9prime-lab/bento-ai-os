@@ -14,7 +14,9 @@ async function homeLoad(force){
   if(typeof homeHere==='function'&&!homeHere())return null;
   if(!force&&HOME.d&&Date.now()-HOME.at<15000)return HOME.d;
   HOME.at=Date.now();
-  try{const r=await fetch('/api/home');if(!r.ok)return HOME.d;HOME.d=await r.json()}catch(e){return HOME.d}
+  try{const r=await fetch('/api/home');if(!r.ok)return HOME.d;HOME.d=await r.json();
+    // on the phone itself, "have this on your phone" is already true
+    if(document.body.classList.contains('phone'))HOME.d.next=(HOME.d.next||[]).filter(x=>x.key!=='machine:phone')}catch(e){return HOME.d}
   homeShow();
   clearTimeout(HOME.tick);HOME.tick=0;
   // while something is being made its line moves; nobody looking means nobody asks
@@ -40,6 +42,7 @@ function homeShow(){
   if(typeof homeRender==='function')homeRender();
   if(document.body.classList.contains('phone')&&typeof phoneHomePaint==='function')phoneHomePaint();
   if(typeof workPaintAll==='function')workPaintAll();
+  if(typeof aiBubble==='function')aiBubble();   // Home says what finished: the small line needn't say it again
 }
 
 /* ---- the words ---- */
