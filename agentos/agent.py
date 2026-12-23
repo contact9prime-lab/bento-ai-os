@@ -740,6 +740,9 @@ class Agent:
         self.app_id = principal.id if getattr(principal, "kind", "") == "app" else ""
         self.principal = principal
         self.surface = surface
+        # What a connected AI app asks for is asked of the person every time (bentomcp.py)
+        self.ask_always: frozenset = frozenset()
+        self.asked_by = ""
         self.space_id = space_id or ""
         # the flow this agent runs inside ('' outside one): definition grants apply
         # only inside their own flow's runs (policy.PDP._matching)
@@ -1591,6 +1594,11 @@ class Agent:
         from .tools import run_folder
         must_person = person_rule(self.principal, name, args, dec, self.toolbox.pdp, level=level,
                                   base=run_folder(self.cfg))
+        if name in self.ask_always and dec.effect in ("allow", "ask"):
+            # an AI app outside Bento asked for this (bentomcp.py): the person says yes to each change
+            dec.effect = "ask"
+            dec.grant_offer = None
+            must_person = must_person or f"{self.asked_by} asked for it"
         note_refusal(name, self.principal, dec)
         # The sandbox is on and cannot start here: code runs only on a person's yes, each time, with
         # no remember and whatever a grant or the autonomy says. tools.run_command refuses without it.

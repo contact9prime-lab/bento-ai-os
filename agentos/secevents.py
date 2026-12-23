@@ -45,6 +45,7 @@ KINDS: dict[str, tuple[str, int, int]] = {
     # Counted only for a request from the network carrying no session cookie at all: an expired
     # cookie is an honest browser coming back, and a scanner sends none.
     "api.unauthed": ("Requests with no sign-in kept arriving from the network", 30, 60),
+    "client.key": ("Wrong keys for a connected AI app were tried", 5, 300),
     "session.forged": ("A session cookie with a bad signature was presented", 3, 300),
     "token.forged": ("A bad token was presented", 5, 300),
     "host.refused": ("A request named a host this machine does not answer to", 5, 300),

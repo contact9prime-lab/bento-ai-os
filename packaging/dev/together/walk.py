@@ -51,7 +51,7 @@ def world() -> dict:
         "convs": convs}
 
 
-async def say(ws, tag, cid, text, limit=420):
+async def say(ws, tag, cid, text, limit=900):
     print(f"\n### {tag}: {text}", flush=True)
     r = await does.turn(ws, cid, text, limit=limit)
     w = world()
@@ -82,6 +82,9 @@ async def screens(pw, w):
         for pr in w["projects"]:
             for tab in ("overview", "missions"):
                 todo.append((f"project-{tab}", f"()=>{{openApp('projects');PROJ.tab='{tab}';projOpen({json.dumps(pr['name'])});PROJ.tab='{tab}'}}"))
+        if w["flows"]:
+            todo.append(("mission", f"()=>{{openApp('jobs');jobStudio({json.dumps(next((f[0] for f in w['flows'] if not f[0].endswith('-desk')), w['flows'][0][0]))})}}"))
+        todo.append(("ai-apps", "()=>{localStorage.setItem('setsub.permissions','Other AI apps');openApp('settings');settingsGo('permissions')}"))
         for name, js in todo:
             if js:
                 await p.evaluate("()=>{try{[...WM.wins.values()].forEach(x=>closeWin(x))}catch(e){}}")
@@ -101,6 +104,36 @@ async def screens(pw, w):
             print(f"  {size:<5} {name:<18} {has}", flush=True)
         await ctx.close()
     await b.close()
+
+
+async def outside(ws):
+    """Claude Code in somebody's own terminal, connected with a key: it reads, and asks before it changes."""
+    got = does.api("/api/mcp/clients", {"name": "My terminal", "parts": ["goals", "projects", "missions"]})
+    d = OUT / "outside"
+    d.mkdir(exist_ok=True)
+    (d / "mcp.json").write_text(json.dumps({"mcpServers": {"bento": {"type": "http", "url": does.BASE + "/api/mcp/bento",
+                                                                       "headers": {"Authorization": "Bearer " + got["key"]}}}}))
+    ask = "Using bento: how is my notebook goal going and which project works on it? Then add a step to the goal: ask the third customer for a photo, on 5 January. One short answer."
+    print(f"\n### 8 an AI app outside Bento: {ask}", flush=True)
+    t0 = time.time()
+    p = await asyncio.create_subprocess_exec("claude", "-p", ask, "--mcp-config", str(d / "mcp.json"), "--strict-mcp-config",
+                                             "--allowedTools", "mcp__bento", cwd=d, stdin=asyncio.subprocess.DEVNULL,
+                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    done, cards = asyncio.create_task(p.communicate()), []
+    while not done.done() and time.time() - t0 < 300:
+        try:
+            ev = json.loads(await asyncio.wait_for(ws.recv(), 1))
+        except asyncio.TimeoutError:
+            continue
+        if ev.get("type") == "approval_request":
+            cards.append([ev["name"], ev.get("reason")])
+            await ws.send(json.dumps({"type": "approval", "id": ev["id"], "approved": True}))
+    said = (await done)[0].decode(errors="replace")
+    w = world()
+    R.append({"tag": "8 outside", "seconds": round(time.time() - t0, 1), "cards": cards, "said": said, "world": w})
+    print(f"  {time.time() - t0:.1f} s, cards {cards}\n  > " + said[-900:].replace("\n", "\n  > "))
+    print("  steps:", [s for g in w["goals"] for s in g["steps"] if "photo" in s[2].lower()], flush=True)
+    (OUT / "report.json").write_text(json.dumps(R, indent=1))
 
 
 async def main():
@@ -135,6 +168,7 @@ async def main():
             await say(ws, "5 repeat in the project's chat", pc, "Every morning at 9, check this project and tell me what changed and what I should do next.")
             await say(ws, "6 what did, in the project's chat", pc, "I signed up my third customer today.")
             await say(ws, "7 fresh chat", new(), "How is my notebook business going? What do I have set up for it here, and what's next?")
+            await outside(ws)
             w = world()
         async with async_playwright() as pw:
             await screens(pw, w)

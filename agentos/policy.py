@@ -53,7 +53,7 @@ MAIN = Principal("user", "")  # the main agent acts AS the user (today's semanti
 # What Quarantine can hold. The rate ceiling holds the first four by itself; a person holds
 # any of them from Oversight (oversight.hold). The user's own agent acts as the user and has
 # no row of its own: the pause is what stops it.
-HOLDABLE_KINDS = ("app", "subagent", "flow", "pool", "peer", "team")
+HOLDABLE_KINDS = ("app", "subagent", "flow", "pool", "peer", "team", "client")
 
 
 @dataclass
@@ -222,6 +222,9 @@ BUILTIN_DENY = {
     # with the leader's brain (model.use, granted at admission); on a member, the
     # community handing it work (pool.work, granted at joining). `_default` refuses a
     # pool principal everything else; these rows are the belt on top, as for a peer.
+    # An AI app outside Bento holding a key (bentomcp.py). Its own reach is `bento.read` and
+    # `bento.change`, part by part; what it asks for runs as the person's agent after their yes.
+    "client": [("tool.use", "*"), ("model.use", "*"), ("agent.invoke", "*"), ("agent.share", "*")] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
 }
 
@@ -2425,6 +2428,11 @@ class PDP(usersmod.Scoped):
                             f"a machine of your community reaches only what joining granted — "
                             f"'{action}' was not part of that",
                             rule="pool-default")
+        if principal.kind == "client":
+            # An AI app the person connected (bentomcp.py). Minting its key wrote what it reaches,
+            # part by part; nothing else is asked for here, and revoking either ends it.
+            return Decision("deny", f"this connected app reaches only the parts you gave it, and '{action}' on {resource} isn't one",
+                            rule="client-default")
         if principal.kind == "peer":
             # Checked before every other default, model.use included: a peer is
             # not a person at this machine, and "safe" calls are not free for a

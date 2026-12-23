@@ -55,6 +55,7 @@ function pmSay(g){
     :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
+    :a==='bento.read'?'read your '+r.replace(/^part:/,''):a==='bento.change'?'ask to change your '+r.replace(/^part:/,'')
     :a==='mail.read'?'read your mail':a==='calendar.read'?'read your calendar'
     :a==='file.send'?(r==='files:made'?'get back the files made for their tasks'
       :r.startsWith('team:')?'send files to '+r.slice(5)+' with a hand-over':'send files')

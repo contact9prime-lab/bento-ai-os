@@ -534,6 +534,9 @@ function setTab(body,all){
     setTimeout(permSummaryPaint,0);
     P.push(`<div class="pgroup sec-card" data-f="security watcher integrity seal signed lock alerts held changed code files"><h3>Security</h3><div id="s-sec-card"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     setTimeout(secCardPaint,0);
+    // an AI app outside Bento that reads and asks to change your parts of it (bentomcp.py, 11p-aiapps.js)
+    P.push(`<div class="pgroup" data-f="other ai apps mcp server key claude desktop cursor connect external api token goals projects companies missions agents apps"><h3>Other AI apps</h3><div class="ghint">Claude Desktop, Cursor or a terminal assistant can work with your goals, projects, companies, missions, agents and apps. ${pInfo('Bento is an MCP server for them. Each app gets its own key, reaches only the parts you tick, and never your files, mail or settings.')}</div><div id="s-aiapps"></div></div>`);
+    setTimeout(aiAppsPaint,0);
     P.push(pGroup('The ledger',[
       pRow('Stop what can’t be recorded',pSwitch('s-audit-strict',!!(cfg.security&&cfg.security.audit_fail_closed)),
         {desc:'Refuse an action if its ledger row could not be written.',

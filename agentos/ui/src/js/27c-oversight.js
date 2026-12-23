@@ -296,7 +296,7 @@ function ovPauseCard(d){
 
 /* ---- Access: who can reach what ---- */
 var OV_KINDS=[['user','Your agent'],['subagent','Specialists'],['app','Apps'],['flow','Missions'],['team','Linked teams and devices'],
-  ['peer','Shared keys'],['pool','Community'],['chat','Phone chats'],['hook','Webhooks'],['account','Accounts']];
+  ['peer','Shared keys'],['client','Connected AI apps'],['pool','Community'],['chat','Phone chats'],['hook','Webhooks'],['account','Accounts']];
 var OV_EXPO={secret:'Secret',site:'Website',folder:'Folder',program:'Program',service:'Service'};
 function ovReachChip(x){
   if(x.wide)return `<span class="ov-chip wide">${ovIc('warn')}${esc(x.family)}: anything</span>`;

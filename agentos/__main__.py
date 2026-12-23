@@ -2231,6 +2231,44 @@ def _quarantine_cli(args):
         sys.exit(1)
 
 
+def _mcp_key_cli(args, cfg):
+    """Bento as an MCP server for an AI app of the person's (bentomcp.py): make its key, list them,
+    end one, or be the program an app starts (`stdio`). Works with the server down, except stdio."""
+    from . import bentomcp
+    base = f"http://127.0.0.1:{cfg.get('port', 8321)}"
+    if args.action == "stdio":
+        key = os.environ.get("BENTO_MCP_KEY", "")
+        if not key:
+            raise SystemExit("BENTO_MCP_KEY is not set. Make a key with: bento mcp key NAME")
+
+        def out(line):
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        return bentomcp.stdio(os.environ.get("BENTO_MCP_URL") or base + bentomcp.PATH, key, sys.stdin, out)
+    _cfg, store = _open_store(getattr(args, "user", "") or "")
+    try:
+        if args.action == "key":
+            key, row = bentomcp.mint(store, args.name, args.parts, not args.read_only, args.days)
+            print(f"✓ {row['name']} may {'read, and ask to change,' if row['changes'] else 'read'} your {', '.join(row['parts'])}.")
+            print("  Copy this now. It isn't shown again.\n")
+            for s in bentomcp.setup(base, key, shutil.which("bento") or "bento"):
+                print(f"  {s['title']}: {s['how']}\n")
+                print("    " + s["text"].replace("\n", "\n    ") + "\n")
+            return 0
+        if args.action == "drop":
+            print(f"✓ {bentomcp.revoke(store, args.name)['name']} is disconnected. What it made stays.")
+            return 0
+    except bentomcp.ClientError as e:
+        raise SystemExit(f"✗ {e}") from None
+    rows = bentomcp.listing()
+    if not rows:
+        print("No AI app is connected. Connect one with: bento mcp key \"Claude Desktop\"")
+    for c in rows:
+        last = time.strftime("%d %b %H:%M", time.localtime(c["last_at"])) if c["last_at"] else "never"
+        print(f"  {c['name']:<22} {'asks to change' if c['changes'] else 'reads only':<15} {', '.join(c['parts'])}  (last used {last})")
+    return 0
+
+
 def _mcp_cli(args):
     """MCP servers from a terminal — the TUI/headless face of the Store.
 
@@ -2254,6 +2292,8 @@ def _mcp_cli(args):
         with urllib.request.urlopen(req, timeout=90) as r:
             return _json.loads(r.read() or b"{}")
 
+    if args.action in ("key", "keys", "drop", "stdio"):
+        return _mcp_key_cli(args, cfg)
     if args.action == "catalog":
         by_cat: dict[str, list] = {}
         for c in mcp_catalog.all_candidates():
@@ -15103,7 +15143,11 @@ def main():
     p_mcp = verb("mcp", help="MCP servers — what is connected, and add the "
                                        "first-party ones (Canva, Higgsfield, Notion…)")
     p_mcp.add_argument("action", nargs="?", default="list",
-                       choices=["list", "catalog", "find", "add", "connect", "disconnect", "claude"])
+                       choices=["list", "catalog", "find", "add", "connect", "disconnect", "claude", "key", "keys", "drop", "stdio"])
+    p_mcp.add_argument("--parts", default="", help="with key: goals,projects,companies,missions,agents,apps (all when left out)")
+    p_mcp.add_argument("--read-only", action="store_true", help="with key: it can't ask for changes")
+    p_mcp.add_argument("--days", type=float, default=0, help="with key: when it ends by itself")
+    p_mcp.add_argument("--user", default="", help="with key, keys and drop: which account")
     p_mcp.add_argument("name", nargs="?", default="",
                        help="with add: a catalogue key (canva, higgsfield…); with find: what to look "
                             "for (best first, as Chat ranks it); with claude: a "

@@ -77,7 +77,7 @@ SECRET_FILES = frozenset({
     "integrity.keys", "integrity.held", "integrity.writes", "integrity.updating", "integrity.lock",
     "ledger.key", "ledger.anchor", "ledger.restart.json",
     "config.json", "agentos.db", "agentos.db-wal", "agentos.db-shm", "provision.json",
-    "git-askpass.sh", "registry_signing.key", "timetravel.key",
+    "git-askpass.sh", "mcp-clients.json", "registry_signing.key", "timetravel.key",
     "session-denied.json", "session.locked",
 })
 WRITE_LOCKED_FILES = frozenset({"inventory.json", "update-history.json", "ethics-library.json"})

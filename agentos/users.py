@@ -581,7 +581,7 @@ def adopt(uid: str) -> None:
         s = src_db.with_name(src_db.name + suffix)
         if s.exists():
             shutil.move(str(s), str(h / s.name))
-    for name in ("soul.md", "assets", "whatsapp"):
+    for name in ("soul.md", "assets", "whatsapp", "mcp-clients.json"):
         s = cfgmod.AGENTOS_HOME / name
         if s.exists():
             shutil.move(str(s), str(h / name))
