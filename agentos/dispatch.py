@@ -284,6 +284,16 @@ TOOLING = re.compile(r"\b(find|get|install|connect|add|set up|setup)\b.{0,60}\b(
                      r"skill)\b.{0,40}\b(that|which|to|for)\b", re.I)
 
 
+#: A small tool to use here: an app. One file, one maker. Walked with real Claude Code, "make me a
+#: small app that lists the orders" was the Site department's by its words, so it became a hand-over
+#: to three people: 323 seconds and 14 approval cards for one page the lead builds itself.
+SMALL_APP = re.compile(r"\b(make|build|create|design|code|write|knock up|put together)\b.{0,60}?\b(apps?|tracker|calculator|timer|"
+                       r"widget|dashboard|checklist|counter|planner)\b", re.I)
+#: What is not one: a product with its own users and releases is a project.
+BIG_APP = re.compile(r"\b(mobile|ios|android|iphone|web|saas|native|desktop|app store|play store) (app|application)s?\b|"
+                     r"\b(app|play) store\b|\bsaas\b|\bwebsites?\b|\blanding page\b", re.I)
+
+
 def shape_of(text: str) -> str:
     """'standing' work that repeats, 'tooling' (getting a tool, a skill or a connector), 'goal'
     (something they want to reach over time, goals.py), or ''."""
@@ -291,6 +301,8 @@ def shape_of(text: str) -> str:
     from . import goals
     if goals.looks_like_goal(t):
         return "goal"
+    if SMALL_APP.search(t) and not BIG_APP.search(t):
+        return "app"
     if TOOLING.search(t):
         return "tooling"
     if STANDING.search(t):
@@ -376,7 +388,14 @@ def decide(cfg: dict, store, text: str) -> dict:
     base["others"] = [s["name"] for s in scored[1:3] if s["score"] >= top["score"] / 2]
     base["confident"] = top["score"] >= CONFIDENT and top["score"] >= LEAD_BY * nxt
     base["gap"] = _gap(cands, want, top)
+    if base["shape"] == "app" and (_builds_apps(store, cands, top["name"]) or top["name"].lower() in t.lower()):
+        base["shape"] = ""        # somebody whose job is building apps, or whoever the person named
     return base
+
+
+def _builds_apps(store, cands: list[dict], name: str) -> bool:
+    who = next((c.get("members") or [c["name"]] for c in cands if c["name"] == name), [])
+    return any("create_app" in ((store.get_subagent(n) or {}).get("tools") or []) for n in who)
 
 
 def _gap(cands: list[dict], want: list[str], owner: dict | None):
@@ -406,6 +425,10 @@ def line(d: dict, prefix: str = "") -> str:
         return head + "this is conversation or a quick answer. Answer it yourself; don't hand it over.\n"
     o = d.get("owner")
     gap = d.get("gap")
+    if d.get("shape") == "app":
+        return (head + f"this is a small app, and making it is yours. Build it yourself in this turn, as the new app file you were "
+                f"given or with {prefix}create_app, and hand none of it over. Make what was asked, check it opens, and stop: "
+                "it can grow when they ask.\n")
     if d.get("shape") == "goal":
         if not o:
             return ""
@@ -469,6 +492,8 @@ def offer(d: dict) -> set:
     if d.get("shape") == "tooling":
         return {"find_tools", "install_mcp_server", "install_skill", "discover_skills", "discover_mcp_servers"}
     out = {"department_task", "delegate", "huddle"}
+    if d.get("shape") == "app":
+        return {"create_app", "app_list", "read_app_data", "update_app_data"}
     if d.get("shape") == "goal":
         out |= {"goal_save", "goal_update", "fetch_url"}
     if d.get("shape") == "standing":
@@ -487,8 +512,8 @@ def firm(d: dict) -> bool:
     tools (packaging/dev/handoff-measure): gated on certainty, 2 of 9 requests were handed over."""
     if d.get("mode") != "firm" or d.get("kind") != "work" or d.get("self"):
         return False
-    if d.get("shape") == "goal":
-        return False          # the plan is the lead's to write; the parts of it go to the team on their day
+    if d.get("shape") in ("goal", "app"):
+        return False          # a small app is one file and one maker; the plan is the lead's to write; the parts of it go to the team on their day
     # standing work is a mission and asking for a tool is find_tools: neither needs the lead's
     # own shell, files or web, and with them it built a stand-in of its own instead
     return bool(d.get("owner")) or d.get("shape") in ("standing", "tooling")
@@ -500,6 +525,8 @@ def explain(d: dict) -> str:
         return "The person asked the lead to do it."
     if d["kind"] == "talk":
         return "Conversation or a quick answer: the lead's."
+    if d.get("shape") == "app":
+        return "A small app: the lead builds it itself."
     o = d.get("owner")
     if not o:
         return "Work nobody on the team clearly does" + (

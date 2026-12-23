@@ -24375,6 +24375,8 @@ async def api_mission_detail(name: str, request: Request):
     hook = next((t for t in state["store"].flow_triggers(name) if t["kind"] == "webhook"), None) if d["enabled"] else None
     if hook:                    # its web address, built from how this request arrived, as /api/flows does
         d["hook"] = flowsmod.hook_url(state["cfg"], name, hook, base=_base_url(request))
+    from . import together
+    d["belongs"] = together.of(state["store"], "mission", d["name"])
     return d
 
 
@@ -25908,11 +25910,15 @@ async def api_projects():
     pm = _projects_mod()
     from . import company as companymod, projtemplates
     cfg, store = state["cfg"], state["store"]
-    rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p) for p in pm.load_all()])
+    from . import goals, together
+    m = await asyncio.to_thread(together.Map, store)
+    rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p, belongs=m) for p in pm.load_all()])
     for r in rows:
         _project_ext_live(r.get("extensions"))
     return {"connections": await asyncio.to_thread(pm.connections, cfg),
             "projects": rows,
+            "goals": [{"id": g["id"], "title": g["title"]} for g in goals.listing(store) if g["state"] in ("active", "paused")],
+            "apps": [{"id": a["id"], "name": a["name"]} for a in m.apps()],
             "kinds": projtemplates.catalogue(),
             "companies": [{"id": c["id"], "name": c["name"], "active": c["active"], "people": c["people"],
                            "departments": c["departments"]} for c in companymod.companies(cfg)],
@@ -26146,6 +26152,34 @@ async def api_project_autonomy(name: str, body: dict):
     return {"ok": True, "autonomy": p["autonomy"]}
 
 
+@app.put("/api/projects/{name}/link")
+async def api_project_link(name: str, body: dict):
+    """Which goal it works towards (`goal`, '' for none), and an app put on it (`add_app`) or taken
+    off (`drop_app`). What was made in its chat is on it already (together.py)."""
+    pm, b = _projects_mod(), body or {}
+    try:
+        p = await asyncio.to_thread(pm.link, state["store"], name, b.get("goal"), str(b.get("add_app") or ""),
+                                    str(b.get("drop_app") or ""))
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
+
+
+@app.get("/api/together")
+async def api_together():
+    """The project and the goal each app and mission is for, for the pages that list them."""
+    from . import together
+    store = state["store"]
+
+    def read():
+        m = together.Map(store)
+        def back(rows):
+            return {x["id"]: {"project": m.project_row(x["project"]), "goal": m.goal_row(x["goal"])}
+                    for x in rows if x["project"] or x["goal"]}
+        return {"apps": back(m.apps()), "missions": back(m.missions())}
+    return await asyncio.to_thread(read)
+
+
 @app.put("/api/projects/{name}/brief")
 async def api_project_brief(name: str, body: dict):
     """The person's words about the project, heard by every agent working in its space."""
@@ -26275,6 +26309,8 @@ async def api_goals():
     return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], "")} for g in gm.listing(store)],
             "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg),
             "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
+            "projects": [{"name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
+                         for p in _projects_mod().load_all()],
             "brain": bool(execmod.resolve_engine(cfg) != "aria" or cfg.get("default_model"))}
 
 

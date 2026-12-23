@@ -202,7 +202,7 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
         # a project's brief, for everybody working in its space (projects.note)
         try:
             from . import projects as _projects
-            mem_text += _projects.note(space_id)
+            mem_text += _projects.note(space_id, store)
         except Exception:
             pass
     # Scoped to the space this turn happens in: what is true here, plus what is
@@ -1442,12 +1442,17 @@ class Agent:
                         args["_pin"] = str(listed.get("pin") or "?")
                 except Exception:
                     args["_pin"] = "?"
-        if name in ("goal_save", "goal_update"):
+        if name in ("goal_save", "goal_update", "project_create"):
             # the chat a goal is kept with: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
+        if name in ("project_create", "agent_edit"):
+            # what the person is shown before they say yes, worked out here from the same reading
+            # the tool acts on, and never the model's words for it
+            from . import parts as _parts
+            args = {**{k: v for k, v in args.items() if k != "_plan"}, "_plan": _parts.card(self.cfg, self.toolbox.store, name, args)}
         if name == "find_services":
             # the chat whose buttons and next answer read what was found: the agent's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
@@ -1724,6 +1729,12 @@ class Agent:
                  "rule": "io-gate"})
 
         output, image_path = _media_result(output)
+        if name in ("open_company", "new_company", "project_create") and output.startswith("["):
+            # the chat moved with it: what the rest of this turn makes and remembers goes where the
+            # chat now is, and not into the space it was in when the turn began
+            c = self.toolbox.store.get_conversation(self.conversation_id) if self.conversation_id else None
+            if c and c.get("space_id") and not self.toolbox.store.is_section(self.space_id or ""):
+                self.space_id = c["space_id"]
         ok = not output.startswith(("[error]", "[denied]", "[exit code"))
         # Close the ledger entry the PDP opened: the decision said what was
         # permitted, this says what actually happened. An approval that was
@@ -1732,7 +1743,8 @@ class Agent:
         if getattr(dec, "audit_id", ""):
             self.toolbox.store.audit_finish(
                 dec.audit_id,
-                outcome=("ok" if ok else ("denied" if output.startswith("[denied]") else "error")),
+                # a card nobody answered, or a stop while it waited, ran nothing: it used to read "ok"
+                outcome=("denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
                 detail="" if ok else output[:400],
                 duration_ms=int((time.time() - _started) * 1000))
         self.toolbox.store.log("tool", name, {"args": args, "ok": ok, "level": level,

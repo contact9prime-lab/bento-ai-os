@@ -325,7 +325,18 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
+        out["belongs"] = belongs(store, goal["id"])
     return out
+
+
+def belongs(store, gid: str) -> dict:
+    """The projects working towards this goal, and the apps, missions and schedules made for it or
+    for them (together.py): what is being done about it, wherever it was asked for."""
+    from . import together
+    try:
+        return together.for_goal(store, gid)
+    except Exception:                                                # noqa: BLE001
+        return {"projects": [], "apps": [], "missions": [], "schedules": []}
 
 
 def due_now(store, cfg: dict | None = None, now: float | None = None) -> list[dict]:
@@ -980,6 +991,8 @@ def text(v: dict) -> str:
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
         head.append(f"  Why: {_plain(v['why'], 300)}")
+    from . import together
+    head += [f"  For it already: {x}" for x in together.words(v.get("belongs") or {})[:10]]
     mark = {"done": "✓", "skipped": "–", "missed": "✗", "doing": "…"}
     for s in v.get("steps") or []:
         who = f" ({s['owner_words']} does this)" if s["kind"] == "work" else " (checkpoint)" if s["kind"] == "checkpoint" \

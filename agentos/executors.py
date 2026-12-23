@@ -39,6 +39,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import parts as _parts
 # Tools we offer to hand over, in the CLI's own vocabulary. Deliberately a short
 # list of the ones that make sense for delegated work — an executor that could
 # reach for anything would make the envelope meaningless.
@@ -2154,8 +2155,6 @@ TEAM_TOOLS = ("delegate", "huddle", "department_task", "create_flow", "list_flow
               # the work asked for is another company's, or no company's: the lead offers to
               # open that one or start one, and the person answers on a card (company.others_note)
               "open_company", "new_company", "add_to_company",
-              # what the person is trying to reach: kept, changed and read (goals.py)
-              "goal_save", "goal_update", "goal_status",
               # the machines this one leads: work handed to their own hardware (pool.py). Offered
               # only where there is a community (Toolbox.schemas), each piece asked for as risky.
               "pool_task", "community_recall",
@@ -2219,7 +2218,11 @@ MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_
 APPS_DOOR_TOOLS = ("ask_app", "read_app_data")
 REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", "registry_prepare",
                        "registry_publish", "registry_install")
-DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
+# Every part of Bento, read, made and changed (parts.FAMILIES, the one table): a CLI lead asked to
+# "set it up as a project" said nothing it had could, because the project tools were never here.
+PARTS_DOOR_TOOLS = tuple(t for f in _parts.FAMILIES.values() for k in ("read", "make", "change") for t in f[k]
+                         if t not in TEAM_TOOLS + APPS_DOOR_TOOLS)
+DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
               + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 

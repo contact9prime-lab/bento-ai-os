@@ -24,8 +24,11 @@ import os
 import re
 from pathlib import Path
 
+#: A step that happened: one the gate allowed, or one it asked about and a person said yes to. The
+#: row keeps the gate's own answer ("ask"), so reading only "allow" missed what was approved on a card.
+RAN = "((effect='allow' AND COALESCE(outcome,'') NOT IN ('denied','error')) OR (effect='ask' AND outcome='ok'))"
 MAX = 8                       # things listed under one answer
-KINDS = ("app", "mission", "goal", "file")
+KINDS = ("project", "app", "mission", "goal", "file")
 _NAME = re.compile(r'"name":\s*"((?:[^"\\]|\\.){1,120})"')
 
 
@@ -57,12 +60,22 @@ def made(store, cid: str, since: float, reply: str = "", roots: list | None = No
     rows = []
     try:
         rows = store.db.execute(
-            "SELECT action, resource FROM audit WHERE conversation_id=? AND ts>=? AND effect='allow' "
-            "AND (action IN ('flow.write','flow.enable','fs.write','goal.write') "
+            "SELECT action, resource FROM audit WHERE conversation_id=? AND ts>=? AND " + RAN + " "
+            "AND (action IN ('flow.write','flow.enable','fs.write','goal.write','project.create') "
             "OR (action='tool.use' AND resource LIKE 'tool:create_app %')) ORDER BY ts",
             (cid, since)).fetchall()
     except Exception:                                         # noqa: BLE001
         pass
+    if any(action == "project.create" for action, _r in rows):
+        # the projects made since the turn began: the project's own record says when, and the
+        # ledger row above that this chat asked for one
+        try:
+            from . import projects
+            for p in projects.load_all():
+                if float(p.get("created") or 0) >= since:
+                    add({"kind": "project", "name": p["name"]})
+        except Exception:                                     # noqa: BLE001
+            pass
     # create_app asked again with the same app saves no new version; the call is still in the
     # ledger (its resource carries the arguments), and the app it named is the one to open
     for action, resource in rows:
@@ -132,6 +145,8 @@ def clean(items) -> list[dict]:
             out.append({"kind": "app", "id": it["id"][:64]})
         elif it["kind"] == "goal" and isinstance(it.get("id"), str):
             out.append({"kind": "goal", "id": it["id"][:64]})
+        elif it["kind"] == "project" and isinstance(it.get("name"), str):
+            out.append({"kind": "project", "name": it["name"][:60]})
         elif it["kind"] == "mission" and isinstance(it.get("name"), str):
             out.append({"kind": "mission", "name": it["name"][:120]})
         elif it["kind"] == "file" and isinstance(it.get("path"), str):
@@ -154,6 +169,14 @@ def state(store, items, roots: list, app_manifest=None) -> list[dict]:
             out.append({**it, "name": a.get("name") or "", "icon": a.get("icon") or "",
                         "status": status, "asks": len(perms),
                         "waiting": status == "proposed" and bool(perms)})
+        elif it["kind"] == "project":
+            from . import projects
+            p = projects.get(it["name"])
+            if not p:
+                out.append({**it, "gone": True})
+                continue
+            out.append({**it, "title": p.get("title") or p["name"], "sub": projects.kind_of(p)["label"],
+                        "waiting": False})
         elif it["kind"] == "goal":
             from . import goals
             g = goals.get(store, it["id"])
@@ -203,6 +226,8 @@ def words(items: list[dict]) -> str:
     for it in items:
         if it["kind"] == "app":
             lines.append(f"app: {it.get('name')}" + (" (its permissions wait for your yes)" if it.get("waiting") else ""))
+        elif it["kind"] == "project":
+            lines.append(f"project: {it.get('title') or it.get('name')}")
         elif it["kind"] == "goal":
             lines.append(f"goal: {it.get('name')}" + (f" (next: {it['next']})" if it.get("next") else ""))
         elif it["kind"] == "mission":

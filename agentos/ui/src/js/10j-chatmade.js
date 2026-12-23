@@ -46,21 +46,22 @@ async function madePut(msgEl,items){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
 }
 function madeIcon(kind,ext){
-  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':'▤';
+  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':kind==='project'?'◆':'▤';
 }
 function madeCard(it,msgEl,items){
   const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
   const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
   const tx=madeEl('div','made-tx');
-  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
+  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':it.kind==='project'?'Project':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
   tx.append(madeEl('span','made-k',kind));
-  tx.append(madeEl('b','made-n',it.kind==='mission'?(it.title||it.name):(it.name||it.path||'')));
+  tx.append(madeEl('b','made-n',it.kind==='mission'||it.kind==='project'?(it.title||it.name):(it.name||it.path||'')));
   if(it.path)c.dataset.path=it.path;
   let say='';
   if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
   else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
     :it.status==='approved'?'ready, its permissions approved':'ready';
   else if(it.kind==='mission')say=it.enabled?'switched on':`switched off: it does nothing until you turn it on`;
+  else if(it.kind==='project')say=(it.sub||'')+(it.sub?', ':'')+'this chat is its chat';
   else if(it.kind==='goal')say=it.next?'Next: '+it.next+(it.when?', '+it.when:''):(it.state||'kept');
   else if(it.size!==undefined&&typeof fileChipSize==='function')say=fileChipSize(it.size);
   if(say)tx.append(madeEl('small','made-s',say));
@@ -73,6 +74,8 @@ function madeCard(it,msgEl,items){
   }else if(it.kind==='mission'){
     if(it.waiting)acts.append(madeBtn('Review and turn on','pact made-go',()=>madeReview(it,c,msgEl,items)));
     acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenMission(it)));
+  }else if(it.kind==='project'){
+    acts.append(madeBtn('Open the project','pact made-go',()=>{openApp('projects');if(typeof projOpen==='function')projOpen(it.name)}));
   }else if(it.kind==='goal'){
     acts.append(madeBtn('Open the goal','pact made-go',()=>{if(typeof goalOpen==='function')goalOpen(it.id)}));
   }else{

@@ -66,9 +66,9 @@ GROUPS = {
                 "system_control", "wifi", "bluetooth", "set_brightness", "audio", "power_profile",
                 "lock_screen", "power_action"],
     "Apps & missions": ["create_app", "ask_app", "read_app_data", "update_app_data", "create_flow", "enable_flow", "list_flows",
-                        "run_flow", "schedule_task", "create_trigger", "list_automations",
+                        "run_flow", "schedule_task", "schedule_list", "schedule_change", "mission_status", "app_list", "create_trigger", "list_automations",
                         "run_automation", "save_automation"],
-    "Team": ["delegate", "huddle", "ask_agent", "create_subagent", "request_capability", "open_company", "new_company", "add_to_company", "set_agent_brain", "set_avatar", "set_office"],
+    "Team": ["delegate", "huddle", "ask_agent", "create_subagent", "request_capability", "open_company", "new_company", "add_to_company", "company_status", "company_edit", "agent_list", "agent_edit", "set_agent_brain", "set_avatar", "set_office"],
     "Skills & tools": ["use_skill", "save_skill", "delete_skill", "find_tools", "search_docs",
                        "add_mcp_server", "discover_mcp_servers", "find_services", "install_mcp_server", "llm_generate"],
 }
@@ -80,7 +80,7 @@ SHELL_TOOLS = ("run_command", "run_python", "run_tests")
 READ_ONLY_TOOLS = ["read_file", "list_dir", "search_files", "list_folders", "fetch_url", "recall",
                    "kg_query", "timeline", "list_assets", "get_asset", "system_info", "search_docs",
                    "git_status", "git_log", "git_diff", "mail_search", "mail_read", "calendar_events",
-                   "list_flows", "brief_item", "notify", "ask_agent", "use_skill", "show_scene"]
+                   "list_flows", "mission_status", "schedule_list", "brief_item", "notify", "ask_agent", "use_skill", "show_scene"]
 
 BUILTINS = {
     DEFAULT: {"description": "Everything this machine allows: every tool, any folder the "

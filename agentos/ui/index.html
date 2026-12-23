@@ -28385,21 +28385,22 @@ async function madePut(msgEl,items){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
 }
 function madeIcon(kind,ext){
-  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':'▤';
+  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':kind==='project'?'◆':'▤';
 }
 function madeCard(it,msgEl,items){
   const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
   const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
   const tx=madeEl('div','made-tx');
-  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
+  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':it.kind==='project'?'Project':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
   tx.append(madeEl('span','made-k',kind));
-  tx.append(madeEl('b','made-n',it.kind==='mission'?(it.title||it.name):(it.name||it.path||'')));
+  tx.append(madeEl('b','made-n',it.kind==='mission'||it.kind==='project'?(it.title||it.name):(it.name||it.path||'')));
   if(it.path)c.dataset.path=it.path;
   let say='';
   if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
   else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
     :it.status==='approved'?'ready, its permissions approved':'ready';
   else if(it.kind==='mission')say=it.enabled?'switched on':`switched off: it does nothing until you turn it on`;
+  else if(it.kind==='project')say=(it.sub||'')+(it.sub?', ':'')+'this chat is its chat';
   else if(it.kind==='goal')say=it.next?'Next: '+it.next+(it.when?', '+it.when:''):(it.state||'kept');
   else if(it.size!==undefined&&typeof fileChipSize==='function')say=fileChipSize(it.size);
   if(say)tx.append(madeEl('small','made-s',say));
@@ -28412,6 +28413,8 @@ function madeCard(it,msgEl,items){
   }else if(it.kind==='mission'){
     if(it.waiting)acts.append(madeBtn('Review and turn on','pact made-go',()=>madeReview(it,c,msgEl,items)));
     acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenMission(it)));
+  }else if(it.kind==='project'){
+    acts.append(madeBtn('Open the project','pact made-go',()=>{openApp('projects');if(typeof projOpen==='function')projOpen(it.name)}));
   }else if(it.kind==='goal'){
     acts.append(madeBtn('Open the goal','pact made-go',()=>{if(typeof goalOpen==='function')goalOpen(it.id)}));
   }else{
@@ -38078,7 +38081,7 @@ function msHead(d){
   const dr=!d.enabled&&d.draft;
   return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},
       title:j.title||d.title||d.name,sub:d.summary,
-      facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,j.company||null,d.name].filter(Boolean),
+      facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
         kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'})].filter(Boolean)}),
     j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
@@ -60792,11 +60795,12 @@ function studioHome(body){
 }
 function studioHomeGrid(){
   const w=WM.wins.get('studio'),box=w&&w.el.querySelector('[data-apps]');if(!box)return;
+  belongsLoad(studioHomeGrid);
   const q=(STUDIO.homeQ||'').trim().toLowerCase();
   const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
   box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
       mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
-      foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
+      foot:[...belongsBack(belongsOf('app',a.id)),kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
         kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]})))
     :kText('No app matches.'));
 }
@@ -62523,7 +62527,7 @@ var PROJ_PLAN_T=0;
 function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPlan,300)}
 function projSpec(){
   const f=PROJ.form;
-  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
+  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},for_goal:f.goalId||'',
     team:f.team==='new'?{mode:'new',leave_out:f.leaveOut,extra:f.extra}
       :{mode:'existing',company:f.company,add_people:f.addPeople,leave_out:f.leaveOut,extra:f.extra},
     github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
@@ -62576,7 +62580,8 @@ function projNew(page){
     page.append(kSec({title:'Its name and what it\'s for',sub:'Every agent on it hears the goal and who it\'s for.'},kCard({tint:k.tint,mark:{icon:projIcon(k.icon),tint:k.tint},title:k.label,sub:k.line},
       nameField,
       kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v}})),
-      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))),nav);
+      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})),
+      (d.goals||[]).length?kField('Which goal is it for?',projGoalPick(f.goalId,v=>{f.goalId=v}),'Its page and the goal\'s then show each other.'):null)),nav);
     setTimeout(()=>nameIn.focus(),0);
     return;
   }
@@ -62773,6 +62778,16 @@ function projOverview(page,p){
   page.append(kSplit('1.15fr',brief,look));
 
   const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
+  /* the goal it works towards, and what was made for it wherever it was asked for */
+  const goals=(PROJ.d||{}).goals||[],has=belongsRows({apps:p.apps,missions:p.missions,schedules:p.schedules},{tint:p.tint,
+    off:a=>projDo('app-off',()=>projApi(projUrl(p.name,'/link'),'PUT',{drop_app:a.id}))});
+  const mine=new Set((p.apps||[]).map(a=>a.id)),apps=((PROJ.d||{}).apps||[]).filter(a=>!mine.has(a.id));
+  page.append(kSplit('1fr',
+    kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+p.goal.due:'',on:()=>goalOpen(p.goal.id)})]):null,
+      goals.length?projGoalPick(p.goal?p.goal.id:'',v=>projDo('goal',()=>projApi(projUrl(p.name,'/link'),'PUT',{goal:v}))):kText('You keep no goals yet. Say what you want to reach in Goals, and link it here.')),
+    kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
+      has.length?kList(has):kText('Ask in its chat for a tool or a daily check. What gets made shows here.'),
+      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null)));
   page.append(kGrid(170,
     kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
     kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),
@@ -62860,6 +62875,15 @@ function projMissions(page,p){
     on:()=>{openApp('mission');setTimeout(()=>{if(typeof jobStudio==='function')jobStudio(m.name)},60)}}));
   page.append(kSec({title:'Missions',sub:'Its standing work, in its own space. Each starts off: turning one on is what lets it run.'},
     rows.length?kList(rows):kEmpty({icon:'k_flag',title:'No missions'})));
+  const sch=belongsRows({schedules:p.schedules},{tint:p.tint});
+  if(sch.length)page.append(kSec({title:'Schedules',sub:'Asked for in its chat. Each run hears the brief.'},kList(sch)));
+}
+/* Which of your goals this is for; none is an answer. */
+function projGoalPick(id,on){return kSelect([{value:'',label:'No goal'},...((PROJ.d||{}).goals||[]).map(g=>({value:g.id,label:g.title}))],id||'',on)}
+/* A new project for one goal: the wizard, with the goal already chosen. */
+async function projStartFor(g){
+  openApp('projects');await projLoad();projStartNew();
+  PROJ.form.goalId=g.id;projPaint();
 }
 
 function projCode(page,p){
@@ -63181,10 +63205,21 @@ function goalOne(page){
     action:kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})})));
   if(g.questions.length)main.append(kSec({title:'Bento needs to know',sub:'It plans around what you say.'},kGrid(280,...g.questions.map(q=>goalQuestionCard(g,q,false)))));
   goalRoad(main,g,acts);
+  goalHas(main,g);
   goalDoing(main,g,acts);
-  if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.ts)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
+  if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
     g.log.length>5&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
   page.append(kAside(main,goalChatBox(g)));
+}
+/* What is being built for it: its projects, and the apps, missions and schedules made for it or for them. */
+function goalHas(main,g){
+  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)}),spare=((GOALS.d||{}).projects||[]).filter(p=>p.goal!==g.id);
+  if(!g.belongs)return;
+  main.append(kSec({title:'What it has',sub:rows.length?'Made for this goal, here or in its projects.':''},
+    rows.length?kList(rows):kText('Nothing has been made for it yet. Ask in its chat for a website, an app or a daily check.'),
+    kBar({},kBtn('Start a project for it',()=>projStartFor(g),{size:'sm',icon:'plus'}),
+      spare.length?kSelect([{value:'',label:'Link a project you have'},...spare.map(p=>({value:p.name,label:p.title}))],'',v=>{if(v)goalDo('link',()=>goalApi(
+        '/api/projects/'+encodeURIComponent(v)+'/link','PUT',{goal:g.id})).then(r=>{if(r){toast('✓ '+r.title+' works towards this goal');goalsChanged()}})}):null)));
 }
 function goalWhen(ts){try{return new Date(ts*1000).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}}
 function goalProgress(g){
@@ -63217,7 +63252,9 @@ function goalDoing(main,g,acts){
   acts.filter(s=>s.kind==='work').forEach(s=>rows.push({lead:kMark(s.state==='done'?'check':'sparkles',GOAL_TINTS[1],'sm'),title:s.title,
     sub:[goalWho(s),s.when].filter(Boolean).join(' · '),meta:[kChip(s.state==='done'?'Done':s.state==='doing'?'Working on it':'Planned',s.state==='done'?'ok':s.state==='doing'?'acc':'')],
     on:()=>goalStepSheet(g,s)}));
-  (g.made||[]).forEach(m=>rows.push({lead:kMark(m.kind==='app'?'grid':m.kind==='mission'?'clock':'k_book',GOAL_TINTS[3],'sm'),title:m.title||m.name||m.path,
+  // an app or a mission made for it is under "What it has", with its project's: only files are said here
+  const has=g.belongs||{},listed=m=>m.kind!=='file'&&((m.kind==='app'?has.apps:has.missions)||[]).some(x=>x.id===(m.id||m.name));
+  (g.made||[]).filter(m=>!listed(m)).forEach(m=>rows.push({lead:kMark(m.kind==='app'?'grid':m.kind==='mission'?'clock':'k_book',GOAL_TINTS[3],'sm'),title:m.title||m.name||m.path,
     sub:m.kind==='app'?'An app made for this goal':m.kind==='mission'?(m.enabled?'A mission, switched on':'A mission, switched off'):'A file made for this goal',on:()=>goalOpenMade(m)}));
   main.append(kSec({title:'What Bento is doing about it'},kList(rows)));
 }
@@ -63294,6 +63331,48 @@ function goalHomeKey(){
 }
 /* Home was drawn before this file had run: give it today's step once the page has settled. */
 setTimeout(()=>{if(goalsHere())goalsList().then(d=>{if(d)goalsElsewhere()})},900);
+/* ================= What belongs together: a goal, its projects, and what was made for either ======
+   One answer (agentos/together.py), drawn the same way wherever it shows: a project's page, a goal's
+   page, a mission's page, App Studio's list and the Missions list. Asked as "now we have Projects,
+   Goals, Missions, Chat, Apps, do they work together properly?": each knew itself and none knew the
+   others. Built from the kit and nothing else.
+
+   GUI: this. TUI: `bento goals`, `bento project` and `bento job show` say the same rows.
+   SUI: the same page; nothing here touches the compositor. */
+var BELONGS={d:null,at:0,p:null};
+
+/* Which project and goal every app and mission is for, for the lists. Asked for at most every few
+   seconds: a list repaints on every save anywhere. */
+function belongsLoad(then){
+  if(BELONGS.p)return BELONGS.p.then(()=>then&&then());
+  if(BELONGS.d&&Date.now()-BELONGS.at<4000)return;
+  const was=JSON.stringify(BELONGS.d);
+  BELONGS.p=apiJSON('/api/together').then(d=>{BELONGS.d=d;BELONGS.at=Date.now()}).catch(()=>{BELONGS.at=Date.now()}).finally(()=>{BELONGS.p=null});
+  return BELONGS.p.then(()=>{if(then&&JSON.stringify(BELONGS.d)!==was)then()});
+}
+function belongsOf(kind,id){return ((BELONGS.d||{})[kind==='app'?'apps':'missions']||{})[id]||{}}
+/* The way back, as names to tap: "For Paper Box" beside a mission or an app. */
+function belongsBack(b){
+  const out=[];
+  if(b&&b.project)out.push(kInLink(b.project.title,()=>belongsProject(b.project.name),'Open this project'));
+  if(b&&b.goal)out.push(kInLink(b.goal.title,()=>goalOpen(b.goal.id),'Open this goal'));
+  return out;
+}
+function belongsProject(name){openApp('projects');projOpen(name)}
+/* One row a thing. `off(app)` adds a way to say an app isn't this project's. */
+function belongsRows(b,o){
+  o=o||{};const rows=[];
+  (b.projects||[]).forEach(p=>rows.push({lead:kMark(projIcon(p.kind_icon),p.tint,'sm'),title:p.title,sub:p.kind_label+', a project',on:()=>belongsProject(p.name)}));
+  (b.apps||[]).forEach(a=>rows.push({lead:kAppMark(a.icon,a.name,a.id),title:a.name,sub:'An app',
+    // a row that is a button can't hold one, so with something to take off it has two
+    on:o.off?null:()=>madeOpenApp(a),meta:o.off?[kBtn('Open',()=>madeOpenApp(a),{size:'sm'}),
+      kBtn('Take off',()=>o.off(a),{size:'sm',kind:'quiet',title:'It stays one of your apps'})]:[]}));
+  (b.missions||[]).forEach(m=>rows.push({lead:kMark('k_flag',o.tint||'#2563eb','sm'),title:m.title,sub:'A mission',
+    meta:[kChip(m.enabled?'On':'Off',m.enabled?'ok':'')],on:()=>madeOpenMission(m)}));
+  (b.schedules||[]).forEach(t=>rows.push({lead:kMark('clock',o.tint||'#2563eb','sm'),title:t.title,sub:'A schedule, '+t.words,
+    meta:[kChip(t.enabled?'On':'Paused',t.enabled?'ok':'')],on:()=>openApp('tasks')}));
+  return rows;
+}
 /* ================= terminal app ================= */
 let xtermLoading=null;
 function loadXterm(){

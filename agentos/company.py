@@ -1550,6 +1550,13 @@ def place_mission(cfg: dict, store, body: dict) -> dict:
     person calls this before flows.save: the lead's create_flow, the editor, a recipe."""
     body = dict(body or {})
     was = store.get_flow(str(body.get("name") or "")) if body.get("name") else None
+    here_space = str(body.pop("chat_space", "") or "")
+    if not was and not body.get("space_id") and here_space:
+        # asked for in a project's chat: it is that project's mission, and hears its brief. Filed
+        # in the open company's space, it ran without knowing what the project was for.
+        from . import projects
+        if projects.of_space(here_space):
+            body["space_id"] = here_space
     if not was and not body.get("space_id"):
         sid = str(((cfg or {}).get("company") or {}).get("space_id") or "")
         if sid and store.get_space(sid):

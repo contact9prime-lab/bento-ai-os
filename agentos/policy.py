@@ -169,6 +169,7 @@ _NO_CAPABILITY = [("capability.grant", "*")]
 # The person's goals (goals.py) are the same: theirs, and their own agent's to keep. Whoever
 # works on one hears it in the task they are given.
 _NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*"),
+               ("company.write", "*"), ("company.read", "*"),
                ("goal.write", "*"), ("goal.read", "*")]
 # Convening a huddle is the user's agent's alone. A specialist that could start one
 # would be an agent invoking agents (the tree stays two deep); an app or a peer that
@@ -190,10 +191,13 @@ _NO_RECORDING = [("recording.replay", "*"), ("recording.write", "*")]
 # A project's repository, web address and database (projects.py) are the person's work: their
 # agent, their specialists and their missions may act on one, each step decided. An app, a peer,
 # a linked team or a machine of the community never.
-_NO_PROJECT = [("project.preview", "*")]
+_NO_PROJECT = [("project.preview", "*"), ("project.create", "*"), ("project.write", "*")]
+# And starting a project, or changing what one is for and who is on it, is the person's own
+# agent's to ask: a specialist or a mission works on a project, it never makes or re-briefs one.
+_NO_PROJECT_WRITE = [("project.create", "*"), ("project.write", "*")]
 BUILTIN_DENY = {
     "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
-    "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY,
+    "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY + _NO_PROJECT_WRITE,
     "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
     # A flow's master orchestrator is the one principal in the OS that exists to invoke
     # other agents, so the blanket agent.invoke deny above would defeat its purpose. It
@@ -202,7 +206,7 @@ BUILTIN_DENY = {
     # (its roster) can satisfy one. The agents it starts run as `subagent`, which IS
     # denied above — which is what makes the tree exactly two deep, enforced by the gate
     # rather than by a counter somebody has to remember to increment.
-    "flow": [("tool.use", p) for p in _SELF_MOD] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_COMPANY,
+    "flow": [("tool.use", p) for p in _SELF_MOD] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_COMPANY + _NO_PROJECT_WRITE,
     # A peer is another machine holding a minted key to this one's agent-share
     # door. Its entire legitimate reach is `agent.share` — written as a grant
     # when its key is minted, revoked with it — and `_default` denies a peer
@@ -734,6 +738,27 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "agent.huddle", f"agent:huddle/{','.join(who) or '*'}"
     if name == "list_flows":
         return "flow.read", "flow:*"
+    # The rest of the parts (parts.py), each under the action its own family already had.
+    if name == "mission_status":
+        return "flow.read", f"flow:{args.get('mission') or '*'}"
+    if name == "schedule_list":
+        return "flow.read", "schedule:*"
+    if name == "schedule_change":
+        return "schedule.write", f"schedule:{args.get('schedule') or '*'}"
+    if name == "project_create":
+        return "project.create", "project:" + (" ".join(str(args.get("title") or args.get("name") or "*").split()).lower()[:60] or "*")
+    if name == "project_edit":
+        return "project.write", f"project:{str(args.get('project') or '').strip().lower() or '*'}"
+    if name == "company_status":
+        return "company.read", "company:*"
+    if name == "company_edit":
+        return "company.write", f"company:{str(args.get('company') or '').strip().lower() or '*'}"
+    if name == "agent_list":
+        return "agent.read", "agent:*"
+    if name == "agent_edit":
+        return "agent.write", f"agent:subagent/{str(args.get('agent') or '').strip().lstrip('@') or '*'}"
+    if name == "app_list":
+        return "app.read", "app:*"
     # OpenClaw plugins. Three actions, not one, because the three decisions are
     # genuinely different sizes: reading the catalogue costs nothing, installing
     # puts code on the disk (disabled), and enabling is the moment it can act.
@@ -888,7 +913,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # After untrusted content these are held for a person like a risky step, because a web
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
-TAINT_WATCH = {"goal_save", "goal_update", "remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
+TAINT_WATCH = {"goal_save", "goal_update", "project_edit", "company_edit", "schedule_change", "remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # steps kept to be replayed later, and steps replayed now: never on a page's say-so
                "save_recording", "replay_recording", "flow_add_step", "flow_add_browser_steps",
                # a routine replays steps as if you had started it: never on a page's say-so
@@ -911,6 +936,8 @@ PARANOID_FREE = {
     "discover_mcp_servers", "list_openclaw_plugins", "openclaw_report",
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
     "notify", "brief_item", "finish", "note", "read_handle", "show_scene", "goal_status",
+    # the parts read back (parts.py)
+    "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
     # reading a mission's own tables, in its own file (writing them is asked for in paranoid mode)
     "mission_db_query",
 }
