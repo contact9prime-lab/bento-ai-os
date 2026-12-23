@@ -306,7 +306,7 @@ function projNew(page){
   /* the last step: what may go ahead, what it works with, and the plan in the server's words */
   const left=kStack(),right=kStack();
   left.append(kSec({title:'What may go ahead on its own'},kChoices((d.autonomy||[]).map(a=>({value:a.id,
-    title:a.id==='previews'?'Branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
+    title:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
   if((k.extensions||[]).length){
     left.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
       kList(k.extensions.map(e=>kRow({lead:kMark('k_puzzle',k.tint,'sm'),title:e.name,sub:e.why})))));
@@ -578,7 +578,7 @@ function projCode(page,p){
     page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
   }
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
-    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
+    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks'})),p.autonomy,
       v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
 }
 

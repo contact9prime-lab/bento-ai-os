@@ -51,8 +51,8 @@ from pathlib import Path
 from . import gitlink, projtemplates
 
 AUTONOMY = ("previews", "ask")
-AUTONOMY_WORDS = {"previews": "Branches and pull requests go ahead on their own; deploys and posts ask",
-                  "ask": "Everything asks: every push and pull request too"}
+AUTONOMY_WORDS = {"previews": "The team writes in the project's own folder, and branches and pull requests go ahead on their own; deploys and posts ask",
+                  "ask": "Everything asks: every file, push and pull request too"}
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,38}[a-z0-9]")
 POLL_S = 90.0
 MAX_PROJECTS = 40
@@ -757,7 +757,10 @@ def save_missions(store, p: dict, people: list[dict]) -> list[str]:
 
 def apply_autonomy(store, p: dict) -> int:
     """Write (or take back) the allow rows that let a branch and a pull request go ahead
-    without a card, for the person's agent and the project's people."""
+    without a card, for the person's agent and the project's people. And their files in the
+    project's own folder: a page is a dozen files, and each one was a card for a folder the person
+    had just agreed to have filled. Every change there is git's to show and undo; a command, the
+    web and anything outside the folder ask as before."""
     ref = f"project:{p['name']}"
     for g in store.list_grants():
         if g.get("source") == "project" and g.get("source_ref") == ref:
@@ -769,6 +772,8 @@ def apply_autonomy(store, p: dict) -> int:
         store.add_grant(kind, pid, "project.preview", ref, effect="allow", source="project",
                         note=f"branches and pull requests of {p['name']} go ahead on their own "
                              f"(Projects → {p['name']})", source_ref=ref)
+        store.add_grant(kind, pid, "fs.write", f"fs:projects/{p['name']}/*", effect="allow", source="project",
+                        note=f"may write in {p['name']}'s own folder (Projects → {p['name']})", source_ref=ref)
         n += 1
     return n
 

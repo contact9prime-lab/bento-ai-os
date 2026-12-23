@@ -24454,8 +24454,6 @@ async def api_mission_detail(name: str, request: Request):
     hook = next((t for t in state["store"].flow_triggers(name) if t["kind"] == "webhook"), None) if d["enabled"] else None
     if hook:                    # its web address, built from how this request arrived, as /api/flows does
         d["hook"] = flowsmod.hook_url(state["cfg"], name, hook, base=_base_url(request))
-    from . import together
-    d["belongs"] = together.of(state["store"], "mission", d["name"])
     return d
 
 

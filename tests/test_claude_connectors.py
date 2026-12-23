@@ -128,4 +128,4 @@ def test_the_faces_and_the_door():
     js = (ROOT / "agentos/ui/src/js/16-mcp-telegram-logs.js").read_text()
     assert "mcpClaudeLook" in js and "/api/mcp/claude/bring" in js
     main = (ROOT / "agentos/__main__.py").read_text()
-    assert '"claude"])' in main and "def _mcp_claude_cli" in main
+    assert '"claude", "key"' in main and "def _mcp_claude_cli" in main

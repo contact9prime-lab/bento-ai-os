@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.112.1 — 2026-12-23
+
+No release notes were written for this one; the commits since 0.112.0 are what changed (`bento update` lists them).
+
+## 0.113.0 — 2026-12-23
+
+- **Goals, projects, missions, apps and chat know each other.** A goal's page shows the projects, apps, missions and schedules made for it. A project's page shows its goal and everything made for it, and a mission and an app say which project they're for. Before, a morning check made in a project's chat was nowhere on that project.
+- **Start a project from chat.** "Set it up as a project" shows you the plan on a card: the team, the folder, the goal it's for. Say yes and the same chat carries on as the project's chat. Your agent used to say it couldn't, and built a loose folder.
+- **What you ask for in a project's chat hears its brief.** A mission or a schedule set up there runs in the project's space. A schedule used to run knowing nothing about it.
+- **Every part of Bento has its tools.** Goals, projects, companies, missions, agents and apps can each be read, made and changed by your agent, whichever AI it runs on. Making a project, changing an agent and turning a mission on ask you first, on a card that shows all of it.
+- **Use Bento from another AI app.** Settings, Permissions, Other AI apps makes a key for Claude Desktop, Claude Code, Cursor and others. The app reaches the parts you tick and nothing else, and asks you before each change. `bento mcp key` does it from a terminal.
+- **Small apps are built in one go.** Your agent makes a tracker or a list itself instead of handing it to a department.
+- **Fewer cards while a project is built.** Its team writes in the project's own folder without asking, unless you choose Everything asks. Commands and anything outside the folder still ask.
+- **Small fixes.** "Invalid Date" on a goal's page is gone. A card nobody answered is written down as not done. Git says why it can't run when the sandbox is on and missing.
+
 ## 0.112.0 — 2026-12-22
 
 - **The rest of Bento has the new look.** The Store, the Brief, App Studio's start page, Settings and Chat now look like Projects and Missions: calm cards, one filled button on a page, tabs that read as tabs, and labels in ordinary words instead of small capitals.

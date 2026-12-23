@@ -67,6 +67,14 @@ how often Bento looks (every week, every day, or never on its own). **Look now**
 
 There are no streaks and no points. A missed step is a reason to change the plan.
 
+## What it has
+
+A goal's page lists what is being built for it: its projects, and the apps, missions and schedules
+made in its chat or in theirs. Tap one to open it. **Start a project for it** opens the project steps
+with this goal chosen, and **Link a project you have** ties an existing one to it.
+
+![A goal's page with its project, app and morning check](screenshots/goal-together.png)
+
 ## A goal with a number
 
 Say *I have two customers and want ten* and the goal counts: the page shows how far along it is, and
@@ -96,7 +104,7 @@ bento goals done marathon                today's step, done
 bento goals move marathon --day tomorrow
 bento goals answer marathon "No injuries"
 bento goals progress customers 4
-bento goals show marathon                the whole plan
+bento goals show marathon                the whole plan, and what is being built for it
 ```
 
 ## Good to know

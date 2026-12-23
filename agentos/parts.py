@@ -127,11 +127,29 @@ def card(cfg: dict, store, name: str, args: dict) -> str:
     """What the approval shows for a tool whose yes covers more than its arguments say."""
     if name == "project_create":
         return project_card(cfg, store, args)
+    if name == "enable_flow":
+        return mission_card(store, args)
     try:
         old, _, said = agent_change(store, args)
         return f"{old['name']} " + "\n".join(said)
     except Exception as e:                                           # noqa: BLE001
         return f"It can't be changed as asked: {e}"
+
+
+def mission_card(store, args: dict) -> str:
+    """Turning a mission on is agreeing to everything it may do, so the card says all of it."""
+    from . import flows, missionview
+    f = store.get_flow(str(args.get("name") or ""))
+    if not f:
+        return f"There's no mission called {args.get('name') or 'that'}."
+    title = (f.get("description") or f["name"]).split(" (")[0]
+    if args.get("enabled") is False:
+        return f"Turn off {title}. It stops starting by itself and its permissions are taken back."
+    starts = [missionview._trigger(t).get("words") or "" for t in store.flow_triggers(f["name"])]
+    seen = list(dict.fromkeys(missionview.grant_words(g, f["name"]) for g in flows.declared_grants({**f, "enabled": 1})))
+    return (f"Turn on {title}." + (f"\nStarts: {'; '.join(starts)}" if starts else "")
+            + "\nWhat it's told: " + " ".join(str(f.get("mission") or "").split())[:300]
+            + "\nWhat it may then do without asking:\n" + ("\n".join("- " + x for x in seen) or "- nothing"))
 
 
 async def project_create(tb, title: str, kind: str = "custom", goal: str = "", audience: str = "", notes: str = "",
@@ -284,12 +302,7 @@ async def mission_status(tb, mission: str = "") -> str:
              if mission.lower() in ((f.get("description") or "").lower(), f["name"].replace("-", " ").lower())), None)
         if not d:
             return f"[error] no mission called {mission}. Theirs: {', '.join(f['name'] for f in store.list_flows()) or 'none'}"
-        back = together.of(store, "mission", d["name"], m)
         out = [missionview.text(d)]
-        if back["project"]:
-            out.append(f"For the project {back['project']['title']}.")
-        if back["goal"]:
-            out.append(f"For the goal {back['goal']['title']}.")
         runs = (runlog.history(store, mission=d["name"], limit=5) or {}).get("runs") or []
         if runs:
             out.append("Last runs:")

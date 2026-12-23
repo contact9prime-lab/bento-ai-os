@@ -197,6 +197,32 @@ def test_a_mission_and_a_schedule_asked_for_in_its_chat_hear_the_brief(w):
     assert (next(t for t in store.list_tasks() if t["prompt"] == "Say hello")["space_id"] or "") == ""
 
 
+def test_a_projects_people_write_in_its_folder_without_a_card_and_nowhere_else(w):
+    cfg, store = w
+    p = _project(w)
+    pdp, who = PDP(cfg, store), Principal("subagent", p["people"][0])
+    here = projects.folder_of(cfg, p)
+
+    def ask(path):
+        return pdp.decide_tool(who, "write_file", {"path": str(path)}, "risky", reason="", base_risk="risky", autonomy="balanced",
+                               surface="flow").effect
+    assert ask(here / "site/index.html") == "allow"
+    assert ask(here / "../../notes.md") == "ask" and ask(here.parent / "other/x.html") == "ask"
+    from agentos import protected
+    assert protected.write_refused(here / ".git/hooks/post-commit")
+    projects.set_autonomy(store, p["name"], "ask")
+    assert ask(here / "site/index.html") == "ask"
+
+
+def test_with_the_sandbox_on_and_none_here_git_says_so(w, monkeypatch):
+    from agentos import tools
+    cfg, store = w
+    cfg["sandbox"] = {"enabled": True, "root": cfg["workspace"]}
+    monkeypatch.setattr(tools, "sandbox_mechanism", lambda: "")
+    out = _run(_box(w).git_status(cfg["workspace"]))
+    assert "the sandbox is on and can't start here" in out and "sandbox-exec" not in out
+
+
 def test_a_goal_shows_its_project_and_the_app_made_in_its_chat_and_back(w):
     cfg, store = w
     g = goals.create(cfg, store, "Sell 100 paper boxes", plan=[{"title": "x"}])["goal"]
@@ -267,6 +293,19 @@ def test_an_agent_is_changed_on_a_card_that_shows_the_change(w):
     assert out.startswith("[changed]") and "make_document" in cards[0][1] and "Writes copy, short." in cards[0][1]
     assert store.get_subagent("bo")["tools"] == ["recall", "make_document"]
     assert "no tool called" in _call(a, "agent_edit", {"agent": "bo", "add_tools": ["launch_rockets"]})
+
+
+def test_turning_a_mission_on_says_everything_it_may_do(w):
+    cfg, store = w
+    p = _project(w)
+    name = p["missions"][0]
+    cid, cards = store.create_conversation("c", origin="user"), []
+    _call(_agent(w, _box(w), cid, yes=False, cards=cards), "enable_flow", {"name": name})
+    assert not store.get_flow(name)["enabled"]
+    body = cards[0][1]
+    assert body.startswith("Turn on ") and "What it may then do without asking:" in body and body.count("\n- ") >= 3, body
+    _call(_agent(w, _box(w), cid), "enable_flow", {"name": name})
+    assert store.get_flow(name)["enabled"]
 
 
 def test_a_schedule_is_paused_and_removed_but_a_missions_clock_is_the_missions(w):

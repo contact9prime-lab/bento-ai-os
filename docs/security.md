@@ -201,6 +201,19 @@ and how each ended, with a door to the chat it came from.
 
 ![Permissions → Approvals: three remembered yeses, one for good, one for an hour, one for a chat, and the questions asked lately with how each ended](screenshots/approvals-desk.png)
 
+## An AI app outside Bento
+
+You can give another AI app a key to your goals, projects, companies, missions, agents and apps
+(**Settings → Permissions → Other AI apps**). It's a caller of its own at the gate:
+
+- The key is shown once and only its hash is kept, in your own account. Nobody else's data is behind it.
+- Its whole reach is the permissions making the key wrote, one per part, to read and to ask. No grant,
+  and no autonomy level, gives it a shell, files, mail, memory or settings.
+- Each change is asked of you on a card that names the app. What it asks for is treated as coming from
+  outside, like a web page's words.
+- Wrong keys are counted per address, calls per key, and Oversight can hold an app like any other.
+- No agent can make a key.
+
 ## Agents that start agents
 
 A conversation can hand work to a specialist, and build one when none fits. Both are

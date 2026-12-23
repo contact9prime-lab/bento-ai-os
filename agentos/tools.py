@@ -4278,6 +4278,10 @@ class Toolbox(usersmod.Scoped):
             return list(tail), False, ""
         os.makedirs(top, exist_ok=True)
         ro_extra, extra = folder_binds(self.cfg)
+        if not mech:
+            # said, instead of starting a sandbox this system doesn't have ("No such file: sandbox-exec")
+            return None, False, (f"[error] the sandbox is on and can't start here: {jail_why_not()} Install bubblewrap, or "
+                                 "use run_command, which asks the person first.")
         if mech == "bwrap":
             return (bwrap_argv(top, list(tail), chdir=workdir, hide=hide, extra=extra, ro_extra=ro_extra,
                                own_ro=ro, own_env=own_env), True, "")
@@ -5105,8 +5109,8 @@ class Toolbox(usersmod.Scoped):
         lines.append(f"enabling it would grant {len(would)} permission(s): "
                      + ", ".join(f"{'deny ' if g['effect'] == 'deny' else ''}{g['resource']}"
                                  for g in would[:8]) + (" …" if len(would) > 8 else ""))
-        lines.append("Tell the user to open Missions to read it and press Turn on — "
-                     "you cannot enable it yourself, and a test run works before then.")
+        lines.append("It does nothing until it is on. The person turns it on in Missions, or, when they asked for it to run, "
+                     "call enable_flow: they see everything it may do and say yes. A test run works before then.")
         if flowsmod.linked_members(flow) and getattr(self, "fabric", None):
             with contextlib.suppress(Exception):
                 for k, v in (await self.fabric.announce_mission(flow)).items():

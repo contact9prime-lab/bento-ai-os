@@ -1451,7 +1451,7 @@ class Agent:
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
-        if name in ("project_create", "agent_edit"):
+        if name in ("project_create", "agent_edit", "enable_flow"):
             # what the person is shown before they say yes, worked out here from the same reading
             # the tool acts on, and never the model's words for it
             from . import parts as _parts

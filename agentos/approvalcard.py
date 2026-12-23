@@ -215,7 +215,7 @@ def body(name: str, args: dict) -> str:
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
     if name == "goal_save":
         return _goal_body(args)
-    if name in ("project_create", "agent_edit"):
+    if name in ("project_create", "agent_edit", "enable_flow"):
         return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":
         return (f"Open {args.get('company') or 'that company'}. This desk and this chat move to "

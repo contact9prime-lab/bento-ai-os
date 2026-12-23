@@ -513,6 +513,58 @@ unless autonomy is Full.
 
 ---
 
+### Every part of Bento has its tools
+
+Your agent can read, make and change each part of Bento, whichever AI it runs on:
+
+| Part | Read | Make | Change |
+|---|---|---|---|
+| Goals | `goal_status` | `goal_save` | `goal_update` |
+| Projects | `project_list`, `project_status` | `project_create` | `project_edit`, `project_push`, `project_pr` |
+| Companies | `company_status` | `new_company`, `add_to_company` | `company_edit`, `open_company`, `department_task` |
+| Missions | `list_flows`, `mission_status`, `schedule_list` | `create_flow`, `schedule_task` | `run_flow`, `enable_flow`, `schedule_change` |
+| Agents | `agent_list` | `create_subagent` | `agent_edit`, `set_agent_brain`, `delegate` |
+| Apps | `app_list`, `read_app_data` | `create_app` | `ask_app`, `update_app_data` |
+
+Making a project, changing an agent and turning a mission on always ask you first, on a card that
+shows what you're agreeing to. No tool deletes a goal, a project, a company, an agent or an app. You do
+that on its page.
+
+### Use Bento from another AI app
+
+Claude Desktop, Claude Code in your own terminal, Cursor and other apps that speak MCP can work with
+the same parts.
+
+1. Open **Settings → Permissions → Other AI apps**.
+2. Say which app it is, tick the parts it may reach, and choose whether it may ask for changes.
+3. Press **Make its key**, choose where you're adding it, and copy the lines shown. The key isn't
+   shown again.
+
+![Settings, Other AI apps, with one app connected](screenshots/other-ai-apps.png)
+
+What to expect:
+
+- **It reads freely, and asks before it changes anything.** The card on your screen or phone names the
+  app. This is so at every autonomy level, and there is nothing to remember.
+- **It reaches only the parts you ticked**, never your files, mail, memory, settings or a terminal. What
+  it reads leaves Bento for that app and its AI, so tick what you're happy to share.
+- **A slow step doesn't fail.** While it waits for you, or a department works, the app is told it's
+  still going and asks again with `bento_result`.
+- **With nobody at a screen and no phone paired, a change is refused** and the app is told why.
+- **Disconnect** ends its key at once. Permissions, Oversight and the ledger show the app by name.
+- From another machine it needs an address that reaches Bento ([remote access](remote-access.md)).
+  Over plain http the key can be read on the way, and the card says so.
+
+In a terminal:
+
+```
+bento mcp key "Claude Desktop" --parts goals,projects --days 30
+bento mcp key "My terminal" --read-only
+bento mcp keys                    who is connected, and when each last called
+bento mcp drop "Claude Desktop"
+bento mcp stdio                   what an app starts when it can't take an address
+```
+
 ## Skills
 
 Skills are reusable procedures the agent loads with `use_skill` before starting a matching task.

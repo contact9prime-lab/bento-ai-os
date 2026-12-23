@@ -619,6 +619,34 @@ once they answered, none before; the others stay under more steps. What they sai
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
 variable at 3000. The per-server `timeout` does not cover it.
 
+## What belongs together, and a tool for every part
+
+`agentos/together.py` (`Map`, `for_goal`, `for_project`, `of`, `words`), `agentos/parts.py` (`FAMILIES`, `card`, the tools it brings),
+`agentos/bentomcp.py` (`/api/mcp/bento`, `/api/mcp/clients`, `bento mcp key|keys|drop|stdio`), `27g-belongs.js`, `11p-aiapps.js`, `/api/together`,
+`PUT /api/projects/{name}/link`; `docs/goals.md`, `docs/projects.md`, `docs/integrations.md`, `tests/test_together.py`, `tests/test_bento_mcp.py`,
+live walk `packaging/dev/together/walk.py`. Asked for as "do they work together properly?" and "make sure that any tool made has an MCP to it like
+goal, projects, companies, mission, agents". Walked first with real Claude Code: chat could not start a project, neither page showed the other, and a
+schedule asked for in a project's chat ran without its brief. Ten rules:
+- **What belongs is read, never listed twice.** The only stored link is a project's `goal` (and `apps`/`not_apps` a person put on or took off). An
+  app is a project's by the chat that made it, a mission and a schedule by their space; a goal has its projects' and its own chat's.
+- **A new part, or a new thing a part can do, goes in `parts.FAMILIES`.** The team door is derived from it and the test fails when a part can't be
+  read, made or changed. No tool deletes a goal, a project, a company, an agent or an app.
+- **Each tool has its own part's action** (`project.create`/`project.write`, `company.read`/`company.write`, `agent.read`, `schedule.write`, `app.read`),
+  refused to everybody but the person's own agent.
+- **`project_create`, `agent_edit` and `enable_flow` are ALWAYS_ASK, and the card is worked out by the loop** (`_plan` from `parts.card`), from the
+  reading the tool acts on: a plan's steps, an agent's change, everything a mission may then do.
+- **The chat a project is asked for in becomes its chat** (`projects.adopt_chat`), never a phone's. `Agent._call_tool` then moves `self.space_id`,
+  or the rest of the turn is filed where the chat used to be.
+- **A mission and a schedule keep a PROJECT's space** (`place_mission(chat_space)`, `schedule_task`); any other chat's space is still not recorded.
+- **"It happened" is `chatmade.RAN`**: an allowed row, or an asked one whose outcome is ok. The effect column keeps the gate's own "ask".
+- **An outside AI app is `client:<id>`**: its whole reach is `bento.read`/`bento.change` on `part:<part>`, written when the person makes its key
+  (hash only, `mcp-clients.json`, a SECRET_FILE). What it asks for runs as the person's agent after a card, at every autonomy (`Agent.ask_always`),
+  tainted. Past `HOLD_S` a call answers "[working]" and `bento_result` says the rest, because an MCP client gives up after about a minute.
+- **A small app is the lead's** (dispatch shape `app`), never firm, unless the owner's people hold `create_app` or the person named them. Before:
+  323 s and 14 cards for one page.
+- **A project's people write in its own folder** (`apply_autonomy`: `fs.write` on `projects/<name>/*`, relative to the workspace) with
+  "previews"; `.git` and every other folder keep their own rules.
+
 ## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
 
 `agentos/projtemplates.py` (`KINDS`: saas, landing, mobile, api, social, ads, custom, each a company plan, files and
