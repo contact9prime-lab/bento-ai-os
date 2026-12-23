@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.112.1 — 2026-12-23
-
-No release notes were written for this one; the commits since 0.112.0 are what changed (`bento update` lists them).
-
 ## 0.113.0 — 2026-12-23
 
 - **Goals, projects, missions, apps and chat know each other.** A goal's page shows the projects, apps, missions and schedules made for it. A project's page shows its goal and everything made for it, and a mission and an app say which project they're for. Before, a morning check made in a project's chat was nowhere on that project.

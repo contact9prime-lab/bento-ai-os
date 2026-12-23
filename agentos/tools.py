@@ -5109,7 +5109,7 @@ class Toolbox(usersmod.Scoped):
         lines.append(f"enabling it would grant {len(would)} permission(s): "
                      + ", ".join(f"{'deny ' if g['effect'] == 'deny' else ''}{g['resource']}"
                                  for g in would[:8]) + (" …" if len(would) > 8 else ""))
-        lines.append("It does nothing until it is on. The person turns it on in Missions, or, when they asked for it to run, "
+        lines.append("It does nothing until it is on. They press Turn on in Missions, or, when they asked for it to run, "
                      "call enable_flow: they see everything it may do and say yes. A test run works before then.")
         if flowsmod.linked_members(flow) and getattr(self, "fabric", None):
             with contextlib.suppress(Exception):
