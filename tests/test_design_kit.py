@@ -17,6 +17,7 @@ GUIDE = ROOT / "docs" / "design" / "guidelines.md"
 # app file -> the class prefix it used before the kit (its old stylesheet must be gone)
 KIT_APPS = {
     "27e-projects.js": "pj-",
+    "17b-kg.js": "kg-",
 }
 
 
@@ -92,7 +93,7 @@ def test_the_kit_is_tokens_only():
 def test_the_kit_is_built_into_the_page_and_parses():
     html = (ROOT / "agentos" / "ui" / "index.html").read_text()
     assert "function kHead(" in html and ".k .k-btn" in html
-    js = KIT_JS.read_text() + "\n" + (SRC / "js" / "27e-projects.js").read_text()
+    js = KIT_JS.read_text() + "\n" + "\n".join((SRC / "js" / n).read_text() for n in KIT_APPS)
     out = subprocess.run(["node", "-e", "new Function(require('fs').readFileSync(0,'utf8'))"],
                          input=js, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr

@@ -41,7 +41,7 @@ Rules:
 - Do not re-store anything already covered by the existing memories listed below.
 - "updates"/"retractions" must quote an existing memory VERBATIM in "old"/the retraction — only when the user explicitly corrected or withdrew it.
 - Each memory is one short self-contained sentence.
-- Facts are (subject, relation, object) triples about named entities and how they connect, e.g. ("Ada", "works at", "Northwind").
+- Facts are (subject, relation, object) triples about named entities and how they connect, e.g. ("Ada", "works at", "Northwind"). Whenever the exchange names a person, an organisation, a project, a product, a tool or a place and says how it relates to something, add the fact, even when it is also a memory: the graph is how the user sees what you know. Use short relations ("works at", "uses", "lives in", "is building", "sells").
 - GLOBAL vs SPACE, the one test that decides it: if the fact would STILL BE TRUE after this project ends, it is a user_memory and its triples are "global". If it stops being true when the project does, it is a space_memory and its triples are "space". "Ada works at Northwind" is global. "This project deploys on Fridays" is space.
 - When there is no current space, put everything durable in "user_memories" and leave "space_memories" empty.
 
@@ -331,7 +331,14 @@ async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
     if (not model and cli == "aria") or not (assistant_text or "").strip():
         return
     if turn_tainted(store, cid):
-        return
+        # The thread read something nobody here wrote (a page, a shell, another server), so the
+        # reply may carry it: only the person's own words this turn are read. Before, such a thread
+        # learned nothing ever again, and on an agent CLI that runs a shell most turns, that was
+        # nearly every thread (reported as "the knowledge graph is not getting populated much").
+        assistant_text = ("(not shown: this conversation read outside content, so only the "
+                          "user's own words above are used)")
+        if len((user_text or "").strip()) < 12:
+            return
     from . import zeromind
     if zeromind.on_hub(cfg):
         # a Zero learns into its section on its hub, never into the copy left here
@@ -426,7 +433,7 @@ async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
                     # at all) puts it in the graph everything can see
                     fact_space = space_id if str(f.get("scope") or "").lower() == "space" else ""
                     store.kg_add(s, r, o, f.get("subject_type") or "",
-                                 f.get("object_type") or "", space_id=fact_space)
+                                 f.get("object_type") or "", space_id=fact_space, source=f"chat:{cid}")
                     added["facts"] += 1
             except Exception:
                 continue
@@ -576,6 +583,81 @@ async def kg_dedup(cfg: dict, store, broadcast=None, force: bool = False) -> int
     return merged
 
 
+MEMORY_GRAPH_PROMPT = """You keep the knowledge graph of the user's assistant. Below are things it remembers about the user and their work, each with a number. Turn them into facts: (subject, relation, object) triples about named people, organisations, projects, products, tools and places, and how they connect. The user is "the user" unless a memory names them. Never invent anything that isn't in a memory.
+
+Return ONLY a JSON object: {{"facts": [{{"from": <memory number>, "subject": "...", "relation": "...", "object": "...", "subject_type": "person|org|project|tool|place|concept|", "object_type": "..."}}]}}. Short relations ("works at", "uses", "is building", "lives in", "prefers"). An empty list is fine for memories with no named things.
+
+Memories:
+{memories}"""
+
+#: How many memories one fill reads (one model call)
+FILL_BATCH = 30
+
+
+async def kg_from_memories(cfg: dict, store, broadcast=None, limit: int = FILL_BATCH) -> dict:
+    """Fill the graph from what is already remembered: durable memories not read before, one
+    model call for up to `limit` of them, each fact filed in the space its memory is in and
+    marked with the memory it came from. Every memory read is marked, fact or not, so it is
+    read once. Memories are the person's kept notes (auto-learn reads only clean turns, and a
+    remember after outside content asked them), so nothing here reads outside content."""
+    mc = _mem_cfg(cfg)
+    if not mc.get("auto_extract", True):
+        return {"read": 0, "facts": 0, "why": "auto-learn is off"}
+    rows = store.kg_unmined(limit)
+    if not rows:
+        return {"read": 0, "facts": 0}
+    model = mc.get("model") or cfg.get("default_model") or ""
+    from . import executors as _ex
+    try:
+        cli = _ex.resolve_engine(cfg) if CLI_LEARN else "aria"
+    except Exception:
+        cli = "aria"
+    if not model and cli == "aria":
+        return {"read": 0, "facts": 0, "why": "no model to read them with"}
+    listing = "\n".join(f"{i}. {str(m['content'])[:400]}" for i, m in enumerate(rows, 1))
+    prompt = MEMORY_GRAPH_PROMPT.format(memories=listing)
+    raw = ""
+    if model:
+        try:
+            await wait_model_idle(model)
+            raw = await providers.complete(cfg, model, prompt)
+        except Exception as e:
+            if cli == "aria":
+                return {"read": 0, "facts": 0, "why": f"{model} didn't answer ({type(e).__name__})"}
+    if not raw and cli != "aria":
+        raw, who, _why = await _ex.ask_brain(cfg, "You keep a knowledge graph. Answer with JSON only.",
+                                             prompt, timeout=150)
+        model = who or cli
+    data = _parse_json(raw)
+    if not isinstance(data, dict) or not isinstance(data.get("facts"), list):
+        return {"read": 0, "facts": 0, "why": "the answer couldn't be read"}
+    n = 0
+    for f in data["facts"][:120]:
+        if not isinstance(f, dict):
+            continue
+        try:
+            k = int(f.get("from") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not 1 <= k <= len(rows):
+            continue
+        s, r, o = (str(f.get(x) or "").strip()[:120] for x in ("subject", "relation", "object"))
+        if s and r and o:
+            m = rows[k - 1]
+            store.kg_add(s, r[:60], o, str(f.get("subject_type") or "")[:20], str(f.get("object_type") or "")[:20],
+                         space_id=m.get("space_id") or "", source=f"memory:{m['id']}")
+            n += 1
+    store.kg_mark_mined([m["id"] for m in rows])
+    if n:
+        _learned(store, {"facts": n}, "", model)
+        store.log("memory", f"filled the graph from memory: {n} facts from {len(rows)} memories",
+                  {"model": model})
+        if broadcast:
+            with contextlib.suppress(Exception):
+                await broadcast({"type": "knowledge_update", "facts": n})
+    return {"read": len(rows), "facts": n, "left": len(store.kg_unmined(1))}
+
+
 async def run_maintenance(cfg: dict, store, broadcast=None, force: bool = False):
     """One maintenance pass. Each stage fails independently and quietly."""
     try:
@@ -593,6 +675,10 @@ async def run_maintenance(cfg: dict, store, broadcast=None, force: bool = False)
         await attention.maybe_suggest(cfg, store, broadcast)
     except Exception as e:
         store.log("error", f"suggestion pass failed: {type(e).__name__}: {e}")
+    try:
+        await kg_from_memories(cfg, store, broadcast)
+    except Exception as e:
+        store.log("error", f"filling the graph from memory failed: {type(e).__name__}: {e}")
     try:
         await kg_dedup(cfg, store, broadcast, force=force)
     except Exception as e:

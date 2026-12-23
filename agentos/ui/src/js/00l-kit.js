@@ -250,6 +250,65 @@ function kSteps(steps){
 
 function kCount(n,one,many){return n+' '+(n===1?one:many)}
 
+/* a drawing surface (a graph, a chart): a canvas in a framed box `height` tall; the caller draws.
+   Returns the box; its canvas is box.firstChild */
+function kCanvas(height,label){
+  const b=kEl('div','k-canvas'),c=kEl('canvas');
+  if(height)b.style.setProperty('--h',height+'px');
+  if(label){c.setAttribute('role','img');c.setAttribute('aria-label',label)}
+  b.append(c);return b;
+}
+
+/* the person's own chat, pinned to one conversation (the desktop's chat panel, 04a-copilot.js),
+   for a page that has a thread of its own, like a project. It is the same conversation as Chat's,
+   so a message from either place is one thread. The panel is the one element the kit doesn't draw
+   itself; keep the box and move it between repaints, never build it again (it replays the thread). */
+function kChat(w,cid,title,height,placeholder){
+  const box=kEl('div','k-chat');
+  if(height)box.style.setProperty('--h',height+'px');
+  const p=document.createElement('div');p.className='task-chat';p.dataset.cid=cid;p.dataset.title=title||'';
+  box.append(p);
+  if(typeof initCopilot==='function')initCopilot(w,p);
+  const i=p.querySelector('.cp-in');if(i&&placeholder)i.placeholder=placeholder;
+  return box;
+}
+/* main content with something kept beside it (a chat): two columns on a wide page, one under the
+   other on a narrow one */
+function kAside(main,aside){return kKids(kEl('div','k-aside'),[main,aside])}
+
+/* a search box: the magnifier, then the field; `on` hears each change (the caller waits a beat) */
+function kSearch(placeholder,value,on){
+  const w=kEl('label','k-search');w.append(kIc('search'));
+  const i=kInput({placeholder:placeholder||'Search',value:value||'',label:placeholder||'Search',on});i.type='search';
+  w.append(i);return w;
+}
+
+/* a sheet over everything, for one decision that needs more than yes or no (change a project,
+   choose what deleting takes). Its own root is `k`, so the kit's colours and sizes hold inside it.
+   Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
+function kSheet(o,...kids){
+  const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  if(o.title)sh.setAttribute('aria-label',o.title);
+  const head=kEl('div','k-sheet-h'),txt=kEl('div');
+  txt.append(kEl('h2','k-sec-t',o.title||''));
+  if(o.sub)txt.append(kEl('p','k-sec-s',o.sub));
+  head.append(txt);
+  const x=kBtn('',null,{kind:'quiet',size:'sm',icon:'x',title:'Close'});x.setAttribute('aria-label','Close');head.append(x);
+  const body=kKids(kEl('div','k-sheet-b'),kids);
+  sh.append(head,body);
+  if(o.actions&&o.actions.length)sh.append(kKids(kEl('div','k-bar end'),o.actions));
+  scr.append(sh);
+  let done=false;
+  const close=()=>{if(done)return;done=true;scr.remove();if(o.onClose)o.onClose()};
+  x.onclick=close;
+  scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
+  scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  document.body.append(scr);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  return {el:sh,close};
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -260,6 +319,9 @@ function kGallery(){
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
+    kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
+      kBtn('Open a sheet',()=>{const s=kSheet({title:'A sheet',sub:'One decision that needs more than yes or no.',
+        actions:[kBtn('Cancel',()=>s.close(),{kind:'quiet'}),kBtn('Save',()=>s.close(),{kind:'primary'})]},kField('Name',kInput({value:'Launch'})))},{kind:'quiet'})),
     kSplit('1fr',
       kSec({title:'Buttons and chips',sub:'Primary once per view; the rest are quiet.'},kCard({},
         kBar({},kBtn('Primary',noop,{kind:'primary'}),kBtn('Secondary',noop),kBtn('Quiet',noop,{kind:'quiet'}),kBtn('Danger',noop,{kind:'danger'}),kBtn('Small',noop,{size:'sm'})),

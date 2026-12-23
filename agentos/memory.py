@@ -209,6 +209,11 @@ CREATE TABLE IF NOT EXISTS kg_edges (
     created_at REAL
 );
 -- (its indexes are created in _migrate, after space_id is guaranteed to exist)
+-- Memories the graph has been filled from (knowledge.kg_from_memories), so each is read once.
+CREATE TABLE IF NOT EXISTS kg_mined (
+    memory_id TEXT PRIMARY KEY,
+    at REAL
+);
 CREATE TABLE IF NOT EXISTS user_apps (
     id TEXT PRIMARY KEY,
     name TEXT UNIQUE,
@@ -1058,7 +1063,9 @@ class Store:
         # hidden, and no index is rebuilt.
         for table, columns in (
             ("memories", (("space_id", "TEXT DEFAULT ''"),)),
-            ("kg_edges", (("space_id", "TEXT DEFAULT ''"),)),
+            ("kg_edges", (("space_id", "TEXT DEFAULT ''"),
+                          # where an assertion came from: memory:<id>, chat:<conversation>, agent, ui
+                          ("source", "TEXT DEFAULT ''"))),
             ("conversations", (("space_id", "TEXT DEFAULT ''"),)),
             ("logs", (("space_id", "TEXT DEFAULT ''"),
                       ("conversation_id", "TEXT DEFAULT ''"))),
@@ -1920,7 +1927,7 @@ class Store:
         return nid
 
     def kg_add(self, subject: str, relation: str, obj: str,
-               subject_type: str = "", object_type: str = "", space_id: str = "") -> str:
+               subject_type: str = "", object_type: str = "", space_id: str = "", source: str = "") -> str:
         src = self._kg_node(subject, subject_type)
         dst = self._kg_node(obj, object_type)
         space_id = space_id or ""
@@ -1932,10 +1939,33 @@ class Store:
             return row["id"]
         eid = uuid.uuid4().hex[:12]
         self.db.execute(
-            "INSERT INTO kg_edges (id, src, dst, relation, space_id, created_at) VALUES (?,?,?,?,?,?)",
-            (eid, src, dst, relation.strip(), space_id, time.time()))
+            "INSERT INTO kg_edges (id, src, dst, relation, space_id, source, created_at) VALUES (?,?,?,?,?,?,?)",
+            (eid, src, dst, relation.strip(), space_id, str(source or "")[:80], time.time()))
         self.db.commit()
         return eid
+
+    def kg_delete_edge(self, eid: str) -> bool:
+        """One assertion taken back. Entities nothing else names go with it."""
+        n = self.db.execute("DELETE FROM kg_edges WHERE id=?", (eid,)).rowcount
+        if n:
+            self.db.execute("DELETE FROM kg_nodes WHERE id NOT IN "
+                            "(SELECT src FROM kg_edges UNION SELECT dst FROM kg_edges)")
+        self.db.commit()
+        return bool(n)
+
+    def kg_unmined(self, limit: int = 30) -> list[dict]:
+        """Durable memories the graph hasn't been filled from yet, newest first."""
+        rows = self.db.execute(
+            "SELECT id, content, space_id FROM memories WHERE scope='user' "
+            "AND id NOT IN (SELECT memory_id FROM kg_mined) ORDER BY created_at DESC LIMIT ?",
+            (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def kg_mark_mined(self, ids) -> None:
+        now = time.time()
+        self.db.executemany("INSERT OR IGNORE INTO kg_mined (memory_id, at) VALUES (?,?)",
+                            [(i, now) for i in ids])
+        self.db.commit()
 
     def _space_clause(self, space: str, col: str = "space_id") -> tuple[str, list]:
         """The one visibility rule, in one place: a space sees its own rows and the
@@ -2052,6 +2082,7 @@ class Store:
         else:
             self.db.execute("DELETE FROM kg_edges")
             self.db.execute("DELETE FROM kg_nodes")
+            self.db.execute("DELETE FROM kg_mined")     # filling from memory may run again
         self.db.commit()
 
     # -- spaces ---------------------------------------------------------------

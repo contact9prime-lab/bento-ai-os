@@ -8022,10 +8022,68 @@ async def api_kg_add(body: dict):
     if (r := await _zero_mind("kg_add", **{k: body.get(k, "") for k in (
             "subject", "relation", "object", "subject_type", "object_type")})) is not None:
         return r
-    eid = state["store"].kg_add(
-        body.get("subject", ""), body.get("relation", ""), body.get("object", ""),
-        body.get("subject_type", ""), body.get("object_type", ""))
+    from . import teamlink
+    sub, rel, obj = (teamlink.plain(body.get(k), 120, newlines=False).strip() for k in ("subject", "relation", "object"))
+    if not (sub and rel and obj):
+        return JSONResponse({"error": "a fact needs a thing, how it relates, and another thing"}, status_code=400)
+    eid = state["store"].kg_add(sub, rel[:60], obj, body.get("subject_type", ""), body.get("object_type", ""),
+                                source="ui")
+    await state["broadcast_user"]({"type": "knowledge_update"}, usersmod.current())
     return {"id": eid}
+
+
+@app.get("/api/kg/view")
+async def api_kg_view(q: str = "", setup: bool = False, project: str = ""):
+    """The graph as the Graph page draws it (kgview.view): facts with names, a search that keeps
+    each match's neighbours, and with `setup` your companies and projects said as facts (read
+    from them now, never stored in the graph)."""
+    from . import kgview
+    if (r := await _zero_mind("list")) is not None:
+        if isinstance(r, JSONResponse):
+            return r
+        rows, kept = kgview.from_graph(r.get("graph") or {}), r.get("kept_on") or ""
+    else:
+        space = ""
+        if project:
+            # one project's own graph: the assertions filed in its space, and nothing global
+            p = _projects_mod().get(project)
+            if not p or not p.get("space_id"):
+                return JSONResponse({"error": f"there's no project called {project[:40]} with knowledge of its own"},
+                                    status_code=404)
+            space = state["store"].only(p["space_id"])
+        rows, kept = await asyncio.to_thread(kgview.facts, state["store"], space), ""
+    learned = kgview.counts(rows)
+    if setup:
+        rows = rows + await asyncio.to_thread(kgview.setup, state["cfg"], state["store"])
+    out = kgview.view(rows, q)
+    for f in out["facts"]:
+        f["from"] = kgview.source_words(f["source"])
+    unmined = 0
+    if not kept:
+        with contextlib.suppress(Exception):
+            unmined = len(state["store"].kg_unmined(10**6))
+    return {**out, "counts": learned, "unmined": unmined, "kept_on": kept,
+            "auto_learn": ((state["cfg"].get("memory") or {}).get("auto_extract", True) is not False)}
+
+
+@app.delete("/api/kg/edges/{eid}")
+async def api_kg_delete_edge(eid: str):
+    if await _zero_mind("list") is not None:
+        return JSONResponse({"error": "this machine's graph is kept on its hub: change it there"}, status_code=409)
+    if not state["store"].kg_delete_edge(str(eid)[:20]):
+        return JSONResponse({"error": "that fact isn't here any more"}, status_code=404)
+    await state["broadcast_user"]({"type": "knowledge_update"}, usersmod.current())
+    return {"ok": True}
+
+
+@app.post("/api/kg/fill")
+async def api_kg_fill():
+    """Fill the graph from what is already remembered, now (knowledge.kg_from_memories): one
+    model call for the next memories not read before."""
+    if await _zero_mind("list") is not None:
+        return JSONResponse({"error": "this machine's graph is kept on its hub: fill it there"}, status_code=409)
+    r = await knowledge.kg_from_memories(state["cfg"], state["store"], state.get("broadcast"))
+    return {"ok": True, **r}
 
 
 @app.delete("/api/kg")
@@ -25793,7 +25851,22 @@ async def api_projects():
             "companies": [{"id": c["id"], "name": c["name"], "active": c["active"], "people": c["people"],
                            "departments": c["departments"]} for c in companymod.companies(cfg)],
             "autonomy": [{"id": a, "words": pm.AUTONOMY_WORDS[a]} for a in pm.AUTONOMY],
+            "roles": pm.roles(),
+            "agents": await asyncio.to_thread(_project_agents, cfg, store),
             "is_admin": usersmod.is_admin(usersmod.current())}
+
+
+def _project_agents(cfg: dict, store) -> list[dict]:
+    """The person's own agents, with the company each works in, for adding one to a project."""
+    from . import company as companymod
+    out = []
+    for a in store.list_subagents():
+        if a.get("builtin") or str(a.get("name") or "").lower() == companymod.AUDITOR:
+            continue
+        w = companymod.where_is(cfg, store, a["name"]) or {}
+        out.append({"name": a["name"], "company": w.get("name") or "", "company_id": w.get("id") or "",
+                    "department": w.get("department") or ""})
+    return out[:300]
 
 
 @app.post("/api/projects/github/start")
@@ -25858,6 +25931,26 @@ async def api_projects_gh_app(body: dict):
     return {"ok": True, "can_sign_in": bool(cid)}
 
 
+@app.post("/api/projects/github/mcp")
+async def api_projects_gh_mcp():
+    """GitHub's own MCP server for this person's agents, with the token they connected GitHub with."""
+    pm = _projects_mod()
+    cfg = state["cfg"]
+    try:
+        name = await asyncio.to_thread(pm.add_github_mcp, cfg)
+    except Exception as e:
+        return _project_err(e)
+    cfgmod.save_config(cfg)
+    with contextlib.suppress(Exception):
+        state["store"].audit_add(principal_kind="user", principal_id=usersmod.current() or "", surface="gui",
+                                 action="mcp.install", resource=f"mcp:{name}", effect="allow", rule="person",
+                                 outcome="ok", detail="GitHub's MCP server, with the GitHub sign-in")
+    with contextlib.suppress(Exception):
+        await state["mcp"].reload(restart=[name])
+    await state["broadcast"]({"type": "config"})
+    return {"ok": True, "name": name}
+
+
 @app.get("/api/projects/github/repos")
 async def api_projects_repos():
     from . import gitlink
@@ -25871,7 +25964,7 @@ async def api_projects_repos():
 async def api_projects_plan(body: dict):
     pm = _projects_mod()
     try:
-        return await asyncio.to_thread(pm.plan, state["cfg"], body or {})
+        return await asyncio.to_thread(pm.plan, state["cfg"], body or {}, state["store"])
     except Exception as e:
         return _project_err(e)
 
@@ -25882,7 +25975,7 @@ async def api_projects_create(body: dict):
     pm = _projects_mod()
     cfg, store, uid = state["cfg"], state["store"], usersmod.current()
     try:
-        pl = await asyncio.to_thread(pm.plan, cfg, body or {})
+        pl = await asyncio.to_thread(pm.plan, cfg, body or {}, store)
     except Exception as e:
         return _project_err(e)
     loop = asyncio.get_running_loop()
@@ -25928,6 +26021,53 @@ async def api_project_one(name: str, request: Request):
                         "log": [ln.split("\t", 2) for ln in pm.git(pm.folder_of(state["cfg"], p), "log", "-8",
                                 "--format=%h\t%ar\t%s", check=False).splitlines() if ln]}
     return out
+
+
+@app.put("/api/projects/{name}")
+async def api_project_edit(name: str, body: dict):
+    """Change a project's name on screen and its brief. Its folder and repository keep their name."""
+    pm = _projects_mod()
+    b = body or {}
+    brief = {k: b[k] for k in ("goal", "audience", "notes") if k in b}
+    try:
+        p = await asyncio.to_thread(pm.edit, state["store"], name, b.get("title"), brief or None)
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "title": p.get("title"), "brief": p.get("brief") or {}}
+
+
+@app.post("/api/projects/{name}/team")
+async def api_project_team_add(name: str, body: dict):
+    """Someone more on the project: `{role}` (a role Bento knows), `{title, about}` (one you
+    describe) or `{agent}` (yours), with `department`. An agent working in another company comes
+    back 409 with its name, and moves only with `move`."""
+    from . import company as companymod
+    pm = _projects_mod()
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    spec = {k: b[k] for k in ("role", "title", "about", "agent", "department") if b.get(k)}
+    try:
+        got = await asyncio.to_thread(pm.add_to_team, cfg, store, name, spec, bool(b.get("move")))
+    except companymod.WorksElsewhere as e:
+        return JSONResponse({"error": str(e), "elsewhere": {"company": e.company, "id": e.cid, "agent": e.agent}},
+                            status_code=409)
+    except Exception as e:
+        return _project_err(e)
+    cfgmod.save_config(cfg)
+    await _company_changed()
+    return got
+
+
+@app.delete("/api/projects/{name}/team/{agent}")
+async def api_project_team_remove(name: str, agent: str):
+    pm = _projects_mod()
+    cfg = state["cfg"]
+    try:
+        got = await asyncio.to_thread(pm.remove_from_team, cfg, state["store"], name, agent)
+    except Exception as e:
+        return _project_err(e)
+    cfgmod.save_config(cfg)
+    await _company_changed()
+    return got
 
 
 @app.put("/api/projects/{name}/autonomy")
@@ -26018,12 +26158,18 @@ async def api_project_site(name: str, path: str = ""):
 
 
 @app.delete("/api/projects/{name}")
-async def api_project_remove(name: str):
+async def api_project_remove(name: str, people: bool = False, folder: bool = False, knowledge: bool = False):
+    """Delete a project here. Its missions and settings always go; the people made for it (and its
+    company when made for it), its folder and what it knows only when ticked. GitHub is never touched."""
     pm = _projects_mod()
+    cfg = state["cfg"]
     try:
-        r = await asyncio.to_thread(pm.remove, state["store"], name)
+        r = await asyncio.to_thread(pm.remove, state["store"], name, cfg, people, folder, knowledge)
     except Exception as e:
         return _project_err(e)
+    if people:
+        cfgmod.save_config(cfg)
+        await _company_changed(spaces=knowledge)
     await state["broadcast_user"]({"type": "fabric_defs"}, usersmod.current())
     return r
 

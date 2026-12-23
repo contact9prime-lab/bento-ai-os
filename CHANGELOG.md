@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.108.0 — 2026-12-20
+
+- **A project's team is yours to shape.** In the wizard, leave anyone out and add someone: a role from any kind of project, a role you describe in a sentence, or one of your own agents. On the project page the Team tab adds and takes people off the same way.
+- **A project can be edited and deleted.** Edit changes its name on screen, goal, who it's for and notes. Delete asks what goes with it (the people made for it and its company, its folder, what it knows); a GitHub repository is never touched.
+- **Talk to a project on its own page.** Its chat sits beside every tab on a wide window, and is the first tab on a narrow one. It's the same conversation as Chat's.
+- **Connecting GitHub is a wizard.** Choose Sign in with GitHub or a token, follow the steps written out for GitHub's page, and you're connected. An admin is walked through registering the machine's GitHub app. Then one tap gives your agents GitHub's own tools through its MCP server.
+- **The knowledge graph is rebuilt.** Search finds a name or a relation and shows what it joins, tap a thing to see its facts and take a wrong one back, a list view, and your companies and projects drawn beside it if you want. A project's Knowledge tab draws its own graph. `bento kg` from a terminal.
+- **The graph fills.** Fill from memory reads what is remembered into the graph (and the maintenance loop does it every half hour). A chat that read a web page or ran a command now still learns from your own words; before, such a chat never learned again.
+- **Agents hear the facts about what they're asked.** Each turn got the twelve oldest facts in the graph; now it gets the ones that name something in your message, then the newest.
+- **A browser sign-in in chat says where to go.** The chat shows the sign-in with Open the browser, the browser comes to the front, and the notice stays until you act. Claude Code's usage warning no longer reads as "rate limited".
+- **MCP keys are really in the vault.** A server's keys and Authorization headers were left in clear in config; they move into the vault on the next start.
+
 ## 0.107.0 — 2026-12-19
 
 - **A new project is a wizard.** Tap a kind and it asks one thing at a time: the name and goal, who works on it, where its files live (you can connect GitHub right there), and what may go ahead on its own. Then it opens in Chat.

@@ -185,9 +185,13 @@ function browserPaint(w,m){
    seven seconds and the dock's pulse is easy to miss, so the row itself says what it waits
    for and has the door. The window's own bar has Done. */
 function browserNeedHTML(name,args){
-  if(String(name||'').replace(/^mcp__bento__/,'')!=='browser_wait_for_person')return '';
-  const why=String((args||{}).reason||'').trim();
-  return `<div class="tool-need" role="status"><span>🔐 Waiting for you in the browser${why?': '+esc(String(why).replace(/[.\s]+$/,'')):''}. Do it there, then press Done.</span>`
+  const n=String(name||'').replace(/^mcp__bento__/,'');
+  if(n!=='browser_wait_for_person'&&n!=='browser_sign_in')return '';
+  const a=args||{};
+  const say=n==='browser_sign_in'
+    ?'🔐 Sign in to '+esc(String(a.site||'the site').trim())+' in the browser. Your agent waits, and carries on when the sign-in is done.'
+    :'🔐 Waiting for you in the browser'+(String(a.reason||'').trim()?': '+esc(String(a.reason).trim().replace(/[.\s]+$/,'')):'')+'. Do it there, then press Done.';
+  return `<div class="tool-need" role="status"><span>${say}</span>`
     +`<button type="button" class="pact" onclick="event.stopPropagation();openApp('browser')">Open the browser</button></div>`;
 }
 /* The browser needs the person and its window may not be open: open it, or offer to. */
@@ -200,8 +204,17 @@ function browserAttention(ev){
   if(BROWSER_STATE.asked===key&&now-(BROWSER_STATE.askedAt||0)<60000)return;
   BROWSER_STATE.asked=key;BROWSER_STATE.askedAt=now;
   const what=ev.kind==='captcha'?'a CAPTCHA':ev.kind==='code'?'a sign-in code':ev.kind==='login'?'a sign-in':'your help';
-  toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} needs ${what} in the browser${ev.site?' on '+ev.site:''}`,
-    {kind:'warn',label:open?'Show':'Open',go:()=>openApp('browser')});
+  /* Reported as "it opens the browser but I didn't know, it didn't inform and I missed it": the
+     window opened behind the chat and a toast of four seconds was the only word. The agent is
+     waiting on the person, so the window comes to the front (opened when it isn't), and the
+     toast stays for two minutes or until it is tapped. The chat's own row says the same. */
+  if(document.visibilityState==='visible'){
+    const bw=winsOf('browser')[0];
+    if(bw){if(typeof focusWin==='function')focusWin(bw)}else openApp('browser');
+  }
+  if(BROWSER_STATE.toast&&BROWSER_STATE.toast.isConnected)BROWSER_STATE.toast.remove();
+  BROWSER_STATE.toast=toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} is waiting for ${what} in the browser${ev.site?' on '+ev.site:''}`,
+    {kind:'warn',ms:120000,label:'Show me',go:()=>openApp('browser')});
   if(typeof suiAttention==='function')suiAttention();
 }
 

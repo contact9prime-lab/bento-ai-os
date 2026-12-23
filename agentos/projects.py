@@ -268,6 +268,7 @@ def team(cfg: dict, store, p: dict) -> list[dict]:
     company now (a person moved or removed there is shown as they are)."""
     from . import company as companymod
     names = [n.lower() for n in p.get("people") or []]
+    strict = "people" in p        # a project that names its people shows only them (none is none)
     cid = ((p.get("company") or {}).get("id")) or ""
     out, seen = [], set()
     try:
@@ -276,10 +277,11 @@ def team(cfg: dict, store, p: dict) -> list[dict]:
         depts = []
     for d in depts:
         for nm in d.get("members") or []:
-            if nm and (not names or nm.lower() in names) and nm.lower() not in seen:
+            if nm and (nm.lower() in names or (not strict and not names)) and nm.lower() not in seen:
                 seen.add(nm.lower())
                 out.append({"name": nm, "department": d.get("name") or "",
-                            "title": (d.get("titles") or {}).get(nm, ""), "lead": nm == d.get("lead")})
+                            "title": (d.get("titles") or {}).get(nm, ""), "lead": nm == d.get("lead"),
+                            "made": nm.lower() in [a.lower() for a in p.get("added") or []]})
     for nm in p.get("people") or []:
         if nm.lower() not in seen and store.get_subagent(nm):
             out.append({"name": nm, "department": "", "title": ""})
@@ -305,7 +307,7 @@ def view(cfg: dict, store, p: dict) -> dict:
             missions.append({"name": m, "title": (f.get("description") or m).split(" (")[0],
                              "enabled": bool(f.get("enabled"))})
     return {**{k2: p.get(k2) for k2 in ("name", "title", "kind", "repo", "branch", "autonomy", "brief",
-                                        "space_id", "company", "people", "created", "broken")},
+                                        "space_id", "company", "people", "added", "created", "broken")},
             "kind_label": k["label"], "kind_icon": k["icon"], "code": k["code"],
             "tint": _tint(k), "line": k["line"],
             "autonomy_words": AUTONOMY_WORDS.get(p.get("autonomy") or "ask", ""),
@@ -315,7 +317,23 @@ def view(cfg: dict, store, p: dict) -> dict:
             "preview_path": k.get("preview") or "",
             "missions": missions, "extensions": extensions(cfg, p),
             "team": team(cfg, store, p) if store else [],
+            "departments": _departments(cfg, store, p) if store else [],
+            "removable": removable(cfg, p),
+            "chat": next((c for c in p.get("chats") or [] if isinstance(c, str)), ""),
             "knowledge": knowledge(store, p) if store else {}}
+
+
+def _departments(cfg: dict, store, p: dict) -> list[str]:
+    """The project company's departments, then the kind's, for choosing where someone sits."""
+    from . import company as companymod
+    names = []
+    with contextlib.suppress(Exception):
+        names = [d.get("name") for d in companymod.departments_of(cfg, store, (p.get("company") or {}).get("id") or "")
+                 if d.get("name")]
+    for d in kind_of(p).get("departments") or []:
+        if d["name"] not in names:
+            names.append(d["name"])
+    return names[:20]
 
 
 def _tint(k: dict) -> str:
@@ -323,8 +341,35 @@ def _tint(k: dict) -> str:
     return officemod.COLORS.get(k.get("tint") or "", "#64748b")
 
 
+GITHUB_MCP = "https://api.githubcopilot.com/mcp/"
+
+
+def github_mcp(cfg: dict) -> str:
+    """The name of the GitHub MCP server set up here (GitHub's own, by its address), or ''."""
+    for name, conf in ((cfg or {}).get("mcp_servers") or {}).items():
+        if isinstance(conf, dict) and str(conf.get("url") or "").rstrip("/") == GITHUB_MCP.rstrip("/"):
+            return name
+    return ""
+
+
+def add_github_mcp(cfg: dict) -> str:
+    """GitHub's own MCP server for the person's agents (issues, reviews, actions), signed in with
+    the token they connected GitHub with. The header is moved into the vault by the save, as every
+    MCP key is. Returns the server's name. The caller saves cfg and reloads the servers."""
+    tok = gitlink.token()
+    if not tok:
+        raise ProjectError("connect GitHub first: its tools use the same sign-in")
+    servers = dict(cfg.get("mcp_servers") or {})
+    name = github_mcp(cfg) or ("github" if "github" not in servers else "github-official")
+    servers[name] = {"transport": "http", "url": GITHUB_MCP, "headers": {"Authorization": f"Bearer {tok}"},
+                     "enabled": True}
+    cfg["mcp_servers"] = servers
+    return name
+
+
 def connections(cfg: dict) -> dict:
-    return {"github": gitlink.status(cfg)}
+    gh = gitlink.status(cfg)
+    return {"github": {**gh, "mcp": github_mcp(cfg)}}
 
 
 # ---- the team --------------------------------------------------------------------------------
@@ -341,21 +386,28 @@ def _equip(store, real: str, person: dict) -> None:
         store.save_subagent({**a, "tools": new})
 
 
-def _plan_for(kind: str, title: str, about: str, goal: str) -> dict:
-    """The kind's team as a company plan (company.normalize's shape)."""
+def _plan_for(kind: str, title: str, about: str, goal: str, leave_out=()) -> dict:
+    """The kind's team as a company plan (company.normalize's shape), without the people the
+    person left out (a department left with nobody is left out too)."""
     from . import company as companymod
     k = projtemplates.KINDS[kind]
+    out = {str(n).lower() for n in leave_out}
     depts = []
     for d in k["departments"]:
+        people = [x for x in d["people"] if x["name"].lower() not in out]
+        if not people:
+            continue
+        if not any(x["lead"] for x in people):
+            people = [{**people[0], "lead": True}] + people[1:]
         depts.append({"name": d["name"], "color": d["color"], "about": d["about"],
                       "people": [{"name": x["name"], "title": x["title"], "lead": x["lead"],
                                   "soul": companymod._persona(x, d["name"], title, about),
-                                  "tools": list(x["tools"]), "look": {}} for x in d["people"]]})
+                                  "tools": list(x["tools"]), "look": {}} for x in people]})
     return {"company": {"name": title, "about": about, "objective": goal},
             "departments": depts, "work": {"missions": [], "tasks": []}}
 
 
-def _spin_up(cfg: dict, store, kind: str, title: str, brief: dict, surface: str) -> dict:
+def _spin_up(cfg: dict, store, kind: str, title: str, brief: dict, surface: str, leave_out=()) -> dict:
     """A company made for the project from the kind's plan. The company that was open is
     opened again after, so making a project never moves the person's desktop."""
     from . import company as companymod
@@ -364,7 +416,7 @@ def _spin_up(cfg: dict, store, kind: str, title: str, brief: dict, surface: str)
     was = next((c for c in companymod.companies(cfg) if c["active"]), None)
     about = f"{title}: {k['line']}"
     pkg = companypack.with_licences(companypack.from_plan(
-        _plan_for(kind, title, about, brief.get("goal") or k["goal"]), k["look"]), "MIT")
+        _plan_for(kind, title, about, brief.get("goal") or k["goal"], leave_out), k["look"]), "MIT")
     made = companypack.install(cfg, store, pkg, surface=surface,
                                origin={"ref": f"project/{kind}", "publisher": "bentoboxos", "source": "Bento"})
     co = dict(cfg.get("company") or {})
@@ -385,7 +437,29 @@ def _space_for(store, title: str, about: str) -> str:
     return store.create_space(f"{title} {secrets.token_hex(2)}", description=about[:200], icon="◆")
 
 
-def _join(cfg: dict, store, kind: str, title: str, cid: str, add_people: bool) -> dict:
+def _seat(cfg: dict, store, cid: str, title: str, about: str, person: dict, tag: str) -> str:
+    """Make one person of a role (a kind's, or one the person described) and seat them in a
+    department of the company. A taken name gets the project's on it, so nobody of the
+    person's is replaced. Returns the agent's name."""
+    from . import company as companymod
+    real = person["name"]
+    hit = store.get_subagent(real)
+    if hit:
+        where = companymod.where_is(cfg, store, real)
+        if where and str(where["id"]).lower() == str(cid or "").lower():
+            return real                     # already here: works on this project too
+        real = f"{person['name']}-{tag}"[:40].strip("-")
+        i = 2
+        while store.get_subagent(real):
+            real, i = f"{person['name']}-{tag}{i}"[:40], i + 1
+    store.save_subagent({"name": real, "soul": companymod._persona(person, person["department"], title, about),
+                         "tools": list(person.get("tools") or []), "builtin": 0, "model": ""})
+    companymod.add_person(cfg, store, cid, real, person["department"], title=person["title"])
+    _equip(store, real, person)
+    return real
+
+
+def _join(cfg: dict, store, kind: str, title: str, cid: str, add_people: bool, leave_out=()) -> dict:
     """The project's people in a company the person already has: the kind's people made and
     seated in its departments (a department by that name is joined), or nobody added."""
     from . import company as companymod
@@ -394,26 +468,181 @@ def _join(cfg: dict, store, kind: str, title: str, cid: str, add_people: bool) -
         raise ProjectError("there's no company of yours with that id")
     co = c.get("company") or {}
     renamed: dict = {}
+    made: list = []
+    out = {str(n).lower() for n in leave_out}
     if add_people:
         tag = companymod._slug(title)[:12].strip("-") or "project"
         for person in projtemplates.people_of(kind):
-            real = person["name"]
-            hit = store.get_subagent(real)
-            if hit:
-                where = companymod.where_is(cfg, store, real)
-                if where and str(where["id"]).lower() == str(co.get("id") or "").lower():
-                    renamed[person["name"]] = real   # already here: works on this project too
-                    continue
-                real = f"{person['name']}-{tag}"[:40].strip("-")
-                i = 2
-                while store.get_subagent(real):
-                    real, i = f"{person['name']}-{tag}{i}"[:40], i + 1
-            store.save_subagent({"name": real, "soul": companymod._persona(person, person["department"], title,
-                                                                           co.get("about") or ""),
-                                 "tools": list(person["tools"]), "builtin": 0, "model": ""})
-            companymod.add_person(cfg, store, cid, real, person["department"], title=person["title"])
+            if person["name"].lower() in out:
+                continue
+            existed = store.get_subagent(person["name"]) is not None
+            real = _seat(cfg, store, cid, title, co.get("about") or "", person, tag)
             renamed[person["name"]] = real
-    return {"id": str(co.get("id") or ""), "name": co.get("name") or "", "made": False, "renamed": renamed}
+            if not (existed and real == person["name"]):
+                made.append(real)
+    return {"id": str(co.get("id") or ""), "name": co.get("name") or "", "made": False, "renamed": renamed,
+            "added": made}
+
+
+# ---- who else works on it ------------------------------------------------------------------
+
+MAX_EXTRA = 8
+NEW_TOOLS = ("recall", "remember", "kg_query", "kg_add", "brief_item") + projtemplates.READ
+
+
+def _first(text: str) -> str:
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    m = re.match(r"(.+?[.!?])(\s|$)", t)
+    return (m.group(1) if m else t)[:160]
+
+
+def roles() -> list[dict]:
+    """Every role the project kinds know, once each, to add to any project's team."""
+    out, seen = [], set()
+    for kid in projtemplates.ORDER:
+        for person in projtemplates.people_of(kid):
+            if person["name"] in seen:
+                continue
+            seen.add(person["name"])
+            out.append({"role": person["name"], "title": person["title"], "department": person["department"],
+                        "kind": projtemplates.KINDS[kid]["label"], "about": _first(person["soul"])})
+    return out
+
+
+def _role(name: str) -> dict | None:
+    n = str(name or "").strip().lower()
+    for kid in projtemplates.ORDER:
+        for person in projtemplates.people_of(kid):
+            if person["name"] == n:
+                return dict(person)
+    return None
+
+
+def clean_extra(store, raw, default_dept: str = "Team") -> list[dict]:
+    """Who else works on the project, read field by field: a role Bento knows (`role`), one the
+    person describes (`title`, what they do in `about`), or an agent they already have (`agent`).
+    Anything else is refused in a sentence."""
+    from . import office as officemod
+    out: list = []
+    if raw in (None, ""):
+        return out
+    if not isinstance(raw, list):
+        raise ProjectError("the team's extra people are a list")
+    if len(raw) > MAX_EXTRA:
+        raise ProjectError(f"add up to {MAX_EXTRA} people at a time")
+    for x in raw:
+        if not isinstance(x, dict):
+            raise ProjectError("each extra person is a role, a title or an agent of yours")
+        dept = officemod._plain(x.get("department"), 40)
+        if x.get("role"):
+            r = _role(x["role"])
+            if not r:
+                raise ProjectError(f"there's no role called {_plain(x['role'], 40)}")
+            out.append({**r, "how": "role", "lead": False, "department": dept or r["department"]})
+        elif x.get("agent"):
+            a = store.get_subagent(str(x["agent"]).strip().lstrip("@"))
+            if not a:
+                raise ProjectError(f"you have no agent called {_plain(x['agent'], 40)}")
+            out.append({"how": "agent", "name": a["name"], "title": _plain(x.get("title"), 60) or "",
+                        "department": dept or default_dept, "tools": list(a.get("tools") or []),
+                        "work": [], "mcp": []})
+        elif x.get("title"):
+            title = _plain(x["title"], 60)
+            about = _plain(x.get("about"), 400)
+            from . import company as companymod
+            out.append({"how": "new", "name": (companymod._slug(title)[:30].strip("-") or "teammate"),
+                        "title": title, "department": dept or default_dept, "lead": False,
+                        "soul": about or f"You do the work of a {title} on this project.",
+                        "tools": list(dict.fromkeys(NEW_TOOLS)), "work": list(projtemplates.WRITE_WORK),
+                        "mcp": []})
+        else:
+            raise ProjectError("each extra person is a role, a title or an agent of yours")
+    names = [x["name"].lower() for x in out if x["how"] == "agent"]
+    if len(names) != len(set(names)):
+        raise ProjectError("an agent of yours is in the list twice")
+    return out
+
+
+def extra_words(x: dict) -> str:
+    if x["how"] == "agent":
+        return f"@{x['name']} (yours, into {x['department']})"
+    return f"{x['title']} ({'a new role' if x['how'] == 'new' else 'from ' + x['department']}, in {x['department']})"
+
+
+def _place_extra(cfg: dict, store, cid: str, title: str, about: str, x: dict, move: bool) -> tuple[str, bool]:
+    """Seat one extra person: (their name, whether they were made for the project)."""
+    from . import company as companymod
+    if x["how"] == "agent":
+        companymod.add_person(cfg, store, cid, x["name"], x["department"], move=move, title=x["title"])
+        return x["name"], False
+    tag = companymod._slug(title)[:12].strip("-") or "project"
+    return _seat(cfg, store, cid, title, about, x, tag), True
+
+
+def add_to_team(cfg: dict, store, name: str, spec: dict, move: bool = False) -> dict:
+    """Someone more on the project: a role, one the person describes, or an agent of theirs,
+    seated in the project's company. An agent working in another company raises
+    company.WorksElsewhere unless `move` says to move them. The caller saves cfg."""
+    p = need(name)
+    co = p.get("company") or {}
+    if not co:
+        raise ProjectError("this project has no company yet, so there's nowhere to seat anybody")
+    k = kind_of(p)
+    default = (k.get("departments") or [{}])[0].get("name") or "Team"
+    [x] = clean_extra(store, [spec], default) or [None]
+    if any(n.lower() == x["name"].lower() for n in p.get("people") or []) and x["how"] == "agent":
+        raise ProjectError(f"@{x['name']} already works on {p['name']}")
+    real, made = _place_extra(cfg, store, co.get("id") or "", p.get("title") or p["name"],
+                              f"{p.get('title') or p['name']}: {k['line']}", x, move)
+    people = list(p.get("people") or [])
+    if real.lower() not in [n.lower() for n in people]:
+        people.append(real)
+    added = list(p.get("added") or []) + ([real] if made and real not in (p.get("added") or []) else [])
+    p = update(p["name"], people=people, added=added)
+    apply_autonomy(store, p)
+    _ledger(store, "project.team", p["name"], f"added @{real} ({x.get('title') or x['how']}, "
+                                              f"{x['department']}) to {p['name']}")
+    return {"ok": True, "agent": real, "department": x["department"], "made": made}
+
+
+def remove_from_team(cfg: dict, store, name: str, agent: str) -> dict:
+    """Take someone off the project. They stay one of the person's agents; out of the project's
+    company too when that company was made for the project."""
+    from . import company as companymod
+    p = need(name)
+    low = str(agent or "").strip().lstrip("@").lower()
+    people = [n for n in p.get("people") or [] if n.lower() != low]
+    if len(people) == len(p.get("people") or []):
+        raise ProjectError(f"@{_plain(agent, 40)} isn't on {p['name']}")
+    co = p.get("company") or {}
+    where = ""
+    if co.get("made"):
+        with contextlib.suppress(Exception):
+            companymod.remove_person(cfg, store, co.get("id") or "", low)
+            where = f" and out of {co.get('name')}"
+    p = update(p["name"], people=people)
+    apply_autonomy(store, p)
+    _ledger(store, "project.team", p["name"], f"took @{low} off {p['name']}{where}")
+    return {"ok": True, "words": f"@{low} is off {p.get('title') or p['name']}{where}. "
+                                 "They're still one of your agents."}
+
+
+def edit(store, name: str, title=None, brief=None) -> dict:
+    """Change what the project is called on screen and its brief. Its name (the folder and the
+    repository) stays, so nothing on disk or on GitHub moves."""
+    p = need(name)
+    kw: dict = {}
+    if title is not None:
+        kw["title"] = clean_title(title, p["name"])
+    if isinstance(brief, dict):
+        kw["brief"] = {**(p.get("brief") or {}),
+                       **{k: v for k, v in clean_brief(brief).items() if k in brief}}
+    if not kw:
+        return p
+    p = update(p["name"], **kw)
+    _ledger(store, "project.edit", p["name"], f"changed {p['name']}'s " + " and ".join(
+        {"title": "name on screen", "brief": "brief"}[k] for k in kw))
+    return p
 
 
 # ---- the missions ---------------------------------------------------------------------------
@@ -546,11 +775,16 @@ def clean_branch(b: str) -> str:
 
 # ---- making one ----------------------------------------------------------------------------
 
-def _team_spec(cfg: dict, spec: dict) -> dict:
+def _team_spec(cfg: dict, spec: dict, store=None, kind: str = "custom") -> dict:
     from . import company as companymod
     t = spec.get("team") if isinstance(spec.get("team"), dict) else {}
     mode = t.get("mode") if t.get("mode") in ("new", "existing") else "new"
-    out = {"mode": mode, "company": "", "company_name": "", "add_people": t.get("add_people", True) is not False}
+    known = {x["name"] for x in projtemplates.people_of(kind)}
+    leave = [str(n).lower() for n in (t.get("leave_out") or []) if str(n).lower() in known][:20]
+    first = (projtemplates.KINDS.get(kind, {}).get("departments") or [{}])[0].get("name") or "Team"
+    extra = clean_extra(store, t.get("extra"), first) if store is not None else []
+    out = {"mode": mode, "company": "", "company_name": "", "add_people": t.get("add_people", True) is not False,
+           "leave_out": leave, "extra": extra}
     if mode == "existing":
         cid = str(t.get("company") or "").strip().lower()
         hit = next((c for c in companymod.companies(cfg) if c["id"] == cid or (not cid and c["active"])), None)
@@ -560,7 +794,7 @@ def _team_spec(cfg: dict, spec: dict) -> dict:
     return out
 
 
-def plan(cfg: dict, spec: dict) -> dict:
+def plan(cfg: dict, spec: dict, store=None) -> dict:
     """What `create` will do, in words, before anything is made. Refuses what it can't do."""
     name = clean_name(spec.get("name"))
     if get(name):
@@ -573,7 +807,7 @@ def plan(cfg: dict, spec: dict) -> dict:
     k = projtemplates.KINDS[kid]
     title = clean_title(spec.get("title"), name)
     brief = clean_brief(spec.get("brief"))
-    team_ = _team_spec(cfg, spec)
+    team_ = _team_spec(cfg, spec, store, kid)
     gh = gitlink.status(cfg)
     gh_mode = str(spec.get("github") or ("new" if gh.get("connected") else "none"))
     if spec.get("repo"):
@@ -582,7 +816,10 @@ def plan(cfg: dict, spec: dict) -> dict:
         raise ProjectError("sign in to GitHub first, or keep the repository on this computer only")
     if gh_mode not in ("new", "existing", "none"):
         gh_mode = "none"
-    people = projtemplates.people_of(kid)
+    people = [x for x in projtemplates.people_of(kid) if x["name"] not in team_["leave_out"]]
+    making = team_["mode"] == "new" or team_["add_people"]
+    if team_["mode"] == "new" and not people and not team_["extra"]:
+        raise ProjectError("keep at least one person on the team, or add one")
     steps = []
     if gh_mode == "existing":
         steps.append(f"Clone {gitlink.clean_repo(spec['repo'])} into your workspace")
@@ -592,16 +829,34 @@ def plan(cfg: dict, spec: dict) -> dict:
             steps.append(f"Make a {'private' if spec.get('private', True) else 'public'} GitHub repository "
                          f"{gh.get('login')}/{name} and push the first commit to it")
     if team_["mode"] == "new":
+        by_dept: dict = {}
+        for x in people:
+            by_dept.setdefault(x["department"], []).append(x["name"])
         steps.append(f"Make a company for it, {title}, with its own space for the project's knowledge: "
-                     + "; ".join(f"{d['name']} ({', '.join(x['name'] for x in d['people'])})"
-                                 for d in k["departments"]))
+                     + ("; ".join(f"{d} ({', '.join(n)})" for d, n in by_dept.items()) or "nobody from the template"))
     else:
         steps.append(f"Work in your company {team_['company_name']}, with a space of its own for the project's knowledge")
-        if team_["add_people"]:
+        if team_["add_people"] and people:
             steps.append("Add to it: " + ", ".join(f"{x['name']} ({x['title']}, {x['department']})" for x in people))
-        else:
+        elif not team_["extra"]:
             steps.append("Add nobody: the company's own people work on it, with the tools they have")
-    if team_["mode"] == "new" or team_["add_people"]:
+    if team_["extra"]:
+        moving = []
+        if team_["mode"] == "existing" and store is not None:
+            from . import company as companymod
+            for x in team_["extra"]:
+                if x["how"] == "agent":
+                    w = companymod.where_is(cfg, store, x["name"])
+                    if w and str(w["id"]).lower() != team_["company"].lower():
+                        moving.append(f"@{x['name']} moves from {w['name']}")
+        elif store is not None:
+            from . import company as companymod
+            for x in team_["extra"]:
+                if x["how"] == "agent" and (w := companymod.where_is(cfg, store, x["name"])):
+                    moving.append(f"@{x['name']} moves from {w['name']}")
+        steps.append("Also on the team: " + ", ".join(extra_words(x) for x in team_["extra"])
+                     + (". " + "; ".join(moving) if moving else ""))
+    if making and people:
         gives = sorted({t for x in people for t in x["work"]})
         if gives:
             steps.append("Give them project tools: " + ", ".join(gives))
@@ -614,7 +869,10 @@ def plan(cfg: dict, spec: dict) -> dict:
     steps.append(AUTONOMY_WORDS[autonomy])
     return {"name": name, "title": title, "kind": kid, "label": k["label"], "brief": brief,
             "team": team_, "github": gh_mode, "autonomy": autonomy, "steps": steps,
-            "people": [{"name": x["name"], "title": x["title"], "department": x["department"]} for x in people],
+            "people": [{"name": x["name"], "title": x["title"], "department": x["department"]}
+                       for x in (people if making else [])]
+            + [{"name": x["name"], "title": x["title"], "department": x["department"], "how": x["how"]}
+               for x in team_["extra"]],
             "extensions": [{"id": e, "name": projtemplates_ext_name(e)} for e in k["extensions"]]}
 
 
@@ -622,7 +880,7 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
     """Make the project. Each step is said through on_step(words). A step that fails stops it,
     and what was made so far is kept and said. The caller saves cfg (a company may be made)."""
     say = on_step or (lambda _w: None)
-    pl = plan(cfg, spec)
+    pl = plan(cfg, spec, store)
     name, title, kid = pl["name"], pl["title"], pl["kind"]
     k = projtemplates.KINDS[kid]
     p = {"name": name, "title": title, "kind": kid, "brief": pl["brief"], "repo": "", "branch": "main",
@@ -663,20 +921,34 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
                 git(folder, "push", "-q", "-u", "origin", "main")
         if pl["team"]["mode"] == "new":
             say(f"Making the company {title} and its people")
-            co = _spin_up(cfg, store, kid, title, pl["brief"], surface)
+            co = _spin_up(cfg, store, kid, title, pl["brief"], surface, pl["team"]["leave_out"])
             space = co.pop("space_id") or _space_for(store, title, k["line"])
         else:
             say(f"Setting it up in {pl['team']['company_name']}")
             space = _space_for(store, title, f"{title}: {k['line']}")
-            co = _join(cfg, store, kid, title, pl["team"]["company"], pl["team"]["add_people"])
+            co = _join(cfg, store, kid, title, pl["team"]["company"], pl["team"]["add_people"],
+                       pl["team"]["leave_out"])
         renamed = co.pop("renamed", {})
+        added = list(co.pop("added", None) or [])
         people = []
         for person in projtemplates.people_of(kid):
+            if person["name"] in pl["team"]["leave_out"]:
+                continue
             real = renamed.get(person["name"]) or (person["name"] if pl["team"]["mode"] == "new" else "")
             if real and store.get_subagent(real):
                 if pl["team"]["mode"] == "new" or pl["team"]["add_people"]:
                     _equip(store, real, person)
                 people.append({**person, "name": real})
+                if pl["team"]["mode"] == "new":
+                    added.append(real)
+        if pl["team"]["extra"]:
+            say("Adding the people you chose")
+            for x in pl["team"]["extra"]:
+                real, made = _place_extra(cfg, store, co["id"], title, f"{title}: {k['line']}", x, move=True)
+                if real.lower() not in [y["name"].lower() for y in people]:
+                    people.append({**x, "name": real})
+                if made:
+                    added.append(real)
         if not people:
             # nobody added: the company's own people, each in their department
             from . import company as companymod
@@ -687,7 +959,8 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
                         people.append({"name": nm, "title": (d.get("titles") or {}).get(nm, ""),
                                        "department": k["departments"][0]["name"],
                                        "tools": list(a.get("tools") or []), "work": [], "mcp": []})
-        p = update(name, space_id=space, company=co, people=[x["name"] for x in people])
+        p = update(name, space_id=space, company=co, people=[x["name"] for x in people],
+                   added=list(dict.fromkeys(added)))
         say("Adding its missions")
         p = update(name, missions=save_missions(store, p, people))
         apply_autonomy(store, p)
@@ -755,26 +1028,95 @@ def chat_index() -> dict:
     return out
 
 
-def remove(store, name: str) -> dict:
-    """Forget the project here. Its repository, folder, company, people and knowledge are kept."""
+def removable(cfg: dict, p: dict) -> dict:
+    """What deleting the project can also take with it, and what it can't (said before the
+    person decides): the people made for it, its company when it was made for it, its folder
+    on this computer and what it knows when that space is the project's alone."""
+    from . import company as companymod
+    co = p.get("company") or {}
+    active = next((c for c in companymod.companies(cfg) if c["active"]), None) if cfg else None
+    co_open = bool(co.get("made") and active and str(active["id"]).lower() == str(co.get("id") or "").lower())
+    return {"people": [n for n in p.get("added") or []],
+            "company": co.get("name") if co.get("made") else "",
+            "company_open": co_open,
+            "folder": str(folder_of(cfg, p)) if cfg else "",
+            "knowledge": bool(p.get("space_id")),
+            "knowledge_shared": bool(p.get("space_id") and co.get("made")),
+            "repo": p.get("repo") or ""}
+
+
+def remove(store, name: str, cfg: dict | None = None, people: bool = False, folder: bool = False,
+           knowledge: bool = False) -> dict:
+    """Delete the project here. Always: its missions, its settings and its permissions. With
+    the person's ticks: the people made for it (and its company, when it was made for it), its
+    folder on this computer, and what it knows. A repository on GitHub is never touched, and
+    what isn't taken is said. The caller saves cfg when people were removed."""
     from . import flows
     p = need(name)
+    gone, left = ["its missions and settings"], []
     for m in p.get("missions") or []:
         with contextlib.suppress(Exception):
             flows.delete(store, m)
     apply_autonomy(store, {**p, "autonomy": "ask"})
-    with _LOCK:
-        _save_all([x for x in load_all() if x["name"] != p["name"]])
-    _ledger(store, "project.remove", p["name"], f"forgot {p['name']} here (its files, company and "
-                                                f"knowledge are left as they are)")
-    left = ["its folder in your workspace"]
+    co = p.get("company") or {}
+    can = removable(cfg, p) if cfg is not None else {}
+    company_gone = False
+    if people and cfg is not None:
+        from . import company as companymod
+        made = [n for n in p.get("added") or []]
+        for n in made:
+            with contextlib.suppress(Exception):
+                companymod.remove_person(cfg, store, co.get("id") or "", n)
+            a = store.get_subagent(n)
+            if a:
+                store.delete_subagent(a["id"])
+        if made:
+            gone.append(f"the {_count(len(made), 'person', 'people')} made for it")
+        if co.get("made"):
+            if can.get("company_open"):
+                left.append(f"the company {co.get('name')} (it's the one open now: open another, then remove it "
+                            "in Settings, Companies)")
+            else:
+                try:
+                    companymod.remove(cfg, store, co.get("id") or "")
+                    gone.append(f"the company {co.get('name')}")
+                    company_gone = True
+                except ValueError as e:
+                    left.append(f"the company {co.get('name')} ({e})")
+        kept = [n for n in p.get("people") or [] if n not in made]
+        if kept:
+            left.append("your own agents who worked on it")
+    elif co.get("name"):
+        left.append(f"the company {co['name']} and its people")
+    if folder and cfg is not None:
+        f = folder_of(cfg, p)
+        ws = folder_of(cfg, {"name": "x"}).parent
+        if f.is_dir() and f.parent == ws:
+            _forget_folder(f)
+            gone.append("its folder on this computer")
+    else:
+        left.append("its folder in your workspace")
+    sid = p.get("space_id") or ""
+    if knowledge and sid:
+        if co.get("made") and not company_gone:
+            left.append("its knowledge (it's shared with its company, which is still here)")
+        else:
+            with contextlib.suppress(Exception):
+                store.delete_space(sid, "delete")
+                gone.append("its knowledge")
+    elif sid:
+        left.append("its knowledge (its space)")
     if p.get("repo"):
         left.append(f"the GitHub repository {p['repo']}")
-    if (p.get("company") or {}).get("name"):
-        left.append(f"the company {p['company']['name']} and its people")
-    if p.get("space_id"):
-        left.append("its knowledge (the space)")
-    return {"ok": True, "left": left}
+    with _LOCK:
+        _save_all([x for x in load_all() if x["name"] != p["name"]])
+    _ledger(store, "project.remove", p["name"], f"deleted {p['name']}: removed " + ", ".join(gone)
+            + ("; kept " + ", ".join(left) if left else ""))
+    return {"ok": True, "gone": gone, "left": left}
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
 
 
 # ---- the repository's events: read, compared, turned into missions -------------------------

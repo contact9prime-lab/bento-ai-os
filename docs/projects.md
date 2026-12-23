@@ -45,13 +45,32 @@ the last step, which shows what **Make it** will do.
    space. The company you have open stays open. *A company I have* puts the project in one of your
    companies. Tick *Add the team to it* to add the kind's people there (into departments with the
    same names), or untick it and the company's own people work on it with the tools they have.
+   **Leave out** anyone you don't need, and **Add someone**: a role from any kind of project, a role
+   you describe in a sentence (it becomes their soul), or one of your own agents.
 4. **Its files.** A new GitHub repository, one you already have, or this computer. Not connected to
-   GitHub yet? Sign in or paste a token right on this step, and a new repository is picked for you.
+   GitHub yet? Connect it right on this step (below), and a new repository is picked for you.
 5. **Make it.** What may go ahead on its own (*Branches and pull requests*, or *Everything asks*),
    the extensions it works with, and the plan. Deploys, migrations, posts and changes to ads always
    ask, whatever you pick.
 
-![The files step with GitHub not connected yet: sign in or paste a token without leaving the wizard](screenshots/projects-wizard-github-desk.png)
+![Who works on it: Audience analyst left out, and a front-end builder, a copywriter you described and your own agent added](screenshots/projects-team-step-desk.png)
+
+### Connecting GitHub
+
+Connecting GitHub is three short steps, on the files step or the Projects page:
+
+1. **Choose how.** *Sign in with GitHub* opens GitHub, you type a short code, and that's it. It
+   needs a GitHub app registered once for the machine; if there isn't one, an admin is walked
+   through it (register the app, tick Enable Device Flow, paste its Client ID) in about five minutes.
+   *Paste a token* works on any machine.
+2. **On GitHub.** The steps are written out with a button to the right page. For a token: name it,
+   pick the repositories, and set Contents, Pull requests and Administration to Read and write
+   (Administration is only for making new repositories).
+3. **Connected.** The token goes into your vault. Then **Add them** gives your agents GitHub's own
+   tools (issues, reviews, actions) through GitHub's MCP server, with the same sign-in. Its key goes
+   into the vault too.
+
+![Connecting GitHub, step 2 for a token: the four steps on GitHub, the button to the page, and the field](screenshots/projects-github-token-desk.png)
 
 ![The last step: what may go ahead on its own, the extensions, and the plan in the server's words](screenshots/projects-new-desk.png)
 
@@ -66,9 +85,13 @@ starting template back as the finished thing.
 
 ![Chat's Projects tab: Launch with its chat, and the team's first questions](screenshots/projects-chat-tab-desk.png)
 
-Each project has one chat that every door opens: the end of the wizard, **Chat about it** on the
-project page, and the project's row in Chat's Projects tab (with **Open** for the project page and
-＋ for another chat about it).
+Each project has one chat that every door opens: the end of the wizard, the project page itself,
+**Open in Chat**, and the project's row in Chat's Projects tab (with **Open** for the project page and
+＋ for another chat about it). On a wide window the chat sits beside every tab of the project page,
+so you can talk to the team while you read its brief or its team; on a narrow one it's the first
+tab, **Chat**. It is the same conversation as Chat's, so a message from either place is one thread.
+
+![The project page with its chat beside the Overview: the team's questions, a message and its answer](screenshots/projects-chat-beside-desk.png)
 
 You can also start one during setup: *What do you want to build?* is one of its steps.
 
@@ -76,20 +99,32 @@ You can also start one during setup: *What do you want to build?* is one of its 
 
 ![The Launch project's overview: its brief, its page shown here with its own styles, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
 
-**Chat about it** opens a chat in the project's space, so whoever answers hears its brief and
-files what they learn there. The tabs:
+Its chat is in the project's space, so whoever answers hears its brief and files what they learn
+there. **Edit** changes its name on screen, goal, who it's for and notes (its folder and repository
+keep their name). **Delete** asks what goes with it. The tabs:
 
 - **Overview.** The brief, which you can edit (the team hears the change from their next step).
   For a web project, the page it built, shown in a sandboxed frame. Numbers for the rest.
-- **Team.** Its people, with their department. Tap one to edit it.
-- **Knowledge.** What it knows. Add a decision or a fact for the team.
+- **Team.** Its people, with their department. **Open** one to change its brain, tools or soul,
+  **Take off** one (they stay your agent), or **Add someone** the same three ways as the wizard. One
+  of your agents working in another company is moved only when you say so.
+- **Knowledge.** What it knows, and its own graph: the facts filed in its space, drawn like Profile
+  → Graph. Add a decision or a fact for the team.
 - **Extensions.** Each service the project uses: connected, set up but not answering (with why), or
   **Set up**, which opens the MCP app or the Store's search.
 - **Missions.** Its standing work, each with Open.
-- **Code.** The repository: what's checked out, the last commits, the open pull requests, the
-  setting for what may go ahead on its own, and Forget.
+- **Code.** The repository: what's checked out, the last commits, the open pull requests, and the
+  setting for what may go ahead on its own.
 
-![The Team tab: site-builder and copywriter in the Site department](screenshots/projects-team-desk.png)
+### Deleting a project
+
+Its missions, settings and permissions always go. You choose whether the people made for it (and
+its company, when it was made for it), its folder on this computer and what it knows go too. A
+GitHub repository is never touched, and what is kept is said.
+
+![Delete Buzz Kids?: what always goes, the three ticks, and the repository left alone](screenshots/projects-delete-desk.png)
+
+![The Team tab: the project's people with Open and Take off, and Add someone below](screenshots/projects-team-tab-desk.png)
 
 ![The Extensions tab: Supabase connected with its two tools, Netlify waiting to be set up](screenshots/projects-extensions-desk.png)
 
@@ -115,7 +150,7 @@ missions are still that company's work: its bosses sign them off and its auditor
 ## On a phone
 
 <img src="screenshots/projects-list-phone.png" alt="Projects on a 390px phone: the two projects as cards, each control a full fingertip tall" width="300">
-<img src="screenshots/projects-one-phone.png" alt="The Launch project on a phone: the header with Chat about it, the tabs, and the brief" width="300">
+<img src="screenshots/projects-chat-phone.png" alt="The Launch project on a phone: the header, then the Chat tab first, with the team's questions" width="300">
 
 ## From a terminal
 
@@ -130,8 +165,12 @@ bento project show launch
 bento project brief launch --goal "500 sign-ups" Never promise a date
 bento project know launch We open on a Tuesday
 bento project autonomy launch ask
+bento project edit launch --title "Launch Week" --goal "500 sign-ups"
+bento project team launch                                  # who's on it, and the roles you can add
+bento project team launch add visual-maker | --title Photographer --about "..." | --agent nora
+bento project team launch remove nora
 bento project github signin|token|off
-bento project forget launch
+bento project delete launch [--people] [--folder] [--knowledge]
 ```
 
 ![bento project, bento project kinds and bento project show launch in a terminal](screenshots/projects-terminal.png)
