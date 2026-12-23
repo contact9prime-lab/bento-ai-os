@@ -1910,6 +1910,10 @@ class PDP(usersmod.Scoped):
             want = g.get("resource") or "*"
             if files:
                 want = _fs_pattern(want, self.cfg.get("workspace", ""))
+                # A project's own folder is its team's to fill, except a hidden file in it: a
+                # .github workflow runs in the person's GitHub, and branches go up without a card.
+                if g.get("source") == "project" and "/." in resource[len(want.rstrip("*")) - 1:]:
+                    continue
             if _match(g.get("action") or "*", action) and resource_match(want, resource):
                 out.append(g)
         return out

@@ -645,7 +645,8 @@ schedule asked for in a project's chat ran without its brief. Ten rules:
 - **A small app is the lead's** (dispatch shape `app`), never firm, unless the owner's people hold `create_app` or the person named them. Before:
   323 s and 14 cards for one page.
 - **A project's people write in its own folder** (`apply_autonomy`: `fs.write` on `projects/<name>/*`, relative to the workspace) with
-  "previews"; `.git` and every other folder keep their own rules.
+  "previews". A hidden file in it still asks (`_matching`): a `.github` workflow runs in the person's GitHub, and
+  branches go up without a card. `.git` and every other folder keep their own rules.
 
 ## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
 

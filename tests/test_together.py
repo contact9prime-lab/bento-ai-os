@@ -207,6 +207,7 @@ def test_a_projects_people_write_in_its_folder_without_a_card_and_nowhere_else(w
         return pdp.decide_tool(who, "write_file", {"path": str(path)}, "risky", reason="", base_risk="risky", autonomy="balanced",
                                surface="flow").effect
     assert ask(here / "site/index.html") == "allow"
+    assert ask(here / ".github/workflows/ci.yml") == "ask" and ask(here / "site/.env") == "ask"
     assert ask(here / "../../notes.md") == "ask" and ask(here.parent / "other/x.html") == "ask"
     from agentos import protected
     assert protected.write_refused(here / ".git/hooks/post-commit")

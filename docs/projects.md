@@ -50,7 +50,7 @@ the last step, which shows what **Make it** will do.
 4. **Its files.** A new GitHub repository, one you already have, or this computer. Not connected to
    GitHub yet? Connect it right on this step (below), and a new repository is picked for you.
 5. **Make it.** What may go ahead on its own (*Its own files, branches and pull requests*, or *Everything asks*),
-   the extensions it works with, and the plan. Deploys, migrations, posts and changes to ads always
+   the extensions it works with, and the plan. Hidden files, like a GitHub workflow, still ask. Deploys, migrations, posts and changes to ads always
    ask, whatever you pick.
 
 ![Who works on it: Audience analyst left out, and a front-end builder, a copywriter you described and your own agent added](screenshots/projects-team-step-desk.png)
