@@ -38,9 +38,9 @@ def test_every_flow_is_listed_with_its_kind_and_company(tmp_path):
 
 def test_the_page_groups_by_company_and_edit_loads_the_mission_first():
     js = (UI / "14a-jobs.js").read_text()
-    assert "const rows=jobGroups(JOBS.installed)" in js
+    assert "jobGroups(JOBS.installed)" in js
     body = js[js.index("async function jobEdit"):]
     body = body[:body.index("\n}")]
     assert "apiJSON('/api/flows')" in body and "openFLW(name)" in body
     fab = (UI / "13-fabric.js").read_text()
-    assert "['Missions','Agents','Runs']" in fab and "['Flows','Agents','Runs']" not in fab
+    assert "function renderFabric(" not in fab, "the tab that listed them a second time is gone"

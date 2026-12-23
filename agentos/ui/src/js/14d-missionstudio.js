@@ -1,55 +1,38 @@
-/* Mission Studio: a mission opened as App Studio opens an app (missionview.py, GET
-   /api/missions/{name}/detail; `bento job show` in a terminal). Asked as "the mission doesn't
-   have the layout that shows the executors like in App Studio … the permissions, the execution
-   and what it does; today it is very vague in terms of the flow".
-   Your missions down the side, the mission's flow part by part in the middle (when it starts,
-   what it is told, the orchestrator, each agent, what it uses itself, where results go), tabs
-   for What it does / Executor / Runs, and an inspector for the part you tap. Every permission
-   sits with the part that holds it (`grants` keys on the master and on each agent), with its
-   switch and what the ledger says it was used for.
-   Built with text nodes: the brief, a step's words and an agent's description are model or
-   page text. State is `var`: 14a calls in before this file has run. */
-var MSTUDIO={sel:'',tab:'flow',pick:'',d:null,runs:null,addOpen:false,body:null};
+/* ================= Mission Studio: a mission opened as App Studio opens an app =================
+   missionview.py, GET /api/missions/{name}/detail; `bento job show` in a terminal. Asked for as "the
+   mission doesn't have the layout that shows the executors like in App Studio … the permissions, the
+   execution and what it does; today it is very vague in terms of the flow".
+   Your missions down the side on a wide window, the mission part by part in the middle (when it starts,
+   what it's told, the orchestrator, each agent, what it uses itself, where results go), three tabs, and
+   the part you tap explained beside it, or in a sheet where there's no room beside it. Every permission
+   sits with the part that holds it (`grants` keys on the master and on each agent), with its switch and
+   what the ledger says it was used for.
+   Built from the kit: text nodes only (the brief, a step's words and an agent's description are model
+   or page text), no class but the kit's. State is `var`: 14a calls in before this file has run. */
+var MSTUDIO={sel:'',tab:'flow',pick:'',d:null,runs:null,body:null,sheet:null,hist:null};
 
 function jobStudio(name){
   if(typeof JOBS==='undefined')return;
-  if(MSTUDIO.sel!==name){MSTUDIO.pick='';MSTUDIO.runs=null;MSTUDIO.d=null}
-  MSTUDIO.sel=name;JOBS.view='studio';JOBS.tab='run';
-  msRoom(openApp('jobs'));refreshApp('jobs');
+  if(MSTUDIO.sel!==name){MSTUDIO.pick='';MSTUDIO.runs=null;MSTUDIO.d=null;MSTUDIO.tab='flow'}
+  MSTUDIO.sel=name;JOBS.view='studio';JOBS.tab='run';JOBS.pick='';JOBS.want=null;JOBS.aiDraft=null;
+  winRoom(openApp('jobs'),1300);   // three columns, as App Studio has
+  refreshApp('jobs');
 }
-/* The studio has three columns, as App Studio does at its 1280px. A Missions window narrower than
-   that is widened once, where the screen has room; a maximised or snapped window, a phone, and a
-   window already wide enough are left alone. Below 1080px the studio stacks its inspector anyway. */
-function msRoom(w){
-  try{
-    if(!w||!w.el||w.max||w.snap||w.fs||document.body.classList.contains('phone'))return;
-    const want=1240,have=w.el.offsetWidth,room=window.innerWidth-24;
-    if(have>=want||room<=have+40)return;
-    const nw=Math.min(want,room);
-    w.el.style.width=nw+'px';
-    const left=parseInt(w.el.style.left,10)||0;
-    if(left+nw>window.innerWidth-12)w.el.style.left=Math.max(12,window.innerWidth-12-nw)+'px';
-  }catch(e){}
-}
-function msEl(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=String(x);return e}
-function msBtn(label,cls,fn,title){const b=msEl('button',cls||'endbtn',label);b.type='button';if(title)b.title=title;b.onclick=fn;return b}
-function msPlural(n,w){return n+' '+w+(n===1?'':'s')}
-/* What a mission names can be opened from where it is named: an agent opens its editor, an app
-   its window, a mission or department its studio, a flow the Flows tab with its steps open. A
-   link is read off the permission by the server (missionview.link_of); a gone thing has none. */
+/* What a mission names can be opened from where it's named: an agent opens its editor, an app its
+   window, a mission or department its studio, a flow its steps. A link is read off the permission by
+   the server (missionview.link_of); a thing that's gone has none. */
 function msOpen(l){
   if(!l)return;
+  if(MSTUDIO.sheet)MSTUDIO.sheet.close();
   if(l.kind==='agent'&&typeof agentEdit==='function')return agentEdit(l.name);
   if(l.kind==='app'&&l.id)return openApp('ua_'+l.id);
   if(l.kind==='mission')return jobStudio(l.name);
-  if(l.kind==='flow'){if(typeof RCD==='object')RCD.steps=l.id;JOBS.tab='flows';JOBS.view='list';return refreshApp('jobs')}
+  if(l.kind==='flow'){if(typeof RCD==='object')RCD.steps=l.id;JOBS.tab='flows';return refreshApp('jobs')}
 }
-function msLinkBtn(text,l){const b=msEl('button','linkbtn ms-link',text);b.type='button';
-  b.title={agent:'Open this agent',app:'Open this app',mission:'Open this mission',flow:'Open this flow'}[l.kind]||'Open';
-  b.onclick=e=>{e.stopPropagation();msOpen(l)};return b}
+function msLinkBtn(text,l){return kInLink(text,()=>msOpen(l),{agent:'Open this agent',app:'Open this app',mission:'Open this mission',flow:'Open this flow'}[l.kind]||'Open')}
 /* `text` with the part that names `l` as a button, the rest as text nodes */
 function msLinked(text,l){
-  const span=msEl('span');const lab=l&&l.label?String(l.label):'';const i=lab?text.indexOf(lab):-1;
+  const span=kEl('div'),lab=l&&l.label?String(l.label):'',i=lab?text.indexOf(lab):-1;
   if(i<0){span.textContent=text;if(l)span.append(' ',msLinkBtn('Open',l));return span}
   span.append(text.slice(0,i),msLinkBtn(lab,l),text.slice(i+lab.length));return span}
 
@@ -59,258 +42,158 @@ async function msRender(body){
   if(!name||!JOBS.installed.some(j=>j.name===name)){JOBS.view='list';MSTUDIO.sel='';return renderJobs(body)}
   let d;
   try{d=await apiJSON('/api/missions/'+encodeURIComponent(name)+'/detail')}
-  catch(e){body.textContent='';body.append(msEl('div','pad mut',String(e.message||e)));return}
-  if(MSTUDIO.sel!==name)return;
+  catch(e){jobPaint(body,kNote(String(e.message||e),'err'));return}
+  if(MSTUDIO.sel!==name||JOBS.view!=='studio'||JOBS.tab!=='run')return;
   MSTUDIO.d=d;
   if(MSTUDIO.pick&&!msPartOK(d,MSTUDIO.pick))MSTUDIO.pick='';
-  const wrap=msEl('div','ms-wrap');
-  const tabs=msEl('div','pad ms-apptabs');tabs.innerHTML=jobTabs();wrap.append(tabs);
-  const grid=msEl('div','ms');
-  grid.append(msSide(d),msMain(d),msInspector(d));
-  wrap.append(grid);
-  body.textContent='';body.append(wrap);
-  if(MSTUDIO.reveal){MSTUDIO.reveal=false;msReveal(grid)}
+  const beside=msBeside(body),pane=MSTUDIO.tab==='exec'?msExecutor(d):MSTUDIO.tab==='runs'?msRunsPane():kStack(msFlow(d),kBar({end:true},kBtn(d.draft&&!d.enabled?'Discard this draft':'Delete this mission',()=>msDelete(d),{kind:'danger',icon:'k_trash'})));
+  const main=[msHead(d),kTabs([{id:'flow',label:'What it does'},{id:'exec',label:'Executor'},{id:'runs',label:'Runs'}],MSTUDIO.tab,t=>{MSTUDIO.tab=t;MSTUDIO.pick='';msRepaint()}),
+    beside&&MSTUDIO.tab!=='exec'?kAside(kStack(pane),msInspector(d)):pane];
+  jobPaint(body,JOBS.installed.length>1?kSide(JOBS.installed.map(j=>({value:j.name,title:j.title||j.name,sub:msNavWords(j)})),name,v=>{if(v!==MSTUDIO.sel)jobStudio(v)},...main):kStack(main));
+  // where there's no room beside it, the part you tapped opens over the page, and stays right after a switch
+  if(MSTUDIO.sheet&&!MSTUDIO.pick)MSTUDIO.sheet.close();
+  else if(!beside&&MSTUDIO.pick)msSheet(d);
   if(MSTUDIO.tab==='runs')msLoadRuns(name);
 }
+function msBeside(body){return body.clientWidth>1000}
+function msNavWords(j){const st=(j.last||{}).status||'';
+  return j.running?'Running':!j.enabled?'Off':j.waiting?'Waiting for you':st?(st==='ok'?'Done ':'Failed ')+jobAgo((j.last||{}).at):'Not run yet'}
 function msPartOK(d,p){
-  if(['starts','told','master','own','delivers'].includes(p))return true;
-  if(p.startsWith('agent:'))return (d.roster||[]).some(m=>'agent:'+m.name===p);
-  if(p.startsWith('run:'))return true;
-  return false;
+  if(['starts','told','master','own','delivers'].includes(p)||p.startsWith('run:'))return true;
+  return p.startsWith('agent:')&&(d.roster||[]).some(m=>'agent:'+m.name===p);
 }
-/* Stacked (a phone, a narrow window) the inspector is under the flow, so a tapped part would
-   change something out of sight: the studio's own scroller is moved to it. Side by side it is
-   already in view and nothing moves. */
-function msReveal(grid){
-  const insp=grid.querySelector('.ms-insp');if(!insp)return;
-  const g=grid.getBoundingClientRect(),r=insp.getBoundingClientRect();
-  if(r.top<g.bottom-60)return;
-  grid.scrollTop+=r.top-g.top-8;
-}
-/* repaint in place after a switch, a part added or a tab picked; the pick and tab are kept */
+/* repaint in place after a switch, a part added or a tab picked; the pick and the tab are kept */
 function msRepaint(){if(MSTUDIO.body&&MSTUDIO.body.isConnected)msRender(MSTUDIO.body)}
-
-/* the side list: every mission, its state at a glance, and the way back */
-function msSide(d){
-  const side=msEl('aside','ms-side');side.setAttribute('aria-label','Your missions');
-  side.append(msBtn('← All missions','endbtn ms-back',()=>{JOBS.view='list';MSTUDIO.sel='';renderJobs(MSTUDIO.body)}));
-  const ul=msEl('ul','ms-list');
-  JOBS.installed.forEach(j=>{
-    const li=msEl('li');
-    const st=(j.last||{}).status||'';
-    const b=msEl('button','ms-mi'+(j.name===d.name?' on':'')+(j.enabled?'':' off'));b.type='button';
-    if(j.name===d.name)b.setAttribute('aria-current','true');
-    const dot=msEl('span','ms-dot '+(j.running?'live':!j.enabled?'off':st==='ok'?'ok':st&&st!=='parked'?'bad':''));
-    dot.setAttribute('aria-hidden','true');
-    const t=msEl('span','ms-mt');t.append(msEl('b','',j.title||j.name));
-    t.append(msEl('small','',j.running?'running':!j.enabled?'switched off':st?(st==='parked'?'waiting for you':st)+' · '+jobAgo((j.last||{}).at):'has not run yet'));
-    b.append(dot,t);
-    b.onclick=()=>{if(j.name!==MSTUDIO.sel){MSTUDIO.sel=j.name;MSTUDIO.pick='';MSTUDIO.runs=null;msRepaint()}};
-    li.append(b);ul.append(li)});
-  side.append(ul);
-  side.append(msBtn('＋ New mission','pact ms-new',()=>{JOBS.view='new';MSTUDIO.sel='';renderJobs(MSTUDIO.body)}));
-  return side;
+function msPick(part){MSTUDIO.pick=MSTUDIO.pick===part?'':part;msRepaint()}
+function msSheet(d){
+  const kids=msPart(d);
+  if(MSTUDIO.sheet){MSTUDIO.sheet.el.querySelector('.k-sheet-b').replaceChildren(...kids.body);return}
+  const s=MSTUDIO.sheet=kSheet({title:kids.title,sub:kids.sub,onClose:()=>{MSTUDIO.sheet=null;if(MSTUDIO.pick){MSTUDIO.pick='';msRepaint()}}},...kids.body);
+  return s;
 }
 
-/* the middle: who it is, what it does in a few sentences, and the three tabs */
-function msMain(d){
-  const main=msEl('section','ms-main');
-  const top=msEl('header','ms-top');
-  const id=msEl('div','ms-id');
-  id.append(msEl('h3','',d.title||d.name));
-  const sub=msEl('div','ms-idsub');
+/* who it is, what it does in a sentence or two, whether it's on, and the one thing to do next */
+function msHead(d){
   const j=JOBS.installed.find(x=>x.name===d.name)||{};
-  sub.append(msEl('span','ms-name',d.name));
-  sub.append(msEl('span','ms-pill '+(j.running?'live':d.enabled?'on':'off'),j.running?'running':d.enabled?'on':'off'));
-  if(j.company)sub.append(msEl('span','ms-co',j.company));
-  id.append(sub);top.append(id);
-  const acts=msEl('div','ms-acts');
-  const sw=msBtn(d.enabled?'Turn off':'Turn on',d.enabled?'endbtn':'pact',async()=>{sw.disabled=true;await enableFlow(d.name,!d.enabled);await jobsLoad();msRepaint()},
-    d.enabled?'Stops it and takes back its permissions':'Grants its permissions and arms its starts');
-  sw.setAttribute('aria-pressed',d.enabled?'true':'false');
-  acts.append(sw);
-  if(j.kind!=='desk')acts.append(msBtn('Run now','endbtn',()=>jobRunNow(d.name)));
-  acts.append(msBtn('Edit','endbtn',()=>jobEdit(d.name),'Change what it is told, its team and when it starts'));
-  acts.append(msBtn('⌖ X-ray','endbtn',()=>stageXray({mission:d.name},'X-ray · '+(d.title||d.name)),'What runs where, drawn on the Stage'));
-  top.append(acts);
-  main.append(top);
-  if(d.summary)main.append(msEl('p','ms-sum',d.summary));
-  const tl=msEl('div','ms-tabs');tl.setAttribute('role','tablist');
-  [['flow','What it does'],['exec','Executor'],['runs','Runs']].forEach(([k,label])=>{
-    const t=msBtn(label,'ms-tab'+(MSTUDIO.tab===k?' on':''),()=>{MSTUDIO.tab=k;msRepaint()});
-    t.setAttribute('role','tab');t.setAttribute('aria-selected',MSTUDIO.tab===k?'true':'false');tl.append(t)});
-  main.append(tl);
-  const pane=msEl('div','ms-pane');pane.setAttribute('role','tabpanel');
-  if(MSTUDIO.tab==='exec')pane.append(msExecutor(d));
-  else if(MSTUDIO.tab==='runs')pane.append(msRunsPane());
-  else pane.append(msFlow(d));
-  main.append(pane);
-  return main;
+  const sw=kBtn(d.enabled?'Turn off':'Turn on',async()=>{sw.disabled=true;await enableFlow(d.name,!d.enabled);msRepaint()},
+    {kind:d.enabled?'':'primary',title:d.enabled?'Stops it and takes back its permissions':'Grants its permissions and lets it start by itself'});
+  const run=j.kind==='desk'?null:kBtn('Run now',()=>jobRunNow(d.name),{kind:d.enabled?'primary':'',icon:'zap'});
+  const dr=!d.enabled&&d.draft;
+  return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},
+      title:j.title||d.title||d.name,sub:d.summary,
+      facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,j.company||null,d.name].filter(Boolean),
+      actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
+        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'})].filter(Boolean)}),
+    j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
+    dr&&(dr.notes||(dr.warnings||[]).length||(dr.agents_created||[]).length)?kCard({mark:{icon:'sparkles',tint:JOB_TINT},title:'Drafted for you',sub:'It holds nothing until you turn it on.'},
+      kLines([dr.notes?'It assumed: '+dr.notes:'',...(dr.warnings||[]),(dr.agents_created||[]).length?'Agents made for it: '+dr.agents_created.join(', '):''])):null);
 }
 
 function msGrantsOf(d,keys){const by={};(d.grants||[]).forEach(g=>{by[g.key]=g});return (keys||[]).map(k=>by[k]).filter(Boolean)}
 function msHolds(d,keys){
   const g=msGrantsOf(d,keys).filter(x=>x.effect!=='deny');
-  const on=g.filter(x=>x.on!==false).length,u=(d.usage||{}).by_key||{};
-  const used=g.reduce((n,x)=>n+((u[x.key]||{}).used||0),0);
-  return {on,off:g.length-on,used,
-    words:g.length?`may use ${on}${g.length-on?' ('+(g.length-on)+' off)':''}`+(used?` · used ${msPlural(used,'time')}`:''):'holds no permissions of its own'};
+  const on=g.filter(x=>x.on!==false).length,u=(d.usage||{}).by_key||{},used=g.reduce((n,x)=>n+((u[x.key]||{}).used||0),0);
+  return g.length?kCount(on,'permission','permissions')+(g.length-on?', '+(g.length-on)+' off':'')+(used?', used '+kCount(used,'time','times'):', not used yet'):'Holds no permissions of its own';
 }
 function msOwnParts(d){
   const P=d.parts||{},out=[];
-  (P.sites||[]).forEach(s=>out.push('site '+s.site));
-  (P.recordings||[]).forEach(r=>out.push('replays “'+r+'”'));
-  (P.tools||[]).forEach(t=>out.push('uses '+t+' itself'));
-  (d.calls||[]).forEach(c=>out.push('may start '+c.words+(c.missing?' (gone)':'')));
-  if(d.db)out.push('keeps its own database');
-  if(d.memory)out.push('memory: '+d.memory);
-  if(P.runs_per_day)out.push('at most '+msPlural(P.runs_per_day,'run')+' a day');
+  (P.sites||[]).forEach(s=>out.push('Works on '+s.site));
+  (P.recordings||[]).forEach(r=>out.push('Plays the flow \u201c'+r+'\u201d'));
+  (P.tools||[]).forEach(t=>out.push('Uses '+t+' itself'));
+  (d.calls||[]).forEach(c=>out.push('May start '+c.words+(c.missing?' (gone)':'')));
+  if(d.db)out.push('Keeps its own database');
+  if(d.memory)out.push('Memory: '+d.memory);
+  if(P.runs_per_day)out.push('At most '+kCount(P.runs_per_day,'run','runs')+' a day');
   return out;
 }
+function msStarts(d){return (d.starts||[]).map(s=>s.words.charAt(0).toUpperCase()+s.words.slice(1)+(s.armed?'':', once you turn it on'))}
 
-/* What it does: the flow, top to bottom, each part a button that fills the inspector */
+/* What it does, top to bottom, each part a card you press to read about it */
 function msFlow(d){
-  const root=msEl('ol','ms-flow');
-  const node=(part,kind,title,lines,extra)=>{
-    const li=msEl('li','ms-step ms-at-'+kind);
-    const b=msEl('button','ms-node'+(MSTUDIO.pick===part?' on':''));b.type='button';
-    b.setAttribute('aria-pressed',MSTUDIO.pick===part?'true':'false');
-    b.append(msEl('span','ms-k',title));
-    (lines||[]).filter(Boolean).forEach(l=>b.append(msEl('span','ms-l',l)));
-    if(extra)b.append(extra);
-    b.onclick=()=>{MSTUDIO.pick=MSTUDIO.pick===part?'':part;MSTUDIO.reveal=!!MSTUDIO.pick;msRepaint()};
-    li.append(b);root.append(li);return li};
-  node('starts','starts','Starts',(d.starts||[]).slice(0,3).map(s=>s.words+(s.armed?'':' (waits until you turn it on)')));
-  const told=(d.told||'').trim();
-  node('told','told','What it is told',[told?(told.length>160?told.slice(0,160)+'…':told):'(nothing written yet)']);
-  const mh=msHolds(d,(d.master||{}).grants);const lim=d.limits||{};
-  node('master','master','Orchestrator',[(d.master||{}).name+' '+(d.master||{}).words+'.',
-    mh.words,`at most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs, ${Math.round((lim.seconds||0)/60)||'?'} minutes a run`]);
-  const team=d.roster||[];
-  if(team.length){
-    const li=msEl('li','ms-step ms-at-team');
-    li.append(msEl('span','ms-k ms-teamk','Its team: '+msPlural(team.length,'agent')));
-    const row=msEl('div','ms-cards');
-    team.forEach(m=>{
-      const part='agent:'+m.name;
-      const c=msEl('button','ms-card'+(MSTUDIO.pick===part?' on':'')+(m.missing?' gone':''));c.type='button';
-      c.setAttribute('aria-pressed',MSTUDIO.pick===part?'true':'false');
-      const hd=msEl('span','ms-ch');
-      if(typeof avatarImg==='function'&&!m.linked){const s=msEl('span','ms-face');s.innerHTML=avatarImg(m.name,'av-tool');hd.append(s)}
-      hd.append(msEl('b','',m.name));c.append(hd);
-      c.append(msEl('span','ms-l',m.missing?'not on this machine any more':(m.why||m.about||'')));
-      if(m.brain)c.append(msEl('span','ms-l ms-brain',m.brain));
-      c.append(msEl('span','ms-l ms-may',m.linked?'answers under its own team’s permissions':msHolds(d,m.grants).words));
-      c.onclick=()=>{MSTUDIO.pick=MSTUDIO.pick===part?'':part;MSTUDIO.reveal=!!MSTUDIO.pick;msRepaint()};
-      row.append(c)});
-    li.append(row);root.append(li);
-  }
-  const own=msOwnParts(d);
-  if(own.length)node('own','own','What it uses itself',own.slice(0,5).concat(own.length>5?['and '+(own.length-5)+' more']:[]));
-  else node('own','own','What it uses itself',['nothing of its own yet. Tap to add a site, a recording, a tool, another mission or a run limit.']);
-  node('delivers','delivers','Delivers',(d.delivers||[]).map(s=>s.words));
-  return root;
+  const P=MSTUDIO.pick,part=(id,title,lines,o)=>({title,lines:(lines||[]).filter(Boolean),on:()=>msPick(id),selected:P===id,...o});
+  const told=(d.told||'').trim(),own=msOwnParts(d);
+  return kFlow([
+    part('starts','Starts',msStarts(d).slice(0,3)),
+    part('told','What it\u2019s told',[told?(told.length>150?told.slice(0,148).replace(/\s\S*$/,'')+'\u2026':told):'Nothing written yet.']),
+    part('master','Orchestrator',['Reads that, hands out the work and checks what comes back.',msHolds(d,(d.master||{}).grants)]),
+    ...(d.roster||[]).map(m=>part('agent:'+m.name,m.name,[m.missing?'Not on this machine any more.':(m.why||m.about||''),m.linked?'Answers under its own team\u2019s permissions':msHolds(d,m.grants)],
+      {side:m.linked||m.missing||typeof avatarSrc!=='function'?null:kFace(avatarSrc(m.name))})),
+    part('own','What it uses itself',own.length?own.slice(0,4).concat(own.length>4?['and '+(own.length-4)+' more']:[]):['Nothing of its own. Add a site, a flow, a tool or a run limit here.']),
+    part('delivers','Delivers',(d.delivers||[]).map(s=>s.words.charAt(0).toUpperCase()+s.words.slice(1)))]);
 }
 
+function msBrain(m){return m.brain&&!/no brain/i.test(m.brain)?'Thinks with '+m.brain:''}
 /* one permission as a row: its words, what it was used for, and its switch */
 function msGrantRow(d,x){
-  const u=(d.usage||{}).by_key||{};
-  const li=msEl('li','ms-g'+(x.effect==='deny'?' deny':'')+(x.on===false?' off':''));
-  const tx=msEl('div','ms-gt');
-  const said=x.say||((x.effect==='deny'?'never: ':'')+x.action+' on '+x.resource);
-  const s=x.link?msLinked(said,x.link):msEl('span','',said);
-  s.title=x.action+' on '+x.resource+(x.note?' · '+x.note:'');tx.append(s);
-  const k=u[x.key]||{};
-  if(x.effect!=='deny')tx.append(msEl('small','ms-use',k.used?`used ${msPlural(k.used,'time')}, last ${jobAgo(k.last)}`
-    +(k.refused?` · refused ${k.refused}`:''):(k.refused?`refused ${k.refused}`:'not used yet')));
-  li.append(tx);
-  if(x.effect!=='deny'){
-    const sw=msBtn(x.on===false?'Turn on':'Turn off','endbtn ms-sw',()=>msExecSet(d.name,x.key,x.on===false));
-    sw.setAttribute('aria-pressed',x.on===false?'false':'true');li.append(sw)}
-  return li;
+  const k=((d.usage||{}).by_key||{})[x.key]||{},deny=x.effect==='deny';
+  // under its holder's own heading, the holder isn't said again
+  const words=(x.say||((deny?'never: ':'')+x.action+' on '+x.resource)).replace(/^(@[\w.@-]+|the mission itself): /,''),said=words.charAt(0).toUpperCase()+words.slice(1);
+  const use=deny?'Never allowed':k.used?'Used '+kCount(k.used,'time','times')+', last '+jobAgo(k.last)+(k.refused?'. Refused '+kCount(k.refused,'time','times'):''):k.refused?'Refused '+kCount(k.refused,'time','times'):'Not used yet';
+  const r=kRow({title:'',sub:use,meta:[deny?null:kCheck(x.on===false?'Off':'On',x.on!==false,v=>msExecSet(d.name,x.key,v))].filter(Boolean)});
+  r.title=x.action+' on '+x.resource+(x.note?'. '+x.note:'');
+  r.querySelector('.k-row-t').append(x.link?msLinked(said,x.link):said);
+  return r;
 }
 function msGrantList(d,keys,empty){
   const g=msGrantsOf(d,keys);
-  if(!g.length)return msEl('p','ms-p mut',empty||'It holds no permissions of its own.');
-  const ul=msEl('ul','ms-gl');g.forEach(x=>ul.append(msGrantRow(d,x)));return ul;
+  return g.length?kList(g.map(x=>msGrantRow(d,x))):kText(empty||'It holds no permissions of its own.');
 }
 
-/* Executor: every permission, grouped by who holds it, then what was refused and what you can add */
+/* The executor: each permission with who holds it, then what was refused, and what you can add */
 function msExecutor(d){
-  const box=msEl('div','ms-exec');
   const u=d.usage||{days:30};
-  box.append(msEl('p','ms-p',`What this mission may use, who holds each permission, and what it used in the last ${u.days||30} days. Turn any of it off here.`));
-  const grp=(title,sub,keys,empty,link)=>{const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');
-    const t=msEl('b');t.append(link?msLinkBtn(title,link):title);h.append(t);
-    if(sub)h.append(msEl('small','mut',sub));s.append(h,msGrantList(d,keys,empty));box.append(s)};
-  grp('Orchestrator',(d.master||{}).name,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.');
-  (d.roster||[]).forEach(m=>{
-    if(m.linked){const s=msEl('section','ms-grp');const h=msEl('div','ms-gh');h.append(msEl('b','',m.name),msEl('small','mut','on a linked team'));
-      s.append(h,msEl('p','ms-p mut','Its team’s own permissions decide what it does. This mission may only ask it.'));box.append(s);return}
-    grp(m.name,m.brain||'',m.grants,'',m.missing?null:{kind:'agent',name:m.name,label:m.name})});
-  if((u.refused||[]).length){
-    const s=msEl('section','ms-grp ms-refused');s.append(msEl('b','','Refused, not in its executor'));
-    const ul=msEl('ul','ms-gl');u.refused.forEach(r=>{const li=msEl('li','ms-g');
-      const rs=msEl('span','',r.say||`${r.action} on ${r.resource}`);rs.title=`${r.action} on ${r.resource}`;li.append(rs,msEl('small','ms-use',`${msPlural(r.times,'time')}, last ${jobAgo(r.last)}`));ul.append(li)});
-    s.append(ul);box.append(s)}
-  box.append(msAddBox(d));
-  return box;
+  const secs=[kSec({title:'The mission itself',sub:'What the orchestrator may do.'},msGrantList(d,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.'))];
+  (d.roster||[]).forEach(m=>secs.push(m.linked
+    ?kSec({title:m.name,sub:'On a linked team. Its team\u2019s own permissions decide; this mission may only ask it.'})
+    :kSec({title:m.name,sub:msBrain(m),actions:m.missing?null:[kBtn('Open @'+m.name,()=>msOpen({kind:'agent',name:m.name}),{size:'sm',kind:'quiet'})]},msGrantList(d,m.grants))));
+  if((u.refused||[]).length)secs.push(kSec({title:'Refused, not in its executor',sub:'It asked for these and was told no.'},kList(u.refused.map(r=>{
+    const row=kRow({lead:kMark('k_alert','#dc2626','sm'),title:r.say||(r.action+' on '+r.resource),sub:kCount(r.times,'time','times')+', last '+jobAgo(r.last)});row.title=r.action+' on '+r.resource;return row}))));
+  return kStack(kText('What this mission may use, and what it used in the last '+(u.days||30)+' days. Turn any of it off here.'),
+    kSplit('360px',kStack(secs),msAddBox(d)));
 }
 
-/* add to and take from its own hands: sites, recordings, its own tools, a run limit (flows.set_parts) */
+/* what it has for its own hands: sites, flows, its own tools, other missions, a run limit (flows.set_parts) */
 function msAddBox(d){
-  const P=d.parts||{sites:[],recordings:[],tools:[],runs_per_day:0,calls:[]};
-  P.sites=P.sites||[];P.recordings=P.recordings||[];P.tools=P.tools||[];P.calls=P.calls||[];
-  const add=msEl('details','ms-add');add.append(msEl('summary','','Add to it: a site, a recording, a tool, a mission or department, a run limit'));
-  if(MSTUDIO.addOpen)add.open=true;add.ontoggle=()=>{MSTUDIO.addOpen=add.open};
-  const chips=(items,label,del)=>{const w=msEl('div','ms-chips');items.forEach((it,i)=>{const c=msEl('span','ms-chip',label(it));
-    const x=msBtn('✕','ms-x',()=>del(i));x.setAttribute('aria-label','Take out '+label(it));c.append(x);w.append(c)});return w};
-  const row=(title,info)=>{const r=msEl('div','ms-addrow');r.append(msEl('b','',title));if(info)r.append(msEl('small','mut',info));add.append(r);return r};
-  const MODE={read:'reads only',ask:'acts, asks before posting',auto:'acts and posts on its own'};
-  const r1=row('Sites it works on','in your signed-in browser');
-  r1.append(chips(P.sites,s=>s.site+' · '+MODE[s.mode||'ask'],i=>msExecParts(d.name,{sites:P.sites.filter((_,j)=>j!==i)})));
-  const f1=msEl('div','ms-form');const si=msEl('input');si.placeholder='suno.com';si.setAttribute('aria-label','Site');
-  const sm=msEl('select');Object.keys(MODE).forEach(k=>{const o=msEl('option','',MODE[k]);o.value=k;if(k==='ask')o.selected=true;sm.append(o)});
-  sm.setAttribute('aria-label','What it may do there');
-  f1.append(si,sm,msBtn('Add','endbtn',()=>{const v=si.value.trim();if(v)msExecParts(d.name,{sites:[...P.sites,{site:v,mode:sm.value}]})}));r1.append(f1);
-  const r2=row('Recordings it may replay','kept in the Web window');
-  r2.append(chips(P.recordings,n=>n,i=>msExecParts(d.name,{recordings:P.recordings.filter((_,j)=>j!==i)})));
-  const f2=msEl('div','ms-form');const rs=msEl('select');rs.setAttribute('aria-label','Recording');rs.append(msEl('option','','Pick one…'));
-  f2.append(rs,msBtn('Add','endbtn',()=>{if(rs.value)msExecParts(d.name,{recordings:[...P.recordings,rs.value]})}));r2.append(f2);
-  apiJSON('/api/recordings').then(x=>{(x.recordings||[]).map(r=>r.name).filter(n=>n&&!P.recordings.includes(n)).forEach(n=>{const o=msEl('option','',n);o.value=n;rs.append(o)})}).catch(()=>{});
-  const r3=row('Tools it uses itself','without handing the step to an agent');
-  r3.append(chips(P.tools,n=>n,i=>msExecParts(d.name,{tools:P.tools.filter((_,j)=>j!==i)})));
-  const f3=msEl('div','ms-form');const ti=msEl('input');ti.placeholder='run_python, notify or mcp:server';ti.setAttribute('aria-label','Tool');
-  f3.append(ti,msBtn('Add','endbtn',()=>{const v=ti.value.split(/[\s,]+/).filter(Boolean);if(v.length)msExecParts(d.name,{tools:[...P.tools,...v]})}));r3.append(f3);
-  const r5=row('Missions and departments it may start','each runs as its own mission and answers back');
+  const P={sites:[],recordings:[],tools:[],runs_per_day:0,calls:[],...(d.parts||{})};
+  ['sites','recordings','tools','calls'].forEach(k=>{P[k]=P[k]||[]});
+  const put=(parts,field)=>msExecParts(d.name,parts,field);
+  const has=(items,label,del)=>items.map((it,i)=>kRow({title:label(it),meta:[kBtn('Take out',()=>del(i),{size:'sm',kind:'quiet'})]}));
+  const sec=(title,sub,rows,...form)=>kSec({title,sub},rows.length?kList(rows):null,...form);
+  const MODE={read:'Reads only',ask:'Acts, asks before posting',auto:'Acts and posts on its own'};
+  let site='',tool='',runs=P.runs_per_day||0;
+  const mode=MSTUDIO.mode||'ask',fSite=kInput({placeholder:'example.com',label:'Site',on:v=>{site=v}}),fTool=kInput({placeholder:'run_python',label:'Tool',on:v=>{tool=v}}),
+    fRuns=kInput({type:'number',label:'Runs a day at most',on:v=>{runs=v}});
+  fRuns.value=runs;
+  const flows=kSelect([{value:'',label:'Pick a flow'}],'',v=>{if(v)put({recordings:[...P.recordings,v]})});
+  apiJSON('/api/recordings').then(x=>(x.recordings||[]).map(r=>r.name).filter(n=>n&&!P.recordings.includes(n)).forEach(n=>{const o=kEl('option','',n);o.value=n;flows.append(o)})).catch(()=>{});
+  const calls=kSelect([{value:'',label:'Pick one'}],'',v=>{if(v)put({calls:[...P.calls,v]})});
+  apiJSON('/api/flows').then(x=>(x.flows||[]).filter(f=>f.name&&f.name!==d.name&&!P.calls.includes(f.name)).forEach(f=>{
+    const dept=/-desk$/.test(f.name)&&(f.description||'').split(':')[0].trim(),o=kEl('option','',dept?'The '+dept+' department':f.name);o.value=f.name;calls.append(o)})).catch(()=>{});
   const said={};(d.calls||[]).forEach(c=>{said[c.name]=c.words});
-  r5.append(chips(P.calls,n=>said[n]||n,i=>msExecParts(d.name,{calls:P.calls.filter((_,j)=>j!==i)})));
-  const f5=msEl('div','ms-form');const cs=msEl('select');cs.setAttribute('aria-label','Mission or department');cs.append(msEl('option','','Pick one…'));
-  f5.append(cs,msBtn('Add','endbtn',()=>{if(cs.value)msExecParts(d.name,{calls:[...P.calls,cs.value]})}));r5.append(f5);
-  apiJSON('/api/flows').then(x=>{(x.flows||[]).filter(f=>f.name&&f.name!==d.name&&!P.calls.includes(f.name)).forEach(f=>{
-    const dept=/-desk$/.test(f.name)&&(f.description||'').split(':')[0].trim();
-    const o=msEl('option','',dept?'the '+dept+' department':f.name);o.value=f.name;cs.append(o)})}).catch(()=>{});
-  const r4=row('Runs a day at most','0 is no limit');
-  const f4=msEl('div','ms-form');const ni=msEl('input');ni.type='number';ni.min=0;ni.max=96;ni.value=P.runs_per_day||0;ni.setAttribute('aria-label','Runs a day at most');
-  f4.append(ni,msBtn('Save','endbtn',()=>msExecParts(d.name,{runs_per_day:Math.max(0,+ni.value||0)})));r4.append(f4);
-  return add;
+  return kCard({title:'What it uses itself',sub:'Without handing the step to an agent.'},
+    sec('Sites it works on','In your signed-in browser.',has(P.sites,s=>s.site+': '+MODE[s.mode||'ask'].toLowerCase(),i=>put({sites:P.sites.filter((_,j)=>j!==i)})),
+      fSite,kSelect(Object.keys(MODE).map(k=>({value:k,label:MODE[k]})),mode,v=>{MSTUDIO.mode=v}),
+      kBar({},kBtn('Add the site',()=>{if(site.trim())put({sites:[...P.sites,{site:site.trim(),mode:MSTUDIO.mode||'ask'}]},fSite)},{size:'sm'}))),
+    sec('Recordings it may replay','Your flows, and what you recorded in the Web window.',has(P.recordings,n=>n,i=>put({recordings:P.recordings.filter((_,j)=>j!==i)})),flows),
+    sec('Tools it uses itself','By name, like run_python or mcp:server.',has(P.tools,n=>n,i=>put({tools:P.tools.filter((_,j)=>j!==i)})),
+      fTool,kBar({},kBtn('Add the tool',()=>{const v=tool.split(/[\s,]+/).filter(Boolean);if(v.length)put({tools:[...P.tools,...v]},fTool)},{size:'sm'}))),
+    sec('Missions and departments it may start','Each runs as its own mission and answers back.',has(P.calls,n=>said[n]||n,i=>put({calls:P.calls.filter((_,j)=>j!==i)})),calls),
+    sec('Runs a day at most','0 is no limit.',[],fRuns,
+      kBar({},kBtn('Save the limit',()=>put({runs_per_day:Math.max(0,+runs||0)},fRuns),{size:'sm'}))));
 }
-async function msExecParts(name,parts){
-  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor/parts',{method:'PUT',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify(parts)});
-  const x=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(x.error||'could not change it',{kind:'err'});
-  toast('Its executor is updated');MSTUDIO.addOpen=true;msRepaint();
+async function msExecParts(name,parts,field){
+  try{await apiJSON('/api/missions/'+encodeURIComponent(name)+'/executor/parts',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(parts)});if(field)kUsed(field);toast('Saved')}
+  catch(e){toast(e.message||'could not change it',{kind:'err'})}
+  msRepaint();
 }
 async function msExecSet(name,key,on){
-  const r=await fetch('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
-  const x=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(x.error||'could not change it',{kind:'err'});
-  toast(on?'Turned on for this mission':'Turned off for this mission');msRepaint();
+  try{await apiJSON('/api/missions/'+encodeURIComponent(name)+'/executor',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,on})});
+    toast(on?'Turned on for this mission':'Turned off for this mission')}
+  catch(e){toast(e.message||'could not change it',{kind:'err'})}
+  msRepaint();
 }
 
-/* Runs: what it did, newest first (runlog.history, the same rows as Missions → History) */
+/* Runs: what it did, newest first (runlog.history, the same rows as History) */
 async function msLoadRuns(name){
   if(MSTUDIO.runs&&MSTUDIO.runs.name===name)return;
   try{const x=await apiJSON('/api/missions/history?mission='+encodeURIComponent(name)+'&limit=40');
@@ -319,99 +202,76 @@ async function msLoadRuns(name){
   if(MSTUDIO.sel===name&&MSTUDIO.tab==='runs')msRepaint();
 }
 function msRunsPane(){
-  const box=msEl('div','ms-runs');
   const R=MSTUDIO.runs;
-  if(!R||R.name!==MSTUDIO.sel){box.append(msEl('p','ms-p mut','Reading…'));return box}
-  if(R.error){box.append(msEl('p','ms-p',R.error));return box}
-  if(!R.rows.length){box.append(msEl('p','ms-p mut','It has not run yet. Run now starts it once, so you can see it work.'));return box}
-  const ul=msEl('ul','ms-rl');
-  R.rows.forEach(r=>{
-    const part='run:'+(r.run_id||r.id);
-    const b=msEl('button','ms-run'+(MSTUDIO.pick===part?' on':''));b.type='button';
-    b.setAttribute('aria-pressed',MSTUDIO.pick===part?'true':'false');
-    b.append(msEl('span','ms-st '+(r.status||''),r.status||'?'));
-    const t=msEl('span','ms-rt');
-    t.append(msEl('b','',(typeof jobHistWhen==='function'?jobHistWhen(r.started_at):jobAgo(r.started_at))+' · '+(r.started_by||'')));
-    const bits=[r.seconds?Math.round(r.seconds)+' s':'',r.tokens?r.tokens.toLocaleString()+' tokens':''].filter(Boolean).join(' · ');
-    if(bits)t.append(msEl('small','',bits));
-    if(r.said)t.append(msEl('small','ms-said',r.said));
-    b.append(t);
-    b.onclick=()=>{MSTUDIO.pick=MSTUDIO.pick===part?'':part;MSTUDIO.reveal=!!MSTUDIO.pick;msRepaint()};
-    const li=msEl('li');li.append(b);ul.append(li)});
-  box.append(ul);
-  box.append(msBtn('Open in History','endbtn',()=>jobHistoryFor({mission:MSTUDIO.sel})));
-  return box;
+  if(!R||R.name!==MSTUDIO.sel)return kText('Reading\u2026');
+  if(R.error)return kNote(R.error,'err');
+  if(!R.rows.length)return kEmpty({icon:'clock',title:'It hasn\u2019t run yet',body:'Run now starts it once, so you can see it work.'});
+  return kFlow(R.rows.map(r=>({title:jobHistWhen(r.started_at),sub:[r.started_by,r.seconds?'took '+jobHistTook(Math.round(r.seconds)):''].filter(Boolean).join(', '),
+    side:jobHistChip(r.status),lines:r.said?[r.said]:null,state:r.status==='ok'?'done':r.status==='running'?'now':'',on:()=>msPick('run:'+(r.run_id||r.id)),selected:MSTUDIO.pick==='run:'+(r.run_id||r.id)})));
 }
 
-/* the inspector: whatever part is picked, or the last run step by step */
-function msInspector(d){
-  const box=msEl('aside','ms-insp');box.setAttribute('aria-label','Inspector');box.setAttribute('aria-live','polite');
-  const p=MSTUDIO.pick;
-  const head=(k,t)=>{const h=msEl('div','ms-ih');h.append(msEl('span','ms-ik',k),msEl('b','',t));
-    if(p)h.append(msBtn('✕','ms-x ms-iclose',()=>{MSTUDIO.pick='';msRepaint()}));box.append(h)};
-  const list=items=>{const ul=msEl('ul','ms-il');items.filter(Boolean).forEach(x=>{const li=msEl('li');
-    if(typeof x==='string')li.textContent=x;else li.append(x);ul.append(li)});box.append(ul)};
+/* the part that's picked, or the last run step by step. {title, sub, body:[…]}: the card beside the
+   flow and the sheet over it are the same words */
+function msPart(d){
+  const p=MSTUDIO.pick,edit=t=>kBar({},kBtn(t||'Edit',()=>jobEdit(d.name)));
   if(p==='starts'){
-    head('Part','Starts');
-    list((d.starts||[]).map(s=>s.words+(s.armed?'':' (waits until you turn it on)')+(s.fires?` · started it ${msPlural(s.fires,'time')}`:'')));
-    box.append(msEl('p','ms-p mut','Change when it starts in Edit.'));
-    box.append(msBtn('Edit','endbtn',()=>jobEdit(d.name)));
-  }else if(p==='told'){
-    head('Part','What it is told');
-    box.append(msEl('div','ms-told',d.told||'(nothing written yet)'));
-    box.append(msBtn('Edit','endbtn',()=>jobEdit(d.name)));
-  }else if(p==='master'){
-    const lim=d.limits||{};
-    head('Orchestrator',(d.master||{}).name);
-    box.append(msEl('p','ms-p',(d.master||{}).words+'.'));
-    list([`At most ${lim.steps||'?'} steps, ${lim.hand_overs||'?'} hand-overs and ${Math.round((lim.seconds||0)/60)||'?'} minutes a run.`,
-      lim.autonomy?'Autonomy at most: '+lim.autonomy:'',
-      (d.own||{}).runs_per_day?`Today: ${(d.own||{}).runs_today||0} of the ${msPlural(d.own.runs_per_day,'run')} it may have.`:'']);
-    box.append(msEl('b','ms-isub','What it may use'));
-    box.append(msGrantList(d,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.'));
-  }else if(p.startsWith('agent:')){
-    const m=(d.roster||[]).find(x=>'agent:'+x.name===p)||{};
-    head('Agent',m.name||'');
-    if(typeof avatarImg==='function'&&!m.linked){const s=msEl('div','ms-iface');s.innerHTML=avatarImg(m.name,'av-tool');box.append(s)}
-    if(m.missing)box.append(msEl('p','ms-p','This agent is not on this machine any more. The mission hands it nothing until you add it back or change the team in Edit.'));
-    if(m.name&&!m.missing&&!m.linked)box.append(msBtn('Open @'+m.name,'endbtn ms-openag',()=>msOpen({kind:'agent',name:m.name})));
-    if(m.why)box.append(msEl('p','ms-p','On this mission: '+m.why));
-    if(m.about&&m.about!==m.why)box.append(msEl('p','ms-p mut',m.about));
-    list([m.brain?'Thinks with '+m.brain:'',(m.tools||[]).length?'Can use '+m.tools.join(', '):'']);
-    box.append(msEl('b','ms-isub','What it may use on this mission'));
-    if(m.linked)box.append(msEl('p','ms-p mut','Its own team’s permissions decide. This mission may only ask it.'));
-    else box.append(msGrantList(d,m.grants));
-  }else if(p==='own'){
-    head('Part','What it uses itself');
-    const own=msOwnParts(d);
-    if(own.length)list(own);else box.append(msEl('p','ms-p mut','Nothing yet.'));
-    box.append(msAddBox(d));
-  }else if(p==='delivers'){
-    head('Part','Delivers');
-    list((d.delivers||[]).map(s=>s.words));
-    box.append(msBtn('Edit','endbtn',()=>jobEdit(d.name)));
-  }else if(p.startsWith('run:')){
-    const id=p.slice(4);const r=((MSTUDIO.runs||{}).rows||[]).find(x=>(x.run_id||x.id)===id)||{};
-    head('Run',(r.status||'?')+(r.started_at?' · '+jobAgo(r.started_at):''));
-    list([r.started_by,r.seconds?'took '+Math.round(r.seconds)+' s':'',r.tokens?r.tokens.toLocaleString()+' tokens':'']);
-    if(r.said)box.append(msEl('div','ms-told',r.said));
-    if(r.run_id){const a=msEl('a','endbtn','⤓ JSON');a.href='/api/trace/run/'+encodeURIComponent(r.run_id);a.setAttribute('download','');
-      a.title='Download what this run did as JSON';box.append(a)}
-    if(d.last&&r.run_id&&(d.last.run_id===r.run_id))msRunSteps(box,d.last);
-  }else{
-    head('Last run',d.last?(d.last.status||'?')+' · '+jobAgo(d.last.started):'none yet');
-    if(!d.last){box.append(msEl('p','ms-p mut','It has not run yet. Tap any part of the flow to see what it may do.'));
-      box.append(msBtn('Run now','pact',()=>jobRunNow(d.name)));return box}
-    box.append(msEl('p','ms-p mut',(d.last.tokens||0).toLocaleString()+' tokens. Tap any part of the flow to see what it may do.'));
-    msRunSteps(box,d.last);
+    const more=(d.starts||[]).filter(s=>s.fires).map(s=>s.words+': started it '+kCount(s.fires,'time','times'));
+    return {title:'When it starts',sub:'',body:[kLines(msStarts(d)),more.length?kLines(more):null,
+      d.hook?kStack(kText('Anything that calls this address starts it. Keep it private.'),kCode(d.hook),kBar({},kBtn('Copy the address',()=>{navigator.clipboard.writeText(d.hook);toast('Copied')},{size:'sm'}))):null,edit('Change when it starts')].filter(Boolean)};
   }
-  return box;
+  if(p==='told')return {title:'What it\u2019s told',sub:'The same words, every run.',body:[kWords(d.told||'Nothing written yet.'),edit('Change it')]};
+  if(p==='master'){
+    const lim=d.limits||{},o=d.own||{};
+    return {title:'Orchestrator',sub:(d.master||{}).name,body:[
+      kLines(['At most '+(lim.steps||'?')+' steps, '+(lim.hand_overs||'?')+' hand-overs and '+(Math.round((lim.seconds||0)/60)||'?')+' minutes a run.',
+        lim.autonomy?'Autonomy: at most '+lim.autonomy+'.':'',o.runs_per_day?'Today: '+(o.runs_today||0)+' of the '+kCount(o.runs_per_day,'run','runs')+' it may have.':'']),
+      msGrantList(d,(d.master||{}).grants,'Nothing of its own: it only hands work to its team.')]};
+  }
+  if(p.startsWith('agent:')){
+    const m=(d.roster||[]).find(x=>'agent:'+x.name===p)||{};
+    return {title:m.name||'',sub:m.linked?'On a linked team':msBrain(m),body:[
+      m.missing?kNote('This agent isn\u2019t on this machine any more. The mission hands it nothing until you add it back or change the team in Edit.','warn'):null,
+      kLines([m.why,m.about&&m.about!==m.why?m.about:'']),
+      kText('What it may use on this mission',true),
+      m.linked?kText('Its own team\u2019s permissions decide. This mission may only ask it.'):msGrantList(d,m.grants),
+      m.name&&!m.missing&&!m.linked?kBar({},kBtn('Open @'+m.name,()=>msOpen({kind:'agent',name:m.name}))):null].filter(Boolean)};
+  }
+  if(p==='own')return {title:'What it uses itself',sub:'',body:[kLines(msOwnParts(d).length?msOwnParts(d):['Nothing yet.']),
+    kBar({},kBtn('Add to it',()=>{MSTUDIO.pick='';MSTUDIO.tab='exec';if(MSTUDIO.sheet)MSTUDIO.sheet.close();else msRepaint()}))]};
+  if(p==='delivers')return {title:'Where results go',sub:'',body:[kLines((d.delivers||[]).map(s=>s.words)),edit('Change it')]};
+  if(p.startsWith('run:')){
+    const id=p.slice(4),r=((MSTUDIO.runs||{}).rows||[]).find(x=>(x.run_id||x.id)===id)||{};
+    return {title:'This run',sub:jobHistFacts(r),body:[r.said?kWords(r.said):null,kBar({},jobHistDoors(r)),
+      d.last&&r.run_id&&d.last.run_id===r.run_id?msRunSteps(d,d.last):null].filter(Boolean)};
+  }
+  if(!d.last)return {title:'Not run yet',sub:'Press any part to see what it may do.',body:[kText('Give it one run now, so you can see it work.'),msRunWith(d)]};
+  const st=(d.last.status||'')==='ok'?'done':d.last.status==='parked'?'waiting for you':d.last.status||'?';
+  return {title:'Last run: '+st,sub:jobAgo(d.last.started)+(d.last.tokens?', '+d.last.tokens.toLocaleString()+' tokens':''),body:[msRunSteps(d,d.last),msRunWith(d)].filter(Boolean)};
 }
-function msRunSteps(box,l){
-  const u=msEl('ol','ms-steps');(l.steps||[]).forEach(s=>{const li=msEl('li','ms-s-'+s.kind);
-    const d=MSTUDIO.d||{};const agent=(d.roster||[]).some(m=>m.name===s.who&&!m.missing&&!m.linked);
-    if(s.who){const b=msEl('b');b.append(agent?msLinkBtn(s.who,{kind:'agent',name:s.who}):s.who);li.append(b,' ')}
-    li.append(document.createTextNode(s.text));u.append(li)});
-  if((l.steps||[]).length)box.append(u);
-  if(l.more)box.append(msEl('p','ms-p mut',`…and ${l.more} more steps.`));
+function msInspector(d){
+  const x=msPart(d);
+  const c=kCard({title:x.title,sub:x.sub,side:MSTUDIO.pick?kBtn('Close',()=>msPick(MSTUDIO.pick),{size:'sm',kind:'quiet'}):null},...x.body);
+  c.setAttribute('aria-live','polite');return c;
+}
+function msRunSteps(d,l){
+  const s=(l.steps||[]).map(x=>{const agent=(d.roster||[]).some(m=>m.name===x.who&&!m.missing&&!m.linked),t=kEl('div');
+    if(x.who)t.append(agent?msLinkBtn(x.who,{kind:'agent',name:x.who}):x.who,' ');
+    t.append(document.createTextNode(x.text));return t});
+  return s.length?kLines(s.concat(l.more?['and '+l.more+' more steps']:[])):null;
+}
+/* one run with something of yours to work on (POST /api/flows/{name}/run {input}) */
+function msRunWith(d){
+  if((JOBS.installed.find(x=>x.name===d.name)||{}).kind==='desk')return null;
+  let say='';
+  const go=async()=>{
+    if(!say.trim())return jobRunNow(d.name);
+    try{const r=await apiJSON('/api/flows/'+encodeURIComponent(d.name)+'/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:say.trim(),surface:'gui'})});
+      toast('\u25b6 '+d.name+' started');if(typeof fgWatch==='function')fgWatch(r.run_id)}
+    catch(e){toast(e.message,{kind:'err'})}};
+  return kStack(kField('Something for this run (optional)',kInput({placeholder:'Look at the Pro plan too',on:v=>{say=v},enter:go})),kBar({},kBtn('Run it with that',go,{size:'sm'})));
+}
+/* the end of the page: taking a mission away */
+async function msDelete(d){
+  if(d.draft&&!d.enabled)await discardFlow(d.name);else await delFlow(d.name);
+  await jobsLoad();if(!JOBS.installed.some(j=>j.name===d.name)){MSTUDIO.sel='';jobGo('list')}
 }

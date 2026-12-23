@@ -3859,7 +3859,7 @@ def _flow_cli(args):
     if act == "list":
         rows = store.list_flows()
         if not rows:
-            print("no flows yet — make one in Missions → Build, or with the API")
+            print("no flows yet — make one in Missions, or with the API")
             return
         for f in rows:
             trigs = store.flow_triggers(f["name"])
@@ -3890,7 +3890,7 @@ def _flow_cli(args):
         print(f"✓ added '{flow['name']}' — switched off, so it holds no permissions yet")
         if report.get("agents_created"):
             print(f"    new agents: {', '.join(report['agents_created'])}")
-        print(f"    read it in Missions → Build, then: agentos flow enable {flow['name']}")
+        print(f"    read it in Missions, then: agentos flow enable {flow['name']}")
         return
 
     if act in ("add", "trigger", "rotate", "enable", "disable", "db"):
@@ -3908,7 +3908,7 @@ def _flow_cli(args):
         info = flowsmod.db_info(store, args.name)
         if not info["declared"]:
             print(f"'{args.name}' keeps no database of its own.")
-            print(f"  Its tables are set in the mission: Missions → Build, or bento flow add … --table \"songs: day date, title text\"")
+            print(f"  Its tables are set in the mission: Missions, or bento flow add … --table \"songs: day date, title text\"")
             return
         print(f"'{args.name}' {info['words']}")
         for t, cols in sorted(info["declared"].items()):
@@ -4150,7 +4150,7 @@ def _flow_cli(args):
     if act == "hooks":
         hooks = store.flow_triggers(args.name, kind="webhook")
         if not hooks:
-            print(f"'{args.name}' has no webhook trigger — add one in Missions → Build")
+            print(f"'{args.name}' has no webhook trigger — add one in Missions")
             return
         for t in hooks:
             url = flowsmod.hook_url(cfg, args.name, t)

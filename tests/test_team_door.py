@@ -130,7 +130,7 @@ def test_standing_work_is_a_mission_even_with_no_team(tmp_path):
 def test_create_flow_points_at_missions_not_a_removed_app():
     from agentos.tools import TOOL_SCHEMAS
     cf = next(t for t in TOOL_SCHEMAS if t["name"] == "create_flow")
-    assert "Missions → Build" in cf["description"] and "launchd" in cf["description"]
+    assert "point them at Missions, where they turn it on" in cf["description"] and "launchd" in cf["description"]
     assert "file_change" in cf["parameters"]["properties"]["triggers"]["description"]
     import pathlib
     for f in pathlib.Path(ROOT / "agentos").glob("*.py"):

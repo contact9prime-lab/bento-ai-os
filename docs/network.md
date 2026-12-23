@@ -647,7 +647,7 @@ bento network alarms call off
 
 ### A mission that starts on its own
 
-A mission can start when a device does something, with nobody asking. In Missions → Build, add a
+A mission can start when a device does something, with nobody asking. In Missions, add a
 trigger and choose **device**, or press **Start a mission when…** under a sensor's chart:
 
 - **on / off**: a contact, switch, light, fan or pin turns on or off

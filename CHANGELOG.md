@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.109.0 — 2026-12-22
+
+No release notes were written for this one; the commits since 0.108.0 are what changed (`bento update` lists them).
+
+## 0.108.0+ — 2026-12-22
+
+- **Missions has the new look.** Every part of it is built from Bento's design kit, as Projects is: your missions as cards with how the last run went and when the next one is, one clear button on each page, and full-size controls on a phone. It holds in light and dark.
+- **Four tabs instead of five.** Missions, Flows, History and Shortcuts. Edit is gone: it listed the same missions a second time. Editing, running with something to work on, the web address that starts a mission, and deleting are on the mission's own page.
+- **Tap any part of a mission to read about it**, beside the flow on a wide window and over the page on a phone. Permissions sit with the agent that holds them, each with its switch and what it was used for.
+- **A flow has a page of its own**: its steps, adding one, letting the AI draft them, the passwords your vault types, and which missions play it.
+- **What you're typing is kept.** The page redraws when something changes, and a half-typed site or answer used to be lost when it did.
+- **Agents are managed in one place.** Try it, Share and Delete are on each agent's card in Settings → Agents.
+
 ## 0.108.0 — 2026-12-20
 
 - **A project's team is yours to shape.** In the wizard, leave anyone out and add someone: a role from any kind of project, a role you describe in a sentence, or one of your own agents. On the project page the Team tab adds and takes people off the same way.

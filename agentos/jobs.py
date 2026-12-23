@@ -1107,7 +1107,7 @@ def _minutes(value, default: int = 60) -> int:
 def _url(value: str) -> str:
     u = (value or "").strip()
     if not re.match(r"^https?://[^\s]+$", u):
-        raise ValueError("that is not a web address — it should start with https://")
+        raise ValueError("that isn't a web address. It should start with https://")
     return u[:500]
 
 

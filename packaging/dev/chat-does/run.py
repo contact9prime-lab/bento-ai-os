@@ -278,4 +278,5 @@ async def main():
     print(f"\n{good} of {len(results)} done. Results: {OUT / 'results.json'}", flush=True)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

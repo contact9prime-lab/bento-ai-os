@@ -66,7 +66,7 @@ edit the soul, the system prompt, the tool set or the default model.
 
 ## Operate
 
-The mature pillar: **Missions → Schedule** runs headless agent jobs on intervals; the **Team** app
+The mature pillar: **Missions** runs headless agent jobs on intervals; the **Team** app
 shows every subagent and flow run with heartbeats, faults, and token telemetry; **Logs**
 records every tool call and policy decision; Telegram delivers results and approvals anywhere.
 Mission Control surfaces the 24-hour pulse (turns, errors, running work).

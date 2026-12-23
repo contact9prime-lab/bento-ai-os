@@ -62,70 +62,62 @@ number for that and it is there.
 A failed run says so in the row, in the words the run recorded — `error ·
 ConnectError` — not softened.
 
-### One list of every mission
+### Four tabs, one look
 
-The Missions tab has two views. **Your missions** lists every mission on the machine: the ones
-you took from the catalogue, each company's department desks, the one that comes with Bento and
-any you wrote yourself, then your agent on a schedule. They are grouped by the
-company they belong to, the open company first. Flows have a tab of their own, **Flows**: fixed
-steps that run the same way every time, which a mission can play (see [recordings](recordings.md)).
-Each flow says which missions play it, and their names open those missions. **Open** shows a mission in the Mission Studio
-(below), and **Edit** opens it in the editor.
+**Missions** is your missions. **Flows** is fixed steps that run the same way every time, which a
+mission can play. **History** is every run that happened without you. **Shortcuts** is actions you
+start yourself with one click or a hot corner. Each says so in a line under the title. The app is
+built from Bento's own [components](design/guidelines.md), so it looks and works like Projects.
 
-**＋ New mission** opens the other view: describe your own first, then the ready-made ones for
-who you are. **← Your missions** goes back, and so does a mission you've just made. With no
-missions yet, the tab opens on New mission.
+The Missions tab lists every mission on the machine as a card: the ones you took from the
+catalogue, each company's department desks and any you wrote yourself, with how the last run went
+and when the next one is. They are grouped by the company they belong to, the open company first.
+Under them is **Your agent, on a schedule**: prompts it runs on a clock, with **Add one**.
 
-![The Missions tab: Acme's Sales desk under Acme, then the missions in no company](screenshots/missions-list-desk.png)
+**New mission** opens a page of its own: describe your own first, then the ready-made ones for who
+you are. A mission you've just made opens by itself. With no missions yet, the tab opens there.
 
-![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
+![The Missions tab: four numbers for the week, then a card for each mission with its last run and its next](screenshots/missions-list-desk.png)
 
 ![New mission: Describe your own at the top, then the ready-made missions by who you are](screenshots/missions-new-desk.png)
 
-![The Flows tab: Check prices, two steps, played by morning-picks](screenshots/flows-tab-desk.png)
+![A flow open in the Flows tab: its steps on the left, adding a step on the right, Run it and Schedule it at the top](screenshots/flows-tab-desk.png)
 
-On a phone the rows stack and the buttons sit under each one.
+On a phone it's one column, and every control is a full fingertip tall.
 
-![The Missions tab on a phone, grouped by company](screenshots/missions-list-phone.png)
+![The Missions tab on a phone: the numbers for the week, then each mission as a card](screenshots/missions-list-phone.png)
 
 <img src="screenshots/missions-new-phone.png" alt="New mission on a phone: Describe your own, then the ready-made missions" width="300">
 
 ### The Mission Studio: everything inside a mission
 
-**Open** on a mission opens it the way App Studio opens an app. Your missions are down the side.
-In the middle, a few sentences say what the whole mission does: when it starts, who its
-orchestrator hands work to, how many permissions it may use, and where its result goes. Under
-that are three tabs:
+Tap a mission and it opens the way App Studio opens an app, with your other missions down the side
+on a wide window. At the top, a few sentences say what the whole mission does: when it starts, who
+its orchestrator hands work to, how many permissions it may use, and where its result goes. **Run
+now**, **Turn off**, **Edit** and **X-ray** are beside them. Under that are three tabs:
 
 - **What it does** draws the mission part by part, in the order it happens: when it starts, what
-  it is told, the orchestrator (with its limits), each agent on its team (with its brain and how
-  many permissions it holds), what it uses itself, and where it delivers.
-- **Executor** lists every permission, grouped by who holds it (the orchestrator, then each
-  agent), with what it was used for and a switch. More under the next heading.
+  it is told, the orchestrator, each agent on its team, what it uses itself, and where it delivers.
+- **Executor** lists every permission, grouped by who holds it, with what it was used for and a
+  switch. More under the next heading.
 - **Runs** lists every run, newest first, with what started it and what it said.
 
-Tap any part and the panel on the right shows it: an agent's permissions on this mission with
-their switches, the whole brief, a run's answer and its JSON. With nothing picked, the panel shows
-the last run step by step: who handed what to whom, the tools each used, what you were asked, and
-how it finished. Turn off, Run now, Edit and ⌖ X-ray are at the top. On a phone the parts stack in
-one column, your missions are a row you swipe, and a tapped part brings its panel into view.
+Tap any part to read about it beside the flow: an agent's permissions on this mission with their
+switches, the whole brief, a run's answer. On a phone or a narrow window it opens over the page.
+With nothing picked, you see the last run step by step, and a box to run it with something of your
+own to work on. A mission that starts from the web shows its private address under **Starts**, with
+**Copy the address**. One the AI drafted says what it assumed until you turn it on.
 `bento job show NAME` prints the same sentences and steps in a terminal.
 
 ![The Mission Studio: missions down the side, what the mission does in a few sentences, its flow part by part, and the last run on the right](screenshots/mission-details-desk.png)
 
-![The watcher tapped: its brain, its tools and each permission it holds on this mission, with what it used](screenshots/mission-studio-agent-desk.png)
+![The watcher tapped: what it does here, and each permission it holds on this mission with its switch](screenshots/mission-studio-agent-desk.png)
 
-![The Runs tab with one run picked: started by hand, what it said, and a download of what it did](screenshots/mission-last-run-desk.png)
+![The Runs tab: each run with when it ran, how long it took and what it said, and the last run step by step beside it](screenshots/mission-last-run-desk.png)
 
-<img src="screenshots/mission-details-phone.png" alt="The Mission Studio on a phone: missions as a row, then the summary and the flow in one column" width="300">
+<img src="screenshots/mission-details-phone.png" alt="The Mission Studio on a phone: the summary, its buttons, then the flow in one column" width="300">
 
-The tabs each say what they are. **Run** is your missions. **History** is every run that
-happened on its own. **Build** shows the parts inside each mission (the code calls each
-mission's definition a flow). **Schedule** is plain prompts on a timer. **Routines** are
-shortcuts on this desktop, a named list of actions you run with one click or a hot corner;
-nothing there runs on its own.
-
-![Missions → Routines, with the line that says what routines are](screenshots/missions-routines-desk.png)
+![Missions → Shortcuts: a shortcut with its three steps, then the hot corners](screenshots/missions-routines-desk.png)
 
 ### One run, start to finish
 
@@ -145,22 +137,20 @@ want to dig in.
 
 ### History: every run, schedules included
 
-**History** is the second tab. It lists everything that ran on its own, newest first:
-missions, and prompts you scheduled in the Schedule tab. Each run says what started it
+**History** lists everything that ran on its own, newest first: missions, and prompts you
+scheduled. Each run says what started it
 ("on its schedule, daily at 08:00", "started by you", "started by a webhook"), whether it
 worked, how long it took and the first lines of what it said. **Open run** replays a
 mission in the Run Inspector. **Open in Chat** opens the conversation a scheduled prompt
 produced. The chips narrow it to runs on a schedule, scheduled prompts, or failures.
 
-![Missions → History: a skipped mission, a mission started by its schedule, a scheduled prompt with its chat, and two runs started by hand](screenshots/missions-history.png)
+![Missions → History: each run with how it went, what started it and the first lines of what it said](screenshots/missions-history.png)
 
-Each row in the Schedule tab now says how its last run went, how many times it ran this
-week, and what it said. **Runs** opens History on just that schedule, and a mission's
-**Runs** button on the Run tab does the same for the mission. A mission that a schedule
-could not start, because it was switched off or deleted, shows as **skipped** with the
-reason, so a schedule that quietly did nothing still leaves a line.
+Each schedule says when it runs next and how its last run went. **Runs** opens History on just that
+schedule. A mission that a schedule could not start, because it was switched off or deleted, shows
+as **skipped** with the reason, so a schedule that quietly did nothing still leaves a line.
 
-![The Schedule tab: each schedule with its last run, its runs this week, and a Runs button](screenshots/missions-schedule-runs.png)
+![Your agent, on a schedule: a daily prompt with when it runs next, Runs, Pause and Delete, and Add one](screenshots/missions-schedule-runs.png)
 
 A run still marked running hours after it started shows as **stopped**: the machine was
 probably restarted under it.
@@ -190,12 +180,7 @@ OpenClaw today) can answer chats but not run a mission, and the Missions app, th
 
 ## Describe your own
 
-![Missions → Run: "Watch my Downloads folder" typed into Describe your own, and the
-drafted mission below it — off until you turn it on, starting when ~/Downloads changes,
-with the five things it would be allowed to do in plain words and Turn it on / Open in
-Build](screenshots/missions-describe-your-own.png)
-
-The Run tab has a box for a mission no recipe covers. Say what it should do in a
+New mission has a box for a mission no recipe covers. Say what it should do in a
 sentence and press **Draft it**. The machine's brain designs it (Claude Code, Gemini CLI,
 Codex or a provider model — whichever answers your chats), and the draft lands in your
 list **switched off**. The card says:
@@ -223,13 +208,11 @@ other: `{"kind":"cron","config":{"type":"weekly","day":"friday","at":"16:00"}}`.
 
 A plain schedule is the small case: *every 10 minutes, check the prices*. Ask for one in Chat,
 whichever brain answers (on Claude Code, Gemini CLI or Codex it goes through the same door as a
-hand-over), and it lands in **Missions → Schedule** after you approve it, with **Open in
+hand-over), and it lands in **Missions** after you approve it, with **Open in
 Missions** in the chat. A schedule that keeps one of your apps up to date belongs to that app: its
 row says *for Volume Compression Tracker* with **Open app**, App Studio lists it under the app's
 **Schedules** tab, and each run can save into the app's data. See
 [Building Apps](building-apps.md#keep-it-up-to-date-on-a-schedule).
-
-![Missions → Schedule with a schedule set up for an app, and its Open app button](screenshots/missions-schedule-app.png)
 
 **What a schedule can reach when it runs.** On the built-in brain a run has your tools, each step
 through the gate. On Claude Code, Gemini CLI or Codex a run gets a small door: it can send to your
@@ -283,7 +266,7 @@ A mission can keep tables of its own between runs, so each run carries on from w
 left: what it already published, which items it has seen, how each one did. That is what lets a
 daily mission work like a loop instead of starting from nothing every morning.
 
-- **You declare the tables** in the mission. In Missions → Build, open the mission and fill
+- **You declare the tables** in the mission. In Missions, open the mission and fill
   **Tables it keeps between runs**, one table a line: `songs: day date, title text, plays integer`.
   Types are text, integer, real, boolean, date and json. Every table has an `id` already. A wrong
   name or type is refused before anything is saved. "Describe your own" adds tables when the
@@ -312,7 +295,7 @@ permission in words with a switch, grouped by who holds it, and what the ledger 
 is listed under it, so you can see what it tried. Turning a permission off is a ledger row, and the
 mission asks you the next time it needs it.
 
-Under the list, **Add to it** holds what a mission uses beyond its agents' own tools:
+Beside the list, **What it uses itself** holds what a mission uses beyond its agents' own tools:
 
 - **Sites it works on**, in your signed-in browser (sign in once in Settings → Accounts →
   Websites). Each site reads only, acts and asks before posting (the default), or acts and posts on
@@ -334,7 +317,7 @@ different thing: that's a "when a mission finishes" start, under [Schedules](#sc
 
 From a terminal: `bento flow add weekly-plan --agents analyst --may-start sales-desk`.
 
-![Add to it in the Executor tab, with the Sales department on the list of what this mission may start](screenshots/mission-calls-add-desk.png)
+![The Executor tab, with the Sales department on the list of what this mission may start](screenshots/mission-calls-add-desk.png)
 
 ![After a run: the summary says it may start the Sales department, and the last run shows the start and the leads that came back](screenshots/mission-calls-run-desk.png)
 
@@ -349,18 +332,12 @@ A mission that is switched off holds none of its permissions. **Run now** on one
 turn it on and run, or run it as it is. Run as it is, a step that needs a permission waits for you
 or is refused, and the refusal says the mission is switched off.
 
-![The Executor with @analyst, Stock Picks and Check prices as links](screenshots/mission-executor-links-desk.png)
-
-![Run now on a switched-off mission: turn it on and run, run it as it is, or cancel](screenshots/mission-run-switched-off-desk.png)
-
 The Edit form stays short: what the mission is for, who works on it, what starts it and where the
 answer goes.
 
-![The Executor tab after a run: the orchestrator's permission and the watcher's, each with Turn off and what it used, and the step it was refused below](screenshots/mission-executor-used-desk.png)
+![Edit on the Sales desk opens the mission editor with its name, what it is for and who may work on it](screenshots/missions-edit-desk.png)
 
-![One of the watcher's permissions turned off: it is struck through, and the summary at the top says one is turned off](screenshots/mission-studio-switched-desk.png)
-
-![Add to it, open, with suno.com added as a site it acts on and asks before posting](screenshots/mission-executor-add-desk.png)
+![The Executor tab: the orchestrator's permission and the watcher's, each with a switch and what it was used for, and what the mission uses itself on the right](screenshots/mission-executor-used-desk.png)
 
 <img src="screenshots/mission-executor-phone.png" alt="An agent of the mission on a 390px phone: its tools and each permission with its switch" width="300">
 
@@ -419,14 +396,6 @@ the Brief item, and *Send draft…* sends it as you, through the gate that asks.
 
 With Codex CLI as your brain, missions run on Codex, walled off. It starts in an empty folder, can't see your files, and its network reaches only its own model and Bento's tools. Everything it does goes through Bento's tools, so every step passes the mission's permissions and is in the ledger. This needs bubblewrap (Linux). On a machine that can't wall it off, the Missions tab says why and which model runs your missions instead.
 
-The Missions tab on a Codex machine says where missions run.
-
-![The Missions tab saying missions run on Codex CLI, walled off](screenshots/codex-missions-desk.png)
-
-The same line on a phone, where the Missions tab is one column.
-
-![The Missions tab on a phone, saying missions run on Codex CLI](screenshots/codex-missions-phone.png)
-
 ## What runs where
 
 Open a mission and press ⌖ X-ray, or ⌖ X-ray on a flow in the Web window's Recordings. The Stage draws it from its definition: each part says where it runs, what is turned off, and how the last run went. `bento stage xray NAME` prints the same in a terminal, and your agent reads it with `mission_xray`.
@@ -438,10 +407,6 @@ A mission's X-ray: what runs where, what is off, and how its last run went.
 A flow's X-ray: its steps in order, and where each runs.
 
 ![A flow's X-ray on the Stage](screenshots/blocks-flow-xray-desk.png)
-
-A mission's executor, one switch per permission, in words.
-
-![A mission's executor with one permission off](screenshots/blocks-mission-executor-off-desk.png)
 
 A chat's mode, in Chat's header.
 

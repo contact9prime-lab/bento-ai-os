@@ -63,7 +63,7 @@ def test_it_is_reachable_everywhere():
     chat = (ROOT / "agentos/ui/src/js/10-chat.js").read_text()
     assert 'onclick="chatTrace()"' in chat
     hist = (ROOT / "agentos/ui/src/js/14c-history.js").read_text()
-    assert "/api/trace/run/" in hist and "${tr}" in hist
+    assert "/api/trace/run/" in hist and "/api/trace/conversation/" in hist
     cli = (ROOT / "agentos/__main__.py").read_text()
     assert 'verb("trace"' in cli and "def _trace_cli(" in cli
     src = (ROOT / "agentos/trace.py").read_text()

@@ -132,9 +132,8 @@ def test_the_routes_add_a_step_and_a_replay_goes_through_the_gate(monkeypatch):
 
 
 def test_the_window_adds_and_takes_out_steps_with_text_nodes():
-    js = (ROOT / "agentos/ui/src/js/04h-recordings.js").read_text()
-    body = js[js.index("function rcdAddStep("):js.index("async function rcdDropStep(")]
-    assert "RCD_STEP_KINDS" in js and "/steps'" in body and ".innerHTML=" not in body.replace("fields.innerHTML=''", "")
+    js = (ROOT / "agentos/ui/src/js/14f-flows.js").read_text()
+    assert "function flowAdd(" in js and "'/steps'" in js and "rcdDropStep(r," in js and "innerHTML" not in js
 
 
 def test_code_gets_the_last_answer_as_data_never_as_code():

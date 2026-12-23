@@ -1,6 +1,6 @@
 # The team: agents on different AI providers, talking to each other
 
-Your agent is not alone. Every specialist in **Missions → Build → Agents** (the researcher,
+Your agent is not alone. Every specialist in **Settings → Agents** (the researcher,
 the validator, the writer, and any you or your agent make) is its own agent with its own
 character, its own tools and **its own brain**. This page covers two things: choosing which AI
 provider each one answers on, and getting them to talk a question through with each other.
@@ -17,7 +17,7 @@ does the reading, and the expensive one gets the judgement calls.
 - **Settings → Agents → Models** lists every agent with the company it works in (or the
   Default company), its first choice and its **backups** in order. A change applies
   immediately.
-- **Missions → Build → Agents** shows each agent's provider on its card, and so does the Crew
+- **Settings → Agents** shows each agent's provider on its card, and so does the Crew
   stage. Under each figure is the provider it answers on, and while it works the light above its
   head becomes a tag naming the provider.
 - **Ask your agent**, e.g. "put the validator on Claude". Its `set_agent_brain` tool can only

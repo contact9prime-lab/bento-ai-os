@@ -47,7 +47,7 @@ def test_a_flow_made_by_the_agent_is_born_disabled_and_grants_nothing(tb):
     assert [g for g in tb.store.list_grants()
             if (g.get("source_ref") or "") == "flow:agent-made"] == [], \
         "an agent must not be able to grant permissions by writing a definition"
-    assert "disabled" in out and "Enable" in out, "it has to say the flow is not live yet"
+    assert "disabled" in out and "press Turn on" in out, "it has to say the flow is not live yet"
     assert "would grant" in out, "and what enabling it would cost"
 
 

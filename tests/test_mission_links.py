@@ -79,7 +79,7 @@ def test_the_studio_makes_names_doors_with_text_nodes():
     assert "agentEdit(l.name)" in js and "openApp('ua_'+l.id)" in js and "jobStudio(l.name)" in js
     assert "x.link?msLinked(said,x.link)" in js, "a permission's row links what it names"
     assert "Open @'+m.name" in js, "the agent's inspector opens the agent"
-    assert js.count("innerHTML") == 3, "still only the faces and the app's own tab bar"
+    assert "innerHTML" not in js, "every word is a text node"
 
 
 def test_run_now_on_a_switched_off_mission_offers_to_turn_it_on():

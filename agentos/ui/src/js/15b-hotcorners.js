@@ -186,48 +186,5 @@ document.addEventListener('mouseout',e=>{
 addEventListener('blur',hcCancel);
 
 /* ---- the settings card, rendered inside the Automations app ---- */
-function hcCardHTML(){
-  const opts=v=>{
-    const auto=(AUTOMATIONS||[]).map(a=>[`automation:${a.id}`,'Automation — '+a.name]);
-    const apps=Object.keys(APPS).map(k=>[`app:${k}`,'Open '+APPS[k].title]);
-    return [...HC_ACTIONS,...auto,...apps]
-      .map(([val,lbl])=>`<option value="${esc(val)}"${val===v?' selected':''}>${esc(lbl)}</option>`).join('');
-  };
-  return `<div class="provbox hc-box">
-    <div class="ptitle">Hot corners
-      <label class="hc-on"><input type="checkbox" id="hc-en"${HOTCORNERS.enabled?' checked':''}> enabled</label>
-    </div>
-    <p class="mut" style="margin:6px 0 12px">Rest the pointer in a corner. Every corner starts bound to something —
-      rebind any of them to a desktop action, an app, or one of your automations.</p>
-    <div class="hc-grid">
-      ${HC_CORNERS.map(([c,lbl])=>`<label class="hc-cell hc-cell-${c}">
-        <span class="hc-lbl">${lbl}</span>
-        <select data-hc="${c}">${opts(HOTCORNERS[c]||'')}</select>
-      </label>`).join('')}
-      <div class="hc-screen"><span>screen</span></div>
-    </div>
-    <div class="row" style="margin-top:12px;align-items:center;gap:10px">
-      <span class="mut" style="flex:0 0 auto">Dwell before it fires</span>
-      <input type="range" id="hc-delay" min="80" max="800" step="20" value="${HOTCORNERS.delay}" style="flex:1">
-      <span class="mut" id="hc-delayn" style="flex:0 0 54px;text-align:right">${HOTCORNERS.delay}ms</span>
-      <button class="endbtn" onclick="hcReset()">Reset</button>
-    </div>
-    <label class="hc-on" style="margin-top:12px;display:flex;gap:8px;align-items:center;min-height:var(--tap,32px)">
-      <input type="checkbox" id="hc-scroll"${typeof deckScrollOn==='function'&&deckScrollOn()?' checked':''}>
-      <span>Scrolling on the empty desktop also opens apps (up) and widgets (down)</span></label>
-  </div>`;
-}
-function hcBind(root){
-  root.querySelectorAll('[data-hc]').forEach(s=>s.onchange=()=>{
-    HOTCORNERS[s.dataset.hc]=s.value;hcSave();toast(HC_CORNERS.find(c=>c[0]===s.dataset.hc)[1]+' → '+hcLabel(s.value));
-  });
-  const en=root.querySelector('#hc-en');
-  if(en)en.onchange=()=>{HOTCORNERS.enabled=en.checked;hcSave();hcCancel()};
-  const sc=root.querySelector('#hc-scroll');
-  if(sc)sc.onchange=()=>{try{localStorage.setItem('deck.scroll',sc.checked?'1':'0')}catch(e){}
-    toast(sc.checked?'Scrolling the desktop opens apps and widgets':'Apps and widgets open from the hot corners')};
-  const d=root.querySelector('#hc-delay');
-  if(d)d.oninput=()=>{HOTCORNERS.delay=+d.value;root.querySelector('#hc-delayn').textContent=d.value+'ms';hcSave()};
-}
 function hcReset(){HOTCORNERS={...HOTCORNERS,...HC_DEFAULTS};hcSave();hcRender()}
 function hcRender(){refreshApp('automations')}

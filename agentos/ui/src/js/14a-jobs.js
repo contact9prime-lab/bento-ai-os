@@ -1,51 +1,43 @@
-/* ================= missions: what this machine does for you =================
-   Three surfaces over one API (/api/jobs): the last beat of the first-run wizard,
-   the onboarding arc's schedule step, and the standing Missions app. They share
-   `jobPersonaBar`/`jobCards`/`jobForm` on purpose — the screen that gets somebody
-   their first mission and the screen that gets them their fourth should not drift
-   apart, because the second one is the habit and the first one is only the
-   introduction.
+/* ================= Missions: what this machine does for you =================
+   The app, and the way a mission is chosen wherever that happens: Missions itself, the wizard's
+   last beat and setup's schedule step all draw `jobCatalogue`, so the screen that gets somebody
+   their first mission and the one that gets them their fourth can't drift apart.
 
-   The first question is WHO IS ASKING. A founder, a coder and a consultant want
-   different things from a machine that works while they do not, and a catalogue
-   that opens with disk space is a catalogue a founder closes. The persona is a
-   filter over ONE catalogue (theirs first, then everybody's, then the rest) —
-   never a subset, because a consultant who also writes code must be able to
-   reach the coder's missions.
+   Built from the kit and nothing else (00l-kit.js, docs/design/guidelines.md, tests/test_design_kit.py):
+   text nodes only, no class but the kit's, no stylesheet of its own.
 
-   The app is also the VALUE surface: not "what is scheduled" but what each
-   mission did this week, what it last said, and what it holds. Activity is not
-   value; the last outcome, in words, is the closest a list can get.
+   Four tabs, one question each. Missions: what runs on its own, and what it last did. Flows: steps
+   that run the same way every time (14f-flows.js). History: every run (14c-history.js). Shortcuts:
+   things you start yourself (14g-shortcuts.js). There was a fifth, Edit, which listed the same
+   missions a second time beside agents and runs. A mission opens in the Mission Studio
+   (14d-missionstudio.js), which holds all of that; `openApp('fabric')` and an old `build` tab land
+   there (jobOldTab).
 
-   Everything user-facing here obeys the honesty rule: a delivery this machine
-   cannot do is shown greyed with the sentence that would fix it, never hidden,
-   and the folder or the addresses a mission will read are printed before it
-   exists. Faces — GUI: this. SUI: identical. TUI: `bento job`.
+   The first question about a new mission is WHO IS ASKING. The persona is a filter over one
+   catalogue (theirs first, then the rest), never a subset.
 
-   `var`, not `let` — this file is concatenated into one script and 14-docs-setup
-   calls jobStep() from wizFinish. See CLAUDE.md on the TDZ trap. */
-var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:''};
-var JOB_TABS=['run','flows','history','build','routines'];
-/* Run = the value view (what is running for you, what it did); History = every run that
-   happened on its own, schedules included (14c-history.js); Build = the flows editor that used to be the Workflows app
-   (13-fabric.js). One object underneath (a mission is a flow with a recipe), so the
-   Build tab is where a mission a recipe made is edited, and where one is written from
-   scratch. `openApp('fabric')` lands here on Build — see APP_ALIAS in 04-wm.js. */
-/* What each tab is, in one line under the tabs. Asked as "what is routine for? also flows,
-   it's getting a bit confusing". */
+   Everything here is said as it is: a delivery this machine can't do is greyed with the sentence
+   that fixes it, and what a mission may read, fetch and do is printed before it exists.
+   Faces. GUI: this. SUI: identical. TUI: `bento job`.
+
+   `var`, not `let`: this file is part of one script and 14-docs-setup calls jobStep() early. */
+var JOBS={recipes:[],personas:[],persona:'',deliveries:[],installed:[],summary:null,ready:null,accounts:{},pick:'',busy:false,tab:'run',hist:null,histShow:'all',view:'',
+  aiDraft:null,want:null,ask:'',drafting:false,draftErr:'',tasks:null,seq:0};
+var JOB_TABS=['run','flows','history','routines'];
+var JOB_TAB_NAMES={run:'Missions',flows:'Flows',history:'History',routines:'Shortcuts'};
+/* What each tab is, in the one line under its title. */
 var JOB_TAB_WORDS={
-  run:'Everything that runs on its own: a mission with a team, or your agent on a schedule. Open one to see its flow, what each part may use, and its runs.',
-  flows:'Steps that run the same way every time, with no AI deciding: browser steps you recorded, code, a question for one of your agents, an app, a message. A mission can play one.',
+  run:'Work that runs on its own: a mission with a team, or your agent on a schedule.',
+  flows:'Steps that run the same way every time, with no AI deciding. A mission can play one.',
   history:'Every time something ran without you.',
-  build:'Every mission in detail: who works on it, what it may use, when it starts, and how it went.',
-  routines:'Shortcuts on this desktop: a named list of actions you run with one click or a hot corner. Nothing here runs on its own.'};
-/* A tab stored before Schedule was folded into Missions (2026-12) opens Missions. */
-if(typeof JOBS!=='undefined'&&JOBS.tab==='schedule')JOBS.tab='run';
-function jobTabs(){
-  return `<div class="job-tabs">${segTabs('job-tabs',['Missions','Flows','History','Edit','Shortcuts'],Math.max(0,JOB_TABS.indexOf(JOBS.tab)),'jobSetTab')}</div>`
-    +`<p class="job-tabsay">${esc(JOB_TAB_WORDS[JOBS.tab]||'')}</p>`;
-}
-function jobSetTab(i){JOBS.tab=JOB_TABS[i]||'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
+  routines:'A few actions you start with one click or a hot corner. Nothing here runs on its own.'};
+var JOB_TINT='#0f766e';
+/* a recipe's picture, from the shared icons */
+var JOB_ICON={'morning-brief':'sun','folder-watch':'folder','page-watch':'globe','week-log':'clock','competitor-watch':'k_target','news-watch':'k_megaphone',
+  'investor-update':'k_graph','standup':'k_chat','nightly-review':'k_git','test-guard':'check','dependency-watch':'k_puzzle','client-inbox':'inbox','client-report':'k_book',
+  'inbox-triage':'inbox','meeting-prep':'team','week-ahead':'clock','follow-ups':'message','social-account':'k_camera','portal-fetch':'download','login-watch':'lock','replay-recording':'refresh'};
+
+function jobSetTab(id){JOBS.tab=JOB_TABS.includes(id)?id:'run';if(typeof watchNote==='function')watchNote('view','jobs',JOBS.tab);refreshApp('jobs')}
 
 async function jobsLoad(){
   try{const d=await (await fetch('/api/jobs')).json();
@@ -55,277 +47,169 @@ async function jobsLoad(){
   return JOBS;
 }
 
-/* Can a mission run here at all? A flow runs on the built-in loop with a provider
-   model, never through an executor — the only loop whose every step the PDP sees.
-   A machine whose brain is Claude Code and has no provider set can chat and
-   cannot run a mission, and the honest surface says so HERE, not in a failed row. */
-function jobReadyLine(){
-  const r=JOBS.ready;if(!r)return '';
-  if(r.ok)return `<p class="mut job-ready">${esc(r.note)}</p>`;
-  return `<div class="job-notready"><b>Missions cannot run here yet.</b> ${esc(r.note)} <em>${esc(r.fix)}</em>
-    <button class="endbtn" onclick="SETTAB='providers';localStorage.setItem('settab','providers');openApp('settings')">Open AI providers</button></div>`;
+/* ---- shared by Missions, the wizard and setup ------------------------------------------- */
+/* Can a mission run here at all? Said before the button, with its door, never in a failed run. */
+function jobReady(){
+  const r=JOBS.ready;if(!r||r.ok)return null;
+  const n=kNote('Missions can\u2019t run here yet. '+r.note+' '+r.fix,'warn');
+  return kStack(n,kBar({},kBtn('Open AI providers',()=>placeSettings('ai')(),{icon:'sliders'})));
 }
 
-/* Who is asking. One row of chips; the choice is saved per person (`persona` is
-   a USER_KEY) and the server re-orders the catalogue. `onPick` redraws the cards. */
-function jobPersonaBar(){
-  return `<div class="job-who" role="radiogroup" aria-label="Who are you?">
-    ${JOBS.personas.map(p=>`<button class="job-p${p.id===JOBS.persona?' on':''}" data-persona="${esc(p.id)}"
-        role="radio" aria-checked="${p.id===JOBS.persona}" title="${esc(p.blurb)}">
-        <span class="job-p-ic">${esc(p.icon||'○')}</span>${esc(p.label)}</button>`).join('')}
-  </div>`;
-}
-function jobWirePersona(root,onPick){
-  root.querySelectorAll('.job-p').forEach(b=>b.onclick=async()=>{
-    const id=b.dataset.persona;
+/* Who is asking. The choice is saved per person and the server re-orders the catalogue. */
+function jobPersonas(repaint){
+  return kSeg(JOBS.personas.map(p=>({value:p.id,label:p.label})),JOBS.persona,async id=>{
     if(JOBS.busy)return;JOBS.busy=true;
     try{
-      const d=await (await fetch('/api/jobs/persona',{method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({persona:id===JOBS.persona?'':id})})).json();
-      if(d.error){toast(d.error);return}
+      const d=await apiJSON('/api/jobs/persona',{method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({persona:id===JOBS.persona?'':id})});
       JOBS.persona=d.persona||'';JOBS.recipes=d.recipes||JOBS.recipes;JOBS.pick='';
       if(typeof cfg!=='undefined'&&cfg)cfg.persona=JOBS.persona;
       if(typeof homeRender==='function')homeRender();
-      root.querySelectorAll('.job-p').forEach(x=>{const on=x.dataset.persona===JOBS.persona;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});
-      onPick&&onPick();
-    }catch(e){toast('could not save that')}
+      repaint();
+    }catch(e){toast(e.message||'could not save that',{kind:'err'})}
     finally{JOBS.busy=false}
   });
 }
 
-/* The cards. With a persona chosen they come in two groups — theirs, then the
-   rest — so the first three on screen are the ones written for them. `sel` is
-   the id currently expanded, '' for none. */
-function jobCards(sel){
-  const p=JOBS.persona,who=JOBS.personas.find(x=>x.id===p);
-  // an account it cannot run without: the card stays, greyed, with the sentence
-  // that would fix it and the door — hidden reads as "this OS cannot do that"
+/* The catalogue. An account a mission can't run without leaves its card there with the sentence
+   that fixes it, and the card is the door. */
+function jobCards(repaint){
   const missing=r=>(r.wants||[]).filter(a=>!((JOBS.accounts||{})[a]||{}).ready);
-  const card=r=>{const miss=missing(r);
-    return `<button class="job-card${r.id===sel?' on':''}${miss.length?' needs':''}" data-job="${esc(r.id)}" ${miss.length?`data-needs="${esc(miss.join(','))}"`:''}>
-      <span class="job-mark">${esc(r.icon||'◇')}</span>
-      <b>${esc(r.title)}</b>
-      <span class="job-blurb">${esc(r.blurb)}</span>
-      ${r.worth?`<span class="job-worth">${esc(r.worth)}</span>`:''}
-      ${miss.length?`<span class="job-needs">${esc(miss.map(a=>((JOBS.accounts||{})[a]||{}).detail||('needs a '+a+' account')).join(' '))}</span>`:`<span class="job-eg">${esc(r.example)}</span>`}
-    </button>`};
-  if(!p||!who||p==='everyone')return `<div class="job-cards">${JOBS.recipes.map(card).join('')}</div>`;
-  const mine=JOBS.recipes.filter(r=>(r.for||[]).includes(p)),rest=JOBS.recipes.filter(r=>!(r.for||[]).includes(p));
-  return `<div class="job-grp">For a ${esc(who.label.toLowerCase())}</div>
-    <div class="job-cards">${mine.map(card).join('')}</div>
-    <div class="job-grp">And for anyone</div>
-    <div class="job-cards">${rest.map(card).join('')}</div>`;
+  const card=r=>{
+    const miss=missing(r),why=miss.map(a=>((JOBS.accounts||{})[a]||{}).detail||('needs a '+a+' account')).join(' ');
+    return kCard({on:()=>{if(miss.length)return placeSettings('accounts')();JOBS.pick=r.id;repaint(true)},
+      mark:{icon:JOB_ICON[r.id]||'zap',tint:JOB_TINT},title:r.title,body:r.blurb,label:r.title,
+      foot:miss.length?[kChip('Needs an account','warn')]:null},miss.length?kLines([why]):null);
+  };
+  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
+  if(!who||who.id==='everyone')return kGrid(240,...JOBS.recipes.map(card));
+  const mine=JOBS.recipes.filter(r=>(r.for||[]).includes(who.id)),rest=JOBS.recipes.filter(r=>!(r.for||[]).includes(who.id));
+  return kStack(kSec({title:'For a '+who.label.toLowerCase()},kGrid(240,...mine.map(card))),kSec({title:'For anyone'},kGrid(240,...rest.map(card))));
 }
 
-/* the two or three questions a recipe asks, plus the delivery picker */
-function jobForm(r){
+/* One mission being set up: its two or three questions on the left, what you're agreeing to on the
+   right, recounted as you answer. The consent and the save are one computation on the server. */
+function jobForm(r,after,back){
+  // the answers so far are kept while this recipe is open: the page is drawn again under whoever is answering
+  if(!JOBS.answers||JOBS.answers.id!==r.id)JOBS.answers={id:r.id,a:null};
+  const a=JOBS.answers.a||{};if(!JOBS.answers.a)r.needs.forEach(n=>{a[n.key]=n.key==='deliver'?'report':String(n.default||(n.kind==='time'?'08:00':n.kind==='day'?'friday':n.kind==='minutes'?'60':n.kind==='choice'?((n.choices||[])[0]||[''])[0]:''))});
+  JOBS.answers.a=a;
+  const w=JOBS.want;if(w&&w.recipe===r.id&&!w.used){w.used=true;Object.keys(w.answers||{}).forEach(k=>{a[k]=w.answers[k]})}
+  const agree=kStack(kText('Reading what it would be allowed to do\u2026'));
+  let t=0,seq=0;
+  const again=()=>{clearTimeout(t);t=setTimeout(async()=>{const me=++seq;const got=await jobConsent(r,a);if(me===seq)agree.replaceChildren(...got)},260)};
   const field=n=>{
-    if(n.key==='deliver')return jobDeliver(n);
-    const id='jf-'+n.key;
-    if(n.kind==='folder')return `<label class="job-q"><span>${esc(n.label)}</span>
-      <input id="${id}" value="${esc(n.default||'')}" spellcheck="false" autocomplete="off">
-      ${n.help?`<em>${esc(n.help)}</em>`:''}</label>`;
-    if(n.kind==='time')return `<label class="job-q"><span>${esc(n.label)}</span>
-      <input id="${id}" type="time" value="${esc(n.default||'08:00')}"></label>`;
-    if(n.kind==='day')return `<label class="job-q"><span>${esc(n.label)}</span>
-      <select id="${id}">${WEEKDAY_NAMES.map(d=>`<option value="${d.toLowerCase()}" ${d.toLowerCase()===(n.default||'friday')?'selected':''}>${d}</option>`).join('')}</select></label>`;
-    if(n.kind==='minutes')return `<label class="job-q"><span>${esc(n.label)}</span>
-      <span class="job-mins"><input id="${id}" type="number" min="5" step="5" value="${esc(n.default||'60')}"> minutes</span>
-      ${n.help?`<em>${esc(n.help)}</em>`:''}</label>`;
-    if(n.kind==='choice'&&(n.choices||[]).length)return `<label class="job-q"><span>${esc(n.label)}</span>
-      <select id="${id}">${n.choices.map(c=>`<option value="${esc(c[0])}" ${c[0]===(n.default||'')?'selected':''}>${esc(c[1])}</option>`).join('')}</select>
-      ${n.help?`<em>${esc(n.help)}</em>`:''}</label>`;
-    if(n.kind==='lines')return `<label class="job-q"><span>${esc(n.label)}</span>
-      <textarea id="${id}" rows="3" placeholder="${esc(n.placeholder||'')}" spellcheck="false" autocomplete="off">${esc(n.default||'')}</textarea>
-      ${n.help?`<em>${esc(n.help)}</em>`:''}</label>`;
-    return `<label class="job-q"><span>${esc(n.label)}</span>
-      <input id="${id}" value="${esc(n.default||'')}" placeholder="${esc(n.placeholder||'')}" spellcheck="false" autocomplete="off">
-      ${n.help?`<em>${esc(n.help)}</em>`:''}</label>`;
+    const set=v=>{a[n.key]=String(v).trim();again()};
+    if(n.key==='deliver')return kStack(kKids(kEl('span','k-label'),[n.label]),jobDeliver(a,again));
+    let c;
+    if(n.kind==='choice'&&(n.choices||[]).length)c=kSelect(n.choices.map(x=>({value:x[0],label:x[1]})),a[n.key],set);
+    else if(n.kind==='day')c=kSelect(WEEKDAY_NAMES.map(d=>({value:d.toLowerCase(),label:d})),a[n.key],set);
+    else if(n.kind==='lines')c=kInput({rows:3,value:a[n.key],placeholder:n.placeholder,on:set});
+    else c=kInput({type:n.kind==='time'?'time':n.kind==='minutes'?'number':'text',value:a[n.key],placeholder:n.placeholder,on:set});
+    if(n.kind==='minutes'){c.min=5;c.step=5}
+    c.spellcheck=false;c.autocomplete='off';
+    return kField(n.kind==='minutes'?n.label+' (minutes)':n.label,c,n.help);
   };
-  return `<div class="job-form">${r.needs.map(field).join('')}
-    <div class="job-consent" id="jf-consent"></div>
-    <div class="job-go"><button class="wiz-next" id="jf-save">Set it up</button></div></div>`;
-}
-
-/* Delivery: every option, always — a way out that is not configured is shown
-   with the sentence that would fix it rather than left out. Absent reads as
-   "this OS cannot do that"; greyed reads as "not yet, and here is how". */
-function jobDeliver(n){
-  return `<div class="job-q"><span>${esc(n.label)}</span>
-    <div class="job-ways">${JOBS.deliveries.map(d=>`
-      <label class="job-way${d.ready?'':' off'}">
-        <input type="radio" name="jf-deliver" value="${esc(d.id)}" ${d.ready?'':'disabled'}
-          ${d.id==='report'?'checked':''}>
-        <b>${esc(d.label)}</b><em>${esc(d.detail)}</em>
-      </label>`).join('')}</div></div>`;
-}
-
-function jobAnswers(r){
-  const a={};
-  r.needs.forEach(n=>{
-    if(n.key==='deliver'){a.deliver=(document.querySelector('input[name=jf-deliver]:checked')||{}).value||'report';return}
-    const el=document.getElementById('jf-'+n.key);
-    if(el)a[n.key]=el.value.trim();
-  });
-  return a;
-}
-
-/* Ask the server what saving this would grant, and print it. Debounced by the
-   caller; a failure is silent because it is an aid, not the decision — the save
-   itself refuses with the same message if the answers are bad. */
-async function jobConsent(r){
-  const box=document.getElementById('jf-consent');if(!box)return;
-  try{
-    const d=await (await fetch('/api/jobs/preview',{method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({recipe:r.id,answers:jobAnswers(r)})})).json();
-    if(d.error){box.innerHTML=`<span class="job-warn">${esc(d.error)}</span>`;return}
-    const reads=(d.reads||[]).map(p=>`<li>reads <code>${esc(p)}</code> — and nothing else</li>`).join('');
-    const net=(d.net||[]);
-    const reach=!net.length?'':net[0]==='*'?'<li>may read the open web (it is research)</li>'
-      :`<li>may fetch ${net.length===1?'one address':net.length+' addresses'}: ${net.slice(0,3).map(u=>`<code>${esc(u)}</code>`).join(', ')}${net.length>3?' …':''} — and nothing else</li>`;
-    const when=(d.triggers||[]).map(t=>{
-      const c=t.config||{};
-      if(t.kind==='cron'&&c.type==='daily')return `<li>runs every day at ${esc(c.at)}</li>`;
-      if(t.kind==='cron'&&c.type==='weekly')return `<li>runs every ${esc(WEEKDAY_NAMES[+c.day||0])} at ${esc(c.at)}</li>`;
-      if(t.kind==='cron'&&c.type==='interval')return `<li>runs every ${esc(c.minutes)} minutes</li>`;
-      if(t.kind==='os_event')return `<li>runs when something changes in that folder</li>`;
-      return '';
-    }).join('');
-    // signed-in sites: what it may do there, the site's own warning, and whether you are
-    // signed in yet (Sign in opens it in the Web window, the same door as Settings → Websites)
-    const sites=(d.sites||[]).map(s=>`<li>${esc(s.words)}${s.signed_in?' · <span class="job-ok">signed in</span>'
-      :` · <span class="job-warn">not signed in yet</span> <button class="endbtn job-signin" data-site="${esc(s.site)}">Sign in</button>`}
-      ${s.warn?`<div class="job-warn">${esc(s.warn)}</div>`:''}</li>`).join('');
-    // a recording it replays: what it may press, where, and whether you are signed in there
-    const recs=(d.recordings||[]).map(r=>{const out=Object.keys(r.signed_in||{}).filter(h=>!r.signed_in[h]);
-      return `<li>${esc(r.words)}${out.map(h=>` · <span class="job-warn">not signed in on ${esc(h)} yet</span> <button class="endbtn job-signin" data-site="${esc(h)}">Sign in</button>`).join('')}
-      ${r.warn?`<div class="job-warn">${esc(r.warn)}</div>`:''}</li>`}).join('');
-    box.innerHTML=`<b>What you are agreeing to</b><ul>${when}${reads}${reach}${sites}${recs}
-      <li>delivers by: ${esc((d.delivery||{}).label||'report')}</li>
-      <li>${d.grants.length} permission${d.grants.length===1?'':'s'}, all revocable in Permissions</li></ul>`;
-    box.querySelectorAll('.job-signin').forEach(b=>b.onclick=e=>{e.preventDefault();sitesSignIn(b.dataset.site)});
-  }catch(e){}
-}
-
-/* Wire a rendered form: live consent, and the save. `after(res)` is what the
-   surface does with the finished mission — the wizard shows a "run it now" beat,
-   the app refreshes its list. */
-function jobWire(root,r,after){
-  root.querySelectorAll('.job-form input,.job-form textarea,.job-form select').forEach(el=>{
-    let t=null;
-    const go=()=>{clearTimeout(t);t=setTimeout(()=>jobConsent(r),260)};
-    el.oninput=go;el.onchange=go;
-  });
-  jobConsent(r);
-  const btn=root.querySelector('#jf-save');
-  btn.onclick=async()=>{
-    if(JOBS.busy)return;JOBS.busy=true;btn.disabled=true;const was=btn.textContent;btn.textContent='Setting it up…';
+  const go=kBtn('Set it up',async()=>{
+    if(JOBS.busy)return;JOBS.busy=true;go.disabled=true;
     try{
-      const res=await (await fetch('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({recipe:r.id,answers:jobAnswers(r)})})).json();
-      if(res.error){
-        const c=document.getElementById('jf-consent');
-        if(c)c.innerHTML=`<span class="job-warn">${esc(res.error)}</span>`;
-        return;
-      }
-      await jobsLoad();
-      after(res);
-    }finally{JOBS.busy=false;btn.disabled=false;btn.textContent=was}
+      const res=await apiJSON('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe:r.id,answers:a})});
+      JOBS.want=null;JOBS.answers=null;await jobsLoad();after(res);
+    }catch(e){agree.replaceChildren(kNote(e.message||String(e),'err'))}
+    finally{JOBS.busy=false;go.disabled=false}
+  },{kind:'primary',icon:'check'});
+  again();
+  return kStack(
+    kHead({back:{label:'All missions to start from',on:back},title:r.title,sub:r.worth||r.blurb,mark:{icon:JOB_ICON[r.id]||'zap'},tint:JOB_TINT}),
+    kSplit('1fr',kSec({title:'A few questions'},kCard({},r.needs.map(field),kBar({},go))),
+      kSec({title:'What you\u2019re agreeing to',sub:'It can do this and nothing else. You can change or stop it any time.'},kCard({sunk:true},agree))));
+}
+
+/* Every way out, always: one that isn't set up is shown with the sentence that would fix it. */
+function jobDeliver(a,again){
+  const box=kStack();
+  const draw=()=>box.replaceChildren(kChoices(JOBS.deliveries.map(d=>({value:d.id,title:d.label,sub:d.detail})),a.deliver,v=>{
+    const d=JOBS.deliveries.find(x=>x.id===v);
+    if(d&&!d.ready)return toast(d.detail,{kind:'warn'});
+    a.deliver=v;draw();again()},200));
+  draw();return box;
+}
+
+async function jobConsent(r,a){
+  let d;
+  try{d=await (await fetch('/api/jobs/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe:r.id,answers:a})})).json()}
+  catch(e){return [kText('Could not read what it would be allowed to do.')]}
+  if(d.error)return [r.needs.some(n=>!n.optional&&!String(a[n.key]||'').trim())
+    ?kText('Answer the questions and you\u2019ll read here exactly what it may do.'):kNote(d.error,'warn')];
+  const steps=[];
+  (d.triggers||[]).forEach(t=>{const c=t.config||{};
+    if(t.kind==='cron'&&c.type==='daily')steps.push('Runs every day at '+c.at);
+    else if(t.kind==='cron'&&c.type==='weekly')steps.push('Runs every '+WEEKDAY_NAMES[+c.day||0]+' at '+c.at);
+    else if(t.kind==='cron'&&c.type==='interval')steps.push('Runs every '+c.minutes+' minutes');
+    else if(t.kind==='os_event')steps.push('Runs when something changes in that folder')});
+  (d.reads||[]).forEach(p=>steps.push('Reads '+p+' and nothing else'));
+  const net=d.net||[];
+  if(net[0]==='*')steps.push('May read the open web');
+  else if(net.length)steps.push('May fetch '+net.slice(0,3).join(', ')+(net.length>3?' and '+(net.length-3)+' more':'')+' and nothing else');
+  const signin=h=>kInLink('sign in to '+h,()=>sitesSignIn(h),'Opens it in the Web window');
+  const out=[];
+  // signed-in sites: what it may do there, the site's own warning, and whether you're signed in
+  (d.sites||[]).forEach(s=>{const l=kEl('div','',s.words.charAt(0).toUpperCase()+s.words.slice(1)+(s.signed_in?'. You\u2019re signed in.':'. '));if(!s.signed_in)l.append(signin(s.site));
+    steps.push(l);if(s.warn)out.push(kNote(s.warn,'warn'))});
+  (d.recordings||[]).forEach(x=>{const l=kEl('div','',x.words.charAt(0).toUpperCase()+x.words.slice(1)+'. ');Object.keys(x.signed_in||{}).filter(h=>!x.signed_in[h]).forEach(h=>l.append(signin(h),' '));
+    steps.push(l);if(x.warn)out.push(kNote(x.warn,'warn'))});
+  steps.push('Delivers: '+((d.delivery||{}).label||'to Reports'),kCount((d.grants||[]).length,'permission','permissions')+', all of them yours to take back');
+  return [kLines(steps),...out];
+}
+
+/* Choosing and setting one up, for any host. `after(res)` is what that surface does with it. */
+function jobCatalogue(host,after){
+  const paint=top=>{
+    const r=jobPicked();
+    host.replaceChildren(...(r?[jobForm(r,after,()=>{JOBS.answers=null;JOBS.pick='';JOBS.want=null;paint(true)})]
+      :[jobReady(),kSec({title:'Start from one that\u2019s ready',sub:'Say who you are and the list opens on yours.'},jobPersonas(paint),jobCards(paint))].filter(Boolean)));
+    if(top){const sc=host.closest('.k:not(.k-inline)');if(sc)sc.scrollTop=0;else host.scrollIntoView({block:'nearest'})}
   };
+  paint();
+}
+/* the recipe that's open: the one picked, or the one a recording's Schedule… button came with */
+function jobPicked(){
+  // Kept a few seconds, never used once and dropped: opening Missions paints it twice, and the
+  // second paint emptied the form the first had just opened.
+  if(JOBS.want&&JOBS.want.at&&Date.now()-JOBS.want.at>4000&&JOBS.pick!==JOBS.want.recipe)JOBS.want=null;
+  if(JOBS.want){JOBS.want.at=JOBS.want.at||Date.now();JOBS.pick=JOBS.want.recipe}
+  return JOBS.pick?JOBS.recipes.find(x=>x.id===JOBS.pick):null;
 }
 
-/* One place that wires "cards → form → saved" for any container. */
-function jobPickable(box,after){
-  box.querySelectorAll('.job-card').forEach(b=>b.onclick=()=>{
-    const r=JOBS.recipes.find(x=>x.id===b.dataset.job);if(!r)return;
-    if(b.dataset.needs){SETTAB='accounts';localStorage.setItem('settab','accounts');openApp('settings');return}
-    JOBS.pick=r.id;
-    box.querySelectorAll('.job-card').forEach(x=>x.classList.toggle('on',x===b));
-    const slot=box.querySelector('.job-slot');
-    slot.innerHTML=jobForm(r);
-    if(typeof Motion!=='undefined')Motion.run(slot,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
-      {duration:220,easing:EASE.out});
-    jobWire(slot,r,res=>after(slot,res));
-    slot.scrollIntoView({block:'nearest',behavior:'smooth'});
-  });
-  // somebody came here to set one up with an answer already given (a recording's Schedule
-  // button: rcdSchedule in 04h-recordings.js): open that recipe with it filled in, once
-  // Kept for a few seconds, never used once and dropped: opening Missions paints it twice
-  // (the window opening, then its refresh), and the second paint emptied the form the
-  // first had just opened. Found by the live run: Schedule… landed on a bare catalogue.
-  if(JOBS.want&&JOBS.want.at&&Date.now()-JOBS.want.at>4000)JOBS.want=null;
-  if(JOBS.want){const wnt=JOBS.want,b=box.querySelector('.job-card[data-job="'+wnt.recipe+'"]');
-    if(b&&!b.dataset.needs){wnt.at=wnt.at||Date.now();b.click();
-      Object.keys(wnt.answers||{}).forEach(k=>{const el=document.getElementById('jf-'+k);
-        if(el){el.value=wnt.answers[k];el.dispatchEvent(new Event('change'))}})}}
-}
-function jobRedrawCards(box){
-  const cards=box.querySelector('.job-catalogue');if(!cards)return;
-  cards.innerHTML=jobCards(JOBS.pick);
-  const slot=box.querySelector('.job-slot');if(slot)slot.innerHTML='';
-  jobPickable(box,box._jobAfter||(()=>{}));
-}
-
-/* ---------- the wizard's last beat ---------- */
-/* Called by wizFinish once the setup report is on screen. The offer is real but
-   never compulsory: "Not now" is a first-class button, because a first-run flow
-   that will not let you past it is a first-run flow people learn to click through
-   without reading. */
+/* ---- the wizard's last beat ----
+   Offered once the setup report is on screen, and never compulsory: a first run that won't let you
+   past it is one people click through without reading. */
 async function jobStep(container,onDone){
   await jobsLoad();
   if(!JOBS.recipes.length){onDone();return}
-  const box=document.createElement('div');box.className='wiz-jobs';
-  const name=(typeof WIZ!=='undefined'&&WIZ.agent_name)||'your agent';
-  box.innerHTML=`<div class="wiz-jobs-head">
-      <b>Last thing — what should I do for you every day?</b>
-      <span>Say who you are and pick a mission. I'll do it from now on, without being asked, inside exactly the permissions it prints. You can change or stop it any time.</span>
-    </div>
-    ${jobReadyLine()}
-    ${jobPersonaBar()}
-    <div class="job-catalogue">${jobCards('')}</div>
-    <div class="job-slot"></div>
-    <button class="wiz-back" id="jf-skip">Not now — take me in →</button>`;
-  container.appendChild(box);
-  Motion.run(box,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
-    {duration:280,easing:EASE.out});
+  const box=kInline(),slot=kEl('div','k-stack');
+  box.append(kSec({title:'Last thing: what should I do for you every day?',sub:'Pick a mission. I do it from now on without being asked, inside exactly the permissions it prints.'}),
+    slot,kBar({},kBtn('Not now, take me in',onDone,{kind:'quiet'})));
+  container.append(box);
+  jobCatalogue(slot,res=>slot.replaceChildren(jobDone(res,onDone)));
   container.scrollTop=container.scrollHeight;
-  box.querySelector('#jf-skip').onclick=onDone;
-  box._jobAfter=(slot,res)=>jobDone(slot,res,onDone,name);
-  jobPickable(box,box._jobAfter);
-  jobWirePersona(box,()=>jobRedrawCards(box));
 }
 
-/* The payoff screen. "Run it now" is the important button: a schedule nobody has
-   seen fire is a promise, and a new user has no reason to believe one. */
-function jobDone(slot,res,onDone,name){
-  const reads=(res.reads||[]).map(p=>`<div class="sub">· reads ${esc(p)}</div>`).join('');
-  slot.innerHTML=`<div class="job-done">
-    <b>✓ ${esc(res.flow.name)}</b>
-    <div class="sub">· runs ${esc(res.next||'when you say so')}</div>
-    <div class="sub">· delivers: ${esc((res.delivery||{}).label||'to Reports')}</div>
-    ${reads}
-    ${res.substituted?`<div class="sub job-warn">· ${esc(res.substituted)}</div>`:''}
-    <div class="job-go">
-      <button class="wiz-next" id="jf-run">Run it now, so I can see it work</button>
-      <button class="wiz-back" id="jf-enter">Take me in →</button></div></div>`;
-  Motion.run(slot.firstElementChild,[{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'none'}],
-    {duration:260,easing:EASE.spring});
-  slot.querySelector('#jf-enter').onclick=onDone;
-  slot.querySelector('#jf-run').onclick=async()=>{
-    const b=slot.querySelector('#jf-run');b.disabled=true;b.textContent=`${name} is on it…`;
+/* The payoff. Run it now is the important button: a schedule nobody has seen fire is a promise. */
+function jobDone(res,onDone){
+  const run=kBtn('Run it now, so I can see it work',async()=>{
+    run.disabled=true;
     try{
-      const d=await (await fetch(`/api/jobs/${encodeURIComponent(res.flow.name)}/run`,
-        {method:'POST'})).json();
-      if(d.error){b.textContent=d.error;b.disabled=false;return}
+      const d=await apiJSON('/api/jobs/'+encodeURIComponent(res.flow.name)+'/run',{method:'POST'});
       onDone();
-      // the run is live: show it, rather than describing it
-      if(typeof fgWatch==='function')fgWatch(d.run_id); else openApp('fabric');
-    }catch(e){b.textContent='could not start it';b.disabled=false}
-  };
+      if(typeof fgWatch==='function')fgWatch(d.run_id);else openApp('jobs');
+    }catch(e){toast(e.message||'could not start it',{kind:'err'});run.disabled=false}
+  },{kind:'primary',icon:'zap'});
+  return kCard({mark:{icon:'check',tint:'#16a34a'},title:res.flow.name+' is set up',sub:'Runs '+(res.next||'when you say so')+'. Delivers '+((res.delivery||{}).label||'to Reports')+'.'},
+    res.substituted?kNote(res.substituted,'warn'):null,kBar({},run,kBtn('Take me in',onDone)));
 }
 
-/* ---------- the standing app: what it does, and what it did ---------- */
+/* ---- the app ---------------------------------------------------------------------------- */
 function jobAgo(ts){
   if(!ts)return '';
   const s=Math.max(0,Date.now()/1000-ts);
@@ -334,192 +218,172 @@ function jobAgo(ts){
   if(s<129600)return Math.round(s/3600)+' h ago';
   return Math.round(s/86400)+' d ago';
 }
-function jobSummaryLine(s){
-  if(!s||!s.missions)return '';
-  const n=(v,w)=>`${v} ${w}${v===1?'':'s'}`;
-  return `<div class="job-sum" title="What your missions did in the last seven days. Tokens are counted here; what they cost is priced per model in Usage.">
-    <b>${n(s.missions,'mission')}</b>
-    <span>this week: ${n(s.runs_7d,'run')}, ${s.ok_7d} delivered${s.failed_7d?`, <i class="job-bad">${s.failed_7d} failed</i>`:''}</span>
-    <span>${(s.tokens_7d||0).toLocaleString()} tokens</span>
-    <span>${n(s.grants,'permission')} held</span>
-  </div>`;
+
+function jobPage(){return JOBS.view==='studio'&&JOBS.tab==='run'?{wide:true}:{}}
+/* the title, the tabs and the one line about the tab you're on; `action` is its one primary button */
+function jobTop(action){
+  return [kHead({title:'Missions',sub:JOB_TAB_WORDS[JOBS.tab]||'',actions:action?[action]:null}),
+    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&JOBS.installed.length?JOBS.installed.length:null})),JOBS.tab,jobSetTab)];
 }
-function jobRow(j){
-  const last=j.last||{};
-  const st=last.status||'';
-  const cls=st==='ok'?'ok':st==='parked'?'':st?'bad':'';
-  const lastLine=!st?'<span class="job-last mut">has not run yet</span>'
-    :`<span class="job-last ${cls}"><b>${esc(st==='parked'?'waiting for you':st)}</b> · ${esc(jobAgo(last.at))}${last.said?` · <q>${esc(last.said)}</q>`:''}</span>`;
-  const kind=j.kind==='desk'?'<span class="job-kind">a department\u2019s desk</span>'
-    :j.kind==='flow'?'<span class="job-kind">your own</span>'
-    :j.kind==='builtin'?'<span class="job-kind">comes with Bento</span>':'';
-  return `<div class="item job-row${j.enabled?'':' off'}${j.running?' live':''}">
-    <div class="grow">
-      <b>${esc(j.title||j.name)}</b> <span class="job-name">${esc(j.name)}</span>${kind}${j.running?'<span class="job-live">running</span>':''}${j.waiting?`<button class="job-live job-wait" onclick="openApp('brief')" title="It stopped to ask you something. Answer in the Brief and it carries on.">answer in the Brief</button>`:''}
-      <div class="sub">${lastLine}</div>
-      <div class="sub">${j.enabled?'next: '+esc(j.next):'switched off'} · this week: ${j.runs_7d} run${j.runs_7d===1?'':'s'}, ${j.ok_7d} ok · ${(j.tokens_7d||0).toLocaleString()} tokens · holds ${j.grants} permission${j.grants===1?'':'s'}</div>
-    </div>
-    <button class="endbtn" onclick="jobStudio('${jsq(j.name)}')" title="Its flow, its executor and its runs">Open</button>
-    ${j.kind==='desk'?'':`<button class="endbtn" onclick="jobRunNow('${jsq(j.name)}')">Run now</button>`}
-    ${last.run_id?`<button class="endbtn" onclick="jobHistoryFor({mission:'${jsq(j.name)}'})">Runs</button>`:''}
-    <button class="endbtn" onclick="jobEdit('${jsq(j.name)}')">Edit</button>
-  </div>`;
+/* An old door: the Edit tab (openApp('fabric')), its Agents and its Runs, and Schedule. Each lands on
+   the place that now holds it. */
+function jobOldTab(){
+  if(JOBS.tab==='schedule')JOBS.tab='run';
+  if(JOBS.tab!=='build')return;
+  const sub=typeof fabTab!=='undefined'?fabTab:'';
+  JOBS.tab=sub==='runs'?'history':'run';
+  if(sub==='agents')setTimeout(()=>placeSettings('agent')(),0);
+  if(typeof fabTab!=='undefined')fabTab='flows';
+  if(typeof FLOW_FOCUS!=='undefined'&&FLOW_FOCUS){MSTUDIO.sel=FLOW_FOCUS;MSTUDIO.pick='';JOBS.view='studio';FLOW_FOCUS=''}
 }
-/* Every flow is a mission, so the Missions tab is the one list. Grouped by the company each
-   belongs to (company.of_flow), the open company first, then the others, then no company. */
-function jobGroups(rows){
-  const named=[...new Set(rows.map(j=>j.company||''))];
-  if(named.length<2&&!named[0])return rows.map(jobRow).join('');
-  const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
-  named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
-  return named.map(c=>{
-    const mine=rows.filter(j=>(j.company||'')===c);
-    const open=mine.some(j=>j.company_open);
-    return `<div class="job-co"><h4>${c?esc(c):'Not in a company'}${c&&open?'<span class="job-co-open">open now</span>':''}</h4>${mine.map(jobRow).join('')}</div>`;
-  }).join('');
-}
-/* Edit opens the editor for that mission. The editor reads the flows it knows, so a
-   Missions tab opened first (Edit never shown) loads them before opening, or Edit
-   opened an empty new mission. */
-async function jobEdit(name){
-  if(typeof FLOWS_CACHE!=='undefined'&&!FLOWS_CACHE.some(f=>f.name===name)){
-    try{const fl=await apiJSON('/api/flows');FLOWS_CACHE=fl.flows||[]}catch(e){return toast(String(e.message||e))}
-  }
-  if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
-  openFLW(name);
+/* the app's root, kept across repaints so a repaint keeps its scroll; `kids` replaces what's in it */
+function jobPaint(body,...kids){
+  body.style.cssText='padding:0;height:100%';
+  let root=body.querySelector(':scope > .k');
+  if(!root){root=kRoot();body.replaceChildren(root)}
+  const key=JOBS.tab+'/'+(JOBS.tab==='run'?JOBS.view+'/'+(JOBS.view==='studio'?MSTUDIO.sel:JOBS.pick):''),same=root.dataset.at===key,sc=root.scrollTop;
+  root.dataset.at=key;const back=same?kKeep(root):null;
+  root.replaceChildren(kPage(jobPage(),...kids.flat(9).filter(Boolean)));
+  if(back)back();
+  root.scrollTop=same?sc:0;
 }
 async function renderJobs(body,w){
+  jobOldTab();
   if(JOBS.tab==='history')return renderJobHistory(body);
-  if(JOBS.tab==='schedule')JOBS.tab='run';
-  if(JOBS.tab==='routines'){
-    // Everything that runs without you is here: missions (Run), how they are built
-    // (Build), plain scheduled prompts (Schedule, the old Scheduler app) and named
-    // routines and hot corners (Routines, the old Automations app). APP_FOLD, 04-wm.js.
-    body.innerHTML=`<div class="fold-tabs">${jobTabs()}</div><div class="fold-body"></div>`;
-    await renderAutomations(body.querySelector('.fold-body'),w);
-    return;
-  }
-  if(JOBS.tab==='flows'){
-    // Flows have a place of their own: fixed steps a mission can play, built here or recorded
-    // in the Web window (04h). They sat under the list of missions, which read as an afterthought.
-    body.innerHTML=`<div class="pad job-app">${jobTabs()}<div class="job-flows"></div></div>`;
-    jobFlows(body.querySelector('.job-flows'));
-    return;
-  }
-  if(JOBS.tab==='build'){
-    body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
-    await renderFabric(body,w);
-    const pad=body.querySelector('.pad');if(pad)pad.insertAdjacentHTML('afterbegin',jobTabs());
-    return;
-  }
-  body.innerHTML='<div class="pad"><p class="mut">Reading…</p></div>';
+  if(JOBS.tab==='routines')return renderJobShortcuts(body);
+  if(JOBS.tab==='flows')return renderFlows(body);
+  const seq=++JOBS.seq;
+  if(!body.querySelector(':scope > .k'))jobPaint(body,jobTop(),kText('Reading\u2026'));
   await jobsLoad();
-  /* Two views, never one long page. Reported as "the mission page is completely scattered,
-     why does it have things in the bottom; you can have existing missions and the new mission
-     option". YOUR MISSIONS is what this machine already does (missions, your agent on a schedule,
-     flows), Open showing one in the Mission Studio (14d). NEW MISSION is how to add one: describe it, or pick
-     from the catalogue for who you are. Somebody arriving to set one up (a recipe picked
-     elsewhere, a draft, a recording's Schedule…) lands on New mission; nothing standing yet
-     lands there too. */
-  const arriving=!!(JOBS.pick||JOBS.aiDraft||JOBS.want);
-  if(arriving)JOBS.view='new';
+  if(seq!==JOBS.seq||JOBS.tab!=='run')return;
+  /* Two views, never one long page: what exists, and adding one. Somebody arriving to set one up (a
+     recipe picked elsewhere, a draft, a recording's Schedule…) lands on New mission, and so does
+     somebody with none. */
+  if(JOBS.pick||JOBS.aiDraft||JOBS.want)JOBS.view='new';
   else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
   if(JOBS.view==='new')return jobNewView(body);
   if(JOBS.view==='studio')return msRender(body);
-  const rows=jobGroups(JOBS.installed);
-  body.innerHTML=`<div class="pad job-app">
-    ${jobTabs()}
-    <div class="job-head"><h3>Your missions</h3>
-      <button class="pact" id="job-new">＋ New mission</button></div>
-    ${jobReadyLine()}
-    ${jobSummaryLine(JOBS.summary)}
-    ${rows||`<p class="mut job-none">No missions yet. <button class="linkbtn" id="job-new2">Add your first</button>.</p>`}
-    <div class="job-sched" id="job-sched"></div></div>`;
-  /* Your agent on a schedule is a mission too, with your agent as its whole team: one list,
-     one word (docs/design/blocks.md). The old Schedule tab is this section. */
-  const sch=body.querySelector('#job-sched');if(sch&&typeof renderTasks==='function')renderTasks(sch,{inline:true});
-  const toNew=()=>{JOBS.view='new';renderJobs(body)};
-  body.querySelector('#job-new').onclick=toNew;
-  const n2=body.querySelector('#job-new2');if(n2)n2.onclick=toNew;
+  try{JOBS.tasks=(await apiJSON('/api/tasks')).tasks||[]}catch(e){JOBS.tasks=[]}
+  if(seq!==JOBS.seq||JOBS.tab!=='run'||JOBS.view!=='list')return;
+  jobListView(body);
 }
-/* New mission: describe your own first (the brain drafts it, switched off, with what it may
-   use), then the catalogue for who you are. Back goes to Your missions, and so does a mission
-   that was just made. */
+function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=null;if(view!=='new')JOBS.aiDraft=null;refreshApp('jobs')}
+
+/* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
+function jobListView(body){
+  const s=JOBS.summary||{};
+  jobPaint(body,jobTop(kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})),
+    jobReady(),
+    JOBS.installed.length?kGrid(150,kStat(s.enabled+' of '+s.missions,'missions on'),kStat(s.runs_7d||0,'runs this week',()=>jobSetTab('history')),
+      kStat(s.ok_7d||0,'delivered this week'),kStat(s.failed_7d||0,'failed this week',()=>{JOBS.histShow='failed';jobSetTab('history')})):null,
+    jobGroups(JOBS.installed),
+    jobSchedules(JOBS.tasks||[]));
+}
+/* Grouped by the company each belongs to (company.of_flow), the open one first. */
+function jobGroups(rows){
+  if(!rows.length)return kEmpty({icon:'zap',title:'No missions yet',body:'Describe one in a sentence, or start from one that\u2019s ready.',action:kBtn('Add your first',()=>jobGo('new'))});
+  const named=[...new Set(rows.map(j=>j.company||''))];
+  const grid=list=>kGrid(300,...list.map(jobCard));
+  if(named.length<2&&!named[0])return kSec({title:'Your missions'},grid(rows));
+  const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
+  named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  return named.map(c=>{const mine=rows.filter(j=>(j.company||'')===c),open=c&&mine.some(j=>j.company_open);
+    return kSec({title:c||'Not in a company',sub:open?'The company that\u2019s open now.':''},grid(mine))});
+}
+function jobState(j){
+  const st=(j.last||{}).status||'';
+  if(j.waiting)return kChip('Waiting for you','warn');
+  if(j.running)return kChip('Running','acc',true);
+  if(!j.enabled)return kChip('Off');
+  if(st&&!['ok','parked','running'].includes(st))return kChip('Last run failed','err');
+  return kChip('On','ok');
+}
+function jobCard(j){
+  const last=j.last||{};
+  const said=last.status?(last.said||'Ran with nothing to say.'):'Hasn\u2019t run yet.';
+  return kCard({on:()=>jobStudio(j.name),mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
+    sub:j.enabled?'Next: '+j.next:'Switched off',body:said,label:'Open '+(j.title||j.name),
+    foot:[jobState(j),last.at?jobAgo(last.at):null,j.kind==='desk'?'A department\u2019s desk':j.kind==='builtin'?'Comes with Bento':null].filter(Boolean)});
+}
+
+/* Your agent on a schedule: a mission whose whole team is your agent (`tasks` with no mission; a
+   mission's own schedule is on the mission). */
+function jobSchedules(tasks){
+  const st={ok:'Done',failed:'Failed',skipped:'Skipped',running:'Running',stopped:'Stopped',waiting:'Waiting for you',partial:'Partly done'};
+  const tone={ok:'ok',failed:'err',waiting:'warn',partial:'warn'};
+  const rows=tasks.filter(t=>!t.flow).map(t=>{
+    const when=(t.words||'')+(t.enabled?(t.next_run?', next '+jobHistWhen(t.next_run):''):', paused');
+    const r=kRow({lead:kMark('clock',t.enabled?JOB_TINT:'#64748b','sm'),title:t.title||jobShort(t.prompt),
+      sub:when+(t.app_name?'. For '+t.app_name:t.app_gone?'. For an app that was deleted':''),
+      meta:[t.last_status?kChip(st[t.last_status]||t.last_status,tone[t.last_status]):null,
+        kBtn('Runs',()=>jobHistoryFor({task_id:t.id}),{size:'sm'}),
+        t.app_name?kBtn('Open app',()=>taskOpenApp(t.app_id),{size:'sm'}):null,
+        kBtn(t.enabled?'Pause':'Resume',()=>toggleTask(t.id,!t.enabled),{size:'sm'}),
+        kBtn('Delete',async()=>{if(await osConfirm('Delete this schedule?',jobShort(t.prompt),{danger:true,confirmText:'Delete'}))delTask(t.id)},{size:'sm',kind:'quiet'})].filter(Boolean)});
+    r.title=t.prompt;return r});
+  return kSec({title:'Your agent, on a schedule',sub:'It runs with nobody watching: reading goes ahead, and anything that changes something waits for you in the Brief.',
+    actions:[kBtn('Add one',jobScheduleSheet,{icon:'plus',size:'sm'})]},
+    rows.length?kList(rows):kCard({sunk:true},kText('Nothing yet. Ask in chat, like \u201cevery morning at 8, summarise my unread mail\u201d, or add one here.')));
+}
+function jobShort(t){t=String(t||'').replace(/\s+/g,' ').trim();const s=t.split(/(?<=[.!?])\s/)[0];return s.length>90?s.slice(0,88).replace(/\s\S*$/,'')+'\u2026':s}
+function jobScheduleSheet(){
+  const f={prompt:'',type:'daily',at:'08:00',mins:'60'},when=kStack();
+  const draw=()=>when.replaceChildren(f.type==='interval'?kField('Minutes between runs',kInput({type:'number',value:f.mins,on:v=>{f.mins=v}}))
+    :f.type==='once'?kField('Minutes from now',kInput({type:'number',value:f.mins,on:v=>{f.mins=v}})):kField('At',kInput({type:'time',value:f.at,on:v=>{f.at=v}})));
+  draw();
+  const sh=kSheet({title:'Your agent, on a schedule',sub:'Say what it should do each time.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),kBtn('Add it',async()=>{
+    if(!f.prompt.trim())return toast('Say what it should do',{kind:'warn'});
+    const b={prompt:f.prompt.trim(),schedule_type:f.type};
+    if(f.type==='interval')b.interval_minutes=+f.mins||60;else if(f.type==='once')b.delay_minutes=+f.mins||0;else b.at_time=f.at||'09:00';
+    try{await apiJSON('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});sh.close();refreshApp('jobs')}
+    catch(e){toast(e.message,{kind:'err'})}},{kind:'primary'})]},
+    kField('What to do',kInput({rows:3,placeholder:'Check the backups and tell me if one is missing',on:v=>{f.prompt=v}})),
+    kField('How often',kSelect([{value:'daily',label:'Every day'},{value:'weekdays',label:'Every weekday'},{value:'interval',label:'Every so many minutes'},{value:'once',label:'Once'}],f.type,v=>{f.type=v;draw()})),when);
+}
+
+/* New mission: describe your own first (the brain drafts it, switched off, with what it may use),
+   then the catalogue. */
 function jobNewView(body){
-  const who=JOBS.personas.find(x=>x.id===JOBS.persona);
-  const any=JOBS.installed.length;
-  body.innerHTML=`<div class="pad job-app job-new">
-    ${jobTabs()}
-    <div class="job-head">
-      ${any?`<button class="endbtn" id="job-back">← Your missions</button>`:''}
-      <h3>New mission</h3></div>
-    ${jobReadyLine()}
-    <div class="job-ai">
-      <label for="job-ai-in">✦ Describe your own</label>
-      <div class="job-ai-row"><textarea id="job-ai-in" rows="2" maxlength="2000"
-        placeholder="Watch my Downloads folder and tell me on Telegram what lands there"></textarea>
-        <button class="pact" id="job-ai-go">Draft it</button></div>
-      <div class="job-ai-out" aria-live="polite">${JOBS.aiDraft?jobAIDraftHTML(JOBS.aiDraft):''}</div>
-    </div>
-    <h3 class="job-or">Or start from one that's ready</h3>
-    <p class="mut job-whoq">${who?`Missions for a ${esc(who.label.toLowerCase())} first. Not you? Pick again.`:'Who are you? The list opens on your missions from then on.'}</p>
-    ${jobPersonaBar()}
-    <div class="job-catalogue">${jobCards(JOBS.pick)}</div>
-    <div class="job-slot"></div></div>`;
-  const back=body.querySelector('#job-back');
-  if(back)back.onclick=()=>{JOBS.view='list';JOBS.pick='';JOBS.aiDraft=null;renderJobs(body)};
-  body._jobAfter=(slot,res)=>{
-    JOBS.pick='';JOBS.view='list';
-    toast(`✓ ${res.flow.name} — runs ${res.next||'when you say so'}`);
-    renderJobs(body);
-  };
-  jobPickable(body,body._jobAfter);
-  jobWirePersona(body,()=>renderJobs(body));
-  const go=body.querySelector('#job-ai-go'),inp=body.querySelector('#job-ai-in');
-  go.onclick=()=>jobDraftAI(body);
-  inp.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))jobDraftAI(body)};
-  jobAIWire(body);
+  if(jobPicked()){const host=kEl('div','k-stack');jobCatalogue(host,jobMade);jobPaint(body,host);return}
+  const box=kInput({rows:3,max:2000,value:JOBS.ask,label:'Describe your own',placeholder:'Watch my Downloads folder and tell me on Telegram what lands there',on:v=>{JOBS.ask=v}});
+  box.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))jobDraftAI()};
+  const host=kEl('div','k-stack');
+  jobPaint(body,kHead({back:JOBS.installed.length?{label:'Your missions',on:()=>jobGo('list')}:null,title:'New mission',sub:'Say what should happen without you. You read what it may do before it can do anything.'}),
+    kSec({title:'Describe your own'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
+      kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{kind:'primary',icon:'sparkles',disabled:JOBS.drafting}),
+        kBtn('Build one by hand',()=>openFLW(),{kind:'quiet'}),JOBS.drafting?kText('This can take a minute.'):null))),
+    host);
+  jobCatalogue(host,jobMade);
 }
-/* A mission from a sentence. The same draft as Build → Flows (POST /api/flows/draft,
-   answered by this machine's brain — Claude Code included), shown HERE with what it
-   would be allowed to do, because that list and the save are one computation
-   (flows.declared_grants). It lands switched off: "Turn it on" is the grant, and it is
-   the person's. Build shows it in full, with the editor. */
-async function jobDraftAI(body){
-  const inp=body.querySelector('#job-ai-in'),out=body.querySelector('.job-ai-out'),go=body.querySelector('#job-ai-go');
-  const req=(inp.value||'').trim();if(!req)return toast('say what it should do');
-  go.disabled=true;out.innerHTML='<p class="mut">drafting… (the brain designs it — this can take a minute)</p>';
-  let r;
-  try{r=await apiJSON('/api/flows/draft',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({request:req})})}
-  catch(e){const o=body.querySelector('.job-ai-out'),g=body.querySelector('#job-ai-go');
-    if(g)g.disabled=false;if(o)o.innerHTML='<p class="err">'+esc(e.message||String(e))+'</p>';return}
-  // Kept in state, and the box looked up AGAIN: saving the draft broadcasts
-  // `fabric_defs`, which re-renders this window while the request is still in flight —
-  // the answer was written into the old, detached box and never seen.
-  JOBS.aiDraft=r;
-  const now=body.querySelector('.job-ai-out');
-  if(now)now.innerHTML=jobAIDraftHTML(r);
-  const g2=body.querySelector('#job-ai-go'),i2=body.querySelector('#job-ai-in');
-  if(g2)g2.disabled=false;if(i2)i2.value='';
-  jobAIWire(body);
+function jobMade(res){
+  JOBS.pick='';JOBS.want=null;
+  toast('\u2713 '+res.flow.name+' runs '+(res.next||'when you say so'),{kind:'ok'});
+  jobStudio(res.flow.name);
 }
-function jobAIDraftHTML(r){
+/* A mission from a sentence (POST /api/flows/draft, answered by this machine's brain), shown with
+   what it would be allowed to do. It lands switched off: Turn it on is the grant, and it's the
+   person's. The draft lives in JOBS: saving it broadcasts `fabric_defs`, which repaints this window
+   while the request is in flight. */
+async function jobDraftAI(){
+  const req=(JOBS.ask||'').trim();if(!req)return toast('Say what it should do',{kind:'warn'});
+  if(JOBS.drafting)return;
+  JOBS.drafting=true;JOBS.draftErr='';refreshApp('jobs');
+  try{const r=await apiJSON('/api/flows/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:req})});JOBS.aiDraft=r;JOBS.ask=''}
+  catch(e){JOBS.draftErr=e.message||String(e)}
+  JOBS.drafting=false;refreshApp('jobs');
+}
+function jobDraftCard(r){
   const f=r.flow,grants=(r.would_grant||[]).filter(g=>g.effect!=='deny');
   const trig=(f.triggers||[]).map(t=>t.kind==='device'&&typeof devTrigWords==='function'?devTrigWords(t.config||{}):t.kind==='cron'?'on a schedule':t.kind==='os_event'?(t.config&&t.config.event==='file_change'?'when '+(t.config.path||'a folder')+' changes':'on '+(t.config&&t.config.event||'an event')):t.kind).join(', ');
-  return `<div class="job-ai-card">
-    <div class="job-ai-h"><b>${esc(f.name)}</b> <span class="brainchip">off until you turn it on</span>
-      <span style="flex:1"></span><button class="endbtn" data-x aria-label="Dismiss">✕</button></div>
-    <p>${esc(f.mission||f.description||'')}</p>
-    <p class="mut">${esc(trig?'Starts '+trig+'.':'Starts when you run it.')} Team: ${esc((f.roster||[]).map(x=>x.subagent).join(', ')||'—')}</p>
-    <details${grants.length<=6?' open':''}><summary>It would be allowed to (${grants.length})</summary>
-      <ul>${grants.map(g=>`<li>${esc(jobGrantWords(g))}</li>`).join('')}</ul></details>
-    <div class="job-ai-btns"><button class="pact" data-on>Turn it on</button>
-      <button class="endbtn" data-build>Open in Build</button></div></div>`;
+  return kCard({mark:{icon:'sparkles',tint:JOB_TINT},title:f.name,sub:'Off until you turn it on',side:kBtn('Set aside',()=>{JOBS.aiDraft=null;refreshApp('jobs')},{size:'sm',kind:'quiet'})},
+    kText(f.mission||f.description||''),
+    kLines([trig?'Starts '+trig+'.':'Starts when you run it.','Team: '+((f.roster||[]).map(x=>x.subagent).join(', ')||'nobody yet')]),
+    kSec({title:'It would be allowed to'},kLines(grants.map(jobGrantWords))),
+    kBar({},kBtn('Turn it on',async()=>{JOBS.aiDraft=null;await enableFlow(f.name,true);jobStudio(f.name)},{kind:'primary',icon:'check'}),
+      kBtn('Look at it first',()=>{JOBS.aiDraft=null;jobStudio(f.name)})));
 }
-/* A declared grant in words: "use read_file", "read ~/Downloads". The row's note is the
-   provenance ("granted by flow …") — true, and the same on every line, which told the
-   person nothing about what they were agreeing to. */
+/* A declared grant in words: "use read_file", "read ~/Downloads". The row's note is where the
+   permission came from, which is the same on every line and tells the person nothing. */
 function jobGrantWords(g){
   const r=String(g.resource||''),tail=r.replace(/^[a-z]+:(subagent\/)?/,'');
   const who=g.principal_kind==='subagent'?g.principal_id+' may ':'it may ';
@@ -533,12 +397,15 @@ function jobGrantWords(g){
   if(!verb)return who+g.action+(tail?' '+tail:'');
   return who+verb+(tail&&!/memory|mail|calendar/.test(verb)?' '+tail:'');
 }
-function jobAIWire(body){
-  const out=body.querySelector('.job-ai-out'),r=JOBS.aiDraft;if(!out||!r)return;
-  const f=r.flow,q=s=>out.querySelector(s);
-  if(q('[data-on]'))q('[data-on]').onclick=async()=>{JOBS.aiDraft=null;JOBS.view='list';await enableFlow(f.name,true);renderJobs(body)};
-  if(q('[data-build]'))q('[data-build]').onclick=()=>{JOBS.aiDraft=null;FLOW_FOCUS=f.name;JOBS.tab='build';renderJobs(body)};
-  if(q('[data-x]'))q('[data-x]').onclick=()=>{JOBS.aiDraft=null;out.innerHTML=''};
+
+/* Edit opens the editor for that mission. The editor reads the flows it knows, so they're loaded
+   first, or Edit opened an empty new mission. */
+async function jobEdit(name){
+  if(typeof FLOWS_CACHE!=='undefined'&&!FLOWS_CACHE.some(f=>f.name===name)){
+    try{const fl=await apiJSON('/api/flows');FLOWS_CACHE=fl.flows||[]}catch(e){return toast(String(e.message||e))}
+  }
+  if(!FLOWS_CACHE.some(f=>f.name===name))return toast('that mission no longer exists');
+  openFLW(name);
 }
 
 async function jobRunNow(name){

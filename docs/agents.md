@@ -204,7 +204,7 @@ a machine with accounts, since a CLI runs on the machine's own sign-in.
 full and editable, and the Look row with its description, a Redesign box and "Give it this look
 when I save"](screenshots/agent-editor-drafted.png)
 
-**＋ New agent** (in Settings → Agents, or Missions → Build → Agents) opens one editor. It
+**＋ New agent** (in Settings → Agents) opens one editor. It
 has three steps you can jump between: **Who it is**, **What it can use** and **Limits &
 trust**.
 

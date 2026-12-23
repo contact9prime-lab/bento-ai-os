@@ -20,4 +20,5 @@ def test_the_corners_open_both_faces_and_the_card_has_the_switch():
     hc = (JS / "15b-hotcorners.js").read_text()
     defaults = hc.split("const HC_DEFAULTS=", 1)[1].split(";", 1)[0]
     assert "'deck.all'" in defaults and "'deck.widgets'" in defaults
-    assert 'id="hc-scroll"' in hc and "localStorage.setItem('deck.scroll'" in hc
+    tab = (JS / "14g-shortcuts.js").read_text()
+    assert "deckScrollOn()" in tab and "localStorage.setItem('deck.scroll'" in tab

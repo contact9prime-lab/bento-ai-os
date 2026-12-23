@@ -110,10 +110,10 @@ def test_missions_run_tab_offers_describe_your_own():
     # must live in JOBS and the output be looked up AGAIN after the await, or the card
     # is written into a detached node and vanishes (found in the browser)
     assert "JOBS.aiDraft=r" in js
-    body = js[js.index("async function jobDraftAI"):js.index("function jobAIDraftHTML")]
+    body = js[js.index("async function jobDraftAI"):js.index("function jobDraftCard")]
     after = body[body.index("await "):]
-    assert "querySelector('.job-ai-out')" in after or ".job-ai-out" in after
-    assert "JOBS.aiDraft?jobAIDraftHTML(JOBS.aiDraft)" in js
+    assert "refreshApp('jobs')" in after, "drawn again from JOBS, never into the page it started on"
+    assert "JOBS.aiDraft?jobDraftCard(JOBS.aiDraft)" in js
     # plain words, never the raw action names
     assert "function jobGrantWords" in js
 

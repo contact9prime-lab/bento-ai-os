@@ -4942,7 +4942,7 @@ class Toolbox(usersmod.Scoped):
                 # Never enabled from a tool. A flow's definition is a set of standing
                 # permissions, so enabling one is granting them — and an agent that could
                 # do that could grant itself anything by writing a flow that says so.
-                # The user enables it in Missions → Build, having read what it grants.
+                # The user enables it in Missions, having read what it grants.
                 "enabled": 0}))
         except ValueError as e:
             return f"[error] {e}"
@@ -4956,7 +4956,7 @@ class Toolbox(usersmod.Scoped):
         lines.append(f"enabling it would grant {len(would)} permission(s): "
                      + ", ".join(f"{'deny ' if g['effect'] == 'deny' else ''}{g['resource']}"
                                  for g in would[:8]) + (" …" if len(would) > 8 else ""))
-        lines.append("Tell the user to open Missions → Build to read it and press Enable — "
+        lines.append("Tell the user to open Missions to read it and press Turn on — "
                      "you cannot enable it yourself, and a test run works before then.")
         if flowsmod.linked_members(flow) and getattr(self, "fabric", None):
             with contextlib.suppress(Exception):
@@ -5313,7 +5313,7 @@ class Toolbox(usersmod.Scoped):
                 return f"[error] a Zero's schedule runs at most every {ZERO_MIN_INTERVAL} minutes"
             if sum(1 for t in self.store.list_tasks() if t.get("space_id") == zero_space) >= ZERO_MAX_SCHEDULES:
                 return (f"[error] this Zero already has {ZERO_MAX_SCHEDULES} schedules. "
-                        f"Remove one in Missions → Schedule on the hub first")
+                        f"Remove one in Missions on the hub first")
         return self.scheduler.create_task(prompt, schedule_type, interval_minutes, at_time,
                                           delay_minutes, weekday=weekday, app_id=app_id,
                                           space_id=zero_space)
@@ -6963,7 +6963,7 @@ class Toolbox(usersmod.Scoped):
             # a mission's consent listed this recording's steps; they have changed since
             return (f"[refused] the recording “{rec['name']}” was changed after this mission was set up, so "
                     "its steps are no longer the ones that were agreed to. Tell the person to open the "
-                    "mission and save it again (Missions → Build, or bento job add …), and stop here.")
+                    "mission and save it again (Missions, or bento job add …), and stop here.")
         if not rec.get("steps"):
             return f"[error] the flow “{rec['name']}” has no steps yet. Add one first."
         steps, why = recordings.fill(rec, values if isinstance(values, dict) else {})
@@ -8281,7 +8281,7 @@ TOOL_SCHEMAS = [
                        "'whenever X happens, have someone…'. Saving the same name again edits it. "
                        "The flow is ALWAYS created disabled and you cannot enable it: its definition is a set "
                        "of standing permissions, so enabling it is the user's decision. Say what it would "
-                       "grant and point them at Missions → Build, where they turn it on. Anything that "
+                       "grant and point them at Missions, where they turn it on. Anything that "
                        "should keep happening on its own — watch a folder, every morning, when mail "
                        "arrives — belongs HERE, never in a cron job, launchd agent or background script "
                        "this OS cannot see or stop.",

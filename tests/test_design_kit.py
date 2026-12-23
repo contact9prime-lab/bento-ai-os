@@ -18,6 +18,12 @@ GUIDE = ROOT / "docs" / "design" / "guidelines.md"
 KIT_APPS = {
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
+    # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners
+    "14a-jobs.js": "job-tabs",
+    "14c-history.js": "job-h",
+    "14d-missionstudio.js": "ms-",
+    "14f-flows.js": "rcd-plan",
+    "14g-shortcuts.js": "auto-card",
 }
 
 

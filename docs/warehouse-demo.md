@@ -75,7 +75,7 @@ To see it act on its own, trip the compressor and don't ask anything. The demo s
 mission switched on, **cold-room-guard**: when cold room B is above -15 °C for 20 seconds, or its
 door has been open for two minutes, it starts by itself, reads the room, and asks you to switch the
 compressor back on. It can read zone-cold and switch nothing but that compressor, and every switch
-is still asked of you. It's an ordinary mission in Missions → Build, so you can change it, switch it
+is still asked of you. It's an ordinary mission in Missions, so you can change it, switch it
 off or delete it, and the demo leaves it as you left it. See
 [A mission that starts on its own](network.md#a-mission-that-starts-on-its-own).
 

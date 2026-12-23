@@ -122,9 +122,8 @@ const APP_CTX={
     :'the accounts screen — this machine has one user and has not turned accounts on',
   models:()=>'the local/cloud model manager (Ollama models, GPU/VRAM)',
   profile:()=>`the profile, "${typeof PROFILE_TAB!=='undefined'?PROFILE_TAB:'overview'}" tab: everything the agent knows about the user (memory, knowledge graph, soul)`,
-  jobs:()=>`the Missions app${typeof JOBS!=='undefined'&&JOBS.tab==='build'?', Build, "'+(typeof fabTab!=='undefined'?fabTab:'flows')+'" tab':''}${
-    (typeof fabTab!=='undefined'&&fabTab==='flows'&&typeof FLOW_SEL!=='undefined'&&FLOW_SEL)
-      ?', flow "'+FLOW_SEL+'" selected':''}`,
+  jobs:()=>`the Missions app, "${typeof JOBS!=='undefined'?(JOB_TAB_NAMES[JOBS.tab]||'Missions'):'Missions'}" tab${
+    typeof JOBS!=='undefined'&&JOBS.tab==='run'&&JOBS.view==='studio'&&MSTUDIO.sel?', mission "'+MSTUDIO.sel+'" open':''}`,
   flowrun:()=>`the Run Inspector, watching flow run ${typeof FG!=='undefined'&&FG.run?FG.run.slice(0,8):'(none)'}`,
   docs:()=>'the AgentOS manual',
   mcp:()=>'MCP server management (connections, tools, env)',

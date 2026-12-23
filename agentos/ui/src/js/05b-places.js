@@ -61,7 +61,7 @@ function placeBrief(tab){const go=()=>{if(typeof BRIEF==='object'&&BRIEF)BRIEF.t
 function placeFold(id){return ()=>openApp(id)}
 function placeMissions(tab,sub){return ()=>{
   if(typeof JOBS!=='undefined')JOBS.tab=tab;
-  if(sub&&typeof fabTab!=='undefined')fabTab=sub;
+  if(typeof JOBS!=='undefined'&&tab==='run'){JOBS.view=sub||'list';JOBS.pick=''}
   openApp('jobs');refreshApp('jobs');
 }}
 /* The Office's company panel (24g-company.js), opened once the window has painted. */
@@ -98,10 +98,9 @@ var PLACES=[
   ['Cloud standby','settings','Settings → System → Cloud standby',['cloud','standby','failover','offload','take over','hand back','move to the cloud','vps','always on'],placeSettings('system','Backup & cloud')],
   ['Suggested','brief','Brief → Suggested',['suggestion','suggestions','suggested','ideas','proposal','proposals','what should i do','recommend','recommendations','proactive'],placeBrief('suggested')],
   ['How I’m doing','brief','Brief → How I’m doing',['self check','self-check','selfcheck','health','what can you do','capabilities','what is not working','not working','gaps','fell short','mistakes','self aware','self evaluation','evaluate','status'],placeBrief('self')],
-  ['Run missions','jobs','Missions → Run',['mission','missions','job','jobs','recipe','recipes','daily','describe a mission','catalogue'],placeMissions('run')],
+  ['Missions','jobs','Missions',['workflow','workflows','mission','edit mission','missions','job','jobs','recipe','recipes','daily','describe a mission','catalogue'],placeMissions('run')],
   ['Flows','jobs','Missions → Flows',['flow','flows','workflow','workflows','recording','recordings','recorded','replay','steps','record steps','browser steps'],placeMissions('flows')],
-  ['Edit missions','jobs','Missions → Edit',['workflow','workflows','trigger','triggers','webhook','cron','schedule','orchestrator','fabric','automation','edit mission'],placeMissions('build','flows')],
-  ['Mission agents','jobs','Missions → Build → Agents',['roster','specialist','specialists','subagent','subagents','new agent'],placeMissions('build','agents')],
+  ['New mission','jobs','Missions → New mission',['new mission','trigger','triggers','webhook','cron','orchestrator','fabric','automation','build a mission'],placeMissions('run','new')],
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],

@@ -49,7 +49,7 @@
 .k .k-facts{display:flex;flex-wrap:wrap;gap:6px}
 .k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
 @container k (max-width:620px){
-  .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1}
+  .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1 0 auto}
   .k .k-title{font-size:24px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
 }
 
@@ -84,7 +84,7 @@
 @media (pointer:coarse){.k .k-btn.sm,.k .k-seg button{min-height:44px}.k .k-link{display:inline-flex;align-items:center;min-height:44px}}
 /* the touch kit (15-responsive.css) sets every window button to --tap (40px) at (0,2,2); a fingertip
    on the kit gets 44, so the kit's controls say it at (0,3,1) */
-body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touch .k .k-seg button{min-height:44px}
+body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev-touch .win .k .k-in.k-in.k-in,body.dev-touch .k .k-seg button{min-height:44px}
 .k .k-btn .k-ic svg{width:16px;height:16px}
 
 /* ---- tabs: words with a line under the one you're on ---- */
@@ -115,7 +115,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touc
 /* ---- section: a title, one line, then its content ---- */
 .k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
 .k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
-.k .k-sec-h>div{flex:1;min-width:0}
+.k .k-sec-h>div:first-child{flex:1;min-width:0}
 .k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
 .k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
 
@@ -146,15 +146,17 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touc
 
 /* ---- list: rows inside a card, divided by hairlines ---- */
 .k .k-list{display:flex;flex-direction:column}
-.k .k-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.k .k-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
 .k .k-row+.k-row{border-top:1px solid var(--k-line)}
 .k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
-.k .k-row-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.k .k-row-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .k .k-row-t{font-weight:600;color:var(--k-ink);overflow-wrap:anywhere}
 .k .k-row-s{font-size:var(--fs-sm);color:var(--k-mute);overflow-wrap:anywhere}
 .k .k-row-m{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-sm);color:var(--k-mute)}
 .k .k-chev{color:var(--k-faint)}
-@container k (max-width:620px){.k .k-row{flex-wrap:wrap}.k .k-row-m{width:100%;padding-left:0}}
+@container k (max-width:620px){
+  /* three buttons beside a title leave it one word wide: they go under it */
+  .k .k-flow .k-card-top:has(>.k-bar>:nth-child(3)){flex-wrap:wrap}.k .k-flow .k-card-top>.k-bar:has(>:nth-child(3)){width:100%;margin-left:-10px}}
 
 /* ---- fields ---- */
 /* a label is a block with a margin everywhere else (10-panels.css); in the kit it is the field itself */
@@ -282,3 +284,37 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-in,.k-check,.k-link,.k-stp),body.dev-touc
 .k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
 .k .k-aside>:last-child{position:sticky;top:12px}
 @container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}}
+
+/* ---- inline root: the kit inside a page that isn't on it yet (setup's steps) ---- */
+.k.k-inline{height:auto;overflow:visible;display:flex;flex-direction:column;gap:var(--k-gap)}
+
+/* ---- flow: what happens, top to bottom, each part a card you can press ---- */
+.k .k-flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.k .k-flow-i{position:relative;padding-left:26px;min-width:0}
+.k .k-flow-i:before{content:"";position:absolute;left:4px;top:22px;width:11px;height:11px;border-radius:50%;box-sizing:border-box;
+  background:var(--k-surface);border:2px solid color-mix(in srgb,var(--tint,var(--acc)) 70%,transparent)}
+.k .k-flow-i:not(:last-child):after{content:"";position:absolute;left:9px;top:35px;bottom:-34px;width:1px;background:var(--k-line-strong)}
+.k .k-flow-i.done:before{background:var(--ok);border-color:var(--ok)}
+.k .k-flow-i.now:before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px var(--k-acc-soft)}
+.k .k-flow-i>.k-card{padding:14px 16px;gap:6px;width:100%}
+.k .k-lines{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-md);color:var(--k-mute);overflow-wrap:anywhere}
+
+/* ---- side: a list of the things like this one, beside the one that's open (a wide page only) ---- */
+.k .k-side{display:grid;grid-template-columns:var(--side,230px) minmax(0,1fr);gap:var(--k-gap);align-items:start}
+.k .k-side>:last-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
+.k .k-nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px;min-width:0}
+.k .k-nav-i{display:flex;flex-direction:column;gap:1px;min-height:44px;justify-content:center;padding:8px 12px;border-radius:10px;border:0;background:none;
+  font:inherit;color:var(--k-ink);text-align:left;cursor:pointer;min-width:0}
+.k .k-nav-i:hover{background:var(--k-tone)}
+.k .k-nav-i.on{background:var(--k-acc-soft)}
+.k .k-nav-i b{font-size:var(--fs-md);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k .k-nav-i span{font-size:var(--fs-sm);color:var(--k-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container k (max-width:1180px){.k .k-side{grid-template-columns:minmax(0,1fr)}.k .k-side>.k-nav{display:none}}
+
+/* ---- a link inside a sentence, and words somebody wrote, kept as they wrote them ---- */
+.k .k-in-link{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;text-align:left;
+  color:color-mix(in srgb,var(--acc) 82%,var(--txt));text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.k .k-words{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-md);line-height:1.55;color:var(--k-ink);max-height:var(--h,340px);overflow:auto;
+  padding:12px 14px;border-radius:12px;background:var(--k-sunk);border:1px solid var(--k-line)}
+body.dev-touch .k .k-in-link{display:inline-flex;align-items:center}
+.k .k-list-in>.k-card{border-radius:12px;box-shadow:none}

@@ -11,7 +11,7 @@
    turned down is never offered again in this browser. Off is one switch in Settings →
    Appearance, remembered per account.
    Faces: GUI and SUI. A terminal has no desktop to watch; a Routine made here plays from
-   the prompt bar and Missions → Routines, and `run_automation` reaches it from any chat. */
+   the prompt bar and Missions → Shortcuts, and `run_automation` reaches it from any chat. */
 var WATCH={steps:[],quiet:0,offered:{},card:null};
 var WATCH_KEEP=60,WATCH_WINDOW=45*60*1000,WATCH_MIN=3,WATCH_MAX=6;
 
@@ -87,7 +87,7 @@ function watchOffer(hit){
   c.innerHTML=`<div class="pc-head"><span data-ic="sparkles">✦</span> I just watched you do that twice</div>
     <div class="pc-text">${words.map(w=>`<span class="wt-step">${esc(w)}</span>`).join('<span class="wt-arr">→</span>')}</div>
     <div class="pc-text mut">Make it one click? It becomes a Routine with a card on your desktop.</div>
-    <label class="wt-daily"><input type="checkbox" id="wt-daily"> Also play it every day at 9:00 ${pInfoSafe('Played on this desktop by your agent when the desktop is open. Change or stop it in Missions → Schedule.')}</label>
+    <label class="wt-daily"><input type="checkbox" id="wt-daily"> Also play it every day at 9:00 ${pInfoSafe('Played on this desktop by your agent when the desktop is open. Change or stop it in Missions.')}</label>
     <div class="pc-actions"><button class="pc-go" id="wt-yes">Make it one click</button><button class="pc-x" id="wt-no">Not this one</button></div>`;
   ($('#desktop')||document.body).appendChild(c);
   if(typeof popIn==='function')popIn(c,{origin:'bottom right'});
@@ -106,7 +106,7 @@ async function watchMake(hit,words,daily,card){
       const r=await apiJSON('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({prompt:`Run my desktop routine "${name}" with run_automation.`,schedule_type:'daily',at_time:'09:00'})});
       if(r&&r.ok===false)throw new Error(r.message||'the schedule was not saved');
-      toast('It plays every day at 9:00 on this desktop. Change it in Missions → Schedule.',{kind:'ok'});
+      toast('It plays every day at 9:00 on this desktop. Change it in Missions.',{kind:'ok'});
     }
     watchDecline(hit.sig);            // made: never offered again
     card.remove();

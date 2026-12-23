@@ -232,10 +232,10 @@ def test_the_terminal_prints_the_history_with_the_server_down(tmp_path):
 
 def test_the_page_has_the_tab_the_buttons_and_the_word():
     jobs = (JS / "14a-jobs.js").read_text()
-    assert "'history'" in jobs and "'History'" in jobs and "renderJobHistory(body)" in jobs
-    assert "jobHistoryFor({mission:" in jobs, "a mission row opens its own runs"
-    sched = (JS / "15-scheduler-taskmgr.js").read_text()
-    assert "jobHistoryFor({task_id:" in sched, "a schedule row opens its own runs"
+    assert "history:'History'" in jobs and "renderJobHistory(body)" in jobs
+    assert "jobHistoryFor({task_id:t.id})" in jobs, "a schedule opens its own runs"
+    studio = (JS / "14d-missionstudio.js").read_text()
+    assert "/api/missions/history?mission=" in studio, "a mission has its own runs on its page"
     hist = (JS / "14c-history.js").read_text()
     assert "/api/missions/history" in hist and "fgWatch(" in hist and "openConv(" in hist
     places = (JS / "05b-places.js").read_text()

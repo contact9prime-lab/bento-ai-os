@@ -96,39 +96,19 @@ function rcdRow(w,r){
   const el=document.createElement('div');el.className='rcd-row';el.setAttribute('role','listitem');
   const last=r.last&&r.last.at?(r.last.ok?`last run ${rcdTook(r.last.ms)}`:'last run stopped'):'not run yet';
   el.innerHTML=`<div class="rcd-top"><div class="rcd-nm"><b></b><span></span></div><button class="pact rcd-go">▶ Replay</button></div>
-    <div class="rcd-vals"></div><div class="rcd-more" hidden></div>
-    <div class="rcd-acts"><button class="endbtn rcd-steps">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-xray" title="What runs where, on the Stage">⌖ X-ray</button><button class="endbtn rcd-del">Remove</button></div>`;
+    <div class="rcd-vals"></div>
+    <div class="rcd-acts"><button class="endbtn rcd-steps" title="Its steps, in Missions → Flows">Steps</button><button class="endbtn rcd-sched">Schedule…</button><button class="endbtn rcd-xray" title="What runs where, on the Stage">⌖ X-ray</button><button class="endbtn rcd-del">Remove</button></div>`;
   el.querySelector('b').textContent=r.name;
   el.querySelector('.rcd-nm span').textContent=[`${r.count} step${r.count===1?'':'s'}`,(r.sites||[]).slice(0,2).join(', '),last,
     r.secret?'stops for you to type':'' ].filter(Boolean).join(' · ');
-  // the missions that play it, each a door to that mission in the Mission Studio
-  if((r.missions||[]).length&&typeof jobStudio==='function'){
-    const by=document.createElement('div');by.className='rcd-by';by.append('Played by ');
-    r.missions.forEach((m,i)=>{if(i)by.append(', ');const b=document.createElement('button');b.className='linkbtn';
-      b.textContent=m;b.onclick=()=>{JOBS.tab='run';openApp('jobs');setTimeout(()=>jobStudio(m),200)};by.append(b)});
-    el.querySelector('.rcd-nm').appendChild(by)}
   const vals=el.querySelector('.rcd-vals');
   Object.keys(r.values||{}).forEach(k=>{const lab=document.createElement('label');lab.textContent=k+' ';
     const inp=document.createElement('input');inp.dataset.v=k;inp.placeholder=r.values[k]||k;inp.setAttribute('aria-label',k);
     lab.appendChild(inp);vals.appendChild(lab)});
   if(!r.count){const g=el.querySelector('.rcd-go');g.disabled=true;g.title='Add a step first'}
   el.querySelector('.rcd-go').onclick=()=>{const v={};vals.querySelectorAll('input').forEach(i=>{if(i.value.trim())v[i.dataset.v]=i.value});rcdRun(r.id,v)};
-  el.querySelector('.rcd-steps').onclick=()=>{const m=el.querySelector('.rcd-more');m.hidden=!m.hidden;
-    if(!m.hidden){m.innerHTML='';const ol=document.createElement('ol');(r.steps||[]).forEach((s,i)=>{const li=document.createElement('li');
-        const t=document.createElement('span');t.textContent=s;li.appendChild(t);
-        // a step a person added (code, ask, app, send) can be taken out again
-        if((r.work||[]).includes(i))li.className='rcd-work';
-        {const x=document.createElement('button');x.className='endbtn rcd-x';x.textContent='Take out';
-          x.setAttribute('aria-label','Take out step '+(i+1));x.onclick=()=>rcdDropStep(r,i);li.appendChild(x)}
-        ol.appendChild(li)});m.appendChild(ol);
-      m.appendChild(rcdAddStep(r));
-      m.appendChild(rcdPlanBox(r));
-      if((r.commits||[]).length){const lab=document.createElement('label');lab.className='rcd-trust';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.trusted;
-        cb.onchange=()=>apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trusted:cb.checked})}).catch(e=>toast(e.message,{kind:'err'}));
-        lab.appendChild(cb);lab.appendChild(document.createTextNode(' Don’t ask before it presses '+r.commits.join(', ')));m.appendChild(lab)}
-      (r.secrets||[]).forEach(x=>m.appendChild(rcdSecretRow(r,x)))}
-    RCD.steps=m.hidden?'':r.id};
-  if(RCD.steps===r.id)setTimeout(()=>{const m=el.querySelector('.rcd-more');if(m&&m.hidden)el.querySelector('.rcd-steps').click()},0);
+  // a flow is read, changed and given its passwords in one place (14f-flows.js)
+  el.querySelector('.rcd-steps').onclick=()=>{JOBS.tab='flows';openApp('jobs');flowOpen(r.id)};
   el.querySelector('.rcd-sched').onclick=()=>rcdSchedule(r);
   // what runs where, step by step, drawn from the flow itself (xray.recording)
   el.querySelector('.rcd-xray').onclick=()=>stageXray({recording:r.id},'X-ray · '+r.name);
@@ -137,92 +117,15 @@ function rcdRow(w,r){
     try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id),{method:'DELETE'})}catch(e){toast(e.message,{kind:'err'})}};
   return el;
 }
-/* A flow's work steps (recordings.WORK_KINDS): code, a question for one of your agents, an
-   action of one of your apps, a message to your phone. Added by a person here, between the
-   recorded browser steps; each runs through the gate as the agent replaying it. {last} in a
-   step is the answer of the step before it. Text nodes and form fields only. */
-var RCD_STEP_KINDS=[['code','Run code'],['ask','Ask an agent'],['app','Ask an app'],['send','Send a message']];
-function rcdAddStep(r){
-  const box=document.createElement('div');box.className='rcd-add';
-  const head=document.createElement('div');head.className='rcd-addh';
-  const kind=document.createElement('select');kind.setAttribute('aria-label','What kind of step');
-  RCD_STEP_KINDS.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.appendChild(o)});
-  const at=document.createElement('select');at.setAttribute('aria-label','Where it goes');
-  for(let i=0;i<=(r.count||0);i++){const o=document.createElement('option');o.value=String(i);o.textContent=i===(r.count||0)?'at the end':'before step '+(i+1);at.appendChild(o)}
-  at.value=String(r.count||0);
-  const lab=document.createElement('b');lab.textContent='Add a step ';
-  head.append(lab,kind,at);box.appendChild(head);
-  const fields=document.createElement('div');fields.className='rcd-addf';box.appendChild(fields);
-  const field=(name,ph,big)=>{const e=document.createElement(big?'textarea':'input');e.dataset.k=name;e.placeholder=ph;e.setAttribute('aria-label',ph);if(big)e.rows=big;fields.appendChild(e);return e};
-  const draw=()=>{fields.innerHTML='';const k=kind.value;
-    if(k==='code')field('code','Python to run, in the sandbox',4);
-    if(k==='ask'){field('agent','Which agent, like analyst');field('task','What to ask. {last} is the step before’s answer',3)}
-    if(k==='app'){field('app','Which app, like My Day');field('service','Its action, like summary (optional)');field('input','What to give it. {last} works here too',2)}
-    if(k==='send'){const to=document.createElement('select');to.dataset.k='to';to.setAttribute('aria-label','Where to send');
-      [['telegram','Your Telegram'],['whatsapp','Your WhatsApp'],['notify','This screen']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;to.appendChild(o)});
-      fields.appendChild(to);field('text','What to send. {last} is the step before’s answer',2)}};
-  kind.onchange=draw;draw();
-  const go=document.createElement('button');go.className='pact';go.textContent='Add it';
-  go.onclick=async()=>{const step={kind:kind.value};fields.querySelectorAll('[data-k]').forEach(e=>{step[e.dataset.k]=e.value});
-    go.disabled=true;
-    try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({at:+at.value,step})});toast('✓ Added. A mission that replays it needs saving again.',{kind:'ok'});RCD.steps=r.id}
-    catch(e){toast(e.message,{kind:'err'});go.disabled=false}};
-  box.appendChild(go);
-  // or record what you do in the Web window, put in at the place chosen above
-  const rec=document.createElement('button');rec.className='endbtn rcd-here';
-  {const ic=document.createElement('i');ic.className='rcd-ic';ic.setAttribute('aria-hidden','true');
-    rec.append(ic,document.createTextNode(' Record browser steps here'))}
-  rec.title='Opens the Web window. What you do there goes into this flow at the place chosen above.';
-  rec.onclick=()=>rcdRecordInto(r,+at.value);
-  box.appendChild(rec);
-  return box;
-}
 async function rcdDropStep(r,i){
   try{await apiJSON('/api/recordings/'+encodeURIComponent(r.id)+'/steps/'+i,{method:'DELETE'});RCD.steps=r.id}
   catch(e){toast(e.message,{kind:'err'})}
 }
-/* One password or code step: kept in your vault and typed for you on a replay, or typed by
-   you each time. The value goes from this field to the vault and nowhere else; the box is
-   text drawn as dots (secretField), never a password field, or the browser's own password
-   manager offers to fill and save it. */
-function rcdSecretRow(r,x){
-  const el=document.createElement('div');el.className='rcd-sec';
-  const say=document.createElement('div');say.className='rcd-secsay';
-  const b=document.createElement('b');b.textContent=`Step ${x.step+1}: ${x.field||'a password or a code'}`;
-  const sm=document.createElement('small');
-  sm.textContent=x.kept?'Your vault keeps it and a replay types it for you.':'A replay stops here for you to type it.';
-  say.append(b,sm);el.appendChild(say);
-  const acts=document.createElement('div');acts.className='rcd-secacts';
-  const url='/api/recordings/'+encodeURIComponent(r.id)+'/secret';
-  if(x.kept){
-    const f=document.createElement('button');f.className='endbtn';f.textContent='Forget it';
-    f.onclick=async()=>{f.disabled=true;
-      try{await apiJSON(url+'/'+x.step,{method:'DELETE'});toast('Forgotten. A replay asks you again.')}
-      catch(e){toast(e.message,{kind:'err'});f.disabled=false}};
-    acts.appendChild(f);
-  }else{
-    const id='rcd-sec-'+r.id+'-'+x.step;
-    acts.innerHTML=secretField(id,'Type it once to keep it','rcd-secin');
-    const inp=acts.querySelector('input');inp.setAttribute('aria-label','What goes into '+(x.field||'this step'));
-    const k=document.createElement('button');k.className='pact';k.textContent='Keep in my vault';
-    k.onclick=async()=>{
-      if(!inp.value){inp.focus();return}
-      k.disabled=true;
-      try{await apiJSON(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:x.step,value:inp.value})});
-        inp.value='';toast('✓ Kept in your vault. A replay types it for you.',{kind:'ok'})}
-      catch(e){toast(e.message,{kind:'err'});k.disabled=false}};
-    inp.onkeydown=e=>{if(e.key==='Enter')k.click()};
-    acts.appendChild(k);
-  }
-  el.appendChild(acts);
-  return el;
-}
 /* A recording as a mission: Missions opens on the recipe that replays one on a schedule,
-   with this recording chosen (jobPickable reads JOBS.want). The consent there lists the
+   with this recording chosen (jobPicked reads JOBS.want). The consent there lists the
    recording's steps, the sites and who presses what it posts; nothing is saved here. */
 function rcdSchedule(r){
-  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.pick='';
+  JOBS.want={recipe:'replay-recording',answers:{recording:r.name}};JOBS.tab='run';JOBS.view='new';JOBS.pick='';
   openApp('jobs');refreshApp('jobs');
 }
 function rcdSaveCard(w,pn,d){
@@ -283,7 +186,9 @@ async function rcdRun(id,values,confirm){
 function rcdEvent(ev){
   if(ev.type==='recordings'){
     rcdLoad(true).then(()=>{(typeof winsOf==='function'?winsOf('browser'):[]).forEach(w=>{if(RCD.panel[w.id]==='list')rcdPanel(w,'list')});
-      document.querySelectorAll('.job-flows').forEach(b=>{if(!b.contains(document.activeElement))jobFlows(b)})});
+      // never under somebody typing a step
+      const j=(winsOf('jobs')||[])[0],b=j&&j.el.querySelector('.wbody');
+      if(b&&JOBS.tab==='flows'&&!(b.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))refreshApp('jobs')});
   }else if(ev.type==='recording_run'&&ev.phase==='end'){
     toast(ev.words||'The replay ended',ev.ok?{kind:'ok'}:{kind:'warn',label:'Show',go:()=>openApp('browser')});
   }else if(ev.type==='recording_offer'){
@@ -374,20 +279,6 @@ async function rcdNew(name){
     toast('✓ Made “'+got.recording.name+'”. Add its first step.',{kind:'ok'});return got.recording}
   catch(e){toast(e.message,{kind:'err'});return null}
 }
-/* Missions → Flows: every flow, with ＋ New flow. The rows are the Web window's (rcdRow). What a
-   flow is said once, by the tab (JOB_TAB_WORDS.flows). */
-async function jobFlows(box){
-  if(!box)return;
-  box.innerHTML=`<div class="job-flow-new"><input class="job-flow-name" maxlength="60" placeholder="Name a new flow, like Morning orders" aria-label="New flow's name">
-      <button class="pact job-flow-go">＋ New flow</button></div>
-    <div class="rcd-list job-flow-list" role="list"></div>`;
-  const inp=box.querySelector('.job-flow-name'),go=box.querySelector('.job-flow-go');
-  const make=async()=>{go.disabled=true;const got=await rcdNew(inp.value);go.disabled=false;if(got){inp.value='';jobFlows(box)}};
-  go.onclick=make;inp.onkeydown=e=>{if(e.key==='Enter')make()};
-  const list=await rcdLoad(true),l=box.querySelector('.job-flow-list');if(!l)return;
-  if(!list.length){l.innerHTML='<div class="rcd-none">No flows yet. Name one above and add its steps, or record one in the Web window.</div>';return}
-  l.innerHTML='';list.forEach(r=>l.appendChild(rcdRow(null,r)));
-}
 /* ✦ Draft the steps: the AI proposes steps from the person's words (POST /api/recordings/{id}/plan,
    recordings.read_plan), and nothing is saved until the person adds each one. A part in a web page
    comes back as words, never as clicks: "Do it in the browser" hands it to their agent in Chat as
@@ -395,31 +286,6 @@ async function jobFlows(box){
    (browser_wait_for_person), and adds what it did to this flow on a card (flow_add_browser_steps).
    The state is RCD.plan[id]: the list repaints on every change, so a draft must outlive it. */
 function rcdPlanState(id){RCD.plan=RCD.plan||{};return RCD.plan[id]||(RCD.plan[id]={q:'',items:[],dropped:[],busy:false,by:''})}
-function rcdPlanBox(r){
-  const st=rcdPlanState(r.id);
-  const box=document.createElement('div');box.className='rcd-add rcd-plan';
-  const head=document.createElement('b');head.textContent='✦ Draft the steps with AI';box.appendChild(head);
-  const q=document.createElement('textarea');q.rows=2;q.maxLength=2000;q.value=st.q;
-  q.placeholder='What should this flow do? Like: every morning, get yesterday’s orders from the shop’s admin page and send me the total';
-  q.setAttribute('aria-label','What the flow should do');q.oninput=()=>{st.q=q.value};box.appendChild(q);
-  const go=document.createElement('button');go.className='pact';go.textContent=st.busy?'Drafting…':'Draft the steps';go.disabled=st.busy;
-  go.onclick=()=>rcdPlanAsk(r,st);box.appendChild(go);
-  if(st.items.length){
-    const note=document.createElement('div');note.className='mut rcd-plan-note';
-    note.textContent='Proposed'+(st.by?' by '+st.by:'')+'. Nothing is added until you add it.';box.appendChild(note);
-    const ol=document.createElement('ol');ol.className='rcd-plan-list';
-    st.items.forEach((it,i)=>{const li=document.createElement('li');
-      const t=document.createElement('span');t.textContent=it.words||it.what||'';li.appendChild(t);
-      const b=document.createElement('button');b.className='endbtn';
-      if(it.done){b.textContent=it.done;b.disabled=true}
-      else if(it.kind==='browse'){b.textContent='Do it in the browser';b.title='Your agent does this in the Web window and asks you to sign in where a page needs it. Then it adds its steps to this flow, on a card you answer.';b.onclick=()=>rcdPlanBrowse(r,st,i)}
-      else{b.textContent='Add';b.onclick=()=>rcdPlanAdd(r,st,i)}
-      li.appendChild(b);ol.appendChild(li)});
-    box.appendChild(ol)}
-  if(st.dropped.length){const d=document.createElement('div');d.className='mut rcd-plan-note';
-    d.textContent='Left out: '+st.dropped.slice(0,4).join('; ');box.appendChild(d)}
-  return box;
-}
 async function rcdPlanAsk(r,st){
   if(!st.q.trim())return toast('Say what the flow should do',{kind:'warn'});
   st.busy=true;st.items=[];st.dropped=[];RCD.steps=r.id;rcdPlanRepaint();
@@ -461,7 +327,4 @@ async function rcdHandToAgent(task){
   if(typeof send==='function')send();
   toast('Your agent is doing it in the Web window. Sign in there when it asks.',{kind:'info'});
 }
-function rcdPlanRepaint(){
-  document.querySelectorAll('.rcd-plan').forEach(b=>{const row=b.closest('.rcd-row');if(!row)return;
-    const r=(RCD.list||[]).find(x=>x.id===RCD.steps);if(r&&row.querySelector('.rcd-more')&&!row.querySelector('.rcd-more').hidden)b.replaceWith(rcdPlanBox(r))});
-}
+function rcdPlanRepaint(){if(JOBS.tab==='flows')refreshApp('jobs')}

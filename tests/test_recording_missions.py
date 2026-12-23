@@ -290,9 +290,13 @@ def test_no_agent_tool_reaches_the_vault_or_keeps_a_password():
 
 def test_the_pages_parts_are_there_and_the_box_is_not_a_password_field():
     js = (SRC / "js" / "04h-recordings.js").read_text()
-    row = js[js.index("function rcdSecretRow"):js.index("/* A recording as a mission")]
-    assert "secretField(" in row and "type=\"password\"" not in row and "innerHTML=secretField" in row
-    assert "textContent" in row and "'/secret'" in row
+    tab = (SRC / "js" / "14f-flows.js").read_text()
+    row = tab[tab.index("function flowSecrets("):]
+    assert "kSecret(" in row and "'/secret'" in row
+    # the kit's secret box is text drawn as dots, never a login form's field
+    kit = (SRC / "js" / "00l-kit.js").read_text()
+    box = kit[kit.index("function kSecret("):][:420]
+    assert "k-secret" in box and "data-1p-ignore" in box and "'password'" not in box
     seal = (SRC / "js" / "11o-seal.js").read_text()
     assert "/api/vault/item" in seal and "Reinstate" in seal and "Revoke" in seal
     # the list is drawn with text nodes: a label may carry a recording's name, which is the person's words

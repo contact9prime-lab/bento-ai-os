@@ -172,8 +172,8 @@ CATALOGUE: list[Channel] = [
         what="Other services calling in over HTTP to start a flow, like a form, "
              "a CI job, a device or a monitor that noticed something.",
         reach="Whoever holds a flow's hook secret. Each trigger has its own; rotating it "
-              "in Missions → Build revokes every caller at once.",
-        reach_panel="Missions → Build",
+              "in Missions revokes every caller at once.",
+        reach_panel="Missions",
         note="A webhook body is content from outside this machine, so a flow started by "
              "one runs tainted: risky steps are shown to you rather than assumed.",
     ),

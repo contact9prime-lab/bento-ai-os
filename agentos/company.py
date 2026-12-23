@@ -1879,7 +1879,7 @@ def audit_conflict(dept: dict, flow: dict) -> str:
               for r in (flow.get("roster") or [])]
     if AUDITOR in roster:
         return (f"the auditor is on the {flow['name']} roster, so it may have done some of "
-                f"this work. Take it off the roster in Missions → Build.")
+                f"this work. Take it off the roster in Missions.")
     return ""
 
 

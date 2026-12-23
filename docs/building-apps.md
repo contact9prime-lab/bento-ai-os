@@ -135,7 +135,7 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
   with that chat behind it, the phone is told where it is, and asking in the same chat changes it.
   The Map's *Built in* says which chat and where.
 - An app doesn't set up a mission by itself. When it needs fresh numbers while it's closed, or you
-  ask (*check the prices every 10 minutes*), it gets a schedule, which shows in Missions → Schedule,
+  ask (*check the prices every 10 minutes*), it gets a schedule, which shows in Missions,
   in App Studio's Schedules tab and on its Map.
 
 ![App Studio showing the chat an app was built in, with Open in Chat](screenshots/studio-built-in-chat.png)
@@ -234,7 +234,7 @@ A schedule for an app belongs to that app. Ask for one in App Studio's Builder, 
 built the app, or let the app make it itself, and it is the same schedule in three places:
 
 - App Studio has a **Schedules** tab beside Versions and Permissions, with each schedule's last run.
-- **Missions → Schedule** lists it with *for Volume Compression Tracker* and an **Open app** button.
+- **Missions** lists it with *for Volume Compression Tracker* and an **Open app** button.
 - The chat and the Builder say *Scheduled for this app* with **Open in Missions**.
 
 A schedule always asks you first, on the usual approval card, because it keeps running after the

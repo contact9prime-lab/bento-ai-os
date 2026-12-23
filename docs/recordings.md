@@ -22,13 +22,13 @@ You can make a recording two ways:
 
 ## Build a flow in Bento
 
-A flow doesn't have to start in the browser. In Missions, on the **Flows** tab, type a name and press **＋ New flow**. Then add its steps in order: run code, ask one of your agents, ask one of your apps, or send a message. Each step can use what the one before it answered (`{last}`).
+A flow doesn't have to start in the browser. In Missions, on the **Flows** tab, press **New flow** and give it a name. Then add its steps in order: run code, ask one of your agents, ask one of your apps, or send a message. Each step can use what the one before it answered (`{last}`).
 
 When part of it happens in a browser, choose where it goes and press **Record browser steps here**. The Web window opens and its bar says which flow you are recording into. Do the steps in the page and press **Stop and keep**: they go into the flow at that place. Any step can be taken out again.
 
 A flow built on the Flows tab, with a code step and the place for browser steps.
 
-![A flow called Morning orders on the Missions tab, with Add a step and Record browser steps here](screenshots/flow-build-steps-desk.png)
+![A flow called Morning orders on the Flows tab, with Add a step and Record browser steps here](screenshots/flow-build-steps-desk.png)
 
 The Web window while it records into that flow.
 
@@ -40,19 +40,19 @@ The whole flow on the Stage with ⌖ X-ray: the browser step, then the code step
 
 On a phone the Flows tab is one column. Each flow says which missions play it.
 
-![The Flows tab on a phone: Check prices, played by morning-picks](screenshots/flows-tab-phone.png)
+![The Flows tab on a phone: Morning orders, two steps, not run yet](screenshots/flows-tab-phone.png)
 
 From a terminal: `bento recordings new NAME`, then `bento recordings step NAME --code …`. Your agent can do it too: `flow_add_step` with a new name makes the flow, and you say yes on a card that shows the step.
 
 ## Let the AI draft the steps
 
-Under a flow's steps, **✦ Draft the steps with AI** takes what you want in your own words ("every Monday, get my statement from the Ledger, sum it up in two lines and tell me") and proposes the steps. Nothing goes in until you press **Add** on a step. Your machine's brain proposes them, and only from the kinds of step a flow has: code, one of your agents, one of your apps, a message. A question for an agent you don't have, or an app you don't have, is left out and said.
+Under a flow's steps, **Or let the AI draft them** takes what you want in your own words ("every Monday, get my statement from the Ledger, sum it up in two lines and tell me") and proposes the steps. Nothing goes in until you press **Add** on a step. Your machine's brain proposes them, and only from the kinds of step a flow has: code, one of your agents, one of your apps, a message. A question for an agent you don't have, or an app you don't have, is left out and said.
 
 A part that happens in a web page comes back in words, never as clicks the AI made up. Press **Do it in the browser** and your agent does it in the Web window, in a chat of its own. When a page asks you to sign in, or shows a code, it stops and asks you; you do that part, and it carries on. Then it asks to add what it did to your flow, on a card that lists each step. Your sign-in isn't kept, so a replay that meets the sign-in page again stops there for you.
 
 The AI's proposal, with the web part in words and a made-up click left out.
 
-![Draft the steps with AI on a flow: a browser part with Do it in the browser, a question for an agent and a message, each with Add](screenshots/flow-ai-draft-desk.png)
+![The AI's steps for a flow: a browser part with Do it in the browser, a question for an agent and a message, each with Add](screenshots/flow-ai-draft-desk.png)
 
 The agent waits for you in the chat, and the Web window asks you to sign in.
 
@@ -113,7 +113,7 @@ drags, right-clicks and drop-down lists drawn by the browser itself aren't recor
 A replay that stops for a password can't run while you're away. So a password step can be kept in
 your [vault](vault.md):
 
-1. In the Web window press **▶**, then **Steps** on the recording.
+1. In Missions → **Flows**, open the recording (**Steps** on it in the Web window goes there).
 2. Under the steps, each password or code step has a box. Type it once and press **Keep in my
    vault**.
 
@@ -129,7 +129,7 @@ to asking.
 - On a machine with accounts your vault is sealed with your password. Each secret there has its
   own choice for [while you're away](vault.md#on-a-machine-with-accounts-sealed-with-your-password).
 
-![A recording's steps in the Web window, with a box under them to type the password once and a Keep in my vault button](screenshots/recordings-vault-ask-desk.png)
+![A recording's steps in Missions, with a box under them to type the password once and a Keep in my vault button](screenshots/recordings-vault-ask-desk.png)
 
 ![The same recording after both were kept: each step says your vault keeps it and a replay types it for you, with Forget it](screenshots/recordings-vault-kept-desk.png)
 
@@ -151,7 +151,7 @@ page it ended on, and does what you said.
   that mission.
 - A password that isn't kept, or is revoked, stops the run. With nobody at the desktop the
   question goes to your paired phone, or to the Brief.
-- Any mission can use a recording: open the mission and add it under **Executor → Add to it**, and its agents replay it between their other steps.
+- Any mission can use a recording: open the mission and add it in its **Executor**, under **Recordings it may replay**, and its agents replay it between their other steps.
 
 From a terminal: `bento job add replay-recording --recording "NAME" --then "what to do with it"`.
 
@@ -162,8 +162,8 @@ From a terminal: `bento job add replay-recording --recording "NAME" --then "what
 A replayed step is the same browser step your agent takes, decided by the same rules, and each one
 is in the ledger.
 
-- **A replay that posts, sends or pays asks first.** The question names what it presses. In the
-  list, under **Steps**, you can say a recording needn't ask.
+- **A replay that posts, sends or pays asks first.** The question names what it presses. On
+  the flow's page you can say it needn't ask.
 - **Your agent's replay is asked once.** At the default autonomy the card lists every step, and one
   yes covers them. Anything that must be your own decision is still asked: a post by a specialist
   or a mission, or a step after your agent read something from outside.

@@ -87,10 +87,10 @@ def open_page(b, name):
 def studio(pg, name, tab=""):
     pg.evaluate("n => {JOBS.tab='run';JOBS.view='list';if(typeof MSTUDIO==='object')MSTUDIO.tab='flow';"
                 "openApp('jobs');setTimeout(()=>jobStudio(n),300)}", name)
-    pg.wait_for_selector(".ms .ms-flow", timeout=20000)
+    pg.wait_for_selector(".win .k .k-flow", timeout=20000)
     pg.wait_for_timeout(600)
     if tab:
-        pg.locator(".ms-tab", has_text=tab).click()
+        pg.locator(".win .k-tab", has_text=tab).click()
         pg.wait_for_timeout(600)
 
 
@@ -123,25 +123,22 @@ def main():
             ctx, pg, errs = open_page(b, "desk")
             studio(pg, "weekly-plan", "Executor")
             pg.screenshot(path=str(OUT / "before-executor-desk.png"))
-            pg.locator(".ms-exec .ms-add > summary").click()
-            pg.wait_for_timeout(800)
-            row = pg.locator(".ms-exec .ms-addrow", has_text="Missions and departments it may start")
+            row = pg.locator(".win .k-sec", has=pg.locator("h2", has_text="Missions and departments it may start")).last
             check(row.count() == 1, "the Add box has a row for missions and departments")
             opts = row.locator("select option").all_inner_texts()
-            check("the Sales department" in opts, f"the picker names the desk as a department: {opts}")
+            check(any("the sales department" in o.lower() for o in opts), f"the picker names the desk as a department: {opts}")
             row.locator("select").select_option("sales-desk")
-            row.locator("button", has_text="Add").click()
             pg.wait_for_timeout(1500)
-            row = pg.locator(".ms-exec .ms-addrow", has_text="Missions and departments it may start")
-            chips = row.locator(".ms-chip").all_inner_texts()
+            row = pg.locator(".win .k-sec", has=pg.locator("h2", has_text="Missions and departments it may start")).last
+            chips = row.locator(".k-row").all_inner_texts()
             check(any("the Sales department" in c for c in chips), f"the department stays on the list: {chips}")
-            check("It may start the Sales department" in pg.inner_text(".ms-sum"), "the summary says what it may start")
-            perms = " ".join(pg.locator(".ms-exec .ms-g").all_inner_texts())
-            check("start the Sales department" in perms, "the permission is in words in the list")
+            check("It may start the Sales department" in pg.inner_text(".win .k-head"), "the summary says what it may start")
+            perms = " ".join(pg.locator(".win .k-row").all_inner_texts()).lower()
+            check("start the sales department" in perms, "the permission is in words in the list")
             row.evaluate("e=>e.scrollIntoView({block:'center'})")
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(OUT / "calls-add-desk.png"))
-            pg.locator(".ms-exec").evaluate("e=>e.scrollIntoView({block:'start'})")
+            pg.locator(".win .k-tabs").evaluate("e=>e.scrollIntoView({block:'start'})")
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(OUT / "calls-executor-desk.png"))
             d = call("GET", "/api/missions/weekly-plan/detail")
@@ -159,7 +156,7 @@ def main():
                   f"{desk and desk[0].get('started_by')!r}")
             studio(pg, "weekly-plan")
             pg.screenshot(path=str(OUT / "calls-flow-desk.png"))
-            insp = " ".join(pg.inner_text(".ms-insp").split())
+            insp = " ".join(pg.inner_text(".win .k-aside, .win .k-split").split())
             check("starts the Sales department" in insp and "Ada Bakery" in insp, f"the last run shows the start and the answer: {insp[:160]!r}")
             studio(pg, "sales-desk", "Runs")
             pg.screenshot(path=str(OUT / "calls-desk-runs-desk.png"))
@@ -167,13 +164,11 @@ def main():
             ctx.close()
             ctx, pg, errs = open_page(b, "phone")
             studio(pg, "weekly-plan", "Executor")
-            pg.locator(".ms-exec .ms-add > summary").click()
-            pg.wait_for_timeout(800)
-            row = pg.locator(".ms-exec .ms-addrow", has_text="Missions and departments it may start")
+            row = pg.locator(".win .k-sec", has=pg.locator("h2", has_text="Missions and departments it may start")).last
             row.evaluate("e=>e.scrollIntoView({block:'center'})")
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(OUT / "calls-add-phone.png"))
-            small = pg.evaluate("""()=>[...document.querySelectorAll('.ms-exec .ms-addrow button,.ms-exec .ms-addrow select,.ms-exec .ms-addrow input')]
+            small = pg.evaluate("""()=>[...document.querySelectorAll('.win .k button,.win .k select,.win .k .k-in')]
               .filter(e=>e.offsetParent).map(e=>[e.textContent.trim().slice(0,20),Math.round(e.getBoundingClientRect().height)])
               .filter(x=>x[1]<44)""")
             check(not small, f"phone: every control in the Add box is at least 44px tall: {small[:5]}")

@@ -49,9 +49,10 @@ def test_the_executor_panel_lists_uses_and_adds():
     ex = STUDIO[STUDIO.index("function msExecutor("):STUDIO.index("async function msExecParts(")]
     row = STUDIO[STUDIO.index("function msGrantRow("):STUDIO.index("function msGrantList(")]
     for needle in ("Refused, not in its executor", "Sites it works on", "Recordings it may replay",
-                   "Tools it uses itself", "Runs a day at most", "msAddBox(d)"):
-        assert needle in ex, needle
-    assert "ms-use" in row and "msExecSet(d.name,x.key" in row
+                   "Tools it uses itself", "Runs a day at most"):
+        assert needle in STUDIO, needle
+    assert "msAddBox(d)" in ex
+    assert "'Used '+" in row and "Not used yet" in row and "msExecSet(d.name,x.key" in row
     assert "/executor/parts" in STUDIO and "async function msExecParts" in STUDIO
     srv = (ROOT / "agentos" / "server.py").read_text()
     assert '@app.put("/api/missions/{name}/executor/parts")' in srv and "flowsmod.set_parts" in srv

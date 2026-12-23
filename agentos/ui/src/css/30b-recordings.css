@@ -24,53 +24,33 @@
 .rcd-row{border:1px solid var(--bdr,rgba(128,128,128,.25));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
 .rcd-top{display:flex;gap:10px;align-items:center}
 .rcd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.rcd-nm b{overflow-wrap:anywhere}.rcd-nm span{color:var(--dim);font-size:12px}
-.rcd-by{color:var(--dim);font-size:12px}.rcd-by .linkbtn{font-size:12px;padding:0}
-body.phone .rcd-by .linkbtn,body.dev-touch .rcd-by .linkbtn{min-height:44px;padding:0 4px}
+.rcd-nm b{overflow-wrap:anywhere}
+.rcd-nm span{color:var(--dim);font-size:12px}
 .rcd-row .pact,.rcd-row .endbtn,.bw-panel .pact,.bw-panel .endbtn{min-height:var(--tap,34px)}
 .rcd-acts{display:flex;gap:8px}
-.rcd-vals{display:flex;flex-direction:column;gap:6px}.rcd-vals:empty{display:none}
+.rcd-vals{display:flex;flex-direction:column;gap:6px}
+.rcd-vals:empty{display:none}
 .rcd-vals label,.rcd-f{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:12px}
 .rcd-vals input,.rcd-f input{min-height:var(--tap,34px);font-size:14px}
-.rcd-more ol,.rcd-items{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
+.rcd-items{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 .rcd-items li label{display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
-.rcd-items input[type=checkbox],.rcd-trust input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.rcd-items input[type=checkbox]{width:18px;height:18px;flex:none;margin:1px 0 0}
 .rcd-ask{color:var(--dim);font-size:12px;flex-wrap:wrap;align-items:center!important;margin-top:2px}
 .rcd-ask input:not([type=checkbox]){min-height:30px;flex:1;min-width:120px}
-.rcd-trust{display:flex;gap:6px;margin-top:8px;color:var(--dim)}
 .rcd-btns{display:flex;gap:8px}
 body.phone .bw-panel,.dev-mobile .bw-panel{width:100%;border-left:0}
+
 /* the panel's middle scrolls; its title and its Keep / Discard stay where they are */
 .rcd-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
 .rcd-ic{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ef4444;vertical-align:-1px}
 .bw-rec.on .rcd-ic{border-radius:3px}
 .pact .rcd-ic{background:currentColor;margin-right:4px}
 .bw-recs{font-size:14px}
-
 /* a password or code step: kept in the vault, or typed each time */
-.rcd-sec{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-.rcd-secsay{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
-.rcd-secsay small{color:var(--dim);font-size:12px;line-height:1.35}
-.rcd-secacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 220px;justify-content:flex-end}
-.rcd-secacts input{flex:1 1 140px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;font-size:13px}
 /* A flow's work steps and the form that adds one (rcdAddStep). */
-.rcd-more li.rcd-work{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.rcd-more li.rcd-work span{flex:1;min-width:0;overflow-wrap:anywhere}
-.rcd-add{margin-top:10px;padding:10px;border:1px solid var(--hairline,var(--line));border-radius:var(--r-md,10px);display:grid;gap:8px}
-.rcd-addh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.rcd-addh select{min-height:var(--tap,32px)}
-.rcd-addf{display:grid;gap:6px}
-.rcd-addf input,.rcd-addf textarea,.rcd-addf select{width:100%;min-height:var(--tap,32px);box-sizing:border-box}
-.rcd-add .pact{justify-self:start;min-height:var(--tap,32px)}
+
 /* a flow named here and built step by step (jobFlows, the Web window's list) */
 .job-flow-new{display:flex;gap:8px;align-items:center;margin:8px 0}
 .job-flow-new input{flex:1;min-width:0;min-height:var(--tap,34px)}
 .job-flow-new button{min-height:var(--tap,34px);flex:none}
 .job-flows .rcd-list{margin-top:8px}
-.rcd-here{margin-top:6px;display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,34px)}
-.rcd-plan textarea{width:100%;box-sizing:border-box;min-height:56px}
-.rcd-plan-list{margin:0;padding-left:20px;display:grid;gap:6px}
-.rcd-plan-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.rcd-plan-list li span{flex:1 1 200px;min-width:0}
-.rcd-plan-list .endbtn{min-height:var(--tap,32px)}
-.rcd-plan-note{font-size:var(--fs-sm,12px)}
