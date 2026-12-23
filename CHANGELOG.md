@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased-push
+
+- **Bento can reach your lock screen.** Turn on notifications under More on a phone, or Settings, Channels, Notifications. You hear when a step needs your yes, when your Brief or a goal has something for you, when long work finished, and about security. Nothing is sent while a Bento page is in front of you.
+- **It shows who asks, not the details.** A notice never carries the command, a title or what an agent wrote. Tap it and the page opens at the right place. Each one is encrypted for that one browser.
+- **You choose per device.** Tick what each phone or browser hears about, send a test, or remove it. `bento notify` does the same from a terminal.
+- **It says what's in the way.** Notifications need an https address, and on an iPhone Bento has to be on the Home Screen first. The card tells you which one is missing.
+
 ## 0.113.0 — 2026-12-23
 
 - **Goals, projects, missions, apps and chat know each other.** A goal's page shows the projects, apps, missions and schedules made for it. A project's page shows its goal and everything made for it, and a mission and an app say which project they're for. Before, a morning check made in a project's chat was nowhere on that project.

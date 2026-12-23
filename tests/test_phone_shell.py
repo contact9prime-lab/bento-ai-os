@@ -432,7 +432,8 @@ def test_the_worker_keeps_only_the_offline_screen():
     assert "/api" not in code and "index.html" not in code
     # only a page being opened is touched; every other request goes straight to the network
     assert "r.mode!=='navigate'" in code and "r.method!=='GET'" in code
-    assert "push" not in code.lower()      # not built yet, so not claimed
+    # notices are words shown once, never kept (tests/test_web_push.py has the rest)
+    assert "indexedDB" not in code and code.count("caches.open(") == 1
 
 
 def test_the_offline_screen_needs_nothing_from_the_network():

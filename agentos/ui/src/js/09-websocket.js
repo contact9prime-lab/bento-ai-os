@@ -27,6 +27,8 @@ async function reloadIfServerUp(tries){
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{if(RELOAD_WANT.on&&RELOAD_WANT.dropped)return location.reload();   // back after the restart
+    // is this page in front of somebody? A phone is told things only when none is (06e-push.js)
+    if(typeof PUSH==='object'&&PUSH){PUSH.told=null;pushTell()}
     setStatus(true);if(sendBtn&&input)sendBtn.disabled=!input.value.trim();
     // a reconnect is usually a restart: is this page the build that is now running?
     if(typeof updateWaitingCheck==='function')setTimeout(updateWaitingCheck,1500);

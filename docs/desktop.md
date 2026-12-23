@@ -705,7 +705,8 @@ allowed it.
 
 **A step that needs your yes** shows as a card above the tabs wherever you are, and Home counts it
 under Waiting for you. A badge on Home is a step waiting for a yes. A badge on Brief is something a
-mission filed.
+mission filed. With Bento closed, [a notification](remote-access.md#notifications-on-your-phone)
+can tell you instead. Turn it on under More.
 
 <img src="screenshots/phone-layout-approval.png" alt="An approval card on a phone above the ask bar and the tabs, with what the agent said it is for, the command, and Allow and Deny" width="300"> <img src="screenshots/phone-layout-chat.png" alt="Chat full screen on a phone with a back arrow, the question, the agent's answer and the composer above the tabs" width="300">
 

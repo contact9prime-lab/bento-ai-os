@@ -36,6 +36,7 @@ In it:
 - the vault's keys, so your mail and calendar sign-ins still open on the new machine
 - the workspace folder, when it lives outside `~/.agentos`
 - linked-team certificates and the WhatsApp linked device
+- the phones and browsers that get notifications, and the key their notices are signed with
 
 Not in it:
 

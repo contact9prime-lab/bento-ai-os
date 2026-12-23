@@ -447,6 +447,7 @@ function phoneMorePaint(){
     <div class="ph-id">${typeof avatarImg==='function'?avatarImg('@agent','ph-face'):''}
       <span><b>${esc(who)}</b><em>${esc([me.multiuser?(me.display||me.name||''):'',host,brain].filter(Boolean).join(' · '))}</em></span></div>
     ${phoneInstallCard(true)}
+    ${typeof pushCard==='function'&&!(typeof zeroFace==='function'&&zeroFace())?'<div id="ph-push"></div>':''}
     <div class="ph-rows">${apps.map(r=>row('app:'+r[0],appIcon(r[0],34),r[1],r[2])).join('')}</div>
     <div class="ph-rows">
       ${row('notif',`<span class="ph-ric">${typeof svgBell==='function'?svgBell(18):''}</span>`,'Notifications','')}
@@ -461,6 +462,7 @@ function phoneMorePaint(){
   if(box.dataset.h===html)return;
   box.dataset.h=html;box.innerHTML=html;
   phoneInstallWire(box);
+  if(phoneEl('ph-push'))pushCard(phoneEl('ph-push'),true);   // 06e-push.js
   box.querySelectorAll('.ph-row[data-a]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.a;
     if(a.startsWith('app:'))openApp(a.slice(4));

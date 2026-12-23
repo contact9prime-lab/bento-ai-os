@@ -946,7 +946,7 @@ def test_a_factory_reset_starts_a_new_chain(led):
 def test_the_key_and_anchor_are_no_agents(box):
     _, home = box
     for name in ("ledger.key", "ledger.anchor", "integrity.json", "integrity.keys", "integrity.held",
-                 "integrity.writes", "integrity.updating"):
+                 "integrity.writes", "integrity.updating", "push.key", "push.json"):
         assert protected.secret(home / name), name
         assert protected.write_refused(home / name), name
     assert protected.secret(home / "users" / "u1" / "ledger.key")

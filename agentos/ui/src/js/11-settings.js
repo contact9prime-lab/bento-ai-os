@@ -310,7 +310,7 @@ function setTab(body,all){
   }
   if(want('channels')){
     P.push(`<h2>Channels</h2><p class="lead">Every way you can reach this agent, and who can use each one. ${pInfo('They all share the same agent, memory and tools. What changes is who can speak through each one and how much it’s trusted.')}</p>`);
-    P.push(`<div id="chan-list" data-f="channels telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
+    P.push(`<div id="chan-list" data-f="channels notifications push phone lock screen alert telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
     setTimeout(renderChannels,0);   // live state, not part of cfg
   }
   if(want('accounts')){
@@ -1443,12 +1443,14 @@ async function renderChannels(){
   const own=d.channels.filter(c=>!c.builtin),built=d.channels.filter(c=>c.builtin);
   var html=`<h3 class="chsec">Authorization</h3><div class="pgroup chan" id="chan-auth"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Approvals</h3><div class="pgroup chan" id="chan-approvals"><p class="mut">checking…</p></div>`
+    +`<h3 class="chsec">Notifications</h3><div id="chan-push"></div>`
     +(own.length?`<h3 class="chsec">Ways to reach it</h3>`+own.map(chanCard).join(''):'')
     +(built.length?`<h3 class="chsec">Built in <span class="mut">always on</span></h3>`+built.map(chanCard).join(''):'');
   box.innerHTML=html;
   if(typeof waPanel==='function'&&document.getElementById('wa-extra'))waPanel();
   if(typeof chanAuthPaint==='function')chanAuthPaint();
   if(typeof chanApprovalsPaint==='function')chanApprovalsPaint();
+  if(typeof pushCard==='function')pushCard(document.getElementById('chan-push'));
 }
 function chanCard(c){
   const dot={on:'ok',off:'mut',needs:'warn'}[c.status]||'mut';
