@@ -11,7 +11,7 @@ body.imm-mind #wall.has::after{display:none}
 body.has-win #mind-ui,body.deck-full #mind-ui,body.exposing #mind-ui{opacity:0}
 body.has-win #mind-ui *{pointer-events:none!important}
 /* the brain is the home screen here: the greeting and suggestions give it the room */
-body.imm-mind .hm-greet,body.imm-mind .hm-chips,body.imm-mind .hm-play,body.imm-mind .hm-now{display:none!important}
+body.imm-mind .hm-goal,body.imm-mind .hm-greet,body.imm-mind .hm-chips,body.imm-mind .hm-play,body.imm-mind .hm-now{display:none!important}
 
 .mn-top{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:auto;
   padding:5px 6px 5px 14px;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 32px);

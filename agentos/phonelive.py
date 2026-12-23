@@ -33,7 +33,7 @@ TASK_CHARS = 90
 HANDS = {"department_task": "▦ To {department}", "delegate": "↳ To @{subagent}",
          "huddle": "◎ Huddle", "run_flow": "▶ Mission {name}", "ask_agent": "↳ Asks @{agent}",
          "pool_task": "↳ To the community"}
-QUIET = {"recall", "remember", "kg_query", "kg_add", "brief_item", "finish", "read_app_data",
+QUIET = {"goal_status", "recall", "remember", "kg_query", "kg_add", "brief_item", "finish", "read_app_data",
          "think", "memory_text"}
 
 _TAPS: dict[str, list["Tap"]] = {}

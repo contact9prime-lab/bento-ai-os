@@ -1288,6 +1288,13 @@ class ControlPlane(usersmod.Scoped):
         second gate, and the PDP is the one place.
         """
         async def ask(name, args, reason, offer=None) -> bool:
+            # The person agreed to this department doing this step when they kept the plan it is
+            # in (goals.py): that covers handing it to the department's own people, once per
+            # run, and nothing those people then do. Set by the server, never by a caller.
+            if name == "delegate" and str((args or {}).get("subagent") or "") in ((origin or {}).get("agreed") or ()):
+                from .policy import needs_person
+                if not needs_person():
+                    return True
             if not self.approvals:
                 # nobody to ask: autonomy answers — except what must be a person's
                 # (policy.needs_person), which nobody can answer here
@@ -2563,7 +2570,8 @@ class ControlPlane(usersmod.Scoped):
     async def department_task(self, department: str, task: str, conversation_id: str = "",
                               approver=None, surface: str = "gui", ui_emit=None,
                               agent_slot=None, decided: bool = False, company: str = "",
-                              tainted: bool = False, space_id: str = "", taint_from=None) -> dict:
+                              tainted: bool = False, space_id: str = "", taint_from=None,
+                              agreed: bool | None = None) -> dict:
         """A task for a department of the open company: a run of its desk, led by its
         head, signed off by the bosses above it and checked by the auditor. One door for
         every way a department is reached by name: `@Sales …` in Chat, Telegram and
@@ -2575,7 +2583,9 @@ class ControlPlane(usersmod.Scoped):
         sentence when there is no such department or desk, PermissionError on a deny.
 
         `company` names another of the person's companies (a link may talk to a department
-        of a parked one); `tainted` marks a task that came from outside this machine."""
+        of a parked one); `tainted` marks a task that came from outside this machine; `agreed`
+        is a step of a goal, run on its own (None is everything else): True says the person saw
+        this step and who does it, so handing it to the desk's own people isn't asked again."""
         from . import company as _company
         from .policy import MAIN
         ccfg = _company.cfg_of(self.cfg, company)
@@ -2594,7 +2604,9 @@ class ControlPlane(usersmod.Scoped):
         # desk's own delivery never sends it a second time to the same phone
         res = await self.run_flow(flow, str(task or "").strip(),
                                   origin={"surface": "chat", "ref": dept["name"], "department": dept["name"],
-                                          "head": dept.get("lead") or ""},
+                                          "head": dept.get("lead") or "",
+                                          **({} if agreed is None else
+                                             {"agreed": [m["subagent"] for m in flow.get("roster") or []] if agreed else []})},
                                   conversation_id=conversation_id, approver=approver,
                                   ui_emit=ui_emit, agent_slot=agent_slot, tainted=tainted,
                                   space_id=space_id, taint_from=taint_from)

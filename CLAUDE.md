@@ -574,6 +574,51 @@ Build → Runs. Three things keep it one answer:
 - `task_runs` is pruned with `usage` (a year), and kept after its task is deleted: it is
   history.
 
+## Goals: what the person wants to reach, and today's step wherever they look
+
+`agentos/goals.py` (tables `goals`, `goal_steps`, `goal_log`), tools `goal_save|goal_update|goal_status`, `/api/goals*`,
+`_goals_tick`/`_goal_job`/`_goal_work` in server.py, `27f-goals.js` (on the kit), `bento goals`; `docs/goals.md`,
+`tests/test_goals.py`, live `packaging/dev/goals/run.py` (screens and presses) and `packaging/dev/a-to-b/walk.py`/`later.py`
+(real Claude Code, then the same home on a later day). Asked for as "goals must be updated from time to time, there can be goals
+added to it, tied to the lead agent, which can decide the company and agents automatically", after a walk in which Bento wrote an
+excellent plan, kept it in five files, and on the first day every screen said nothing was waiting. Ten rules:
+- **Today's step is ONE thing in many places**: a Brief item (`file_due`, mission `your goals`, keys `goal:`/`goalq:`/`goaldate:`),
+  and `goalToday()` draws it on the phone's Home, the desktop's, an empty chat and the app. A new surface calls that function.
+  Settling it anywhere settles it everywhere (`brief_acted`, `_close_brief`); every `brief.act` door calls `brief_acted`.
+- **The finish is the person's**: only their own turn in Chat changes a goal's title, target or date. The look-after turn may
+  move, add, drop and ask one question, never the finish.
+- **Who works on it is worked out** (`company_for`, `owner_for`, `clean_owner`) from the companies and people there are, by the
+  same functions for the preview and the save. An owner that doesn't exist is dropped and named.
+- **Bento's own steps run through the existing doors**: a desk (`department_task`), a specialist (`run_subagent(escalate=True)`)
+  or the lead's own turn in the goal's chat. No permission of their own; a failure is tried once more the next day, then said.
+- **Slipping is read by plain code** (`standing`, `due_reviews`), so the AI is only paid when the plan may need changing, never
+  closer than `REVIEW_GAP_S`, one job at a time per account.
+- **`goal.write` is the lead's, for the person** (`_NO_COMPANY`): no app, flow, peer, linked team or specialist. `goal_save`
+  is risky only when the plan gives Bento work, and its card lists that work.
+- **The lead hears `line()` first** when the message is about a goal, sounds like one, or is in a goal's chat. dispatch's shape
+  `goal` is never firm.
+- **A turn Bento started is never the person's words** (`_goal`, stripped from clients by the ws; stored `meta.by: bento`, drawn as a line).
+- **`#id` is how a step is shown, so `find_step` takes it that way.** The first live look changed nothing because of the `#`.
+- **No streaks, points or blame** in any words. A Zero's goals are on its hub (`goalsHere`).
+
+**A goal's own department starts without a second yes, for the step the person saw** (`goal_steps.agreed`, `_add_step(agreed=)`,
+`department_task(agreed=)`, `origin["agreed"]` in `ControlPlane._approver`; `tests/test_goals.py`). Live, Growth was given a
+step at 08:00, its desk asked to hand it to its own people, and nobody was there. Covered: `delegate` to that desk's roster,
+in that run. With no screen open and no phone paired, a goal's step that needs a yes hears no at once (`_flow_approval`,
+outcome `nobody`): a colleague's word count held it for 15 minutes. Not covered: what those people do, a step Bento added or reworded by itself, or anything that needs a person.
+`work_prompt` says nobody is at the screen: told only "put files in the workspace", a specialist asked for a code tool.
+
+**Setup asks what somebody came to get done, and opens the one step that does it** (Steps `outcome` and `goal`,
+`onboarding.OUTCOMES`/`guess_outcome`/`set_outcome`, `/api/onboarding/outcome`, `OB_OUTCOMES` in 14b, `setup_tui._step_outcome`;
+`docs/getting-started.md`, `tests/test_onboarding.py`, live `packaging/dev/a-to-b/setup.py`). Asked for as "a step in onboarding,
+outcome based: project, app, goals". The guess is plain code and writes nothing. `plan()` keeps ONE of goal, project and app
+once they answered, none before; the others stay under more steps. What they said is carried into that step's box.
+
+**Claude Code moves a long tool call to the background and ends its turn** (`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS`, set to 0 in
+`executors.child_env`). Measured on 2.1.355: about two minutes, and the desk master answered "being drafted now, nothing is
+finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
+variable at 3000. The per-server `timeout` does not cover it.
+
 ## Projects: what you want to build, with a team, a repository, extensions and a memory of its own
 
 `agentos/projtemplates.py` (`KINDS`: saas, landing, mobile, api, social, ads, custom, each a company plan, files and

@@ -440,7 +440,7 @@ async function initCopilot(w,panel){
       let all=d.messages||[];if(panel._filter){try{all=panel._filter(all)}catch(e){}}
       const msgs=all.slice(-12);
       feedEl.innerHTML=msgs.map(m=>m.role==='user'
-        ?`<div class="mf-user">${esc(m.content)}</div>`
+        ?`<div class="${(m.meta||{}).by==='bento'?'mf-own':'mf-user'}">${esc(m.content)}</div>`
         :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
           ?huddleCard(huddleParse(m.content),null,false,'huddle')
           :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');

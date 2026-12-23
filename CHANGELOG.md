@@ -1,10 +1,18 @@
 # Changelog
 
+## 0.110.0 — 2026-12-22
+
+- **Goals: say what you want to reach, and Bento gets you there a step at a time.** Tell it in Chat or in the new Goals app. It works out a plan with dates, does its own part, and brings you the next step on the day: on the desktop, at the top of your phone's Home, in your Brief and in an empty chat. One tap records it.
+- **Your lead agent decides who works on a goal.** It picks the company that fits and gives each of Bento's steps to the right department or agent. You can change it.
+- **A goal is looked after.** Once a week, and sooner when steps slip, a checkpoint isn't reached or you answer a question, Bento looks at the plan and changes what no longer fits. Your goal, its finish and its date stay yours.
+- **Questions wait for you.** What Bento needs to know stays on the goal, Home and the Brief until you answer.
+- **Home and an empty chat ask what you want to get done**, with openers about your goals and things worth asking for, in place of checking the CPU and the disk.
+- **Setup asks what you want to get done.** Say it in a sentence, and the next step is the one that does it: a goal with a plan, a project, a small app, or just a look around. `bento setup` asks the same.
+- **A department given a step you agreed to starts by itself.** Handing it to its own people no longer waits for a second yes from a screen nobody is at. What those people then do is asked about as always.
+- **`bento goals`** in a terminal: plan, add, done, move, answer, progress, with the server down.
+- **Long hand-overs finish on newer Claude Code.** It moves a tool call that runs past two minutes to the background and ends its turn, so a department could come back saying nothing was finished yet. Bento's runs now wait for the work.
+
 ## 0.109.0 — 2026-12-22
-
-No release notes were written for this one; the commits since 0.108.0 are what changed (`bento update` lists them).
-
-## 0.108.0+ — 2026-12-22
 
 - **Missions has the new look.** Every part of it is built from Bento's design kit, as Projects is: your missions as cards with how the last run went and when the next one is, one clear button on each page, and full-size controls on a phone. It holds in light and dark.
 - **Four tabs instead of five.** Missions, Flows, History and Shortcuts. Edit is gone: it listed the same missions a second time. Editing, running with something to work on, the web address that starts a mission, and deleting are on the mission's own page.

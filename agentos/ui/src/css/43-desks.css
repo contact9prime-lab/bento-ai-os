@@ -45,7 +45,7 @@ body.dev-touch #deskmenu .dkm-s,body.dev-touch #deskmenu .dkm-c,body.dev-touch #
   scrollbar-width:thin;padding:2px 4px 12px 2px;container-type:inline-size}
 #apphub[hidden],body:not(.imm-apps) #apphub{display:none}
 body.has-win #apphub,body.deck-full #apphub,body.exposing #apphub{opacity:0;pointer-events:none}
-body.imm-apps .hm-greet,body.imm-apps .hm-chips,body.imm-apps .hm-play,body.imm-apps .hm-now,body.imm-apps .hm-links{display:none!important}
+body.imm-apps .hm-goal,body.imm-apps .hm-greet,body.imm-apps .hm-chips,body.imm-apps .hm-play,body.imm-apps .hm-now,body.imm-apps .hm-links{display:none!important}
 @media (min-width:901px){
   /* the folded bar sits over the top right corner, so the first heading keeps clear of it */
   body.imm-apps:not(.dev-mobile) #apphub{transition:right var(--dvc-t) var(--ease-out)}

@@ -65,6 +65,8 @@ CORE = {
     "write_file", "run_command", "run_python",
     # say things
     "save_report", "llm_generate", "show_scene", "stage_file",
+    # what the person is trying to reach (goals.py)
+    "goal_save", "goal_update", "goal_status",
     # find the other eighty
     "find_tools", "find_services", "use_skill",
     # hand it to the team: the prompt names the specialists (executors.team_note), and a

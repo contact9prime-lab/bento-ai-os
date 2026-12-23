@@ -213,7 +213,10 @@ function phoneGreeting(){
 function phoneWaiting(){
   const ap=(typeof APPROVALS!=='undefined')?Object.keys(APPROVALS).length:0;
   const c=(typeof BRIEF!=='undefined'&&BRIEF&&BRIEF.page&&BRIEF.page.counts)||{};
-  return {approvals:ap,needs:+c.needs_you||0,decide:+c.decide||0};
+  // what a goal asks has its own card on Home, so Home's count leaves it out; the Brief's badge doesn't
+  const g=k=>((BRIEF&&BRIEF.page&&BRIEF.page.items)||[]).filter(i=>i.kind===k&&i.state==='open'&&(i.source||{}).type==='goal').length;
+  const needs=+c.needs_you||0,decide=+c.decide||0,mine=(typeof BRIEF!=='undefined'&&BRIEF);
+  return {approvals:ap,needs:mine?Math.max(0,needs-g('needs_you')):needs,decide:mine?Math.max(0,decide-g('decide')):decide,brief:needs+decide};
 }
 function phoneWorkWords(){
   const n=(typeof RUNNING!=='undefined')?RUNNING.size:0;
@@ -281,9 +284,9 @@ function phoneHomePaint(){
     +`<span>${wt.approvals===1?'step is':'steps are'} waiting for your yes</span></button>`);
   if(wt.needs)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.needs}</b><span>${wt.needs===1?'thing needs':'things need'} you</span></button>`);
   if(wt.decide)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.decide}</b><span>${wt.decide===1?'decision':'decisions'} to make</span></button>`);
-  const chips=(typeof homeChips==='function')?homeChips():[];
-  const day=Math.floor(Date.now()/864e5);
-  const three=chips.length?[0,1,2].map(i=>chips[(day*3+i)%chips.length]):[];
+  const three=(typeof homeOpeners==='function')?homeOpeners(3):[];
+  // what a goal's own card already shows isn't counted a second time under Waiting
+  const goal=(typeof goalHomeKey==='function')?goalHomeKey():'';
   const recent=phoneRecentApps(8);
   const html=`<header class="ph-top">
       <div class="ph-hi"><h1>${esc(phoneGreeting())}</h1><span>${esc(date)}</span></div>
@@ -294,6 +297,7 @@ function phoneHomePaint(){
       <span class="ph-agent-t"><b>${esc(who)}</b><span>${esc(work?('Working on '+work):online?(brain?'Ready · '+brain:'Ready'):'Trying to reach your Bento…')}</span></span>
       <i class="ph-dot${online?' ok':''}" aria-hidden="true"></i>
     </button>
+    <div class="ph-goal"></div>
     ${phoneInstallCard()}
     ${cards.length?`<div class="ph-sec">Waiting for you</div><div class="ph-cards">${cards.join('')}</div>`
       :`<div class="ph-calm">${uiIcon('check',16)}<span>Nothing is waiting for you.</span></div>`}
@@ -301,8 +305,12 @@ function phoneHomePaint(){
     <div class="ph-sec">${recent.some(id=>id.startsWith('ua_'))?'Your apps':'Apps'}<button type="button" class="ph-all" data-go="apps">All apps</button></div>
     <div class="ph-grid">${recent.map(id=>phoneTile(id,52)).join('')}</div>
     ${three.length?`<div class="ph-sec">Try asking</div><div class="ph-chips">${three.map((c,i)=>`<button type="button" class="ph-chip" data-c="${i}">${esc(c)}</button>`).join('')}</div>`:''}`;
-  if(box.dataset.h===html)return;
-  box.dataset.h=html;box.innerHTML=html;
+  if(typeof goalsList==='function'&&(!GOALS||!GOALS.d))goalsList().then(d=>{if(d)phoneHomePaint()});
+  if(box.dataset.h===html+goal)return;
+  const at=document.activeElement;if(at&&box.contains(at)&&/^(INPUT|TEXTAREA)$/.test(at.tagName))return;   // somebody is answering a question
+  box.dataset.h=html+goal;box.innerHTML=html;
+  const gb=box.querySelector('.ph-goal'),ge=(typeof goalHome==='function')?goalHome(2):null;
+  if(ge)gb.append(ge);else gb.remove();
   phoneTilesWire(box);phoneOpenWire(box);phoneInstallWire(box);
   box.querySelector('.ph-bell').onclick=async()=>{if(typeof openNotifPanel==='function'){await openNotifPanel();phoneGuard()}};
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
@@ -474,9 +482,9 @@ function phoneNews(load){
   if(!phoneReady())return;
   clearTimeout(PHONE.newsT);
   PHONE.newsT=setTimeout(async()=>{
-    if(load&&typeof briefLoad==='function'){try{await briefLoad()}catch(e){}}
+    if(load&&typeof briefLoad==='function'){try{await briefLoad();if(typeof goalsList==='function')await goalsList()}catch(e){}}
     // a step waiting for a yes is Home's (its card opens it); what a mission filed is the Brief's
-    const wt=phoneWaiting(), n=wt.needs+wt.decide;
+    const wt=phoneWaiting(), n=wt.brief;
     const b=document.querySelector('#ptabs button[data-t="brief"] .pt-badge');
     if(b){b.hidden=!n;b.textContent=n>9?'9+':String(n)}
     const h=document.querySelector('#ptabs button[data-t="home"] .pt-badge');

@@ -54,7 +54,7 @@ def test_a_departments_question_is_asked_in_the_chat_it_came_from():
     asked from the Office (department_task, delegate, 50+ run_python) was in the Office's
     chat and on screen."""
     src = (ROOT / "agentos/server.py").read_text()
-    fa = src[src.index("async def _flow_approval("):][:2400]
+    fa = src[src.index("async def _flow_approval("):][:3400]
     assert "conversation_id=_run_conversation(run)" in fa
     ra = src[src.index("async def _desk_approval("):][:3200]
     assert 'ev["conversation_id"] = conversation_id' in ra

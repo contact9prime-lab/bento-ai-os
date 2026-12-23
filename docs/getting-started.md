@@ -19,8 +19,16 @@ Then it asks **one agent, or a company?**, and what it's mostly for (just you, a
 a consultant). The answer decides the steps down the left:
 
 - **One agent** is twelve steps: your account, the question, a name, a brain, a first answer, what
-  you want to build (a [project](projects.md), skip it if nothing yet), an app, a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
+  you came to get done, one step that does it (a [goal](goals.md), a [project](projects.md) or a
+  small [app](building-apps.md)), a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
   you'll publish (skip it otherwise), and a copy kept somewhere else.
+
+  **What do you want to get done?** takes a sentence in your own words, or one of four cards:
+  reach something by a date, make something, get a small tool, or just look around. Bento lights the
+  card your sentence sounds like, and the next step opens with your sentence in it. The other two are
+  under **more steps** whenever you want them.
+
+  ![Setup's outcome step: a sentence about swimming a kilometre by June in the box, and four cards under it with Reach something lit](screenshots/setup-outcome-desk.png)
 - **A company** swaps building a specialist and a flow by hand for **Set up your company**: you say
   what it does in a sentence, the departments, their people and a desk each are drafted for you to
   look over, and **Make it** creates them. It adds your crew's office.

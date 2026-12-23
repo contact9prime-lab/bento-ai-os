@@ -561,6 +561,10 @@ async def startup():
         if not hub_only:
             asyncio.create_task(_resume_whatsapp_link())
         asyncio.create_task(scheduler.run_forever())
+        with contextlib.suppress(Exception):          # work the last stop cut off is to do again
+            for _u in ([u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]):
+                with usersmod.as_user(_u):
+                    _goals_mod().unstick(state["store"])
         asyncio.create_task(_stage_loop())
         asyncio.create_task(_projects_loop())
         asyncio.create_task(_oversight_loop())
@@ -6889,6 +6893,12 @@ async def api_brief_act(bid: str, body: dict):
             run = store.fabric_run(run_id) or {}
             out["status"] = run.get("status", "")
             out["answer"] = (run.get("output") or run.get("fault") or "")[:2000]
+    elif (goal_hit := _goals_mod().brief_acted(state["cfg"], store, item, action, choice)) is not None:
+        # a goal's step, checkpoint or question: recorded on the goal, and its plan looked at
+        # now when the answer changes it
+        out["goal"] = (goal_hit.get("goal") or {}).get("id") or ""
+        if goal_hit.get("look"):
+            _goal_soon(usersmod.current() or "")
     elif action == "decide":
         # The answer is a whole agent turn — a minute or more on a forwarded brain —
         # so the tap returns NOW with the decision recorded, and the turn runs behind
@@ -7272,6 +7282,8 @@ async def _stage_loop() -> None:
                     if not _sb.may_act():
                         continue
                     _sweep_temp_agents(state["store"])
+                    # before the Brief is looked at, so an 08:00 Brief has today's step in it
+                    await _goals_tick(uid)
                     # the Brief at the times the person chose (brief.schedule)
                     sched = briefmod.schedule(state["cfg"])
                     due = briefmod.due_at(sched, time.time())
@@ -12773,6 +12785,20 @@ async def _flow_approval(run_id: str, name: str, args: dict, reason: str,
         nobody["hit"] = True
         if not park:
             await filed()
+    # A step of a goal runs on its own, often with every screen closed. Asking there held the
+    # whole step for a quarter of an hour over a word count nobody had to do. With no screen open
+    # and no phone to ask, the answer is known: no, now, and the work goes on without it. A run
+    # that can wait still waits, on the Brief.
+    uid = usersmod.current()
+    if (origin or {}).get("agreed") is not None and not _someone_here(uid) and not _approval_phones(_run_conversation(run)):
+        from .policy import note_outcome
+        note_outcome("nobody")
+        state["store"].log("policy", f"{flow or run_id} asked for {name} with no screen open and no phone paired: not done",
+                           {"run_id": run_id, "flow": flow, "tool": name})
+        if park:
+            from .agent import PARK
+            return PARK
+        return False
     if origin.get("surface") == "telegram" and state.get("telegram") and chat_id_of(origin, run):
         ok = await state["telegram"].ask_approval(int(chat_id_of(origin, run)), name, args,
                                                   reason, offer=offer, timeout=timeout,
@@ -18100,6 +18126,23 @@ async def api_onboarding_shape(body: dict):
     try:
         onboardmod.set_shape(state["cfg"], str(b.get("shape") or ""), str(b.get("use") or ""),
                              bool(b.get("screen")))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    cfgmod.save_config(state["cfg"])
+    return onboardmod.state(state["cfg"], state["store"], show_all=bool(b.get("all")))
+
+
+@app.post("/api/onboarding/outcome")
+async def api_onboarding_outcome(body: dict):
+    """What the person came to do: a goal, a project, an app or a look around. `guess` only
+    reads which one the sentence sounds like, and writes nothing."""
+    from . import teamlink
+    b = body or {}
+    text = teamlink.plain(b.get("text"), 600, newlines=False)
+    if b.get("guess"):
+        return {"kind": onboardmod.guess_outcome(text)}
+    try:
+        onboardmod.set_outcome(state["cfg"], str(b.get("kind") or ""), text)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(state["cfg"])
@@ -26177,6 +26220,334 @@ async def api_project_remove(name: str, people: bool = False, folder: bool = Fal
     return r
 
 
+# ---- Goals: what the person is trying to reach, and what happens next (goals.py) ----
+
+from . import executors as execmod  # noqa: E402
+
+
+def _goals_mod():
+    from . import goals as m
+    return m
+
+
+def _goal_err(e: Exception):
+    if isinstance(e, _goals_mod().GoalError):
+        return JSONResponse({"error": str(e)}, status_code=400)
+    raise e
+
+
+def _goal_full(g: dict) -> dict:
+    from . import chatmade
+    gm, store = _goals_mod(), state["store"]
+    v = gm.view(store, g, state["cfg"], full=True)
+    v["made"] = [x for x in chatmade.state(store, gm.made(store, g), _output_roots(), _app_manifest)
+                 if not x.get("gone") and x.get("kind") != "goal"]
+    v["busy"] = _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], "")
+    return v
+
+
+@app.get("/api/goals")
+async def api_goals():
+    """This person's goals, what today is about, and what to say first in an empty chat."""
+    from . import company as companymod
+    gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
+    busy = _GOAL_BUSY.get(usersmod.current() or "", {})
+    return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], "")} for g in gm.listing(store)],
+            "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg),
+            "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
+            "brain": bool(execmod.resolve_engine(cfg) != "aria" or cfg.get("default_model"))}
+
+
+@app.get("/api/goals/{gid}")
+async def api_goal(gid: str):
+    g = _goals_mod().get(state["store"], gid)
+    return _goal_full(g) if g else JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+
+
+@app.post("/api/goals/draft")
+async def api_goal_draft(body: dict):
+    """A plan from a sentence, from the machine's brain, with who would do Bento's parts. Nothing
+    is kept. With no brain answering, the person's own words come back as the goal, and it says so."""
+    from . import teamlink
+    gm, store, cfg, b = _goals_mod(), state["store"], state["cfg"], body or {}
+    said = teamlink.plain(b.get("text"), 1200).strip()
+    if len(said) < 4:
+        return JSONResponse({"error": "say what you want to reach"}, status_code=400)
+    start, due = teamlink.plain(b.get("start"), 200), str(b.get("due") or "")
+    reply, who, why = await execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, start, due), timeout=150)
+    d = None if why else gm.read_draft(reply)
+    if d is None:
+        d = {**gm.from_words(said, start, due), "no_plan": why or "the answer couldn't be read as a plan"}
+    if gm.clean_day(due):
+        d["due"] = gm.clean_day(due)
+    return {**await asyncio.to_thread(gm.preview, cfg, store, d), "who": who}
+
+
+@app.post("/api/goals")
+async def api_goal_create(body: dict):
+    gm, store, cfg, b = _goals_mod(), state["store"], state["cfg"], body or {}
+    try:
+        got = await asyncio.to_thread(
+            lambda: gm.create(cfg, store, b.get("title"), target=b.get("target") or "", due=b.get("due") or "",
+                              start=b.get("start") or "", why=b.get("why") or "", plan=b.get("plan") or [],
+                              company=str(b.get("company") or ""), unit=b.get("unit") or "", from_n=b.get("from_n"),
+                              to_n=b.get("to_n"), look=str(b.get("look") or "")))
+        gm.hello(store, got["goal"]["id"])
+        gm.file_due(store)
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    gm.ledger(store, usersmod.current(), "goal.write", got["goal"], "kept a goal")
+    _goal_soon(usersmod.current() or "")
+    return {"ok": True, "goal": _goal_full(gm.get(store, got["goal"]["id"])), "dropped": got["dropped"]}
+
+
+@app.put("/api/goals/{gid}")
+async def api_goal_edit(gid: str, body: dict):
+    gm, store = _goals_mod(), state["store"]
+    try:
+        g = gm.edit(state["cfg"], store, gid, body or {})
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    gm.ledger(store, usersmod.current(), "goal.write", g, "changed " + ", ".join(sorted(body or {}))[:120])
+    return _goal_full(g)
+
+
+@app.delete("/api/goals/{gid}")
+async def api_goal_delete(gid: str):
+    gm, store = _goals_mod(), state["store"]
+    g = gm.get(store, gid)
+    if not gm.remove(store, gid):
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    gm.ledger(store, usersmod.current(), "goal.write", g, "deleted")
+    return {"ok": True}
+
+
+@app.post("/api/goals/{gid}/steps")
+async def api_goal_steps(gid: str, body: dict):
+    """Add steps of the person's own."""
+    gm, store = _goals_mod(), state["store"]
+    try:
+        made, dropped = gm.add_steps(state["cfg"], store, gid, (body or {}).get("steps") or [body or {}])
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    if not made:
+        return JSONResponse({"error": "; ".join(dropped) or "that step is already in the plan"}, status_code=400)
+    gm.file_due(store)
+    _goal_soon(usersmod.current() or "")
+    return _goal_full(gm.get(store, gid))
+
+
+@app.post("/api/goals/{gid}/steps/{sid}")
+async def api_goal_step(gid: str, sid: str, body: dict):
+    """Done, not today, drop, open again, or an answer; or a change to the step's own words."""
+    gm, store, b = _goals_mod(), state["store"], body or {}
+    try:
+        if b.get("edit"):
+            gm.edit_step(state["cfg"], store, sid, b["edit"] if isinstance(b["edit"], dict) else {})
+            look = ""
+        else:
+            look = gm.set_step(store, sid, str(b.get("action") or ""), str(b.get("note") or ""), str(b.get("due") or ""))["look"]
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    gm.file_due(store)
+    if look or (b.get("edit") or {}):
+        _goal_soon(usersmod.current() or "")
+    g = gm.get(store, gid)
+    return _goal_full(g) if g else {"ok": True}
+
+
+@app.post("/api/goals/{gid}/progress")
+async def api_goal_progress(gid: str, body: dict):
+    gm, store = _goals_mod(), state["store"]
+    try:
+        g = gm.set_progress(store, gid, (body or {}).get("now"), str((body or {}).get("note") or ""))
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    return _goal_full(g)
+
+
+@app.post("/api/goals/{gid}/chat")
+async def api_goal_chat(gid: str):
+    try:
+        return {"cid": _goals_mod().chat(state["store"], gid)}
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+
+
+@app.post("/api/goals/{gid}/look")
+async def api_goal_look(gid: str):
+    """Look at this goal's plan now, instead of waiting for its day."""
+    gm, store, uid = _goals_mod(), state["store"], usersmod.current() or ""
+    g = gm.get(store, gid)
+    if not g:
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    if g["state"] != "active":
+        return JSONResponse({"error": "it isn't active, so there is no plan to look at"}, status_code=409)
+    if _GOAL_BUSY.get(uid, {}).get(gid):
+        return JSONResponse({"error": "Bento is already working on this goal"}, status_code=409)
+    store.db.execute("UPDATE goals SET look_why=? WHERE id=?", ("they asked for a look", gid))
+    store.db.commit()
+    _goal_soon(uid)
+    return {"ok": True}
+
+
+#: uid -> {goal id: what Bento is doing about it}. One thing at a time for each account: this is
+#: the machine's brain working with nobody asking.
+_GOAL_BUSY: dict[str, dict] = {}
+_GOAL_TASKS: set = set()
+
+
+def _goal_soon(uid: str) -> None:
+    """Something changed that Bento should act on now rather than at the next minute."""
+    async def go():
+        with usersmod.as_user(uid):
+            await _goals_tick(uid)
+    t = asyncio.create_task(go())
+    _GOAL_TASKS.add(t)
+    t.add_done_callback(_GOAL_TASKS.discard)
+
+
+async def _goals_tick(uid: str) -> None:
+    """Once a minute for each account: today's steps go into the Brief, then one thing Bento has
+    to do itself is started, a step of its own or a look at a plan. Cheap when nothing is due."""
+    gm, store = _goals_mod(), state["store"]
+    try:
+        if gm.file_due(store):
+            await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+            await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
+        from . import standby as _sb
+        if _GOAL_BUSY.get(uid) or not _sb.may_act():
+            return
+        cfg = state["cfg"]
+        if execmod.resolve_engine(cfg) == "aria" and not cfg.get("default_model"):
+            return                                   # nothing here can think yet
+        reviews = gm.due_reviews(store)[:1]
+        job = (reviews[0]["goal"], None, reviews[0]["why"]) if reviews else None
+        if not job:
+            for w in gm.due_work(store):
+                if job is None:
+                    job = (w["goal"], w["step"], "")
+                else:
+                    gm.set_step(store, w["step"]["id"], "reopen")
+        if not job:
+            return
+        g, step, why = job
+        _GOAL_BUSY[uid] = {g["id"]: step["title"] if step else "looking at the plan"}
+        t = asyncio.create_task(_goal_job(uid, g, step, why))
+        _GOAL_TASKS.add(t)
+        t.add_done_callback(_GOAL_TASKS.discard)
+    except Exception as e:                                           # noqa: BLE001
+        with contextlib.suppress(Exception):
+            store.log("error", f"goals: {type(e).__name__}: {e}"[:300])
+
+
+async def _goal_job(uid: str, g: dict, step: dict | None, why: str) -> None:
+    gm = _goals_mod()
+    with usersmod.as_user(uid):
+        store = state["store"]
+        tell = state["broadcast_user"]
+        trid = store.task_run_start({"id": "goal:" + g["id"], "prompt": (step["title"] if step else f"A look at “{g['title']}”")})
+        cid, ok, said = "", False, ""
+        try:
+            await tell({"type": "changed", "topics": ["goals"]}, uid)
+            cid = gm.chat(store, g["id"])
+            while cid in state["turns"]:              # they are talking to it: after that
+                await asyncio.sleep(2)
+            if step:
+                ok, said = await _goal_work(uid, g, step, cid)
+            else:
+                prefix = "mcp__bento__" if execmod.resolve_engine(state["cfg"]) != "aria" else ""
+                ok, said = await _goal_turn(uid, cid, f"{state['cfg'].get('agent_name') or 'Bento'} checked on this goal: {why}",
+                                            gm.review_prompt(store, gm.get(store, g["id"]), state["cfg"], why, prefix=prefix))
+                if ok:
+                    gm.note_change(store, g["id"], f"Bento looked at the plan ({why}).", "look", "Bento")   # each change it made has a line of its own
+        except Exception as e:                                       # noqa: BLE001
+            said = f"{type(e).__name__}: {e}"
+            with contextlib.suppress(Exception):
+                store.log("error", f"goal “{g['title']}”: {said}"[:300])
+        finally:
+            _GOAL_BUSY.pop(uid, None)
+            store.task_run_finish(trid, "ok" if ok else "failed", (said or "")[:4000], conversation_id=cid)
+            if step and not ok:
+                _goal_failed(store, g, step, said)
+            gm.file_due(store)
+            with contextlib.suppress(Exception):
+                await tell({"type": "changed", "topics": ["goals", "brief", "missions"]}, uid)
+    # what it just did may have made the next thing ready
+    if ok:
+        _goal_soon(uid)
+
+
+def _first_words(text: str, n: int) -> str:
+    t = " ".join(re.sub(r"[*_#`|]+", "", str(text or "")).split())
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+
+
+async def _goal_turn(uid: str, cid: str, text: str, ahead: str) -> tuple[bool, str]:
+    """One turn of the person's own lead in the goal's chat, with its whole team: the same turn a
+    message of theirs starts, so every hand-over passes the gate and asks them on their screens
+    and phones. `ahead` is said to the brain only."""
+    store = state["store"]
+    state["turns"][cid] = {"agent": None, "task": asyncio.current_task(), "model": "", "uid": uid}
+    await run_chat(cid, {"text": text, "_ahead": ahead + "\n\n", "uid": uid, "conversation_id": cid,
+                         "surface": "gui", "origin": "user", "_goal": True})
+    last = next((m for m in reversed(store.get_messages(cid)) if m["role"] == "assistant"), {})
+    said = str(last.get("content") or "")
+    return bool(said.strip()) and "[error]" not in said[:12] and not (last.get("meta") or {}).get("stopped"), said
+
+
+async def _goal_work(uid: str, g: dict, step: dict, cid: str) -> tuple[bool, str]:
+    """One of Bento's own steps, by whoever the plan gave it to: a department's desk, a
+    specialist, or the lead. What comes back is the step's result, a message in the goal's chat
+    and a line in the Brief."""
+    gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
+    task = gm.work_prompt(store, g, step, cfg)
+    kind, _, name = (step["owner"] or "lead").partition(":")
+    meta = {"goal": g["id"]}
+    if kind == "department":
+        res = (await state["fabric"].department_task(name, task, conversation_id=cid, company=g["company"],
+                                                     space_id=g["space_id"], agreed=bool(step.get("agreed"))))["result"]
+        ok, said, meta = res.get("status") in ("ok", "partial"), res.get("content") or res.get("fault") or "", {**meta, "department": name}
+    elif kind == "agent" and store.get_subagent(name):
+        res = await state["fabric"].run_subagent(store.get_subagent(name), task, conversation_id=cid,
+                                                 space_id=g["space_id"], escalate=True,
+                                                 origin={"surface": "chat", "ref": "goal", "agreed": []})
+        ok, said, meta = res.get("status") == "ok", res.get("content") or res.get("fault") or "", {**meta, "speaker": name}
+    else:
+        prefix = "mcp__bento__" if execmod.resolve_engine(cfg) != "aria" else ""
+        ok, said = await _goal_turn(uid, cid, f"{cfg.get('agent_name') or 'Bento'} started its own step: {step['title']}", "\n\nThis is one of your own steps in this goal. Do it now. Hand parts of it to "
+                                    f"your team when somebody fits. Bento marks it done when you finish: don't call {prefix}goal_update "
+                                    "for this step.\n\n" + task)
+        res, meta = {}, None
+    if res.get("status") == "parked":
+        gm.note_change(store, g["id"], f"{step['title']}: waiting for your answer in the Brief.", "work", "Bento")
+        return True, "waiting for an answer in the Brief"
+    if meta is not None and said:
+        store.add_message(cid, "assistant", said, meta)
+        store.touch_conversation(cid)
+    if ok:
+        gm.set_step(store, step["id"], "done", who="Bento", result=said)
+        with contextlib.suppress(Exception):
+            briefmod.add(store, gm.MISSION, "", "done", step["title"],
+                         body=f"{_first_words(said, 300)} For your goal: {g['title']}.", key="goalwork:" + step["id"],
+                         space_id=g["space_id"], who=gm.owner_words(step["owner"]).removeprefix("the ").removeprefix("@"),
+                         source={"type": "goal", "ref": "", "goal": g["id"], "place": "goals:" + g["id"], "done": step["id"]})
+    return ok, said
+
+
+def _goal_failed(store, g: dict, step: dict, why: str) -> None:
+    """A step of Bento's that didn't come back: tried again tomorrow, once, then said."""
+    gm = _goals_mod()
+    if (step.get("moved") or 0) < 1:
+        gm.set_step(store, step["id"], "move", note="it didn't work today, so Bento tries again", who="Bento")
+        return
+    gm.set_step(store, step["id"], "miss", note=_first_words(why, 300), who="Bento")
+    with contextlib.suppress(Exception):
+        briefmod.add(store, gm.MISSION, "", "fyi", f"Bento couldn't do this: {step['title']}",
+                     body=f"{_first_words(why, 300)} It is part of your goal: {g['title']}.", key="goalfail:" + step["id"],
+                     space_id=g["space_id"], source={"type": "goal", "ref": "", "goal": g["id"], "place": "goals:" + g["id"]})
+
+
 async def _projects_loop() -> None:
     """Every minute, for every account with a project mission switched on: what changed on GitHub
     starts the missions that wait for it, through the door a device or flow_done uses."""
@@ -26998,9 +27369,10 @@ def _stage_words(data: dict) -> str:
     (the message kept is the person's words). Measured: said only in the system context, a
     question inside the Fan about "these blades" was answered about the turbine blades the
     previous question was about. In front of the question, the place wins."""
+    ahead = str(data.get("_ahead") or "")          # the server's own words for this turn (a goal's look)
     at = _stage_at(data)
     if not at or not at.get("names"):
-        return ""
+        return ahead
     where = " › ".join(at["names"])
     if not at.get("path"):
         return f"[Asked on the Stage at the top of the {at['names'][0]} blueprint.]\n"
@@ -27423,7 +27795,9 @@ async def _run_chat(cid: str, data: dict):
             umeta = {**({"images": images} if images else {}),
                      **({"files": files} if files else {}),
                      **({"version": vnum} if vnum else {}),
-                     **({"stage_at": _stage_at(data)} if _stage_at(data) else {})}
+                     **({"stage_at": _stage_at(data)} if _stage_at(data) else {}),
+                     # Bento started this turn on a goal by itself: never shown as the person's words
+                     **({"by": "bento"} if data.get("_goal") else {})}
             user_mid = store.add_message(cid, "user", typed, umeta or None)
             entry = {"role": "user", "content": _stage_words(data) + text}
             if images:

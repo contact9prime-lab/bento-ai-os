@@ -666,6 +666,9 @@ SAFE_TOOLS = {
     "remember", "forget", "kg_add", "save_skill", "run_automation",
     # how the person wants a kind of work done (ways.py): a preference they said, kept with memory
     "remember_way",
+    # the person's goals (goals.py): their own rows. Keeping one that has Bento work on its own
+    # is risky (risk_of), so that plan is shown first
+    "goal_update", "goal_status",
     "brief_item", "notify", "save_report", "create_space", "snapshot_os",
     # a mission's own database (appdb's sandbox, bound to the run's mission by the loop): rows
     # in its own file and nothing of Bento's. Safe for update_app_data's reason: as risky, a
@@ -5389,6 +5392,10 @@ class Toolbox(usersmod.Scoped):
                     return "risky", ("git here may start a program this folder's own settings name."
                                      if not moved else "Runs git in a folder the line moves to.")
             return "safe", ""
+        if name == "goal_save":
+            from . import goals
+            n = sum(1 for x in goals.clean_plan(args.get("steps") or [])[0] if x["kind"] == "work")
+            return ("risky", f"Keeps this goal, and Bento starts {n} of its steps itself on their day.") if n else ("safe", "")
         if name == "device_set":
             return "risky", (f"Sets {args.get('item') or 'something'} on {args.get('machine') or 'a machine'} "
                              f"to {args.get('value')}: it changes something in the room.")
@@ -6299,6 +6306,118 @@ class Toolbox(usersmod.Scoped):
         if not ok:
             return f"[error] {data}"
         return data if isinstance(data, str) else json.dumps(data)
+
+    async def goal_save(self, title: str, target: str = "", due: str = "", start: str = "", why: str = "",
+                        steps: list | None = None, company: str = "", unit: str = "", from_n=None, to_n=None,
+                        _conv: str = "") -> str:
+        """Keep a goal of the person's, with its plan (goals.py)."""
+        from . import goals
+        taken = {g["conversation_id"] for g in goals.listing(self.store)}
+        try:
+            got = goals.create(self.cfg, self.store, title, target=target, due=due, start=start, why=why, plan=steps or [],
+                               company=company, unit=unit, from_n=from_n, to_n=to_n, who="Bento",
+                               conversation_id=_conv if _conv not in taken else "")
+        except goals.GoalError as e:
+            return f"[error] {e}"
+        goals.file_due(self.store)
+        g = got["goal"]
+        v = goals.view(self.store, g, self.cfg, full=True)
+        mine = [s for s in v["steps"] if s["kind"] == "work"]
+        out = [f"Kept “{g['title']}” as a goal" + (f", in {got['company']}" if got["company"] else "") + ". It is in the Goals app, and "
+               "each day's step is on their Home, their phone and their Brief on its day."]
+        if mine:
+            out.append("On their day Bento starts: " + "; ".join(f"{s['title']} ({s['owner_words']}{', ' + s['when'] if s['when'] else ', now'})" for s in mine[:8]) + ".")
+        if v["next"]:
+            out.append(f"Next: {v['next']['title']}{', ' + v['next']['when'] if v['next']['when'] else ''}.")
+        out.append(v["look_words"] + ", so don't set a schedule for it.")
+        if got["dropped"]:
+            out.append("Left out: " + "; ".join(got["dropped"][:6]) + ".")
+        return " ".join(out)
+
+    async def goal_update(self, goal: str = "", done: list | None = None, skip: list | None = None,
+                          move: list | None = None, answer: list | None = None, add: list | None = None, ask: str = "",
+                          progress=None, note: str = "", title: str = "", target: str = "", due: str = "",
+                          state: str = "", _conv: str = "") -> str:
+        """What the person did, or a change to the plan. Everything asked for in one call is done
+        in order; what could not be done is said, and the rest stands."""
+        from . import goals
+        g = goals.find(self.store, goal) or next((x for x in goals.listing(self.store, "active")
+                                                  if _conv and x["conversation_id"] == _conv), None)
+        if not g:
+            names = ", ".join(f"“{x['title']}”" for x in goals.listing(self.store, "active")) or "none yet"
+            return f"[error] which goal? They keep: {names}."
+        gid, said, bad = g["id"], [], []
+
+        def rows(v):
+            v = v if isinstance(v, list) else [v] if v else []
+            return [x if isinstance(x, dict) else {"step": x} for x in v][:40]
+
+        def act(what, items, verb):
+            for it in items:
+                ref = str(it.get("step") or it.get("id") or it.get("question") or "")
+                s = goals.find_step(self.store, gid, ref)
+                if not s:
+                    bad.append(f"no step like “{ref[:60]}”")
+                    continue
+                try:
+                    goals.set_step(self.store, s["id"], what, str(it.get("note") or it.get("answer") or ""),
+                                   str(it.get("due") or it.get("to") or ""), who="Bento")
+                    said.append(f"{verb} “{s['title']}”")
+                except goals.GoalError as e:
+                    bad.append(f"“{s['title']}”: {e}")
+        act("done", rows(done), "done:")
+        act("answer", rows(answer), "answered:")
+        act("skip", rows(skip), "dropped:")
+        act("move", rows(move), "moved:")
+        try:
+            if add:
+                made, dropped = goals.add_steps(self.cfg, self.store, gid, add, who="Bento")
+                said.append(f"added {len(made)} step{'s' if len(made) != 1 else ''}")
+                bad += dropped
+            if ask:
+                made, _ = goals.add_steps(self.cfg, self.store, gid, [{"kind": "question", "title": ask}], who="Bento")
+                if made:
+                    said.append("asked them")
+            if progress not in (None, ""):
+                goals.set_progress(self.store, gid, progress, note, who="Bento")
+                said.append("progress noted")
+            elif note:
+                goals.note_change(self.store, gid, note, "note", "Bento")
+                said.append("noted")
+            patch = {k: v for k, v in (("title", title), ("target", target), ("due", due), ("state", state)) if v}
+            if patch:
+                goals.edit(self.cfg, self.store, gid, patch, who="Bento")
+                said.append("goal changed")
+        except goals.GoalError as e:
+            bad.append(str(e))
+        # the answers and the misses the lead just handled need no second look
+        self.store.db.execute("UPDATE goals SET look_why='' WHERE id=?", (gid,))
+        self.store.db.commit()
+        goals.file_due(self.store)
+        v = goals.view(self.store, goals.get(self.store, gid), self.cfg, full=True)
+        if not said:
+            return "[error] nothing changed" + (": " + "; ".join(bad) if bad else ". Say what to do: done, move, skip, add, answer, ask, progress or note.")
+        return ("; ".join(said) + ("." if not bad else ". Not done: " + "; ".join(bad) + ".") + "\n\n" + goals.text(v))
+
+    async def goal_status(self, goal: str = "") -> str:
+        """One goal's whole plan, or every goal in a line each."""
+        from . import goals
+        g = goals.find(self.store, goal) if goal else None
+        if goal and not g:
+            return "[error] no goal by that name. They keep: " + (", ".join(x["title"] for x in goals.listing(self.store)) or "none yet") + "."
+        if g:
+            v = goals.view(self.store, g, self.cfg, full=True)
+            recent = "\n".join("- " + r["text"] for r in v["log"][:10])
+            return goals.text(v) + ("\n\nLately:\n" + recent if recent else "")
+        rows = goals.listing(self.store)
+        if not rows:
+            return "They keep no goals yet. When they say what they want to reach, keep it with goal_save."
+        out = []
+        for x in rows[:20]:
+            v = goals.view(self.store, x, self.cfg)
+            out.append(f"- {x['title']} [{v['standing']['words']}]" + (f", {v['left']}" if v["left"] else "")
+                       + (f"; next: {v['next']['title']} ({v['next']['when'] or 'no date'})" if v["next"] else ""))
+        return "\n".join(out)
 
     async def about_me(self) -> str:
         """What this Bento is, what it can do on this machine right now, what isn't working,
@@ -7311,7 +7430,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "create_app", "show_scene", "stage_file", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9441,6 +9560,57 @@ SELF_TOOL_SCHEMAS = [
     },
 ]
 TOOL_SCHEMAS.extend(SELF_TOOL_SCHEMAS)
+
+_GOAL_STEP = {"type": "object", "properties": {
+    "kind": {"type": "string", "enum": ["step", "checkpoint", "question", "work"],
+             "description": "step: they do it. checkpoint: a yes or no question on a date that shows whether it's working. "
+                            "question: something you need to know. work: you or your team does it on its day."},
+    "title": {"type": "string", "description": "Short and exact: 'Run 4 km, easy'"},
+    "detail": {"type": "string", "description": "One plain line: how, and what good looks like"},
+    "due": {"type": "string", "description": "YYYY-MM-DD"},
+    "by": {"type": "string", "description": "For work: a department or agent by name, or 'lead'. Leave it out and Bento picks"},
+    "options": {"type": "array", "items": {"type": "string"}, "description": "For a question with a few possible answers"}},
+    "required": ["title"]}
+#: The person's goals (goals.py): kept, changed and read by their own agent, and nobody else's.
+GOAL_TOOL_SCHEMAS = [
+    {"name": "goal_save",
+     "description": "Keep something the person wants to reach over time as a goal, with its plan. Each day's step then shows on "
+                    "their Home, phone and Brief, one tap records it, and you look at the plan every week. Use it when they say "
+                    "what they want to reach ('I want to run a half marathon in March', 'get 10 customers by June'). It replaces "
+                    "a schedule, a plan file and a memory for that goal: make none of those. Plan the next two weeks in detail "
+                    "with dates, then checkpoints and broad steps.",
+     "parameters": {"type": "object", "properties": {
+         "title": {"type": "string", "description": "Short, a verb first: 'Run a half marathon'"},
+         "target": {"type": "string", "description": "The finish, so clear anybody could say whether it was reached"},
+         "due": {"type": "string", "description": "YYYY-MM-DD, when there is a date"},
+         "start": {"type": "string", "description": "Where they are now"},
+         "why": {"type": "string", "description": "Their reason, if they said one"},
+         "steps": {"type": "array", "items": _GOAL_STEP},
+         "company": {"type": "string", "description": "One of their companies, or 'none'. Leave it out and Bento picks from the words"},
+         "unit": {"type": "string", "description": "What is counted, if anything: 'customers', 'km'"},
+         "from_n": {"type": "number"}, "to_n": {"type": "number"}}, "required": ["title", "steps"]}},
+    {"name": "goal_update",
+     "description": "Record what the person did towards a goal, or change its plan. Call it in the same turn when they say how it "
+                    "went. Steps are named by their id (#…), their title, their date, or 'today'. Change title, target, due or "
+                    "state only when they ask.",
+     "parameters": {"type": "object", "properties": {
+         "goal": {"type": "string", "description": "Its title or id. Not needed when they keep one, or in its own chat"},
+         "done": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"},
+                  "note": {"type": "string", "description": "What they said about it: '4 km, felt fine'"}}}},
+         "move": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "due": {"type": "string"},
+                  "note": {"type": "string"}}}},
+         "skip": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "note": {"type": "string"}}}},
+         "answer": {"type": "array", "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}},
+                    "description": "Answers they gave to open questions or checkpoints ('yes', 'not yet, 9 km')"},
+         "add": {"type": "array", "items": _GOAL_STEP}, "ask": {"type": "string", "description": "One question to them"},
+         "progress": {"type": "number", "description": "The number now, for a goal that counts something"},
+         "note": {"type": "string"}, "title": {"type": "string"}, "target": {"type": "string"}, "due": {"type": "string"},
+         "state": {"type": "string", "enum": ["active", "paused", "reached", "dropped"]}}, "required": []}},
+    {"name": "goal_status",
+     "description": "The person's goals: each one's plan, what is done, what is next and what happened lately.",
+     "parameters": {"type": "object", "properties": {"goal": {"type": "string"}}, "required": []}},
+]
+TOOL_SCHEMAS.extend(GOAL_TOOL_SCHEMAS)
 
 # The Stage (agentos/stage.py): an answer shown on the person's screen while it is
 # written. One tool, a closed set of kinds; the page draws them and the chat keeps them.

@@ -207,6 +207,14 @@ function kStat(value,label,on){
   const s=kEl(on?'button':'div','k-stat');if(on){s.type='button';s.onclick=on}
   s.append(kEl('b','',value),kEl('span','',label));return s;
 }
+/* how far along: a filled bar with its words above it (0 to 1). The words carry the meaning, the bar shows it */
+function kMeter(share,words){
+  const p=Math.round(Math.max(0,Math.min(1,+share||0))*100),m=kEl('div','k-meter'),t=kEl('div','k-meter-t'),b=kEl('div','k-meter-b');
+  t.append(kEl('span','',words||''),kEl('b','',p+'%'));
+  b.setAttribute('role','progressbar');b.setAttribute('aria-valuenow',p);b.setAttribute('aria-valuemin',0);b.setAttribute('aria-valuemax',100);
+  if(words)b.setAttribute('aria-label',words);
+  b.style.setProperty('--share',p+'%');b.append(kEl('i'));m.append(t,b);return m;
+}
 function kEmpty(o){
   const e=kEl('div','k-empty'),ic=kEl('div','k-empty-ic');ic.append(kIc(o.icon||'sparkles'));
   e.append(ic,kEl('b','',o.title));
@@ -388,6 +396,7 @@ function kGallery(){
       {value:'b',title:'Mobile app',icon:'k_phone',tint:'#0284c7',body:'One codebase for both phones.',foot:['Supabase']},
       {value:'c',title:'Ad campaign',icon:'k_megaphone',tint:'#ea580c',body:'Copy, creatives and a spend check.',foot:['Meta Ads']}],'a',noop,220)),
     kGrid(170,kStat('12','people on it',noop),kStat('3 of 4','extensions set up'),kStat('48','things it knows'),kStat('2 of 3','missions on')),
+    kCard({title:'How far along'},kMeter(.4,'4 of 10 customers')),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},

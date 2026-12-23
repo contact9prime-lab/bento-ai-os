@@ -1,6 +1,6 @@
 """One person, one goal with a finish line: what does Bento do about it, and where can they see it?
 
-    python packaging/dev/a-to-b/walk.py --out DIR
+    python packaging/dev/a-to-b/walk.py --out DIR [--second]
 
 A real server on a throwaway home whose brain is Claude Code. Somebody says what they want to
 reach and looks around. For every screen they would look at it takes
@@ -19,7 +19,7 @@ import sys
 import time
 
 ROOT = pathlib.Path(os.getcwd())
-sys.path.insert(0, str(ROOT / "packaging" / "dev" / "chat-does"))
+sys.path[:0] = [str(ROOT / "packaging" / "dev" / "chat-does"), str(ROOT)]
 os.environ.setdefault("DOES_PORT", "8691")
 if "--out" not in sys.argv:
     sys.argv += ["--out", "/tmp/a-to-b"]
@@ -29,6 +29,12 @@ OUT = does.OUT
 GOAL = ("I want to run a half marathon on 14 March. I can run 5 km today, three times a week is realistic. "
         "Get me there.")
 WORD = re.compile(r"marathon", re.I)
+# --second: a goal of another kind, counted, on a machine that has a company to work on it
+SECOND = "--second" in sys.argv
+if SECOND:
+    GOAL = ("I make notebooks by hand and sell a monthly box. I have two paying customers and want ten by 31 March. "
+            "Get me there.")
+    WORD = re.compile(r"customers|notebook", re.I)
 REPORT: list[dict] = []
 
 
@@ -72,7 +78,8 @@ def rows(q, *a):
 
 SCREENS = [("home", ""), ("chat", "()=>{openApp('chat')}"), ("brief", "()=>{openApp('brief')}"),
            ("missions", "()=>{JOBS.tab='run';JOBS.view='';openApp('jobs')}"),
-           ("projects", "()=>{openApp('projects')}")]
+           ("projects", "()=>{openApp('projects')}"),
+           ("goals", "()=>{const g=(GOALS.d&&GOALS.d.goals||[])[0];if(g)goalOpen(g.id);else openApp('goals')}")]
 
 
 async def main():
@@ -83,6 +90,8 @@ async def main():
         async with async_playwright() as pw:
             await asyncio.gather(shoot(pw, "0-before", "desk", SCREENS[:1]), shoot(pw, "0-before", "phone", SCREENS[:1]))
             async with websockets.connect(f"ws://127.0.0.1:{does.PORT}/ws", max_size=None) as ws:
+                if SECOND:
+                    does.api("/api/companies/industries/d2c", {"name": "Paper & Co"})
                 cid = does.api("/api/conversations", {"title": "New chat"})["id"]
                 t0 = time.time()
                 r = await does.turn(ws, cid, GOAL, limit=420)
@@ -91,7 +100,14 @@ async def main():
                 print("  said in", r["seconds"], "s; tools", r["tools"], "cards", r["cards"], "\n---\n" + r["said"][-900:] + "\n---", flush=True)
                 await asyncio.gather(shoot(pw, "1-said", "desk", SCREENS), shoot(pw, "1-said", "phone", SCREENS))
                 # what exists now, from the records
-                made = {"schedules": [x[0] for x in rows("SELECT prompt FROM tasks")],
+                goals = does.api("/api/goals")["goals"]
+                for g in goals:
+                    g = does.api("/api/goals/" + g["id"])
+                    print("  goal:", g["title"], "|", g["target"], "|", g["due"], "|", g["company_name"] or "no company", "| asks:",
+                          [q["title"] for q in g["questions"]], flush=True)
+                    for s in g["steps"]:
+                        print("    ", s["due"] or "-" * 10, s["kind"], s["title"], "->", s["owner_words"], flush=True)
+                made = {"goals": [g["title"] for g in goals], "schedules": [x[0] for x in rows("SELECT prompt FROM tasks")],
                         "missions": [f["name"] for f in does.api("/api/flows").get("flows", [])],
                         "memories": [x[0] for x in rows("SELECT content FROM memories")],
                         "files": [str(p.relative_to(does.WORK)) for p in does.WORK.rglob("*") if p.is_file()],

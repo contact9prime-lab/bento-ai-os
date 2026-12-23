@@ -42,6 +42,7 @@ var APP_WORDS={
   chat:['conversation','conversations','talk','ask'],
   store:['install','marketplace','extensions'],
   studio:['build an app','make an app','editor'],
+  goals:['goal','goals','target','plan','habit','training','resolution','progress','milestone','today','next step','a to b'],
   projects:['project','projects','github','git','repo','repository','netlify','supabase','deploy','preview','ship','saas','website','web app','mobile app','expo','migration','pull request'],
   models:['ollama','gpu','local model','llm'],
   logs:['diary','events','errors'],

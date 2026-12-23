@@ -237,7 +237,7 @@ def test_everything_answered_counts_as_finished(store, monkeypatch):
     # and somebody who will never publish passes over the registry (browsing needs no account)
     ob.skip(cfg, "registry")
     # and somebody who came to use the machine, not to make something, passes over a project
-    ob.skip(cfg, "project")
+    ob.set_outcome(cfg, "look")
     # one agent, on a machine with its own screen: every step it keeps is answered
     ob.set_shape(cfg, "one", "everyone", screen=True)
     store.create_conversation("hi")
@@ -338,7 +338,13 @@ def test_the_state_route_answers_with_the_whole_arc(api):
     assert [s["id"] for s in d["steps"]] == ["account", "shape"], (
         "a new machine is asked who it belongs to, then one question")
     d = c.post("/api/onboarding/shape", json={"shape": "one", "use": "founder"}).json()
-    assert [s["id"] for s in d["steps"]] == list(ob.PLANS["one"]) and d["next"] == "account"
+    doors = {"goal", "project", "app"}          # one of them, once they say what they came to do
+    assert [s["id"] for s in d["steps"]] == [x for x in ob.PLANS["one"] if x not in doors] and d["next"] == "account"
+    d = c.post("/api/onboarding/outcome", json={"text": "I want to run a half marathon in March"}).json()
+    assert d["outcome"]["kind"] == "goal" and "goal" in [s["id"] for s in d["steps"]]
+    assert c.post("/api/onboarding/outcome", json={"guess": True, "text": "a website for my bakery"}).json() == {"kind": "project"}
+    assert c.get("/api/onboarding").json()["outcome"]["kind"] == "goal", "a guess writes nothing"
+    assert c.post("/api/onboarding/outcome", json={"kind": "holiday"}).status_code == 400
     assert c.post("/api/onboarding/shape", json={"shape": "army"}).status_code == 400
 
 
@@ -434,8 +440,8 @@ def test_one_agent_is_a_short_setup_and_the_rest_is_one_tap_away(store):
     ob.set_shape(cfg, "one", "coder")
     st = ob.state(cfg, store)
     ids = [s["id"] for s in st["steps"]]
-    assert ids == list(ob.PLANS["one"])
-    assert st["total"] == len(ob.PLANS["one"])
+    assert ids == [x for x in ob.PLANS["one"] if x not in ("goal", "project", "app")]
+    assert st["total"] == len(ids)
     assert {"company", "agent", "flow"} <= {m["id"] for m in st["more"]}
     # a mission brings its own people, so it is not held behind "build a specialist"
     assert by_id(st)["schedule"]["blocked"] == []
@@ -546,3 +552,43 @@ def test_the_faces_refuse_to_finish_without_the_account():
     js = (root / "agentos/ui/src/js/14b-onboarding.js").read_text()
     assert "Make your account first" in js
     assert "S.needs_account" in js, "no Finish later until the account exists"
+
+
+@pytest.mark.parametrize("said,kind", [
+    ("I want to run a half marathon in March", "goal"), ("ten paying customers by the end of March", "goal"),
+    ("get fit", "goal"), ("write a book", "goal"), ("learn Spanish", "goal"),
+    ("a website for my bakery", "project"), ("Build me an online shop for candles", "project"), ("I want a landing page", "project"),
+    ("an app to track my runs", "app"), ("something that tracks what I spend", "app"), ("a tool that converts currencies", "app"),
+    ("hello there", ""), ("hi", "")])
+def test_what_somebody_says_picks_the_step_that_does_it(said, kind):
+    assert ob.guess_outcome(said) == kind
+
+
+def test_the_outcome_opens_one_door_and_leaves_the_others_a_tap_away(store):
+    """Asked for as "a step in onboarding, outcome based: project, app, goals, what does the user intend to do"."""
+    cfg: dict = {}
+    ob.set_shape(cfg, "one")
+    doors = {"goal", "project", "app"}
+    for kind in ("goal", "project", "app", "look"):
+        ob.set_outcome(cfg, kind, "something")
+        ids = {s["id"] for s in ob.state(cfg, store)["steps"]}
+        assert ids & doors == ({kind} if kind != "look" else set())
+        assert doors - ids <= {m["id"] for m in ob.state(cfg, store)["more"]}
+    ob.set_outcome(cfg, "goal")
+    ob.skip(cfg, "goal")
+    ob.set_outcome(cfg, "goal")
+    assert by_id(ob.state(cfg, store))["goal"]["status"] == "todo", "choosing it again offers it again"
+    ob.restart(cfg)
+    assert ob.outcome_of(cfg) == {}
+
+
+def test_a_goal_ticks_its_step_and_deleting_it_unticks(store):
+    from agentos import goals
+    cfg: dict = {}
+    ob.set_shape(cfg, "one")
+    ob.set_outcome(cfg, "goal", "learn to swim")
+    assert by_id(ob.state(cfg, store))["goal"]["status"] == "todo"
+    g = goals.create(cfg, store, "Learn to swim", company="none")["goal"]
+    assert by_id(ob.state(cfg, store))["goal"]["status"] == "done"
+    goals.remove(store, g["id"])
+    assert by_id(ob.state(cfg, store))["goal"]["status"] == "todo"

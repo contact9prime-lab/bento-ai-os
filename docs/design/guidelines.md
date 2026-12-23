@@ -73,6 +73,7 @@ or dark, plain or immersive.
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
+| Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
 | Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
 | Words | `kWords`, `kInLink` | Text somebody wrote, kept as they wrote it, and a link inside a sentence that opens what the sentence names. |

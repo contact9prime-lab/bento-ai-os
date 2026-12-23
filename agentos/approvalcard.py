@@ -48,6 +48,8 @@ GOALS = {
     "mail_send": "Send an email",
     "create_app": "Build an app",
     "create_flow": "Set up a mission",
+    "goal_save": "Keep a goal and start working on it",
+    "goal_update": "Change one of your goals",
     "enable_flow": "Switch a mission on",
     "create_subagent": "Add a specialist to your team",
     "set_agent_brain": "Move an agent to another model",
@@ -157,6 +159,29 @@ def _fmt(v) -> str:
         return str(v)
 
 
+def _goal_body(args: dict) -> str:
+    """A goal as its page will show it: the finish, then what each of you does and when."""
+    from . import goals
+    rows, _ = goals.clean_plan(args.get("steps") or [])
+    yours = [s for s in rows if s["kind"] != "work"]
+    mine = [s for s in rows if s["kind"] == "work"]
+    head = [str(args.get("title") or "")]
+    if args.get("target"):
+        head.append(f"The finish: {args['target']}")
+    if args.get("due"):
+        head.append(f"By: {args['due']}")
+
+    def line(s):
+        return f"- {s['due'] + '  ' if s['due'] else ''}{s['title']}"
+    if mine:
+        head.append(f"\nBento does these on their day, each step still checked ({len(mine)}):")
+        head += [line(s) + (f" ({s['owner']})" if s["owner"] else "") for s in mine]
+    if yours:
+        head.append(f"\nYou do these, and are reminded on the day ({len(yours)}):")
+        head += [line(s) for s in yours]
+    return "\n".join(head)
+
+
 def body(name: str, args: dict) -> str:
     """Exactly what will run or be written. A command is itself; anything else is its
     arguments one per line, a long value in full (the surface collapses it)."""
@@ -180,6 +205,8 @@ def body(name: str, args: dict) -> str:
         return (f"To {args.get('to') or 'another team'}, with the task:\n"
                 + "\n".join(f"- {n}" for n in names)
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
+    if name == "goal_save":
+        return _goal_body(args)
     if name == "open_company":
         return (f"Open {args.get('company') or 'that company'}. This desk and this chat move to "
                 f"its office, departments and people. The company that is open now is kept as it is.")

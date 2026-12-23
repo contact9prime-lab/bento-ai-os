@@ -137,7 +137,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-card-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 
 /* ---- layout ---- */
-.k .k-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--min,260px),1fr))}
+.k .k-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min,260px)),1fr))}
 .k .k-split{display:grid;gap:var(--k-gap);grid-template-columns:minmax(0,1fr) minmax(0,var(--side,1fr));align-items:start}
 @container k (max-width:860px){.k .k-split{grid-template-columns:minmax(0,1fr)}}
 .k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -198,6 +198,13 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k button.k-stat{cursor:pointer}.k button.k-stat:hover{border-color:var(--k-line-strong)}
 .k .k-stat b{font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);line-height:1.15}
 .k .k-stat span{font-size:var(--fs-sm);color:var(--k-mute)}
+
+/* ---- meter: how far along ---- */
+.k .k-meter{display:flex;flex-direction:column;gap:6px;min-width:0}
+.k .k-meter-t{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-meter-t b{color:var(--k-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.k .k-meter-b{height:8px;border-radius:99px;background:var(--k-tone);overflow:hidden}
+.k .k-meter-b i{display:block;height:100%;width:var(--share,0%);border-radius:99px;background:var(--tint,var(--acc));transition:width var(--d-slow,.4s) var(--ease-out,ease)}
 
 /* ---- empty state ---- */
 .k .k-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 20px;border-radius:var(--k-r-card);

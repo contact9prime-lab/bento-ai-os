@@ -238,7 +238,7 @@ def test_the_docs_step_count_matches_the_wizard():
     readme = (ROOT / "README.md").read_text()
     started = (ROOT / "docs" / "getting-started.md").read_text()
     assert "one agent, or a company?" in readme
-    assert f"**One agent** is {words[len(onboarding.PLANS['one'])]} steps" in started
+    assert f"**One agent** is {words[len(onboarding.PLANS['one']) - 2]} steps" in started  # goal, project, app: one of the three
     for w in words.values():
         assert f"Setup is {w} steps" not in readme, f"README still gives one count: {w}"
         assert f"{w} steps down the left" not in started

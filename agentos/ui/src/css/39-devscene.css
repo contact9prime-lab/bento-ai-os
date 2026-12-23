@@ -8,7 +8,7 @@
   padding:2px 4px 12px 2px}
 #devscene[hidden],body:not(.imm-devices) #devscene{display:none}
 body.has-win #devscene,body.deck-full #devscene,body.exposing #devscene{opacity:0;pointer-events:none}
-body.imm-devices .hm-greet,body.imm-devices .hm-chips,body.imm-devices .hm-play,body.imm-devices .hm-now,
+body.imm-devices .hm-goal,body.imm-devices .hm-greet,body.imm-devices .hm-chips,body.imm-devices .hm-play,body.imm-devices .hm-now,
   body.imm-devices .hm-links{display:none!important}
 #omnibar #omni-fold,#devchat{display:none}
 /* The docked chat is the App Hub's too (01i-apphub.js): every rule that is not about the board itself
