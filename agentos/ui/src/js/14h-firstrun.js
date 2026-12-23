@@ -74,6 +74,7 @@ function obAcctFirst(box){
       body:JSON.stringify({name:st.user,display:st.name.trim(),password:pw,role:'admin'})})}
     catch(e){go.disabled=false;if(/user ?name|name/i.test(e.message)){st.mine=true;says()}return obMsg(e.message,'warn')}
     obMsg('');
+    connectAgain();          // the page's live connection is this person's from here on
     if(d.recovery_code&&typeof sealShowCode==='function')await sealShowCode(d.recovery_code,
       'Your saved passwords and website sign-ins are locked with your password. If you forget it, this code is the only way back in.');
     if(typeof usersBoot==='function')usersBoot();

@@ -400,7 +400,7 @@ function toast(t,act){
   const read=Math.min(9000,Math.max(3200,1800+words.length*48));
   const ms=act.ms||Math.max(read,kind==='err'?7000:0,has?8000:0),waits=ms>=60000;
   d.style.setProperty('--toast-ms',ms+'ms');
-  d.innerHTML=`<i class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${TOAST_IC[kind]}</svg></i><span class="toast-t"></span>`;
+  d.innerHTML=`<i class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${TOAST_IC[kind]}"/></svg></i><span class="toast-t"></span>`;
   d.querySelector('.toast-t').textContent=words;
   let h=0,left=ms,started=Date.now(),n=1,held=false,tuck=0,ask=0;
   const run=()=>{clearTimeout(h);started=Date.now();h=setTimeout(leave,Math.max(900,left))};

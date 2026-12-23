@@ -140,4 +140,5 @@ def test_mcp_oauth_discovery_is_answered_and_flags_nothing(monkeypatch):
                      "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"):
             r = c.get(path)
             assert r.status_code == 404 and "Bearer" in r.json()["error"]
-    assert not flagged
+    # a machine with no bubblewrap is told so when the server starts; that is not about this caller
+    assert not [f for f in flagged if f[0] != "jail.missing"]

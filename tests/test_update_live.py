@@ -113,4 +113,4 @@ def test_the_page_asks_to_refresh_after_a_restart_into_new_code():
     chk = js[js.index("async function updateWaitingCheck(){"):][:900]
     assert "if(!PAGE_BUILD)PAGE_BUILD=d.build" in chk and "location.reload()" in chk
     ws = (ROOT / "agentos/ui/src/js/09-websocket.js").read_text()
-    assert "setTimeout(updateWaitingCheck,1500)" in ws[ws.index("ws.onopen="):][:400]
+    assert "setTimeout(updateWaitingCheck,1500)" in ws[ws.index("ws.onopen="):][:700]

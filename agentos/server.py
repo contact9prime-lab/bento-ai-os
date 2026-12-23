@@ -18018,6 +18018,19 @@ def _may_add(me: str, scope: str, tenant: str) -> str:
     return "only an admin can add an account here"
 
 
+def _drop_ownerless_sockets() -> None:
+    """The first account exists now, so a socket opened before it belongs to nobody. Its owner is
+    read once, at connect, so left open it went on acting as the machine: the first app somebody
+    asked for in setup was filed under no account and their Home never showed it. Closed once the
+    answer (and its cookie) has left; a page comes straight back as the person."""
+    async def close():
+        await asyncio.sleep(1.0)
+        for ws in [w for w, uid in list(state.get("client_uids", {}).items()) if not uid]:
+            with contextlib.suppress(Exception):
+                await ws.close(code=4001)
+    state["ownerless_close"] = asyncio.create_task(close())      # held, or it may be collected mid-wait
+
+
 @app.post("/api/users")
 async def api_users_create(body: dict, request: Request):
     b = body or {}
@@ -18054,6 +18067,7 @@ async def api_users_create(body: dict, request: Request):
         _set_session_cookie(resp, request, first_tok)
         _lend_seal(resp, request, u["id"], first_tok, priv)
         priv = None
+        _drop_ownerless_sockets()
     else:
         state["store"].log("system", f"user created: {u['name']} ({u['role']})")
     return resp
@@ -26461,8 +26475,8 @@ def _goal_full(g: dict) -> dict:
 def _home_view() -> dict:
     from . import home as homemod, offsite
     cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
-    mine = [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or e.get("name", ""),
-             "sub": (e.get("card") or {}).get("goal") or ""}
+    mine = [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or (e.get("card") or {}).get("goal") or e.get("name", ""),
+             "sub": (e.get("card") or {}).get("who") or ""}
             for aid, e in (state.get("pending_approvals") or {}).items()
             if not e["fut"].done() and _approval_mine(e, me)]
     admin = not usersmod.enabled() or usersmod.is_admin(me)

@@ -62,7 +62,7 @@ def test_every_face_reads_it():
     assert "backupOffsite" in src["agentos/ui/src/js/11g-backup.js"] and "copy(s)" in src["agentos/ui/src/js/14b-onboarding.js"]
 
 
-def test_the_setup_step_is_in_both_plans_and_can_be_skipped():
+def test_the_setup_step_is_in_the_setup_app_and_can_be_skipped():
     from agentos import onboarding as ob
-    assert "copy" in ob.PLANS["one"] and ob.PLANS["company"].index("copy") > ob.PLANS["company"].index("account")
+    assert "copy" in ob.plan({"setup_complete": True}) and "copy" not in ob.plan({}), "offered on Home once there is something to lose"
     assert ob.BY_ID["copy"].optional

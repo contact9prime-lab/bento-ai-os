@@ -193,7 +193,8 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 /* ---- the first run (14h-firstrun.js): one question on the screen, nothing beside it ---- */
 .wiz.ob.ob1{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--bg);overflow-y:auto}
 .ob1-bar{width:min(720px,100%);display:flex;align-items:center;gap:16px;padding:28px 24px 0;box-sizing:border-box;flex:none}
-.ob1-top{flex:1;min-width:0}
+.ob1-bar>.k{width:auto}
+.ob1-bar>.ob1-top{flex:1 1 0;min-width:0}
 .ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
 .ob1 .ob-step{max-width:none;gap:10px}
 .ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}

@@ -86,8 +86,11 @@ async def at(p):
 async def step(me, sid):
     p = me.p
     if sid == "account":
-        await p.wait_for_selector("#ob-acct-form")
-        await me.fill("#ob-u-name", "ada")
+        if await p.locator("#ob-u-disp").first.is_visible():        # three questions: a name, and the username follows
+            await me.fill("#ob-u-disp", "Ada")
+        else:
+            await p.wait_for_selector("#ob-acct-form")
+            await me.fill("#ob-u-name", "ada")
         await me.fill("#ob-u-pass", "river stone lamp 9")
         await me.press("#ob-u-go", 700)
         await me.press(".dlg button:has-text('Create the account')", 1500, optional=True)
@@ -187,11 +190,19 @@ async def main():
                     me.presses += 1
             made = None
             mid = 0
+            showed = False
             while time.time() - me.t0 < LIMIT:
                 d = await p.evaluate("()=>fetch('/api/apps').then(r=>r.json())")
                 if d.get("apps"):
                     made = d["apps"][0]
+                    rep["first_version_s"] = round(time.time() - me.t0)
                     break
+                if not showed and time.time() - me.t0 > 60 and await p.locator("#home [data-work]").first.is_visible():
+                    showed = True                     # look in on it, the way somebody waiting would
+                    await me.look("home-while-it-works")
+                    await me.press("#home [data-work]", 2500)
+                    await me.look("the-plan-of-it")
+                    await p.evaluate("()=>WM.wins.forEach(w=>closeWin(w))")
                 mid += 1
                 if mid == 6:
                     await me.look("while-it-works")
@@ -204,13 +215,23 @@ async def main():
                 me.presses += 1
                 await p.wait_for_timeout(3500)
             await me.look("open")
+            if made:                                     # and once it's finished, what Bento thinks is next
+                for _ in range(90):
+                    if time.time() - me.t0 > LIMIT or not await p.evaluate("()=>fetch('/api/home').then(r=>r.json()).then(h=>(h.working||[]).length,()=>0)"):
+                        break
+                    await p.wait_for_timeout(5000)
+                rep["finished_s"] = round(time.time() - me.t0)
+                await p.wait_for_timeout(25000)
+                await p.evaluate("()=>{WM.wins.forEach(w=>closeWin(w));if(typeof homeLoad==='function')homeLoad(true)}")
+                await p.wait_for_timeout(2500)
+                await me.look("home-after")
             rep["total"] = {"screens": me.n, "presses": me.presses, "boxes": me.fills,
                             "seconds": round(time.time() - me.t0)}
             rep["screens"], rep["page_errors"] = me.screens, errs[:5]
             await b.close()
     finally:
         (OUT / "report.json").write_text(json.dumps(rep, indent=1))
-        print(json.dumps({k: rep.get(k) for k in ("setup", "app", "total", "page_errors")}, indent=1))
+        print(json.dumps({k: rep.get(k) for k in ("setup", "app", "first_version_s", "finished_s", "total", "page_errors")}, indent=1))
         srv.terminate()
         try:
             srv.wait(20)

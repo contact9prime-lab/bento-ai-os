@@ -395,7 +395,7 @@ body.immersive .hm-goal .k-sec-t{color:var(--txt);font-size:var(--fs-sm);font-we
 body.immersive .hm-goal[hidden]{display:none}
 body.immersive.omni-pop .hm-goal,body.immersive:has(#omnicards .ocard) .hm-goal{opacity:0;pointer-events:none}
 /* with something to say, Home says that: the things to try and the office line are for an empty one */
-body.immersive .hm-col:has(.hm-goal:not([hidden])) :is(.hm-chips,.hm-play,.hm-now){display:none}
+body.immersive .hm-col:has(.hm-goal:not([hidden])) .hm-chips,body.immersive .hm-col:has(.hm-goal:not([hidden])) .hm-play,body.immersive .hm-col:has(.hm-goal:not([hidden])) .hm-now{display:none}
 body.immersive .hm-goal .k-card{box-shadow:var(--el-3)}
 body.immersive .hm-below{display:flex;flex:none;flex-direction:column;align-items:center;gap:18px}
 body.immersive .hm-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;pointer-events:auto;

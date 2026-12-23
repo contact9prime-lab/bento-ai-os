@@ -113,6 +113,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 @container k (max-width:620px){.k .k-stp:not(.now) .k-stp-l{display:none}.k .k-stepper li{flex:0 0 auto}.k .k-stepper li:has(.now){flex:1 0 auto}}
 
 /* ---- section: a title, one line, then its content ---- */
+.k [hidden]{display:none!important}
 .k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
 .k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
 .k .k-sec-h>div:first-child{flex:1;min-width:0}

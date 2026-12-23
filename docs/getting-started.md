@@ -10,49 +10,38 @@ This walks you from a fresh launch to giving the agent real work.
 bento                   # from a git checkout: uv run bento
 ```
 
-The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens onto
-**setup**. It starts with **Make your account**: a username and password that are yours on this
-machine and from your phone. The first account is always an admin, and everything you set up after
-it is yours. It can't be skipped, and **Finish later** only appears once it's made.
+The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens onto **setup**: three
+questions, one on each screen.
 
-Then it asks **one agent, or a company?**, and what it's mostly for (just you, a founder, a coder or
-a consultant). The answer decides the steps down the left:
+1. **You.** Your name and a password. They work here and from your phone. The first account is always
+   an admin, and it can't be skipped.
+2. **Its brain.** What Bento thinks with. If Claude Code or another AI app is already on this computer
+   it's picked for you, and one press uses it. [More about the choices](#2-pick-a-model).
+3. **What you came for.** Say it in a sentence. Bento lights the card it sounds like and starts on it:
 
-- **One agent** is twelve steps: your account, the question, a name, a brain, a first answer, what
-  you came to get done, one step that does it (a [goal](goals.md), a [project](projects.md) or a
-  small [app](building-apps.md)), a mission on a schedule, your phone, the look, joining the [Bento Registry](registry.md) if
-  you'll publish (skip it otherwise), and a copy kept somewhere else.
+| You want to | You get |
+|---|---|
+| Reach something | a [goal](goals.md): a plan with dates, and today's step brought to you |
+| Make something | a [project](projects.md): a team, a repository and a chat that asks what it needs |
+| Have a small tool | an [app](building-apps.md): it's being built when you reach the desktop, and opens by itself |
+| Run a company | [departments of agents](company.md), drafted from your sentence for you to look over |
+| Just look around | the desktop, with nothing to set up |
 
-  **What do you want to get done?** takes a sentence in your own words, or one of four cards:
-  reach something by a date, make something, get a small tool, or just look around. Bento lights the
-  card your sentence sounds like, and the next step opens with your sentence in it. The other two are
-  under **more steps** whenever you want them.
+![Setup's first screen: You, Its brain and What you came for across the top, then Make your account with a name, a password and Continue](screenshots/setup-account-desk.png)
 
-  ![Setup's outcome step: a sentence about swimming a kilometre by June in the box, and four cards under it with Reach something lit](screenshots/setup-outcome-desk.png)
-- **A company** swaps building a specialist and a flow by hand for **Set up your company**: you say
-  what it does in a sentence, the departments, their people and a desk each are drafted for you to
-  look over, and **Make it** creates them. It adds your crew's office.
-- A machine with **a small screen of its own** (a kiosk, a Pi) adds the screen and wake-word steps.
+![Setup's last question: "something that tracks what I spend" in the box, and the Have a small tool card lit under it](screenshots/setup-outcome-desk.png)
 
-A machine that finished setup before the account was asked for is asked once it updates: the page
-opens setup on the account step alone, and `bento update` asks for it in the terminal. A machine set
-up from a hub, or a Zero, belongs to the account that set it up there and is never asked.
+<img src="screenshots/setup-account-phone.png" alt="The first screen on a 390px phone: the three steps across the top, then your name and a password" width="30%"> <img src="screenshots/setup-outcome-phone.png" alt="The last question on a 390px phone: the sentence, then the five cards one under the other" width="30%">
 
-![The first setup step, Make your account: the steps on the left with Make your account highlighted and every other step marked "needs account", "Make your account first. You can finish the rest later." at the bottom of the rail, and on the right what changes when you make it, then Username, Display name and Password boxes and Create the first account](screenshots/setup-account-desk.png)
+Everything setup used to ask (your phone, a mission on a schedule, your crew's office, a copy kept
+somewhere else) is offered on **Home** once it would help, one thing at a time. A machine with a small
+screen of its own also asks what that screen shows and what wakes it.
 
-![The same step on a phone: the steps as a row across the top, then Make your account and the Username box](screenshots/setup-account-phone.png)
+A machine that finished setup before accounts were asked for is asked once it updates. A machine set up
+from a hub, or a Zero, belongs to the account that set it up there and is never asked.
 
-![After the account is made: Make your account is ticked with "ada" under it, the step lists 1 account, ada, admin, and Finish later is at the bottom of the rail](screenshots/setup-account-done-desk.png)
-
-![A machine that finished setup before the account was asked for: setup opens with Make your account as the only step, 0 of 1 done](screenshots/setup-account-older-desk.png)
-
-![The first setup step, "One agent, or a company?": two cards, One agent and A company, then "Mostly for" with Just me, A founder, A coder and A consultant, and a box for a machine with a small screen of its own](screenshots/onboarding-0-question.png)
-
-![The "Set up your company" step after Draft it: the description "A bookkeeping service for dental clinics in Pune", and the drafted company with its departments and the people in each, 20 new agents and 7 desks, each off until switched on](screenshots/onboarding-company-drafted.png)
-
-The other steps are never gone: **＋ more steps you can do later** at the bottom of the rail shows
-them all, and each still lives in Settings. `bento setup` asks the same question, and `a` there
-shows every step.
+Every step is in the **Setup** app, and each still lives in Settings. `bento setup` asks the same three
+questions in a terminal, and `a` there shows every step.
 
 ![The first-run setup screen: the rail of setup steps down the left with the first one selected, and on the right "Name your agent" with the line "You will end up with: the name on the menu bar and in every reply" above the field](screenshots/onboarding-1-name.png)
 
@@ -63,7 +52,6 @@ anything:
 | Step | What exists afterwards |
 |---|---|
 | Make your account | an admin account that can sign in, here and from anywhere |
-| One agent, or a company? | a setup that only asks what that answer needs |
 | Name your agent | the name on the menu bar and in every reply |
 | Give it a brain | an AI that answers, checked before it's saved |
 | Watch it answer | a real reply, from your model, in front of you |

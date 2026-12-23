@@ -215,13 +215,13 @@ Codex is installed and signed in, it's offered as a brain too. Cloud keys go in 
 
 ## Setup ends by giving it a job
 
-Setup starts with one question: one agent, or a company? The answer decides how many steps
-follow, and each one leaves something real behind: a model that answers,
-an agent with a name and a face, a crew and an office, a mission that runs. A step is ticked because
-the machine really has the thing, so it's safe to run again, and Setup is also an app you can open
-later. `bento setup` is the same steps in a terminal.
+Setup is three questions: who you are, what it should think with, and what you came to get done.
+Say the last one in a sentence and Bento starts on it: a goal with a plan, a project with a team, a
+small app that opens when it's ready, or a company. Everything else (your phone, a mission on a
+schedule, the look) is offered on Home when it's useful, and is in the Setup app any time.
+`bento setup` asks the same three in a terminal.
 
-It ends on one question: **what should this machine do for you?** Missions are grouped by who is
+A **mission** is a job it does for you on its own. Missions are grouped by who is
 asking (a founder, a coder, a consultant, or just you) and each one takes two or three answers.
 
 | For a founder | For a coder | For a consultant | For anyone |

@@ -24,6 +24,10 @@ async function reloadIfServerUp(tries){
   try{const r=await fetch('/api/platform',{cache:'no-store'});if(r.ok)return location.reload()}catch(e){}
   if(tries<900)setTimeout(()=>reloadIfServerUp(tries+1),2000);   // about half an hour, then give up
 }
+/* a new sign-in on this page: the live connection starts again as that person */
+function connectAgain(){
+  if(!ws)return;ws.onclose=null;try{ws.close()}catch(e){}connect();
+}
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{if(RELOAD_WANT.on&&RELOAD_WANT.dropped)return location.reload();   // back after the restart
@@ -816,7 +820,7 @@ function handle(ev){
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks
     case 'update_progress': updateProgress(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;
     case 'update_done': updateDone(ev); break;
-    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
+    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.app_id)homeMade(ev);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
     case 'accounts':
@@ -824,7 +828,7 @@ function handle(ev){
       // Missions catalogue read the new door
       if(typeof renderAccounts==='function')renderAccounts();refreshApp('jobs');
       if(ev.provider)toast(ev.ok?'✓ signed in with '+ev.provider:'signed out of '+ev.provider);break;
-    case 'config': loadConfig().then(()=>{loadModels();loadBrains()}); toast('configuration updated'); refreshApp('policies'); refreshApp('mcp'); break;
+    case 'config': loadConfig().then(()=>{loadModels();loadBrains()}); refreshApp('policies'); refreshApp('mcp'); break;
     case 'whatsapp_link':
       // The pairing code rotates every ~20 seconds. A card left showing a stale QR
       // is a code that silently will not scan, so it follows the bridge's events

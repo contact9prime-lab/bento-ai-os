@@ -98,7 +98,7 @@ def test_the_page_repaints_the_apps_that_show_a_topic_and_never_loops():
     topics = {t for v in list(lt.ROUTES.values()) + list(lt.TOOLS.values()) for t in v}
     assert topics <= set(table), f"a topic no app shows: {topics - set(table)}"
     ws = (JS / "09-websocket.js").read_text()
-    assert "if(ev.type==='changed')try{liveChanged(ev.topics)}" in ws and "LIVE_EVENTS[ev.type]" in ws
+    assert "if(ev.type==='changed'){try{liveChanged(ev.topics)}" in ws and "LIVE_EVENTS[ev.type]" in ws
     assert "LIVE_OWN_MS" in live and "focusout" in live and "liveKeepScroll" in live
     assert "function liveGuard" in live and "LIVE_MAX" in live, "a render that writes cannot repaint for ever"
 

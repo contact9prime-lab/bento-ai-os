@@ -100,6 +100,8 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
 #pops>.ap-float{order:1}#pops>#pops-more{order:2}#pops>.procard{order:3}#pops>#toasts{order:4}#pops>#aibubble{order:5}
 #pops>.approval.ap-float{position:relative;inset:auto;width:100%;max-width:none;flex:0 1 auto;min-height:150px;max-height:none;margin:0}
 #pops>.ap-float~.ap-float{display:none}      /* one question at a time */
+/* a phone is one thing at a time: while a question is up, the rest waits its turn */
+body.dev-mobile #pops:has(>.ap-float)>.procard,body.dev-mobile #pops:has(>.ap-float)>#aibubble,body.dev-mobile #pops:has(>.ap-float) .toast:not(.k-err):not(:first-child){display:none}
 #pops-more{padding:5px 12px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;color:var(--txt);background:var(--bg2);border:1px solid var(--line);box-shadow:var(--el-2)}
 #pops>.procard{position:relative;inset:auto;width:min(340px,100%)}
 #pops>#aibubble{position:relative;inset:auto}

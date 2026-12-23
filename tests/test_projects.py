@@ -503,7 +503,7 @@ def test_the_built_page_is_served_from_its_folder_only_in_the_app_sandbox(world,
 
 def test_setup_asks_what_you_want_to_build(world):
     from agentos import onboarding
-    assert "project" in onboarding.PLANS["one"] and "project" in onboarding.PLANS["company"]
+    assert onboarding.OUTCOMES["project"] == "project"
     st = {s["id"]: s for s in onboarding.state(world["cfg"], world["store"], show_all=True)["steps"]}
     assert st["project"]["status"] == "todo"
     projects.create(world["cfg"], world["store"], {"name": "launch", "title": "Launch", "kind": "landing"})

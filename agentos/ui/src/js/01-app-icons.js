@@ -2,6 +2,7 @@
    Squircle tiles: a curated duotone gradient + a white SVG glyph per app.
    Unknown / user-built apps fall back to their emoji on a generated gradient tile. */
 const ICONS={
+  work:['#818CF8','#4338CA','<path d="M5 18.5h14"/><path d="M6.5 15v-3.2M11 15V8.6M15.5 15v-5"/><path d="M15.5 6.2l.7-1.7.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7Z"/>'],
   chat:['#4AA9FF','#0A5FD9','<path d="M12 4.3c-4.5 0-8.1 2.9-8.1 6.5 0 2 1.1 3.9 2.9 5.1l-.6 3.6 3.6-1.9c.7.1 1.4.2 2.2.2 4.5 0 8.1-2.9 8.1-6.5S16.5 4.3 12 4.3Z"/><path d="M8.6 10.8h.01M12 10.8h.01M15.4 10.8h.01" stroke-width="2.3"/>'],
   office:['#FBBF24','#EA580C','<path d="M5.5 11.2h13v2.4h-13z"/><path d="M7.2 13.6V19M16.8 13.6V19"/><circle cx="9" cy="6.8" r="2"/><path d="M6.4 11.2c0-1.6 1.2-2.6 2.6-2.6s2.6 1 2.6 2.6"/><path d="M14.2 4.4h5.2a1.2 1.2 0 0 1 1.2 1.2v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.6l-1.8 1.4V9h-.8A1.2 1.2 0 0 1 13 7.8V5.6a1.2 1.2 0 0 1 1.2-1.2Z"/>'],
   timetravel:['#22D3EE','#0E7490','<circle cx="12" cy="12" r="7.6"/><path d="M12 7.6V12l3 2"/><path d="M3.6 9.4 4.4 12l2.6-.8"/>'],
