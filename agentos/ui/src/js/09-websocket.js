@@ -497,7 +497,8 @@ function handle(ev){
   if(typeof WORLD!=='undefined'&&WORLD.on)worldHear(ev);   // the World scene, only while it is on
   // what changed reaches every open window that shows it (09c-live.js, livetopics.py)
   if(typeof liveChanged==='function'){
-    if(ev.type==='changed')try{liveChanged(ev.topics)}catch(e){}
+    if(ev.type==='changed'){try{liveChanged(ev.topics)}catch(e){}
+      if(typeof homeNews==='function'&&(ev.topics||[]).some(t=>['apps','projects','goals','brief','missions'].includes(t)))homeNews(900)}
     else if(LIVE_EVENTS[ev.type])try{liveChanged(LIVE_EVENTS[ev.type])}catch(e){}
   }
   switch(ev.type){
@@ -692,6 +693,7 @@ function handle(ev){
         if(t)t.lastChild.textContent=' Ethics check · type the words exactly'}
       toast(ev.error||'Type the words to confirm',{kind:'warn'});break;}
     case 'approval_request':{
+      if(typeof homeNews==='function')homeNews();
       // a reconnect is sent every question still waiting: one already drawn is only re-homed
       if(APPROVALS[ev.id]){approvalHome(ev.id);break;}
       // the turn is not slow here, it is waiting on a human — say which
@@ -804,6 +806,8 @@ function handle(ev){
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks
     case 'update_progress': updateProgress(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;
     case 'update_done': updateDone(ev); break;
+    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
+    case 'next': if(typeof homeNews==='function')homeNews();break;
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
     case 'accounts':
       // a sign-in came back (in another tab, or from a phone): the card and the
@@ -904,6 +908,7 @@ function handle(ev){
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
     case 'approval_resolved':{
+      if(typeof homeNews==='function')homeNews();
       delete APPROVALS[ev.id];
       if(typeof phoneNews==='function')phoneNews();
       // its "approval needed" toast goes too: a Review that opens nothing is a dead button
@@ -1001,7 +1006,7 @@ function handle(ev){
       else if(typeof REG!=='undefined'){REG.q=ev.q||'';REG.kind=ev.kind||'';
         if(typeof STORE_TAB!=='undefined')STORE_TAB='registry';openApp('store');refreshApp('store')}
       break;
-    case 'brief':
+    case 'brief': if(typeof homeNews==='function')homeNews();
       // the answer to a decision lands here, minutes after the tap that asked for it
       if(ev.action==='ready'&&ev.scheduled&&typeof briefReady==='function'){briefReady(ev);try{localStorage.setItem('brief.played',String(Date.now()/1000))}catch(e){}}
       if(ev.action==='answered')toast('▲ '+(ev.title||'').slice(0,40)+' — the reply is in the Brief',6000);

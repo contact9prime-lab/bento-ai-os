@@ -251,7 +251,15 @@ $('#smq').addEventListener('keydown',e=>{
   if(e.key==='Escape')toggleStart(false);
   else if(e.key==='Enter'){const b=$('#smapps .smapp');if(b)b.click()}
 });
-let DOCK=JSON.parse(localStorage.getItem('dock')||'null')||['brief','goals','chat','office','store','browser','files','terminal','taskmgr'];
+/* Six in front: say it, reach it, build it, run it, keep it. Everything else is on the app wall and
+   one word away in the ask box. A dock somebody already had, arranged or not, stays as it was. */
+const DOCK_FIRST=['chat','goals','projects','jobs','studio','files'];
+const DOCK_BEFORE=['brief','goals','chat','office','store','browser','files','terminal','taskmgr'];
+let DOCK=JSON.parse(localStorage.getItem('dock')||'null');
+try{if(!DOCK){const old=localStorage.getItem('dock-office');DOCK=(old?DOCK_BEFORE:DOCK_FIRST).slice();
+  if(!old){localStorage.setItem('dock-office','1');localStorage.setItem('dock-goals','1')}
+  localStorage.setItem('dock',JSON.stringify(DOCK))}}catch(e){}
+DOCK=DOCK||DOCK_FIRST.slice();
 // the Office joined the dock after people had saved theirs: added ONCE beside Chat, and
 // never again — somebody who removes it has decided
 try{if(!localStorage.getItem('dock-office')){localStorage.setItem('dock-office','1');

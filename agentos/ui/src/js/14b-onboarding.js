@@ -125,6 +125,8 @@ async function renderSetup(body,w){
 }
 
 function obRender(){
+  if(obFirst())return obFirstRender();
+  if(OB.host&&OB.host.classList)OB.host.classList.remove('ob1');
   const host=OB.host||document;
   const rail=host.querySelector?host.querySelector('.ob-rail'):$('#ob-rail');
   const pane=host.querySelector?host.querySelector('.ob-pane'):$('#ob-pane');
@@ -189,7 +191,13 @@ function obPane(pane,s){
         ?`<button data-go="${esc(id)}">${esc(st.title)} →</button>`:''}).join('')}</div>`:'';
   const body=blocked?needs
     :OB_PANES[s.id]?OB_PANES[s.id](s):'<p class="mut">Nothing to do here.</p>';
-  pane.innerHTML=`<div class="ob-step" data-step="${esc(s.id)}">
+  const first=obFirst();
+  pane.innerHTML=first?`<div class="ob-step" data-step="${esc(s.id)}">
+    <h1 class="ob-kicker">${esc(s.title)}</h1>
+    <p class="ob-blurb">${esc(s.blurb)}</p>
+    <div class="ob-body">${body}</div>
+    <div class="ob-foot"><span class="ob-msg" id="ob-msg" role="status"></span>${obFirstFoot(s)}</div></div>`
+  :`<div class="ob-step" data-step="${esc(s.id)}">
     <div class="ob-kicker">${esc(s.icon)} ${esc(s.title)}</div>
     <p class="ob-blurb">${esc(s.blurb)}</p>
     <div class="ob-produces">You will end up with: <b>${esc(s.produces)}</b></div>
@@ -198,7 +206,7 @@ function obPane(pane,s){
       ${s.optional?`<button class="wiz-back" id="ob-skip">${
         s.status==='skipped'?'Skipped — do it after all':'Skip this'}</button>`:''}
       ${s.panel?`<button class="wiz-back" id="ob-panel">Open it in Settings instead</button>`:''}
-      ${s.id==='name'?`<button class="wiz-back" id="ob-restore">Moving from another machine? Restore a backup</button>`:''}
+      ${s.id==='account'?`<button class="wiz-back" id="ob-restore">Moving from another machine? Restore a backup</button>`:''}
       <span class="ob-msg" id="ob-msg"></span>
     </div></div>`;
   Motion.run(pane.firstElementChild,
@@ -206,6 +214,7 @@ function obPane(pane,s){
     {duration:240,easing:EASE.out});
   pane.querySelectorAll('.ob-needs button[data-go]').forEach(b=>b.onclick=()=>{OB.open=b.dataset.go;obRender()});
   if(blocked)return;             // nothing below is wired for a step that cannot run yet
+  const bk=$('#ob1-back');if(bk)bk.onclick=()=>{OB.open='outcome';obRender()};
   const sk=$('#ob-skip');
   if(sk)sk.onclick=()=>obSkip(s.id,s.status==='skipped');
   const pn=$('#ob-panel');
@@ -246,13 +255,16 @@ async function obSkip(id,undo){
   if(d.error)return obMsg(d.error,'warn');
   OB.state=d;
   const nx=OB.state.next;
+  if(!undo&&obFirst())return obFirstNext();
   OB.open=undo?id:(nx||id);
   obRender();
 }
 /* After anything that changes the machine: re-probe rather than assume. The whole
    point of the design is that the server decides what is done. */
 async function obRefresh(advance){
-  await obLoad();
+  const first=obFirst();
+  await obLoad();if(!OB.state)return;
+  if(advance&&first)return obFirstNext();
   if(advance&&OB.state.next)OB.open=OB.state.next;
   obRender();
 }
@@ -303,22 +315,6 @@ var OB_PANES={
     <div class="job-go"><button class="wiz-next" id="ob-name-go">Save the name</button></div>`,
 
   model:s=>`<div id="ob-model-box"><p class="mut">Reading what this machine can run…</p></div>`,
-
-  /* The box is EMPTY, with the fallback question as its placeholder. Two reasons:
-     the step's promise is one click to a real reply, so it must still work untouched
-     — an empty box sends nothing and the server asks its own question; and the
-     question then lives in exactly one place (the route), instead of a copy here
-     that drifts from the one non-browser callers get. */
-  hello:s=>`<p class="mut">One question, answered by your model, through the whole
-      agent — provider, key, model name and the tool loop. A green tick from an API
-      would prove none of that.</p>
-    <label class="job-q" style="margin-top:10px"><span>Ask it anything</span>
-      <textarea id="ob-hello-q" rows="2" spellcheck="false"
-        placeholder="In two sentences: what can you do on this machine that a chat website cannot?"
-        style="width:100%;resize:vertical"></textarea>
-      <em>Leave it empty and it answers the question above.</em></label>
-    <div class="job-go"><button class="wiz-next" id="ob-hello-go">Ask it something</button></div>
-    <div class="ob-reply" id="ob-reply"></div>`,
 
   /* The viral entry point: the person who arrived holding a link to somebody's
      shared agent should not have to discover Settings → Agent to use it. Preview
@@ -474,7 +470,8 @@ var OB_OUTCOMES=[
   {value:'goal',title:'Reach something',icon:'k_flag',tint:'#0f766e',body:'A goal: a plan with dates, and today\'s step brought to you.'},
   {value:'project',title:'Make something',icon:'k_layout',tint:'#6d5bd0',body:'A project: a website, a product, a campaign, with a team and a repository.'},
   {value:'app',title:'Have a small tool',icon:'grid',tint:'#0369a1',body:'An app: a tracker, a calculator, a board, on your desktop.'},
-  {value:'look',title:'Just look around',icon:'globe',tint:'#8a94a6',body:'Nothing yet. Ask for anything in Chat when you\'re ready.'}];
+  {value:'company',title:'Run a company',icon:'bag',tint:'#b45309',body:'Departments of agents with a lead, drafted from your sentence.'},
+  {value:'look',title:'Just look around',icon:'globe',tint:'#8a94a6',body:'Nothing yet. Ask for anything when you\'re ready.'}];
 function obSaid(){return (((OB.state||{}).outcome)||{}).text||''}
 var OB_WIRE={
   /* One sentence, and the card it sounds like lights up by itself. A tap on another card is the
@@ -483,12 +480,16 @@ var OB_WIRE={
     const box=$('#ob-outcome');if(!box)return;
     const was=((OB.state||{}).outcome)||{},st={kind:was.kind||'',text:was.text||'',mine:!!was.kind};
     let t=0;
-    const cards=kStack(),go=kBtn('Continue',async()=>{
+    const cards=kStack(),go=kBtn('Start',async()=>{
       if(!st.kind)return obMsg('pick the one that fits, or say it in a sentence','warn');
       go.disabled=true;let d;
       try{d=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:st.kind,text:st.text,all:OB.all})})}
       catch(e){go.disabled=false;return obMsg(e.message,'warn')}
-      OB.state=d;OB.open=st.kind==='look'?(d.next||'outcome'):st.kind;obRender();
+      OB.state=d;
+      if(st.kind==='app'&&obFirst()&&st.text.trim()&&obBuildNow(st.text.trim()))return;
+      if(st.kind==='look'&&obFirst())return obFirstNext();
+      OB.goal=null;OB.begin=st.kind;           // the step it opens starts on the sentence by itself
+      OB.open=st.kind==='look'?(d.next||'outcome'):st.kind;obRender();
     },{kind:'primary'});
     const paint=()=>cards.replaceChildren(kChoices(OB_OUTCOMES,st.kind,v=>{st.kind=v;st.mine=true;paint()},210));
     const inp=kInput({rows:2,max:600,value:st.text,label:'What you want to get done',placeholder:'I want to run a half marathon in March. Or: a website for my bakery. Or: something that tracks what I spend.',
@@ -526,6 +527,7 @@ var OB_WIRE={
           OB.goal=null;obMsg('✓ Kept. Its next step comes to you on the day.');goalsList(true).then(goalsElsewhere);obRefresh(true)},{kind:'primary',icon:'check'}),
           kBtn('Say it differently',()=>{st.draft=null;paint()},{kind:'quiet'})));
     };
+    if(OB.begin==='goal'&&st.text.trim().length>3&&!st.draft&&!st.busy&&s.status!=='done'){OB.begin='';paint();const b=box.querySelector('.k-btn.primary');if(b)b.click();return}
     if(s&&s.status==='done'&&!st.draft&&!st.busy)return put(kNote('Kept: '+s.detail,'ok'),kBar({},kBtn('Open Goals',()=>{obClose();openApp('goals')}),kBtn('Plan another',()=>{OB.goal={text:'',draft:null,busy:false};this.goal({status:'todo'})},{kind:'quiet'})));
     paint();
   },
@@ -534,12 +536,14 @@ var OB_WIRE={
   async project(s){
     const box=$('#ob-proj');if(!box)return;
     let d;try{d=await apiJSON('/api/projects')}catch(e){box.replaceChildren(kRoot(kNote(e.message,'err')));return}
-    const st={kind:'',name:''},said=obSaid();
+    const said=obSaid(),g=(((OB.state||{}).outcome)||{}).project||{};
+    const st={kind:said?g.kind||'':'',name:said?g.name||'':''};
+    if(OB.begin==='project')OB.begin='';
     const gh=d.connections.github;
-    const inp=kInput({placeholder:'Give it a name',label:'Name',on:v=>{st.name=v.trim();go.disabled=!st.name||!st.kind}});inp.spellcheck=false;
-    const go=kBtn('Make it',null,{kind:'primary'});go.disabled=true;
+    const inp=kInput({placeholder:'Give it a name',label:'Name',value:st.name,on:v=>{st.name=v.trim();go.disabled=!st.name||!st.kind}});inp.spellcheck=false;
+    const go=kBtn('Make it',null,{kind:'primary'});go.disabled=!st.name||!st.kind;
     const nameRow=kStack(kField('Its name',inp,gh.connected?'Its repository goes on GitHub as '+gh.login+'/…':'Its repository stays on this computer. Connect GitHub any time in Projects.'),kBar({},go));
-    nameRow.hidden=true;
+    nameRow.hidden=!st.kind;
     const kinds=kStack();
     const paintKinds=()=>kinds.replaceChildren(kChoices((d.kinds||[]).map(k=>({value:k.id,title:k.label,icon:projIcon(k.icon),tint:k.tint,body:k.line})),
       st.kind,v=>{st.kind=v;nameRow.hidden=false;go.disabled=!st.name;paintKinds();inp.focus()},200));
@@ -554,11 +558,14 @@ var OB_WIRE={
         await new Promise(r=>setTimeout(r,1000));
         let one;try{one=await apiJSON('/api/projects/'+encodeURIComponent(slug))}catch(e){continue}
         if(one.broken){obMsg('It stopped: '+one.broken,'warn');go.disabled=false;return}
-        if((one.missions||[]).length||(one.team||[]).length){obMsg('✓ '+st.name+' is ready. Its page is in Projects.');return obRefresh(true)}
+        if((one.missions||[]).length||(one.team||[]).length){obMsg('✓ '+st.name+' is ready. Its page is in Projects.');
+          if(obFirst()){obDoneNow();setTimeout(()=>{openApp('projects');if(typeof projOpen==='function')projOpen(slug)},500);return}
+          return obRefresh(true)}
       }
       obMsg('Still making it. Its page is in Projects.');
     };
-    const root=kRoot(kStack(kinds,nameRow));root.style.setProperty('height','auto');
+    // what the sentence said is on top, ready to go; the kinds are under it to change
+    const root=kRoot(st.kind?kStack(nameRow,kinds):kStack(kinds,nameRow));root.style.setProperty('height','auto');
     box.replaceChildren(root);
   },
   /* The same account card as the Store's Registry tab (25b-registry.js). */
@@ -652,6 +659,10 @@ var OB_WIRE={
       };
       $('#ob-co-again').onclick=()=>{OB.coDraft=null;out.innerHTML='';desc.focus()};
     };
+    if(!OB.coDraft&&!desc.value&&obSaid()&&(((OB.state||{}).outcome)||{}).kind==='company'){
+      desc.value=obSaid();
+      if(OB.begin==='company'){OB.begin='';setTimeout(()=>{const b=$('#ob-co-draft');if(b)b.click()},300)}
+    }
     if(OB.coDraft){desc.value=OB.coDraft.desc||'';goal.value=OB.coDraft.goal||'';draw(OB.coDraft)}
     $('#ob-co-draft').onclick=async()=>{
       const v=desc.value.trim();
@@ -762,41 +773,6 @@ var OB_WIRE={
      computer downloaded for them. */
   model(){return obBrainWire()},
 
-  hello(){
-    const ask=async()=>{
-      const btn=$('#ob-hello-go'),out=$('#ob-reply'),q=$('#ob-hello-q');
-      const text=((q&&q.value)||'').trim();
-      btn.disabled=true;btn.textContent='asking…';obMsg('');
-      out.innerHTML='<div class="ob-think">thinking…</div>';
-      try{
-        const r=await fetch('/api/onboarding/hello',{method:'POST',
-          headers:{'Content-Type':'application/json'},
-          // only when there is one: an empty field must not send `text:""` and
-          // become a turn with no question in it
-          body:JSON.stringify(text?{text}:{})});
-        const d=await r.json();
-        if(!r.ok||d.error){
-          out.innerHTML='';obMsg(d.error||'it could not answer','warn');return}
-        out.innerHTML=`<div class="ob-said"><b>${esc(d.model)}</b>${esc(d.reply)}</div>`;
-        obMsg('that came from your model, through the whole agent','ok');
-        await obLoad();obRender();
-        // keep the reply on screen after the re-render — it is the payoff
-        const o=$('#ob-reply');
-        if(o)o.innerHTML=`<div class="ob-said"><b>${esc(d.model)}</b>${esc(d.reply)}</div>`;
-        // …and the question with it. obRender() rebuilds the pane from scratch, so
-        // without this "Ask it again" silently asks something else.
-        const q2=$('#ob-hello-q');
-        if(q2&&text)q2.value=text;
-      }catch(e){out.innerHTML='';obMsg('could not reach the server','warn')}
-      finally{btn.disabled=false;btn.textContent='Ask it again'}
-    };
-    $('#ob-hello-go').onclick=ask;
-    const q=$('#ob-hello-q');
-    // Enter inside a two-line box should make a new line; ⌘/Ctrl+Enter sends.
-    if(q)q.onkeydown=e=>{
-      if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();ask()}
-    };
-  },
 
   agent(){
     $('#ob-agent-go').onclick=async()=>{
@@ -891,6 +867,7 @@ var OB_WIRE={
     const box=$('#ob-acct');if(!box)return;
     let d={};try{d=await (await fetch('/api/users')).json()}catch(e){}
     const list=(d.users||[]),me=d.me||{},first=!me.multiuser;
+    if(first&&obFirst())return obAcctFirst(box);
     box.innerHTML=`
       ${list.length?`<div class="ob-card">
           <b>${list.length} account${list.length===1?'':'s'}</b>

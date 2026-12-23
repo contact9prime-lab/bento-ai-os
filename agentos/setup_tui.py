@@ -115,7 +115,8 @@ def _step_company(cfg, store) -> None:
     from . import company as co
     from . import executors as _ex
     from . import tools as _tools
-    desc = _ask("\n  What does your company do?")
+    said = ob.outcome_of(cfg)
+    desc = _ask("\n  What does your company do?", said.get("text", "") if said.get("kind") == "company" else "")
     if len(desc) < 3:
         return
     goal = _ask("What is it trying to achieve? (optional)")
@@ -282,58 +283,6 @@ def _pull(cfg, model: str) -> bool:
     return True
 
 
-def _step_hello(cfg, store) -> None:
-    """One real turn, not a provider ping.
-
-    What this proves is that the whole stack works — provider, key, model id, the
-    agent loop. An HTTP 200 from an API proves none of it, and this is the step
-    that turns a configuration into a machine somebody believes in.
-    """
-    from . import knowledge
-    from .agent import Agent
-    from .tools import Toolbox
-    model = (cfg.get("default_model") or "").strip()
-    if not model:
-        print("  pick a model first")
-        return
-    text = ("In two sentences: what can you do on this machine that a chat website "
-            "cannot?")
-    print(f"\n  asking {model}…\n")
-    cid = store.create_conversation("✦ First hello")
-    store.add_message(cid, "user", text)
-
-    async def emit(_ev):
-        pass
-
-    async def approver(*_a, **_k):
-        return False        # a hello never needs to touch anything
-
-    async def go():
-        agent = Agent(cfg, Toolbox(cfg, store), model, emit, approver,
-                      conversation_id=cid, surface="tui")
-        knowledge.turn_started()
-        try:
-            return await asyncio.wait_for(
-                agent.run([{"role": "user", "content": text}]), timeout=120)
-        finally:
-            knowledge.turn_ended()
-
-    try:
-        res = asyncio.run(go())
-    except asyncio.TimeoutError:
-        print(f"  {model} did not answer within two minutes — check the model name "
-              f"and the key")
-        return
-    except Exception as e:
-        print(f"  {model} could not answer: {e}")
-        return
-    reply = (res.get("text") if isinstance(res, dict) else str(res)) or ""
-    store.add_message(cid, "assistant", reply)
-    for line in reply.strip().splitlines():
-        print("    " + line)
-    print(f"\n  ✓ that came from {model}, through the whole agent")
-
-
 def _step_fork(cfg, store) -> None:
     """Start life as a fork of somebody's shared agent — the arc's version of
     `bento agent fork`, through the same module and the same consent."""
@@ -398,7 +347,7 @@ def _step_fork(cfg, store) -> None:
     print("  What did not:")
     for u in arr["unchanged"]:
         print(f"    · {u}")
-    print(f"\n  Test it — the `hello` step, or:  bento ask "
+    print(f"\n  Test it:  bento ask "
           f"\"{arr['try_message'][:60]}…\"")
 
 
@@ -420,9 +369,10 @@ def _step_outcome(cfg, store) -> None:
     for i, w in enumerate(("Reach something      a goal, with a plan and today's step brought to you",
                            "Make something       a project, with a team and a repository",
                            "Have a small tool    an app on your desktop",
+                           "Run a company        departments of agents, drafted from your sentence",
                            "Just look around     nothing yet"), 1):
         print(f"    {i}. {w}")
-    pick = _ask("Which", str(kinds.index(guess) + 1 if guess else 4))
+    pick = _ask("Which", str(kinds.index(guess) + 1 if guess else len(kinds)))
     if not (pick.isdigit() and 1 <= int(pick) <= len(kinds)):
         return
     o = ob.set_outcome(cfg, kinds[int(pick) - 1], text)
@@ -477,16 +427,18 @@ def _step_project(cfg, store) -> None:
     print()
     for i, k in enumerate(kinds, 1):
         print(f"    {i}. {k['label']:<24} {k['line']}")
-    pick = _ask("Which one", "1")
+    said = ob.outcome_of(cfg)
+    g = said.get("project") or {}        # what the sentence already said
+    pick = _ask("Which one", str(next((i for i, k in enumerate(kinds, 1) if k["id"] == g.get("kind")), 1)))
     if not (pick.isdigit() and 1 <= int(pick) <= len(kinds)):
         return
     k = kinds[int(pick) - 1]
-    title = _ask("Its name", "")
+    title = _ask("Its name", g.get("name") or "")
     if not title.strip():
         return
     gh = gitlink.status(cfg).get("connected")
     spec = {"name": pm.clean_name(title) if title else "", "title": title, "kind": k["id"],
-            "brief": {"goal": _ask("What should it achieve", k.get("goal") or "")},
+            "brief": {"goal": _ask("What should it achieve", (said.get("text") if g else "") or k.get("goal") or "")},
             "team": {"mode": "new"}, "github": "new" if gh else "none"}
     try:
         pl = pm.plan(cfg, spec)
@@ -937,7 +889,7 @@ def _step_account(cfg, store) -> None:
 
 HANDLERS = {
     "shape": _step_shape, "company": _step_company, "outcome": _step_outcome, "goal": _step_goal,
-    "name": _step_name, "model": _step_model, "hello": _step_hello,
+    "name": _step_name, "model": _step_model,
     "fork": _step_fork, "app": _step_app, "project": _step_project,
     "agent": _step_agent, "crew": _step_crew, "screen": _step_screen, "voice": _step_voice,
     "flow": _step_flow, "schedule": _step_schedule,

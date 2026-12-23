@@ -683,6 +683,8 @@ SAFE_TOOLS = {
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
     "show_scene", "stage_file",
+    # the plan of the work this chat is doing now, drawn on the person's own screen (works.py)
+    "work_plan",
     # a document, a deck or a spreadsheet, written only into the workspace's own documents folder and
     # never over a file somebody else made or changed (maker.place); file_source reads how one was made
     "make_document", "make_deck", "make_sheet", "make_page", "file_source",
@@ -2557,6 +2559,16 @@ class Toolbox(usersmod.Scoped):
         return (("[note] somebody has changed this file since Bento made it, and those changes aren't below. Making it again under the same name saves a "
                  "second file beside it.\n" if row["edited"] else "")
                 + f"Made with make_{row['kind']}, file_name “{p.stem}”, from:\n" + json.dumps(row["spec"], ensure_ascii=False, indent=1))
+
+    async def work_plan(self, title: str = "", parts=None, _conv: str = "", **_ignored) -> str:
+        """The plan of the work this chat is doing (works.py), shown while it runs."""
+        from . import users as usersmod
+        from . import works
+        got = works.set_plan(usersmod.current() or "", _conv, {"title": title, "parts": parts or []})
+        send = getattr(self, "broadcast_user", None)
+        if got.get("event") and send:
+            await send(got["event"], usersmod.current() or "")
+        return got["said"]
 
     async def show_scene(self, kind: str = "", title: str = "", _conv: str = "", **spec) -> str:
         """One scene of the answer onto the person's Stage (agentos/stage.py). The chat is
@@ -7612,7 +7624,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9889,6 +9901,27 @@ STAGE_TOOL_SCHEMAS = [
             "format": {"type": "string", "enum": ["pptx", "docx", "pdf"],
                        "description": "pptx for PowerPoint, docx for Word, pdf for PDF"}},
             "required": ["format"]},
+    },
+    {
+        "name": "work_plan",
+        "description": "Show the person the plan of what you are MAKING while you make it: the parts of the "
+                       "thing, which are done and which one is being made now. Call it once before you start "
+                       "anything with three or more parts (a website, an app with several screens, a campaign, "
+                       "a report with research), then again each time a part starts or is done; you may send "
+                       "only the parts that changed. Name the parts of the THING ('Menu page', 'Order form'), "
+                       "never your own steps ('read files', 'write code'). A part you can't finish is stuck, "
+                       "with why in does. Not for a question, a small fix or a single file.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string", "description": "what is being made, a few words: 'The bakery's website'"},
+            "parts": {"type": "array", "description": "three to ten, in the order they'll be made",
+                      "items": {"type": "object", "properties": {
+                          "name": {"type": "string", "description": "the part, two to four words"},
+                          "does": {"type": "string", "description": "what it is for, one short line"},
+                          "state": {"type": "string", "enum": ["todo", "doing", "done", "stuck"]},
+                          "who": {"type": "string", "description": "the agent making it, when it isn't you"},
+                          "file": {"type": "string", "description": "its file, once it exists"}},
+                          "required": ["name", "state"]}}},
+            "required": ["parts"]},
     },
     {
         "name": "show_scene",

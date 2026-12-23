@@ -5323,6 +5323,33 @@ def _recordings_cli(args):
         raise SystemExit(1)
 
 
+def _home_cli(args):
+    """`bento home` and `bento next`: what waits, what is being made, what is ready and the next thing
+    with its plan (agentos/home.py, nextup.py). Reads the same rows as the desktop, server or not."""
+    from . import executors as ex, goals as gm, home as hm, nextup, onboarding as onb, works
+    cfg, store = _open_store(getattr(args, "user", ""))
+    uid = getattr(args, "user", "") or ""
+    news = works.news(store, uid)
+    extra = {"brain": ex.has_brain(cfg), "phone": bool(onb._live_channels(cfg))}
+    if args.cmd == "home":
+        due = []
+        with contextlib.suppress(Exception):
+            due = gm.due_now(store, cfg)
+        print(hm.words(hm.view(cfg, store, uid, [], True, extra), due))
+        return
+    rows = nextup.candidates(cfg, store, news, True, extra)
+    if args.action in ("later", "never"):
+        if not rows:
+            print("Nothing is next, so there is nothing to put away.")
+            return
+        nextup.put_away(Path(store.path).parent, rows[0]["key"], never=args.action == "never")
+        print(f"✓ {rows[0]['title']}: " + ("not suggested again." if args.action == "never" else "put away for a few days."))
+        return
+    print(nextup.words(rows))
+    if rows and rows[0]["ask"]:
+        print(f"\n  Start it: bento ask \"{rows[0]['ask']}\"")
+
+
 def _goals_cli(args):
     """`bento goals`: what you want to reach, the plan, and today's step (agentos/goals.py). It reads
     and writes the same rows as the Goals app, so it works with the server down. Only `plan` needs
@@ -15028,6 +15055,11 @@ def main():
     p_recs.add_argument("--send", default="", choices=["", "telegram", "whatsapp", "notify"], help="step: where to send (with --text)")
     p_recs.add_argument("--text", default="", help="step: what to send")
     p_recs.add_argument("--at", type=int, default=-1, help="step: put it before this step number (1 = first); unstep: which to take out")
+    p_home = verb("home", help="what waits for you, what is being made, what's ready, and the next thing to do")
+    p_home.add_argument("--user", default="", help="whose, on a machine with accounts")
+    p_next = verb("next", help="the next important thing, with its plan (later or never puts it away)")
+    p_next.add_argument("action", nargs="?", default="show", choices=["show", "later", "never"])
+    p_next.add_argument("--user", default="", help="whose, on a machine with accounts")
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
                         choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer",
@@ -15473,6 +15505,8 @@ def main():
         _ways_cli(args)
     elif args.cmd == "kg":
         _kg_cli(args)
+    elif args.cmd in ("home", "next"):
+        _home_cli(args)
     elif args.cmd in ("goal", "goals"):
         _goals_cli(args)
     elif args.cmd in ("project", "projects"):

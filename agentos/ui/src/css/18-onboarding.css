@@ -189,3 +189,21 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 .ob-co{gap:6px}
 /* no account yet: this line stands where Finish later will be (onboarding.needs_account) */
 .ob-first{margin-top:auto;padding-top:var(--sp-4);font-size:var(--fs-sm);color:var(--dim)}
+
+/* ---- the first run (14h-firstrun.js): one question on the screen, nothing beside it ---- */
+.wiz.ob.ob1{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--bg);overflow-y:auto}
+.ob1-bar{width:min(720px,100%);display:flex;align-items:center;gap:16px;padding:28px 24px 0;box-sizing:border-box;flex:none}
+.ob1-top{flex:1;min-width:0}
+.ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
+.ob1 .ob-step{max-width:none;gap:10px}
+.ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
+.ob1 .ob-blurb{font-size:var(--fs-lg)}
+.ob1 .ob-body{margin-top:18px}
+.ob1 .ob-foot{border-top:0;justify-content:space-between;min-height:24px}
+.ob1 .ob-foot .wiz-back{min-height:var(--tap,40px)}
+@media (max-width:640px){
+  .ob1-bar{padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+  .ob1 .ob1-pane{padding:28px 16px calc(env(safe-area-inset-bottom) + 32px)}
+  .ob1 .ob-kicker{font-size:27px}
+  .ob1 .ob-blurb{font-size:var(--fs-base)}
+}

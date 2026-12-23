@@ -422,3 +422,26 @@ function kGallery(){
     kFold('More about this',{},kText('What most people never need, one tap away.')),
     kEmpty({icon:'k_book',title:'Nothing here yet',body:'An empty place says what fills it, with the one action that does.',action:kBtn('Add the first one',noop,{kind:'primary'})})));
 }
+
+/* a thing being made, as its parts: each {name, does, state: todo|doing|done|stuck, who, file}. What's
+   finished is solid, what's being made now is lit, what's still to come is an outline. The state is
+   always said in words too */
+function kPlan(parts){
+  const l=kEl('ol','k-plan'),say={todo:'To come',doing:'Being made now',done:'Done',stuck:'Stuck'};
+  parts.forEach((p,i)=>{
+    const s=say[p.state]?p.state:'todo',li=kEl('li','k-part '+s),n=kEl('span','k-part-n');
+    if(s==='done')n.append(kIc('check'));else if(s==='stuck')n.append(kIc('k_alert'));else n.textContent=String(i+1);
+    const t=kEl('div','k-part-t');t.append(kEl('b','',p.name));
+    if(p.does)t.append(kEl('span','',p.does));
+    const f=kEl('div','k-part-f',[say[s],p.who&&p.who!=='you'?'by '+p.who:'',s==='done'&&p.file?p.file.split('/').pop():''].filter(Boolean).join(' · '));
+    li.append(n,t,f);l.append(li)});
+  return l;
+}
+/* a short plan in a card: who does each step is said when it's the person */
+function kTodo(steps){
+  const l=kEl('ol','k-todo');
+  steps.forEach(s=>{const li=kEl('li','',s.what);if(s.who==='you')li.append(kChip('You','acc'));l.append(li)});
+  return l;
+}
+/* a room that holds a picture on one side and words on the other; one under the other when it's narrow */
+function kStage(pic,...side){const g=kEl('div','k-stage'),s=kEl('div','k-stack');kKids(s,side);if(pic)g.append(pic);else g.className='k-stage alone';g.append(s);return g}

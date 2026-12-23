@@ -343,7 +343,8 @@ body.dev-touch .co-wrow input{width:22px;height:22px}
   body.immersive.imm-hq:not(.has-win):not(.deck-full):not(.dev-mobile) #omnicards{top:112px;bottom:auto;left:auto;right:16px;
     transform:none;width:min(440px,34vw);flex-direction:column}
   body.immersive.imm-hq:not(.has-win):not(.deck-full):not(.dev-mobile) #omnicards .ocard{max-height:calc(100vh - 230px)}
-  body.immersive.imm-hq .hm-goal{left:auto;right:16px;top:112px;transform:none;width:min(440px,34vw)}
+  body.immersive.imm-hq .hm-col{left:auto;right:16px;top:112px;width:min(440px,34vw);padding:0 0 18px;align-items:stretch}
+  body.immersive.imm-hq .hm-goal{width:100%}
   body.immersive.imm-hq:not(.has-win):not(.deck-full) .approval.ap-float,
   body.immersive.imm-hq:not(.has-win):not(.deck-full) #aibubble{right:calc(min(440px,34vw) + 32px)}
   .of3-ui.hq>.of3-roster{right:auto;left:16px;top:56px;bottom:110px}

@@ -76,42 +76,20 @@ STEPS: list[Step] = [
     # and asked of a machine that finished setup before this too (`needs_account`): the
     # page opens the wizard on its account step and `bento update` asks in the terminal.
     Step("account", "Make your account", icon="◱", optional=False,
-         blurb="Your own home on this machine: your memory, agents, channels and "
-               "passwords. The same username and password work from your phone.",
+         blurb="Your name and a password. They work here and from your phone.",
          produces="an admin account that can sign in, here and from anywhere",
          panel="users"),
-    # Next, because the answer decides how long the rest is. Asked for as "at the start
-    # of onboarding ask if they need a company or one agent is sufficient … and simplify
-    # the onboarding based on the use case". One agent gets a short arc; a company gets
-    # its departments drafted from a sentence instead of building a specialist and a
-    # flow by hand. The other steps are still there, one tap away (`state(show_all=True)`).
-    Step("shape", "One agent, or a company?", icon="◇", optional=False,
-         blurb="One agent that does things for you, or a company of departments that "
-               "work together. And what it's mostly for.",
-         produces="a setup that only asks what this answer needs",
-         panel=""),
-    Step("name", "Name your agent", icon="▲", optional=False,
-         blurb="What you will call it, and what it calls itself.",
-         produces="the name on the menu bar and in every reply",
-         panel="agent"),
     Step("model", "Give it a brain", icon="✦", optional=False,
          blurb="Bento needs an AI to think with. Pick the way that suits you; you can change it "
                "later.",
          produces="an AI that answers, checked before it's saved",
          panel="ai"),
-    Step("hello", "Watch it answer", icon="◉", needs=("model",),
-         blurb="One real question, answered by the model you just chose. This is the "
-               "step that turns a configuration into a machine that works.",
-         produces="a real reply, from your model, in front of you",
-         panel="ai"),
-    # What the person came to do, asked in their own words as soon as something can answer.
-    # Asked for as "a step in onboarding, outcome based: project, app, goals, what does the
-    # user intend to do". The answer picks ONE of the three steps below it, with the sentence
-    # already in it; the other two stay one tap away. Looking around is an answer too.
+    # The last thing setup asks, and the reason somebody came. In their own words; the answer picks
+    # ONE of the four steps below it, with the sentence already in it, and that step's work starts
+    # at once. Looking around is an answer too.
     Step("outcome", "What do you want to get done?", icon="⚑", needs=("model",),
-         blurb="Say it in a sentence. Something to reach, something to make, a small tool, or "
-               "just a look around: the next step is the one that fits.",
-         produces="a first thing under way, and a setup that asks only about that",
+         blurb="Say it in a sentence and Bento starts on it.",
+         produces="a first thing under way",
          panel="goals"),
     Step("goal", "Plan your first goal", icon="⚑", needs=("model",),
          blurb="Bento works out the steps and the dates, does its own part, and brings you "
@@ -164,6 +142,23 @@ STEPS: list[Step] = [
          blurb="A named agent with its own persona and its own short list of tools. "
                "This is the unit everything else is assembled from.",
          produces="an agent you can call by name with @",
+         panel=""),
+    # Not asked at setup any more (2026-12): a name and what the machine is for are things to
+    # change once it's useful, and asking them first put two screens between somebody and the
+    # thing they came for.
+    Step("name", "Name your agent", icon="▲",
+         blurb="What you will call it, and what it calls itself.",
+         produces="the name on the menu bar and in every reply",
+         panel="agent"),
+    # Next, because the answer decides how long the rest is. Asked for as "at the start
+    # of onboarding ask if they need a company or one agent is sufficient … and simplify
+    # the onboarding based on the use case". One agent gets a short arc; a company gets
+    # its departments drafted from a sentence instead of building a specialist and a
+    # flow by hand. The other steps are still there, one tap away (`state(show_all=True)`).
+    Step("shape", "One agent, or a company?", icon="◇", optional=False,
+         blurb="One agent that does things for you, or a company of departments that "
+               "work together. And what it's mostly for.",
+         produces="a setup that only asks what this answer needs",
          panel=""),
     # Right after the specialist, so it arrives with a face and a desk. The characters
     # (you, your agent, every specialist) are generated and STORED here, and the office
@@ -238,30 +233,29 @@ STEPS: list[Step] = [
 
 BY_ID = {s.id: s for s in STEPS}
 
-#: What the first step can say. `use` is the persona the Missions catalogue already
+#: What the "what is it for" step can say. `use` is the persona the Missions catalogue already
 #: filters by (jobs.PERSONAS), so the answer also orders the missions offered later.
 SHAPES = ("one", "company")
 
-#: The arc for each answer. A step not listed is not hidden for good: `state(show_all=True)`
-#: shows every step, and each one still lives in Settings. Kept as data so the wizard,
-#: `bento setup` and the tests read one table.
-PLANS = {
-    "one": ("account", "shape", "name", "model", "hello", "outcome", "goal", "project", "app", "schedule", "channel", "look",
-            "registry", "copy"),
-    "company": ("account", "shape", "name", "model", "hello", "outcome", "goal", "project", "app", "company", "crew", "schedule",
-                "channel", "look", "registry", "copy"),
-}
-#: Added to either plan when the machine has a screen of its own (a kiosk, a Pi).
+#: Setup itself: who you are, something to think with, what you came for. Then the ONE step that
+#: does it (OUTCOMES). Measured before this (2026-12, packaging/dev/first-run): eleven steps on
+#: the rail, two of which left you standing on a finished page with nowhere to press, and the
+#: first real answer said it was "much like a chat website". Everything else is offered where it
+#: is useful (nextup.py, on Home), is in the Setup app (`state(show_all=True)`), and lives in Settings.
+CORE = ("account", "model", "outcome")
+#: Added when the machine has a small screen of its own (a kiosk, a Pi): it is set up once, and
+#: a face chosen later in Settings is a face nobody on that machine ever finds.
 SCREEN_STEPS = ("crew", "screen", "voice")
 
 
 #: What the person came to do -> the step that does it ('' is a look around).
-OUTCOMES = {"goal": "goal", "project": "project", "app": "app", "look": ""}
+OUTCOMES = {"goal": "goal", "project": "project", "app": "app", "company": "company", "look": ""}
 
 #: Words that say which, read in this order. Plain code, and only a suggestion: the card it
 #: lights can be changed with a tap, and nothing is made from it.
 _PROJECT = re.compile(r"\b(web ?site|landing page|saas|web ?app|mobile app|online (shop|store)|e-?commerce|shopify|"
                       r"(ad|ads|marketing) campaign|influencer|youtube channel|newsletter|back ?end|api|start ?up|portfolio site)\b", re.I)
+_COMPANY = re.compile(r"\b(run|start|set up|build|organi[sz]e) (my |our |a |an |the )?([a-z]+ ){0,3}(company|agency|business|team|department|studio|firm|clinic|practice)\b", re.I)
 _APP = re.compile(r"\b(app|tool|tracker|calculator|dashboard|widget|timer|checklist|planner|game|converter)\b|"
                   r"\bsomething (that|to|which) (tracks?|counts?|reminds?|shows?|converts?|lists?|calculates?)\b", re.I)
 _REACH = re.compile(r"\s*(please )?((i|we) (want|need|would like|'d like) to |help me (to )?)?(learn|get (fit|better|to|from|a |into)|lose|gain|save|"
@@ -269,22 +263,49 @@ _REACH = re.compile(r"\s*(please )?((i|we) (want|need|would like|'d like) to |he
 
 
 def guess_outcome(text: str) -> str:
-    """goal, project or app from one sentence, or '' when it doesn't say."""
+    """goal, project, app or company from one sentence, or '' when it doesn't say."""
     from . import goals
     t = str(text or "").strip()
     if len(t) < 6:
         return ""
     if _PROJECT.search(t):
         return "project"
+    if _COMPANY.search(t) and not re.search(r"\b(app|tool|learn)\b", t, re.I):
+        return "company"
     if _APP.search(t):
         return "app"
     return "goal" if goals.looks_like_goal(t) or goals.BY_WHEN.search(t) or _REACH.match(t) else ""
 
 
+#: Which kind of project a sentence describes (projtemplates.KINDS), read in this order.
+_KIND_WORDS = (("mobile", r"mobile app|iphone app|android app|ios app"), ("ads", r"\bads?\b|campaign"),
+               ("social", r"influencer|youtube|instagram|tiktok|newsletter|podcast|channel"),
+               ("saas", r"saas|web ?app|platform|marketplace|online (shop|store)|e-?commerce|shopify|start ?up"),
+               ("api", r"\bapi\b|back ?end"), ("landing", r"web ?site|landing page|portfolio|page"))
+_NAME_FOR = re.compile(r"\b(?:for|about|called|named)\s+(?:my |our |the |an? )?([\w'&-]+(?:\s+[\w'&-]+){0,2})", re.I)
+_NAME_STOP = {"that", "which", "where", "with", "to", "so", "and", "by", "in", "on", "of", "from", "who", "is"}
+
+
+def guess_project(text: str) -> dict:
+    """{kind, name} for "a website for my bakery": landing, Bakery. Only what fills the form in;
+    the person reads both before anything is made."""
+    t = " ".join(str(text or "").split())
+    kind = next((k for k, rx in _KIND_WORDS if re.search(rx, t, re.I)), "custom") if t else ""
+    m, words = _NAME_FOR.search(t), []
+    for w in (m.group(1).split() if m else []):
+        if w.lower() in _NAME_STOP:
+            break
+        words.append(w)
+    return {"kind": kind, "name": " ".join(w[:1].upper() + w[1:] for w in words)[:40]}
+
+
 def outcome_of(cfg: dict) -> dict:
-    """{kind, text}, or {} when it was never answered."""
+    """{kind, text}, or {} when it was never answered. A project carries what its form starts with."""
     o = ((cfg or {}).get("onboarding") or {}).get("outcome")
-    return {"kind": o["kind"], "text": str(o.get("text") or "")} if isinstance(o, dict) and o.get("kind") in OUTCOMES else {}
+    if not isinstance(o, dict) or o.get("kind") not in OUTCOMES:
+        return {}
+    text = str(o.get("text") or "")
+    return {"kind": o["kind"], "text": text, **({"project": guess_project(text)} if o["kind"] == "project" and text else {})}
 
 
 def set_outcome(cfg: dict, kind: str, text: str = "") -> dict:
@@ -292,7 +313,7 @@ def set_outcome(cfg: dict, kind: str, text: str = "") -> dict:
     text = " ".join(str(text or "").split())[:600]
     kind = str(kind or "").strip().lower() or guess_outcome(text)
     if kind not in OUTCOMES:
-        raise ValueError("pick what it is: a goal, a project, an app or a look around")
+        raise ValueError("pick what it is: a goal, a project, an app, a company or a look around")
     ob = cfg.setdefault("onboarding", {})
     ob["outcome"] = {"kind": kind, "text": text}
     # the step it leads to is offered again if it was skipped before
@@ -309,26 +330,34 @@ def shape_of(cfg: dict) -> dict:
     return {"shape": sh, "use": str(ob.get("use") or ""), "screen": bool(ob.get("screen"))}
 
 
+def own_screen(cfg: dict) -> bool:
+    """Whether this machine shows Bento on a small screen of its own: said (`shape`), or the
+    kiosk face is already on, or the installer opened Bento on it (screen.py)."""
+    if shape_of(cfg).get("screen"):
+        return True
+    f = (cfg or {}).get("face")
+    return bool(isinstance(f, dict) and f.get("kiosk"))
+
+
 def plan(cfg: dict) -> list[str]:
-    """The step ids this setup walks, in catalogue order. On a new machine it is the
-    account and the first question alone, until that question is answered: sixteen steps
-    on the rail is the long setup this replaces. A machine that finished setup before the
-    account was asked for sees the account step alone until it has one, then every step."""
-    if (cfg or {}).get("setup_complete") and needs_account(cfg):
-        return ["account"]           # finished before the account was asked for: that alone
-    sh = shape_of(cfg)
+    """The step ids this setup walks, in order: who you are, a brain, what you came for, and the
+    one step that does it. A machine that finished setup sees every step (that is the Setup app,
+    a place to look things up), and the account step alone while it has no account."""
+    cfg = cfg or {}
+    if cfg.get("setup_complete"):
+        return ["account"] if needs_account(cfg) else [s.id for s in STEPS]
+    want = list(CORE)
     # a Zero, a machine from a hub, a demo: never asked (the suite's flag keeps the step, unasked)
-    away = exempt(cfg or {}) in ("zero", "hub", "demo")
-    if not sh:
-        if (cfg or {}).get("setup_complete"):
-            return [s.id for s in STEPS]
-        return ["shape"] if away else ["account", "shape"]
-    want = set(PLANS[sh["shape"]]) | (set(SCREEN_STEPS) if sh["screen"] else set())
-    # one of the three things somebody can come to do: the one they said
-    want -= {s for s in OUTCOMES.values() if s} - {OUTCOMES.get(outcome_of(cfg).get("kind"), "")}
-    if away:
-        want.discard("account")
-    return [s.id for s in STEPS if s.id in want]
+    if exempt(cfg) in ("zero", "hub", "demo"):
+        want.remove("account")
+    door = OUTCOMES.get(outcome_of(cfg).get("kind"), "")
+    if not door and shape_of(cfg).get("shape") == "company" and not outcome_of(cfg):
+        door = "company"             # said on a setup begun before the question was the outcome's
+    if door:
+        want.append(door)
+    if own_screen(cfg):
+        want += list(SCREEN_STEPS)
+    return want
 
 
 def exempt(cfg: dict) -> str:
@@ -448,6 +477,7 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
     skipped = set((cfg.get("onboarding") or {}).get("skipped") or [])
     keep = plan(cfg)
     out, done_ids = [], set()
+    order = {sid: i for i, sid in enumerate(keep)}
 
     def probe(sid: str) -> tuple[str, str]:
         if sid == "shape":
@@ -473,13 +503,9 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
         if sid == "model":
             ok, d = _has_model(cfg)
             return ("done", d) if ok else ("todo", "")
-        if sid == "hello":
-            # Evidence, not a flag: a conversation exists because a turn happened.
-            n = _count(store, "conversations")
-            return ("done", f"{n} conversation{'' if n == 1 else 's'}") if n else ("todo", "")
         if sid == "outcome":
             o = outcome_of(cfg)
-            words = {"goal": "a goal", "project": "a project", "app": "an app", "look": "a look around"}
+            words = {"goal": "a goal", "project": "a project", "app": "an app", "company": "a company", "look": "a look around"}
             return ("done", words[o["kind"]] + (f": {o['text'][:60]}" if o["text"] else "")) if o else ("todo", "")
         if sid == "goal":
             try:
@@ -606,6 +632,9 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
         if status == "done":
             done_ids.add(s.id)
         out.append(d)
+
+    if not show_all and not cfg.get("setup_complete"):
+        out.sort(key=lambda d: order.get(d["id"], 99))
 
     # A step whose prerequisite is not met is not offered as the next thing to do —
     # "build a flow" before there is an agent is a dead end with a confusing error.

@@ -54,6 +54,7 @@ from . import suggest as suggestmod
 from . import avatars as avatarsmod
 from . import playground as playgroundmod
 from . import phonelive
+from . import works as worksmod
 from . import drama as dramamod
 from . import dispatch as dispatchmod
 from . import arena as arenamod
@@ -274,6 +275,7 @@ def _say_if_no_jail() -> None:
 
 @app.on_event("startup")
 async def startup():
+    worksmod.SERVING[0] = True
     with contextlib.suppress(Exception):
         await asyncio.to_thread(_say_if_no_jail)
     cfg = cfgmod.load_config()
@@ -345,6 +347,21 @@ async def startup():
         except Exception:                                            # noqa: BLE001
             pass            # a record that could not be filed never gets in the way of a turn
 
+    def _work_seen(event: dict, uid: str):
+        """The picture of what is being made (works.py) follows the same events the screens get,
+        and tells them when it starts, gets a plan or ends. A finished one is thought about once
+        (nextup.py): what would matter next, drafted before anybody asks."""
+        try:
+            ev = worksmod.observe(event, uid)
+            if not ev:
+                return
+            loop = asyncio.get_running_loop()
+            loop.create_task(broadcast_user(ev, uid))
+            if ev.get("phase") == "end" and ev.get("ok") and (ev.get("made") or ev.get("app_id") or ev.get("total")):
+                loop.create_task(_think_ahead(uid, ev))
+        except Exception:                                            # noqa: BLE001
+            pass            # a picture that couldn't be drawn never gets in the way of the work
+
     async def broadcast(event: dict):
         """Machine-wide: a fact true for the whole box (wallpaper, an MCP consent
         prompt). A turn is NOT machine-wide — use `broadcast_user` for it."""
@@ -357,6 +374,7 @@ async def startup():
         worldmod.observe(event, usersmod.current())
         _drama_seen(event, usersmod.current())
         _handoff_seen(event, usersmod.current())
+        _work_seen(event, usersmod.current() or "")
         dead = []
         for ws in clients:
             try:
@@ -378,6 +396,7 @@ async def startup():
         worldmod.observe(event, uid)
         _drama_seen(event, uid)
         _handoff_seen(event, uid)
+        _work_seen(event, uid)
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -18281,70 +18300,6 @@ async def api_onboarding_restart():
     return onboardmod.state(state["cfg"], state["store"])
 
 
-@app.post("/api/onboarding/hello")
-async def api_onboarding_hello(body: dict):
-    """One real turn against the chosen model, so the user watches it answer.
-
-    Deliberately the ordinary chat path rather than a raw provider ping: what this
-    step is proving is that the whole stack works — provider, key, model id, the
-    agent loop — and a bare HTTP 200 from an API proves none of that.
-    """
-    from . import executors as execmod
-    model = (state["cfg"].get("default_model") or "").strip()
-    engine = execmod.resolve_engine(state["cfg"])
-    if not model and engine == "aria":
-        return JSONResponse({"error": "no model is set yet"}, status_code=400)
-    text = (body or {}).get("text") or (
-        "In two sentences: what can you do on this machine that a chat website cannot?")
-    cid = state["store"].create_conversation("✦ First hello")
-    state["store"].add_message(cid, "user", text)
-    if engine != "aria":
-        # An AI app chosen as the brain (Claude Code, Antigravity CLI) answers the hello
-        # itself: setup said "no model is set yet" here and stopped.
-        title = execmod.EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
-        knowledge.turn_started()
-        try:
-            reply, run = await asyncio.wait_for(execmod.forward(
-                engine, text, state["cfg"], execmod.default_workspace(state["cfg"]), tools=()),
-                timeout=180)
-        except asyncio.TimeoutError:
-            return JSONResponse({"error": f"{title} did not answer within three minutes."},
-                                status_code=504)
-        finally:
-            knowledge.turn_ended()
-        reply = (reply or "").strip()
-        if not reply or reply.startswith("[error]"):
-            return JSONResponse({"error": f"{title} could not answer: {reply[7:].strip() or 'no reply'}"},
-                                status_code=400)
-        state["store"].add_message(cid, "assistant", reply,
-                                   {"engine": engine, "exec_session": getattr(run, "session_id", "") or ""})
-        return {"ok": True, "model": title, "reply": reply, "conversation_id": cid}
-
-    async def emit(_ev):
-        pass
-
-    async def approver(*_a, **_k):
-        return False        # a hello never needs to touch anything
-
-    agent = Agent(state["cfg"], state["toolbox"], model, emit, approver,
-                  conversation_id=cid, surface="gui")
-    knowledge.turn_started()
-    try:
-        res = await asyncio.wait_for(
-            agent.run([{"role": "user", "content": text}]), timeout=120)
-    except asyncio.TimeoutError:
-        return JSONResponse({"error": f"{model} did not answer within two minutes — "
-                                      f"check the model name and key in Settings → "
-                                      f"AI providers"}, status_code=504)
-    except Exception as e:
-        return JSONResponse({"error": f"{model} could not answer: {e}"}, status_code=400)
-    finally:
-        knowledge.turn_ended()
-    reply = res.get("content") or "(no text came back)"
-    state["store"].add_message(cid, "assistant", reply, {"steps": res.get("steps") or []})
-    return {"ok": True, "model": model, "reply": reply, "conversation_id": cid}
-
-
 @app.post("/api/onboarding/agent")
 async def api_onboarding_agent(body: dict):
     """Create the starter specialist. The name is checked against what exists, so
@@ -26377,6 +26332,113 @@ def _goal_full(g: dict) -> dict:
     return v
 
 
+# ---------------------------------------------------------------------------
+# Home: what waits, what is being worked on, what was finished, and the next thing
+# ---------------------------------------------------------------------------
+
+def _home_view() -> dict:
+    from . import home as homemod, offsite
+    cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
+    mine = [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or e.get("name", ""),
+             "sub": (e.get("card") or {}).get("goal") or ""}
+            for aid, e in (state.get("pending_approvals") or {}).items()
+            if not e["fut"].done() and _approval_mine(e, me)]
+    admin = not usersmod.enabled() or usersmod.is_admin(me)
+    extra = {"brain": execmod.has_brain(cfg), "phone": bool(onboardmod._live_channels(cfg))}
+    if admin:
+        with contextlib.suppress(Exception):
+            extra["offsite"] = offsite.done(cfg=state.machine_cfg())[0]
+    return homemod.view(cfg, store, me, mine, admin, extra)
+
+
+@app.get("/api/home")
+async def api_home():
+    """This person's Home, one answer for the desktop, the phone and `bento home`."""
+    return await asyncio.to_thread(_home_view)
+
+
+@app.get("/api/work/{wid}")
+async def api_work(wid: str, request: Request):
+    """One piece of work: its plan, what is happening in it, and what it made."""
+    w = worksmod.one(usersmod.current() or "", wid)
+    if not w:
+        return JSONResponse({"error": "that work is no longer kept"}, status_code=404)
+    from . import nextup
+    w = worksmod.named(state["store"], dict(w))
+    nxt = [] if w.get("live") else [r for r in nextup.candidates(state["cfg"], state["store"], [w])
+                                    if r["key"] == nextup.work_key(w)]
+    cid = w.get("cid") or w.get("id")            # a project's work shows its page as it stands
+    for p in _projects_mod().load_all():
+        if cid in (p.get("chats") or []):
+            with contextlib.suppress(Exception):
+                if _projects_mod().site_folder(state["cfg"], p) is not None:
+                    w["site"] = f"/api/site/{_site_ticket(request, p['name'])}/"
+            break
+    return {**w, "next": nxt[0] if nxt else None}
+
+
+@app.post("/api/work/{wid}/seen")
+async def api_work_seen(wid: str, body: dict = None):
+    return {"ok": worksmod.seen(usersmod.current() or "", wid, float((body or {}).get("ended") or 0))}
+
+
+@app.post("/api/next")
+async def api_next(body: dict):
+    """The person's answer to the next thing: start, later or never. Start only says which chat to
+    say it in; the page sends it there as their own message, through the gate like any other."""
+    from . import nextup
+    b, store = body or {}, state["store"]
+    key, do = str(b.get("key") or "")[:120], str(b.get("do") or "")
+    home = Path(store.path).parent
+    if do in ("later", "never"):
+        nextup.put_away(home, key, never=do == "never")
+        return {"ok": True}
+    if do == "think":                            # the switch
+        state["cfg"]["next"] = {"think": bool(b.get("on"))}
+        cfgmod.save_config(state["cfg"])
+        return {"ok": True, **nextup.settings(state["cfg"])}
+    if do != "start":
+        return JSONResponse({"error": "start, later or never"}, status_code=400)
+    row = next((r for r in nextup.candidates(state["cfg"], store, worksmod.news(store, usersmod.current() or "")) if r["key"] == key), None)
+    if not row:
+        return JSONResponse({"error": "that isn't next any more"}, status_code=404)
+    nextup.put_away(home, key)
+    ab = row["about"]
+    cid = ab.get("cid") or ""
+    if ab["kind"] == "project" and not cid:
+        cid = _projects_mod().chat(store, ab["id"])
+    return {"ok": True, "ask": row["ask"], "go": row["go"], "cid": cid, "about": ab, "title": row["title"]}
+
+
+async def _think_ahead(uid: str, ev: dict) -> None:
+    """After a piece of work ends: draft what would matter next (nextup.think), once."""
+    from . import nextup
+    with usersmod.as_user(uid or ""):
+        try:
+            cfg, store = state["cfg"], state["store"]
+            home, key = Path(store.path).parent, nextup.work_key(ev)
+            if not nextup.may_think(cfg, home, key):
+                return
+            await asyncio.sleep(2)               # the answer it finished with is being read
+            w = worksmod.named(store, dict(ev))
+            cid = w.get("cid") or w["id"]
+            asked = store.db.execute("SELECT content FROM messages WHERE conversation_id=? AND role='user' "
+                                     "ORDER BY rowid DESC LIMIT 3", (cid,)).fetchall()
+            said = store.db.execute("SELECT content FROM messages WHERE conversation_id=? AND role='assistant' "
+                                    "ORDER BY rowid DESC LIMIT 1", (cid,)).fetchone()
+            app = store.get_app(w.get("app_id") or "") if w.get("app_id") else None
+            facts = {"what it is": w["title"], "what they asked": " / ".join(str(r["content"])[:400] for r in reversed(asked)),
+                     "what was made": ", ".join(str(m.get("name") or m.get("path") or "") for m in w.get("made") or [])
+                     or (f"the app {app['name']}: {app['description']}" if app else ""),
+                     "its parts": ", ".join(p["name"] for p in w.get("parts") or []),
+                     "how it ended": str(said["content"])[:1500] if said else ""}
+            if await nextup.think(cfg, state["toolbox"], home, key, facts):
+                await state["broadcast_user"]({"type": "next", "key": key}, uid or "")
+        except Exception as e:                                       # noqa: BLE001
+            with contextlib.suppress(Exception):
+                state["store"].log("error", f"couldn't work out what's next: {type(e).__name__}: {e}"[:200])
+
+
 @app.get("/api/goals")
 async def api_goals():
     """This person's goals, what today is about, and what to say first in an empty chat."""
@@ -29354,6 +29416,28 @@ async def run_build(data: dict):
         return await _run_build(data)
 
 
+BUILD_MOST_S = 3 * 3600
+
+
+async def _until_quiet(work, heard, quiet: float):
+    """Run it for as long as it keeps saying something. The build limit was ten minutes of work,
+    so an app that needed twelve was thrown away while it was being written; now it is `quiet`
+    seconds of silence, and BUILD_MOST_S whatever it says."""
+    task, t0 = asyncio.ensure_future(work), time.time()
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=5)
+            if done:
+                return task.result()
+            if time.time() - max(heard(), t0) > quiet or time.time() - t0 > BUILD_MOST_S:
+                raise asyncio.TimeoutError
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(BaseException):
+                await asyncio.wait({task}, timeout=5)
+
+
 async def _run_build(data: dict):
     cfg, store, toolbox = state["cfg"], state["store"], state["toolbox"]
     build = state["build"]
@@ -29493,7 +29577,11 @@ async def _run_build(data: dict):
             return "".join(f"\nScheduled for this app: {re.sub(r'^(already )?scheduled task [0-9a-f]+( for this app)?: ?', '', o)} "
                            f"(Missions)." for o in build_scheds)
 
+        heard = [time.time()]                    # when the builder last said or did anything
+
         async def bemit(ev):
+            if ev.get("type") != "status":       # a heartbeat isn't the model speaking
+                heard[0] = time.time()
             if ev.get("type") == "tool_end" and ev.get("name") == "schedule_task" and ev.get("ok"):
                 build_scheds.append(str(ev.get("output") or "")[:200])
             m = {"text_delta": "build_text", "thinking_delta": "build_thinking",
@@ -29589,7 +29677,7 @@ async def _run_build(data: dict):
             build["agent"] = agent
             knowledge.turn_started()
             try:
-                res = await asyncio.wait_for(agent.run(history), timeout=build_timeout)
+                res = await _until_quiet(agent.run(history), lambda: heard[0], build_timeout)
             except asyncio.TimeoutError:
                 # a timeout is NOT a user cancel: report it as such and let the
                 # caller decide whether to retry on a stronger model
@@ -29711,14 +29799,15 @@ async def _run_build(data: dict):
                                             + (f" · ${run.cost_usd:.2f}" if run.cost_usd else "")})
 
             pulse = asyncio.create_task(epulse())
-            relay_failed = ""
+            relay_failed = first_id = ""
             bpersona = persona_for("claude-code")
             # the same schedule tool the built-in builder has, over the run bridge, so the
             # gate asks the person and the schedule is this app's
             door = execmod.open_app_door(env, cfg, toolbox, build_app_id, bapprove,
-                                         emit=bemit, tools=("schedule_task",), surface="gui",
-                                         conversation_id=cid, label="studio door")
-            if door:
+                                         emit=bemit,
+                                         tools=(("schedule_task",) if build_app_id else ()) + execmod.WORK_DOOR_TOOLS,
+                                         surface="gui", conversation_id=cid, label="studio door")
+            if door and build_app_id:
                 bpersona += SCHEDULE_NOTE.format(tool="mcp__bento__schedule_task")
 
             async def stage(label: str, task: str) -> str:
@@ -29762,6 +29851,22 @@ async def _run_build(data: dict):
                     await stage("building", execmod.build_task(
                         prompt, co, bpersona, spec=spec))
 
+                # The first version is the person's as soon as it holds together: checking and
+                # polishing take as long again, and they were spent looking at a spinner. What
+                # comes out of them is the next version of the same app.
+                if not existing and not build.get("cancel_requested"):
+                    early, bad = execmod.read_build(co)
+                    if early and not bad and not _validate_app_html(early):
+                        nm = want_name or execmod._unique_app_name(store, execmod._title_of(early) or app_name)
+                        out = await toolbox.create_app(nm, want_icon or "", prompt[:160], early, _conv=cid)
+                        first = None if str(out).startswith("[error]") else _app_by_name(store, nm)
+                        if first:
+                            first_id = first["id"]
+                            await bcast({"type": "apps"})
+                            await bcast({"type": "build_first", "app_id": first_id, "name": first["name"]})
+                            await bcast({"type": "build_text",
+                                         "text": "\n— the first version is ready to open; checking and polishing it now —\n"})
+
                 # 3. REVIEW — read it back adversarially, with the mechanical
                 #    findings handed over as a floor.
                 if not build.get("cancel_requested"):
@@ -29800,20 +29905,28 @@ async def _run_build(data: dict):
                 await bcast({"type": "build_error_note",
                              "message": f"lost contact with the executor ({relay_failed}) — "
                                         f"installing the app it had already written"})
-            if not existing and not want_name:
+            if first_id:
+                app_name = (store.get_app(first_id) or {}).get("name") or app_name   # one app, its next version
+            elif not existing and not want_name:
                 # a new app is named by its own <title>, as one built in Chat is: the first
                 # 40 characters of the request named it "Build a volume tracker for INFY
                 # and AAPL" in the live run. A name already taken gets a number.
                 titled = execmod._title_of(html)
                 if titled:
                     app_name = execmod._unique_app_name(store, titled)
-            out = await toolbox.create_app(app_name, want_icon or (existing or {}).get("icon", ""),
-                                           (existing or {}).get("description") or prompt[:160],
-                                           html, _conv=cid)
+            now_html = (store.get_app(first_id) or {}).get("html") if first_id else ""
+            theirs = bool(first_id) and now_html not in (early, html)
+            if theirs:                       # changed by hand while it was being polished
+                await bcast({"type": "build_text", "text": "\nYou changed the app while it was being polished, "
+                                                           "so your version is the one kept.\n"})
+            out = "" if theirs or (first_id and now_html == html) else await toolbox.create_app(
+                app_name, want_icon or (existing or {}).get("icon", ""),
+                (existing or {}).get("description") or prompt[:160], html, _conv=cid)
             if str(out).startswith("[error]"):
                 await terminal({"type": "build_error", "message": str(out)})
                 return
-            built = store.get_app(app_id) if existing else _app_by_name(store, app_name)
+            built = store.get_app(app_id) if existing else store.get_app(first_id) if first_id \
+                else _app_by_name(store, app_name)
             if not built:
                 await terminal({"type": "build_error",
                                 "message": "the app was built but could not be found afterwards"})
@@ -29900,7 +30013,7 @@ async def _run_build(data: dict):
         if not built:
             if build.get("timed_out"):
                 await bcast({"type": "build_text",
-                             "text": f"\n(build timed out after {build_timeout}s)\n"})
+                             "text": f"\n(nothing came back for {build_timeout // 60} minutes, so the build was stopped)\n"})
             try:
                 models = await providers.available_models(cfg)
             except Exception:
@@ -29954,7 +30067,7 @@ async def _run_build(data: dict):
             await terminal({"type": "build_error", "message": "build cancelled"})
         elif build.get("timed_out"):
             await terminal({"type": "build_error",
-                            "message": f"build timed out after {build_timeout}s — try a simpler "
+                            "message": f"nothing came back for {build_timeout // 60} minutes, so it was stopped. Try a simpler "
                                        f"prompt, or pick a stronger model"})
         else:
             await terminal({"type": "build_error",

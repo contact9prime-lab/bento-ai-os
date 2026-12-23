@@ -385,13 +385,19 @@ body.immersive .hm-hi{font-size:44px;font-weight:650;letter-spacing:-.03em;line-
   color:color-mix(in srgb,var(--txt) 96%,transparent);text-shadow:0 2px 24px rgba(0,0,0,.35)}
 body.immersive .hm-date{margin-top:8px;font-size:var(--fs-lg);font-weight:500;color:color-mix(in srgb,var(--txt) 70%,transparent);text-shadow:0 1px 12px rgba(0,0,0,.35)}
 /* today's step (27f-goals.js): under the prompt bar, above the chips; beside the town in its column */
-body.immersive .hm-goal{position:absolute;left:50%;transform:translateX(-50%);top:calc(20% + 74px);width:min(560px,88vw);pointer-events:auto;
-  transition:opacity var(--d-base) var(--ease-out)}
+body.immersive .hm-col{position:absolute;left:0;right:0;top:calc(20% + 74px);bottom:104px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px 18px}
+body.immersive .hm-col::-webkit-scrollbar{display:none}
+body.immersive .hm-goal{width:min(560px,100%);flex:none;pointer-events:auto;transition:opacity var(--d-base) var(--ease-out)}
+/* a column that runs on fades out rather than stopping at a line */
+body.immersive .hm-col:has(.hm-goal:not([hidden])){-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+body.immersive .hm-goal .k-sec-t{color:var(--txt);font-size:var(--fs-sm);font-weight:650;opacity:.86}
 body.immersive .hm-goal[hidden]{display:none}
 body.immersive.omni-pop .hm-goal,body.immersive:has(#omnicards .ocard) .hm-goal{opacity:0;pointer-events:none}
-body.immersive:has(.hm-goal:not([hidden])) .hm-below{top:calc(20% + 250px)}
+/* with something to say, Home says that: the things to try and the office line are for an empty one */
+body.immersive .hm-col:has(.hm-goal:not([hidden])) :is(.hm-chips,.hm-play,.hm-now){display:none}
 body.immersive .hm-goal .k-card{box-shadow:var(--el-3)}
-body.immersive .hm-below{position:absolute;left:0;right:0;top:calc(20% + 74px);display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px}
+body.immersive .hm-below{display:flex;flex:none;flex-direction:column;align-items:center;gap:18px}
 body.immersive .hm-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;pointer-events:auto;
   transition:opacity var(--d-base) var(--ease-out)}
 body.immersive.omni-pop .hm-chips{opacity:0;pointer-events:none}

@@ -1414,6 +1414,9 @@ def plan_task(prompt: str, co: dict, persona: str, existing: bool = False) -> st
         "  6. LIVE DATA — any appTool calls, with the tool name and why.\n"
         "  7. STATES — what empty, loading and error look like, per section.\n"
         "  8. PERMISSIONS — the {action, resource, reason, required} list.\n"
+        "\nIf you have the tool mcp__bento__work_plan, call it once now with the app's parts:\n"
+        "three to seven pieces a person would recognise ('Add an expense', 'This month'),\n"
+        "each todo. They watch it being made on that plan.\n"
         + ("\nThis is a REFINEMENT of an app that already exists. Read the current\n"
            f"{co['path']} FIRST and spec the change, not a rewrite from nothing.\n"
            if existing else "")
@@ -1429,6 +1432,8 @@ def build_task(prompt: str, co: dict, persona: str, spec: str = "") -> str:
         f"{persona}\n\n"
         "=== HOW TO DELIVER IT HERE ===\n"
         + _deliverable(co)
+        + "If you have mcp__bento__work_plan, send a part as doing when you start it and done\n"
+          "when it is in the file. Only the parts that changed.\n"
         + "Work like an engineer, not a one-shot generator: write it, read it back, check\n"
           "the JS for the mistakes listed above, and keep going until it is genuinely\n"
           "finished and would survive a demo. Do not stop at a sketch or a TODO, and do\n"
@@ -2191,6 +2196,8 @@ CAPABILITY_DOOR_TOOLS = ("find_tools", "find_services", "discover_mcp_servers", 
 # silent. Measured in chat: a forwarded brain says nothing for fifty seconds, and scenes
 # arrive over this door during them.
 STAGE_DOOR_TOOLS = ("show_scene",)
+# the plan of what is being made, drawn while it is (works.py)
+WORK_DOOR_TOOLS = ("work_plan",)
 # the story as a file (stagedoc.py): for a chat, never for a board's own refresh, which has nobody to hand a file to
 STAGE_FILE_TOOLS = ("stage_file",)
 # files people keep (agentos/maker): a CLI lead wrote a Python script for a Word document, against a library that
@@ -2222,7 +2229,7 @@ REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", 
 # "set it up as a project" said nothing it had could, because the project tools were never here.
 PARTS_DOOR_TOOLS = tuple(t for f in _parts.FAMILIES.values() for k in ("read", "make", "change") for t in f[k]
                          if t not in TEAM_TOOLS + APPS_DOOR_TOOLS)
-DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
+DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + WORK_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
               + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 
@@ -2234,6 +2241,10 @@ def finish_line(schedule: str = "mcp__bento__schedule_task") -> str:
     offer ("next I can test the rule I haven't backtested", "message me at 9:45 and I'll
     pull live data") instead of the work, with a tool to schedule it in reach. Nothing in
     either lead's prompt asked it to finish; the built-in one said only "be concise"."""
+    plan = schedule.replace("schedule_task", "work_plan") if "schedule_task" in schedule else ""
+    show = (f" Making something with three or more parts (a website, an app, a campaign, a report): call {plan} "
+            "with its parts before you start and again as each is done, because the person watches it being "
+            "made there.") if plan else ""
     return ("FINISH THE JOB. Do the whole of what was asked in this turn, every part of it, "
             "before you reply, and read the request once more before you answer to check "
             "nothing is missing. Do not end on an offer to do the next step (\"next I can…\", "
@@ -2242,7 +2253,7 @@ def finish_line(schedule: str = "mcp__bento__schedule_task") -> str:
             f"{schedule} instead of asking the person to message you. Stop early only for a "
             "decision or a detail that is theirs to give; then ask that one question. When a "
             "step fails, try another way before you report it. Thorough means the work is "
-            "complete and checked, not that the reply is long: keep the words plain and short.")
+            "complete and checked, not that the reply is long: keep the words plain and short." + show)
 
 
 def mind_rule(prefix: str = "mcp__bento__") -> str:
@@ -2657,7 +2668,7 @@ def open_app_door(env: "Envelope", cfg: dict, toolbox, app_id: str, approver, em
     token to close, or '' when this executor has no door or the gate hides the tools."""
     # an app's run needs its app; a Stage board's refresh needs only its chat
     if toolbox is None or env.engine not in MCP_ENGINES or not (app_id or (
-            conversation_id and set(tools) <= set(STAGE_DOOR_TOOLS))):
+            conversation_id and set(tools) <= set(STAGE_DOOR_TOOLS)) or "work_plan" in tools):
         return ""
     from . import mcpbridge
     from .agent import Agent

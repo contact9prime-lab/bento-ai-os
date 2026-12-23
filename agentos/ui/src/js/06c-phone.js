@@ -279,14 +279,17 @@ function phoneHomePaint(){
   const dot=document.getElementById('statdot');
   const online=!dot||dot.classList.contains('on');
   const unread=(typeof NOTIF!=='undefined'&&NOTIF.unread)||0;
+  // the same Home as the desktop's (01j-home.js): today's step, what waits, what's being made, what's next
+  const board=(typeof HOME!=='undefined'&&HOME&&HOME.d)?homeBoardKey():'';
   const cards=[];
-  if(wt.approvals)cards.push(`<button type="button" class="ph-card warn" data-go="approval"><b>${wt.approvals}</b>`
+  if(board)cards.length=0;
+  else if(wt.approvals)cards.push(`<button type="button" class="ph-card warn" data-go="approval"><b>${wt.approvals}</b>`
     +`<span>${wt.approvals===1?'step is':'steps are'} waiting for your yes</span></button>`);
-  if(wt.needs)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.needs}</b><span>${wt.needs===1?'thing needs':'things need'} you</span></button>`);
-  if(wt.decide)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.decide}</b><span>${wt.decide===1?'decision':'decisions'} to make</span></button>`);
+  if(!board&&wt.needs)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.needs}</b><span>${wt.needs===1?'thing needs':'things need'} you</span></button>`);
+  if(!board&&wt.decide)cards.push(`<button type="button" class="ph-card" data-go="brief"><b>${wt.decide}</b><span>${wt.decide===1?'decision':'decisions'} to make</span></button>`);
   const three=(typeof homeOpeners==='function')?homeOpeners(3):[];
   // what a goal's own card already shows isn't counted a second time under Waiting
-  const goal=(typeof goalHomeKey==='function')?goalHomeKey():'';
+  const goal=board||((typeof goalHomeKey==='function')?goalHomeKey():'');
   const recent=phoneRecentApps(8);
   const html=`<header class="ph-top">
       <div class="ph-hi"><h1>${esc(phoneGreeting())}</h1><span>${esc(date)}</span></div>
@@ -298,19 +301,19 @@ function phoneHomePaint(){
       <i class="ph-dot${online?' ok':''}" aria-hidden="true"></i>
     </button>
     <div class="ph-goal"></div>
-    ${phoneInstallCard()}
-    ${cards.length?`<div class="ph-sec">Waiting for you</div><div class="ph-cards">${cards.join('')}</div>`
+    ${board&&(HOME.d.working||[]).length+(HOME.d.waiting||[]).length?'':phoneInstallCard()}
+    ${board?(HOME.d.waiting||[]).length?'':`<div class="ph-calm">${uiIcon('check',16)}<span>Nothing is waiting for you.</span></div>`:cards.length?`<div class="ph-sec">Waiting for you</div><div class="ph-cards">${cards.join('')}</div>`
       :`<div class="ph-calm">${uiIcon('check',16)}<span>Nothing is waiting for you.</span></div>`}
     ${phoneOpenStrip()}
     <div class="ph-sec">${recent.some(id=>id.startsWith('ua_'))?'Your apps':'Apps'}<button type="button" class="ph-all" data-go="apps">All apps</button></div>
     <div class="ph-grid">${recent.map(id=>phoneTile(id,52)).join('')}</div>
-    ${three.length?`<div class="ph-sec">Try asking</div><div class="ph-chips">${three.map((c,i)=>`<button type="button" class="ph-chip" data-c="${i}">${esc(c)}</button>`).join('')}</div>`:''}`;
+    ${three.length&&!(board&&(HOME.d.next||[]).length)?`<div class="ph-sec">Try asking</div><div class="ph-chips">${three.map((c,i)=>`<button type="button" class="ph-chip" data-c="${i}">${esc(c)}</button>`).join('')}</div>`:''}`;
   if(typeof goalsList==='function'&&(!GOALS||!GOALS.d))goalsList().then(d=>{if(d)phoneHomePaint()});
   if(box.dataset.h===html+goal)return;
   const at=document.activeElement;if(at&&box.contains(at)&&/^(INPUT|TEXTAREA)$/.test(at.tagName))return;   // somebody is answering a question
   box.dataset.h=html+goal;box.innerHTML=html;
-  const gb=box.querySelector('.ph-goal'),ge=(typeof goalHome==='function')?goalHome(2):null;
-  if(ge)gb.append(ge);else gb.remove();
+  const gb=box.querySelector('.ph-goal'),ge=(!board&&typeof goalHome==='function')?goalHome(2):null;
+  if(board)homeBoardInto(gb,3);else if(ge)gb.append(ge);else gb.remove();
   phoneTilesWire(box);phoneOpenWire(box);phoneInstallWire(box);
   box.querySelector('.ph-bell').onclick=async()=>{if(typeof openNotifPanel==='function'){await openNotifPanel();phoneGuard()}};
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{

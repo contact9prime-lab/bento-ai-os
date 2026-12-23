@@ -1256,7 +1256,9 @@ BP_LINE = ("Asked what is inside something, how a building, a machine, a body, a
            "give a picture address in a blueprint. Give model too: what the thing looks like as "
            "five to thirty solids (the shapes of a model scene), each with part: the name of the "
            "part it draws, so the blueprint opens as a 3D drawing the person turns, pulls apart and "
-           "taps into. A tower with heights is stacked in 3D for you.")
+           "taps into. A tower with heights is stacked in 3D for you. A blueprint explains a thing that "
+           "exists: never show one, or a model, of something you are making for the person in this turn "
+           "(a website, an app, a document). They watch that being made on its plan, with work_plan.")
 MODEL_LINE = ("Asked to build, imagine, design or show a place, a scene or an object (Kyoto in spring, a "
               "castle on a hill, a space station, a battle on a city street), show ONE model scene: it is "
               "drawn in ink on the sheet, rises into 3D and comes to life, and the person turns it round. "

@@ -1464,6 +1464,8 @@ class Agent:
         if name in ("stage_file", "make_document", "make_deck", "make_sheet", "make_page"):
             # the chat whose story is saved as a file: the agent's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
+        if name == "work_plan":
+            args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "show_scene":
             # the chat the scene is shown in and kept with: the agent's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"},
