@@ -81,7 +81,7 @@ console.log(JSON.stringify(out));process.exit(0)"""
 def test_news_and_background_work_stay_off_your_work():
     """Seen in the pictures of Chat and App Studio: "New in Bento" sat on the buttons being used, and
     a background download nobody asked for said it had failed."""
-    js = ROOT / "agentos" / "ui" / "src" / "js"
+    js = JS
     news = (js / "14-docs-setup.js").read_text()
     news = news[news.index("async function setupNews("):]
     assert "has-win" in news[:1600] and "until:()=>!bare()" in news[:1600]

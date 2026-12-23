@@ -9648,7 +9648,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             ("tool.use", "tool:llm_generate*") not in seen:
         seen.add(("tool.use", "tool:llm_generate*"))
         perms.append({"action": "tool.use", "resource": "tool:llm_generate*",
-                      "reason": "uses the AI model inside the app (appLLM/appChat)",
+                      "reason": "uses your AI inside the app",
                       "required": False})
     # calling the agent (appAgent, and the ✦ assistant appCopilot mounts on it) is its
     # own decision, agent.invoke agent:main: the agent's steps are then gated one by one
@@ -9656,7 +9656,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             ("agent.invoke", "agent:main") not in seen:
         seen.add(("agent.invoke", "agent:main"))
         perms.append({"action": "agent.invoke", "resource": "agent:main",
-                      "reason": "asks your agent to do things inside the app (appAgent, the ✦ assistant)",
+                      "reason": "asks your agent to do things inside the app",
                       "required": False})
     if _re.search(r"appData\.(get|set)", html or ""):
         perms.append({"action": "app.data.*", "resource": "app:self/data",

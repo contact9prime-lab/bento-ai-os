@@ -114,7 +114,7 @@ function islSurface(mat){
         }else if(k==7.){cc*=.6+.75*iN(vP.xz*17.);bh+=iN(vP.xz*17.)*.05;}
         else{cc*=.92+.14*iN(vP.xz*9.+vP.y*7.);}
         // rain darkens and shines, snow lies on whatever faces up
-        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*.94);bh*=1.-sn*.8;
+        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
         diffuseColor.rgb=cc;`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+rgh-uWet*.42*smoothstep(.2,.9,N0.y)*(1.-sn)+sn*.1,.12,1.);`)

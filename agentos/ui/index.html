@@ -7988,8 +7988,8 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   background:color-mix(in srgb,var(--acc,#5eead4) 6%,transparent)}
 .consent-db-h{font-size:12.5px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
 .consent-db-t{display:flex;gap:10px;font-size:12px;padding:3px 0;align-items:baseline;flex-wrap:wrap}
-.consent-db-t b{font-family:var(--mono);font-weight:600;min-width:90px}
-.consent-db-t span{color:var(--dim);font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere;min-width:0;flex:1}
+.consent-db-t b{font-weight:600;min-width:90px}
+.consent-db-t span{color:var(--dim);font-size:12px;overflow-wrap:anywhere;min-width:0;flex:1}
 .consent-db-t i{font-style:normal;opacity:.75}
 .st-db{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .st-db-h{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:6px}
@@ -18140,6 +18140,14 @@ async function homeLoad(force){
   return HOME.d;
 }
 function homeHere(){return !(typeof zeroFace==='function'&&zeroFace())}      // a Zero's work is on its hub
+/* What a running chat is making, by its name: "Spending tracker · Quick add". The ask bar and the
+   small line at the corner said "Read · SPEC.md · step 6 · $0.09", which is the machine's business.
+   '' when it isn't making anything with a name. */
+function workWords(cid){
+  const w=((HOME.d&&HOME.d.working)||[]).find(x=>x.cid===cid||x.id===cid);
+  if(!w||!w.title||!(w.total||w.kind==='build'))return'';
+  return'Making '+w.title+(w.total?' · '+w.done+' of '+w.total:'');
+}
 function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
@@ -25902,9 +25910,9 @@ function aiBubble(){
   // The bubble is often the only thing on screen saying a turn exists — on the
   // desktop, with Chat closed. "is working" for four minutes is not a report,
   // so it carries the live step and its age like every other waiting surface.
-  const live=n===1?actLine(off[0]):'';
+  const live=n===1?(typeof workWords==='function'&&workWords(off[0]))||actLine(off[0]):'';
   const label=n?(n>1?`${agentName()} · ${n} turns`
-                    :(live?`${agentName()} · ${live}`:`${agentName()} is working`))
+                    :(live?(live.startsWith('Making ')?live:`${agentName()} · ${live}`):`${agentName()} is working`))
                :(AIB.seen?`${agentName()} replied`:'');
   b.classList.toggle('on',!!(n||AIB.seen));
   b.classList.toggle('busy',!!n);
@@ -29579,6 +29587,10 @@ function setTab(body,all){
       pRow('Look',`<button class="endbtn av-set-btn" onclick="avatarEdit('@agent')" title="Change how your agent looks">${avatarImg('@agent','av-set')}Change…</button>`
         +`<button class="endbtn" onclick="avatarDesignAsk('@agent')">✦ Describe it</button>`,
         {desc:'Its character in Chat, Logs and the Office. Pick one or describe it.',f:'agent look character avatar face appearance'}),
+      ...(zeroFace()?[]:[pRow('Plans ahead',pSwitch('s-next',!(cfg.next&&cfg.next.think===false)),
+        {desc:'When something is finished, works out what would matter next and shows it on Home.',
+         more:'At most six times a day, with your AI and none of its tools. Nothing starts until you press it. Off, Home still shows what plain rules find, such as a built site that isn’t online yet.',
+         f:'next suggest plan ahead home think proactive'})]),
       // a Zero thinks with its hub's brain: there is no AI providers tab to send it to
       ...(zeroFace()?[pRow('Brain',`<span class="mut">${esc(zeroHub())}'s</span>`,
         {desc:'Your agent thinks on '+zeroHub()+', the hub this machine belongs to.',f:'lead agent brain model provider hub zero'})]:[
@@ -30010,6 +30022,8 @@ function setTab(body,all){
   const sb=main.querySelector('#s-stage-big');
   if(sb){sb.onchange=()=>stageSettings({big:sb.checked});
     apiJSON('/api/stage').then(d=>{if(d.settings){STAGE.settings=d.settings;sb.checked=!!d.settings.big}}).catch(()=>{})}
+  const nx=main.querySelector('#s-next');
+  if(nx)nx.onchange=async()=>{const j=await nextSay({do:'think',on:nx.checked});if(j){cfg.next={think:!!j.think};toast(j.think?'Bento plans ahead.':'Bento waits to be asked.')}else nx.checked=!nx.checked};
   const im=main.querySelector('#s-imm');
   if(im)im.onchange=()=>setImmersive(im.checked);
   const avs=main.querySelector('#s-av-on');
@@ -41878,7 +41892,8 @@ function consentDbHTML(db){
   const t=(db&&db.tables)||{},names=Object.keys(t);
   if(!names.length)return'';
   return `<div class="consent-db"><div class="consent-db-h">▦ Its own database${pInfo('A separate file on this machine, apart from Bento\'s own data. Only this app can read or change it, and only the rows of these tables. It can\'t add tables by itself: a new one asks you again.')}</div>`
-    +names.map(n=>`<div class="consent-db-t"><b>${esc(n)}</b><span>${['id',...Object.keys(t[n]||{})].map(c=>esc(c)+(c==='id'?'':' <i>'+esc(t[n][c])+'</i>')).join(', ')}</span></div>`).join('')+'</div>';
+    +names.map(n=>{const cols=Object.keys(t[n]||{}).map(c=>c.replace(/_/g,' ').replace(/ cents$/,''));
+      return `<div class="consent-db-t"><b>${esc(n.replace(/_/g,' '))}</b><span title="${esc(cols.map((c,i)=>c+': '+Object.values(t[n])[i]).join(', '))}">${esc(cols.join(', '))}</span></div>`}).join('')+'</div>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
   // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)
@@ -55053,7 +55068,7 @@ function islSurface(mat){
         }else if(k==7.){cc*=.6+.75*iN(vP.xz*17.);bh+=iN(vP.xz*17.)*.05;}
         else{cc*=.92+.14*iN(vP.xz*9.+vP.y*7.);}
         // rain darkens and shines, snow lies on whatever faces up
-        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*.94);bh*=1.-sn*.8;
+        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
         diffuseColor.rgb=cc;`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+rgh-uWet*.42*smoothstep(.2,.9,N0.y)*(1.-sn)+sn*.1,.12,1.);`)
@@ -64881,9 +64896,11 @@ function omniPresence(force){
   if(!inp||inp.value||(document.activeElement===inp&&!force))return;
   // The bar is the one thing always on screen, so it is often where somebody
   // looks to ask "is it stuck?" — it answers with the step, not with "working".
+  // Home right below it says what is being made and how far it is: the bar stays an open question
+  const said=n===1&&typeof workWords==='function'&&homeBoxShown()&&!!workWords(shown[0]);
   const live=n===1?actLine(shown[0]):'';
   const want=n>1?`${agentName()} · ${n} turns running…`
-          :n?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
+          :n&&!said?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
              :(typeof isTouch==='function'&&isTouch())?`Ask ${agentName()} anything`      // no keyboard, no key hint (D10)
              :`Ask ${agentName()} anything — or press Ctrl+Space`;
   if(inp.placeholder!==want)inp.placeholder=want;   // once a second, only when it changed

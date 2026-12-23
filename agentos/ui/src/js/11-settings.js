@@ -344,6 +344,10 @@ function setTab(body,all){
       pRow('Look',`<button class="endbtn av-set-btn" onclick="avatarEdit('@agent')" title="Change how your agent looks">${avatarImg('@agent','av-set')}Change…</button>`
         +`<button class="endbtn" onclick="avatarDesignAsk('@agent')">✦ Describe it</button>`,
         {desc:'Its character in Chat, Logs and the Office. Pick one or describe it.',f:'agent look character avatar face appearance'}),
+      ...(zeroFace()?[]:[pRow('Plans ahead',pSwitch('s-next',!(cfg.next&&cfg.next.think===false)),
+        {desc:'When something is finished, works out what would matter next and shows it on Home.',
+         more:'At most six times a day, with your AI and none of its tools. Nothing starts until you press it. Off, Home still shows what plain rules find, such as a built site that isn’t online yet.',
+         f:'next suggest plan ahead home think proactive'})]),
       // a Zero thinks with its hub's brain: there is no AI providers tab to send it to
       ...(zeroFace()?[pRow('Brain',`<span class="mut">${esc(zeroHub())}'s</span>`,
         {desc:'Your agent thinks on '+zeroHub()+', the hub this machine belongs to.',f:'lead agent brain model provider hub zero'})]:[
@@ -775,6 +779,8 @@ function setTab(body,all){
   const sb=main.querySelector('#s-stage-big');
   if(sb){sb.onchange=()=>stageSettings({big:sb.checked});
     apiJSON('/api/stage').then(d=>{if(d.settings){STAGE.settings=d.settings;sb.checked=!!d.settings.big}}).catch(()=>{})}
+  const nx=main.querySelector('#s-next');
+  if(nx)nx.onchange=async()=>{const j=await nextSay({do:'think',on:nx.checked});if(j){cfg.next={think:!!j.think};toast(j.think?'Bento plans ahead.':'Bento waits to be asked.')}else nx.checked=!nx.checked};
   const im=main.querySelector('#s-imm');
   if(im)im.onchange=()=>setImmersive(im.checked);
   const avs=main.querySelector('#s-av-on');

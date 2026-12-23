@@ -449,9 +449,9 @@ function aiBubble(){
   // The bubble is often the only thing on screen saying a turn exists — on the
   // desktop, with Chat closed. "is working" for four minutes is not a report,
   // so it carries the live step and its age like every other waiting surface.
-  const live=n===1?actLine(off[0]):'';
+  const live=n===1?(typeof workWords==='function'&&workWords(off[0]))||actLine(off[0]):'';
   const label=n?(n>1?`${agentName()} · ${n} turns`
-                    :(live?`${agentName()} · ${live}`:`${agentName()} is working`))
+                    :(live?(live.startsWith('Making ')?live:`${agentName()} · ${live}`):`${agentName()} is working`))
                :(AIB.seen?`${agentName()} replied`:'');
   b.classList.toggle('on',!!(n||AIB.seen));
   b.classList.toggle('busy',!!n);

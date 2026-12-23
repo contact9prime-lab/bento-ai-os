@@ -22,6 +22,14 @@ async function homeLoad(force){
   return HOME.d;
 }
 function homeHere(){return !(typeof zeroFace==='function'&&zeroFace())}      // a Zero's work is on its hub
+/* What a running chat is making, by its name: "Spending tracker · Quick add". The ask bar and the
+   small line at the corner said "Read · SPEC.md · step 6 · $0.09", which is the machine's business.
+   '' when it isn't making anything with a name. */
+function workWords(cid){
+  const w=((HOME.d&&HOME.d.working)||[]).find(x=>x.cid===cid||x.id===cid);
+  if(!w||!w.title||!(w.total||w.kind==='build'))return'';
+  return'Making '+w.title+(w.total?' · '+w.done+' of '+w.total:'');
+}
 function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
