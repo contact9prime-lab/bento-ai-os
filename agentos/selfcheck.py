@@ -267,7 +267,7 @@ def file_to_brief(store, results: list[dict]) -> dict:
     bad = {r["id"]: r for r in results if r["state"] == "bad"}
     filed, cleared = [], []
     for cid, r in bad.items():
-        got = brief.add(store, MISSION, "", "needs_you", f"{r['name']} isn't working",
+        got = brief.add(store, MISSION, "", "needs_you", f"Not working: {r['name']}",
                         body=r["line"], key="selfcheck-" + cid,
                         source={"place": r.get("place") or "", "check": cid})
         filed.append(got["id"])

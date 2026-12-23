@@ -12,6 +12,7 @@
 .isl-tr[hidden]{display:none}
 .isl-tr input{width:min(240px,52vw);min-height:var(--tap,36px);accent-color:var(--acc,#8b5cf6)}
 .isl-tr .isl-tb[hidden]{display:none}
+.isl-tr .isl-wx{min-height:var(--tap,36px);border-radius:999px;padding:0 10px;border:1px solid var(--o3ln);background:var(--o3bg);color:inherit;font:inherit}
 @media (min-width:901px){.of3-ui.hq.focused>.isl-time{left:334px}}
 /* the island builder rows in the Office's Design panel */
 .isl-row{align-items:center;gap:8px}
