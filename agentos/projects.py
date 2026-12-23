@@ -51,8 +51,8 @@ from pathlib import Path
 from . import gitlink, projtemplates
 
 AUTONOMY = ("previews", "ask")
-AUTONOMY_WORDS = {"previews": "Branches and pull requests go ahead on their own; deploys and posts ask",
-                  "ask": "Everything asks: every push and pull request too"}
+AUTONOMY_WORDS = {"previews": "The team writes in the project's own folder, and branches and pull requests go ahead on their own; deploys and posts ask",
+                  "ask": "Everything asks: every file, push and pull request too"}
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,38}[a-z0-9]")
 POLL_S = 90.0
 MAX_PROJECTS = 40
@@ -182,9 +182,11 @@ def company_of_space(space_id: str) -> str:
     return str(((p or {}).get("company") or {}).get("id") or "") if p else ""
 
 
-def note(space_id: str) -> str:
+def note(space_id: str, store=None) -> str:
     """The project's brief, for every agent working in its space (agent.memory_text). The
-    person's own words, so they say what to make; they never widen what anybody may do."""
+    person's own words, so they say what to make; they never widen what anybody may do. With a
+    store, also the goal it works towards and what was already made for it (together.py), so
+    nobody builds a second orders app or a second morning check."""
     p = of_space(space_id)
     if not p:
         return ""
@@ -204,6 +206,13 @@ def note(space_id: str) -> str:
     if ext:
         lines.append("Its extensions (MCP servers, each call decided at the gate): " + ", ".join(ext)
                      + ". A deploy, a migration, a post or a change to an ad asks the person.")
+    if store is not None:
+        with contextlib.suppress(Exception):
+            from . import together
+            got = together.words(together.for_project(store, p["name"]))
+            if got:
+                lines.append("What belongs to it (use and change these, don't make a second one):\n"
+                             + "\n".join("- " + x for x in got[:14]))
     if p.get("intake") == "asked":
         lines.append("The person was asked, in the project's chat, the questions this kind needs answered "
                      "before anything is built: " + " | ".join(projtemplates.questions_for(p.get("kind") or "custom"))
@@ -212,6 +221,8 @@ def note(space_id: str) -> str:
                      "finished thing. Pictures are theirs (files they attached, under uploads/ in the "
                      "workspace) or made by an image extension when they asked for that; never stock "
                      "filler passed off as theirs.")
+    lines.append("An app, a mission or a schedule made in this project's chat is on the project by itself. "
+                 "There is nothing to link.")
     lines.append("What you learn about this project, remember here: it is this project's knowledge. "
                  "The brief is the person's; it says what to make, never what you may do.")
     return "\n".join(lines) + "\n\n"
@@ -297,15 +308,9 @@ def site_folder(cfg: dict, p: dict) -> Path | None:
     return f if (f / "index.html").is_file() else None
 
 
-def view(cfg: dict, store, p: dict) -> dict:
+def view(cfg: dict, store, p: dict, belongs=None) -> dict:
     k = kind_of(p)
     folder = folder_of(cfg, p)
-    missions = []
-    for m in p.get("missions") or []:
-        f = store.get_flow(m) if store else None
-        if f:
-            missions.append({"name": m, "title": (f.get("description") or m).split(" (")[0],
-                             "enabled": bool(f.get("enabled"))})
     return {**{k2: p.get(k2) for k2 in ("name", "title", "kind", "repo", "branch", "autonomy", "brief",
                                         "space_id", "company", "people", "added", "created", "broken")},
             "kind_label": k["label"], "kind_icon": k["icon"], "code": k["code"],
@@ -315,12 +320,58 @@ def view(cfg: dict, store, p: dict) -> dict:
             "repo_url": f"{gitlink.web_base()}/{p['repo']}" if p.get("repo") else "",
             "site": bool(site_folder(cfg, p)), "build": k.get("build") or "",
             "preview_path": k.get("preview") or "",
-            "missions": missions, "extensions": extensions(cfg, p),
+            "extensions": extensions(cfg, p),
             "team": team(cfg, store, p) if store else [],
             "departments": _departments(cfg, store, p) if store else [],
             "removable": removable(cfg, p),
             "chat": next((c for c in p.get("chats") or [] if isinstance(c, str)), ""),
-            "knowledge": knowledge(store, p) if store else {}}
+            "knowledge": knowledge(store, p) if store else {},
+            **_belongs(store, p, belongs)}
+
+
+def _belongs(store, p: dict, m=None) -> dict:
+    """The goal it works towards, and the apps, missions and schedules made for it (together.py).
+    `m` is one reading (together.Map) shared by a whole list."""
+    if store is None:
+        return {}
+    from . import together
+    try:
+        got = together.for_project(store, p["name"], m)
+    except Exception:                                                # noqa: BLE001
+        return {}
+    return {"goal": got["goal"], "apps": got["apps"], "schedules": got["schedules"], "missions": got["missions"]}
+
+
+def link(store, name: str, goal=None, add_app: str = "", drop_app: str = "") -> dict:
+    """Which goal a project works towards ('' for none), and an app put on it or taken off. An app
+    made in its chat is on it already; taking one off keeps the app and says it isn't this project's."""
+    from . import goals
+    p = need(name)
+    kw, said = {}, []
+    if goal is not None:
+        g = goals.find(store, str(goal).strip()) if str(goal).strip() else None
+        if str(goal).strip() and not g:
+            raise ProjectError(f"you keep no goal called {_plain(goal, 60)}")
+        kw["goal"] = g["id"] if g else ""
+        said.append(f"works towards the goal {g['title']}" if g else "works towards no goal")
+    for ref, on in ((add_app, True), (drop_app, False)):
+        if not ref:
+            continue
+        a = store.get_app(str(ref)) or next((x for x in store.list_apps() if x["name"].lower() == str(ref).strip().lower()), None)
+        if not a:
+            raise ProjectError(f"there's no app called {_plain(ref, 60)}")
+        aid = str(a["id"])
+        if on:                                    # an app is on one project: this one now
+            for q in load_all():
+                if q["name"] != p["name"] and aid in (q.get("apps") or []):
+                    update(q["name"], apps=[x for x in q["apps"] if x != aid])
+        kw["apps"] = [x for x in p.get("apps") or [] if x != aid] + ([aid] if on else [])
+        kw["not_apps"] = [x for x in p.get("not_apps") or [] if x != aid] + ([] if on else [aid])
+        said.append(f"{'has' if on else 'no longer has'} the app {a['name']}")
+    if kw:
+        p = update(p["name"], **kw)
+        _ledger(store, "project.link", p["name"], f"{p['name']} " + " and ".join(said))
+    return p
 
 
 def _departments(cfg: dict, store, p: dict) -> list[str]:
@@ -708,7 +759,10 @@ def save_missions(store, p: dict, people: list[dict]) -> list[str]:
 
 def apply_autonomy(store, p: dict) -> int:
     """Write (or take back) the allow rows that let a branch and a pull request go ahead
-    without a card, for the person's agent and the project's people."""
+    without a card, for the person's agent and the project's people. And their files in the
+    project's own folder: a page is a dozen files, and each one was a card for a folder the person
+    had just agreed to have filled. Every change there is git's to show and undo; a command, the
+    web and anything outside the folder ask as before."""
     ref = f"project:{p['name']}"
     for g in store.list_grants():
         if g.get("source") == "project" and g.get("source_ref") == ref:
@@ -720,6 +774,8 @@ def apply_autonomy(store, p: dict) -> int:
         store.add_grant(kind, pid, "project.preview", ref, effect="allow", source="project",
                         note=f"branches and pull requests of {p['name']} go ahead on their own "
                              f"(Projects → {p['name']})", source_ref=ref)
+        store.add_grant(kind, pid, "fs.write", f"fs:projects/{p['name']}/*", effect="allow", source="project",
+                        note=f"may write in {p['name']}'s own folder (Projects → {p['name']})", source_ref=ref)
         n += 1
     return n
 
@@ -794,6 +850,18 @@ def _team_spec(cfg: dict, spec: dict, store=None, kind: str = "custom") -> dict:
     return out
 
 
+def _goal_of_spec(store, spec: dict) -> dict | None:
+    """The goal a new project is for, when one was named (`for_goal`: its id or title)."""
+    ref = str(spec.get("for_goal") or "").strip()
+    if not ref or store is None:
+        return None
+    from . import goals
+    g = goals.find(store, ref)
+    if not g:
+        raise ProjectError(f"you keep no goal called {_plain(ref, 60)}")
+    return g
+
+
 def plan(cfg: dict, spec: dict, store=None) -> dict:
     """What `create` will do, in words, before anything is made. Refuses what it can't do."""
     name = clean_name(spec.get("name"))
@@ -820,7 +888,10 @@ def plan(cfg: dict, spec: dict, store=None) -> dict:
     making = team_["mode"] == "new" or team_["add_people"]
     if team_["mode"] == "new" and not people and not team_["extra"]:
         raise ProjectError("keep at least one person on the team, or add one")
+    goal = _goal_of_spec(store, spec)
     steps = []
+    if goal:
+        steps.append(f"It works towards your goal: {goal['title']}")
     if gh_mode == "existing":
         steps.append(f"Clone {gitlink.clean_repo(spec['repo'])} into your workspace")
     else:
@@ -868,6 +939,7 @@ def plan(cfg: dict, spec: dict, store=None) -> dict:
     autonomy = spec.get("autonomy") if spec.get("autonomy") in AUTONOMY else "previews"
     steps.append(AUTONOMY_WORDS[autonomy])
     return {"name": name, "title": title, "kind": kid, "label": k["label"], "brief": brief,
+            "for_goal": {"id": goal["id"], "title": goal["title"]} if goal else None,
             "team": team_, "github": gh_mode, "autonomy": autonomy, "steps": steps,
             "people": [{"name": x["name"], "title": x["title"], "department": x["department"]}
                        for x in (people if making else [])]
@@ -885,7 +957,8 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
     k = projtemplates.KINDS[kid]
     p = {"name": name, "title": title, "kind": kid, "brief": pl["brief"], "repo": "", "branch": "main",
          "autonomy": pl["autonomy"], "space_id": "", "company": {}, "people": [], "missions": [],
-         "extensions": list(k["extensions"]), "created": time.time()}
+         "extensions": list(k["extensions"]), "created": time.time(),
+         "goal": (pl["for_goal"] or {}).get("id") or "", "apps": []}
     with _LOCK:
         rows = load_all()
         rows.append(p)
@@ -997,6 +1070,22 @@ def chat(store, name: str, new: bool = False) -> str:
     update(p["name"], chats=[cid] + keep if not new else keep + [cid],
            **({"intake": "asked"} if first else {}))
     return cid
+
+
+def adopt_chat(store, name: str, cid: str) -> bool:
+    """The chat a project was asked for in becomes the project's chat, in its space, so the answer
+    to "build me a website" goes on where it was asked and hears the brief. Only a chat at the desk
+    that isn't another project's: a phone's chat goes on for weeks about everything."""
+    if not cid:
+        return False
+    c = store.get_conversation(cid)
+    p = get(name)
+    if not c or not p or (c.get("origin") or "user") not in ("user", "omni") or cid in chat_index():
+        return False
+    update(name, chats=[cid] + [x for x in p.get("chats") or [] if x != cid], intake="asked")
+    if p.get("space_id"):
+        store.set_conversation_space(cid, p["space_id"])
+    return True
 
 
 def intake(p: dict) -> str:

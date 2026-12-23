@@ -49,11 +49,17 @@ the last step, which shows what **Make it** will do.
    you describe in a sentence (it becomes their soul), or one of your own agents.
 4. **Its files.** A new GitHub repository, one you already have, or this computer. Not connected to
    GitHub yet? Connect it right on this step (below), and a new repository is picked for you.
-5. **Make it.** What may go ahead on its own (*Branches and pull requests*, or *Everything asks*),
-   the extensions it works with, and the plan. Deploys, migrations, posts and changes to ads always
+5. **Make it.** What may go ahead on its own (*Its own files, branches and pull requests*, or *Everything asks*),
+   the extensions it works with, and the plan. Hidden files, like a GitHub workflow, still ask. Deploys, migrations, posts and changes to ads always
    ask, whatever you pick.
 
 ![Who works on it: Audience analyst left out, and a front-end builder, a copywriter you described and your own agent added](screenshots/projects-team-step-desk.png)
+
+### Or just ask in Chat
+
+"I need a website where people can order the box. Set it up as a project." Your agent shows the plan
+on a card: the team, the folder, the goal it's for and the missions it would add. Nothing is made
+until you say yes. The chat you asked in becomes the project's chat, so you carry on in the same place.
 
 ### Connecting GitHub
 
@@ -116,6 +122,15 @@ keep their name). **Delete** asks what goes with it. The tabs:
 - **Code.** The repository: what's checked out, the last commits, the open pull requests, and the
   setting for what may go ahead on its own.
 
+### What belongs to it
+
+The Overview shows the goal the project works towards, and everything made for it: apps, missions and
+schedules. What you ask for in the project's chat is on the page by itself, and it hears the brief
+each time it runs. You can add an app you already have, take one off (it stays your app), or choose
+another goal. The goal's page shows the project back, and so do the mission and App Studio.
+
+![A project's overview: its goal, and the app and morning check made for it](screenshots/project-together.png)
+
 ### Deleting a project
 
 Its missions, settings and permissions always go. You choose whether the people made for it (and
@@ -169,6 +184,8 @@ bento project edit launch --title "Launch Week" --goal "500 sign-ups"
 bento project team launch                                  # who's on it, and the roles you can add
 bento project team launch add visual-maker | --title Photographer --about "..." | --agent nora
 bento project team launch remove nora
+bento project link launch goal "Ten customers by March"    # or: goal none
+bento project link launch app "Box Orders"                 # drop takes it off
 bento project github signin|token|off
 bento project delete launch [--people] [--folder] [--knowledge]
 ```

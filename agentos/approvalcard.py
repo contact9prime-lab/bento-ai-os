@@ -50,6 +50,14 @@ GOALS = {
     "create_flow": "Set up a mission",
     "goal_save": "Keep a goal and start working on it",
     "goal_update": "Change one of your goals",
+    "project_create": "Start a project",
+    "project_edit": "Change one of your projects",
+    "project_push": "Save work to a project's repository",
+    "project_pr": "Open a pull request on a project",
+    "company_edit": "Change one of your companies",
+    "schedule_change": "Change one of your schedules",
+    "agent_edit": "Change one of your agents",
+    "run_flow": "Run a mission now",
     "enable_flow": "Switch a mission on",
     "create_subagent": "Add a specialist to your team",
     "set_agent_brain": "Move an agent to another model",
@@ -207,6 +215,8 @@ def body(name: str, args: dict) -> str:
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
     if name == "goal_save":
         return _goal_body(args)
+    if name in ("project_create", "agent_edit", "enable_flow"):
+        return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":
         return (f"Open {args.get('company') or 'that company'}. This desk and this chat move to "
                 f"its office, departments and people. The company that is open now is kept as it is.")

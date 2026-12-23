@@ -205,7 +205,7 @@ var PROJ_PLAN_T=0;
 function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPlan,300)}
 function projSpec(){
   const f=PROJ.form;
-  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
+  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},for_goal:f.goalId||'',
     team:f.team==='new'?{mode:'new',leave_out:f.leaveOut,extra:f.extra}
       :{mode:'existing',company:f.company,add_people:f.addPeople,leave_out:f.leaveOut,extra:f.extra},
     github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
@@ -258,7 +258,8 @@ function projNew(page){
     page.append(kSec({title:'Its name and what it\'s for',sub:'Every agent on it hears the goal and who it\'s for.'},kCard({tint:k.tint,mark:{icon:projIcon(k.icon),tint:k.tint},title:k.label,sub:k.line},
       nameField,
       kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v}})),
-      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))),nav);
+      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})),
+      (d.goals||[]).length?kField('Which goal is it for?',projGoalPick(f.goalId,v=>{f.goalId=v}),'Its page and the goal\'s then show each other.'):null)),nav);
     setTimeout(()=>nameIn.focus(),0);
     return;
   }
@@ -305,7 +306,7 @@ function projNew(page){
   /* the last step: what may go ahead, what it works with, and the plan in the server's words */
   const left=kStack(),right=kStack();
   left.append(kSec({title:'What may go ahead on its own'},kChoices((d.autonomy||[]).map(a=>({value:a.id,
-    title:a.id==='previews'?'Branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
+    title:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
   if((k.extensions||[]).length){
     left.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
       kList(k.extensions.map(e=>kRow({lead:kMark('k_puzzle',k.tint,'sm'),title:e.name,sub:e.why})))));
@@ -401,7 +402,7 @@ function projOne(page){
     kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
   page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
     title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
-    facts:[co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
+    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):'No goal yet',co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
       kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
@@ -421,7 +422,7 @@ function projChatBox(p,height){
   if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},
     kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
   if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
-    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team about '+(p.title||p.name)+'…');PROJ.chatCid=p.chat;
+    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team…');PROJ.chatCid=p.chat;
     PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
   }
   PROJ.chatEl.style.setProperty('--h',height+'px');
@@ -455,6 +456,16 @@ function projOverview(page,p){
   page.append(kSplit('1.15fr',brief,look));
 
   const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
+  /* the goal it works towards, and what was made for it wherever it was asked for */
+  const goals=(PROJ.d||{}).goals||[],has=belongsRows({apps:p.apps,missions:p.missions,schedules:p.schedules},{tint:p.tint,
+    off:a=>projDo('app-off',()=>projApi(projUrl(p.name,'/link'),'PUT',{drop_app:a.id}))});
+  const mine=new Set((p.apps||[]).map(a=>a.id)),apps=((PROJ.d||{}).apps||[]).filter(a=>!mine.has(a.id));
+  page.append(kSplit('1fr',
+    kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
+      goals.length?kField(p.goal?'Work towards another':'Pick one of your goals',projGoalPick(p.goal?p.goal.id:'',v=>projDo('goal',()=>projApi(projUrl(p.name,'/link'),'PUT',{goal:v})))):kText('You keep no goals yet. Say what you want to reach in Goals, and link it here.')),
+    kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
+      has.length?kList(has):kText('Ask in its chat for a tool or a daily check. What gets made shows here.'),
+      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null)));
   page.append(kGrid(170,
     kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
     kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),
@@ -542,6 +553,15 @@ function projMissions(page,p){
     on:()=>{openApp('mission');setTimeout(()=>{if(typeof jobStudio==='function')jobStudio(m.name)},60)}}));
   page.append(kSec({title:'Missions',sub:'Its standing work, in its own space. Each starts off: turning one on is what lets it run.'},
     rows.length?kList(rows):kEmpty({icon:'k_flag',title:'No missions'})));
+  const sch=belongsRows({schedules:p.schedules},{tint:p.tint});
+  if(sch.length)page.append(kSec({title:'Schedules',sub:'Asked for in its chat. Each run hears the brief.'},kList(sch)));
+}
+/* Which of your goals this is for; none is an answer. */
+function projGoalPick(id,on){return kSelect([{value:'',label:'No goal'},...((PROJ.d||{}).goals||[]).map(g=>({value:g.id,label:g.title}))],id||'',on)}
+/* A new project for one goal: the wizard, with the goal already chosen. */
+async function projStartFor(g){
+  openApp('projects');await projLoad();projStartNew();
+  PROJ.form.goalId=g.id;projPaint();
 }
 
 function projCode(page,p){
@@ -558,7 +578,7 @@ function projCode(page,p){
     page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
   }
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
-    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
+    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks'})),p.autonomy,
       v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
 }
 

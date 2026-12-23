@@ -49,7 +49,6 @@ HAND_OUT_AT_ONCE = ("Parts that don't need each other's results go out together:
 _CALL_SAID: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("call_said", default=None)
 
 UNTRUSTED_TOOLS = {
-    "project_status",     # commit messages and pull request titles are whoever wrote them
     "mission_xray",       # a flow's steps name buttons and fields by a page's own words
     "fetch_url",          # any web page, and the most likely carrier
     "mail_search",        # anyone can send you a message; its text is not yours
@@ -84,7 +83,8 @@ UNTRUSTED_TOOLS = {
 # read something from outside, and this turn inherits the ceiling: a `delegate` used to drop
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
-                  "find_tools", "find_services"}   # when its answer lists a server from the open registry
+                  "find_tools", "find_services",   # when its answer lists a server from the open registry
+                  "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
 
@@ -114,6 +114,8 @@ def _untrusted_source(name: str, args: dict) -> str:
         else:
             what = shell_fetches(str(args.get("command") or args.get("text") or ""))
         return f"a download in the shell ({(what or 'network')[:40]})"
+    if name == "project_status":
+        return "other people's pull requests and commits"
     if name in TAINT_CARRIERS:
         who = args.get("subagent") or args.get("agent") or args.get("flow") or args.get("department") or "a colleague"
         return f"what {str(who)[:60]} read"
@@ -202,7 +204,7 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
         # a project's brief, for everybody working in its space (projects.note)
         try:
             from . import projects as _projects
-            mem_text += _projects.note(space_id)
+            mem_text += _projects.note(space_id, store)
         except Exception:
             pass
     # Scoped to the space this turn happens in: what is true here, plus what is
@@ -740,6 +742,9 @@ class Agent:
         self.app_id = principal.id if getattr(principal, "kind", "") == "app" else ""
         self.principal = principal
         self.surface = surface
+        # What a connected AI app asks for is asked of the person every time (bentomcp.py)
+        self.ask_always: frozenset = frozenset()
+        self.asked_by = ""
         self.space_id = space_id or ""
         # the flow this agent runs inside ('' outside one): definition grants apply
         # only inside their own flow's runs (policy.PDP._matching)
@@ -1442,12 +1447,17 @@ class Agent:
                         args["_pin"] = str(listed.get("pin") or "?")
                 except Exception:
                     args["_pin"] = "?"
-        if name in ("goal_save", "goal_update"):
+        if name in ("goal_save", "goal_update", "project_create"):
             # the chat a goal is kept with: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
+        if name in ("project_create", "agent_edit", "enable_flow"):
+            # what the person is shown before they say yes, worked out here from the same reading
+            # the tool acts on, and never the model's words for it
+            from . import parts as _parts
+            args = {**{k: v for k, v in args.items() if k != "_plan"}, "_plan": _parts.card(self.cfg, self.toolbox.store, name, args)}
         if name == "find_services":
             # the chat whose buttons and next answer read what was found: the agent's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
@@ -1586,6 +1596,11 @@ class Agent:
         from .tools import run_folder
         must_person = person_rule(self.principal, name, args, dec, self.toolbox.pdp, level=level,
                                   base=run_folder(self.cfg))
+        if name in self.ask_always and dec.effect in ("allow", "ask"):
+            # an AI app outside Bento asked for this (bentomcp.py): the person says yes to each change
+            dec.effect = "ask"
+            dec.grant_offer = None
+            must_person = must_person or f"{self.asked_by} asked for it"
         note_refusal(name, self.principal, dec)
         # The sandbox is on and cannot start here: code runs only on a person's yes, each time, with
         # no remember and whatever a grant or the autonomy says. tools.run_command refuses without it.
@@ -1724,6 +1739,12 @@ class Agent:
                  "rule": "io-gate"})
 
         output, image_path = _media_result(output)
+        if name in ("open_company", "new_company", "project_create") and output.startswith("["):
+            # the chat moved with it: what the rest of this turn makes and remembers goes where the
+            # chat now is, and not into the space it was in when the turn began
+            c = self.toolbox.store.get_conversation(self.conversation_id) if self.conversation_id else None
+            if c and c.get("space_id") and not self.toolbox.store.is_section(self.space_id or ""):
+                self.space_id = c["space_id"]
         ok = not output.startswith(("[error]", "[denied]", "[exit code"))
         # Close the ledger entry the PDP opened: the decision said what was
         # permitted, this says what actually happened. An approval that was
@@ -1732,7 +1753,8 @@ class Agent:
         if getattr(dec, "audit_id", ""):
             self.toolbox.store.audit_finish(
                 dec.audit_id,
-                outcome=("ok" if ok else ("denied" if output.startswith("[denied]") else "error")),
+                # a card nobody answered, or a stop while it waited, ran nothing: it used to read "ok"
+                outcome=("denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
                 detail="" if ok else output[:400],
                 duration_ms=int((time.time() - _started) * 1000))
         self.toolbox.store.log("tool", name, {"args": args, "ok": ok, "level": level,

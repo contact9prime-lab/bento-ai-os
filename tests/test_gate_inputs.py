@@ -630,6 +630,10 @@ NOT_MACHINE = {
     # a goal's plan is the person's own rows: `goal.write` is refused to everybody but their lead,
     # and a plan that gives Bento work is asked about on a card (tests/test_goals.py)
     "goal_save", "goal_update", "goal_status",
+    # the rest of the parts (parts.py): the account's own rows, each under its part's own action, refused to
+    # everybody but the person's agent (_NO_COMPANY, _NO_PROJECT_WRITE, _NO_AGENT_WRITE); the makes are ALWAYS_ASK
+    "project_create", "project_edit", "company_status", "company_edit", "mission_status", "schedule_list", "schedule_change",
+    "agent_list", "agent_edit", "app_list",
     # a mission's own tables, in its own file: the mission is the loop's, never the caller's
     "mission_db_query", "mission_db_run",
     # recordings (recordings.py): the person's own browser tasks, in their own shared browser

@@ -1290,8 +1290,10 @@ class ControlPlane(usersmod.Scoped):
         async def ask(name, args, reason, offer=None) -> bool:
             # The person agreed to this department doing this step when they kept the plan it is
             # in (goals.py): that covers handing it to the department's own people, once per
-            # run, and nothing those people then do. Set by the server, never by a caller.
-            if name == "delegate" and str((args or {}).get("subagent") or "") in ((origin or {}).get("agreed") or ()):
+            # run, and nothing those people then do. A task given to a department from the
+            # person's chat (`its_people`) is the same yes: the card named the department. Set by the server, never by a caller.
+            if name == "delegate" and str((args or {}).get("subagent") or "") in (
+                    *((origin or {}).get("agreed") or ()), *((origin or {}).get("its_people") or ())):
                 from .policy import needs_person
                 if not needs_person():
                     return True
@@ -2608,6 +2610,10 @@ class ControlPlane(usersmod.Scoped):
         res = await self.run_flow(flow, str(task or "").strip(),
                                   origin={"surface": "chat", "ref": dept["name"], "department": dept["name"],
                                           "head": dept.get("lead") or "",
+                                          # a task the person's own chat gave this desk: its people doing it is
+                                          # what giving it to the desk meant. Never for work from outside.
+                                          **({"its_people": [m["subagent"] for m in flow.get("roster") or []]}
+                                             if conversation_id and not tainted and agreed is None else {}),
                                           **({} if agreed is None else
                                              {"agreed": [m["subagent"] for m in flow.get("roster") or []] if agreed else []})},
                                   conversation_id=conversation_id, approver=approver,

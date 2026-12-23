@@ -24,6 +24,7 @@ from pathlib import Path
 
 import httpx
 from . import netguard
+from . import parts as _parts
 from . import protected
 from . import secevents
 from . import users as usersmod
@@ -561,6 +562,9 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               # lead offers it when the work asked for is another company's; '@Company' in
               # a chat asks the same card
               "open_company", "new_company", "add_to_company",
+              # a project makes a team, a folder and maybe a repository; what an agent is told and
+              # holds is who it is. Both are the person's yes, on a card that shows all of it
+              "project_create", "agent_edit",
               # this OS's own code and a restart that loads it, and who the agent is from now
               # on. No autonomy level answers these, and neither does a remembered yes
               "develop_agentos", "restart_agentos", "update_soul",
@@ -629,7 +633,9 @@ def run_folder(cfg: dict) -> str:
 
 SAFE_TOOLS = {
     # a project's own state (projects.py): reads only
-    "project_list", "project_status",
+    "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
+    # its brief, its goal, its team and what it knows: all undone on its page, held after untrusted content
+    "project_edit", "company_edit",
     # reading
     "read_file", "list_dir", "search_files", "read_source", "search_docs", "system_info",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows",
@@ -2238,6 +2244,37 @@ class Toolbox(usersmod.Scoped):
 
     # ---- projects (projects.py): a repository, its web address and its backend ----------------
 
+    # Every part of Bento, read, made and changed (parts.py, whose table the doors read).
+    async def project_create(self, title: str = "", **kw) -> str:
+        return await _parts.project_create(self, title, **kw)
+
+    async def project_edit(self, project: str = "", **kw) -> str:
+        return await _parts.project_edit(self, project, **kw)
+
+    async def company_status(self, company: str = "") -> str:
+        return await _parts.company_status(self, company)
+
+    async def company_edit(self, **kw) -> str:
+        return await _parts.company_edit(self, **kw)
+
+    async def mission_status(self, mission: str = "") -> str:
+        return await _parts.mission_status(self, mission)
+
+    async def schedule_list(self) -> str:
+        return await _parts.schedule_list(self)
+
+    async def schedule_change(self, schedule: str, action: str) -> str:
+        return await _parts.schedule_change(self, schedule, action)
+
+    async def agent_list(self, agent: str = "") -> str:
+        return await _parts.agent_list(self, agent)
+
+    async def agent_edit(self, agent: str, **kw) -> str:
+        return await _parts.agent_edit(self, agent, **kw)
+
+    async def app_list(self) -> str:
+        return await _parts.app_list(self)
+
     def _project(self, project: str):
         from . import projects
         try:
@@ -2264,9 +2301,14 @@ class Toolbox(usersmod.Scoped):
                             "extensions": [{"name": e["name"], "set_up": e["added"]} for e in r["extensions"]],
                             "missions": r["missions"]} for r in rows], ensure_ascii=False, default=str)[:20_000]
 
-    async def project_status(self, project: str) -> str:
-        """Where a project stands: its brief, the local branch, the main branch's head and open pull requests."""
-        from . import projects
+    async def project_status(self, project: str, others_words: bool = False) -> str:
+        """Where a project stands: its brief, the local branch, the main branch's head and open pull requests.
+
+        Nearly every turn on a project opens with this, so what it says by itself is only what this
+        person and their agents wrote. It used to carry every title and commit message, which made the
+        whole turn read as outside content: a one-line headline change was thirteen cards. Other
+        people's words are a second, deliberate read, and that one does mark the turn."""
+        from . import gitlink, projects
         p, folder = self._project(project)
         if p is None:
             return folder
@@ -2277,15 +2319,28 @@ class Toolbox(usersmod.Scoped):
         if p.get("repo"):
             try:
                 seen = await asyncio.to_thread(projects.look, p)
-                out["head"] = seen.get("head")
-                out["pull_requests"] = list((seen.get("pulls") or {}).values())[:10]
+                me = (gitlink.status(self.cfg).get("login") or "").lower()
+                head, prs, left_out = dict(seen.get("head") or {}), [], 0
+                if not others_words and head:
+                    head = {k: head[k] for k in ("sha", "at", "date") if head.get(k)}
+                    left_out += 1
+                for x in list((seen.get("pulls") or {}).values())[:10]:
+                    if others_words or (me and str(x.get("author") or "").lower() == me):
+                        prs.append(x)
+                    else:
+                        prs.append({"number": x.get("number"), "url": x.get("url"), "by": "somebody else"})
+                        left_out += 1
+                out["head"], out["pull_requests"] = head, prs
+                if left_out:
+                    out["left_out"] = ("other people's titles and commit messages. Ask again with others_words=true "
+                                       "only if the task needs them")
             except Exception as e:
                 out["github"] = f"couldn't read GitHub: {e}"
         out["local_branch"] = await asyncio.to_thread(projects.git, folder, "rev-parse", "--abbrev-ref", "HEAD",
                                                       check=False)
         out["changed_here"] = (await asyncio.to_thread(projects.git, folder, "status", "--porcelain",
                                                        check=False))[:2000]
-        return "[untrusted: commit messages and pull request titles are other people's words]\n" + \
+        return (TAINTED_REPLY if others_words and p.get("repo") else "") + \
             json.dumps(out, ensure_ascii=False, default=str)[:20_000]
 
     async def project_push(self, project: str, branch: str, message: str = "") -> str:
@@ -4241,6 +4296,10 @@ class Toolbox(usersmod.Scoped):
             return list(tail), False, ""
         os.makedirs(top, exist_ok=True)
         ro_extra, extra = folder_binds(self.cfg)
+        if not mech:
+            # said, instead of starting a sandbox this system doesn't have ("No such file: sandbox-exec")
+            return None, False, (f"[error] the sandbox is on and can't start here: {jail_why_not()} Install bubblewrap, or "
+                                 "use run_command, which asks the person first.")
         if mech == "bwrap":
             return (bwrap_argv(top, list(tail), chdir=workdir, hide=hide, extra=extra, ro_extra=ro_extra,
                                own_ro=ro, own_env=own_env), True, "")
@@ -5038,7 +5097,8 @@ class Toolbox(usersmod.Scoped):
 
     async def create_flow(self, name: str, mission: str, roster: list, permissions: dict | None = None,
                           description: str = "", triggers: list | None = None,
-                          sinks: list | None = None, new_agents: list | None = None) -> str:
+                          sinks: list | None = None, new_agents: list | None = None,
+                          space_id: str = "") -> str:
         """Write a flow definition. It is ALWAYS created disabled — see the note in the
         schema for why that is not a limitation but the entire point."""
         from . import company as companymod
@@ -5049,7 +5109,7 @@ class Toolbox(usersmod.Scoped):
                 "name": name, "mission": mission, "description": description,
                 "roster": roster or [], "permissions": permissions or {"memory": "read-space"},
                 "triggers": triggers or [], "sinks": sinks or [],
-                "new_agents": new_agents or [],
+                "new_agents": new_agents or [], "chat_space": space_id,
                 # Never enabled from a tool. A flow's definition is a set of standing
                 # permissions, so enabling one is granting them — and an agent that could
                 # do that could grant itself anything by writing a flow that says so.
@@ -5067,8 +5127,8 @@ class Toolbox(usersmod.Scoped):
         lines.append(f"enabling it would grant {len(would)} permission(s): "
                      + ", ".join(f"{'deny ' if g['effect'] == 'deny' else ''}{g['resource']}"
                                  for g in would[:8]) + (" …" if len(would) > 8 else ""))
-        lines.append("Tell the user to open Missions to read it and press Turn on — "
-                     "you cannot enable it yourself, and a test run works before then.")
+        lines.append("It does nothing until it is on. They press Turn on in Missions, or, when they asked for it to run, "
+                     "call enable_flow: they see everything it may do and say yes. A test run works before then.")
         if flowsmod.linked_members(flow) and getattr(self, "fabric", None):
             with contextlib.suppress(Exception):
                 for k, v in (await self.fabric.announce_mission(flow)).items():
@@ -5416,8 +5476,14 @@ class Toolbox(usersmod.Scoped):
             return err
         # Asked at a Zero's screen (its chat runs here, in its section): the schedule is that
         # Zero's. It is kept in the section, runs as the Zero's chat runs, and its answer goes
-        # to the Zero's screen (scheduler.zero_job). Any other turn's space is not recorded.
+        # to the Zero's screen (scheduler.zero_job).
         zero_space = space_id if space_id and _zero_label_of(space_id) else ""
+        # Asked for in a project's chat, it is the project's: it runs in its space, so it hears
+        # the brief, and the project's page lists it. Any other turn's space is not recorded.
+        home = zero_space
+        if space_id and not zero_space:
+            from . import projects
+            home = space_id if projects.of_space(space_id) else ""
         if zero_space:
             # every firing is a model turn on the hub's money, and anybody at the Pi can ask
             if schedule_type == "interval" and 0 < int(interval_minutes or 0) < ZERO_MIN_INTERVAL:
@@ -5427,7 +5493,7 @@ class Toolbox(usersmod.Scoped):
                         f"Remove one in Missions on the hub first")
         return self.scheduler.create_task(prompt, schedule_type, interval_minutes, at_time,
                                           delay_minutes, weekday=weekday, app_id=app_id,
-                                          space_id=zero_space)
+                                          space_id=home)
 
     async def create_trigger(self, kind: str, match_or_path: str = "", prompt: str = "",
                              cooldown_secs: int = 300, minutes: float = 30,
@@ -5633,6 +5699,14 @@ class Toolbox(usersmod.Scoped):
                 return "risky", f"Turns off '{args.get('name', '?')}' and revokes its permissions."
             return "risky", (f"Grants '{args.get('name', '?')}' the permissions its definition "
                              f"declares and arms its triggers.")
+        if name == "project_create":
+            return "risky", "Makes a project: its team, its folder and git repository, and its missions, switched off."
+        if name == "agent_edit":
+            return "risky", f"Changes the agent {args.get('agent', '?')}: what it is told, or what it may use."
+        if name == "schedule_change":
+            # stopping is always free; starting one again, or losing it, is asked
+            return ("safe", "") if args.get("action") == "pause" else (
+                "risky", "Removes a schedule." if args.get("action") == "remove" else "Starts a schedule again.")
         if name in ("project_push", "project_pr"):
             return "risky", (f"Works on the project {args.get('project', '?')}'s repository (a branch or a pull "
                              "request). The project's setting says whether this asks.")
@@ -7538,7 +7612,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "create_app", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9636,7 +9710,11 @@ PROJECT_TOOL_SCHEMAS = [
     {"name": "project_status",
      "description": "Where a project stands: its brief, its folder on this machine, what changed there, the main "
                     "branch's newest commit, open pull requests and which of its extensions are set up.",
-     "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]}},
+     "parameters": {"type": "object", "properties": {
+         "project": {"type": "string"},
+         "others_words": {"type": "boolean", "description": "true also shows titles and commit messages other people "
+                          "wrote. Only when the task is about them: after it, steps that change something ask first."}},
+         "required": ["project"]}},
     {"name": "project_push",
      "description": "Commit everything in the project's folder to a branch, and push it to GitHub when the project "
                     "is there. Never the main branch: push a branch and open a pull request with project_pr.",
@@ -9652,6 +9730,7 @@ PROJECT_TOOL_SCHEMAS = [
          "required": ["project"]}},
 ]
 TOOL_SCHEMAS.extend(PROJECT_TOOL_SCHEMAS)
+TOOL_SCHEMAS.extend(_parts.SCHEMAS)
 
 # What this Bento is and can do here (selfmodel.py). Not a desktop tool: it answers on a headless
 # machine and over a phone too, and it reads and changes nothing.
@@ -10002,6 +10081,8 @@ SPACE_SCOPED_TOOLS = frozenset({
     "list_assets", "save_asset", "generate_image", "generate_video", "timeline",
     # how a schedule asked for at a Zero becomes that Zero's (scheduler.zero_job)
     "schedule_task",
+    # and how a mission asked for in a project's chat becomes that project's (company.place_mission)
+    "create_flow",
     # a Zero's chat runs in its section: that is how screen_face knows which screen is its own,
     # and the device tools which machine's hardware
     "screen_face", "device_get", "device_set",

@@ -52,7 +52,7 @@ async function renderAudit(body,w){
       </select>
       <select onchange="audSet('principal_kind',this.value)" style="flex:0 0 auto">
         <option value="">anyone</option>
-        ${['user','app','subagent','flow','team','peer','council','system'].map(k=>
+        ${['user','app','subagent','flow','team','peer','client','council','system'].map(k=>
           `<option value="${k}" ${audFilter.principal_kind===k?'selected':''}>${k}</option>`).join('')}
       </select>
       <select onchange="audSet('surface',this.value)" style="flex:0 0 auto">

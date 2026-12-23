@@ -7622,6 +7622,82 @@ async def api_agent_mcp(request: Request):
         return tool_text(json.dumps(bundle))
 
 
+def _client_approver(row: dict, uid: str):
+    """What a connected AI app asks for, on the owner's own card (screens and phones). With neither
+    there, the answer is no at once: the app is told, and nothing waits for hours."""
+    async def ask(name, args, reason, offer=None):
+        if not _someone_here(uid) and not _approval_phones(""):
+            from .policy import note_outcome
+            note_outcome("nobody")
+            return False
+        return await request_approval(name, args, f"{row['name']}, an AI app you connected, asks for this. {reason}",
+                                      offer=None, timeout=300)
+    return ask
+
+
+@app.post("/api/mcp/bento")
+async def api_mcp_bento(request: Request):
+    """Bento's own parts for an AI app the person connected (bentomcp.py). The key names the
+    account and what it reaches; there is no cookie here and none is read."""
+    from . import bentomcp
+    addr = _client_addr(request)
+    if bentomcp.too_many("guess:" + addr, bentomcp.GUESSES) and not remotemod.is_loopback(addr):
+        return JSONResponse({"error": "too many wrong keys from there. Wait a minute"}, status_code=429)
+    auth = request.headers.get("authorization") or ""
+    uid, row, why = await asyncio.to_thread(bentomcp.owner_of, auth[7:].strip() if auth.lower().startswith("bearer ") else "")
+    if why or row is None:
+        secevents.flag("client.key", why or "no key", source=addr)
+        return JSONResponse({"error": why}, status_code=401)
+    bentomcp._hits.pop("guess:" + addr, None)            # a right key is no guess
+    if bentomcp.too_many("key:" + row["id"]):
+        return JSONResponse({"error": "too many calls. Wait a minute"}, status_code=429)
+    try:
+        msg = await request.json()
+    except Exception:                                              # noqa: BLE001
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}})
+    with usersmod.as_user(uid):
+        await asyncio.to_thread(bentomcp.used, uid, row)
+        out = []
+        for m in (msg[:20] if isinstance(msg, list) else [msg]):
+            body = await bentomcp.handle(state["cfg"], state["toolbox"], row, m, _client_approver(row, uid), uid)
+            if body is not None:
+                out.append(body)
+    if not out:
+        return Response(status_code=202)
+    return JSONResponse(out if isinstance(msg, list) else out[0])
+
+
+@app.get("/api/mcp/clients")
+async def api_mcp_clients():
+    """The AI apps this account connected, and the parts one can be given."""
+    from . import bentomcp, parts
+    return {"clients": bentomcp.listing(), "parts": [{"id": k, "title": f["title"], "what": f["what"]} for k, f in parts.FAMILIES.items()]}
+
+
+@app.post("/api/mcp/clients")
+async def api_mcp_client_add(body: dict, request: Request):
+    """Connect one: the key is in this answer and nowhere after it."""
+    import shutil as _sh
+    from . import bentomcp
+    b = body or {}
+    try:
+        key, row = bentomcp.mint(state["store"], b.get("name") or "", b.get("parts"), b.get("changes") is not False, b.get("days") or 0)
+    except bentomcp.ClientError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    base = _base_url(request)
+    return {"key": key, "client": row, "setup": bentomcp.setup(base, key, _sh.which("bento") or "bento"),
+            "plain": base.startswith("http://") and not remotemod.is_loopback(_client_addr(request))}
+
+
+@app.delete("/api/mcp/clients/{cid}")
+async def api_mcp_client_drop(cid: str):
+    from . import bentomcp
+    try:
+        return {"client": bentomcp.revoke(state["store"], cid)}
+    except bentomcp.ClientError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+
+
 def _share_sync() -> dict:
     """Refresh the live view of `agent_share` from disk and return it. Every
     management route starts here so a key minted or revoked from the CLI while
@@ -13592,6 +13668,9 @@ REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
                      # the key compared in constant time, an in-memory guess
                      # ceiling, and a PDP decision (ledger row included) per take.
                      "/api/agent/mcp",
+                     # An AI app the person connected (bentomcp.py): the key it carries is its
+                     # whole identity, and it reaches the parts that key was given.
+                     "/api/mcp/bento",
                      # The run bridge: an executor (a child process of THIS server)
                      # calling this OS's tools over MCP for one flow run. Loopback
                      # only, a per-run token in the URL and as Bearer, forgotten
@@ -13934,7 +14013,7 @@ def _is_https(request) -> bool:
 
 # The doors that do not rest on who the caller seems to be: each holds its own secret, and the name a
 # webhook's sender or a paired machine uses for this one is its own business.
-HOST_OPEN = ("/api/hooks/", "/api/agent/mcp", "/api/mcp/run/", "/api/accounts/oauth/callback/",
+HOST_OPEN = ("/api/hooks/", "/api/agent/mcp", "/api/mcp/bento", "/api/mcp/run/", "/api/accounts/oauth/callback/",
              "/api/standby/peer/")
 
 
@@ -25908,11 +25987,15 @@ async def api_projects():
     pm = _projects_mod()
     from . import company as companymod, projtemplates
     cfg, store = state["cfg"], state["store"]
-    rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p) for p in pm.load_all()])
+    from . import goals, together
+    m = await asyncio.to_thread(together.Map, store)
+    rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p, belongs=m) for p in pm.load_all()])
     for r in rows:
         _project_ext_live(r.get("extensions"))
     return {"connections": await asyncio.to_thread(pm.connections, cfg),
             "projects": rows,
+            "goals": [{"id": g["id"], "title": g["title"]} for g in goals.listing(store) if g["state"] in ("active", "paused")],
+            "apps": [{"id": a["id"], "name": a["name"]} for a in m.apps()],
             "kinds": projtemplates.catalogue(),
             "companies": [{"id": c["id"], "name": c["name"], "active": c["active"], "people": c["people"],
                            "departments": c["departments"]} for c in companymod.companies(cfg)],
@@ -26146,6 +26229,34 @@ async def api_project_autonomy(name: str, body: dict):
     return {"ok": True, "autonomy": p["autonomy"]}
 
 
+@app.put("/api/projects/{name}/link")
+async def api_project_link(name: str, body: dict):
+    """Which goal it works towards (`goal`, '' for none), and an app put on it (`add_app`) or taken
+    off (`drop_app`). What was made in its chat is on it already (together.py)."""
+    pm, b = _projects_mod(), body or {}
+    try:
+        p = await asyncio.to_thread(pm.link, state["store"], name, b.get("goal"), str(b.get("add_app") or ""),
+                                    str(b.get("drop_app") or ""))
+    except Exception as e:
+        return _project_err(e)
+    return {"ok": True, "name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
+
+
+@app.get("/api/together")
+async def api_together():
+    """The project and the goal each app and mission is for, for the pages that list them."""
+    from . import together
+    store = state["store"]
+
+    def read():
+        m = together.Map(store)
+        def back(rows):
+            return {x["id"]: {"project": m.project_row(x["project"]), "goal": m.goal_row(x["goal"])}
+                    for x in rows if x["project"] or x["goal"]}
+        return {"apps": back(m.apps()), "missions": back(m.missions())}
+    return await asyncio.to_thread(read)
+
+
 @app.put("/api/projects/{name}/brief")
 async def api_project_brief(name: str, body: dict):
     """The person's words about the project, heard by every agent working in its space."""
@@ -26275,6 +26386,8 @@ async def api_goals():
     return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], "")} for g in gm.listing(store)],
             "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg),
             "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
+            "projects": [{"name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
+                         for p in _projects_mod().load_all()],
             "brain": bool(execmod.resolve_engine(cfg) != "aria" or cfg.get("default_model"))}
 
 

@@ -222,6 +222,12 @@ mission does that. Nobody is there to say yes, so a step that would ask you is r
 run says so. Mark a service's lookups as **Only reads** in MCP Servers, or say **Always** on its
 approval card, and a schedule can use them.
 
+### Asked for in a project's chat
+
+A mission or a schedule you ask for in a project's chat belongs to that project. It runs in the
+project's space, so it hears the brief, and it's on the project's page. The mission's own page says
+which project and goal it's for.
+
 ## When a device does something
 
 A mission can also start because of a device: a cold room going above -15 °C for two minutes, a dock

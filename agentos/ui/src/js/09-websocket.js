@@ -1109,6 +1109,7 @@ function permPrincipalLabel(kind,id){
   if(kind==='user')return agentName();
   if(kind==='subagent')return 'agent "'+id+'"';
   if(kind==='team')return 'the linked team "'+String(id||'').replace(/\/\*$/,'')+'"';
+  if(kind==='client')return 'the connected app "'+String(id||'').replace(/-[0-9a-f]{4}$/,'').replace(/-/g,' ')+'"';
   if(kind==='mcp')return 'MCP program "'+id+'"';
   return kind+(id?' "'+id+'"':'');
 }

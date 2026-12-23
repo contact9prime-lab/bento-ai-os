@@ -201,7 +201,7 @@ def test_a_goal_that_counts_shows_the_number(w):
     gid = goals.create(*w, "Get ten customers", unit="customers", from_n=2, to_n=10, company="none", now=NOW)["goal"]["id"]
     g = goals.set_progress(store, gid, 4, "two from the fair")
     v = goals.view(store, g, cfg, NOW)
-    assert v["progress_words"] == "4 of 10 customers" and v["standing"]["progress"] == 0.25
+    assert v["progress_words"] == "4 of 10 customers" and v["standing"]["progress"] == 0.4
     with pytest.raises(goals.GoalError):
         goals.set_progress(store, gid, "lots")
 

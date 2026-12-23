@@ -14,6 +14,7 @@ from __future__ import annotations
 import time
 
 from . import flows as flowsmod
+from . import together
 
 # what a sink is, in words (a mission may deliver to several)
 SINK_WORDS = {
@@ -430,6 +431,7 @@ def detail(store, cfg: dict, name: str) -> dict | None:
         "summary": summary(f["name"], starts, roster, grants, sinks, bool(f.get("enabled")),
                            calls=[c["words"] for c in calls]),
         "last": last_run(store, f["name"]),
+        "belongs": together.of(store, "mission", f["name"]),
         # what the AI assumed when it drafted this one, until a person turns it on (flows.save_draft)
         "draft": {k: (f.get("draft") or {}).get(k) for k in ("notes", "warnings", "agents_created")}
                  if (f.get("draft") or {}).get("model") else None,
@@ -472,6 +474,9 @@ def text(d: dict) -> str:
     if not d:
         return "No mission by that name."
     out = [f"{d['title']}  ({d['name']}{', switched off' if not d['enabled'] else ''})", ""]
+    for k in ("project", "goal"):
+        if (d.get("belongs") or {}).get(k):
+            out.append(f"For the {k} {d['belongs'][k]['title']}.")
     if d.get("summary"):
         out += [d["summary"], ""]
     out.append("1. Starts")

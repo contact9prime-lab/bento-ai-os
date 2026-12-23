@@ -140,6 +140,9 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
 
 ![App Studio showing the chat an app was built in, with Open in Chat](screenshots/studio-built-in-chat.png)
 
+Ask for a small app in any chat and your agent builds it itself, in one go. A bigger product, like a
+website, a mobile app or anything with accounts, is a [project](projects.md) with a team.
+
 ### Get one ready-made first
 
 Somebody may already have shared the app you want. With no app picked, App Studio's Preview pane

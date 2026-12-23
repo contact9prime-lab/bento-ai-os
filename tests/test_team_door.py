@@ -28,7 +28,7 @@ from agentos import executors, fabric, mcpbridge                    # noqa: E402
 from agentos.agent import Agent                                    # noqa: E402
 from agentos.memory import Store                                   # noqa: E402
 from agentos.policy import PDP                                     # noqa: E402
-from agentos.tools import Toolbox                                  # noqa: E402
+from agentos.tools import ALWAYS_ASK, Toolbox                                  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 JS = ROOT / "agentos/ui/src/js"
@@ -117,8 +117,9 @@ def test_standing_work_is_a_mission_even_with_no_team(tmp_path):
     assert token and "--mcp-config" in executors.build_command("hi", env)
     _, listed = asyncio.run(mcpbridge.handle(token, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
     names = {t["name"] for t in listed["result"]["tools"]}
-    assert {"create_flow", "list_flows"} <= names and "enable_flow" not in names, \
-        "it may draft a mission; switching it on is the person's grant"
+    assert {"create_flow", "list_flows"} <= names, "it may draft a mission"
+    # and switching one on is the person's grant: asked every time, on a card that says what it may do
+    assert "enable_flow" in names and "enable_flow" in ALWAYS_ASK
     assert "MISSIONS." in env.context and "NEVER set it up yourself" in env.context
     assert "file_change" in env.context and "~/Downloads" in env.context
     assert "YOU LEAD A TEAM" not in env.context, "no team is claimed where there is none"

@@ -18,7 +18,7 @@ SURFACES = {
     "telegram": "Telegram", "whatsapp": "WhatsApp", "task": "a schedule", "webhook": "a webhook",
     "team": "a linked team", "flow": "a mission", "netwatch": "the connection watcher",
     "chat": "a chat", "kiosk": "this computer's screen", "pool": "the community", "zero": "a Zero",
-    "mcp": "an MCP call", "": "Bento itself",
+    "mcp": "an AI app you connected", "": "Bento itself",
 }
 
 _APP = re.compile(r"\b(app|ua):([0-9a-f]{6,32})\b")
@@ -44,6 +44,8 @@ def _who(kind: str, pid: str, apps: dict, uid_name: str) -> str:
         return f"{agent or 'someone'} on the linked team {link}"
     if kind == "peer":
         return pid + " (a machine you share with)"
+    if kind == "client":
+        return pid.rsplit("-", 1)[0].replace("-", " ") + " (an AI app you connected)"
     if kind == "pool":
         return "a community machine"
     if kind == "system":

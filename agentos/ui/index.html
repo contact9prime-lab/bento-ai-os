@@ -10282,7 +10282,7 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
 .k .k-title{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);overflow-wrap:anywhere}
 .k .k-sub{font-size:var(--fs-lg);color:var(--k-mute);max-width:64ch}
 .k .k-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
-.k .k-facts{display:flex;flex-wrap:wrap;gap:6px}
+.k .k-facts{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
 .k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
 @container k (max-width:620px){
   .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1 0 auto}
@@ -10386,6 +10386,8 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-row+.k-row{border-top:1px solid var(--k-line)}
 .k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
 .k .k-row-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.k button.k-row .k-row-txt{flex-basis:140px}
+.k .k-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:var(--fs-sm);color:var(--k-mute)}
 .k .k-row-t{font-weight:600;color:var(--k-ink);overflow-wrap:anywhere}
 .k .k-row-s{font-size:var(--fs-sm);color:var(--k-mute);overflow-wrap:anywhere}
 .k .k-row-m{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-sm);color:var(--k-mute)}
@@ -13245,6 +13247,8 @@ function kSide(items,value,on,...main){
 /* a name inside a sentence that opens what it names */
 function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='button';if(title)b.title=title;
   b.onclick=e=>{e.stopPropagation();on(e)};return b}
+/* a word and the things it leads to, on one line: "For Paper Box, Ten customers" */
+function kLinks(word,links){return kKids(kEl('div','k-links',word),links)}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
 function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
 
@@ -25906,6 +25910,7 @@ function permPrincipalLabel(kind,id){
   if(kind==='user')return agentName();
   if(kind==='subagent')return 'agent "'+id+'"';
   if(kind==='team')return 'the linked team "'+String(id||'').replace(/\/\*$/,'')+'"';
+  if(kind==='client')return 'the connected app "'+String(id||'').replace(/-[0-9a-f]{4}$/,'').replace(/-/g,' ')+'"';
   if(kind==='mcp')return 'MCP program "'+id+'"';
   return kind+(id?' "'+id+'"':'');
 }
@@ -28385,21 +28390,22 @@ async function madePut(msgEl,items){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
 }
 function madeIcon(kind,ext){
-  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':'▤';
+  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':kind==='project'?'◆':'▤';
 }
 function madeCard(it,msgEl,items){
   const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
   const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
   const tx=madeEl('div','made-tx');
-  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
+  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':it.kind==='project'?'Project':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
   tx.append(madeEl('span','made-k',kind));
-  tx.append(madeEl('b','made-n',it.kind==='mission'?(it.title||it.name):(it.name||it.path||'')));
+  tx.append(madeEl('b','made-n',it.kind==='mission'||it.kind==='project'?(it.title||it.name):(it.name||it.path||'')));
   if(it.path)c.dataset.path=it.path;
   let say='';
   if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
   else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
     :it.status==='approved'?'ready, its permissions approved':'ready';
   else if(it.kind==='mission')say=it.enabled?'switched on':`switched off: it does nothing until you turn it on`;
+  else if(it.kind==='project')say=(it.sub||'')+(it.sub?', ':'')+'this chat is its chat';
   else if(it.kind==='goal')say=it.next?'Next: '+it.next+(it.when?', '+it.when:''):(it.state||'kept');
   else if(it.size!==undefined&&typeof fileChipSize==='function')say=fileChipSize(it.size);
   if(say)tx.append(madeEl('small','made-s',say));
@@ -28412,6 +28418,8 @@ function madeCard(it,msgEl,items){
   }else if(it.kind==='mission'){
     if(it.waiting)acts.append(madeBtn('Review and turn on','pact made-go',()=>madeReview(it,c,msgEl,items)));
     acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenMission(it)));
+  }else if(it.kind==='project'){
+    acts.append(madeBtn('Open the project','pact made-go',()=>{openApp('projects');if(typeof projOpen==='function')projOpen(it.name)}));
   }else if(it.kind==='goal'){
     acts.append(madeBtn('Open the goal','pact made-go',()=>{if(typeof goalOpen==='function')goalOpen(it.id)}));
   }else{
@@ -29084,6 +29092,9 @@ function setTab(body,all){
     setTimeout(permSummaryPaint,0);
     P.push(`<div class="pgroup sec-card" data-f="security watcher integrity seal signed lock alerts held changed code files"><h3>Security</h3><div id="s-sec-card"><div class="prow"><div class="pl"><small>…</small></div></div></div></div>`);
     setTimeout(secCardPaint,0);
+    // an AI app outside Bento that reads and asks to change your parts of it (bentomcp.py, 11p-aiapps.js)
+    P.push(`<div class="pgroup" data-f="other ai apps mcp server key claude desktop cursor connect external api token goals projects companies missions agents apps"><h3>Other AI apps</h3><div class="ghint">Claude Desktop, Cursor or a terminal assistant can work with your goals, projects, companies, missions, agents and apps. ${pInfo('Bento is an MCP server for them. Each app gets its own key, reaches only the parts you tick, and never your files, mail or settings.')}</div><div id="s-aiapps"></div></div>`);
+    setTimeout(aiAppsPaint,0);
     P.push(pGroup('The ledger',[
       pRow('Stop what can’t be recorded',pSwitch('s-audit-strict',!!(cfg.security&&cfg.security.audit_fail_closed)),
         {desc:'Refuse an action if its ledger row could not be written.',
@@ -33276,7 +33287,7 @@ var SETSUBS={
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
   companies:[['About','About'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
-  permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Ledger','The ledger']],
+  permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Other AI apps','Other AI apps'],['Ledger','The ledger']],
   channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
   voice:[['Speech','Speech'],['Listening','Listening']],
@@ -34054,6 +34065,61 @@ async function sealBoot(){
   toast((closed.length?`Bento restarted, so ${closed.length===1?closed[0].label+' is':closed.length+' of your secrets are'} closed until you sign in. `
     :'Bento restarted, so your secrets are closed. ')+'Enter your password once to open '+(closed.length===1?'it.':'them.'),
     {label:'Open',go:()=>{if(typeof placeSettings==='function')placeSettings('accounts','Your secrets')()}});
+}
+/* ================= Settings → Permissions → Other AI apps ======================================
+   Asked for as "make sure any tool made has an MCP to it like goal, projects, companies, mission,
+   agents": Claude Desktop, Cursor or a CLI in your own terminal reads your parts of Bento, and asks
+   before it changes one (agentos/bentomcp.py). A key is made here, shown once and gone; the list says
+   what each app reaches and when it last called.
+   Built from the kit (00l-kit.js), text nodes only: an app's name is typed by a person.
+   GUI: this. TUI: `bento mcp key NAME`, `bento mcp keys`, `bento mcp drop NAME`. SUI: this page. */
+var AIAPPS={d:null,made:null,form:null};
+async function aiAppsPaint(){
+  const box=$('#s-aiapps');if(!box)return;
+  try{AIAPPS.d=await apiJSON('/api/mcp/clients')}catch(e){box.replaceChildren(kRoot(kNote(String(e.message||e),'err')));return}
+  aiAppsDraw();
+}
+function aiAppsDraw(){
+  const box=$('#s-aiapps'),d=AIAPPS.d;if(!box||!d)return;
+  const f=AIAPPS.form||(AIAPPS.form={name:'',parts:d.parts.map(p=>p.id),changes:true,days:0});
+  const out=kStack();
+  if(d.clients.length)out.append(kList(d.clients.map(c=>kRow({lead:kMark('k_puzzle','#2563eb','sm'),title:c.name,
+    sub:(c.changes?'Reads, and asks before changing: ':'Reads: ')+c.parts.join(', ')+'. '+(c.last_at?'Last used '+aiAgo(c.last_at):'Not used yet')
+      +(c.expires_at?', ends '+new Date(c.expires_at*1000).toLocaleDateString():'')+'.',
+    meta:[kBtn('Disconnect',()=>aiAppsDrop(c),{size:'sm'})]}))));
+  if(AIAPPS.made)out.append(aiAppsMade(AIAPPS.made));
+  else{
+    const go=kBtn('Make its key',aiAppsMake,{kind:'primary'}),i=kInput({placeholder:'Claude Desktop',value:f.name,max:40,label:'Which app is it?',on:v=>{f.name=v},enter:aiAppsMake});
+    out.append(kCard({title:d.clients.length?'Connect another':'Connect one',sub:'It gets a key for the parts you tick, and nothing else here.'},
+      kField('Which app is it?',i),
+      kGrid(170,...d.parts.map(p=>{const c=kCheck(p.title,f.parts.includes(p.id),on=>{f.parts=on?[...f.parts,p.id]:f.parts.filter(x=>x!==p.id)});c.title=p.what;return c})),
+      kCheck('It may ask to change them. You say yes to each change on a card.',f.changes,v=>{f.changes=v}),
+      kField('Ends',kSelect([{value:'0',label:'When I disconnect it'},{value:'7',label:'In a week'},{value:'30',label:'In a month'},{value:'365',label:'In a year'}],String(f.days),v=>{f.days=+v})),
+      kBar({},go)));
+  }
+  box.replaceChildren(kRoot(out));
+}
+function aiAgo(ts){const s=Date.now()/1000-ts;return s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'}
+function aiAppsMade(m){
+  const c=kCard({mark:{icon:'check',tint:'#16a34a'},title:m.client.name+' has a key',sub:'Copy it now. Bento keeps only a fingerprint of it, so it can\'t be shown again.'});
+  if(m.plain)c.append(kNote('This address is plain http, so the key can be read on the way. Use it on your own network or over Tailscale.','warn'));
+  let pick=m.pick||m.setup[0].id;
+  const s=m.setup.find(x=>x.id===pick),code=kCode(s.text);
+  c.append(kField('Where are you adding it?',kSelect(m.setup.map(x=>({value:x.id,label:x.title})),pick,v=>{m.pick=v;aiAppsDraw()})),kText(s.how),code,
+    kBar({},kBtn('Copy it',()=>chatClip(s.text),{kind:'primary'}),kBtn('Copy only the key',()=>chatClip(m.key)),kBtn('Done',()=>{AIAPPS.made=null;AIAPPS.form=null;aiAppsDraw()},{kind:'quiet'})));
+  return c;
+}
+async function aiAppsMake(){
+  const f=AIAPPS.form;if(!f.name.trim()){toast('Say which app this is for');return}
+  if(!f.parts.length){toast('Tick at least one part');return}
+  try{AIAPPS.made=await apiJSON('/api/mcp/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)})}
+  catch(e){toast(String(e.message||e),{kind:'err'});return}
+  AIAPPS.form=null;aiAppsPaint();
+}
+async function aiAppsDrop(c){
+  if(!await osConfirm('Disconnect '+c.name+'?','Its key stops working now. What it made here stays.'))return;
+  try{await apiJSON('/api/mcp/clients/'+encodeURIComponent(c.id),{method:'DELETE'});toast('✓ '+c.name+' is disconnected')}catch(e){toast(String(e.message||e),{kind:'err'})}
+  aiAppsPaint();
 }
 /* ================= memory app ================= */
 let memTab='user';
@@ -38078,7 +38144,7 @@ function msHead(d){
   const dr=!d.enabled&&d.draft;
   return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},
       title:j.title||d.title||d.name,sub:d.summary,
-      facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,j.company||null,d.name].filter(Boolean),
+      facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
         kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'})].filter(Boolean)}),
     j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
@@ -40542,7 +40608,7 @@ async function renderAudit(body,w){
       </select>
       <select onchange="audSet('principal_kind',this.value)" style="flex:0 0 auto">
         <option value="">anyone</option>
-        ${['user','app','subagent','flow','team','peer','council','system'].map(k=>
+        ${['user','app','subagent','flow','team','peer','client','council','system'].map(k=>
           `<option value="${k}" ${audFilter.principal_kind===k?'selected':''}>${k}</option>`).join('')}
       </select>
       <select onchange="audSet('surface',this.value)" style="flex:0 0 auto">
@@ -41332,6 +41398,7 @@ function pmSay(g){
     :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
+    :a==='bento.read'?'read your '+r.replace(/^part:/,''):a==='bento.change'?'ask to change your '+r.replace(/^part:/,'')
     :a==='mail.read'?'read your mail':a==='calendar.read'?'read your calendar'
     :a==='file.send'?(r==='files:made'?'get back the files made for their tasks'
       :r.startsWith('team:')?'send files to '+r.slice(5)+' with a hand-over':'send files')
@@ -60792,12 +60859,13 @@ function studioHome(body){
 }
 function studioHomeGrid(){
   const w=WM.wins.get('studio'),box=w&&w.el.querySelector('[data-apps]');if(!box)return;
+  belongsLoad(studioHomeGrid);
   const q=(STUDIO.homeQ||'').trim().toLowerCase();
   const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
   box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
       mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
       foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
-        kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]})))
+        kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]},belongsLine(belongsOf('app',a.id)))))
     :kText('No app matches.'));
 }
 async function studioHomeBuild(){
@@ -61844,7 +61912,7 @@ function ovPauseCard(d){
 
 /* ---- Access: who can reach what ---- */
 var OV_KINDS=[['user','Your agent'],['subagent','Specialists'],['app','Apps'],['flow','Missions'],['team','Linked teams and devices'],
-  ['peer','Shared keys'],['pool','Community'],['chat','Phone chats'],['hook','Webhooks'],['account','Accounts']];
+  ['peer','Shared keys'],['client','Connected AI apps'],['pool','Community'],['chat','Phone chats'],['hook','Webhooks'],['account','Accounts']];
 var OV_EXPO={secret:'Secret',site:'Website',folder:'Folder',program:'Program',service:'Service'};
 function ovReachChip(x){
   if(x.wide)return `<span class="ov-chip wide">${ovIc('warn')}${esc(x.family)}: anything</span>`;
@@ -62523,7 +62591,7 @@ var PROJ_PLAN_T=0;
 function projPlanSoon(){clearTimeout(PROJ_PLAN_T);PROJ_PLAN_T=setTimeout(projPlan,300)}
 function projSpec(){
   const f=PROJ.form;
-  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},
+  return {name:f.name,title:f.title,kind:f.kind,brief:{goal:f.goal,audience:f.audience},for_goal:f.goalId||'',
     team:f.team==='new'?{mode:'new',leave_out:f.leaveOut,extra:f.extra}
       :{mode:'existing',company:f.company,add_people:f.addPeople,leave_out:f.leaveOut,extra:f.extra},
     github:f.files==='local'?'none':f.files,repo:f.files==='existing'?f.repo:'',private:f.private,autonomy:f.autonomy};
@@ -62576,7 +62644,8 @@ function projNew(page){
     page.append(kSec({title:'Its name and what it\'s for',sub:'Every agent on it hears the goal and who it\'s for.'},kCard({tint:k.tint,mark:{icon:projIcon(k.icon),tint:k.tint},title:k.label,sub:k.line},
       nameField,
       kField('Goal',kInput({rows:2,placeholder:'What should it achieve?',value:f.goal,on:v=>{f.goal=v}})),
-      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})))),nav);
+      kField('Who it\'s for',kInput({placeholder:'Small teams who lose track of notes',value:f.audience,on:v=>{f.audience=v}})),
+      (d.goals||[]).length?kField('Which goal is it for?',projGoalPick(f.goalId,v=>{f.goalId=v}),'Its page and the goal\'s then show each other.'):null)),nav);
     setTimeout(()=>nameIn.focus(),0);
     return;
   }
@@ -62623,7 +62692,7 @@ function projNew(page){
   /* the last step: what may go ahead, what it works with, and the plan in the server's words */
   const left=kStack(),right=kStack();
   left.append(kSec({title:'What may go ahead on its own'},kChoices((d.autonomy||[]).map(a=>({value:a.id,
-    title:a.id==='previews'?'Branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
+    title:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks',body:a.words})),f.autonomy,v=>{f.autonomy=v;projPaint();projPlanSoon()},220)));
   if((k.extensions||[]).length){
     left.append(kSec({title:'Extensions it works with',sub:'MCP servers you set up on the project page. Your agents ask before anything that deploys, posts or spends.'},
       kList(k.extensions.map(e=>kRow({lead:kMark('k_puzzle',k.tint,'sm'),title:e.name,sub:e.why})))));
@@ -62719,7 +62788,7 @@ function projOne(page){
     kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
   page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
     title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
-    facts:[co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
+    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):'No goal yet',co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
       kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
@@ -62739,7 +62808,7 @@ function projChatBox(p,height){
   if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},
     kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
   if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
-    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team about '+(p.title||p.name)+'…');PROJ.chatCid=p.chat;
+    PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team…');PROJ.chatCid=p.chat;
     PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
   }
   PROJ.chatEl.style.setProperty('--h',height+'px');
@@ -62773,6 +62842,16 @@ function projOverview(page,p){
   page.append(kSplit('1.15fr',brief,look));
 
   const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
+  /* the goal it works towards, and what was made for it wherever it was asked for */
+  const goals=(PROJ.d||{}).goals||[],has=belongsRows({apps:p.apps,missions:p.missions,schedules:p.schedules},{tint:p.tint,
+    off:a=>projDo('app-off',()=>projApi(projUrl(p.name,'/link'),'PUT',{drop_app:a.id}))});
+  const mine=new Set((p.apps||[]).map(a=>a.id)),apps=((PROJ.d||{}).apps||[]).filter(a=>!mine.has(a.id));
+  page.append(kSplit('1fr',
+    kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
+      goals.length?kField(p.goal?'Work towards another':'Pick one of your goals',projGoalPick(p.goal?p.goal.id:'',v=>projDo('goal',()=>projApi(projUrl(p.name,'/link'),'PUT',{goal:v})))):kText('You keep no goals yet. Say what you want to reach in Goals, and link it here.')),
+    kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
+      has.length?kList(has):kText('Ask in its chat for a tool or a daily check. What gets made shows here.'),
+      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null)));
   page.append(kGrid(170,
     kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
     kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),
@@ -62860,6 +62939,15 @@ function projMissions(page,p){
     on:()=>{openApp('mission');setTimeout(()=>{if(typeof jobStudio==='function')jobStudio(m.name)},60)}}));
   page.append(kSec({title:'Missions',sub:'Its standing work, in its own space. Each starts off: turning one on is what lets it run.'},
     rows.length?kList(rows):kEmpty({icon:'k_flag',title:'No missions'})));
+  const sch=belongsRows({schedules:p.schedules},{tint:p.tint});
+  if(sch.length)page.append(kSec({title:'Schedules',sub:'Asked for in its chat. Each run hears the brief.'},kList(sch)));
+}
+/* Which of your goals this is for; none is an answer. */
+function projGoalPick(id,on){return kSelect([{value:'',label:'No goal'},...((PROJ.d||{}).goals||[]).map(g=>({value:g.id,label:g.title}))],id||'',on)}
+/* A new project for one goal: the wizard, with the goal already chosen. */
+async function projStartFor(g){
+  openApp('projects');await projLoad();projStartNew();
+  PROJ.form.goalId=g.id;projPaint();
 }
 
 function projCode(page,p){
@@ -62876,7 +62964,7 @@ function projCode(page,p){
     page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
   }
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
-    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Branches and pull requests':'Everything asks'})),p.autonomy,
+    kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks'})),p.autonomy,
       v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
 }
 
@@ -63181,10 +63269,21 @@ function goalOne(page){
     action:kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})})));
   if(g.questions.length)main.append(kSec({title:'Bento needs to know',sub:'It plans around what you say.'},kGrid(280,...g.questions.map(q=>goalQuestionCard(g,q,false)))));
   goalRoad(main,g,acts);
+  goalHas(main,g);
   goalDoing(main,g,acts);
-  if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.ts)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
+  if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
     g.log.length>5&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
   page.append(kAside(main,goalChatBox(g)));
+}
+/* What is being built for it: its projects, and the apps, missions and schedules made for it or for them. */
+function goalHas(main,g){
+  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)}),spare=((GOALS.d||{}).projects||[]).filter(p=>p.goal!==g.id);
+  if(!g.belongs)return;
+  main.append(kSec({title:'What it has',sub:rows.length?'Made for this goal, here or in its projects.':''},
+    rows.length?kList(rows):kText('Nothing has been made for it yet. Ask in its chat for a website, an app or a daily check.'),
+    kBar({},kBtn('Start a project for it',()=>projStartFor(g),{size:'sm',icon:'plus'}),
+      spare.length?kSelect([{value:'',label:'Link a project you have'},...spare.map(p=>({value:p.name,label:p.title}))],'',v=>{if(v)goalDo('link',()=>goalApi(
+        '/api/projects/'+encodeURIComponent(v)+'/link','PUT',{goal:g.id})).then(r=>{if(r){toast('✓ '+r.title+' works towards this goal');goalsChanged()}})}):null)));
 }
 function goalWhen(ts){try{return new Date(ts*1000).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}}
 function goalProgress(g){
@@ -63217,7 +63316,9 @@ function goalDoing(main,g,acts){
   acts.filter(s=>s.kind==='work').forEach(s=>rows.push({lead:kMark(s.state==='done'?'check':'sparkles',GOAL_TINTS[1],'sm'),title:s.title,
     sub:[goalWho(s),s.when].filter(Boolean).join(' · '),meta:[kChip(s.state==='done'?'Done':s.state==='doing'?'Working on it':'Planned',s.state==='done'?'ok':s.state==='doing'?'acc':'')],
     on:()=>goalStepSheet(g,s)}));
-  (g.made||[]).forEach(m=>rows.push({lead:kMark(m.kind==='app'?'grid':m.kind==='mission'?'clock':'k_book',GOAL_TINTS[3],'sm'),title:m.title||m.name||m.path,
+  // an app or a mission made for it is under "What it has", with its project's: only files are said here
+  const has=g.belongs||{},listed=m=>m.kind!=='file'&&((m.kind==='app'?has.apps:has.missions)||[]).some(x=>x.id===(m.id||m.name));
+  (g.made||[]).filter(m=>!listed(m)).forEach(m=>rows.push({lead:kMark(m.kind==='app'?'grid':m.kind==='mission'?'clock':'k_book',GOAL_TINTS[3],'sm'),title:m.title||m.name||m.path,
     sub:m.kind==='app'?'An app made for this goal':m.kind==='mission'?(m.enabled?'A mission, switched on':'A mission, switched off'):'A file made for this goal',on:()=>goalOpenMade(m)}));
   main.append(kSec({title:'What Bento is doing about it'},kList(rows)));
 }
@@ -63294,6 +63395,50 @@ function goalHomeKey(){
 }
 /* Home was drawn before this file had run: give it today's step once the page has settled. */
 setTimeout(()=>{if(goalsHere())goalsList().then(d=>{if(d)goalsElsewhere()})},900);
+/* ================= What belongs together: a goal, its projects, and what was made for either ======
+   One answer (agentos/together.py), drawn the same way wherever it shows: a project's page, a goal's
+   page, a mission's page, App Studio's list and the Missions list. Asked as "now we have Projects,
+   Goals, Missions, Chat, Apps, do they work together properly?": each knew itself and none knew the
+   others. Built from the kit and nothing else.
+
+   GUI: this. TUI: `bento goals`, `bento project` and `bento job show` say the same rows.
+   SUI: the same page; nothing here touches the compositor. */
+var BELONGS={d:null,at:0,p:null};
+
+/* Which project and goal every app and mission is for, for the lists. Asked for at most every few
+   seconds: a list repaints on every save anywhere. */
+function belongsLoad(then){
+  if(BELONGS.p)return BELONGS.p.then(()=>then&&then());
+  if(BELONGS.d&&Date.now()-BELONGS.at<4000)return;
+  const was=JSON.stringify(BELONGS.d);
+  BELONGS.p=apiJSON('/api/together').then(d=>{BELONGS.d=d;BELONGS.at=Date.now()}).catch(()=>{BELONGS.at=Date.now()}).finally(()=>{BELONGS.p=null});
+  return BELONGS.p.then(()=>{if(then&&JSON.stringify(BELONGS.d)!==was)then()});
+}
+function belongsOf(kind,id){return ((BELONGS.d||{})[kind==='app'?'apps':'missions']||{})[id]||{}}
+/* The way back, as names to tap: "For Paper Box" beside a mission or an app. */
+function belongsBack(b){
+  const out=[];
+  if(b&&b.project)out.push(kInLink(b.project.title,()=>belongsProject(b.project.name),'Open this project'));
+  if(b&&b.goal)out.push(kInLink(b.goal.title,()=>goalOpen(b.goal.id),'Open this goal'));
+  return out;
+}
+/* The same as one quiet line for a card: "For Paper Box" */
+function belongsLine(b){const l=belongsBack(b);return l.length?kLinks('For',l):null}
+function belongsProject(name){openApp('projects');projOpen(name)}
+/* One row a thing. `off(app)` adds a way to say an app isn't this project's. */
+function belongsRows(b,o){
+  o=o||{};const rows=[];
+  (b.projects||[]).forEach(p=>rows.push({lead:kMark(projIcon(p.kind_icon),p.tint,'sm'),title:p.title,sub:p.kind_label+', a project',on:()=>belongsProject(p.name)}));
+  (b.apps||[]).forEach(a=>rows.push({lead:kAppMark(a.icon,a.name,a.id),title:a.name,sub:'An app',
+    // a row that is a button can't hold one, so with something to take off it has two
+    on:o.off?null:()=>madeOpenApp(a),meta:o.off?[kBtn('Open',()=>madeOpenApp(a),{size:'sm'}),
+      kBtn('Take off',()=>o.off(a),{size:'sm',kind:'quiet',title:'It stays one of your apps'})]:[]}));
+  (b.missions||[]).forEach(m=>rows.push({lead:kMark('k_flag',o.tint||'#2563eb','sm'),title:m.title,sub:'A mission',
+    meta:[kChip(m.enabled?'On':'Off',m.enabled?'ok':'')],on:()=>madeOpenMission(m)}));
+  (b.schedules||[]).forEach(t=>rows.push({lead:kMark('clock',o.tint||'#2563eb','sm'),title:t.title,sub:'A schedule, '+t.words,
+    meta:[kChip(t.enabled?'On':'Paused',t.enabled?'ok':'')],on:()=>openApp('tasks')}));
+  return rows;
+}
 /* ================= terminal app ================= */
 let xtermLoading=null;
 function loadXterm(){

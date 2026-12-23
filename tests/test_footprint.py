@@ -133,6 +133,7 @@ def test_a_sync_writes_the_file_a_handful_of_times_not_once_per_page(index, monk
 # --- the probes ------------------------------------------------------------
 
 def test_a_probe_is_not_a_process_every_time(monkeypatch):
+    monkeypatch.setattr(execmod, "_PROBES", {})      # these stand-ins must not outlive the test
     calls = []
     monkeypatch.setattr(execmod, "_probe_now",
                         lambda eid: calls.append(eid) or {"id": eid, "installed": True})
@@ -143,6 +144,7 @@ def test_a_probe_is_not_a_process_every_time(monkeypatch):
 
 
 def test_installing_something_drops_the_cached_answer(monkeypatch):
+    monkeypatch.setattr(execmod, "_PROBES", {})
     calls = []
     monkeypatch.setattr(execmod, "_probe_now",
                         lambda eid: calls.append(eid) or {"id": eid, "installed": False})

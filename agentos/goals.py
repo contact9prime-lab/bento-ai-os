@@ -250,12 +250,14 @@ def standing(goal: dict, rows: list[dict], now: float | None = None) -> dict:
     left = None
     if goal.get("due"):
         left = (dt.date.fromisoformat(goal["due"]) - dt.date.fromisoformat(today(now))).days
-    prog = None
+    prog = moved = None
     if goal.get("to_n") is not None:
         a, b, n = goal.get("from_n") or 0.0, goal["to_n"], goal.get("now_n")
         n = a if n is None else n
         if b != a:
-            prog = max(0.0, min(1.0, (n - a) / (b - a)))
+            moved = (n - a) / (b - a)
+            # a count that climbs reads as what it says: "3 of 10" is 30%, not how far 2 to 10 has come
+            prog = max(0.0, min(1.0, n / b if b > a >= 0 else moved))
     out = {"days_left": left, "done": len(done), "total": len(counted), "late": len(slipped),
            "progress": prog, "missed": len(missed)}
     if goal["state"] != "active":
@@ -265,7 +267,7 @@ def standing(goal: dict, rows: list[dict], now: float | None = None) -> dict:
         return {**out, "state": "date", "tone": "warn", "words": "The date has passed"}
     if missed or len(slipped) >= SLIPS:
         return {**out, "state": "slipping", "tone": "warn", "words": "Needs a look"}
-    if not done and prog in (None, 0.0):
+    if not done and (moved or 0) <= 0:
         return {**out, "state": "new", "tone": "", "words": "Just started"}
     return {**out, "state": "on", "tone": "ok", "words": "On track"}
 
@@ -325,7 +327,18 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
+        out["belongs"] = belongs(store, goal["id"])
     return out
+
+
+def belongs(store, gid: str) -> dict:
+    """The projects working towards this goal, and the apps, missions and schedules made for it or
+    for them (together.py): what is being done about it, wherever it was asked for."""
+    from . import together
+    try:
+        return together.for_goal(store, gid)
+    except Exception:                                                # noqa: BLE001
+        return {"projects": [], "apps": [], "missions": [], "schedules": []}
 
 
 def due_now(store, cfg: dict | None = None, now: float | None = None) -> list[dict]:
@@ -980,6 +993,8 @@ def text(v: dict) -> str:
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
         head.append(f"  Why: {_plain(v['why'], 300)}")
+    from . import together
+    head += [f"  For it already: {x}" for x in together.words(v.get("belongs") or {})[:10]]
     mark = {"done": "✓", "skipped": "–", "missed": "✗", "doing": "…"}
     for s in v.get("steps") or []:
         who = f" ({s['owner_words']} does this)" if s["kind"] == "work" else " (checkpoint)" if s["kind"] == "checkpoint" \

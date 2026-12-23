@@ -40,7 +40,7 @@ _RANK = {lv: i for i, lv in enumerate(LEVELS)}
 
 # What can be stopped on its own. The person's own agent acts as the person (policy.MAIN),
 # so it has no row of its own to hold: pause() is what stops it.
-HOLDABLE = ("app", "subagent", "flow", "peer", "team", "pool")
+HOLDABLE = ("app", "subagent", "flow", "peer", "team", "pool", "client")
 
 DAY = 86400
 STALE_DAYS = 30               # a permission nobody used for this long is worth a look
@@ -689,6 +689,18 @@ def principals(cfg: dict, store, uid: str = "", now: float | None = None) -> lis
     except Exception:  # noqa: BLE001
         pass
 
+    try:
+        from . import bentomcp
+        for c in bentomcp.listing(uid):
+            exp = c["expires_at"] or 0
+            r = _row("client", c["id"], "Connected AI app", c["name"], door="settings:permissions",
+                     words=("Reads, and asks before changing, your " if c["changes"] else "Reads your ") + ", ".join(c["parts"])
+                           + (f", until {time.strftime('%d %b %Y', time.localtime(exp))}." if exp else "."))
+            r["extra"] = {"expires_at": exp, "created_at": c["created_at"] or 0}
+            rows.append(fill(r))
+    except Exception:  # noqa: BLE001
+        pass
+
     if not uid or usersmod.is_admin(uid):
         try:
             from . import pool
@@ -850,7 +862,7 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
                                 subject=k, fix={"do": "release", "qid": r["held"]["id"]}, door="app:permissions:quarantine"))
             continue
         if r["wide"] and r["kind"] != "user":
-            lv = "high" if r["kind"] in ("app", "peer", "team", "pool") else "medium"
+            lv = "high" if r["kind"] in ("app", "peer", "team", "pool", "client") else "medium"
             out.append(_finding(f"wide:{k}", lv, f"{r['name']} has a permission for anything",
                                 f"{r['what']} holds {r['wide']} rule{'s' if r['wide'] != 1 else ''} that allow"
                                 f"{'' if r['wide'] != 1 else 's'} an action on anything at all. Narrow it to what it needs.",
@@ -864,7 +876,7 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
             out.append(_finding(f"spike:{k}", "medium", f"{r['name']} was refused {r['denied_hour']} times in an hour",
                                 "Look at what it asked for in the Ledger. Hold it if that isn't its job.",
                                 subject=k, fix={"do": "hold", "kind": r["kind"], "id": r["id"]}, door="app:permissions:ledger"))
-        if (r["kind"] in ("app", "subagent", "team", "peer") and r["allow"] and not r["last"]
+        if (r["kind"] in ("app", "subagent", "team", "peer", "client") and r["allow"] and not r["last"]
                 and not r["extra"].get("builtin")
                 and 0 < float(r.get("granted_at") or 0) < now - STALE_DAYS * DAY):
             out.append(_finding(f"stale:{k}", "low", f"{r['name']} hasn't been used in {STALE_DAYS} days",
