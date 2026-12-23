@@ -55,6 +55,7 @@ from . import avatars as avatarsmod
 from . import playground as playgroundmod
 from . import phonelive
 from . import works as worksmod
+from . import webpush as webpushmod
 from . import drama as dramamod
 from . import dispatch as dispatchmod
 from . import arena as arenamod
@@ -375,6 +376,7 @@ async def startup():
         _drama_seen(event, usersmod.current())
         _handoff_seen(event, usersmod.current())
         _work_seen(event, usersmod.current() or "")
+        _PUSH.seen(event, usersmod.current())     # a phone with nobody at the page (webpush.py)
         dead = []
         for ws in clients:
             try:
@@ -397,6 +399,7 @@ async def startup():
         _drama_seen(event, uid)
         _handoff_seen(event, uid)
         _work_seen(event, uid)
+        _PUSH.seen(event, uid)
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -602,6 +605,8 @@ async def startup():
         lambda uid: _build_user_services(uid, toolbox, broadcast))
     if not idle and not hub_only:
         _start_account_bridges()
+    if not idle:
+        _PUSH.start([u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""])
     from . import attention
     if not idle:
         asyncio.create_task(knowledge.maintenance_loop(cfg, store, broadcast))
@@ -12905,7 +12910,8 @@ async def _flow_approval(run_id: str, name: str, args: dict, reason: str,
     # and no phone to ask, the answer is known: no, now, and the work goes on without it. A run
     # that can wait still waits, on the Brief.
     uid = usersmod.current()
-    if (origin or {}).get("agreed") is not None and not _someone_here(uid) and not _approval_phones(_run_conversation(run)):
+    if ((origin or {}).get("agreed") is not None and not _someone_here(uid)
+            and not _approval_phones(_run_conversation(run)) and not _push_reaches(uid)):
         from .policy import note_outcome
         note_outcome("nobody")
         state["store"].log("policy", f"{flow or run_id} asked for {name} with no screen open and no phone paired: not done",
@@ -13257,6 +13263,119 @@ async def _approval_send(entry: dict, ev: dict):
         await state["broadcast_user"](ev, entry.get("uid") or "")
     else:
         await state["broadcast"](ev)
+
+
+# ---- Notifications on a phone or another browser (webpush.py) --------------------
+#
+# `_PUSH.seen` is called once in each broadcast, where every event of an account already
+# passes, so no feature sends a notice of its own and none can be sent twice.
+
+def _push_asks(uid: str) -> list[dict]:
+    """The approvals this account has waiting, oldest first."""
+    return [e["ev"] for e in list((dict.get(state, "pending_approvals") or {}).values())
+            if e.get("ev") and not e["fut"].done() and _approval_mine(e, uid)]
+
+
+def _push_rows(uid: str) -> list[dict]:
+    from . import company as _companymod
+    with usersmod.as_user(uid):
+        cfg, store = state["cfg"], state["store"]
+        return briefmod.kept(store.brief_items(open_only=True), _companymod.of_mission(cfg, store),
+                             _companymod.brief_off(cfg))
+
+
+def _push_run(uid: str, rid: str) -> dict | None:
+    with usersmod.as_user(uid):
+        return state["store"].fabric_run(rid)
+
+
+def _push_log(uid: str, words: str) -> None:
+    with usersmod.as_user(uid):
+        state["store"].log("notify", words)
+
+
+_PUSH = webpushmod.Hub(home=lambda uid: usersmod.home_for(uid), asks=_push_asks, rows=_push_rows,
+                       run=_push_run, log=_push_log)
+
+
+def _push_reaches(uid: str) -> bool:
+    """Can a question reach this person on a phone or browser with every page closed?"""
+    return webpushmod.has_devices(usersmod.home_for(uid or ""), "approval")
+
+
+def _push_home() -> Path:
+    return usersmod.home_for(usersmod.current() or "")
+
+
+def _push_state() -> dict:
+    return {"devices": webpushmod.devices(_push_home()),
+            "kinds": [{"id": k, "words": w, "on": on} for k, (w, on) in webpushmod.KINDS.items()]}
+
+
+@app.get("/api/push/key")
+async def api_push_key():
+    """What this browser needs to subscribe: this machine's public key."""
+    return {"key": await asyncio.to_thread(webpushmod.public_key)}
+
+
+@app.get("/api/push/devices")
+async def api_push_devices():
+    """This account's devices, by the id the page works out for itself. Never an endpoint."""
+    return _push_state()
+
+
+@app.post("/api/push/subscribe")
+async def api_push_subscribe(body: dict):
+    b = body or {}
+    home = _push_home()
+    had = {d["id"] for d in webpushmod.devices(home)}
+    try:
+        dev = webpushmod.subscribe(home, b.get("subscription"), b.get("name") or "")
+    except webpushmod.PushError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    homes = [usersmod.home_for("")] + [usersmod.home_for(u["id"]) for u in usersmod.list_users()]
+    webpushmod.claim(home, b["subscription"]["endpoint"], homes)
+    # what is already waiting was there before they asked for notices
+    webpushmod.told(home, _push_rows(usersmod.current() or ""), time.strftime("%Y-%m-%d"))
+    if dev["id"] not in had:              # a page that checks in with the same device adds no row
+        _ledger("push.subscribe", f"device:{dev['name']}", "notifications turned on")
+    return {**_push_state(), "id": dev["id"]}
+
+
+@app.post("/api/push/unsubscribe")
+async def api_push_unsubscribe(body: dict):
+    did = str((body or {}).get("id") or "")
+    if not did:
+        return JSONResponse({"error": "Say which device."}, status_code=400)
+    gone = webpushmod.remove(_push_home(), did)
+    for name in gone:
+        _ledger("push.unsubscribe", f"device:{name}", "notifications turned off")
+    return _push_state()
+
+
+@app.put("/api/push/kinds")
+async def api_push_kinds(body: dict):
+    b = body or {}
+    try:
+        dev = webpushmod.set_kinds(_push_home(), str(b.get("id") or ""), b.get("kinds") or {})
+    except webpushmod.PushError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if not dev:
+        return JSONResponse({"error": "That device isn't on the list any more."}, status_code=404)
+    return _push_state()
+
+
+@app.post("/api/push/test")
+async def api_push_test(body: dict | None = None):
+    did = str((body or {}).get("id") or "")
+    got = await webpushmod.test(_push_home(), did)
+    out = _push_state()
+    if got["sent"]:
+        return {**out, "ok": True}
+    why = ("That's the most Bento sends in an hour. Try again later." if got["full"] else
+           next((d["last_error"] for d in out["devices"] if (not did or d["id"] == did) and d["last_error"]), "")
+           or "That device isn't on the list any more. Turn notifications on again there.")
+    return {**out, "ok": False, "error": why}
 
 
 # ---- Shell-control channel: server → browser-shell commands, with results --------
@@ -16221,7 +16340,8 @@ async def _note_sign_in(uid: str, who: str, request: Request) -> None:
                 "system", "sign-in from a new place", {"device": seen["device"], "network": seen["network"]})
         send = state.get("broadcast_user")
         if send:
-            await send({"type": "security_alert", "kind": "login.new_place", "words": text,
+            # `mine`: told to the account it happened to, on its phone too (webpush.security_note)
+            await send({"type": "security_alert", "kind": "login.new_place", "mine": True, "words": text,
                         "source": seen["network"], "count": 1, "at": time.time()}, uid)
         for _key, _ask, say in _owner_wall_phones(uid):
             with contextlib.suppress(Exception):
@@ -17835,6 +17955,7 @@ async def api_session_everywhere(request: Request, body: dict | None = None):
             return JSONResponse({"error": "no such user"}, status_code=404)
         usersmod.end_sessions(uid)
         _end_account_tokens(uid)
+        webpushmod.remove(usersmod.home_for(uid))       # a phone that is gone stops hearing too
         sealmod.drop_user(uid)
         if uid == me:
             resp.delete_cookie(remotemod.COOKIE, path="/")
@@ -17848,6 +17969,7 @@ async def api_session_everywhere(request: Request, body: dict | None = None):
         r["sgen"] = int(r.get("sgen") or 0) + 1
         cfgmod.save_config(cfg)
         _end_account_tokens("")
+        webpushmod.remove(usersmod.home_for(""))
         resp.delete_cookie(remotemod.COOKIE, path="/")
         _ledger("session.end", "machine", "signed out everywhere")
     await _ws_recheck()
@@ -28601,8 +28723,10 @@ async def _run_chat(cid: str, data: dict):
             with contextlib.suppress(Exception):
                 await evsend({"type": "made", "items": made_items, "message_id": answer_mid})
         with contextlib.suppress(Exception):
+            # `background`: Bento started this turn itself (a look at a goal), so nobody waits for it
             await evsend({"type": "turn_end", "message_id": answer_mid, "user_message_id": user_mid,
-                          "seconds": round(time.time() - _turn_t0, 1)})
+                          "seconds": round(time.time() - _turn_t0, 1),
+                          **({"background": True} if data.get("_goal") else {})})
         # the slot is free: whatever the user queued and the agent left for later
         # becomes the next turn, in the order it was typed
         with contextlib.suppress(Exception):
@@ -30291,6 +30415,9 @@ async def ws_endpoint(ws: WebSocket):
             elif t == "price":
                 await resolve_price(data.get("id", ""), str(data.get("action") or "cancel"),
                                     float(data.get("in") or 0), float(data.get("out") or 0), uid=ws_uid)
+            elif t == "seen":
+                # is this page in front of somebody? A notice goes to a phone only when none is
+                webpushmod.PRESENCE.note(ws, ws_uid, data.get("visible"), data.get("device"))
             elif t == "queue_now":
                 # Send now on a waiting message: into the run, for whoever is working (asides.py)
                 cid = data.get("conversation_id")
@@ -30370,6 +30497,7 @@ async def ws_endpoint(ws: WebSocket):
         # registration is cleaned up
         state["clients"].discard(ws)
         state["client_uids"].pop(ws, None)
+        webpushmod.PRESENCE.forget(ws)
         with contextlib.suppress(ValueError, LookupError):
             usersmod._current.reset(_uid_token)
 

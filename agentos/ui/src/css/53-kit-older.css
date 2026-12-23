@@ -97,7 +97,7 @@ body.phone .win .phead:has(#st-q) .psearch{display:none}
 .consent-say{font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
 .consent-box .endbtn{min-height:36px;padding:0 16px;border-radius:10px;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);font-weight:600}
 /* a message said meanwhile goes to the top of a phone, off the buttons */
-body.phone:has(.consent-box) #toasts{top:10px;bottom:auto}
+body.phone:has(.consent-box) #pops{justify-content:flex-start;top:10px}
 body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 
 @media (pointer:coarse){

@@ -133,7 +133,7 @@ async function updateWaitingCheck(){
       // a kiosk has nobody to tap Refresh: it takes the new page itself
       if(typeof KIOSK!=='undefined'&&KIOSK&&KIOSK.on)return location.reload();
       toast(`Bento was updated${d.current?' to '+d.current:''}. Refresh this page to use it.`,
-        {kind:'warn',ms:600000,label:'Refresh',go:()=>location.reload()});
+        {kind:'warn',ms:600000,key:'page-stale',label:'Refresh',go:()=>location.reload()});
       return;
     }
     // asked at load and again when the socket opens: say it once per waiting build, or a

@@ -188,6 +188,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 10px;border-radius:999px;font-size:var(--fs-sm);font-weight:500;
   color:var(--k-mute);background:var(--k-tone);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .k .k-chip.ok,.k .k-chip.warn,.k .k-chip.err,.k .k-chip.acc{font-weight:600}
+.k .k-card-top>.k-chip{flex:none}   /* the words beside it give way, or a phone squeezes the chip under its own text */
 .k .k-chip.ok{color:color-mix(in srgb,var(--ok) 75%,var(--txt));background:color-mix(in srgb,var(--ok) 13%,transparent)}
 .k .k-chip.warn{color:color-mix(in srgb,var(--warn) 60%,var(--txt));background:color-mix(in srgb,var(--warn) 16%,transparent)}
 .k .k-chip.err{color:color-mix(in srgb,var(--err) 80%,var(--txt));background:color-mix(in srgb,var(--err) 12%,transparent)}

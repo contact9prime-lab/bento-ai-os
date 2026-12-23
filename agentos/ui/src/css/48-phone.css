@@ -156,8 +156,6 @@ body.phone:not(.ph-t-home) #omnibar,body.phone:not(.ph-t-home) #omnicards{displa
 body.phone #omnibar #omni-in{min-height:44px;font-size:16px}
 body.phone #omnibar #omni-mic,body.phone #omnibar #omni-chat,body.phone #omnibar #omni-shot{width:44px;height:44px;min-width:44px}
 body.phone #omni-fold{display:none}
-body.phone #toasts{bottom:calc(var(--chrome-b) + 10px)}
-body.phone.ph-t-home:not(.has-win) #toasts{bottom:calc(var(--chrome-b) + 76px)}
 
 /* ---- an open app: the whole screen, with a way back ---- */
 body.phone .win{padding-top:var(--safe-t)}
@@ -174,9 +172,7 @@ body.phone .win .tname{font-size:17px;font-weight:650}
 body.phone .ph-shield{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;
   color:var(--ok,#30a46c);cursor:pointer;padding:0}
 /* the approval card rides above the tabs, where a thumb is */
-body.phone .approval.ap-float{top:auto;bottom:calc(var(--chrome-b) + 10px);left:10px;right:10px;max-height:min(70vh,560px)}
 /* on Home the ask bar is there first: the card sits above it, never over it */
-body.phone.ph-t-home:not(.has-win) .approval.ap-float{bottom:calc(var(--chrome-b) + 76px);max-height:min(60vh,520px)}
 body.phone #startmenu{top:var(--safe-t)}
 
 /* iOS zooms the whole page when a field under 16px takes focus, and never zooms back. On a

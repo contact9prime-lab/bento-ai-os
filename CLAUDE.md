@@ -137,8 +137,34 @@ some stub installation which works for iOS and android". Nine rules:
   the page never is. Registered only in a secure context, never in SUI or a kiosk.
 - **Install is said as it is**: `beforeinstallprompt` gives the one-tap button, iOS gets the two taps in
   words, and plain HTTP says it is a shortcut and what gives the full install. No dead Install button.
-- **Not built, and the docs say so**: push notifications (they need HTTPS and a subscription per phone).
+- **Push notifications are built** (`agentos/webpush.py`, the next section but one). They need HTTPS and a subscription per phone.
   Approvals away from the page still go to Telegram and WhatsApp.
+
+**A notice reaches the lock screen when no page is in front of the person** (`agentos/webpush.py`, `_PUSH.seen` in both
+broadcasts, `/api/push/*`, `06e-push.js`, `push`/`notificationclick` in `/sw.js`, `bento notify`;
+`docs/remote-access.md#notifications-on-your-phone`, `tests/test_web_push.py`, live run `packaging/dev/web-push/run.py` with
+`standin.py`, a push service that checks the signature and opens what it was sent). Nine rules:
+- **One seam**: `Hub.seen` is called once in `broadcast` and once in `broadcast_user`, and decides from the event. A feature
+  never sends a notice of its own. A new kind of news is a row in `EVENTS` and a `*_note` function.
+- **The words are webpush.py's.** Who asks and `approvalcard.GOALS`' phrase; a count for the Brief and goals. Never a command,
+  an argument, the agent's sentence, a title, an alert's `words` or an error. A tool with no phrase "wants to take a step",
+  because an MCP tool's name is a stranger's text.
+- **An endpoint is somebody else's address**: https on a host in `HOSTS`, judged when kept AND when sent, through netguard,
+  no redirect followed. `AGENTOS_PUSH_HOSTS` (host:port) is the tests' stand-in.
+- **`push.json` is the account's, `push.key` the machine's**, both 0600 SECRET_FILES. The key travels in the sealed backup,
+  because every subscription is bound to it: a new key means every phone turns it on again. One browser belongs to one
+  account (`claim`); sign-out on it, and everywhere, takes it off. No route returns an endpoint.
+- **"In front of" is said by the page** (`seen` over the socket, on show and hide and every 30 s, stale after `SEEN_S`), never
+  guessed from an open socket. The machine's own screen is never hidden, so there it counts for 5 minutes after a touch.
+  `login.new_place` is sent all the same: the page that is open may be the stranger's.
+- **An answered approval is REPLACED by a quiet notice, never closed silently**: Safari takes the permission away from a
+  site whose push shows nothing. So the worker shows something for every push, whatever arrived.
+- **The worker opens a name, never an address** (`/?n=kind:name`, `PUSH_GO`, a closed list), so it still can't be sent
+  anywhere, and its one fetch job is unchanged.
+- **Quiet by rule**: one tag per thing a notice is about, `HOUR_MAX` with `RESERVED` for approvals and security, the Brief and goals wait for
+  `MORNING`, an item is told once. A device that hears about approvals counts as somebody a goal's own step can ask.
+- **No agent tool.** Headless Chromium's small shell reads every notification as denied: use `channel="chromium"`, whose real
+  worker takes a push over CDP (`ServiceWorker.deliverPushMessage`). Not run: a real phone and the real push services.
 
 **A chat turn that dies before it starts ends on screen** (`server.run_chat`'s except, `usage.skipped`;
 `tests/test_chat_liveness.py`). Found taking the phone pictures: a throwaway config said `pricing_skip: true`,

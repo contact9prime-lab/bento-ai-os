@@ -70,9 +70,6 @@ body.imm-devices .hm-goal,body.imm-devices .hm-greet,body.imm-devices .hm-chips,
   body:is(.imm-devices,.imm-apps).has-win:not(.dev-mobile) #omnicards .ocard[data-done]{display:none}
 
   /* what floats keeps clear of the panel, and of the small bar */
-  body.immersive:is(.imm-devices,.imm-apps).dvc-open:not(.has-win):not(.deck-full):not(.dev-mobile) .approval.ap-float,
-  body.immersive:is(.imm-devices,.imm-apps).dvc-open:not(.has-win):not(.deck-full):not(.dev-mobile) #aibubble{right:calc(var(--dvc-w) + 32px)}
-  body.immersive:is(.imm-devices,.imm-apps):not(.dvc-open):not(.has-win):not(.deck-full):not(.dev-mobile) .approval.ap-float{top:calc(var(--dvc-top) + var(--mbh,28px) + 76px)}
   /* a Pi's own screen doesn't animate this; the board just takes its place */
   body.lite-screen.imm-devices{--dvc-t:0ms}
   body.lite-screen #omnibar,body.lite-screen #devchat,body.lite-screen #omnicards{transition-duration:0ms!important;transition-delay:0ms!important}

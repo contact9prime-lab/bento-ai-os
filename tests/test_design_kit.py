@@ -30,6 +30,7 @@ KIT_APPS = {
     "24bb-selfloop.js": "sg-",
     "25d-store.js": "sthead",
     "26g-studio-home.js": "st-home",
+    "06e-push.js": "pn-",
 }
 
 

@@ -88,5 +88,5 @@ function workEnded(ev){
   const here=(ev.cid||ev.id)===currentConv&&!document.hidden&&[...document.querySelectorAll('.win.active #msgs, .win.active #feed')].length;
   if(here||(typeof studioHere==='function'&&ev.kind==='build'&&document.querySelector('.win.active #st-build')))return;
   toast(ev.ok===false?'“'+(ev.title||'Your work')+'” stopped before it was finished.':'“'+(ev.title||'Your work')+'” is ready.',
-    {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000});
+    {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000,key:'work:'+ev.id});
 }

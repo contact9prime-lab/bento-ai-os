@@ -66,7 +66,8 @@ function desktopCard(id,html,onAccept,onDismiss){
   c.innerHTML=html+`<div class="pc-actions">
       ${onAccept?'<button class="pc-go">Open</button>':''}
       <button class="pc-x">Dismiss</button></div>`;
-  $('#desktop').appendChild(c);
+  document.querySelectorAll('#pops .procard').forEach(o=>{if(o.id!=='updcard')o.remove()});   // one card at a time
+  popsAdd(c);
   popIn(c,{origin:'bottom right'});
   const go=c.querySelector('.pc-go');if(go)go.onclick=()=>{c.remove();onAccept()};
   c.querySelector('.pc-x').onclick=()=>{popOut(c,()=>c.remove());if(onDismiss)onDismiss()};
@@ -102,7 +103,7 @@ function showUpdate(ev){
       <button class="pc-go">Update now</button>
       <button class="pc-x">Later</button>
       <button class="pc-skip endbtn">${esc(bumped?'Skip '+ev.latest:'Not this one')}</button></div>`;
-  $('#desktop').appendChild(c);popIn(c,{origin:'bottom right'});
+  popsAdd(c);popIn(c,{origin:'bottom right'});
   c.querySelector('.pc-x').onclick=()=>popOut(c,()=>c.remove());
   c.querySelector('.pc-skip').onclick=()=>{
     /* Skip the MARK, not the version. Skipping "0.2.0" while running 0.2.0 would

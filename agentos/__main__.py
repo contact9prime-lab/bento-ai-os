@@ -5757,6 +5757,62 @@ def _kg_cli(args):
         raise SystemExit(0 if ok else 1)
 
 
+def _notify_cli(args):
+    """`bento notify` — the phones and browsers this account hears from Bento on (agentos/webpush.py).
+    A device is added from itself, because its browser has to ask; from here they are listed, tested
+    and taken off. Read and sent from the account's own file, so it works with the server down."""
+    import asyncio
+    from . import users as usersmod, webpush
+    cfg, store = _open_store(getattr(args, "user", ""))
+    home = usersmod.home_for(usersmod.current() or "")
+    rows, act, want = webpush.devices(home), args.action, " ".join(args.device or []).strip()
+    if not rows:
+        print("  No phone or browser hears from Bento yet. Open Bento on it, then Settings, Channels,\n"
+              "  Notifications, Turn on. It needs an https address.")
+        return
+    hit = rows
+    if want:
+        hit = [d for d in rows if d["id"].startswith(want.lower()) or want.lower() in d["name"].lower()]
+        if len(hit) != 1:
+            print(f"✗ {'No device is' if not hit else 'More than one device is'} called {want}. See: bento notify devices")
+            raise SystemExit(1)
+    if act == "test":
+        got = asyncio.run(webpush.test(home, hit[0]["id"] if want else ""))
+        now = {d["id"]: d for d in webpush.devices(home)}
+        if got["full"]:
+            print(f"✗ {webpush.HOUR_MAX} in an hour is the most Bento sends. Try again later.")
+            raise SystemExit(1)
+        for d in hit:
+            why = "" if d["id"] in got["sent"] else (now.get(d["id"]) or {}).get("last_error") \
+                or "its browser turned notifications off, so it was taken off the list"
+            print(f"  {'✗' if why else '✓'} {d['name']}{': ' + why if why else ': sent'}")
+        if not got["sent"]:
+            raise SystemExit(1)
+        return
+    if act == "off":
+        try:
+            sure = args.yes or input(f"\n  Stop notifying {hit[0]['name'] if want else f'all {len(rows)} devices'}? "
+                                     "[y/N] ").strip().lower() in ("y", "yes")
+        except EOFError:
+            sure = False
+        if not sure:
+            print("  Nothing was changed.")
+            return
+        for name in webpush.remove(home, hit[0]["id"] if want else ""):
+            store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="tui",
+                            action="push.unsubscribe", resource=f"device:{name}", effect="allow", rule="person",
+                            reason="notifications turned off from the terminal", outcome="ok")
+            print(f"✓ {name} no longer hears from Bento.")
+        return
+    for d in hit:
+        off = [w for k, (w, _on) in webpush.KINDS.items() if not d["kinds"][k]]
+        last = time.strftime("%d %b %H:%M", time.localtime(d["last_sent"])) if d["last_sent"] else "nothing sent yet"
+        print(f"  {d['id'][:6]}  {d['name']}  ·  {d['last_error'] or last}")
+        if off:
+            print(f"          not told about: {', '.join(off)}")
+    print("\n  bento notify test [DEVICE]   bento notify off [DEVICE]")
+
+
 def _ways_cli(args):
     """`bento ways` — how you want kinds of work done (agentos/ways.py): the choices your agent
     asked you about and remembered, per company and per agent. Read and changed in the
@@ -15103,6 +15159,13 @@ def main():
     p_kg.add_argument("--setup", action="store_true", help="show/search: include your companies and projects")
     p_kg.add_argument("--limit", type=int, default=60)
     p_kg.add_argument("--user", default="")
+    p_notify = verb("notify", help="the phones and browsers that hear from Bento when it's closed")
+    p_notify.add_argument("action", nargs="?", default="devices", choices=["devices", "test", "off"],
+                          help="devices (the list), test (send one), off (stop one, or all of them)")
+    p_notify.add_argument("device", nargs="*", help="which one: its name or the start of its id. None means all")
+    p_notify.add_argument("--yes", action="store_true", help="don't ask before off")
+    p_notify.add_argument("--user", default="", help="whose devices, on a machine with accounts")
+
     p_ways = verb("ways", help="how you want kinds of work done: here, a tool server, a skill or an agent")
     p_ways.add_argument("action", nargs="?", default="list", choices=["list", "set", "forget"])
     p_ways.add_argument("rest", nargs="*")
@@ -15501,6 +15564,8 @@ def main():
         _browser_cli(args)
     elif args.cmd == "recordings":
         _recordings_cli(args)
+    elif args.cmd == "notify":
+        _notify_cli(args)
     elif args.cmd == "ways":
         _ways_cli(args)
     elif args.cmd == "kg":

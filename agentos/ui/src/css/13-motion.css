@@ -93,11 +93,25 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
    clicks through; only the cards take them. */
 /* Above a dialog's backdrop (.dlg-scrim, 12000): a toast said while a dialog is open is about
    what that dialog just did, and under the blur nobody could read it. */
-#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:12010;display:flex;flex-direction:column;gap:8px;
-  align-items:flex-end;pointer-events:none}
+/* One column for everything that pops up (00m-pops.js measures where it may stand) */
+#pops{position:fixed;right:var(--pop-r,14px);bottom:var(--pop-b,14px);top:calc(var(--mbh) + 10px);width:min(var(--pop-w,440px),calc(100vw - 28px));z-index:12010;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:10px;pointer-events:none;transition:bottom var(--d-base) var(--ease-out)}
+#pops>*{pointer-events:auto;flex:none}
+#pops>.ap-float{order:1}#pops>#pops-more{order:2}#pops>.procard{order:3}#pops>#toasts{order:4}#pops>#aibubble{order:5}
+#pops>.approval.ap-float{position:relative;inset:auto;width:100%;max-width:none;flex:0 1 auto;min-height:150px;max-height:none;margin:0}
+#pops>.ap-float~.ap-float{display:none}      /* one question at a time */
+#pops-more{padding:5px 12px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;color:var(--txt);background:var(--bg2);border:1px solid var(--line);box-shadow:var(--el-2)}
+#pops>.procard{position:relative;inset:auto;width:min(340px,100%)}
+#pops>#aibubble{position:relative;inset:auto}
+body:has(.dlg-scrim,.k-scrim,.wiz) #pops>#aibubble{display:none}
+#toasts{z-index:12010;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;max-width:100%}
 #toasts .toast{position:relative;inset:auto;animation:none;pointer-events:auto;display:flex;align-items:center;gap:10px;
   max-width:min(420px,calc(100vw - 28px));padding:9px 8px 9px 11px;overflow:hidden}
 #toasts .toast-act{flex:none}
+.toast-n{flex:none;font-size:var(--fs-xs);color:var(--dim);font-variant-numeric:tabular-nums}
+/* waiting for you, without sitting on your work: the words fold to one short line */
+#toasts .toast.tucked{border-radius:999px;padding:5px 6px 5px 8px;cursor:pointer}
+#toasts .toast.tucked .toast-t{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm)}
 .toast-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc)}
 .toast.k-ok .toast-ic{background:var(--ok);color:#052e16}
 .toast.k-warn .toast-ic{background:var(--warn);color:#2a1d00}

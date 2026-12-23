@@ -793,9 +793,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
   /* never taller than the screen: the card scrolls and its buttons stay in view */
   max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
 .approval.ap-float .btns{position:sticky;bottom:-13px;background:var(--bg2);margin:11px -13px -13px;padding:11px 13px 13px}
-/* top-right, clear of the toast stack (bottom-right) that announces it, and above it:
-   on a phone the stack is full width and a toast sat over the card's Allow */
-body.dev-mobile .approval.ap-float{right:12px;left:12px;width:auto;max-width:none;top:calc(52px + env(safe-area-inset-top,0px))}
+/* where it stands: the top of the one column of pop-ups (#pops, 13-motion.css) */
 .approval.ap-flash{animation:apFlash .9s ease-out 2}
 @keyframes apFlash{0%{box-shadow:0 0 0 0 var(--warn)}100%{box-shadow:0 0 0 10px transparent}}
 @media (prefers-reduced-motion:reduce){.approval.ap-flash{animation:none;outline:2px solid var(--warn)}}
@@ -1935,11 +1933,25 @@ body.dock-hide.dock-peek #taskbar{transform:translateX(-50%) translateY(0);opaci
    clicks through; only the cards take them. */
 /* Above a dialog's backdrop (.dlg-scrim, 12000): a toast said while a dialog is open is about
    what that dialog just did, and under the blur nobody could read it. */
-#toasts{position:fixed;right:14px;bottom:calc(var(--tbh) + 12px);z-index:12010;display:flex;flex-direction:column;gap:8px;
-  align-items:flex-end;pointer-events:none}
+/* One column for everything that pops up (00m-pops.js measures where it may stand) */
+#pops{position:fixed;right:var(--pop-r,14px);bottom:var(--pop-b,14px);top:calc(var(--mbh) + 10px);width:min(var(--pop-w,440px),calc(100vw - 28px));z-index:12010;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:10px;pointer-events:none;transition:bottom var(--d-base) var(--ease-out)}
+#pops>*{pointer-events:auto;flex:none}
+#pops>.ap-float{order:1}#pops>#pops-more{order:2}#pops>.procard{order:3}#pops>#toasts{order:4}#pops>#aibubble{order:5}
+#pops>.approval.ap-float{position:relative;inset:auto;width:100%;max-width:none;flex:0 1 auto;min-height:150px;max-height:none;margin:0}
+#pops>.ap-float~.ap-float{display:none}      /* one question at a time */
+#pops-more{padding:5px 12px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;color:var(--txt);background:var(--bg2);border:1px solid var(--line);box-shadow:var(--el-2)}
+#pops>.procard{position:relative;inset:auto;width:min(340px,100%)}
+#pops>#aibubble{position:relative;inset:auto}
+body:has(.dlg-scrim,.k-scrim,.wiz) #pops>#aibubble{display:none}
+#toasts{z-index:12010;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;max-width:100%}
 #toasts .toast{position:relative;inset:auto;animation:none;pointer-events:auto;display:flex;align-items:center;gap:10px;
   max-width:min(420px,calc(100vw - 28px));padding:9px 8px 9px 11px;overflow:hidden}
 #toasts .toast-act{flex:none}
+.toast-n{flex:none;font-size:var(--fs-xs);color:var(--dim);font-variant-numeric:tabular-nums}
+/* waiting for you, without sitting on your work: the words fold to one short line */
+#toasts .toast.tucked{border-radius:999px;padding:5px 6px 5px 8px;cursor:pointer}
+#toasts .toast.tucked .toast-t{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm)}
 .toast-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc)}
 .toast.k-ok .toast-ic{background:var(--ok);color:#052e16}
 .toast.k-warn .toast-ic{background:var(--warn);color:#2a1d00}
@@ -2325,16 +2337,14 @@ body.deck-full .deck-wgroup .deck-wframe{width:100%;height:168px}
 
 /* surfaces that sit above the dock must clear the deck too */
 body.deck-open #omnicards{bottom:calc(142px + var(--deckh))}
-body.deck-open #toasts{bottom:calc(var(--tbh) + var(--deckh) + 12px)}
 /* The launcher deliberately does NOT move up with the deck — see 07-startmenu-ctx.css.
    Lifting a 600px menu above a 560px deck on a 900px screen put it off the top. */
 /* Key hints are for a keyboard. On a touch screen ⇧⏎ and alt+1…9 are noise under
    the one result somebody can actually tap. */
 body.dev-touch .omni-hint{display:none}
-body.deck-open .procard{bottom:calc(var(--tbh) + var(--deckh) + 14px)}
 
 /* ================= AI presence bubble (bottom-right) ================= */
-#aibubble{position:fixed;right:16px;bottom:88px;z-index:9400;display:none;align-items:center;gap:9px;
+#aibubble{display:none;align-items:center;gap:9px;
   padding:8px 14px 8px 11px;border-radius:var(--r-full);cursor:pointer;
   background:var(--glass-tint);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
   border:1px solid var(--hairline-strong);box-shadow:var(--el-3),var(--glass-edge);
@@ -2941,7 +2951,10 @@ body.dev-mobile .two-pane .row{flex-wrap:wrap}
 body.dev-mobile .two-pane .row>*{flex:1 1 100%;min-width:0}
 /* toasts: `body.deck-open #toasts` lifts them by the deck's height, and on a
    phone the deck is the screen — the toast came out at y=-18, over the clock */
-body.dev-mobile #toasts{bottom:calc(var(--chrome-b) + 8px);top:auto;left:10px;right:10px;align-items:stretch}
+body.dev-mobile #pops{left:10px;right:10px;width:auto;align-items:stretch}
+body.dev-mobile #pops>#aibubble,body.dev-mobile #pops>#pops-more{align-self:flex-end}
+body.dev-mobile #toasts{align-items:stretch}
+body.dev-mobile #toasts .toast.tucked{align-self:flex-end}
 body.dev-mobile #toasts .toast{max-width:none;min-width:0}
 /* the dock rests on a whole icon at its LEFT edge; `end` snapping kept the
    right edge whole and left the first icon half clipped instead */
@@ -4826,8 +4839,7 @@ body.dev-touch .co-wrow input{width:22px;height:22px}
   body.immersive.imm-hq:not(.has-win):not(.deck-full):not(.dev-mobile) #omnicards .ocard{max-height:calc(100vh - 230px)}
   body.immersive.imm-hq .hm-col{left:auto;right:16px;top:112px;width:min(440px,34vw);padding:0 0 18px;align-items:stretch}
   body.immersive.imm-hq .hm-goal{width:100%}
-  body.immersive.imm-hq:not(.has-win):not(.deck-full) .approval.ap-float,
-  body.immersive.imm-hq:not(.has-win):not(.deck-full) #aibubble{right:calc(min(440px,34vw) + 32px)}
+  /* what pops up stands beside this column: popsFit (00m-pops.js) measures it */
   .of3-ui.hq>.of3-roster{right:auto;left:16px;top:56px;bottom:110px}
   .of3-ui.hq.focused>.of3-zoom{left:282px}
 }
@@ -7146,9 +7158,6 @@ body.imm-devices .hm-goal,body.imm-devices .hm-greet,body.imm-devices .hm-chips,
   body:is(.imm-devices,.imm-apps).has-win:not(.dev-mobile) #omnicards .ocard[data-done]{display:none}
 
   /* what floats keeps clear of the panel, and of the small bar */
-  body.immersive:is(.imm-devices,.imm-apps).dvc-open:not(.has-win):not(.deck-full):not(.dev-mobile) .approval.ap-float,
-  body.immersive:is(.imm-devices,.imm-apps).dvc-open:not(.has-win):not(.deck-full):not(.dev-mobile) #aibubble{right:calc(var(--dvc-w) + 32px)}
-  body.immersive:is(.imm-devices,.imm-apps):not(.dvc-open):not(.has-win):not(.deck-full):not(.dev-mobile) .approval.ap-float{top:calc(var(--dvc-top) + var(--mbh,28px) + 76px)}
   /* a Pi's own screen doesn't animate this; the board just takes its place */
   body.lite-screen.imm-devices{--dvc-t:0ms}
   body.lite-screen #omnibar,body.lite-screen #devchat,body.lite-screen #omnicards{transition-duration:0ms!important;transition-delay:0ms!important}
@@ -9966,8 +9975,6 @@ body.phone:not(.ph-t-home) #omnibar,body.phone:not(.ph-t-home) #omnicards{displa
 body.phone #omnibar #omni-in{min-height:44px;font-size:16px}
 body.phone #omnibar #omni-mic,body.phone #omnibar #omni-chat,body.phone #omnibar #omni-shot{width:44px;height:44px;min-width:44px}
 body.phone #omni-fold{display:none}
-body.phone #toasts{bottom:calc(var(--chrome-b) + 10px)}
-body.phone.ph-t-home:not(.has-win) #toasts{bottom:calc(var(--chrome-b) + 76px)}
 
 /* ---- an open app: the whole screen, with a way back ---- */
 body.phone .win{padding-top:var(--safe-t)}
@@ -9984,9 +9991,7 @@ body.phone .win .tname{font-size:17px;font-weight:650}
 body.phone .ph-shield{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;
   color:var(--ok,#30a46c);cursor:pointer;padding:0}
 /* the approval card rides above the tabs, where a thumb is */
-body.phone .approval.ap-float{top:auto;bottom:calc(var(--chrome-b) + 10px);left:10px;right:10px;max-height:min(70vh,560px)}
 /* on Home the ask bar is there first: the card sits above it, never over it */
-body.phone.ph-t-home:not(.has-win) .approval.ap-float{bottom:calc(var(--chrome-b) + 76px);max-height:min(60vh,520px)}
 body.phone #startmenu{top:var(--safe-t)}
 
 /* iOS zooms the whole page when a field under 16px takes focus, and never zooms back. On a
@@ -10449,6 +10454,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 10px;border-radius:999px;font-size:var(--fs-sm);font-weight:500;
   color:var(--k-mute);background:var(--k-tone);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .k .k-chip.ok,.k .k-chip.warn,.k .k-chip.err,.k .k-chip.acc{font-weight:600}
+.k .k-card-top>.k-chip{flex:none}   /* the words beside it give way, or a phone squeezes the chip under its own text */
 .k .k-chip.ok{color:color-mix(in srgb,var(--ok) 75%,var(--txt));background:color-mix(in srgb,var(--ok) 13%,transparent)}
 .k .k-chip.warn{color:color-mix(in srgb,var(--warn) 60%,var(--txt));background:color-mix(in srgb,var(--warn) 16%,transparent)}
 .k .k-chip.err{color:color-mix(in srgb,var(--err) 80%,var(--txt));background:color-mix(in srgb,var(--err) 12%,transparent)}
@@ -10743,7 +10749,7 @@ body.phone .win .phead:has(#st-q) .psearch{display:none}
 .consent-say{font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
 .consent-box .endbtn{min-height:36px;padding:0 16px;border-radius:10px;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);font-weight:600}
 /* a message said meanwhile goes to the top of a phone, off the buttons */
-body.phone:has(.consent-box) #toasts{top:10px;bottom:auto}
+body.phone:has(.consent-box) #pops{justify-content:flex-start;top:10px}
 body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 
 @media (pointer:coarse){
@@ -11300,39 +11306,68 @@ function toastKind(t,act){
   if(/^[✓✔]|^(saved|done|deleted|removed|linked|copied|imported|installed|updated|allowed|granted|stopped|sent|created|applied|revoked|recorded|moved|renamed|promoted|drafted)\b|now works with/.test(s))return 'ok';
   return 'info';
 }
-/* toast(text) says something happened. toast(text,{label,go,ms,kind}) also offers
-   the one tap that deals with it. Hovering holds it (the bar pauses); a failure
-   stays twice as long as good news, because it is the one that needs reading. */
+/* toast(text) says something happened. toast(text,{label,go,ms,kind,key,until}) also offers the
+   one tap that deals with it. How they behave, and where they stand: 00m-pops.js.
+   `key` is what it's about (a newer one takes its place), `until` is asked every second and ends it. */
 function toast(t,act){
+  act=act||{};
   let box=document.getElementById('toasts');
   if(!box){box=document.createElement('div');box.id='toasts';box.setAttribute('role','status');
-    box.setAttribute('aria-live','polite');document.body.appendChild(box)}
-  const kind=toastKind(t,act);
-  const d=document.createElement('div');d.className='toast k-'+kind;
-  if(kind==='err')d.setAttribute('role','alert');
-  const ms=(act&&act.ms)||(kind==='err'?7000:3800);
-  d.style.setProperty('--toast-ms',ms+'ms');
-  d.innerHTML=`<i class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${TOAST_IC[kind]}"/></svg></i><span class="toast-t"></span>`;
+    box.setAttribute('aria-live','polite')}
+  if(typeof popsAdd==='function')popsAdd(box);else if(!box.isConnected)document.body.appendChild(box);
   // the glyph a caller wrote ("✓ saved") is now the icon; the words stay as written
-  d.querySelector('.toast-t').textContent=String(t==null?'':t).replace(/^\s*[✓✔✗✕✖⚠]\s*/,'');
-  let h=0,left=ms,started=Date.now();
-  const leave=()=>{clearTimeout(h);if(!d.isConnected)return;
+  const kind=toastKind(t,act),words=String(t==null?'':t).replace(/^\s*[✓✔✗✕✖⚠]\s*/,'');
+  const again=[...box.children].find(d=>d._words===words&&!d._gone);
+  if(again&&!act.key){again._again();return again}
+  if(act.key)[...box.children].forEach(d=>{if(d.dataset.key===act.key)d.remove()});
+  const d=document.createElement('div');d.className='toast k-'+kind;d._words=words;
+  if(act.key)d.dataset.key=act.key;
+  if(kind==='err')d.setAttribute('role','alert');
+  const has=!!(act.label&&typeof act.go==='function');
+  // as long as it takes to read, and time to reach for the button when there is one
+  const read=Math.min(9000,Math.max(3200,1800+words.length*48));
+  const ms=act.ms||Math.max(read,kind==='err'?7000:0,has?8000:0),waits=ms>=60000;
+  d.style.setProperty('--toast-ms',ms+'ms');
+  d.innerHTML=`<i class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${TOAST_IC[kind]}</svg></i><span class="toast-t"></span>`;
+  d.querySelector('.toast-t').textContent=words;
+  let h=0,left=ms,started=Date.now(),n=1,held=false,tuck=0,ask=0;
+  const run=()=>{clearTimeout(h);started=Date.now();h=setTimeout(leave,Math.max(900,left))};
+  const hold=()=>{if(held)return;held=true;clearTimeout(h);left-=Date.now()-started;d.classList.add('held');d.classList.remove('tucked')};
+  const free=()=>{if(!held||document.hidden)return;held=false;d.classList.remove('held');run()};
+  const seen=()=>document.hidden?hold():free();
+  const leave=()=>{clearTimeout(h);clearTimeout(tuck);clearInterval(ask);document.removeEventListener('visibilitychange',seen);
+    if(!d.isConnected||d._gone)return;d._gone=true;
     const done=()=>d.remove();
     if(typeof Motion!=='undefined')Motion.run(d,[{transform:'none',opacity:1},{transform:'translateX(40px)',opacity:0}],{duration:180,easing:'cubic-bezier(.4,0,.7,.2)'}).finished.then(done);
     else done()};
-  if(act&&act.label&&typeof act.go==='function'){
+  d._leave=leave;
+  d._again=()=>{n++;let c=d.querySelector('.toast-n');if(!c){c=document.createElement('b');c.className='toast-n';d.querySelector('.toast-t').after(c)}
+    c.textContent='×'+n;left=ms;if(!held)run();
+    const bar=d.querySelector('.toast-bar');if(bar){bar.style.animation='none';void bar.offsetWidth;bar.style.animation=''}};
+  if(has){
     const b=document.createElement('button');b.className='endbtn toast-act';b.textContent=act.label;
-    b.onclick=()=>{d.remove();act.go()};d.classList.add('has-act');d.appendChild(b);
+    b.onclick=()=>{leave();act.go()};d.classList.add('has-act');d.appendChild(b);
   }
   const x=document.createElement('button');x.className='toast-x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';
   x.onclick=leave;d.appendChild(x);
-  const bar=document.createElement('i');bar.className='toast-bar';bar.setAttribute('aria-hidden','true');d.appendChild(bar);
-  d.onmouseenter=()=>{clearTimeout(h);left-=Date.now()-started;d.classList.add('held')};
-  d.onmouseleave=()=>{started=Date.now();h=setTimeout(leave,Math.max(900,left));d.classList.remove('held')};
+  if(waits)tuck=setTimeout(()=>{if(!held)d.classList.add('tucked')},9000);      // it waits, without sitting on your work
+  else{const bar=document.createElement('i');bar.className='toast-bar';bar.setAttribute('aria-hidden','true');d.appendChild(bar)}
+  if(typeof act.until==='function')ask=setInterval(()=>{let end=false;try{end=act.until()}catch(e){}if(end)leave()},1000);
+  d.onmouseenter=hold;d.onmouseleave=free;
+  document.addEventListener('visibilitychange',seen);
+  // a flick to the side sends it away, on a touch screen
+  let x0=null;
+  d.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){x0=e.clientX;hold()}});
+  d.addEventListener('pointermove',e=>{if(x0!==null){const dx=e.clientX-x0;d.style.transform=Math.abs(dx)>6?`translateX(${dx}px)`:''}});
+  const up=e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>70){d.remove();leave()}else{d.style.transform='';free()}};
+  d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
   box.prepend(d);
-  while(box.children.length>5)box.lastChild.remove();   // never stack unbounded
+  // three at most: good news goes first, then the oldest without a button
+  const list=()=>[...box.children].filter(c=>!c._gone);
+  while(list().length>3){const l=list().reverse();
+    (l.find(c=>c!==d&&!c.classList.contains('has-act')&&!c.classList.contains('k-err'))||l.find(c=>c!==d&&!c.classList.contains('has-act'))||l[0]).remove()}
   if(typeof Motion!=='undefined')Motion.run(d,[{transform:'translateX(40px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
-  h=setTimeout(leave,ms);
+  if(document.hidden)hold();else run();
   return d;
 }
 const fmtBytes=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';
@@ -13375,6 +13410,85 @@ function kTodo(steps){
 }
 /* a room that holds a picture on one side and words on the other; one under the other when it's narrow */
 function kStage(pic,...side){const g=kEl('div','k-stage'),s=kEl('div','k-stack');kKids(s,side);if(pic)g.append(pic);else g.className='k-stage alone';g.append(s);return g}
+/* ================= Pop-ups: one column, and room made for it =================
+   Asked for as "look at toasts and pop ups for experience, they overlap or stick around, they need
+   to just be intuitive". There were four things that each placed themselves in a corner: the toasts,
+   a floating approval card, the card Bento leaves (an idea, an update) and the bubble that says who
+   is working. Two at once sat on each other, and on a phone they sat on the ask box.
+
+   Now they stand in one column (#pops): what needs an answer on top, then a card, then toasts, then
+   the bubble. The column stands clear of what you're using: the dock, the ask box, a phone's tabs,
+   Chat's message box, measured where they are (popsFit), not guessed.
+
+   What a toast does (toast() in 00-core.js):
+   - it stays as long as it takes to read, longer with a button, and waits while you point at it or
+     while the page is in the background;
+   - the same words said again are one toast with a count, and a new word about the same thing
+     (`key`) takes the old one's place;
+   - at most three; one with a button is the last to go;
+   - one that waits for you (`ms` of a minute or more) tucks into a small pill after a few seconds,
+     so it never sits on your work, and goes when what it's about is settled (`until`).
+
+   GUI, SUI and the phone: this. TUI: its own line at the bottom. */
+var POPS=POPS||{t:0};
+
+function popsHost(){
+  let h=document.getElementById('pops');
+  if(!h){h=document.createElement('div');h.id='pops';document.body.appendChild(h);
+    addEventListener('resize',()=>popsFit())}
+  return h;
+}
+function popsAdd(el){const h=popsHost();if(el.parentNode!==h)h.appendChild(el);popsFit();popsWatch();return el}
+/* something of ours is up: keep the column clear of what moves under it, and stop when it's empty */
+function popsWatch(){
+  if(POPS.t)return;
+  POPS.t=setInterval(()=>{
+    const h=document.getElementById('pops');
+    if(!h||!popsShown(h)){clearInterval(POPS.t);POPS.t=0;return}
+    if(!document.hidden)popsFit();
+  },700);
+}
+function popsShown(h){
+  return [...h.children].some(c=>c.id==='toasts'?c.childElementCount:c.id==='aibubble'?c.classList.contains('on'):c.id!=='pops-more');
+}
+/* What is in the way at the bottom of the column, on screen now. Only things that hug the bottom
+   count: a window that reaches down there is what the column stands on. */
+var POPS_CLEAR=['#taskbar','#omnibar','#ptabs','#kiosk-hud','.win.active #combox','.win.active .cp-in','.win.active .ide-foot'];
+function popsFit(){
+  const h=document.getElementById('pops');if(!h)return;
+  const W=innerWidth,H=innerHeight,phone=document.body.classList.contains('dev-mobile')||document.body.classList.contains('phone');
+  // a scene that keeps its conversation in a column on the right: stand beside it
+  let right=14;
+  const col=document.querySelector('#home .hm-col');
+  if(!phone&&!document.body.classList.contains('has-win')&&!document.body.classList.contains('deck-full'))
+    [col,document.getElementById('omnicards'),document.getElementById('omnibar'),document.getElementById('devchat')].forEach(e=>{const r=popsBox(e);
+      if(r&&r.left>W*.5&&r.width<W*.45)right=Math.max(right,W-r.left+16)});
+  // Home in the middle of the screen: keep to the room beside it
+  let wide=440;const cr=popsBox(document.querySelector('#home .hm-goal'));
+  if(cr&&!phone&&!document.body.classList.contains('has-win')&&cr.right<W-right-280)wide=Math.min(440,W-right-cr.right-16);
+  h.style.setProperty('--pop-w',wide+'px');
+  const L=phone?0:W-right-wide,R=W-right;
+  let up=14;
+  POPS_CLEAR.forEach(s=>document.querySelectorAll(s).forEach(e=>{
+    const r=popsBox(e);if(!r||r.right<L||r.left>R)return;
+    if(r.bottom<H-140||r.top<H*.45)return;
+    up=Math.max(up,H-r.top+10)}));
+  h.style.setProperty('--pop-r',right+'px');h.style.setProperty('--pop-b',Math.min(up,H*.5)+'px');
+  // several questions waiting: one at a time, and it says how many come after
+  const asks=h.querySelectorAll('.ap-float').length;
+  let more=document.getElementById('pops-more');
+  if(asks>1){if(!more){more=document.createElement('div');more.id='pops-more';h.appendChild(more)}
+    more.textContent=(asks-1)+(asks===2?' more question after this one':' more questions after this one')}
+  else if(more)more.remove();
+}
+function popsBox(e){
+  if(!e||!e.isConnected)return null;
+  const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return null;
+  const s=getComputedStyle(e);if(s.visibility==='hidden'||s.display==='none'||+s.opacity<.05)return null;
+  return r;
+}
+/* a toast about something that is settled now: take it away wherever it was answered */
+function toastDone(key){document.querySelectorAll('#toasts .toast').forEach(t=>{if(t.dataset.key===key&&t._leave)t._leave()})}
 /* ================= app icon system =================
    Squircle tiles: a curated duotone gradient + a white SVG glyph per app.
    Unknown / user-built apps fall back to their emoji on a generated gradient tile. */
@@ -18001,7 +18115,7 @@ async function homeLoad(force){
   return HOME.d;
 }
 function homeHere(){return !(typeof zeroFace==='function'&&zeroFace())}      // a Zero's work is on its hub
-function homeSeen(){return document.body.classList.contains('phone')||!document.body.classList.contains('has-win')}
+function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(HOME.t)return;
@@ -18128,6 +18242,13 @@ setTimeout(()=>{homeLoad(true).then(()=>{
   let id='';try{id=sessionStorage.getItem('home.open')||''}catch(e){}
   if(id)HOME.open=id;
 })},700);
+/* is Home's column on screen, with something in it? (some scenes hide it, a kiosk has none) */
+function homeBoxShown(){
+  const g=document.querySelector(document.body.classList.contains('phone')?'#ph-home .ph-goal':'#home .hm-goal');
+  if(!g||g.hidden)return false;const r=g.getBoundingClientRect();
+  if(r.height<4||r.width<4)return false;
+  const win=document.body.classList.contains('has-win');return !win;
+}
 /* ================= themes ================= */
 // A theme is not just colors — it can carry a web font and extra CSS that restyles the whole
 // desktop (taskbar, windows, icons, widgets). Built-in themes:
@@ -20982,7 +21103,7 @@ function browserAttention(ev){
   }
   if(BROWSER_STATE.toast&&BROWSER_STATE.toast.isConnected)BROWSER_STATE.toast.remove();
   BROWSER_STATE.toast=toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} is waiting for ${what} in the browser${ev.site?' on '+ev.site:''}`,
-    {kind:'warn',ms:120000,label:'Show me',go:()=>openApp('browser')});
+    {kind:'warn',ms:120000,key:'browser-wall',label:'Show me',go:()=>openApp('browser')});
   if(typeof suiAttention==='function')suiAttention();
 }
 
@@ -21924,7 +22045,8 @@ var PLACES=[
   ['Permissions settings','settings','Settings → Permissions',['permissions','autonomy','paranoid','balanced','full autonomy','ledger','audit','untrusted','injection','grants','security'],placeSettings('permissions')],
   ['Free talk','settings','Settings → Agents',['free talk','let them talk','agent talk','agent to agent','agents talking','talk log','open floor'],placeSettings('agent','Working together')],
   ['Executors','settings','Settings → Executors',['executor','executors','hands','folders','folder access','claude code','codex','antigravity cli','agy','sandbox','reach'],placeSettings('executors')],
-  ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot','notify','notifications'],placeSettings('channels')],
+  ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot'],placeSettings('channels')],
+  ['Notifications','settings','Settings → Channels → Notifications',['notification','notifications','notify','push','push notifications','lock screen','alert','alerts','tell my phone','buzz my phone','ping me'],placeSettings('channels','Notifications')],
   ['Accounts','settings','Settings → Accounts',['account','accounts','mail','email','gmail','outlook','calendar','imap','caldav','sign in','google','microsoft'],placeSettings('accounts')],
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],
   ['Change shortcuts','settings','Settings → Shortcuts',['shortcut','shortcuts','keyboard','keys','hotkey','hotkeys','key binding','rebind','change a key'],placeSettings('keys')],
@@ -24069,6 +24191,7 @@ function phoneMorePaint(){
     <div class="ph-id">${typeof avatarImg==='function'?avatarImg('@agent','ph-face'):''}
       <span><b>${esc(who)}</b><em>${esc([me.multiuser?(me.display||me.name||''):'',host,brain].filter(Boolean).join(' · '))}</em></span></div>
     ${phoneInstallCard(true)}
+    ${typeof pushCard==='function'&&!(typeof zeroFace==='function'&&zeroFace())?'<div id="ph-push"></div>':''}
     <div class="ph-rows">${apps.map(r=>row('app:'+r[0],appIcon(r[0],34),r[1],r[2])).join('')}</div>
     <div class="ph-rows">
       ${row('notif',`<span class="ph-ric">${typeof svgBell==='function'?svgBell(18):''}</span>`,'Notifications','')}
@@ -24083,6 +24206,7 @@ function phoneMorePaint(){
   if(box.dataset.h===html)return;
   box.dataset.h=html;box.innerHTML=html;
   phoneInstallWire(box);
+  if(phoneEl('ph-push'))pushCard(phoneEl('ph-push'),true);   // 06e-push.js
   box.querySelectorAll('.ph-row[data-a]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.a;
     if(a.startsWith('app:'))openApp(a.slice(4));
@@ -24225,6 +24349,253 @@ function phoneOpenParam(){
   if(['chat','brief'].indexOf(want)>=0){if(typeof openApp==='function')openApp(want)}
   else if(want==='apps'&&typeof phoneOn==='function'&&phoneOn())phoneTab('apps');
 }
+/* ================= Notifications on this phone or browser =================
+   One card in two places: Settings → Channels → Notifications, and the phone's More tab.
+   It says where this browser stands and why, in one sentence, because each road to a
+   notice has a different thing in the way: a plain-http address, an iPhone that hasn't
+   put Bento on its Home Screen, a browser that was told no. Below it are this account's
+   devices, what each one hears about, and a test.
+
+   The rest of the file is the page's half of agentos/webpush.py: it tells the machine when
+   it is in front of somebody (a notice goes out only when no page is), and it opens the
+   place a tapped notice points at, from a closed list.
+
+   GUI and the phone: this. TUI: `bento notify`. SUI and the kiosk: they are the machine's own
+   screen, which is always lit, so they have nothing to turn on, and they count as "in front of
+   somebody" only while they are being used.
+
+   Built from the kit: text nodes only, no class but the kit's. State is `var` (the bundle). */
+var PUSH={st:null,me:'',busy:false,err:'',asked:false,used:Date.now(),told:null,open:{},wantOn:null};
+var PUSH_BEAT_MS=30000, PUSH_IDLE_MS=5*60000;
+
+/* ---- where this browser stands ---- */
+function pushOwnScreen(){
+  return (typeof suiActive==='function'&&suiActive())||document.body.classList.contains('kiosk');
+}
+/* 'own' | 'http' | 'home' | 'none' | 'blocked' | 'off' | 'on' */
+function pushStand(){
+  if(pushOwnScreen())return 'own';
+  if(!window.isSecureContext)return 'http';
+  // an iPhone's browser has no push until the page is opened from its own icon
+  if(phoneIOS()&&!phoneStandalone())return 'home';
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return 'none';
+  if(Notification.permission==='denied')return 'blocked';
+  return PUSH.me&&PUSH.st&&PUSH.st.devices.some(d=>d.id===PUSH.me)?'on':'off';
+}
+function pushDeviceName(){
+  const ua=navigator.userAgent||'';
+  const on=/iphone/i.test(ua)?'iPhone':/ipad/i.test(ua)||(phoneIOS()&&!/iphone|ipod/i.test(ua))?'iPad':/android/i.test(ua)?'Android phone'
+    :/cros/i.test(ua)?'Chromebook':/mac/i.test(ua)?'Mac':/windows/i.test(ua)?'Windows computer':/linux/i.test(ua)?'Linux computer':'device';
+  const by=/edg\//i.test(ua)?'Edge':/firefox|fxios/i.test(ua)?'Firefox':/samsungbrowser/i.test(ua)?'Samsung Internet':/chrome|crios/i.test(ua)?'Chrome':/safari/i.test(ua)?'Safari':'';
+  const name=on.charAt(0).toUpperCase()+on.slice(1);
+  return phoneStandalone()?name+', Bento app':by?name+', '+by:name;
+}
+function pushBytes(b64){
+  const s=atob((b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from(s,c=>c.charCodeAt(0));
+}
+/* the id the server gives an endpoint, worked out here, so it never has to send one back */
+async function pushId(endpoint){
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+}
+async function pushSub(){
+  if(!window.isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window))return null;
+  const r=await navigator.serviceWorker.getRegistration('/');
+  return r?r.pushManager.getSubscription():null;
+}
+async function pushSend(path,body,method){
+  const r=await fetch('/api/push/'+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Bento answered '+r.status+'.');
+  return d;
+}
+async function pushLoad(){
+  try{
+    const sub=await pushSub().catch(()=>null);
+    PUSH.me=sub?await pushId(sub.endpoint):'';
+    PUSH.st=await apiJSON('/api/push/devices');
+    PUSH.asked=true;
+    // this browser still holds the permission and the machine lost the row (a restore, another
+    // account signed in here): only when the person turned it on in this account's name
+    if(sub&&Notification.permission==='granted'&&!PUSH.st.devices.some(d=>d.id===PUSH.me)&&pushWasOn())
+      PUSH.st=await pushSend('subscribe',{subscription:sub.toJSON(),name:pushDeviceName()});
+  }catch(e){PUSH.asked=true;PUSH.err=PUSH.st?'':String(e.message||e)}
+  pushPaint();
+}
+function pushWho(){return (typeof USERS!=='undefined'&&USERS.me&&USERS.me.id)||'me'}
+function pushWasOn(){try{return localStorage.getItem('push.on')===pushWho()}catch(e){return false}}
+function pushKeep(on){try{if(on)localStorage.setItem('push.on',pushWho());else localStorage.removeItem('push.on')}catch(e){}}
+
+/* ---- on and off ---- */
+async function pushOn(){
+  if(PUSH.busy)return;
+  PUSH.busy=true;PUSH.err='';pushPaint();
+  try{
+    // asked first and straight from the tap: Safari drops the question after anything slow
+    const p=await Notification.requestPermission();
+    if(p==='granted'){
+      await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+      const reg=await navigator.serviceWorker.ready,key=pushBytes((await apiJSON('/api/push/key')).key);
+      let sub=await reg.pushManager.getSubscription();
+      // made for another machine's key (this address served a different Bento once): made again
+      const had=sub&&sub.options&&sub.options.applicationServerKey;
+      if(had&&!pushSame(new Uint8Array(had),key)){await sub.unsubscribe();sub=null}
+      sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      const d=await pushSend('subscribe',{subscription:sub.toJSON(),name:pushDeviceName()});
+      PUSH.st=d;PUSH.me=d.id;pushKeep(true);PUSH.told=null;pushTell();
+      toast('Notifications are on for this device.',{kind:'ok'});
+    }else if(p==='default')PUSH.err='You closed the question, so nothing changed.';
+  }catch(e){
+    PUSH.err=e&&e.name==='AbortError'?'This browser couldn’t reach its own notification service. Some browsers keep it switched off in their settings.'
+      :String((e&&e.message)||e);
+  }
+  PUSH.busy=false;pushPaint();
+}
+function pushSame(a,b){return a.length===b.length&&a.every((x,i)=>x===b[i])}
+async function pushOff(id){
+  try{
+    if(id===PUSH.me){
+      const sub=await pushSub().catch(()=>null);
+      if(sub)await sub.unsubscribe().catch(()=>{});
+      pushKeep(false);PUSH.me='';
+    }
+    PUSH.st=await pushSend('unsubscribe',{id});
+  }catch(e){PUSH.err=String(e.message||e)}
+  pushPaint();
+}
+/* Signing out on this browser (usersSignOut): its notices go too, or they would keep arriving on a
+   phone somebody else is about to hold. Never holds the sign-out up. */
+async function pushForget(){
+  try{const sub=await pushSub();if(!sub)return;
+    const id=await pushId(sub.endpoint);
+    await Promise.race([pushSend('unsubscribe',{id}).then(()=>sub.unsubscribe()),new Promise(r=>setTimeout(r,2500))]);
+    pushKeep(false)}catch(e){}
+}
+async function pushKind(id,kind,on){
+  try{PUSH.st=await pushSend('kinds',{id,kinds:{[kind]:on}},'PUT')}catch(e){PUSH.err=String(e.message||e)}
+  pushPaint();
+}
+async function pushTest(id,b){
+  if(b)b.disabled=true;
+  try{const d=await pushSend('test',{id});PUSH.st=d;
+    toast(d.ok?'Sent. It should show in a moment.':d.error,{kind:d.ok?'ok':'err'})}
+  catch(e){toast(String(e.message||e),{kind:'err'})}
+  pushPaint();
+}
+
+/* ---- the card ---- */
+function pushWhen(t){
+  if(!t)return '';
+  const s=Date.now()/1000-t;
+  if(s<90)return 'just now';
+  if(s<3600)return Math.round(s/60)+' minutes ago';
+  if(s<86400){const h=Math.round(s/3600);return h===1?'an hour ago':h+' hours ago'}
+  return new Date(t*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+}
+function pushTop(st,short){
+  const card=(o,...kids)=>kCard({mark:{icon:'bell'},...o},...kids);
+  if(st==='own')return card({title:'Turn these on from your phone',
+    sub:'This is the machine’s own screen. Open Bento on your phone or another computer and turn notifications on there.'});
+  if(st==='http'){
+    const tail=typeof tailHttpPage==='function'&&tailHttpPage();
+    return card({title:'Notifications need a secure address',
+      sub:'This page came over plain http, and browsers only allow notifications over https. Tailscale, a Cloudflare tunnel or your own certificate gives you one.'},
+      kBar({},tail?kBtn('Use the https address',e=>tailHttpsGo('/',e.currentTarget),{kind:'primary'})
+        :kBtn('Open Remote access',()=>placeSys(1)(),{})));
+  }
+  if(st==='home')return card({title:'Put Bento on your Home Screen first',
+    sub:'An iPhone or iPad only lets an app on the Home Screen notify you. Tap Share, then Add to Home Screen, and open Bento from its icon. It needs iOS 16.4 or newer.'});
+  if(st==='none')return card({title:'This browser can’t show them',
+    sub:'It has no notification service. Chrome, Edge, Firefox and Safari do.'});
+  if(st==='blocked')return card({title:'This browser is blocking them',
+    sub:phoneStandalone()&&phoneIOS()?'Open the Settings app, then Notifications, then Bento, and allow them. Then come back here.'
+      :'Open the site settings beside the address (the lock or the sliders), allow notifications, and load this page again.'});
+  if(st==='on')return card({title:'On for this device',sub:'You hear from Bento when no page of it is open in front of you.',
+    side:kChip('On','ok')},kBar({},kBtn('Send a test',e=>pushTest(PUSH.me,e.currentTarget)),
+      short?kBtn('What it hears about',()=>placeSettings('channels','Notifications')(),{kind:'quiet'}):kBtn('Turn off',()=>pushOff(PUSH.me),{kind:'quiet'})));
+  return card({title:'Hear from Bento when it’s closed',
+    sub:'A step that needs your yes, today’s step, or long work that finished. The lock screen shows who asks, not the details.'},
+    kBar({},kBtn(PUSH.busy?'Turning on…':'Turn on',pushOn,{kind:'primary',icon:'bell',disabled:PUSH.busy})));
+}
+function pushKindsOf(d){return PUSH.st.kinds.map(k=>kCheck(k.words,d.kinds[k.id],on=>pushKind(d.id,k.id,on)))}
+function pushDevRow(d){
+  const mine=d.id===PUSH.me;
+  const sub=d.last_error||(d.last_sent?'Last notified '+pushWhen(d.last_sent):'Added '+pushWhen(d.added));
+  const fold=kFold('What it hears about',{open:PUSH.open[d.id]!==undefined?PUSH.open[d.id]:mine},...pushKindsOf(d));
+  fold.addEventListener('toggle',()=>{PUSH.open[d.id]=fold.open});
+  return kCard({mark:{icon:/phone|pad|android/i.test(d.name)?'k_phone':'k_layout'},title:d.name,sub,
+    side:mine?kChip('This device'):kBtn('Remove',()=>pushOff(d.id),{size:'sm',kind:'quiet'})},fold);
+}
+/* The card, in `host`. `short` is the phone's More tab: where this phone stands, with a door to the
+   rest. A host is found again on every paint, because the page around it is drawn again. */
+function pushCard(host,short){
+  if(!host)return;
+  short=short||host.getAttribute('data-push')==='short';
+  host.setAttribute('data-push',short?'short':'');
+  if(!PUSH.asked){host.replaceChildren(kInline(kText('Checking…')));pushLoad();return}
+  // this one first: it is the one in your hand
+  const st=pushStand(),devs=((PUSH.st&&PUSH.st.devices)||[]).slice().sort((a,b)=>(b.id===PUSH.me)-(a.id===PUSH.me));
+  host.replaceChildren(kInline(pushTop(st,short),
+    PUSH.err?kNote(PUSH.err,'warn'):null,
+    short?null:devs.length?kSec({title:'Your devices',sub:'Each of these hears from Bento, about what you leave ticked.'},kStack(...devs.map(pushDevRow))):null));
+}
+function pushPaint(){document.querySelectorAll('[data-push]').forEach(h=>pushCard(h))}
+
+/* ---- is anybody looking? ----
+   Said over the socket when the page is shown or hidden, and every half minute while it is
+   shown, so a closed laptop stops counting by itself. The machine's own screen is never hidden,
+   so there it counts as looked at only for a few minutes after somebody touched it. */
+function pushLooking(){
+  if(document.visibilityState==='hidden')return false;
+  return !pushOwnScreen()||Date.now()-PUSH.used<PUSH_IDLE_MS;
+}
+function pushTell(){
+  if(typeof ws==='undefined'||!ws||ws.readyState!==1)return;
+  const v=pushLooking();
+  if(!v&&PUSH.told===false)return;              // hidden is said once
+  PUSH.told=v;
+  try{ws.send(JSON.stringify({type:'seen',visible:v,device:PUSH.me}))}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>pushTell());
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,()=>{
+  const was=Date.now()-PUSH.used;PUSH.used=Date.now();if(was>PUSH_IDLE_MS)pushTell()},{passive:true,capture:true}));
+setInterval(()=>pushTell(),PUSH_BEAT_MS);
+
+/* ---- a tapped notice opens its place ----
+   `open` is "kind:name", from the worker or from the address. A closed list: anybody can type
+   an address, and a name that isn't there opens its app and nothing else. */
+var PUSH_GO={
+  approval:id=>{let n=0;const go=()=>{if(APPROVALS[id])return approvalReveal(id);
+    if(++n<12)return setTimeout(go,400);              // the socket brings the card a moment after the page
+    const rest=Object.keys(APPROVALS);if(rest.length)approvalReveal(rest[0]);else toast('That one was already settled. Nothing is waiting for you.')};go()},
+  brief:id=>{if(id&&typeof stageOpenRef==='function')stageOpenRef('brief:'+id);else openApp('brief')},
+  goal:id=>{if(id&&typeof goalOpen==='function')goalOpen(id);else openApp('goals')},
+  chat:id=>{openApp('chat');if(id)setTimeout(()=>openConv(id),250)},
+  app:id=>{if(APPS['ua_'+id])openApp('ua_'+id);else openApp('studio')},
+  studio:()=>openApp('studio'),
+  project:n=>{openApp('projects');if(n)projOpen(n)},
+  mission:n=>{if(n)jobStudio(n);else openApp('jobs')},
+  security:()=>placeSettings('permissions','Security')()
+};
+function pushGo(open){
+  open=String(open||'');
+  const i=open.indexOf(':'),kind=i<0?'':open.slice(0,i),name=open.slice(i+1,i+121);
+  if(!Object.prototype.hasOwnProperty.call(PUSH_GO,kind)||!/^[\p{L}\p{N}_ .,@&'()-]*$/u.test(name))return;
+  try{PUSH_GO[kind](name)}catch(e){}
+}
+function pushOpenParam(){
+  let n='';
+  try{n=new URLSearchParams(location.search).get('n')||''}catch(e){return}
+  if(!n)return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>pushGo(n),900);
+}
+if('serviceWorker' in navigator&&navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data&&e.data.type==='push-open')pushGo(e.data.open)});
+addEventListener('load',()=>{pushOpenParam();
+  // which device this page is, so a notice is never repeated on the phone that just answered it
+  setTimeout(()=>{pushSub().then(async s=>{if(s){PUSH.me=await pushId(s.endpoint);PUSH.told=null;pushTell();if(pushWasOn()&&!PUSH.asked)pushLoad()}}).catch(()=>{})},3000)});
 /* ================= desktop widgets =================
    Every app has two surfaces: the desktop window (the whole application) and a
    widget (the one glanceable fact). The widget's size is a property of the APP —
@@ -25077,6 +25448,8 @@ async function reloadIfServerUp(tries){
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{if(RELOAD_WANT.on&&RELOAD_WANT.dropped)return location.reload();   // back after the restart
+    // is this page in front of somebody? A phone is told things only when none is (06e-push.js)
+    if(typeof PUSH==='object'&&PUSH){PUSH.told=null;pushTell()}
     setStatus(true);if(sendBtn&&input)sendBtn.disabled=!input.value.trim();
     // a reconnect is usually a restart: is this page the build that is now running?
     if(typeof updateWaitingCheck==='function')setTimeout(updateWaitingCheck,1500);
@@ -25182,17 +25555,21 @@ function approvalShown(b){
     const t=document.elementFromPoint(px,py);return !!(t&&b.contains(t))});
 }
 function approvalVisible(id){
-  return [...document.querySelectorAll('[id="ap-'+id+'"]')].some(approvalShown);
+  const all=[...document.querySelectorAll('[id="ap-'+id+'"]')];
+  if(all.some(approvalShown))return true;
+  // floats are answered one at a time: one behind the first is counted under it, not lost
+  const first=document.querySelector('#pops>.ap-float');
+  return !!(first&&all.some(b=>b.parentNode===first.parentNode)&&approvalShown(first));
 }
 function approvalFloat(ev){
   // one float per approval; an existing one is brought back to the top of the page
   const had=document.querySelector('[id="ap-'+ev.id+'"].ap-float');
-  if(had){if(had.nextSibling)document.body.appendChild(had);return had}
+  if(had){popsFit();return had}
   // "another chat" only when it came from one: an app's question, or a build's, has none
   const box=buildApprovalBox(ev,!ev.conversation_id||ev.conversation_id===(typeof currentConv!=='undefined'?currentConv:''));
   box.classList.add('ap-float');
-  document.body.appendChild(box);
-  box.addEventListener('click',()=>setTimeout(()=>{if(box.classList.contains('resolved'))box.remove()},1000));
+  popsAdd(box);
+  box.addEventListener('click',()=>setTimeout(()=>{if(box.classList.contains('resolved')){box.remove();popsFit()}},1000));
   return box;
 }
 /* Where a waiting card belongs NOW. The place a card was put can stop existing (the
@@ -25466,7 +25843,7 @@ function aiBubble(){
     b.innerHTML='<span class="ab-orb"></span><span class="ab-t"></span><span class="ab-n"></span>'
       +'<button class="ab-stop" title="Stop the agent (Ctrl+.)">◼</button>'
       +'<button class="ab-x" title="Hide this until the next turn" aria-label="Hide">✕</button>';
-    document.body.appendChild(b);
+    popsAdd(b);
     b.querySelector('.ab-stop').onclick=e=>{e.stopPropagation();stopAllAgents()};
     // Hide is a person's choice about this turn, not about turns to come: the ones
     // running now stay hidden, and the next one shows again. Stop is still ◼.
@@ -25481,7 +25858,10 @@ function aiBubble(){
     };
   }
   AIB.snooze.forEach(c=>{if(!RUNNING.has(c))AIB.snooze.delete(c)});
-  const off=[...RUNNING].filter(c=>!turnOnScreen(c)&&!AIB.snooze.has(c)),n=off.length;
+  // Home lists what is being worked on: with it in view the bubble would say the same thing twice
+  const home=typeof HOME!=='undefined'&&HOME&&HOME.d&&homeSeen()&&homeBoxShown();
+  if(home)AIB.seen=0;
+  const off=home?[]:[...RUNNING].filter(c=>!turnOnScreen(c)&&!AIB.snooze.has(c)),n=off.length;
   if(n)AIB.last=off[0];
   // The bubble is often the only thing on screen saying a turn exists — on the
   // desktop, with Chat closed. "is working" for four minutes is not a report,
@@ -25492,6 +25872,7 @@ function aiBubble(){
                :(AIB.seen?`${agentName()} replied`:'');
   b.classList.toggle('on',!!(n||AIB.seen));
   b.classList.toggle('busy',!!n);
+  if(n||AIB.seen){popsFit();popsWatch()}
   b.querySelector('.ab-stop').style.display=n?'':'none';
   b.querySelector('.ab-t').textContent=label;
   const badge=b.querySelector('.ab-n');
@@ -25765,7 +26146,7 @@ function handle(ev){
       approvalWatch();
       // what it is for, cut short: the card has the rest
       { const g=apCard(ev).goal||ev.name||'a step';
-        const tt=toast('Approval needed: '+(g.length>70?g.slice(0,69)+'…':g),{kind:'warn',ms:12000,label:'Review',go:()=>approvalReveal(ev.id)});
+        const tt=toast('Approval needed: '+(g.length>70?g.slice(0,69)+'…':g),{kind:'warn',ms:12000,key:'approval',until:()=>!APPROVALS[ev.id],label:'Review',go:()=>approvalReveal(ev.id)});
         if(tt)tt.dataset.approval=ev.id;
         // the toast is a door to the card; once the card is on screen it is in the way
         // (on a phone it sat over the card's own Allow button)
@@ -25875,13 +26256,13 @@ function handle(ev){
     // somebody new wrote to the bot: the owner decides here as well as on their phone
     case 'telegram_request':
       toast('📩 '+(ev.group?'The Telegram group '+(ev.title||'')+' is waiting for you'+(ev.text?': “'+ev.text+'”':''):(ev.title||'Someone')+' wants to talk to '+agentName()+' on Telegram: “'+(ev.text||'')+'”'),
-        {kind:'warn',ms:60000,label:'Allow',go:()=>{if(ev.member)tgMember(ev.chat_id,ev.member,'allowed');else tgAllow(ev.chat_id,1);
+        {kind:'warn',ms:60000,key:'tg:'+ev.chat_id,label:'Allow',go:()=>{if(ev.member)tgMember(ev.chat_id,ev.member,'allowed');else tgAllow(ev.chat_id,1);
           toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
       refreshApp('telegram');if(typeof chanAuthPaint==='function')chanAuthPaint();break;
     // the same question for WhatsApp: this account's desktop is one of the places it is asked
     case 'whatsapp_request':
       toast('📩 '+(ev.group?'The WhatsApp group '+(ev.title||'')+' is waiting for you: “'+(ev.text||'')+'”':(ev.title||'Someone')+' wants to talk to '+agentName()+' on WhatsApp: “'+(ev.text||'')+'”'),
-        {kind:'warn',ms:60000,label:'Allow',go:()=>{waAllow(ev.wa_id,1);toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
+        {kind:'warn',ms:60000,key:'wa:'+ev.wa_id,label:'Allow',go:()=>{waAllow(ev.wa_id,1);toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
       if(typeof waPanel==='function')waPanel();if(typeof chanAuthPaint==='function')chanAuthPaint();break;
     case 'whatsapp_chats': if(typeof waPanel==='function')waPanel(); if(typeof chanAuthPaint==='function')chanAuthPaint(); break;
     case 'knowledge_update': refreshApp('memory'); refreshApp('kg'); refreshApp('profile'); break;
@@ -29122,7 +29503,7 @@ function setTab(body,all){
   }
   if(want('channels')){
     P.push(`<h2>Channels</h2><p class="lead">Every way you can reach this agent, and who can use each one. ${pInfo('They all share the same agent, memory and tools. What changes is who can speak through each one and how much it’s trusted.')}</p>`);
-    P.push(`<div id="chan-list" data-f="channels telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
+    P.push(`<div id="chan-list" data-f="channels notifications push phone lock screen alert telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
     setTimeout(renderChannels,0);   // live state, not part of cfg
   }
   if(want('accounts')){
@@ -30255,12 +30636,14 @@ async function renderChannels(){
   const own=d.channels.filter(c=>!c.builtin),built=d.channels.filter(c=>c.builtin);
   var html=`<h3 class="chsec">Authorization</h3><div class="pgroup chan" id="chan-auth"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Approvals</h3><div class="pgroup chan" id="chan-approvals"><p class="mut">checking…</p></div>`
+    +`<h3 class="chsec">Notifications</h3><div id="chan-push"></div>`
     +(own.length?`<h3 class="chsec">Ways to reach it</h3>`+own.map(chanCard).join(''):'')
     +(built.length?`<h3 class="chsec">Built in <span class="mut">always on</span></h3>`+built.map(chanCard).join(''):'');
   box.innerHTML=html;
   if(typeof waPanel==='function'&&document.getElementById('wa-extra'))waPanel();
   if(typeof chanAuthPaint==='function')chanAuthPaint();
   if(typeof chanApprovalsPaint==='function')chanApprovalsPaint();
+  if(typeof pushCard==='function')pushCard(document.getElementById('chan-push'));
 }
 function chanCard(c){
   const dot={on:'ok',off:'mut',needs:'warn'}[c.status]||'mut';
@@ -33542,7 +33925,7 @@ var SETSUBS={
   companies:[['About','About'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Other AI apps','Other AI apps'],['Ledger','The ledger']],
-  channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
+  channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Notifications','Notifications'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
   voice:[['Speech','Speech'],['Listening','Listening']],
   look:[['Look','Look'],['Characters','Characters'],['Office','Office'],['This screen','On this screen']],
@@ -43597,6 +43980,7 @@ async function usersEndEverywhere(uid,mine){
 async function usersSignOut(){
   if(!await osConfirm('Sign out?','Anything running keeps running — it belongs to '+
     'your account, not to this window.',{confirmText:'Sign out'}))return;
+  if(typeof pushForget==='function')await pushForget();   // this browser stops hearing for the account it leaves
   try{await fetch('/api/users/logout',{method:'POST'})}catch(e){}
   location.replace('/login');
 }
@@ -43685,7 +44069,8 @@ function desktopCard(id,html,onAccept,onDismiss){
   c.innerHTML=html+`<div class="pc-actions">
       ${onAccept?'<button class="pc-go">Open</button>':''}
       <button class="pc-x">Dismiss</button></div>`;
-  $('#desktop').appendChild(c);
+  document.querySelectorAll('#pops .procard').forEach(o=>{if(o.id!=='updcard')o.remove()});   // one card at a time
+  popsAdd(c);
   popIn(c,{origin:'bottom right'});
   const go=c.querySelector('.pc-go');if(go)go.onclick=()=>{c.remove();onAccept()};
   c.querySelector('.pc-x').onclick=()=>{popOut(c,()=>c.remove());if(onDismiss)onDismiss()};
@@ -43721,7 +44106,7 @@ function showUpdate(ev){
       <button class="pc-go">Update now</button>
       <button class="pc-x">Later</button>
       <button class="pc-skip endbtn">${esc(bumped?'Skip '+ev.latest:'Not this one')}</button></div>`;
-  $('#desktop').appendChild(c);popIn(c,{origin:'bottom right'});
+  popsAdd(c);popIn(c,{origin:'bottom right'});
   c.querySelector('.pc-x').onclick=()=>popOut(c,()=>c.remove());
   c.querySelector('.pc-skip').onclick=()=>{
     /* Skip the MARK, not the version. Skipping "0.2.0" while running 0.2.0 would
@@ -44350,7 +44735,7 @@ function briefWalk(){
 }
 /* A Brief that came while you were away: said once, with Play. */
 function briefReady(ev){
-  toast(`▲ Your ${ev.when||''} Brief: ${ev.headline||''}`,{label:'▶ Play',go:()=>briefPlayStory(ev.cid,ev.answer_to),ms:30000});
+  toast(`▲ Your ${ev.when||''} Brief: ${ev.headline||''}`,{label:'▶ Play',go:()=>briefPlayStory(ev.cid,ev.answer_to),ms:20000,key:'brief'});
 }
 async function briefWelcome(){
   const pg=await briefLoad();const ls=pg&&pg.last_story;if(!ls||!pg.open)return;
@@ -51831,7 +52216,7 @@ function taskDeskLeaving(nextCid){
 function taskDeskDone(cid){
   const d=TASKDESK.map[cid];if(!d||d.done)return;
   d.done=true;buildPager();
-  toast(`“${d.title}” is done. Close its desktop?`,{kind:'ok',ms:120000,label:'Close',go:()=>taskDeskClose(cid)});
+  toast(`“${d.title}” is done. Close its desktop?`,{kind:'ok',ms:60000,key:'desk:'+cid,until:()=>!TASKDESK.map[cid],label:'Close',go:()=>taskDeskClose(cid)});
 }
 
 /* Close a task's desktop: its window goes, the desktops after it move down one. */
@@ -64036,7 +64421,7 @@ function workEnded(ev){
   const here=(ev.cid||ev.id)===currentConv&&!document.hidden&&[...document.querySelectorAll('.win.active #msgs, .win.active #feed')].length;
   if(here||(typeof studioHere==='function'&&ev.kind==='build'&&document.querySelector('.win.active #st-build')))return;
   toast(ev.ok===false?'“'+(ev.title||'Your work')+'” stopped before it was finished.':'“'+(ev.title||'Your work')+'” is ready.',
-    {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000});
+    {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000,key:'work:'+ev.id});
 }
 /* ================= omnibar: the always-present prompt bar =================
    The OS's one prompt surface. It sits above the dock permanently and is the
@@ -65236,7 +65621,7 @@ async function updateWaitingCheck(){
       // a kiosk has nobody to tap Refresh: it takes the new page itself
       if(typeof KIOSK!=='undefined'&&KIOSK&&KIOSK.on)return location.reload();
       toast(`Bento was updated${d.current?' to '+d.current:''}. Refresh this page to use it.`,
-        {kind:'warn',ms:600000,label:'Refresh',go:()=>location.reload()});
+        {kind:'warn',ms:600000,key:'page-stale',label:'Refresh',go:()=>location.reload()});
       return;
     }
     // asked at load and again when the socket opens: say it once per waiting build, or a

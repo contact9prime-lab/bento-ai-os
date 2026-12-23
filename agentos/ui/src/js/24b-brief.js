@@ -172,7 +172,7 @@ function briefWalk(){
 }
 /* A Brief that came while you were away: said once, with Play. */
 function briefReady(ev){
-  toast(`▲ Your ${ev.when||''} Brief: ${ev.headline||''}`,{label:'▶ Play',go:()=>briefPlayStory(ev.cid,ev.answer_to),ms:30000});
+  toast(`▲ Your ${ev.when||''} Brief: ${ev.headline||''}`,{label:'▶ Play',go:()=>briefPlayStory(ev.cid,ev.answer_to),ms:20000,key:'brief'});
 }
 async function briefWelcome(){
   const pg=await briefLoad();const ls=pg&&pg.last_story;if(!ls||!pg.open)return;

@@ -101,6 +101,10 @@ def factory_reset(cfg: dict, store) -> None:
         usersmod.set_current("")
     except Exception:
         pass
+    # and the phones and browsers that were told things: nobody's here now (webpush.py)
+    from . import webpush
+    for name in (webpush.FILE, webpush.KEY_FILE):
+        (cfgmod.AGENTOS_HOME / name).unlink(missing_ok=True)
     # the service key goes with everything it locked for while people were away
     try:
         from . import away

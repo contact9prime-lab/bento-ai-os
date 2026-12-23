@@ -219,7 +219,7 @@ a media MCP returned was thrown away.
 ### F. Everywhere — surfaces
 - Web desktop, desktop app, Telegram, CLI, TUI
 - ▢ WhatsApp / Discord / Slack bridges (same conversation + memory model as Telegram)
-- ▢ Mobile PWA of the desktop (the OS in your pocket, approvals as push notifications)
+- Mobile PWA of the desktop (the OS in your pocket, approvals as push notifications)
 - ▢ **Voice as a provider layer**, mirroring the LLM provider design: pluggable **TTS**
   (ElevenLabs, OpenAI, local Piper/Kokoro) and pluggable **realtime STT** (local Whisper,
   Deepgram, OpenAI Realtime) behind one interface —

@@ -27,6 +27,8 @@ async function reloadIfServerUp(tries){
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{if(RELOAD_WANT.on&&RELOAD_WANT.dropped)return location.reload();   // back after the restart
+    // is this page in front of somebody? A phone is told things only when none is (06e-push.js)
+    if(typeof PUSH==='object'&&PUSH){PUSH.told=null;pushTell()}
     setStatus(true);if(sendBtn&&input)sendBtn.disabled=!input.value.trim();
     // a reconnect is usually a restart: is this page the build that is now running?
     if(typeof updateWaitingCheck==='function')setTimeout(updateWaitingCheck,1500);
@@ -132,17 +134,21 @@ function approvalShown(b){
     const t=document.elementFromPoint(px,py);return !!(t&&b.contains(t))});
 }
 function approvalVisible(id){
-  return [...document.querySelectorAll('[id="ap-'+id+'"]')].some(approvalShown);
+  const all=[...document.querySelectorAll('[id="ap-'+id+'"]')];
+  if(all.some(approvalShown))return true;
+  // floats are answered one at a time: one behind the first is counted under it, not lost
+  const first=document.querySelector('#pops>.ap-float');
+  return !!(first&&all.some(b=>b.parentNode===first.parentNode)&&approvalShown(first));
 }
 function approvalFloat(ev){
   // one float per approval; an existing one is brought back to the top of the page
   const had=document.querySelector('[id="ap-'+ev.id+'"].ap-float');
-  if(had){if(had.nextSibling)document.body.appendChild(had);return had}
+  if(had){popsFit();return had}
   // "another chat" only when it came from one: an app's question, or a build's, has none
   const box=buildApprovalBox(ev,!ev.conversation_id||ev.conversation_id===(typeof currentConv!=='undefined'?currentConv:''));
   box.classList.add('ap-float');
-  document.body.appendChild(box);
-  box.addEventListener('click',()=>setTimeout(()=>{if(box.classList.contains('resolved'))box.remove()},1000));
+  popsAdd(box);
+  box.addEventListener('click',()=>setTimeout(()=>{if(box.classList.contains('resolved')){box.remove();popsFit()}},1000));
   return box;
 }
 /* Where a waiting card belongs NOW. The place a card was put can stop existing (the
@@ -416,7 +422,7 @@ function aiBubble(){
     b.innerHTML='<span class="ab-orb"></span><span class="ab-t"></span><span class="ab-n"></span>'
       +'<button class="ab-stop" title="Stop the agent (Ctrl+.)">◼</button>'
       +'<button class="ab-x" title="Hide this until the next turn" aria-label="Hide">✕</button>';
-    document.body.appendChild(b);
+    popsAdd(b);
     b.querySelector('.ab-stop').onclick=e=>{e.stopPropagation();stopAllAgents()};
     // Hide is a person's choice about this turn, not about turns to come: the ones
     // running now stay hidden, and the next one shows again. Stop is still ◼.
@@ -431,7 +437,10 @@ function aiBubble(){
     };
   }
   AIB.snooze.forEach(c=>{if(!RUNNING.has(c))AIB.snooze.delete(c)});
-  const off=[...RUNNING].filter(c=>!turnOnScreen(c)&&!AIB.snooze.has(c)),n=off.length;
+  // Home lists what is being worked on: with it in view the bubble would say the same thing twice
+  const home=typeof HOME!=='undefined'&&HOME&&HOME.d&&homeSeen()&&homeBoxShown();
+  if(home)AIB.seen=0;
+  const off=home?[]:[...RUNNING].filter(c=>!turnOnScreen(c)&&!AIB.snooze.has(c)),n=off.length;
   if(n)AIB.last=off[0];
   // The bubble is often the only thing on screen saying a turn exists — on the
   // desktop, with Chat closed. "is working" for four minutes is not a report,
@@ -442,6 +451,7 @@ function aiBubble(){
                :(AIB.seen?`${agentName()} replied`:'');
   b.classList.toggle('on',!!(n||AIB.seen));
   b.classList.toggle('busy',!!n);
+  if(n||AIB.seen){popsFit();popsWatch()}
   b.querySelector('.ab-stop').style.display=n?'':'none';
   b.querySelector('.ab-t').textContent=label;
   const badge=b.querySelector('.ab-n');
@@ -715,7 +725,7 @@ function handle(ev){
       approvalWatch();
       // what it is for, cut short: the card has the rest
       { const g=apCard(ev).goal||ev.name||'a step';
-        const tt=toast('Approval needed: '+(g.length>70?g.slice(0,69)+'…':g),{kind:'warn',ms:12000,label:'Review',go:()=>approvalReveal(ev.id)});
+        const tt=toast('Approval needed: '+(g.length>70?g.slice(0,69)+'…':g),{kind:'warn',ms:12000,key:'approval',until:()=>!APPROVALS[ev.id],label:'Review',go:()=>approvalReveal(ev.id)});
         if(tt)tt.dataset.approval=ev.id;
         // the toast is a door to the card; once the card is on screen it is in the way
         // (on a phone it sat over the card's own Allow button)
@@ -825,13 +835,13 @@ function handle(ev){
     // somebody new wrote to the bot: the owner decides here as well as on their phone
     case 'telegram_request':
       toast('📩 '+(ev.group?'The Telegram group '+(ev.title||'')+' is waiting for you'+(ev.text?': “'+ev.text+'”':''):(ev.title||'Someone')+' wants to talk to '+agentName()+' on Telegram: “'+(ev.text||'')+'”'),
-        {kind:'warn',ms:60000,label:'Allow',go:()=>{if(ev.member)tgMember(ev.chat_id,ev.member,'allowed');else tgAllow(ev.chat_id,1);
+        {kind:'warn',ms:60000,key:'tg:'+ev.chat_id,label:'Allow',go:()=>{if(ev.member)tgMember(ev.chat_id,ev.member,'allowed');else tgAllow(ev.chat_id,1);
           toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
       refreshApp('telegram');if(typeof chanAuthPaint==='function')chanAuthPaint();break;
     // the same question for WhatsApp: this account's desktop is one of the places it is asked
     case 'whatsapp_request':
       toast('📩 '+(ev.group?'The WhatsApp group '+(ev.title||'')+' is waiting for you: “'+(ev.text||'')+'”':(ev.title||'Someone')+' wants to talk to '+agentName()+' on WhatsApp: “'+(ev.text||'')+'”'),
-        {kind:'warn',ms:60000,label:'Allow',go:()=>{waAllow(ev.wa_id,1);toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
+        {kind:'warn',ms:60000,key:'wa:'+ev.wa_id,label:'Allow',go:()=>{waAllow(ev.wa_id,1);toast((ev.title||'They')+' can talk to '+agentName()+' now')}});
       if(typeof waPanel==='function')waPanel();if(typeof chanAuthPaint==='function')chanAuthPaint();break;
     case 'whatsapp_chats': if(typeof waPanel==='function')waPanel(); if(typeof chanAuthPaint==='function')chanAuthPaint(); break;
     case 'knowledge_update': refreshApp('memory'); refreshApp('kg'); refreshApp('profile'); break;

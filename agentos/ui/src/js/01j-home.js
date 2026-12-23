@@ -22,7 +22,7 @@ async function homeLoad(force){
   return HOME.d;
 }
 function homeHere(){return !(typeof zeroFace==='function'&&zeroFace())}      // a Zero's work is on its hub
-function homeSeen(){return document.body.classList.contains('phone')||!document.body.classList.contains('has-win')}
+function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(HOME.t)return;
@@ -149,3 +149,10 @@ setTimeout(()=>{homeLoad(true).then(()=>{
   let id='';try{id=sessionStorage.getItem('home.open')||''}catch(e){}
   if(id)HOME.open=id;
 })},700);
+/* is Home's column on screen, with something in it? (some scenes hide it, a kiosk has none) */
+function homeBoxShown(){
+  const g=document.querySelector(document.body.classList.contains('phone')?'#ph-home .ph-goal':'#home .hm-goal');
+  if(!g||g.hidden)return false;const r=g.getBoundingClientRect();
+  if(r.height<4||r.width<4)return false;
+  const win=document.body.classList.contains('has-win');return !win;
+}
