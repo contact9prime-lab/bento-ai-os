@@ -29909,6 +29909,8 @@ async def _run_build(data: dict):
                     await bcast({**ev, "type": "build_tool"})
                 elif t == "tool_end":
                     await bcast({**ev, "type": "build_tool_end"})
+                    if building and not first_id and str(ev.get("name")) in ("Write", "Edit", "MultiEdit", "write_file", "replace"):
+                        await first_version()
                 elif t == "error":
                     await bcast({**ev, "type": "build_error_note"})
                 elif t == "thinking_delta":
@@ -29937,7 +29939,33 @@ async def _run_build(data: dict):
                                             + (f" · ${run.cost_usd:.2f}" if run.cost_usd else "")})
 
             pulse = asyncio.create_task(epulse())
-            relay_failed = first_id = ""
+            relay_failed = first_id = early = ""
+            building = False
+
+            async def first_version() -> None:
+                """Save what holds together so far as the person's app. The first time is the
+                moment the file is a whole page that parses, minutes before the build is over: they
+                can use it while the rest is added. After that, only over our own last version."""
+                nonlocal first_id, early, app_name
+                page, bad = execmod.read_build(co)
+                if (existing or build.get("cancel_requested") or bad or page == early
+                        or "</html>" not in page.lower() or _validate_app_html(page)):
+                    return
+                if first_id and (store.get_app(first_id) or {}).get("html") != early:
+                    return                          # the person changed it: theirs stays
+                fresh = not first_id
+                nm = (want_name or execmod._unique_app_name(store, execmod._title_of(page) or app_name)) if fresh \
+                    else (store.get_app(first_id) or {}).get("name") or app_name
+                out = await toolbox.create_app(nm, want_icon or "", prompt[:160], page, _conv=cid)
+                got = None if str(out).startswith("[error]") else _app_by_name(store, nm)
+                if not got:
+                    return
+                first_id, early = got["id"], page
+                await bcast({"type": "apps"})
+                if fresh:
+                    await bcast({"type": "build_first", "app_id": first_id, "name": got["name"]})
+                    await bcast({"type": "build_text",
+                                 "text": "\n— a first version is ready to open; the rest is being added now —\n"})
             bpersona = persona_for("claude-code")
             # the same schedule tool the built-in builder has, over the run bridge, so the
             # gate asks the person and the schedule is this app's
@@ -29986,24 +30014,14 @@ async def _run_build(data: dict):
 
                 # 2. BUILD — against that spec.
                 if not build.get("cancel_requested"):
+                    building = True
                     await stage("building", execmod.build_task(
-                        prompt, co, bpersona, spec=spec))
+                        prompt, co, bpersona, spec=spec, new=not existing))
+                    building = False
 
-                # The first version is the person's as soon as it holds together: checking and
-                # polishing take as long again, and they were spent looking at a spinner. What
-                # comes out of them is the next version of the same app.
-                if not existing and not build.get("cancel_requested"):
-                    early, bad = execmod.read_build(co)
-                    if early and not bad and not _validate_app_html(early):
-                        nm = want_name or execmod._unique_app_name(store, execmod._title_of(early) or app_name)
-                        out = await toolbox.create_app(nm, want_icon or "", prompt[:160], early, _conv=cid)
-                        first = None if str(out).startswith("[error]") else _app_by_name(store, nm)
-                        if first:
-                            first_id = first["id"]
-                            await bcast({"type": "apps"})
-                            await bcast({"type": "build_first", "app_id": first_id, "name": first["name"]})
-                            await bcast({"type": "build_text",
-                                         "text": "\n— the first version is ready to open; checking and polishing it now —\n"})
+                # What was built is the person's now: checking and polishing take as long again,
+                # and they were spent looking at a spinner. What comes out is its next version.
+                await first_version()
 
                 # 3. REVIEW — read it back adversarially, with the mechanical
                 #    findings handed over as a floor.

@@ -1426,14 +1426,27 @@ def plan_task(prompt: str, co: dict, persona: str, existing: bool = False) -> st
     )
 
 
-def build_task(prompt: str, co: dict, persona: str, spec: str = "") -> str:
-    """Stage 2 — build it. The brief handed to an executor building an AgentOS app."""
+def _step_words(name: str, detail: str = "") -> str:
+    """The step a CLI is on, as it is said on screen: never the bridge's own spelling."""
+    n = str(name or "").removeprefix("mcp__bento__")
+    if n in ("work_plan", "TodoWrite"):
+        return "planning"
+    return f"{n}{' · ' + detail if detail else ''}"
+
+
+def build_task(prompt: str, co: dict, persona: str, spec: str = "", new: bool = False) -> str:
+    """Stage 2 — build it. The brief handed to an executor building an AgentOS app. `new`: nobody has
+    a version yet, so a small whole page comes first and is theirs to open while the rest is added."""
     return (
         f"{persona}\n\n"
         "=== HOW TO DELIVER IT HERE ===\n"
         + _deliverable(co)
         + "If you have mcp__bento__work_plan, send a part as doing when you start it and done\n"
           "when it is in the file. Only the parts that changed.\n"
+        + ("Somebody is waiting to see it. Write the first part first, as a whole page that works on its\n"
+           "own and ends in </html>, and save it within your first two or three minutes: it opens on\n"
+           "their screen the moment the file is saved. Then add the other parts one at a time, saving\n"
+           "after each, so the file always works.\n" if new else "")
         + "Work like an engineer, not a one-shot generator: write it, read it back, check\n"
           "the JS for the mistakes listed above, and keep going until it is genuinely\n"
           "finished and would survive a demo. Do not stop at a sketch or a TODO, and do\n"
@@ -3381,7 +3394,7 @@ def translate(event: dict, run: Run) -> list[dict]:
                 args = block.get("input") or {}
                 detail = tool_detail(name, args)
                 run.steps += 1
-                run.last = f"{name}{' · ' + detail if detail else ''}"
+                run.last = _step_words(name, detail)
                 run.calls[block.get("id", "")] = (name, detail)
                 out.append({"type": "tool_start", "call_id": block.get("id", ""),
                             "name": name, "args": args, "detail": detail,
@@ -3538,7 +3551,7 @@ def translate_antigravity(event: dict, run: Run) -> list[dict]:
             cid = f"step-{idx}" if idx is not None else f"step-{run.steps + 1}"
             if cid not in run.calls:
                 run.steps += 1
-                run.last = f"{name}{' · ' + detail if detail else ''}"
+                run.last = _step_words(name, detail)
                 run.calls[cid] = (name, detail)
                 out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name,
                             "args": args, "detail": detail, "step": run.steps,
@@ -3624,7 +3637,7 @@ def translate_codex(event: dict, run: Run) -> list[dict]:
             args = item.get("arguments") or {}
             detail = ""
         run.steps += 1
-        run.last = f"{name}{' · ' + detail if detail else ''}"
+        run.last = _step_words(name, detail)
         cid = str(item.get("id") or "")
         run.calls[cid] = (name, detail)
         out.append({"type": "tool_start", "call_id": f"{run.tag}-{cid}", "name": name, "args": args,

@@ -3918,7 +3918,7 @@ body.immersive:not(.has-win):not(.deck-full) #omnicards{bottom:auto;top:calc(20%
 body.immersive:not(.has-win):not(.deck-full) #omni-orb{width:22px;height:22px}
 /* a window open: the bar stands down until it is summoned (Ctrl+Space, the
    brand mark) or something is happening in it */
-body.immersive.has-win #omnibar:not(.summoned):not(.pop):not(:focus-within):not(:has(.busy)):not(:has(#omni-shots img)){opacity:0;pointer-events:none;
+body.immersive.has-win #omnibar:not(.summoned):not(.pop):not(:focus-within):not(:has(#omni-shots img)){opacity:0;pointer-events:none;
   transform:translateX(-50%) translateY(10px);transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 body.immersive.has-win #omnibar{transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 /* the wall (Launchpad): the whole screen, the search pill centred at the top */
@@ -12106,7 +12106,7 @@ var COMIC_WORDS={fetch_url:'FETCH!',web_search:'SEARCH!',read_file:'READ',write_
   run_command:'RUN!',remember:'NOTED!',recall:'HMM…',brief_item:'BRIEF!',mail_search:'MAIL?',
   mail_read:'MAIL!',calendar_events:'DATES!',save_report:'REPORT!',notify:'PING!',delegate:'HERE!',
   ask_agent:'Q?',huddle:'HUDDLE!',finish:'DONE!',search_files:'SEEK!',take_screenshot:'SNAP!',
-  create_app:'BUILD!',control_desktop:'ZAP!',set_wallpaper:'SPLASH!',set_office:'REDECORATE!',
+  work_plan:'PLAN!',create_app:'BUILD!',control_desktop:'ZAP!',set_wallpaper:'SPLASH!',set_office:'REDECORATE!',
   set_avatar:'NEW LOOK!',create_flow:'PLAN!',schedule_task:'TICK-TOCK!'};
 function comicWord(tool){
   return COMIC_WORDS[tool]||String(tool||'').replace(/_/g,' ').toUpperCase().slice(0,12)+'!';

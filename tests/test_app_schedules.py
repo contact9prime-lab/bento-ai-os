@@ -222,7 +222,7 @@ def test_an_answered_approval_takes_its_toast_with_it():
     res = ws[ws.index("case 'approval_resolved':"):][:400]
     assert "t.dataset.approval===String(ev.id)" in res
     core = (JS / "00-core.js").read_text()
-    assert "  return d;\n}" in core[core.index("function toast(t,act)"):][:3200]
+    assert "  return d;\n}" in core[core.index("function toast(t,act)"):][:6000]
 
 def test_an_open_app_hears_that_its_data_changed():
     assert "e.data.agentos !== 'app_data'" in SERVER and "e.source !== parent" in SERVER
@@ -255,7 +255,7 @@ def test_app_studio_sets_up_a_schedule_for_the_app_it_is_changing():
     assert "titled = execmod._title_of(html)" in build and "execmod._unique_app_name(store, titled)" in build
     assert 'build_app_id = (existing or {}).get("id", "")' in build
     assert 'tf.append("schedule_task")' in build and "agent.app_id = build_app_id" in build
-    assert 'tools=("schedule_task",)' in build and "mcpbridge.close_session(door)" in build
+    assert '("schedule_task",) if build_app_id' in build and "mcpbridge.close_session(door)" in build
     # the closing message says it, because that is what the Builder shows after a reload
     assert 'f"Built with Claude Code (${run.cost_usd:.2f})." + sched_note()' in build
     assert '(result["content"] or "") + sched_note()' in build

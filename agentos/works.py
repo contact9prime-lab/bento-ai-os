@@ -188,10 +188,14 @@ def observe(event: dict, uid: str = "") -> dict | None:
 def _build_line(w: Work, ev: dict) -> None:
     t = ev.get("type")
     if t == "build_tool":
+        if ev.get("name") in ("work_plan", "TodoWrite"):
+            return                       # that is the plan being told, and the plan is on screen
         w.tap.add(f"• {ev.get('name') or 'a step'}" + (f" · {_plain(ev.get('detail'), 60)}" if ev.get("detail") else ""))
         w.tap.now = ""
     elif t == "build_status":
-        w.tap.now = _plain(ev.get("message") or ev.get("text"), 110)
+        # the heartbeat says a tool's name; what a person reads is the last thing done
+        said = _plain(ev.get("message") or ev.get("text"), 110)
+        w.tap.now = "" if " · step " in said else said
     elif t == "build_text":
         w.tap.now = "Writing it"
     elif t == "build_thinking":

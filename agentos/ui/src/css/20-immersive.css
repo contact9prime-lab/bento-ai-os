@@ -436,7 +436,7 @@ body.immersive:not(.has-win):not(.deck-full) #omnicards{bottom:auto;top:calc(20%
 body.immersive:not(.has-win):not(.deck-full) #omni-orb{width:22px;height:22px}
 /* a window open: the bar stands down until it is summoned (Ctrl+Space, the
    brand mark) or something is happening in it */
-body.immersive.has-win #omnibar:not(.summoned):not(.pop):not(:focus-within):not(:has(.busy)):not(:has(#omni-shots img)){opacity:0;pointer-events:none;
+body.immersive.has-win #omnibar:not(.summoned):not(.pop):not(:focus-within):not(:has(#omni-shots img)){opacity:0;pointer-events:none;
   transform:translateX(-50%) translateY(10px);transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 body.immersive.has-win #omnibar{transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 /* the wall (Launchpad): the whole screen, the search pill centred at the top */
