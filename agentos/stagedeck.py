@@ -689,12 +689,6 @@ def build(doc: dict) -> bytes:
             12, PALE, False)])
     deck.slides.append(s)
     scenes = doc.get("scenes") or []
-    if len(scenes) >= 3:
-        s = deck.slide("In this story")
-        s.text(M, TOP, W - 2 * M, BOTTOM - TOP,
-               [(f"{i}. {sc.get('title') or sc.get('subject') or sc['kind']}", 18, INK, False)
-                for i, sc in enumerate(scenes, 1)])
-        deck.add(s)
     for si, sc in enumerate(scenes):
         heading = sc.get("title") or sc.get("subject") or sc["kind"].title()
         pages = [pg for pg in doc["pages"] if pg.get("scene") == si]

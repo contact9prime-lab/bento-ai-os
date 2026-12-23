@@ -126,8 +126,8 @@ def test_the_deck_and_the_document_are_whole_packages(tmp_path, monkeypatch):
     assert name == "where-is-life-cheapest-best.pptx"
     z = _check_package(deck, "ppt/presentation.xml")
     # built from the scenes (stagedeck.py): the chart is a PowerPoint chart, not a photograph of one
-    assert "In this story" in z.read("ppt/slides/slide2.xml").decode()
-    two = z.read("ppt/slides/slide3.xml").decode()
+    two = z.read("ppt/slides/slide2.xml").decode()
+    assert "In this story" not in two, "a contents page nobody asked for"
     assert "Budget by country" in two and "Vietnam is cheapest." in two and "Source: Numbeo" in two
     assert "drawingml/2006/chart" in two and "<p:pic" not in two
     chart = z.read("ppt/charts/chart1.xml").decode()
@@ -141,8 +141,10 @@ def test_the_deck_and_the_document_are_whole_packages(tmp_path, monkeypatch):
     assert wname.endswith(".docx")
     w = _check_package(word, "word/document.xml")
     body = w.read("word/document.xml").decode()
-    assert body.count("<w:drawing>") == (n - 1) + len(stagedoc.bands(1080, 3000, 1.25))
-    assert "Budget by country" in body and 'w:val="Heading1"' in body and "<a:srcRect" in body
+    # the chart is Word's own, the numbers are words, and only the blueprint's pictures are pictures
+    pics = [x for x in w.namelist() if x.startswith("word/media/")]
+    assert "drawingml/2006/chart" in body and "Budget by country" in body and 'w:val="Heading1"' in body
+    assert len(pics) == n - 2 and "1,150" in body and "Turbofan: the parts" in body
 
 
 def test_with_no_browser_the_file_carries_the_words_and_says_so(tmp_path, monkeypatch):
@@ -160,7 +162,7 @@ def test_with_no_browser_the_file_carries_the_words_and_says_so(tmp_path, monkey
     assert "in words only" in stagedoc.describe(doc, "pptx")
     from agentos import bpdoc
 
-    async def no_pdf(page, cfg=None):
+    async def no_pdf(page, cfg=None, footer=""):
         assert "window.BP_DOC_DONE=true" in page and "<h1>" in page
         return b""
     monkeypatch.setattr(bpdoc, "pdf", no_pdf)
@@ -168,14 +170,14 @@ def test_with_no_browser_the_file_carries_the_words_and_says_so(tmp_path, monkey
         asyncio.run(stagedoc.make(store, {}, cid, ans, "pdf"))
 
 
-def test_the_pdfs_page_carries_every_picture_and_moves_a_band_by_what_was_shown(tmp_path, monkeypatch):
+def test_the_pdfs_page_is_the_documents_own_and_carries_the_pictures_only_a_picture_can_show(tmp_path, monkeypatch):
     store, cid, ans = _story(tmp_path)
     n = len(stage.still_items([r["scene"] for r in stage.story(store, cid, ans)]))
-    _drawn(monkeypatch, [(1080, 4000)] + [(1080, 1000)] * (n - 1))
-    page = stagedoc.html(asyncio.run(stagedoc.gather(store, {}, cid, ans)))
-    assert page.count("data:image/png;base64,") == (n - 1) + len(stagedoc.bands(1080, 4000, 1.6))
-    assert 'style="top:-0.0%"' in page and "aspect-ratio:1080/" in page and "&lt;best&gt;" in page
-    assert "<script>window.BP_DOC_DONE=true</script>" in page and page.count("<script") == 1
+    _drawn(monkeypatch, [(1080, 1000)] * n)
+    doc = asyncio.run(stagedoc.gather(store, {}, cid, ans))
+    page = stagedoc.remake({}, {**doc, "title": doc["question"]}, "document").html()
+    assert page.count("data:image/png;base64,") == n - 2, "the chart and the numbers are drawn, not photographed"
+    assert "&lt;best&gt;" in page and "<svg" in page and "<script" not in page
 
 
 def test_the_tool_saves_the_newest_story_into_the_stage_folder_and_never_through_a_link(tmp_path, monkeypatch):
@@ -216,7 +218,7 @@ def test_the_tool_is_the_agents_safe_in_the_door_and_asked_for_when_paranoid():
     schema = next(t for t in tools.TOOL_SCHEMAS if t["name"] == "stage_file")
     assert set(schema["parameters"]["properties"]) == {"format"}, "the chat is never the model's"
     src = (ROOT / "agentos/agent.py").read_text()
-    assert '"_conv": self.conversation_id' in src[src.index('if name == "stage_file":'):][:300]
+    assert '"_conv": self.conversation_id' in src[src.index('if name in ("stage_file", "make_document"'):][:300]
     note = stage.note({"stage": {"big": True}}, tool="mcp__bento__show_scene")
     assert "mcp__bento__stage_file" in note and "name the path it gives" in note and "straight away" in note
     assert "stage_file" in stage.note({"stage": {"big": False}}) and "stage_file" not in stage.BIG_LINE   # the skills never hear it

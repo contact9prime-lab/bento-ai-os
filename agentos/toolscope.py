@@ -64,7 +64,7 @@ CORE = {
     # do things
     "write_file", "run_command", "run_python",
     # say things
-    "save_report", "llm_generate", "show_scene", "stage_file",
+    "save_report", "llm_generate", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page",
     # what the person is trying to reach (goals.py)
     "goal_save", "goal_update", "goal_status",
     # find the other eighty
@@ -87,8 +87,9 @@ DEFAULTS = {
     # Scope once schemas exceed this share of the context window. It was 0.20 while the
     # catalogue was under a fifth of a 128k window; at 162 tools it measured 25,600 tokens,
     # exactly a fifth, so the next tool would have started narrowing every cloud model under
-    # "auto". A quarter keeps a 128k window left alone and still narrows a 24k local one.
-    "window_share": 0.25,
+    # "auto". A quarter then left a 128k window alone; at 184 tools (the file makers were 2,200
+    # tokens of it) it measured 31,350, so .28. A 24k local window is still narrowed.
+    "window_share": 0.28,
     "cloud_context": 128000,  # assumed window when the provider does not tell us
 }
 

@@ -179,8 +179,7 @@ the nearer the faster.
 ### As a file: PowerPoint, Word or PDF
 
 **Save as** on the Stage saves the story you are looking at as a PowerPoint deck, a Word document or
-a PDF. Each scene is a slide or a page with its picture, its words and where its numbers came from.
-A blueprint's **Export** menu offers Word and PowerPoint beside its drawing sheets.
+a PDF. A blueprint's **Export** menu offers Word and PowerPoint beside its drawing sheets.
 
 ![Save as on the Stage, on a desktop and on a phone](screenshots/stage-save-as.png)
 
@@ -189,28 +188,26 @@ story and name the file, which shows as a file chip in the chat and is sent to y
 WhatsApp. From a terminal, `bento stage export --as pptx` (or `docx`, `pdf`) saves the newest story
 into the workspace's `stage` folder.
 
-![The first pages of a story saved as a PDF](screenshots/stage-story-pdf.png)
+**The files are made from the story's own data**, by the same maker as every other
+[document and deck](files.md#documents-decks-and-spreadsheets), so you can edit all of it:
 
-**The PowerPoint deck is built from the story's own data**, so every slide can be edited:
-
-- numbers are tiles, with a rise in green and a fall in red;
+- numbers, tables, steps and timelines are ordinary slides, or parts of the document;
 - a chart is a PowerPoint chart with its numbers in it (bar, line, area, pie or scatter);
-- a table is a table, over as many slides as it needs;
-- steps are numbered cards, and a timeline is dated markers on a line;
-- a map is its drawing with its places and values in a table beside it;
-- a blueprint is its headline numbers, a card for each part, a slide for each part with more to say
-  (what it is, how it works, what it's made of, its limits, its numbers and the parts inside it), how
-  the parts connect, and what nobody outside can know.
+- a map is drawn on its slide, with its places and values beside it (a document has the places as a table);
+- a blueprint is its headline numbers, a card for each part, a slide for each part with more to say,
+  how the parts connect, and what nobody outside can know;
+- a film, a 3D model and a photograph are pictures, because that's what they are.
 
-What the agent said over a scene is in the speaker notes, and every slide with numbers says where they
-came from. With three scenes or more, the second slide lists them.
+The title is the story's subject. What the agent said over a scene is in the speaker notes, and
+every slide with numbers says where they came from.
 
-![A story saved as a PowerPoint deck: tiles, a chart, a map's places, steps, a timeline and a blueprint part by part](screenshots/stage-deck.png)
+![A story saved as a PowerPoint deck: a title, numbers, a chart, a map with its places, steps and a table](screenshots/stage-deck.png)
 
-In Word and PDF each scene is a page with the Stage's picture, its words and its source. The pictures
-are the ones a phone gets, so they are tall: one that is much taller than it is wide is shown over
-several pages. They need a browser on this machine. Without one, the deck keeps its tiles, charts and
-tables, the document carries the scenes in words and says so, and a PDF can't be made.
+In Word and PDF the scenes follow each other as sections, with the charts drawn in.
+
+![The pages of the same story saved as a PDF](screenshots/stage-story-pdf.png)
+
+A PDF, and the pictures of a film or a model, need a browser on this machine. Bento brings its own.
 
 ### As a video
 

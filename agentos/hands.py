@@ -57,6 +57,7 @@ GROUPS = {
     "Memory": ["remember", "remember_way", "recall", "forget", "kg_add", "kg_query", "timeline"],
     "Mail & calendar": ["mail_search", "mail_read", "mail_send", "calendar_events"],
     "Messages": ["notify", "telegram_send", "whatsapp_send", "brief_item", "show_scene", "stage_file"],
+    "Documents": ["make_document", "make_deck", "make_sheet", "make_page", "file_source"],
     "Images & assets": ["generate_image", "generate_video", "list_assets", "get_asset", "save_asset", "delete_asset",
                         "generate_wallpaper"],
     "Desktop": ["open_app", "launch_native_app", "list_windows", "focus_window", "manage_window",

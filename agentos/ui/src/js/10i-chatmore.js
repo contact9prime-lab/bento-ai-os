@@ -338,7 +338,8 @@ function chatMarkLast(root){
 }
 /* what Copy takes: the answer's words, without a specialist's or department's first line */
 function chatAnswerText(m,raw){
-  let t=String(raw||'');
+  const at=((m&&m._msg&&m._msg.meta)||{}).answer_at||0;      // and without what it said while working
+  let t=String(raw||'').slice(at);
   t=t.replace(/^@[\w-]+ · [^\n]*\n\n/,'').replace(/^▦ [^\n]* · [^\n]*\n\n/,'');
   return t;
 }

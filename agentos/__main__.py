@@ -6688,6 +6688,45 @@ def _files_cli(args):
         print(f"  {f['name'][:40]:40} {outputs.size_words(f['size']):>8}  {ago:>4} ago  {f['path']}")
 
 
+def _make_cli(args):
+    """`bento make`: the maker's tools from a terminal (agentos/maker), with the server up or down. A deck and
+    a sheet are the same JSON the agent writes: {"title": …, "slides": […]} or {"title": …, "sheets": […]}."""
+    from .tools import Toolbox
+    cfg, store = _open_store(args.user)
+    tb = Toolbox(cfg, store)
+    if args.kind == "show":
+        print(asyncio.run(tb.file_source(os.path.abspath(args.file) if os.path.exists(args.file) else args.file)))
+        return
+    try:
+        text = sys.stdin.read() if args.file == "-" else Path(args.file).expanduser().read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        sys.exit(f"could not read {args.file}: {getattr(e, 'strerror', '') or 'it is not text'}")
+    kw = {"title": args.title, "theme": args.theme, "file_name": args.name, "format": "both" if args.pdf else ""}
+    if args.kind == "document":
+        if not args.title and not args.name and args.file != "-":
+            kw["file_name"] = Path(args.file).stem
+        out = asyncio.run(tb.make_document(body=text, by=args.by, style=args.style, **kw))
+    else:
+        try:
+            spec = json.loads(text)
+        except ValueError as e:
+            sys.exit(f"{args.file} isn't JSON: {e}")
+        key = "slides" if args.kind == "deck" else "sheets"
+        spec = {key: spec} if isinstance(spec, list) else spec if isinstance(spec, dict) else {}
+        kw = {**{k: v for k, v in spec.items() if k in ("title", "by", "theme", "accent", "currency", key)}, **{k: v for k, v in kw.items() if v}}
+        if args.by and args.kind == "deck":
+            kw["by"] = args.by
+        if args.kind == "sheet":
+            kw.pop("by", None)
+        else:
+            kw.pop("currency", None)
+        out = asyncio.run(getattr(tb, "make_" + args.kind)(**kw))
+    # the last line is advice to an agent about its reply
+    print("\n".join(x for x in out.split("\n") if not x.startswith("Name the path")))
+    if out.startswith("["):
+        sys.exit(0 if out.startswith("[saved") else 1)
+
+
 def _company_cli(args):
     """`bento company` — the company from a terminal: its departments with the same
     counts the Office's cards show, the task board, the catalogue, setting it up from a
@@ -14622,6 +14661,16 @@ def main():
     verb("migrate")   # unlisted: what `bento update` runs in a fresh process, for every account
     p_fl = verb("files", help="what your agents made lately, newest first, with where each file is")
     p_fl.add_argument("--limit", type=int, default=20)
+    p_mk = verb("make", help="a Word, PowerPoint, Excel or PDF file from your words, laid out by Bento")
+    p_mk.add_argument("kind", choices=["document", "deck", "sheet", "show"], help="show: what a file Bento made was made from")
+    p_mk.add_argument("file", help="document: a markdown file; deck and sheet: a JSON file; - reads from the terminal")
+    p_mk.add_argument("--title", default="")
+    p_mk.add_argument("--name", default="", help="the file's name, without its ending")
+    p_mk.add_argument("--theme", default="", help="studio, paper, forest, ocean, sun, mono or night")
+    p_mk.add_argument("--by", default="", help="who it is from")
+    p_mk.add_argument("--style", default="", help="document: report, letter or plain")
+    p_mk.add_argument("--pdf", action="store_true", help="a PDF as well")
+    p_mk.add_argument("--user", default="", help="whose workspace, on a machine with users")
     p_co = verb("company", help="your company: departments of agents, set up from a sentence, and their work")
     p_co.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "templates", "industries", "industry", "route", "handoffs",
@@ -15336,6 +15385,8 @@ def main():
         _office_cli(args)
     elif args.cmd == "files":
         _files_cli(args)
+    elif args.cmd == "make":
+        _make_cli(args)
     elif args.cmd == "migrate":
         from . import migrate as _mig
         rows = _mig.everyone(log=print)

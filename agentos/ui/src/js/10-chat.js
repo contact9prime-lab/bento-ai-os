@@ -456,7 +456,12 @@ async function openConv(cid){
           const d=document.createElement('div');d.className='steer';
           d.textContent='took in: '+(s.text||'');d.title=s.reason||'';m.appendChild(d);}
       });
-      const b=document.createElement('div');b.className='body';b.innerHTML=md(body);m.appendChild(b);}
+      // the answer first: what was said between steps is there to read, folded above it
+      const at=(msg.meta||{}).answer_at||0;let ans=body;
+      if(at&&body===msg.content){ans=body.slice(at);
+        const n=document.createElement('details');n.className='amid';const s=document.createElement('summary');s.textContent='What it said while working';
+        const t=document.createElement('div');t.className='amid-t';t.innerHTML=md(body.slice(0,at));n.append(s,t);m.appendChild(n)}
+      const b=document.createElement('div');b.className='body';b.innerHTML=md(ans);m.appendChild(b);}
     feed.appendChild(m);
   });
   if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used

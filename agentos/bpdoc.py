@@ -293,12 +293,18 @@ p{margin:0 0 6px}
 """
 
 
-async def pdf(page_html: str, cfg: dict | None = None) -> bytes:
-    """The document printed to PDF by a throwaway headless Chromium; b'' when there is none."""
+async def pdf(page_html: str, cfg: dict | None = None, footer: str = "") -> bytes:
+    """The document printed to PDF by a throwaway headless Chromium; b'' when there is none. `footer`
+    is Chromium's own footer template, for a page number; the page's CSS gives it the room."""
+    return await with_page(page_html, cfg, lambda cdp, url: _print(cdp, url, footer)) or b""
+
+
+async def with_page(page_html: str, cfg: dict | None, work):
+    """`work(cdp, address)` on a page opened in a throwaway headless Chromium; None when there is none, or it failed."""
     from . import cdpbrowser
     binary = cdpbrowser.binary(cfg)
     if not binary:
-        return b""
+        return None
     tmp = Path(tempfile.mkdtemp(prefix="bento-doc-"))
     proc = None
     try:
@@ -317,9 +323,9 @@ async def pdf(page_html: str, cfg: dict | None = None) -> bytes:
             env=cdpbrowser.throwaway_env())
         cdp = cdpbrowser.CDP(proc)
         await cdpbrowser.started(cdp)        # a first start can take longer than one command may
-        return await asyncio.wait_for(_print(cdp, page.as_uri()), PDF_TIMEOUT)
+        return await asyncio.wait_for(work(cdp, page.as_uri()), PDF_TIMEOUT)
     except Exception:
-        return b""
+        return None
     finally:
         if proc is not None and proc.returncode is None:
             with contextlib.suppress(Exception):
@@ -328,7 +334,7 @@ async def pdf(page_html: str, cfg: dict | None = None) -> bytes:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-async def _print(cdp, url: str) -> bytes:
+async def _print(cdp, url: str, footer: str = "") -> bytes:
     tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
     s = (await cdp.send("Target.attachToTarget", {"targetId": tgt, "flatten": True}))["sessionId"]
     await cdp.send("Page.enable", session=s)
@@ -350,7 +356,9 @@ async def _print(cdp, url: str) -> bytes:
     await asyncio.sleep(0.4)
     out = await cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True,
                                              "marginTop": 0, "marginBottom": 0, "marginLeft": 0,
-                                             "marginRight": 0}, session=s)
+                                             "marginRight": 0,
+                                             **({"displayHeaderFooter": True, "headerTemplate": "<span></span>",
+                                                 "footerTemplate": footer} if footer else {})}, session=s)
     return base64.b64decode(out["data"])
 
 

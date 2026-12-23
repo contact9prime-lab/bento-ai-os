@@ -1451,7 +1451,7 @@ class Agent:
         if name == "find_services":
             # the chat whose buttons and next answer read what was found: the agent's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
-        if name == "stage_file":
+        if name in ("stage_file", "make_document", "make_deck", "make_sheet", "make_page"):
             # the chat whose story is saved as a file: the agent's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "show_scene":

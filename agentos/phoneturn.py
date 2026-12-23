@@ -143,6 +143,8 @@ async def _on_cli(store, cfg, toolbox, engine, exec_model, cid, text, surface, s
         # it wrote a scratch file and invented a helper agent to save it before (chatapp.py)
         build={"store": store, "cid": cid, "where": surface.capitalize()})
     got = _run or run
+    # a phone was shown the steps as they happened; what is sent now is the answer
+    reply = (reply or "")[execmod.answer_at(reply or "", getattr(got, "final", "")):]
     meta = {}
     saved = list(getattr(got, "app_saved", None) or [])
     for row in saved:

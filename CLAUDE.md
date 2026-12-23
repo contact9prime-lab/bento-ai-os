@@ -2035,6 +2035,36 @@ and "what was made lately?" (`recent`). Chat's file chips (`10c-filechips.js`, t
   inline in `/api/files/get`, which answers Range). Reported as "when I launch the video it doesn't work": the
   host's player opened behind a full-screen browser. "Open in another app" (`fileOpenHost`) stays on the player.
 
+**Documents, decks and spreadsheets are made here, never by whatever the agent can improvise** (`agentos/maker`,
+tools `make_document|make_deck|make_sheet|make_page|file_source`, `Toolbox._make`, `/api/files/pages`, `10k-madeview.js`,
+`51b-madeview.css`, `bento make`; `docs/files.md`, `tests/test_maker.py`, measured with `packaging/dev/outputs/run.py`,
+pictures `shots.py`). Asked for as "we really need to ace up the game of outputs". Measured with real Claude Code: a Word
+proposal took 163 s, a temporary "Word specialist" and python-docx (which only happened to be installed), and nobody had
+looked at the pages; now 49 s with one tool call, an invoice 10 s. Ten rules:
+- **One layout, drawn twice.** deck.py works a slide out once as shapes in inches (canvas.py), and PowerPoint's XML and
+  the web page are both painted from it; documents and sheets the same from their blocks and cells. So the preview, the
+  PDF and the file can't disagree. No library: zips of XML (office.py).
+- **Words are fitted by measure (look.py) and never cut silently.** What doesn't fit, a missing picture, an unknown theme
+  go in `said`, and the tool's answer tells the agent to fix it under the same `file_name`. The tool descriptions are most
+  of what decides how good a file is: change them with a live run.
+- **Sums are worked out here** (formula.py, `doc.invoice`): formulas are written by name (`[Column]`, `{Label}`), placed
+  into cells, computed, stored as the cell's value, and one that can't work is named (`wrong`).
+- **Themes are a closed set** whose contrast and chart colours were checked with the dataviz validator; an accent of the
+  person's is darkened for words (`word`), never used raw.
+- **A file is saved over Bento's own last version only** (`maker.place`: the sha kept with its description); one somebody
+  changed is theirs. Only `<workspace>/documents`, never through a link. Safe to the gate like `save_report`.
+- **What it was made from is kept** in the account's home (`made/`, 0600, with the chat, which the loop injects), for the
+  pages under the answer, for `file_source`, and for "Ask for a change". An edited file has no pages.
+- **A flyer is drawn by the agent, not laid out by us** (`make_page`, page.py). Measured: the agent's own drawing of a yard
+  sale flyer was good, and given only documents and decks it made four dull files. It draws HTML and SVG; the markup is
+  rebuilt from a closed set (no script, frame, form or file address; pictures through the file tools' own rules), printed
+  with script off, and words that run off the paper or are too small are said.
+- **The page is a sandboxed frame with no script** (`_API_DOC_CSP`, `sandbox=""`): its words are a model's.
+- **A Stage story goes through the same maker** (`maker/story.py`, `stagedoc.remake`): only a film, a model, a photograph
+  and a blueprint's drawing are pictures. A story with a blueprint keeps stagedeck.py. `story.title` never uses the request.
+- **The answer comes first** (`executors.answer_at`, `meta.answer_at` counted in UTF-16 units, `phoneturn`): a CLI's notes
+  between steps are folded in Chat and not sent to a phone; the whole text stays stored.
+
 ## A channel is one AgentOS owns end to end
 
 There used to be a second tier: platforms "carried" by the Hermes gateway — Slack,

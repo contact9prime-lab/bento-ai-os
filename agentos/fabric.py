@@ -1332,6 +1332,7 @@ class ControlPlane(usersmod.Scoped):
 
     def _persona(self, defn: dict, context: str, flow: str = "", task: str = "",
                  space_id: str = "") -> str:
+        from . import maker as _maker
         parts = ["=== You are a SUBAGENT ===",
                  f"You are '{defn['name']}', a specialist subagent of AgentOS. Do ONLY the task "
                  "you are given and return the result as your final message. No small talk. "
@@ -1340,6 +1341,7 @@ class ControlPlane(usersmod.Scoped):
                  "about this user — use them. `recall`/`kg_query` fetch more when the task touches "
                  "the user's world, and if an installed skill matches the task, load it with "
                  "`use_skill(name)` and follow it instead of improvising.",
+                 _maker.LINE,
                  defn.get("soul") or ""]
         for sname in (defn.get("skills") or [])[:5]:
             sk = self.store.get_skill(sname)
@@ -1563,7 +1565,8 @@ class ControlPlane(usersmod.Scoped):
         # every data plane can stand on the OS's shoulders: skills + memory + knowledge
         # ...and every specialist may ask the person for an ability it lacks, rather than
         # reporting that the work could not be done (request_capability, ALWAYS_ASK)
-        for t in ("use_skill", "recall", "kg_query", "remember", "brief_item", "request_capability"):
+        for t in ("use_skill", "recall", "kg_query", "remember", "brief_item", "request_capability",
+                  "make_document", "make_deck", "make_sheet", "make_page"):        # "nobody on this team can save files"
             if t not in tools:
                 tools.append(t)
         # a mission that keeps a database of its own: every agent working in it can read

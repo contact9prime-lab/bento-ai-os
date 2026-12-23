@@ -98,6 +98,12 @@
 body.immersive #topbar.tb-fold>#ttsbtn{margin-left:0}
 
 /* a file beside the chat */
+.amid{margin:2px 0 8px;font-size:var(--fs-sm);color:var(--dim)}
+.amid summary{cursor:pointer;width:max-content;max-width:100%;padding:4px 0;font-size:var(--fs-xs,12px)}
+.amid summary:hover{color:var(--txt)}
+.amid-t{border-left:2px solid var(--line);padding:2px 0 2px 12px;line-height:1.55}
+body.dev-touch .amid summary,body.phone .amid summary{min-height:44px;display:flex;align-items:center}
+.msg .body code.fc-link{overflow-wrap:anywhere}.msg .body{overflow-wrap:anywhere}
 .chatwrap .cprev{width:min(44%,560px);flex:none;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg2);min-width:0}
 .cprev-top{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .cprev-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

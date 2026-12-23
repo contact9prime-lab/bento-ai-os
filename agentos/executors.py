@@ -308,6 +308,14 @@ def with_shares_note(env: "Envelope") -> str:
 _LIVE_RUNS: dict = {}     # id(run) -> Run, for `stop_all`. Trimmed as new ones start.
 
 
+def answer_at(said: str, final: str) -> int:
+    """Where the answer starts in a reply that begins with notes said between steps ("The search works. A
+    second round will fill the gaps…"). 0 when there are none, or when it can't be told apart."""
+    final = str(final or "").strip()
+    i = str(said or "").rfind(final) if len(final) >= 60 else 0
+    return i if i > 0 and str(said)[:i].strip() else 0
+
+
 @dataclass
 class Run:
     """A live delegated run, so it can be watched and stopped."""
@@ -319,6 +327,7 @@ class Run:
     model: str = ""                # what actually answered, reported by the CLI
     cost_usd: float = 0.0
     turns: int = 0
+    final: str = ""                # its last message alone: the answer, without the notes said between steps
     denials: list = field(default_factory=list)
     stopped: bool = False
     reported_error: bool = False   # the result event already said why; don't say it twice
@@ -2185,6 +2194,9 @@ CAPABILITY_DOOR_TOOLS = ("find_tools", "find_services", "discover_mcp_servers", 
 STAGE_DOOR_TOOLS = ("show_scene",)
 # the story as a file (stagedoc.py): for a chat, never for a board's own refresh, which has nobody to hand a file to
 STAGE_FILE_TOOLS = ("stage_file",)
+# files people keep (agentos/maker): a CLI lead wrote a Python script for a Word document, against a library that
+# happened to be on this machine, and hired a specialist to do it
+MAKER_DOOR_TOOLS = ("make_document", "make_deck", "make_sheet", "make_page", "file_source")
 # The person's memory and knowledge graph. A forwarded lead had its soul and nothing else:
 # no memory in its prompt and no tool to read or write one, so on a machine whose brain is
 # Claude Code it answered without what the person had told it and wrote what it learned
@@ -2207,7 +2219,7 @@ MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_
 APPS_DOOR_TOOLS = ("ask_app", "read_app_data")
 REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", "registry_prepare",
                        "registry_publish", "registry_install")
-DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS
+DOOR_TOOLS = (TEAM_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
               + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 
@@ -3407,6 +3419,7 @@ def translate(event: dict, run: Run) -> list[dict]:
         # dropping it leaves the chat with steps and no result. So use it only as a
         # fallback — never a duplicate, never a loss.
         final = str(event.get("result") or "").strip()
+        run.final = "" if event.get("is_error") else final
         if final and not run.saw_text and not event.get("is_error"):
             run.saw_text = True
             out.append({"type": "text_delta", "text": final})

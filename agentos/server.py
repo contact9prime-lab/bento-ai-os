@@ -3755,6 +3755,26 @@ async def api_files_get(path: str, download: int = 0, view: int = 0):
     return _send_checked(p, media_type=mt or "application/octet-stream", headers=headers)
 
 
+@app.get("/api/files/pages")
+async def api_files_pages(path: str, info: int = 0, strip: int = 0):
+    """The pages of a document, deck or spreadsheet Bento made (agentos/maker), laid out again from what
+    it was made from. `info` says only whether there are any. Every /api/ document is sandboxed, with no
+    script and no cookie (`security_headers`), and its pictures are read by the file tools' own rules."""
+    from . import maker, outputs
+    p = outputs.reachable(path, _output_roots())
+    row = maker.kept(Path(state["store"].path).parent, p) if p is not None and not _file_refused(p) else None
+    if not row or row["edited"]:
+        return JSONResponse({"error": "it has been changed since Bento made it" if row else "Bento didn't make this one, so it can't show its pages"}, status_code=404)
+    if info:
+        return {"kind": row["kind"], "name": p.name, "path": str(p),
+                **({"paper": list(maker.page.size_of(row["spec"].get("size"))[1:])} if row["kind"] == "page" else {})}
+    try:
+        made = await asyncio.to_thread(maker.build, state["cfg"], row["kind"], row["spec"], state["toolbox"]._made_picture)
+    except maker.MakeError as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    return HTMLResponse(made.html(strip=bool(strip)), headers={"Cache-Control": "private, max-age=60"})
+
+
 @app.get("/api/native/apps")
 async def api_native_apps():
     from . import host
@@ -28081,7 +28101,7 @@ async def _run_chat(cid: str, data: dict):
                     # reopened chat showed a blank bubble after "Shouldn't this be linked to the
                     # app builder?" while the error had only flashed past live.
                     said = "[error] " + "; ".join(dict.fromkeys(cli_errors))
-                return {"content": said,
+                return {"content": said, "answer_at": execmod.answer_at(said, run.final),
                         "steps": [{"type": "executor", "name": model, "read_outside": read_outside[0],
                                    "cost_usd": run.cost_usd, "turns": run.turns,
                                    "denials": run.denials, "envelope": env.describe()}],
@@ -28346,6 +28366,8 @@ async def _run_chat(cid: str, data: dict):
                                **({"needs": needs_pub} if needs_pub else {}),
                                # a reloaded conversation must still say who answered
                                **({"engine": result["engine"]} if result.get("engine") else {}),
+                               # where the answer starts, after what it said between steps, counted as the page counts
+                               **({"answer_at": len((header + result["content"][:result["answer_at"]]).encode("utf-16-le")) // 2} if result.get("answer_at") else {}),
                                **({"stopped": True} if result.get("stopped") else {}),
                                # the session that saw this reply: what the next turn
                                # resumes, and where it knows it must start telling

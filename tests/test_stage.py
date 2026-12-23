@@ -170,7 +170,7 @@ def test_the_tool_files_and_broadcasts(tmp_path):
 def test_answer_big_is_a_persons_setting():
     from agentos import users, config
     assert "stage" in users.USER_KEYS and config.DEFAULTS["stage"]["big"] is True
-    assert stage.note({}).startswith("THE STAGE. Answer BIG")
+    assert "THE STAGE. Answer BIG" in stage.note({}) and "make_deck" in stage.note({}), "a story, and the files that are not one"
     assert "when they ask" in stage.note({"stage": {"big": False}})
     assert "mcp__bento__show_scene" in stage.note({}, tool="mcp__bento__show_scene")
 

@@ -37,7 +37,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Licensing & trademarks](licensing.md) | What AgentOS ships and what it only *asks for*; why it redistributes no distribution; where the Ubuntu/Canonical trademark line sits |
 | [The living desktop](experience.md) | Motion & design tokens, window management, the agent's hands, proactivity, the agent-led first run |
 | [The Agent](agent.md) | How the agent works, the full tool set, autonomy levels, policies, memory, soul, skills |
-| [Files your agents make](files.md) | Open a deck or a report from the chat that mentions it, get it on your phone, or find it in the Office's filing cabinet |
+| [Files your agents make](files.md) | Documents, decks and spreadsheets made for you, with their pages in Chat; open one, get it on your phone, or find it in the Office's filing cabinet |
 | [The World](world.md) | An experimental scene where your agents live with feelings that come from what they really do, grow in their own world, and your lead asks how you are. It all sleeps when you leave the scene |
 | [The Mind](mind.md) | A scene that draws your lead and every specialist as one picture: what each remembers, knows and ran, how they are connected, the week in numbers, and a voice that says them |
 | [The Office](office.md) | A comic-strip office where you watch your agents work: papers to desks, agents walking over to ask each other, huddles round the meeting table, and a designer for the look |

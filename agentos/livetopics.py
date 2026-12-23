@@ -84,7 +84,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "set_office": ("company",), "new_company": ("company", "agents", "missions"), "add_to_company": ("company", "agents"),
     "open_company": ("company", "agents", "missions"),
     "show_scene": ("stage",),
-    "write_file": ("files",), "save_report": ("files",),
+    "write_file": ("files",), "save_report": ("files",), "make_document": ("files",), "make_deck": ("files",), "make_sheet": ("files",), "make_page": ("files",),
 }
 
 #: how long changes are gathered into one message
