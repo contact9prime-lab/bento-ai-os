@@ -985,6 +985,20 @@ class Store:
         self.grants_version = 0  # bumped on every grant write so the PDP cache invalidates
         self.quarantine_version = 0  # ditto for holds — consulted on every capability call
 
+    def reopen(self) -> None:
+        """The file this was opened on was moved away (the first account took it over), and whoever
+        holds this object still writes into it. Open the one at this path now, a new one."""
+        grants, held = self.grants_version, self.quarantine_version
+        with self._audit_lock:
+            fd = getattr(self, "_anchor_fd", None)
+            if fd is not None:
+                with contextlib.suppress(OSError):
+                    os.close(fd)
+            for k in [k for k in vars(self) if k.startswith("_")]:      # the head, the key, the marker
+                delattr(self, k)
+            self.__init__(self.path)
+        self.grants_version, self.quarantine_version = grants + 1, held + 1
+
     def _migrate(self):
         """Add columns introduced after the first release to existing databases."""
         ucols = {r["name"] for r in self.db.execute("PRAGMA table_info(usage)").fetchall()}

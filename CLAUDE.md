@@ -3799,6 +3799,11 @@ Five rules:
 - **A row is restored only from a copy that proves itself**: a snapshot or `.before-restore-*` whose row is signed
   with this key and fits between its neighbours here. A snapshot is a file copy locked with the live home's key, so
   `_read_row` tries that key too. What the row said is kept in `ledger-restored/` (a SECRET_DIR) first.
+- **The ledger's key and marker move with the ledger** (`users.adopt`, `Store.reopen`, `ledgerfix.moved_to_account`;
+  `tests/test_ledger_first_account.py`). Found by the timed first run: every machine whose first account was made in setup
+  raised "the newest rows were deleted", because `ledger.anchor` stayed behind naming rows the account now held, and the
+  machine's loops went on writing into the moved file. An older machine is put right at start only when that exact row, by
+  hash, is in an account's ledger that checks out. A file `adopt` moves must take everything that describes it.
 - **Deleted rows and a lost key have no way back here**, and the dialog says so instead of offering a button.
 - **Only a person repairs**: an admin, `repair` typed, a `ledger.repair` row; a SECURITY_MODULE; no agent tool.
 

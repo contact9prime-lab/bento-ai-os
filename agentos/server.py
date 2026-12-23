@@ -312,6 +312,13 @@ async def startup():
     except Exception as e:
         print(f"  ! could not bring the accounts up to date: {e}")
     store = Store(cfgmod.DB_PATH)
+    with contextlib.suppress(Exception):
+        # the false alarm a first account left on every machine before 0.114 (users.adopt)
+        from . import ledgerfix
+        if usersmod.enabled() and (took := ledgerfix.moved_to_account(
+                store.db, store.path, [(u["id"], usersmod.db_for(u["id"])) for u in usersmod.list_users()])):
+            store.log("security", "the ledger's marker named rows the first account took with it, not deleted ones: "
+                                  f"they are in account {took} and check out")
     toolbox = Toolbox(cfg, store)
     clients: set[WebSocket] = set()
     # ws -> the account that owns the socket, from its signed cookie. A TURN
@@ -18053,6 +18060,10 @@ async def api_users_create(body: dict, request: Request):
                 f"{u['name']} added, {'an Isolated Tenant' if u.get('tenant') else 'the Shared Tenant'}")
     resp = JSONResponse({"ok": True, "user": u, "signed_in": first})
     if first:
+        # its database is the account's now; the loops that hold the machine's own start a new one
+        if (old := dict.get(state, "store")) is not None:
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(old.reopen)
         # Creating the first account is what turns this into a machine that needs
         # a login — including for the person who just did it, who has no session
         # and would be bounced to a sign-in page by their own next click. They

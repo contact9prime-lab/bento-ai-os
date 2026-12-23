@@ -529,3 +529,13 @@ def test_the_terminal_reads_and_does_the_same_things(home, capsys):
     assert "# Oversight report" in capsys.readouterr().out
     _cli("status", json=True)
     assert json.loads(capsys.readouterr().out)["systems"]
+
+
+def test_sealed_secrets_are_not_a_fault(monkeypatch):
+    """The check looks with nobody signed in, so a sealed vault read as broken on every new machine."""
+    from agentos import oversight, vault
+    def row(**v):
+        monkeypatch.setattr(vault, "status", lambda: {"count": 2, "detail": "x", **v})
+        return next(r for r in oversight.systems({}, None) if r["id"] == "vault")["state"]
+    assert row(mechanism="sealed", locked=True) == "ok"
+    assert row(mechanism="keyring", locked=True) == "bad"

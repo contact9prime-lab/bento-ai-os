@@ -51,6 +51,9 @@ No release notes were written for this one; the commits since 0.113.0 are what c
 
 - The first account now takes the page with it. What you did in the minute after making it was filed under no account.
 - An approval on Home says what it is for, not the tool's name.
+- **A new machine no longer says its ledger was tampered with.** Making the first account moved the ledger into the account and left its key and marker behind, so Bento reported deleted rows minutes after setup. They move together now. A machine already showing that alarm is put right at its next start, only when the missing rows are found, intact, in the account.
+- "Secrets isn't working" is no longer said about secrets that are sealed with your password, which is how they should be.
+- A finished app asks for new permissions when you open it, not on top of whatever you're doing.
 
 ## 0.113.0 — 2026-12-23
 

@@ -585,12 +585,22 @@ def adopt(uid: str) -> None:
         s = cfgmod.AGENTOS_HOME / name
         if s.exists():
             shutil.move(str(s), str(h / name))
+    # The ledger's key and its newest-row marker go with the ledger. Left behind, the marker said
+    # the machine's new, empty ledger had lost its rows, and every machine raised a tamper alarm a
+    # few minutes after its first account was made.
+    from . import integrity
+    from .memory import LEDGER_ANCHOR, LEDGER_KEY
+    for name in (LEDGER_KEY, LEDGER_ANCHOR, "ledger.restart.json", "ledger-restored"):
+        s = cfgmod.AGENTOS_HOME / name
+        if s.exists():
+            shutil.move(str(s), str(h / name))
+            integrity.noted(s)
+            integrity.noted(h / name)
     machine = cfgmod.load_config()
     own = {k: machine[k] for k in USER_KEYS if k in machine}
     own.setdefault("setup_complete", bool(machine.get("setup_complete")))
     _carry_secrets(uid, own)
     cfgmod.write_private(cfg_path_for(uid), json.dumps(own, indent=2))
-    from . import integrity
     integrity.noted(cfg_path_for(uid))
     cfgmod.save_config(machine_view(machine))
     # and out of the live machine dict too, or its bridge kept polling the first

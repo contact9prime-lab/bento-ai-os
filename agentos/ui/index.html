@@ -61034,13 +61034,14 @@ function studioBuildEventIn(ev,key){
         STUDIO._logKey=ev.app_id;
         // re-render to refresh the picker, then preview + open action
         const w=WM.wins.get('studio');if(w){renderStudio(w.el.querySelector('.wbody'),w);}
-        toast(''+(ev.name||'app')+' built');
+        const here=w&&winAwake(w);      // looking at the Studio: otherwise Home says it's ready, and it asks as it opens
+        if(here)toast(''+(ev.name||'app')+' built');
         // An app asks for what it needs BEFORE it is used, not from a link in a
         // log the user has already scrolled past.
         if(ev.manifest_status==='proposed'){
           STUDIO.tab='perms';setTimeout(()=>studioTab('perms',true),0);
           studioLog(`<span class="mut">it needs permissions to run — </span><button style="font-size:11px;padding:3px 10px" onclick="studioReviewPerms()">Review &amp; grant</button>`);
-          setTimeout(()=>{if(STUDIO.sel===ev.app_id)studioReviewPerms()},600);
+          if(here)setTimeout(()=>{if(STUDIO.sel===ev.app_id)studioReviewPerms()},600);
         }
       } else studioLog('<span class="mut">no app was produced — try rephrasing</span>');
       break;
