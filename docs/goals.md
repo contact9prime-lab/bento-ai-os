@@ -75,6 +75,8 @@ with this goal chosen, and **Link a project you have** ties an existing one to i
 
 ![A goal's page with its project, app and morning check](screenshots/goal-together.png)
 
+![The same goal on a phone, with what was made for it](screenshots/goal-together-phone.png)
+
 ## A goal with a number
 
 Say *I have two customers and want ten* and the goal counts: the page shows how far along it is, and
