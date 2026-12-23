@@ -254,6 +254,11 @@ async function reviewManifest(aid){
 }
 /* consent modal: manifest permissions with required/optional toggles + prerequisite installs.
    missing = [{label, run:async fn}] */
+/* what a permission lets the app do, in the Permissions app's own words (pmSay), as a sentence */
+function consentSay(p){
+  const t=typeof pmSay==='function'?String(pmSay({action:p.action||'*',resource:p.resource||'*',effect:'allow'})):(p.action||'*')+' '+(p.resource||'*');
+  const x=t.replace(/<[^>]*>/g,'').replace(/^may /,'');return x.charAt(0).toUpperCase()+x.slice(1);
+}
 function showConsent(manifest,missing,onApprove,trust){
   const perms=(manifest&&manifest.permissions)||[];
   /* Required items are deliberately locked — an app that cannot work without a
@@ -264,26 +269,25 @@ function showConsent(manifest,missing,onApprove,trust){
      locked row stops pretending to be a control. */
   const optional=perms.filter(p=>!p.required).length;
   const howTo=!perms.length?''
-    :optional?' You can untick optional items — and revoke anything later in Permissions.'
-    :' Every item here is required for this app to work, so it is all of it or none — '
-     +'and you can revoke it later in Permissions.';
+    :optional?' You can untick what you don’t want, and take anything back later in Permissions.'
+    :' It needs all of these to work. You can take them back later in Permissions.';
   const shield='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--acc,#5eead4)"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/></svg>';
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.55);backdrop-filter:blur(4px)';
-  ov.innerHTML=`<div style="width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--glass,#171b22);border:1px solid var(--border,#232a35);border-radius:14px;padding:20px">
-    <div style="display:flex;align-items:center;gap:10px">${shield}<b style="font-size:15px">${esc(manifest.name||'This app')} requests permission</b></div>
+  ov.innerHTML=`<div class="consent-box" role="dialog" aria-modal="true" aria-label="What this app may do">
+    <div style="display:flex;align-items:center;gap:10px">${shield}<b style="font-size:15px">${esc(manifest.name||'This app')} asks for your permission</b></div>
     ${trust&&trust.registry?`<div class="consent-reg" style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
         trust.registry.revoked?'var(--warn,#f0b429)':'var(--ok,#34d399)'}">✓ From the Bento Registry: signed by <b>${esc(trust.registry.publisher||'?')}</b>, and the file matches that signature${
         trust.registry.revoked?' · the machine that signed it was revoked since':''}</div>`:''}
     ${trust?`<div style="margin:8px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${
-        trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--bad,#f87171)':'var(--border,#232a35)'}">${
+        trust.status==='verified'?'var(--ok,#34d399)':(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'var(--err)':'var(--line)'}">${
         trust.status==='verified'?'✓ Verified — '
         :(trust.status==='bad-signature'||trust.status==='checksum-mismatch')?'✗ Do not install — '
         :trust.registry&&trust.status==='unsigned'?'○ The package: ':'○ Unverified — '}${esc(trust.registry&&trust.status==='unsigned'
           ?'its checksum holds, and it carries no signature of its own besides the registry’s':(trust.note||''))}${
         trust.security&&trust.security!=='unscanned'?` · this machine's scan: ${esc(trust.security)}`:' · not security-scanned'}</div>${
       trust.drift?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid var(--warn,#f0b429)">⚠ ${esc(trust.drift)}</div>`:''}${
-      (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--bad,#f87171)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
+      (trust.pin==='changed-key'||trust.pin==='changed-source')?`<div style="margin:6px 0 0;padding:7px 10px;border-radius:8px;font-size:12.5px;border:1px solid ${trust.pin==='changed-key'?'var(--err)':'var(--warn,#f0b429)'}">${trust.pin==='changed-key'?'✗':'⚠'} ${esc(trust.pinNote||'')}</div>`:''}`:''}
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
@@ -292,13 +296,13 @@ function showConsent(manifest,missing,onApprove,trust){
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
-      <div class="grow"><div style="font-family:var(--mono);font-size:12.5px">${esc(p.action||'*')} · ${esc(p.resource||'*')}</div>
-        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · required':' · optional'}</div></div></label>`).join('')
-      :'<p class="mut">No capabilities requested — this app only uses its own private data.</p>'}
+      <div class="grow" title="${esc((p.action||'*')+' · '+(p.resource||'*'))}"><div class="consent-say">${esc(consentSay(p))}</div>
+        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':' · you can untick it'}</div></div></label>`).join('')
+      :'<p class="mut">It asks for nothing: this app only uses its own data.</p>'}
     ${(missing&&missing.length)?'<label style="display:block;margin-top:12px">Missing prerequisites</label>'+missing.map((m,j)=>`<div class="item"><div class="grow">${esc(m.label)}</div><button class="prq" data-j="${j}">Install</button></div>`).join(''):''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
-      <button class="c-cancel">Cancel</button><button class="c-ok save" style="margin:0">${
-        optional?'Grant selected':'Grant'}</button></div>
+      <button class="c-cancel endbtn">Cancel</button><button class="c-ok save" style="margin:0">${
+        optional?'Allow what’s ticked':'Allow'}</button></div>
   </div>`;
   document.body.appendChild(ov);
   ov.querySelectorAll('.prq').forEach(b=>{b.onclick=async()=>{

@@ -245,7 +245,7 @@ function setTab(body,all){
        rest of the brains. The code still calls them executors (agentos/executors.py):
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
-    P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('AgentOS keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
+    P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('Bento keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
     P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-offers"></div>`);
@@ -386,7 +386,7 @@ function setTab(body,all){
         {desc:'What happens when a thread no longer fits the model.',more:'Either way, the conversation tells you when it happens.',
          f:'history compaction summary context window long thread conversation'}),
       pRow('Build model','<select id="s-build-model"><option value="">Use my default model</option></select>',
-        {desc:'The model App Studio builds apps with.',more:'AgentOS won’t switch to another model on its own.',f:'build model app studio'}),
+        {desc:'The model App Studio builds apps with.',more:'Bento won’t switch to another model on its own.',f:'build model app studio'}),
     ],{f:'agent workspace steps history build'}));
     /* Moved here from Team & Communications (2026-10): the models each agent answers on, how
        agents and departments talk to each other, and huddles are about your agents, so they
@@ -661,7 +661,7 @@ function setTab(body,all){
     P.push(`<h2>System</h2><p class="lead">The machine itself. Network, displays, sound and the session are in System Settings.</p>`);
     P.push(pGroup('Version',[
       pRow('This build','<span id="s-ver" class="mut">checking…</span>',
-        {desc:'AgentOS checks for updates and asks before installing one.',
+        {desc:'Bento checks for updates and asks before installing one.',
          more:'An update is tested before it’s applied. Then the service restarts and this page reloads.',
          f:'version update upgrade check for updates auto-update'}),
       pRow('Check automatically',pSwitch('s-upd-on',true),
@@ -684,7 +684,7 @@ function setTab(body,all){
     P.push(pGroup('People',[
       pRow('People on this machine','<button class="endbtn" onclick="openApp(\'users\')">Open Users</button>',
         {desc:'Who can sign in, their roles, and what they share.',
-         more:'AgentOS stays single-user until you add the first account. After that it asks who you are, at the keyboard and from a phone.',
+         more:'Bento stays single-user until you add the first account. After that it asks who you are, at the keyboard and from a phone.',
          f:'users accounts people roles admin executor sign in multi-user shared folders'}),
     ],{f:'users accounts multi-user'}));
     /* The Pi switch. It is in Settings and not only in the installer because the
@@ -927,7 +927,7 @@ function verRollback(d){
     <button class="endbtn" onclick="updateRollback(this,'${jsq(r.to)}','${jsq(r.version||r.to)}')">Roll back to ${esc(r.version||r.to)}</button></div>`;
 }
 async function updateRollback(btn,to,label){
-  if(!confirm('Roll back to '+label+' ('+to+')? AgentOS restarts on the older code. Your data stays, and you can update again later.'))return;
+  if(!confirm('Roll back to '+label+' ('+to+')? Bento restarts on the older code. Your data stays, and you can update again later.'))return;
   btn.disabled=true;btn.textContent='Rolling back…';
   try{
     const r=await fetch('/api/update/rollback',{method:'POST'});
@@ -1309,12 +1309,12 @@ async function renderExecutors(){
     ${pRow('Folder',pText('s-exec-ws',c.workspace),
       {desc:'The only folder it can read or write.',
        more:'The same folder and tools also apply to Antigravity CLI and Codex when one of them is the brain.',f:'executor workspace folder antigravity agy codex'})}
-    ${pRow('Let it work on AgentOS itself',pSwitch('s-exec-src',c.allow_source),
-      {desc:`Also gives it the AgentOS source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
+    ${pRow('Let it work on Bento itself',pSwitch('s-exec-src',c.allow_source),
+      {desc:`Also gives it the Bento source at <code>${esc(ex.source_root||'')}</code>, so it can fix the OS itself.`,
        more:'Off until you turn it on. It’s told how the UI is built and that the tests must pass.',
        f:'executor agentos source develop self edit'})}
     ${pRow('Model',pText('s-exec-model',c.model,'its own default'),
-      {desc:'Leave empty to let Claude Code choose.',more:'It signs in with its own account, separate from your AgentOS provider keys.',f:'executor model'})}
+      {desc:'Leave empty to let Claude Code choose.',more:'It signs in with its own account, separate from your Bento provider keys.',f:'executor model'})}
     ${pRow(b.mode==='subscription'?'Work limit':'Spend limit',
       pText('s-exec-budget',c.budget_usd,'','number'),
       {desc:b.mode==='subscription'

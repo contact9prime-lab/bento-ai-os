@@ -247,11 +247,14 @@ act on anything. A tool that changes things still asks.
 
 ![MCP Servers: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
 
-### Discover: the worldwide MCP registry
+### Connectors: what Bento knows, and everything published
 
-The Store's **Discover** tab is the app store's discovery engine: it searches the public
+The Store's **Connectors** tab lists the services Bento can connect right away, and its search covers the public
 [MCP registry](https://registry.modelcontextprotocol.io) — thousands of community-published
-servers — and turns any result into a working AgentOS integration:
+servers — and turns any result into a working integration:
+
+![The Store's Connectors tab: a search, then services as cards with a Connect button](screenshots/store-connectors-desk.png)
+
 
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
    registry API is slow (15-25s per request), so AgentOS syncs the whole catalog into a local
@@ -286,7 +289,7 @@ Canvas-LMS courseware, with no official server among them. Their servers are rea
 running; they are announced on the vendor's own domain instead.
 
 So AgentOS ships a short curated list (`agentos/mcp_catalog.py`) of servers it knows exist,
-merged **ahead of** registry results in Discover and shown as its own section in the MCP
+merged **ahead of** registry results in the Connectors search and shown as its own section in the MCP
 Servers app. Every entry was probed live before being added, and
 `packaging/dev/probe-catalog.sh` re-checks them all on demand.
 

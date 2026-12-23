@@ -43,7 +43,7 @@ async function obLoad(){
    server did not answer". */
 function obUnavailableHTML(){
   return '<p class="mut" style="padding:16px">Setup is unavailable — this server '
-    +'has no step list to show. If AgentOS was updated while it was running, '
+    +'has no step list to show. If Bento was updated while it was running, '
     +'restart it and open Setup again.</p>';
 }
 function obStep(id){return ((OB.state||{}).steps||[]).find(s=>s.id===id)}

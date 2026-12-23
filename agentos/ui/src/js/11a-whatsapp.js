@@ -184,7 +184,7 @@ async function waLink(){
 }
 async function waUnlink(){
   if(!await osConfirm('Unlink this device?',
-    'AgentOS forgets the WhatsApp credentials and the paired chat. You can scan again at any time.',
+    'Bento forgets the WhatsApp credentials and the paired chat. You can scan again at any time.',
     {confirmText:'Unlink'}))return;
   await fetch('/api/whatsapp/link',{method:'DELETE'});
   waPanel();

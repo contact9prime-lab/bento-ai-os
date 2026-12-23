@@ -41,7 +41,7 @@ function pmSay(g){
     a==='*'?'do anything'
     :a==='legacy policy'?pmPattern(r)
     :a==='tool.use'?(tool.startsWith('run_command ')?'run '+glob(tool.slice(12)+(v.endsWith('*')?'*':''))
-      :tool==='run_command'?'run any command':tool?'use '+tool:'use any tool')
+      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?'use '+tool:'use any tool')
     :a==='fs.read'?'read files in '+glob(v)
     :a==='fs.write'?'write files in '+glob(v)
     :a==='net.fetch'?(v==='*'?'fetch any web address':'fetch '+glob(v.replace(/^https?:\/\//,'')))

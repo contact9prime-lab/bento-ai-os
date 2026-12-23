@@ -761,6 +761,8 @@ def test_two_page_sinks_take_only_what_they_expect():
     a = (ROOT / "agentos/ui/src/js/26d-studio-regcheck.js").read_text()
     b = (ROOT / "agentos/ui/src/js/26-studio.js").read_text()
     assert "'line ' + p.line :" not in a and "'line '+p.line:" not in b
-    store = (ROOT / "agentos/ui/src/js/25-files-store.js").read_text()
-    assert 'href="${esc(c.homepage)}" target="_blank" rel="noopener noreferrer"' in store
-    assert "/^https:\\/\\//i.test(c.homepage||'')" in store
+    # a found connector's own page: only an https address, opened with no way back to this one
+    store = (ROOT / "agentos/ui/src/js/25d-store.js").read_text()
+    assert "home=/^https:\\/\\//i.test(c.homepage||'')" in store and "home?kLink('Its page',c.homepage):null" in store
+    kit = (ROOT / "agentos/ui/src/js/00l-kit.js").read_text()
+    assert "a.target='_blank';a.rel='noopener noreferrer'" in kit

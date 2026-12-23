@@ -97,7 +97,9 @@ function setSubsApply(main){
   const selI=found.find(f=>f.label===sel).i;
   units.forEach(u=>{const s=of.get(u);
     u.classList.toggle('ssub-off',s>=0&&s!==selI);
-    if(s>=0&&u.dataset.ssub!==defs[s][0])u.dataset.ssub=defs[s][0]});
+    if(s>=0&&u.dataset.ssub!==defs[s][0])u.dataset.ssub=defs[s][0];
+    // the tab says the name already: a card called the same drops its own title (53-kit-older.css)
+    u.classList.toggle('ssub-same',s>=0&&norm(setSubTitle(u))===defs[s][0].toLowerCase())});
   bar.querySelectorAll('button').forEach(b=>{const on=b.dataset.sub===sel;
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1});
 }

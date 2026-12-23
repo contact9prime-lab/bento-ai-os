@@ -98,10 +98,10 @@ def main():
                     pg.evaluate("() => { const w=[...WM.wins.values?WM.wins.values():WM.wins].find(x=>x.app==='studio'); if(w&&!w.max) toggleMax(w) }")
                     pg.wait_for_timeout(800)
                 pg.screenshot(path=str(OUT / f"studio-start-{name}-{TAG}.png"))
-                start = pg.locator(".st-start-card")
+                start = pg.locator("[data-apps] .k-card")
                 if TAG == "after":
                     check(start.count() == 3, f"the start page shows every app ({name})")
-                    start.first.click()
+                    start.first.get_by_role('button', name='Edit').click()
                 else:
                     pg.evaluate("id => studioSelect(id)", ids[0])
                 pg.wait_for_timeout(2500)

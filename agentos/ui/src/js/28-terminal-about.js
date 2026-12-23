@@ -91,7 +91,7 @@ function renderAbout(body){
 }
 /* The version, whether there is a newer one, and what this build actually
    contains. About is where people look for "which one am I running" — answering
-   only "AgentOS" was the version of that question nobody needed. The changelog
+   only "Bento" was the version of that question nobody needed. The changelog
    is read from disk, so it describes the code that is running rather than
    whatever the website says. */
 async function aboutVersion(){

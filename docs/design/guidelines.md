@@ -67,6 +67,8 @@ or dark, plain or immersive.
 | Empty | `kEmpty` | Nothing here yet: an icon, a title, a line and the one action that fills it. |
 | Note | `kNote` | A sentence that needs saying, with its tone. |
 | Faces | `kFaces`, `kFace` | Agents' faces from the one painter (`avatarSrc`). |
+| Fold | `kFold` | One line that opens to more: the whole of a long text, what was already handled. Never something a person has to see. |
+| App icon | `kAppMark` | One of the person's own apps, with the icon the dock draws for it. |
 | Search | `kSearch` | A field with the magnifier inside it. The caller waits a beat after typing before it looks. |
 | Sheet | `kSheet` | One decision that needs more than yes or no (change a project, choose what deleting takes), over everything, closed with Esc or a tap outside. |
 | Canvas | `kCanvas` | A framed surface the app draws on (a graph, a chart), `height` tall, with room for zoom buttons in its corner. Always beside a list of the same things in words. |
@@ -93,5 +95,10 @@ for an element no builder covers (a plain wrapper).
 
 ## Which apps are on the kit
 
-Projects, the knowledge graph and Missions. The Registry, App Studio, Chat and Settings move one at
-a time, each with screenshots before and after. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
+Store and App Studio's start page. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+
+Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
+write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws
+those classes the way the kit draws its own, so they look like the rest while they move over. A new
+screen never uses them.

@@ -426,7 +426,7 @@ function deckGroupHTML(g){
   </div>`;
 }
 /* ---- system apps ----
-   The machine's own applications belong on the same shelf as AgentOS's. This is
+   The machine's own applications belong on the same shelf as Bento's. This is
    a SYNTHESIZED group rather than a stored one: the host's app list changes
    whenever something is installed, so it is read from /api/native/apps every
    time instead of being frozen into localStorage like the user's own groups.

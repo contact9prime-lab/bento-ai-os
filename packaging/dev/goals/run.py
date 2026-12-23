@@ -128,7 +128,7 @@ async def shoot(pw, size, ids):
     await shot("chat", CLOSE[:-1] + ";openApp('chat');newChat&&newChat()}", "#welcome", 1800)
     check("Run 4 km" in await p.inner_text("#welcome"), f"{size}: an empty chat says today's step")
     await shot("brief", CLOSE[:-1] + ";openApp('brief')}", False)
-    check("Run 4 km" in await p.inner_text(".br-app"), f"{size}: the Brief says today's step")
+    check("Run 4 km" in await p.inner_text("[data-brief]"), f"{size}: the Brief says today's step")
     await shot("list", CLOSE[:-1] + ";GOALS.view='list';openApp('goals')}")
     await shot("one", f"()=>goalOpen('{ids['run']}')", wait=2200)
     if size == "phone":

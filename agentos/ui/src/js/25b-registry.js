@@ -17,12 +17,6 @@ var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
-    <header class="reg-hero">
-      <span class="reg-mark" aria-hidden="true">◈</span>
-      <div class="reg-hero-t"><h2>Bento Registry</h2>
-        <p>Apps, agents, whole companies, scenes, skills, souls, tools and datasets people share. Everything you get is checked again on this machine.</p></div>
-    </header>
-    <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-bar">
       <label class="reg-search"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="reg-q" type="search" placeholder="Search the Bento Registry" value="${esc(REG.q)}" aria-label="Search the Bento Registry"></label>
@@ -34,6 +28,7 @@ async function renderStoreRegistry(box){
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
     <div id="reg-get"></div>
     <div id="ags-fork"></div>
+    <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
         <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
@@ -265,7 +260,7 @@ async function regSearch(){
         :`<span title="downloads">↓ ${Number(it.downloads||0).toLocaleString()}</span>`}</span>
       <div class="reg-foot">
         ${Number(it.version_count)>1?`<button class="reg-link" data-ver="${i}">${it.version_count} versions</button>`:'<span></span>'}
-        <button class="pact" data-get="${i}">Get</button>
+        <button class="endbtn" data-get="${i}">Get</button>
       </div>
     </article>`).join('');
   el.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>regGet(REG.items[+b.dataset.get]));

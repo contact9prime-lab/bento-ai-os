@@ -8891,18 +8891,18 @@ window.appCopilot.mount = (opts) => {
   opts = opts || {};
   const hist = [];
   const st = document.createElement('style');
-  st.textContent = '.acp-fab{position:fixed;right:14px;bottom:14px;z-index:999;width:40px;height:40px;border-radius:999px;border:none;cursor:pointer;font-size:17px;color:#06211d;background:linear-gradient(135deg,#5eead4,#22d3ee);box-shadow:0 6px 18px rgba(0,0,0,.35)}'
-    +'.acp-pan{position:fixed;right:14px;bottom:62px;z-index:999;width:min(320px,86vw);max-height:60vh;display:none;flex-direction:column;border-radius:14px;background:rgba(17,20,25,.96);color:#e6ebf2;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.42);font:13px/1.45 system-ui,sans-serif}'
+  st.textContent = '.acp-fab{position:fixed;right:14px;bottom:14px;z-index:999;width:40px;height:40px;border-radius:999px;border:none;cursor:pointer;font-size:17px;color:var(--on-acc,#fff);background:var(--acc-grad,var(--acc,#6d5bd0));box-shadow:0 6px 18px rgba(0,0,0,.22)}'
+    +'.acp-pan{position:fixed;right:14px;bottom:62px;z-index:999;width:min(320px,86vw);max-height:60vh;display:none;flex-direction:column;border-radius:14px;background:var(--bg2,#14161f);color:var(--tx,#e6ebf2);border:1px solid var(--ln2,rgba(255,255,255,.14));box-shadow:0 18px 48px rgba(0,0,0,.42);font:13px/1.45 system-ui,sans-serif}'
     +'.acp-pan.on{display:flex}'
-    +'.acp-h{padding:9px 12px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.1);color:#5eead4}'
+    +'.acp-h{padding:9px 12px;font-weight:700;border-bottom:1px solid var(--ln,rgba(255,255,255,.1))}'
     +'.acp-f{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}'
-    +'.acp-u{align-self:flex-end;background:rgba(94,234,212,.16);border-radius:12px 3px 12px 12px;padding:5px 10px;max-width:88vw}'
+    +'.acp-u{align-self:flex-end;background:color-mix(in srgb,var(--acc,#6d5bd0) 16%%,transparent);border-radius:12px 3px 12px 12px;padding:5px 10px;max-width:88vw}'
     +'.acp-a{white-space:pre-wrap}'
     +'.acp-w{opacity:.6;font-style:italic}'
-    +'.acp-chip{display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:none;color:#8a94a6;cursor:pointer;font-size:12px}'
-    +'.acp-in{display:flex;gap:6px;padding:9px 12px;border-top:1px solid rgba(255,255,255,.1)}'
-    +'.acp-in input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:inherit;padding:6px 9px;outline:none}'
-    +'.acp-in button{border:none;border-radius:999px;width:30px;cursor:pointer;background:linear-gradient(135deg,#5eead4,#22d3ee);color:#06211d;font-weight:800}';
+    +'.acp-chip{display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:999px;border:1px solid var(--ln2,rgba(255,255,255,.16));background:none;color:var(--mut,#8a94a6);cursor:pointer;font-size:12px}'
+    +'.acp-in{display:flex;gap:6px;padding:9px 12px;border-top:1px solid var(--ln,rgba(255,255,255,.1))}'
+    +'.acp-in input{flex:1;background:var(--s,rgba(255,255,255,.06));border:1px solid var(--ln2,rgba(255,255,255,.12));border-radius:8px;color:inherit;padding:6px 9px;outline:none}'
+    +'.acp-in button{border:none;border-radius:999px;width:30px;cursor:pointer;background:var(--acc-grad,var(--acc,#6d5bd0));color:var(--on-acc,#fff);font-weight:800}';
   document.head.appendChild(st);
   const fab = document.createElement('button'); fab.className='acp-fab'; fab.textContent='✦'; fab.title='Ask the agent';
   const pan = document.createElement('div'); pan.className='acp-pan';

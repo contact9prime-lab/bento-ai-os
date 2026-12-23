@@ -465,11 +465,11 @@ def test_a_check_from_the_page_runs_both_ai_checks_and_records_them(monkeypatch)
 
 def test_the_faces():
     js = (ROOT / "agentos/ui/src/js/24bb-selfloop.js").read_text()
-    for fn in ("function selfTabs(", "function sugCardHTML(", "async function sugAct(", "async function selfPaint(",
+    for fn in ("function selfTabs(", "function sugCard(", "async function sugAct(", "async function selfPaint(",
                "function selfPulse("):
         assert fn in js
     assert "Not now" in js and "Never" in js and "A yes would" in js
-    assert "innerHTML" in js and js.count("esc(") > 30, "every word from a chat or a model is escaped"
+    assert "innerHTML" not in js, "every word from a chat or a model is a text node"
     brief_js = (ROOT / "agentos/ui/src/js/24b-brief.js").read_text()
     assert "selfRender(body)" in brief_js and "selfTabs('today')" in brief_js
     assert "case 'self':" in (ROOT / "agentos/ui/src/js/09-websocket.js").read_text()
@@ -480,27 +480,15 @@ def test_the_faces():
               '@app.post("/api/self/suggestions/{key}/act")', '@app.put("/api/self/settings")'):
         assert r in srv
     assert '"stopped": True' in srv, "a stopped reply says so on its message, where gaps.py reads it"
-    css = (ROOT / "agentos/ui/src/css/47d-selfloop.css").read_text()
-    assert "var(--tap" in css and "#fff;" not in css.replace("var(--on-acc,#fff)", "")
 
 
 def test_every_button_on_the_tabs_can_be_pressed():
-    """Found by the live run: the page dispatches a data-do click only to a function on DO_FNS,
-    and the tabs' buttons weren't on it, so every one of them did nothing."""
-    import re
-    core = (ROOT / "agentos/ui/src/js/00-core.js").read_text()
-    allowed = set(re.findall(r"'(\w+)'", core[core.index("var DO_FNS"):core.index("function doAttrs")]))
+    """Found by the live run: a data-do click is dispatched only to a function on DO_FNS, and the
+    tabs' buttons weren't on it, so every one of them did nothing. They are kit buttons now, each
+    made with the function it calls, so there is no list to fall off."""
     for f in ("24bb-selfloop.js", "24b-brief.js"):
         js = (ROOT / "agentos/ui/src/js" / f).read_text()
-        used = set(re.findall(r"doAttrs\('(\w+)'", js))
-        assert used and used <= allowed, f"{f}: not pressable: {sorted(used - allowed)}"
-
-
-def test_a_suggestion_card_is_a_phone_card_too():
-    css = (ROOT / "agentos/ui/src/css/47d-selfloop.css").read_text()
-    phone = [ln for ln in css.splitlines() if ln.startswith("body.dev-mobile")]
-    assert any(".sg-card .pact" in ln or ".sg-card .endbtn" in ln for ln in phone)
-    assert "min-height:var(--tap,44px)" in css
+        assert "doAttrs(" not in js and "onclick=" not in js and "kBtn(" in js
 
 
 # ---- the soul: one line at a time ---------------------------------------------------------
@@ -653,7 +641,7 @@ def test_no_agent_tool_changes_the_soul_this_way_and_the_card_shows_both_lines()
     assert "soul_apply" not in tools and "soul_change" not in tools
     assert '"update_soul"' in tools, "the agent's own tool is still the one that asks on a card"
     js = (ROOT / "agentos" / "ui" / "src" / "js" / "24bb-selfloop.js").read_text()
-    assert "sg-was" in js and "sg-new" in js and "doAttrs('sugAct',r.key,'undo')" in js
+    assert "'Now: “'+sp.before" in js and "'After: “'" in js and "does('Undo','undo'" in js
     main = (ROOT / "agentos" / "__main__.py").read_text()
     assert '"undo": "undo"' in main and 'sg.soul_undo(store, row)' in main
     assert suggest.BUTTON["soul"] == "Change the soul" and "soul" in suggest.ACTIONS

@@ -7,7 +7,6 @@
    moving, because it ends when the work does and it is how the screen says "busy". */
 body.lite-screen #omni-orb:not(.busy),
 body.lite-screen .av-sprite,
-body.lite-screen .br-glow,
 body.lite-screen .stg-bg,
 body.lite-screen .stg-pic img,
 body.lite-screen .dm-bg line{animation:none!important}

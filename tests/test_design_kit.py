@@ -25,6 +25,11 @@ KIT_APPS = {
     "14f-flows.js": "rcd-plan",
     "14g-shortcuts.js": "auto-card",
     "27f-goals.js": "goal-",
+    # the Brief with its two other tabs, the Store, and App Studio's start page
+    "24b-brief.js": "br-",
+    "24bb-selfloop.js": "sg-",
+    "25d-store.js": "sthead",
+    "26g-studio-home.js": "st-home",
 }
 
 

@@ -69,15 +69,15 @@
 /* ---- buttons: primary (one per view), secondary, quiet, danger ---- */
 .k .k-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--k-ctl);padding:0 16px;border-radius:var(--k-r-ctl);
   font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
-  color:var(--k-ink);background:var(--k-tone);border:1px solid var(--k-line);box-shadow:none;
+  color:var(--k-ink);background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);box-shadow:0 1px 2px color-mix(in srgb,#000 7%,transparent);
   transition:background var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out),box-shadow var(--d-fast) var(--ease-out)}
-.k .k-btn:hover{background:var(--k-tone-hover)}
+.k .k-btn:hover{background:color-mix(in srgb,var(--txt) 6%,var(--bg2))}
 .k .k-btn:active{transform:translateY(1px)}
 .k .k-btn:disabled{opacity:.45;cursor:default;transform:none}
 .k .k-btn.primary{color:var(--on-acc);background:var(--acc-grad);border-color:transparent;
   box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
 .k .k-btn.primary:hover{filter:brightness(1.06)}
-.k .k-btn.quiet{background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
+.k .k-btn.quiet{box-shadow:none;background:transparent;border-color:transparent;color:color-mix(in srgb,var(--acc) 80%,var(--txt));padding:0 10px}
 .k .k-btn.quiet:hover{background:var(--k-acc-soft)}
 .k .k-btn.danger{color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent);border-color:color-mix(in srgb,var(--err) 22%,transparent)}
 .k .k-btn.sm{min-height:30px;padding:0 12px;font-size:var(--fs-sm);border-radius:8px}
@@ -260,6 +260,8 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 
 /* ---- search: a field with the magnifier inside it ---- */
 .k .k-search{position:relative;display:flex;align-items:center;min-width:0;flex:1 1 220px;max-width:420px;margin:0}
+/* on a line of its own it takes the width, never a height */
+.k :is(.k-page,.k-stack,.k-sec)>.k-search{flex:none;max-width:none;width:100%}
 .k .k-search>.k-ic{position:absolute;left:11px;width:16px;height:16px;color:var(--k-faint);pointer-events:none}
 .k .k-search>.k-in{padding-left:34px;width:100%}
 
@@ -325,3 +327,25 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
   padding:12px 14px;border-radius:12px;background:var(--k-sunk);border:1px solid var(--k-line)}
 body.dev-touch .k .k-in-link{display:inline-flex;align-items:center}
 .k .k-list-in>.k-card{border-radius:12px;box-shadow:none}
+
+/* ---- fold: one line, and more under it ---- */
+.k .k-fold>summary{display:inline-flex;align-items:center;gap:6px;min-height:var(--k-ctl);cursor:pointer;list-style:none;font-size:var(--fs-md);font-weight:600;color:var(--k-mute)}
+.k .k-fold>summary::-webkit-details-marker{display:none}
+.k .k-fold>summary:before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform var(--d-fast) var(--ease-out)}
+.k .k-fold[open]>summary:before{transform:rotate(45deg)}
+.k .k-fold>summary:hover{color:var(--k-ink)}
+.k .k-fold-b{display:flex;flex-direction:column;gap:12px;padding-top:4px;min-width:0}
+body.dev-touch .k .k-fold>summary{min-height:44px}
+
+/* something on its way: dimmed, and a second press does nothing */
+.k [aria-busy=true]{opacity:.55;pointer-events:none}
+
+/* an app's own icon, as the dock draws it */
+.k .k-appmark{flex:none;display:inline-flex}
+
+/* somebody's words with no box of their own, inside a card */
+.k .k-words.plain{padding:0;border:0;background:none;border-radius:0;max-height:none}
+/* a file to pick: the browser's own button, drawn as ours */
+.k .k-in[type=file]{padding:5px 6px;display:flex;align-items:center;height:auto}
+.k .k-in[type=file]::file-selector-button{font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--k-ink);margin-right:10px;padding:5px 12px;cursor:pointer;
+  background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);border-radius:8px}

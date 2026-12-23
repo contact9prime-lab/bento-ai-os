@@ -28,7 +28,7 @@ gh repo edit --add-topic bento-app        # ← this line IS the listing
 
 ## Installing (any AgentOS)
 
-Store → Import → type `owner/repo` (or `owner/repo@commit` to pin a release
+Store → Add your own → type `owner/repo` (or `owner/repo@commit` to pin a release
 forever), or search the commons box on the same tab — it queries the
 `bento-app` topic on GitHub, so new apps appear for everyone the moment their
 repo is tagged. Every install goes through the same consent screen.
@@ -90,7 +90,7 @@ flowchart LR
     P2 -- fork + PR --> R[(bento-app-registry)]
     R -- CI re-validates: checksum, scan, honesty --> R
     R -- maintainer signs (Ed25519 over the checksum) --> V[verified package]
-    V -- raw URL --> S[any AgentOS: Store → Import]
+    V -- raw URL --> S[any AgentOS: Store → Add your own]
     S -- consent screen: permissions + verdict + Verified --> I[installed]
 ```
 

@@ -46,7 +46,7 @@ not install for you.
 
 ### An app build returns nothing
 
-Same cause. Pick a tool-capable model. You can also use the **Store → Apps** tab, whose curated
+Same cause. Pick a tool-capable model. You can also use the **Store → Starter apps** tab, whose curated
 apps install instantly without a model.
 
 ### After an update: "could not load", or a pane stuck on "loading…"

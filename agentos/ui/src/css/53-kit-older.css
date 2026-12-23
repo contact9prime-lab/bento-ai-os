@@ -1,0 +1,106 @@
+/* ================= The kit, for the screens that came before it =================
+   Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
+   Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
+   classes (.endbtn, .pact, .item, .pgroup, .seg…). This file draws those classes as the kit draws its
+   own, so one Bento looks like one app while they move over. docs/design/guidelines.md.
+
+   Only the shared classes, only colours mixed from the theme's tokens, and only under body.immersive,
+   so the plain desktop is untouched. Nothing here lays an app out: a rule for one screen goes in that
+   screen's file. It loads after everything, so a tie goes to it. */
+
+body.immersive{
+  --s-line:color-mix(in srgb,var(--txt) 11%,transparent);
+  --s-line-2:color-mix(in srgb,var(--txt) 19%,transparent);
+  --s-tone:color-mix(in srgb,var(--txt) 5%,transparent);
+  --s-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
+  --s-soft:color-mix(in srgb,var(--acc) 12%,transparent);
+  --s-lift:0 1px 2px color-mix(in srgb,#000 7%,transparent);
+}
+
+/* ---- buttons: secondary is a plain surface with an edge, primary is the only filled one ---- */
+body.immersive .win :is(.endbtn,.pghost,.reg-ghost){min-height:34px;padding:0 14px;border-radius:10px;font-weight:600;color:var(--txt);
+  background:var(--bg2);border:1px solid var(--s-line-2);box-shadow:var(--s-lift)}
+body.immersive .win :is(.endbtn,.pghost,.reg-ghost):hover{background:color-mix(in srgb,var(--txt) 6%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent);color:var(--txt)}
+body.immersive .win :is(.endbtn,.pghost).on{background:color-mix(in srgb,var(--acc) 12%,var(--bg2));border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+body.immersive .win .endbtn[style*="--err"]{color:var(--err);background:color-mix(in srgb,var(--err) 7%,var(--bg2));border-color:color-mix(in srgb,var(--err) 26%,transparent)}
+body.immersive .win :is(.endbtn,.pghost,.pact,.save):disabled{opacity:.5;box-shadow:none;cursor:default}
+body.immersive .win :is(.save,.pact){border-radius:10px;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.2)}
+
+/* ---- a choice between a few: a soft track, the chosen one on a white tile ---- */
+body.immersive .win .seg{background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:transparent;border-radius:12px;box-shadow:none}
+body.immersive .win .seg button{border-radius:9px;color:var(--s-mute);background:none}
+body.immersive .win .seg button:hover{color:var(--txt)}
+body.immersive .win .seg button.on{background:var(--bg2);color:var(--txt);box-shadow:0 1px 3px color-mix(in srgb,#000 16%,transparent)}
+
+/* ---- cards and rows ---- */
+body.immersive .win :is(.catcard,.item,.provbox,.stat,.teamcard,.sawrow,.np-item,.ab-entry,.reg-card,.reg-acct,.pgroup){
+  background:var(--bg2);border:1px solid var(--s-line);border-radius:16px;box-shadow:var(--s-lift)}
+body.immersive .win :is(.item,.np-item,.ab-entry,.stat){border-radius:12px}
+body.immersive .win :is(.catcard,.teamcard,.sawrow,.reg-card):hover{border-color:var(--s-line-2);box-shadow:var(--el-2);transform:translateY(-1px)}
+body.immersive .win .empty{background:none;border:1px dashed var(--s-line-2);border-radius:16px;box-shadow:none}
+body.immersive .win .item .grow>b{font-weight:600}
+
+/* ---- labels are words, not shouts ---- */
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.pm-sech,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
+  .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.usg-t th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
+  text-transform:none;letter-spacing:0}
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.pm-sech,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
+body.immersive .win .pgroup>h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--txt)}
+body.immersive .win :is(.reg-kind,.convgrp,.ide-sec,.made-h,.made-k,.stat .lbl){font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+
+/* ---- Settings: a quiet rail, one calm column, tabs that read as tabs ---- */
+body.immersive .win .phead{border-bottom-color:var(--s-line)}
+body.immersive .prefs-side{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
+body.immersive .prefs-side button{padding:7px 10px;color:var(--s-mute)}
+body.immersive .prefs-side button:hover{background:var(--s-tone);color:var(--txt)}
+body.immersive .prefs-side button.on{background:var(--s-soft);color:var(--txt);box-shadow:none}
+body.immersive .prefs-side button .psi.psi{background:none;color:inherit;box-shadow:none;width:22px;height:22px}
+body.immersive .prefs-side button.on .psi.psi{color:var(--acc)}
+body.immersive .prefs-side .psi svg{width:17px;height:17px}
+body.immersive .prefs-main{--set-w:860px}
+body.immersive .prefs-main>:is(h2,.lead,.pgroup,.pgh,.chsec,.mut,.item,.set-note,.act-list,.ghint,[id]):not(:has(.zm-host,.zm-wrap,.dev-map,canvas)){max-width:var(--set-w);margin-inline:auto}
+/* a part drawn inside a wrapper of its own keeps the same column; only a map takes the width */
+body.immersive .prefs-main>:has(.zm-host,.zm-wrap,.dev-map,canvas)>:not(:has(.zm-host,.zm-wrap,.dev-map,canvas)),body.immersive .prefs-main .net-part{max-width:var(--set-w);margin-inline:auto}
+body.immersive .prefs-main .pgroup:has(>#s-prov:empty){display:none}
+body.immersive .prefs-main .net-part{border-top:0;font-size:var(--fs-lg);letter-spacing:-.01em}
+body.immersive .prefs-main>h2{font-size:28px;font-weight:650;letter-spacing:-.02em}
+body.immersive .prefs-main>.lead{font-size:var(--fs-base);color:var(--s-mute)}
+body.immersive .prefs-main>.set-subs{gap:2px;background:var(--bg2);border-bottom:0;box-shadow:0 1px 0 var(--s-line);padding-block:0;margin-bottom:22px;
+  padding-inline:max(26px,calc((100% - var(--set-w)) / 2))}
+body.immersive .prefs-main>.set-subs>button{position:relative;min-height:44px;padding:0 14px;border:0;border-radius:8px 8px 0 0;background:none;color:var(--s-mute);font-size:var(--fs-md)}
+body.immersive .prefs-main>.set-subs>button:hover{background:var(--s-tone);color:var(--txt)}
+body.immersive .prefs-main>.set-subs>button.on{background:none;color:var(--txt)}
+body.immersive .prefs-main>.set-subs>button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--acc-grad)}
+body.immersive .win .pgroup>h3{padding-top:16px}
+body.immersive .win .prow{border-top-color:var(--s-line);padding-block:13px}
+
+/* the tab above already says a section's name */
+body.immersive .prefs-main:not(.searching):has(>.set-subs) .pgroup.ssub-same>h3{display:none}
+body.phone .prefs-main>.set-subs.set-subs{background:var(--bg)}
+
+/* ---- Chat: the list is quiet, the talk is the page ---- */
+body.immersive .cside{background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2));border-right-color:var(--s-line)}
+body.immersive .conv{border-radius:10px}
+body.immersive .conv.active{background:var(--s-soft);box-shadow:none;border-color:transparent}
+
+/* what to do about it, in the tone of a note: nothing has failed yet on an empty chat */
+body.immersive #welcome .errmsg{margin:18px auto;text-align:left;max-width:560px;color:var(--txt);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);background:color-mix(in srgb,var(--warn) 9%,var(--bg2));border-radius:14px}
+
+/* a phone's editor: the apps have a tab of their own, so the header is its three doors on one line */
+body.phone .win .phead:has(#st-q) .psearch{display:none}
+
+/* ---- what an app may do, asked before it runs (showConsent) ---- */
+.consent-box{width:min(560px,92vw);max-height:84vh;overflow:auto;box-sizing:border-box;padding:22px;border-radius:20px;color:var(--txt);
+  background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 13%,transparent);box-shadow:var(--el-5)}
+.consent-box .item{padding:12px 14px;margin:0;border:0;border-top:1px solid color-mix(in srgb,var(--txt) 9%,transparent);border-radius:0;background:none;box-shadow:none}
+.consent-say{font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
+.consent-box .endbtn{min-height:36px;padding:0 16px;border-radius:10px;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 19%,transparent);font-weight:600}
+/* a message said meanwhile goes to the top of a phone, off the buttons */
+body.phone:has(.consent-box) #toasts{top:10px;bottom:auto}
+body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
+
+@media (pointer:coarse){
+  body.immersive .win :is(.endbtn,.pghost,.reg-ghost,.pact,.save,.linkbtn,.reg-link),body.immersive .win .seg button,
+  body.immersive .win .prefs-side button,body.immersive .win :is(.phead,.psearch,.apptop) input{min-height:44px}
+}

@@ -111,7 +111,7 @@ const APP_CTX={
   browser:()=>'the web launcher (opens URLs in the host browser)',
   apps:()=>`the installed native applications grid (${(typeof NATIVEAPPS!=='undefined'&&NATIVEAPPS.length)||0} apps)`,
   hostscreen:()=>`a live still of the host machine's physical screen (native app windows are visible here and nowhere else)`,
-  remotedesk:()=>'the interactive Remote Desktop — the real screen, clickable, relayed through AgentOS',
+  remotedesk:()=>'the interactive Remote Desktop — the real screen, clickable, relayed through Bento',
   control:()=>'Quick Settings: volume, brightness, network, battery, DND',
   syssettings:()=>`System Settings, "${(typeof SYS_TABS!=='undefined'&&SYS_TABS[SYS.tab])||'Network'}" tab open`,
   setup:()=>(typeof OB!=='undefined'&&OB.state)
@@ -126,7 +126,7 @@ const APP_CTX={
   jobs:()=>`the Missions app, "${typeof JOBS!=='undefined'?(JOB_TAB_NAMES[JOBS.tab]||'Missions'):'Missions'}" tab${
     typeof JOBS!=='undefined'&&JOBS.tab==='run'&&JOBS.view==='studio'&&MSTUDIO.sel?', mission "'+MSTUDIO.sel+'" open':''}`,
   flowrun:()=>`the Run Inspector, watching flow run ${typeof FG!=='undefined'&&FG.run?FG.run.slice(0,8):'(none)'}`,
-  docs:()=>'the AgentOS manual',
+  docs:()=>'the Bento manual',
   mcp:()=>'MCP server management (connections, tools, env)',
   telegram:()=>'the Telegram bridge (chats, channels, permissions)',
   logs:()=>'the system log viewer',

@@ -141,7 +141,7 @@ async function snapCreate(){
   toast('snapshot saved');refreshApp('snapshots');
 }
 async function snapRestore(id){
-  if(!await osConfirm('Restore this snapshot?','Current config, data, and source will be replaced and AgentOS will restart.',{danger:true,confirmText:'Restore'}))return;
+  if(!await osConfirm('Restore this snapshot?','Current config, data, and source will be replaced and Bento will restart.',{danger:true,confirmText:'Restore'}))return;
   await fetch('/api/snapshots/'+id+'/restore',{method:'POST'});
   toast('↩ restoring — reconnecting…');
 }

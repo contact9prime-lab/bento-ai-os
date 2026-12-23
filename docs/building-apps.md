@@ -11,13 +11,13 @@ data and call the operating system.
 App Studio is an IDE for your apps. You can describe an app and your agent builds it, open its
 file and write it yourself, or both, on the same app.
 
-It opens on its start page: a box to describe a new app, and every app you have as a card. Click
-a card to open it in the editor, or **Open app** to run it in its own window. **▦ All apps**
+It opens on its start page: a box to describe a new app, and every app you have as a card. **Edit** on
+a card opens it in the editor, and **Open** runs it in its own window. **▦ All apps**
 brings you back here from the editor.
 
-![App Studio's start page: Make an app with a box and Build it, then Your apps as cards](screenshots/studio-start.png)
+![App Studio's start page: a box for what the app should do with Build it, then Your apps as cards](screenshots/studio-start.png)
 
-![The start page on a phone: the box first, then one row per app](screenshots/studio-start-phone.png)
+![The start page on a phone: the box first, then a card per app](screenshots/studio-start-phone.png)
 
 ![App Studio: the apps and the file's outline on the left, the code in the middle with the Builder under it, the app running on the right](screenshots/studio-ide.png)
 
@@ -370,7 +370,7 @@ An app built on an MCP server (Zerodha Kite, Canva, your own) carries that serve
 how it connects and which of its tools the app uses, never a key or a sign-in. When somebody
 installs it, the consent screen says what each server needs on their machine:
 
-- **A sign-in server Bento knows** (Kite, Canva and the rest of MCP Servers → Discover) is added
+- **A sign-in server Bento knows** (Kite, Canva and the rest of Store → Connectors) is added
   switched on at Bento's own address, and a **Sign in** button opens the vendor's page. They sign in
   to their own account; nothing of yours travels. If the package named a different address for it,
   the screen says so and Bento's is used.

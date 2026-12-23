@@ -13,13 +13,14 @@ def test_the_studio_opens_on_its_start_page_and_picking_an_app_leaves_it():
     sel = js[js.index("function studioSelect(id){"):]
     assert "STUDIO.home=false" in sel[:sel.index("\n}")]
     # a new app described there is built by the Builder's own box: one way a build starts
+    js = (UI / "js" / "26g-studio-home.js").read_text()
     hb = js[js.index("async function studioHomeBuild"):]
     hb = hb[:hb.index("\n}")]
     assert "studioSelect('')" in hb and "studioBuild()" in hb
     # the cards are text nodes: an app's name and description are the person's words
     grid = js[js.index("function studioHomeGrid"):]
     grid = grid[:grid.index("\n}")]
-    assert "textContent=a.name" in grid and "innerHTML=a." not in grid
+    assert "kCard({title:a.name" in grid and "innerHTML" not in js
 
 
 def test_the_panel_tabs_read_in_sentence_case_and_the_model_picker_stays_small():

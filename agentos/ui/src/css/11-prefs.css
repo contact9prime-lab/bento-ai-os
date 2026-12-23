@@ -113,7 +113,8 @@
   padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--dim) 55%,transparent);background:transparent;
   color:var(--dim);font:italic 700 10px/1 Georgia,serif;vertical-align:1px;cursor:help;flex:0 0 auto}
 .pinfo:hover,.pinfo:focus-visible{color:var(--txt);border-color:var(--acc);outline:none}
-body.dev-touch .pinfo{width:var(--tap);height:var(--tap);font-size:13px;vertical-align:middle}
+body.dev-touch .pinfo{width:var(--tap);height:var(--tap);margin:0;font-size:12px;vertical-align:middle;border-color:transparent;
+  background:radial-gradient(circle,transparent 9px,color-mix(in srgb,var(--dim) 60%,transparent) 9.6px,color-mix(in srgb,var(--dim) 60%,transparent) 10.2px,transparent 11px)}
 #pinfo-tip{position:fixed;z-index:99990;padding:9px 12px;border-radius:var(--r-md,10px);background:var(--bg3);
   color:var(--txt);border:1px solid var(--line);box-shadow:var(--el-4);font-size:var(--fs-sm);line-height:1.45;
   pointer-events:none;width:max-content}

@@ -121,7 +121,7 @@ function acctClientsCard(){
     </div>`).join('');
   return `<div class="pgroup chan" id="acct-clients" data-f="app registration oauth client id secret">
     <h3>App registration <small class="mut">${ACCTS.admin?'':'admins only'}</small></h3>
-    <div class="ghint">Google and Microsoft sign-in need an app registered for this machine. It takes about five minutes, once. ${pInfo('A self-hosted install has no shared app, so AgentOS ships none. Every account on this machine uses the one you register.')}</div>
+    <div class="ghint">Google and Microsoft sign-in need an app registered for this machine. It takes about five minutes, once. ${pInfo('A self-hosted install has no shared app, so Bento ships none. Every account on this machine uses the one you register.')}</div>
     ${/* folded: it is done once, by an admin, and open it was most of the page */''}
     <details class="chsteps acct-reg" id="acct-reg"><summary>Steps and fields</summary>
     ${rows}

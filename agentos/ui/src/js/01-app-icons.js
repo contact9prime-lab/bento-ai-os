@@ -113,6 +113,8 @@ function iconTile(icon,label,seed,px,cls){
   return `<span class="aicon${cls?' '+cls:''}" style="${st};background:${tileBg(seed||label||'?')}">`+
     `<span class="em" style="font-size:${Math.round(px*.44)}px;font-weight:800;color:#fff">${esc(ch)}</span></span>`;
 }
+/* the same tile as an element, for a page built from nodes */
+function iconTileEl(icon,label,seed,px){const s=document.createElement('span');s.innerHTML=iconTile(icon,label,seed,px);return s.firstElementChild||s}
 function appIcon(id,px,cls){
   px=px||46;
   const st=`width:${px}px;height:${px}px`;

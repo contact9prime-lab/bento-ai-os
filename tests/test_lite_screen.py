@@ -106,7 +106,7 @@ def test_the_office_is_flat_there_and_its_pet_sits_still():
 
 def test_decorations_that_never_stop_stop_there():
     css = (CSS / "38-lite-screen.css").read_text()
-    for sel in ("#omni-orb:not(.busy)", ".av-sprite", ".br-glow", ".stg-bg", ".stg-pic img", ".dm-bg line"):
+    for sel in ("#omni-orb:not(.busy)", ".av-sprite", ".stg-bg", ".stg-pic img", ".dm-bg line"):
         assert "body.lite-screen " + sel in css, sel
     # work in progress keeps its pulse: the busy orb is not stopped
     assert "#omni-orb.busy" not in css

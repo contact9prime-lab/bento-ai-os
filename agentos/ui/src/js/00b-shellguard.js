@@ -28,7 +28,7 @@
    the user — taking Ctrl+W out of somebody's own tab would be hostile.
 
    Escape hatches stay: Ctrl+Shift+R reloads the shell (the recovery move when
-   the desktop itself is wedged), and the power menu has "Restart AgentOS". */
+   the desktop itself is wedged), and the power menu has "Restart Bento". */
 
 function shellOwnsScreen(){
   // PLATFORM loads async; until it answers, assume hosted and take nothing away

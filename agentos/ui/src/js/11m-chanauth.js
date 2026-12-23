@@ -34,7 +34,7 @@ async function chanAuthPaint(){
   if(d.telegram_group_link)notes.push(`<div class="wa-line"><b>Telegram groups.</b> ${d.telegram_groups?'':'None has shown up yet. '}A group appears here when you add the bot to it or make it an admin there.
     <a class="endbtn" href="${esc(d.telegram_group_link)}" target="_blank" rel="noopener">Add the bot to a group</a> ${pInfo('A group the bot was already in only shows up once you make the bot an admin there.')}</div>`);
   if(d.telegram_privacy)notes.push(`<div class="wa-line warn"><b>Telegram groups.</b> ${esc(d.telegram_privacy)}</div>`);
-  if(d.whatsapp_mode==='cloud')notes.push(`<div class="wa-line mut">WhatsApp groups need the QR-code link. ${pInfo('The Business (Cloud) API does not deliver group messages.')}</div>`);
+  if(d.whatsapp_mode==='cloud')notes.push(`<div class="wa-line ghint mut">WhatsApp groups need the QR-code link. ${pInfo('The Business (Cloud) API does not deliver group messages.')}</div>`);
   box.innerHTML=`<div class="ghint">Who may talk to your agent on Telegram and WhatsApp. New people and groups wait here until you decide. ${pInfo('You get the same question on your Telegram and WhatsApp, and can answer there.')}</div>
     ${notes.join('')}
     <div class="seg" style="margin:8px 16px">${seg}</div>

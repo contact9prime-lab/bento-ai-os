@@ -17,22 +17,25 @@
 var SELFLOOP=(typeof SELFLOOP==='object'&&SELFLOOP)||{n:0,busy:false,told:{}};
 
 function selfTabs(cur){
-  const n=SELFLOOP.n||0;
-  return `<div class="seg sl-tabs" role="tablist">`+[['today','Today'],['suggested','Suggested'],['self','How I’m doing']]
-    .map(([k,l])=>`<button class="${k===cur?'on':''}" role="tab" aria-selected="${k===cur}" ${doAttrs('selfTab',k)}>${l}${k==='suggested'?`<span class="sl-n"${n?'':' hidden'}>${n}</span>`:''}</button>`).join('')+`</div>`;
+  const t=kTabs([{id:'today',label:'Today'},{id:'suggested',label:'Suggested',n:SELFLOOP.n||null},{id:'self',label:'How I’m doing'}],cur,selfTab);
+  t.dataset.selfTabs=cur;return t;
 }
 function selfTab(k){if(typeof BRIEF!=='object'||!BRIEF)return;BRIEF.tab=k;refreshApp('brief')}
-function selfBox(body,tab){
-  const b=body&&body.isConnected?body.querySelector('.sl-body'):null;
-  return b&&BRIEF.tab===tab?b:null;
+/* Draw one of the two tabs, unless the person moved on while it was being read. */
+function selfShow(body,tab,...kids){
+  if(!body||!body.isConnected||BRIEF.tab!==tab)return false;
+  const old=body.querySelector('[data-brief]'),top=old&&old.dataset.brief===tab?old.scrollTop:0;
+  const root=kRoot(kPage({},selfTabs(tab),kids));root.dataset.brief=tab;
+  body.replaceChildren(root);root.scrollTop=top;return true;
 }
+function selfBody(){const w=winsOf('brief')[0];return w?w.el.querySelector('.wbody'):null}
 /* the number on the Suggested tab, kept current without repainting the Brief */
 async function selfCount(){
-  try{
-    const v=await (await fetch('/api/self/suggestions')).json();
-    SELFLOOP.n=(v.open||[]).length;
-    document.querySelectorAll('.sl-tabs .sl-n').forEach(e=>{e.textContent=SELFLOOP.n;e.hidden=!SELFLOOP.n});
-  }catch(e){}
+  try{const v=await (await fetch('/api/self/suggestions')).json();selfCountSet((v.open||[]).length)}catch(e){}
+}
+function selfCountSet(n){
+  if(n===SELFLOOP.n)return;SELFLOOP.n=n;
+  document.querySelectorAll('[data-self-tabs]').forEach(t=>t.replaceWith(selfTabs(t.dataset.selfTabs)));
 }
 async function selfApi(path,method,body){
   const r=await fetch(path,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
@@ -42,10 +45,9 @@ async function selfApi(path,method,body){
 }
 
 async function selfRender(body){
-  const tab=BRIEF.tab;
-  body.innerHTML=`<div class="pad br-app sl-app">${selfTabs(tab)}<div class="sl-body"><p class="mut">Reading…</p></div></div>`;
-  if(tab==='suggested')return sugPaint(body,true);
-  return selfPaint(body);
+  const tab=BRIEF.tab,on=body.querySelector('[data-brief]');
+  if(!on||on.dataset.brief!==tab)selfShow(body,tab,kText('Reading…'));
+  return tab==='suggested'?sugPaint(body,true):selfPaint(body);
 }
 
 /* ---- doors a card or a row opens ---- */
@@ -70,58 +72,44 @@ function selfChat(cid,text){
 }
 
 /* ---- Suggested ---- */
-function sugCardHTML(r,state){
-  const a=r.action||{},open=state==='open';
-  const grants=(r.grants||[]).length&&typeof jobGrantWords==='function'
-    ?`<details class="sg-more" open><summary>What it would be allowed</summary><ul>${r.grants.map(g=>`<li>${esc(jobGrantWords(g))}</li>`).join('')}</ul></details>`:'';
-  const skill=a.type==='skill'?`<details class="sg-more"><summary>The skill, in full</summary><pre>${esc(a.text||'')}</pre></details>`:'';
-  const sched=a.type==='schedule'?`<div class="sg-what">“${esc(a.prompt||'')}” · every day at ${esc(a.at||'')}</div>`:'';
+function sugCard(r,state){
+  const a=r.action||{},open=state==='open',sp=r.soul;
+  const does=(label,choice,o)=>{const b=kBtn(label,()=>sugAct(r.key,choice),{size:'sm',...o});b.dataset.choice=choice;return b};
   /* one line of the soul: what is there now and what it would say, and the reason when the
      soul has changed since and the line can no longer be made as proposed */
-  const sp=r.soul,soul=a.type==='soul'&&sp?`<div class="sg-soul">
-      ${sp.before?`<div class="sg-was"><span>Now</span><q>${esc(sp.before)}</q></div>`:''}
-      <div class="sg-new"><span>${sp.before?'After':'New line'}</span><q>${esc(sp.after)}</q></div>
-      ${sp.problem&&open?`<div class="sg-prob">This can’t be made as proposed: ${esc(sp.problem)}.</div>`:''}</div>`:'';
-  let hands;
-  if(open)hands=`<button class="pact" ${doAttrs('sugAct',r.key,'approve')}>${esc(r.button||'Yes')}</button>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'later')}>Not now</button>
-      <button class="endbtn" ${doAttrs('sugAct',r.key,'never')} title="Don’t suggest this again">Never</button>`;
-  else hands=`<span class="br-state">${state==='later'?'sleeping':state==='approved'?'you said yes':'you said never'}</span>
-      ${r.can_undo?`<button class="endbtn" ${doAttrs('sugAct',r.key,'undo')} title="Put the soul back as it was before this line">Undo</button>`
-        :a.type==='soul'&&state==='approved'?'':`<button class="endbtn" ${doAttrs('sugAct',r.key,'reopen')}>${state==='approved'?'Show again':'Bring it back'}</button>`}`;
-  return `<div class="sg-card s-${esc(state)}" data-key="${esc(r.key)}">
-    <div class="sg-kind">${esc(r.kind_words||'')}${r.from_model?` <span class="sg-ai" title="A model proposed this from your chats. It is its reading, and nothing happens unless you say yes.">proposed by the AI</span>`:''}</div>
-    <b class="sg-title">${esc(r.title)}</b>
-    <div class="sg-why"><span>Why</span> ${esc(r.why||'')}</div>
-    <div class="sg-why"><span>A yes would</span> ${esc(r.touches||'')}</div>
-    ${sched}${soul}${grants}${skill}
-    <div class="br-hands">${hands}</div></div>`;
+  const soul=a.type==='soul'&&sp?kCard({sunk:true},sp.before?kText('Now: “'+sp.before+'”'):null,kText((sp.before?'After: “':'New line: “')+sp.after+'”',true),
+    sp.problem&&open?kNote('This can’t be made as proposed: '+sp.problem+'.','warn'):null):null;
+  if(soul)soul.dataset.soul='1';
+  const hands=open?[does(r.button||'Yes','approve',{kind:'primary'}),does('Not now','later'),does('Never','never',{kind:'quiet',title:'Don’t suggest this again'})]
+    :[kChip(state==='later'?'Sleeping':state==='approved'?'You said yes':'You said never',state==='approved'?'ok':''),
+      r.can_undo?does('Undo','undo',{title:'Put the soul back as it was before this line'})
+        :a.type==='soul'&&state==='approved'?null:does(state==='approved'?'Show again':'Bring it back','reopen')];
+  const c=kCard({title:r.title,sub:r.kind_words||'',side:r.from_model?kChip('From the AI','acc'):null},
+    kLines(['Why: '+(r.why||''),'A yes would: '+(r.touches||'')]),
+    a.type==='schedule'?kNote('“'+(a.prompt||'')+'” every day at '+(a.at||'')):null,soul,
+    (r.grants||[]).length&&typeof jobGrantWords==='function'?kFold('What it would be allowed',{open:true},kLines(r.grants.map(jobGrantWords))):null,
+    a.type==='skill'?kFold('The skill, in full',{},kCode(a.text||'')):null,kBar({},hands));
+  c.dataset.key=r.key;c.dataset.state=state;return c;
 }
 async function sugPaint(body,look){
   const v=await selfApi('/api/self/suggestions'+(look?'?look=1':''));
-  const box=selfBox(body,'suggested');if(!box)return;
-  if(v.error){box.innerHTML=`<p class="mut">${esc(v.error)}</p>`;return}
-  SELFLOOP.n=(v.open||[]).length;
-  document.querySelectorAll('.sl-tabs .sl-n').forEach(e=>{e.textContent=SELFLOOP.n;e.hidden=!SELFLOOP.n});
-  const s=v.settings||{};
-  const quiet=(v.quiet||[]).map(q=>`<div class="sg-quiet">Not suggesting ${esc(q.words)} any more, because you said never twice.
-    <button class="linkbtn" ${doAttrs('sugAgain',q.kind)}>Suggest these again</button></div>`).join('');
-  box.innerHTML=`<div class="sl-lead">
-      <p>Things I think you’d want. Nothing here happens until you say yes.${pInfoB('I notice these from what this machine already knows: what is connected, what you keep asking, what was left open. At most '+(s.per_day||3)+' new ones a day.')}</p>
-      <label class="tlk-chk"><input type="checkbox" class="sg-on" ${s.on?'checked':''}> Suggest things to me</label></div>
-    ${(v.open||[]).length?`<div class="sg-list">${v.open.map(r=>sugCardHTML(r,'open')).join('')}</div>`
-      :`<p class="mut br-empty">${s.on?'Nothing to suggest right now. I’ll put it here when I notice something.':'Suggestions are off.'}</p>`}
-    ${quiet}
-    ${(v.later||[]).length?`<details class="br-done"><summary>${v.later.length} sleeping</summary><div class="sg-list">${v.later.map(r=>sugCardHTML(r,'later')).join('')}</div></details>`:''}
-    ${(v.decided||[]).length?`<details class="br-done"><summary>${v.decided.length} answered</summary><div class="sg-list">${v.decided.map(r=>sugCardHTML(r,r.state)).join('')}</div></details>`:''}`;
-  const on=box.querySelector('.sg-on');
-  if(on)on.onchange=async()=>{const j=await selfApi('/api/self/settings','PUT',{suggest:{on:on.checked}});
-    if(j.error)toast(j.error,{kind:'err'});else toast(on.checked?'I’ll suggest things again.':'I won’t suggest anything new.');
-    const b=(winsOf('brief')[0]||{}).el;if(b)sugPaint(b.querySelector('.wbody'))};
+  if(v.error)return selfShow(body,'suggested',kNote(v.error,'err'));
+  const s=v.settings||{},cards=(l,st)=>kGrid(420,l.map(r=>sugCard(r,st||r.state)));
+  selfCountSet((v.open||[]).length);
+  const on=kCheck('Suggest things to me',s.on,async x=>{const j=await selfApi('/api/self/settings','PUT',{suggest:{on:x}});
+    if(j.error)toast(j.error,{kind:'err'});else toast(x?'I’ll suggest things again.':'I won’t suggest anything new.');
+    sugPaint(selfBody())});
+  selfShow(body,'suggested',
+    kHead({title:'Things I think you’d want',sub:'Nothing here happens until you say yes.',actions:[on]}),
+    (v.open||[]).length?cards(v.open,'open'):kEmpty({icon:'sparkles',title:s.on?'Nothing to suggest right now':'Suggestions are off',
+      body:s.on?'I notice things from what this machine already knows, at most '+(s.per_day||3)+' new ones a day.':'Switch them on above and I’ll put what I notice here.'}),
+    (v.quiet||[]).map(q=>kBar({},kText('Not suggesting '+q.words+' any more, because you said never twice.'),kBtn('Suggest these again',()=>sugAgain(q.kind),{size:'sm'}))),
+    (v.later||[]).length?kFold(v.later.length+' sleeping',{},cards(v.later,'later')):null,
+    (v.decided||[]).length?kFold(v.decided.length+' answered',{},cards(v.decided)):null);
 }
 async function sugAct(key,choice){
   if(SELFLOOP.busy)return;SELFLOOP.busy=true;
-  const el=document.querySelector(`.sg-card[data-key="${CSS.escape(key)}"]`);if(el)el.classList.add('busy');
+  const el=document.querySelector(`[data-brief] [data-key="${CSS.escape(key)}"]`);if(el)el.setAttribute('aria-busy','true');
   try{
     const j=await selfApi('/api/self/suggestions/'+encodeURIComponent(key)+'/act','POST',{choice});
     if(j.error){toast(j.error,{kind:'err'});return}
@@ -135,107 +123,83 @@ async function sugAct(key,choice){
     else if(choice==='later')toast('I’ll bring it back in a week if it still holds.');
   }finally{
     SELFLOOP.busy=false;
-    const w=winsOf('brief')[0];
-    if(w&&BRIEF.tab==='suggested')sugPaint(w.el.querySelector('.wbody'));else selfCount();
+    if(selfBody()&&BRIEF.tab==='suggested')sugPaint(selfBody());else selfCount();
   }
 }
 async function sugAgain(kind){
   const j=await selfApi('/api/self/suggestions/again','POST',{kind});
   if(j.error){toast(j.error,{kind:'err'});return}
-  const w=winsOf('brief')[0];if(w)sugPaint(w.el.querySelector('.wbody'),true);
+  if(selfBody())sugPaint(selfBody(),true);
 }
 
 /* ---- How I'm doing ---- */
-var SELF_DOT={ready:'ok',needs:'warn',off:'off',unknown:'off',ok:'ok',warn:'warn',bad:'bad',skip:'off'};
-var SELF_STATE={ready:'working',needs:'needs a step',off:'not set up',unknown:'not checked',ok:'passed',warn:'look at it',bad:'not working',skip:'not checked'};
-function selfRowHTML(r,door){
-  const st=r.state;
-  return `<div class="sl-row st-${esc(SELF_DOT[st]||'off')}">
-    <span class="sl-dot" aria-hidden="true"></span>
-    <div class="sl-rt"><b>${esc(r.name)}</b> <span class="sl-st">${esc(SELF_STATE[st]||st)}</span><div class="sl-ln">${esc(r.line||'')}</div></div>
-    ${door&&r.place?`<button class="endbtn sl-go" ${doAttrs('selfGo',r.place)}>${st==='ready'||st==='ok'?'Open':st==='off'?'Set it up':'Fix it'}</button>`:''}</div>`;
+var SELF_STATE={ready:['Working','ok'],needs:['Needs a step','warn'],off:['Not set up',''],unknown:['Not checked',''],ok:['Passed','ok'],warn:['Look at it','warn'],bad:['Not working','err'],skip:['Not checked','']};
+function selfRow(r,door){
+  const st=SELF_STATE[r.state]||[r.state,''];
+  return kRow({title:r.name,sub:r.line||'',meta:[kChip(st[0],st[1]),
+    door&&r.place?kBtn(r.state==='ready'||r.state==='ok'?'Open':r.state==='off'?'Set it up':'Fix it',()=>selfGo(r.place),{size:'sm'}):null].filter(Boolean)});
 }
-function selfGapHTML(g,words){
-  const when=new Date(g.at*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+new Date(g.at*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  return `<div class="sl-gap k-${esc(g.kind)}${g.dismissed?' off':''}">
-    <div class="sl-gk"><b>${esc((words||{})[g.kind]||g.kind)}</b> · ${esc(when)}${g.brain?' · '+esc(g.brain):''}</div>
-    ${g.asked?`<div class="sl-ga"><span>You asked</span> ${esc(g.asked)}</div>`:''}
-    <div class="sl-ga"><span>What happened</span> ${esc(g.happened||'')}</div>
-    <div class="br-hands">
-      <button class="endbtn" onclick="openApp('chat');setTimeout(()=>openConv('${jsq(g.conversation_id)}'),500)">Open the chat</button>
-      <button class="endbtn" ${doAttrs('selfGapDismiss',g.id,!g.dismissed)}>${g.dismissed?'Count it again':'Not a problem'}</button></div></div>`;
+function selfCap(t){t=String(t||'');return t.charAt(0).toUpperCase()+t.slice(1)}
+function selfGap(g,words){
+  const at=new Date(g.at*1000),when=at.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const c=kCard({sunk:!!g.dismissed,title:selfCap((words||{})[g.kind]||g.kind),sub:when+(g.brain?' · '+g.brain:'')},
+    kLines([g.asked?'You asked: '+g.asked:'','What happened: '+(g.happened||'')].filter(Boolean)),
+    kBar({},kBtn('Open the chat',()=>{openApp('chat');setTimeout(()=>openConv(g.conversation_id),500)},{size:'sm'}),
+      kBtn(g.dismissed?'Count it again':'Not a problem',()=>selfGapDismiss(g.id,!g.dismissed),{size:'sm',kind:'quiet'})));
+  c.dataset.gap=g.kind;return c;
 }
 async function selfPaint(body){
   const [me,gp]=await Promise.all([selfApi('/api/self'),selfApi('/api/self/gaps')]);
-  const box=selfBox(body,'self');if(!box)return;
-  if(me.error){box.innerHTML=`<p class="mut">${esc(me.error)}</p>`;return}
-  const lt=me.lately||{},ck=me.check,s=me.settings||{},sum=gp.summary||lt;
-  const bad=(me.not_working||[]).filter(r=>r.state==='bad'),look=(me.not_working||[]).filter(r=>r.state!=='bad');
-  const gaps=(gp.gaps||[]);
-  const tiles=`<div class="sl-tiles">
-    <div class="sl-tile"><b>${sum.turns||0}</b><span>answers in ${sum.days||14} days</span></div>
-    <div class="sl-tile${sum.short?' warn':''}"><b>${sum.short||0}</b><span>fell short${sum.turns?' ('+(sum.rate||0)+'%)':''}</span></div>
-    <div class="sl-tile${ck&&ck.bad?' bad':''}"><b>${ck?(ck.bad?ck.bad+' ✗':'✓'):'–'}</b><span>${ck?'last self-check':'no self-check yet'}</span></div></div>`;
-  const rv=gp.review||me.review;
-  const hist=(me.history||[]).slice().reverse().map(h=>`<i class="${h.bad?'bad':h.warn?'warn':'ok'}" title="${esc(new Date(h.at*1000).toLocaleString())}: ${h.bad} not working, ${h.warn} to look at"></i>`).join('');
-  box.innerHTML=`${tiles}
-    <h3>What I can do here</h3>
-    <div class="sl-list caps">${(me.can||[]).map(r=>selfRowHTML(r,true)).join('')}</div>
-    ${me.live?'':'<p class="mut">Bento’s server isn’t answering, so channels and tool servers weren’t checked.</p>'}
-    ${bad.length?`<h3>Not working right now</h3><div class="sl-list">${bad.map(r=>selfRowHTML(r,true)).join('')}</div>`:''}
-    ${look.length?`<h3>Worth a look</h3><div class="sl-list">${look.map(r=>selfRowHTML(r,true)).join('')}</div>`:''}
-    <h3>Where I fell short <span class="br-count">${gaps.filter(g=>!g.dismissed).length}</span></h3>
-    <p class="sl-note">${esc(sum.words||'')}${(sum.from_words||[]).length?' Corrections, repeats and “I can’t” are read from the words used, so a few may be miscounted.':''}</p>
-    ${gaps.length?`<div class="sl-list">${gaps.slice(0,8).map(g=>selfGapHTML(g,gp.words)).join('')}</div>
-      ${gaps.length>8?`<details class="br-done"><summary>${gaps.length-8} more</summary><div class="sl-list">${gaps.slice(8,60).map(g=>selfGapHTML(g,gp.words)).join('')}</div></details>`:''}`:''}
-    <h3>The weekly reading</h3>
-    ${rv&&rv.reading?`<div class="sl-read"><p>${esc(rv.reading)}</p>
-        <div class="sl-by">${esc(new Date(rv.at*1000).toLocaleDateString())}${rv.by?' · read by '+esc(rv.by):''} · the AI’s reading of the list above, not a measurement${rv.proposals?' · '+rv.proposals+' proposal'+(rv.proposals===1?'':'s')+' under Suggested':''}</div></div>`
-      :`<p class="sl-note">${rv&&rv.why?esc(rv.why):'Once a week, when a few answers fell short, the AI reads them and may propose something under Suggested.'}</p>`}
-    <div class="br-hands"><button class="endbtn sl-review" ${gaps.filter(g=>!g.dismissed).length?'':'disabled'}>Read them now</button>${pInfoB('One AI call. It can only propose a way of working, a skill, a note or one line of my soul, and each waits for your yes.')}</div>
-    <h3>Self-check</h3>
-    <p class="sl-note">${ck?esc(ck.words):'I check myself once a night and file what isn’t working here in your Brief.'}</p>
-    ${hist?`<div class="sl-hist" aria-label="The last self-checks">${hist}</div>`:''}
-    ${ck?`<div class="sl-list">${(ck.results||[]).map(r=>selfRowHTML(r,r.state==='bad'||r.state==='warn')).join('')}</div>`:''}
-    <div class="sl-set">
-      <button class="pact sl-check"${me.running?' disabled':''}>${me.running?'Checking…':'Check now'}</button>
-      <label class="tlk-chk"><input type="checkbox" class="sl-on" ${s.on?'checked':''}> Every night at <input class="sl-at" value="${esc(s.at||'03:30')}" size="5" aria-label="Time of the nightly self-check"></label>
-      <label class="tlk-chk"><input type="checkbox" class="sl-ai" ${s.model?'checked':''}> Ask the AI too${pInfoB(me.cost||'')}</label>
-      <label class="tlk-chk"><input type="checkbox" class="sl-rv" ${s.review?'checked':''}> Weekly reading</label>
-    </div>`;
-  const q=x=>box.querySelector(x),again=()=>{const w=winsOf('brief')[0];if(w&&BRIEF.tab==='self')selfPaint(w.el.querySelector('.wbody'))};
+  if(me.error)return selfShow(body,'self',kNote(me.error,'err'));
+  const lt=me.lately||{},ck=me.check,s=me.settings||{},sum=gp.summary||lt,gaps=gp.gaps||[],rv=gp.review||me.review;
+  const bad=(me.not_working||[]).filter(r=>r.state==='bad'),look=(me.not_working||[]).filter(r=>r.state!=='bad'),count=gaps.filter(g=>!g.dismissed).length;
+  const again=()=>{if(selfBody()&&BRIEF.tab==='self')selfPaint(selfBody())};
   const save=async patch=>{const j=await selfApi('/api/self/settings','PUT',{selfcheck:patch});
     if(j.error){toast(j.error,{kind:'err'});again()}else toast('Saved.')};
-  q('.sl-on').onchange=e=>save({on:e.target.checked});
-  q('.sl-ai').onchange=e=>save({model:e.target.checked});
-  q('.sl-rv').onchange=e=>save({review:e.target.checked});
-  q('.sl-at').onchange=e=>save({at:e.target.value.trim()});
-  q('.sl-check').onclick=async e=>{e.target.disabled=true;e.target.textContent='Checking…';
+  const check=kBtn(me.running?'Checking…':'Check now',async()=>{check.disabled=true;check.textContent='Checking…';
     const j=await selfApi('/api/self/check','POST');
-    if(j.error)toast(j.error,{kind:'err'});else toast(j.words||'Checked.',{kind:j.bad?'warn':'ok'});
-    again()};
-  q('.sl-review').onclick=async e=>{e.target.disabled=true;e.target.textContent='Reading…';
+    if(j.error)toast(j.error,{kind:'err'});else toast(j.words||'Checked.',{kind:j.bad?'warn':'ok'});again()},{kind:'primary',disabled:me.running});
+  const read=kBtn('Read them now',async()=>{read.disabled=true;read.textContent='Reading…';
     const j=await selfApi('/api/self/review','POST');
-    if(j.error)toast(j.error,{kind:'err'});else if(j.why)toast(j.why,{kind:'warn'});
-    again();selfCount()};
+    if(j.error)toast(j.error,{kind:'err'});else if(j.why)toast(j.why,{kind:'warn'});again();selfCount()},
+    {size:'sm',disabled:!count,title:'One AI call. It can only propose something, and each waits for your yes.'});
+  const at=kInput({value:s.at||'03:30',label:'Time of the nightly self-check'});at.onchange=()=>save({at:at.value.trim()});
+  const list=l=>kGrid(420,l.map(g=>selfGap(g,gp.words)));
+  const said=rv&&rv.reading?kCard({tint:'var(--acc)',title:'The weekly reading',sub:new Date(rv.at*1000).toLocaleDateString()+(rv.by?' · read by '+rv.by:'')+(rv.proposals?' · '+rv.proposals+(rv.proposals===1?' proposal':' proposals')+' on Suggested':'')+' · the AI’s reading, not a measurement'},kWords(rv.reading,true)):null;
+  if(said)said.dataset.reading='1';
+  selfShow(body,'self',
+    kHead({title:'How I’m doing',sub:ck?ck.words:'I check myself once a night and file what isn’t working here in your Brief.',actions:[check]}),
+    kGrid(170,kStat(String(sum.turns||0),'answers in '+(sum.days||14)+' days'),kStat(String(sum.short||0),'fell short'+(sum.turns?' ('+(sum.rate||0)+'%)':'')),
+      kStat(ck?(ck.bad?String(ck.bad):'All good'):'–',ck?(ck.bad?'not working at the last self-check':'at the last self-check'):'no self-check yet')),
+    bad.length?kSec({title:'Not working right now'},kList(bad.map(r=>selfRow(r,true)))):null,
+    look.length?kSec({title:'Worth a look'},kList(look.map(r=>selfRow(r,true)))):null,
+    kSec({title:'What I can do here',sub:me.live?'':'Bento’s server isn’t answering, so channels and tool servers weren’t checked.'},kList((me.can||[]).map(r=>selfRow(r,true)))),
+    kSec({title:'Where I fell short',sub:(sum.words||'')+((sum.from_words||[]).length?' Corrections, repeats and “I can’t” are read from the words used, so a few may be miscounted.':''),actions:[read]},
+      said?said:rv&&rv.why?kNote(rv.why):null,
+      gaps.length?list(gaps.slice(0,6)):null,gaps.length>6?kFold((gaps.length-6)+' more',{},list(gaps.slice(6,60))):null),
+    kSec({title:'Self-check'},kCard({},
+      kCheck('Every night',s.on,x=>save({on:x})),kField('At',at),
+      kCheck('Ask the AI too',s.model,x=>save({model:x})),me.cost?kText(me.cost):null,
+      kCheck('Read what fell short once a week',s.review,x=>save({review:x}))),
+      ck?kFold('What the last one checked',{},kList((ck.results||[]).map(r=>selfRow(r,r.state==='bad'||r.state==='warn')))):null));
 }
 async function selfGapDismiss(id,on){
   const j=await selfApi('/api/self/gaps/'+encodeURIComponent(id)+'/dismiss','POST',{on:!!on});
   if(j.error){toast(j.error,{kind:'err'});return}
-  const w=winsOf('brief')[0];if(w&&BRIEF.tab==='self')selfPaint(w.el.querySelector('.wbody'));
+  if(selfBody()&&BRIEF.tab==='self')selfPaint(selfBody());
 }
 
 /* the server's news: a new suggestion is said once, a finished self-check repaints */
 function selfPulse(ev){
-  const w=(typeof winsOf==='function'?winsOf('brief'):[])[0];
+  const box=typeof winsOf==='function'?selfBody():null;
   if(ev.suggested&&ev.suggested.length){
     const fresh=ev.suggested.filter(s=>!SELFLOOP.told[s.key]);
     fresh.forEach(s=>SELFLOOP.told[s.key]=1);
     if(fresh.length)toast(fresh.length===1?'A suggestion: '+String(fresh[0].title||'').slice(0,80):fresh.length+' suggestions are waiting in your Brief',
       {label:'Look',go:()=>{if(typeof BRIEF==='object'&&BRIEF)BRIEF.tab='suggested';openApp('brief');refreshApp('brief')},ms:9000});
     selfCount();
-    if(w&&BRIEF.tab==='suggested')sugPaint(w.el.querySelector('.wbody'));
+    if(box&&BRIEF.tab==='suggested')sugPaint(box);
   }
-  if((ev.check||ev.review)&&w&&BRIEF.tab==='self'&&!w.el.querySelector('.sl-app :focus'))selfPaint(w.el.querySelector('.wbody'));
+  if((ev.check||ev.review)&&box&&BRIEF.tab==='self'&&!box.querySelector(':focus'))selfPaint(box);
   if(ev.review)selfCount();
 }

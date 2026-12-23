@@ -34,7 +34,7 @@ async function renderHostScreen(body,w){
       ${capable?`<div class="hs-stage"><img id="hs-img" alt="the host machine's screen"></div>
         <div class="hs-foot"><span class="mut" id="hs-stat">loading…</span></div>`
        :`<div class="empty"><div class="eh">${capNote('screen.capture')||
-          'Screen capture is not available here — it needs the AgentOS Wayland session and grim.'}</div></div>`}
+          'Screen capture is not available here — it needs the Bento Wayland session and grim.'}</div></div>`}
       <p class="mut hs-note">This is a picture, refreshed — you can see the host screen but not click on
         it. Native windows can still be <b>moved, focused, minimised and closed</b> from the taskbar and the
         Window menu, which go through the compositor and work from anywhere.</p>
@@ -99,7 +99,7 @@ async function hsControl(){
     ? `<div class="rm-addr" style="margin-top:10px"><div class="rm-row">
          <b style="flex:1">Open on this device</b>
          <button class="pact" style="flex:0 0 auto" onclick="openRemoteDesktop()">Remote Desktop ↗</button></div></div>
-       <p class="mut" style="margin-top:6px">On your phone, open AgentOS, sign in, and go to
+       <p class="mut" style="margin-top:6px">On your phone, open Bento, sign in, and go to
          <code>/remote-desktop</code> — or tap <b>Remote Desktop</b> in Quick Settings. No VNC app needed;
          it runs in the browser over the same passphrase-protected connection.</p>`
     : d.running&&!d.novnc

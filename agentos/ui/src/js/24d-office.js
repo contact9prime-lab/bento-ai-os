@@ -1718,7 +1718,7 @@ async function officeSnap(){
   try{
     const r=await fetch('/api/office/snap',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     const d=await r.json().catch(()=>({}));
-    if(r.status===404)return toast('this AgentOS server is running older code than this page — restart it to snap',{kind:'err'});
+    if(r.status===404)return toast('this Bento server is running older code than this page — restart it to snap',{kind:'err'});
     if(!r.ok)return toast('could not send it — '+(d.error||'HTTP '+r.status),
       {kind:'warn',label:'Open the picture',go:()=>window.open('/api/office/rollcall.png?t='+Date.now(),'_blank')});
     toast('✓ the office, sent to '+d.sent.join(' and ')+((d.notes||[]).length?' · '+d.notes.join(' · '):''));
