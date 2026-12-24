@@ -23,6 +23,7 @@ setup") via the existing turn/error logs.
 import asyncio
 import contextlib
 import contextvars
+import inspect
 import json
 import re
 import secrets
@@ -1028,8 +1029,12 @@ class _RunToolbox:
 
     async def execute(self, name: str, args: dict) -> str:
         if name in self._impls:
-            return await self._impls[name](**{k: v for k, v in (args or {}).items()
-                                              if not k.startswith("_")})
+            given = {k: v for k, v in (args or {}).items() if not k.startswith("_")}
+            try:                                               # said to the model, as every other tool does: it ended the whole run
+                inspect.signature(self._impls[name]).bind(**given)
+            except TypeError as e:
+                return f"[error] bad arguments for {name}: {e}"
+            return await self._impls[name](**given)
         return await self._inner.execute(name, args)
 
 

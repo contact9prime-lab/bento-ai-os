@@ -131,7 +131,7 @@ def card(cfg: dict, store, name: str, args: dict) -> str:
         return mission_card(store, args)
     if name == "work_on_goal":
         from . import pursuit
-        return pursuit.summary(pursuit.offer(cfg, store, _pursuit_draft(args), time.time()))
+        return pursuit.summary(pursuit.offer(cfg, store, _pursuit_draft(args, cfg, store), time.time()))
     try:
         old, _, said = agent_change(store, args)
         return f"{old['name']} " + "\n".join(said)
@@ -139,8 +139,20 @@ def card(cfg: dict, store, name: str, args: dict) -> str:
         return f"It can't be changed as asked: {e}"
 
 
-def _pursuit_draft(a: dict) -> dict:
-    """What the lead asked for, read field by field: one reading for the card and for what is made."""
+def _pursuit_draft(a: dict, cfg: dict, store) -> dict:
+    """What the lead asked for, read field by field: one reading for the card and for what is made. When the
+    person keeps a goal for it, that goal is what it is started from: its words, its finish and its plan."""
+    from . import goals, goalwork, pursuit
+    d = _pursuit_words(a)
+    g = goalwork.goal_for(store, d)
+    if not g:
+        return d
+    kept = goalwork.from_goal(cfg, store, g)
+    return {**d, **{k: kept[k] for k in ("title", "target", "unit", "due", "from_n", "to_n") if kept[k] not in ("", None)}, "goal_id": g["id"], "goal": g["title"],
+            "bento": kept["bento"], "company": goals._company_name(cfg, g["company"]) or "none"}
+
+
+def _pursuit_words(a: dict) -> dict:
     from . import pursuit
     return {"title": pursuit.plain(a.get("title"), 90), "target": pursuit.plain(a.get("target"), 200), "measure": pursuit.plain(a.get("measure"), 200),
             "unit": pursuit.plain(a.get("unit"), 24), "from_n": pursuit.num(a.get("from_n")), "to_n": pursuit.num(a.get("to_n")),
@@ -151,14 +163,17 @@ def _pursuit_draft(a: dict) -> dict:
 
 async def work_on_goal(tb, **a) -> str:
     """Start a mission that works on a goal by itself (pursuit.py). The person said yes on the card."""
-    from . import pursuit
+    from . import goalwork, pursuit
+    on = next((p for p in pursuit.listing(tb.store) if p["title"].lower() == pursuit.plain(a.get("title"), 90).lower() and goalwork._open(p)), None)
+    if on:
+        return f"[error] “{on['title']}” is already being worked on (mission {on['flow']}). Use mission_tell to change it."
     try:
-        p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a))
+        p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a, tb.cfg, tb.store))
     except pursuit.PursuitError as e:
         return f"[error] {e}"
     pursuit.soon()
     hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
-    return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} It is in Missions, with what it did, is doing "
+    return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
             "and does next. It asks them before anything is sent, posted, bought or traded. Say that in two lines; don't do its first step yourself.")
 
 

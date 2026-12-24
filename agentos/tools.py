@@ -6536,6 +6536,8 @@ class Toolbox(usersmod.Scoped):
         if v["next"]:
             out.append(f"Next: {v['next']['title']}{', ' + v['next']['when'] if v['next']['when'] else ''}.")
         out.append(v["look_words"] + ", so don't set a schedule for it.")
+        if (v.get("offer") or {}).get("worth"):
+            out.append("Most of what is left is yours to do: ask them in one line whether you should get on with it by yourself, and on a yes call work_on_goal with this title.")
         if got["dropped"]:
             out.append("Left out: " + "; ".join(got["dropped"][:6]) + ".")
         return " ".join(out)

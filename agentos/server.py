@@ -26509,7 +26509,7 @@ def _goals_mod():
 
 
 def _goal_err(e: Exception):
-    if isinstance(e, _goals_mod().GoalError):
+    if isinstance(e, (_goals_mod().GoalError, _pursuit().PursuitError)):
         return JSONResponse({"error": str(e)}, status_code=400)
     raise e
 
@@ -26521,6 +26521,9 @@ def _goal_full(g: dict) -> dict:
     v["made"] = [x for x in chatmade.state(store, gm.made(store, g), _output_roots(), _app_manifest)
                  if not x.get("gone") and x.get("kind") != "goal"]
     v["busy"] = _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], "")
+    if v.get("mission"):                             # with what its agents are doing this minute
+        p = _pursuit().get(store, v["mission"]["id"])
+        v["mission"] = {**_pursuit_view(p, full=True), "log": [], "goal": None}
     return v
 
 
@@ -26681,11 +26684,32 @@ async def api_goal_create(body: dict):
                               to_n=b.get("to_n"), look=str(b.get("look") or "")))
         gm.hello(store, got["goal"]["id"])
         gm.file_due(store)
+        if b.get("work"):                            # kept, and Bento starts on it: what that means was on the page
+            from . import goalwork
+            try:
+                _pursuit_changed(await asyncio.to_thread(goalwork.start, cfg, store, got["goal"]["id"]), "started a mission on a goal")
+            except _pursuit().PursuitError as e:         # the goal is kept all the same, and its page says what is in the way
+                got["dropped"] = [*got["dropped"], f"Bento couldn't start on it: {e}"]
     except Exception as e:                                           # noqa: BLE001
         return _goal_err(e)
     gm.ledger(store, usersmod.current(), "goal.write", got["goal"], "kept a goal")
     _goal_soon(usersmod.current() or "")
     return {"ok": True, "goal": _goal_full(gm.get(store, got["goal"]["id"])), "dropped": got["dropped"]}
+
+
+@app.post("/api/goals/{gid}/mission")
+async def api_goal_mission(gid: str, body: dict):
+    """Let Bento work on this goal by itself, from the goal's own plan; or {tie: id} for a mission that
+    already works on the same thing."""
+    from . import goalwork
+    pm, gm, store, b = _pursuit(), _goals_mod(), state["store"], body or {}
+    try:
+        p = goalwork.tie(state["cfg"], store, str(b["tie"]), gid) if b.get("tie") else \
+            await asyncio.to_thread(goalwork.start, state["cfg"], store, gid, {k: b[k] for k in ("measure", "limits", "hours") if b.get(k)})
+    except pm.PursuitError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    _pursuit_changed(p, "tied a mission to a goal" if b.get("tie") else "started a mission on a goal")
+    return _goal_full(gm.get(store, gid))
 
 
 @app.put("/api/goals/{gid}")
@@ -27099,6 +27123,10 @@ async def api_pursuit_draft(body: dict):
     """A goal in words, with the measure, the limits it needs and who would work on it. Nothing is kept."""
     from . import teamlink
     pm, store, cfg, b = _pursuit(), state["store"], state["cfg"], body or {}
+    if b.get("goal_id"):                             # a goal says all of it already: nothing is guessed again
+        from . import goalwork
+        g = _goals_mod().get(store, str(b["goal_id"]))
+        return await asyncio.to_thread(goalwork.from_goal, cfg, store, g) if g else JSONResponse({"error": "that goal is no longer here"}, status_code=404)
     said = teamlink.plain(b.get("text"), 1500).strip()
     if len(said) < 4:
         return JSONResponse({"error": "say what you want to reach"}, status_code=400)
@@ -27112,13 +27140,7 @@ async def api_pursuit_draft(body: dict):
         d = None if why else pm.read_draft(text)
     if d is None:
         d = {**pm.from_words(said), "unread": why or ("" if b.get("plain") else "the answer couldn't be read")}
-    if b.get("goal_id"):                             # handed over from Goals: what it has there already counts
-        with contextlib.suppress(Exception):
-            g = _goals_mod().get(store, str(b["goal_id"])) or {}
-            for k in ("from_n", "to_n", "unit", "due", "target"):
-                if d.get(k) in ("", None) and g.get(k) not in ("", None):
-                    d[k] = g["now_n"] if k == "from_n" and g.get("now_n") is not None else g[k]
-    return await asyncio.to_thread(pm.offer, cfg, store, {**d, "company": b.get("company") or "", "goal_id": str(b.get("goal_id") or ""), "said": said}, time.time())
+    return await asyncio.to_thread(pm.offer, cfg, store, {**d, "company": b.get("company") or "", "said": said}, time.time())
 
 
 @app.post("/api/pursuits")
@@ -27128,10 +27150,6 @@ async def api_pursuit_create(body: dict):
         p = await asyncio.to_thread(pm.create, state["cfg"], state["store"], body or {})
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
-    if p["goal_id"]:                                 # handed over from Goals: one of the two looks after it
-        with contextlib.suppress(Exception):
-            _goals_mod().edit(state["cfg"], state["store"], p["goal_id"], {"state": "paused"})
-            _goals_mod().note_change(state["store"], p["goal_id"], "Bento works on this by itself now, in Missions.", "change", "you")
     return {"ok": True, "pursuit": _pursuit_changed(p, "started a mission that works by itself")}
 
 
@@ -27304,6 +27322,8 @@ async def _goal_work(uid: str, g: dict, step: dict, cid: str) -> tuple[bool, str
         store.touch_conversation(cid)
     if ok:
         gm.set_step(store, step["id"], "done", who="Bento", result=said)
+        from . import goalwork
+        goalwork.finished(store, g["id"], step["title"])
         with contextlib.suppress(Exception):
             briefmod.add(store, gm.MISSION, "", "done", step["title"],
                          body=f"{_first_words(said, 300)} For your goal: {g['title']}.", key="goalwork:" + step["id"],

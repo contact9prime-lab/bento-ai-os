@@ -4,7 +4,8 @@
    - the list: what today is about first, then every goal, then the paused and the reached;
    - a new goal: say it, see the plan (with who does Bento's parts), change it, keep it. The plan
      is the server's (/api/goals/draft), and nothing is kept until Keep;
-   - one goal: the next step, what Bento needs to know, the road, what Bento is doing about it,
+   - one goal: the mission working on it when Bento does (goalwork.py: the same loop, waiting cards and
+     buttons as its own page), or what starting one would be; the next step, what Bento needs to know, the road, what Bento is doing about it,
      and the goal's own chat beside it, which is the same thread as Chat's.
 
    goalToday() is the one drawing of "today's step": this app, the phone's Home, the desktop's Home
@@ -18,7 +19,7 @@
    GUI: this. TUI: `bento goals` (the same store, with the server down). SUI: this page; nothing here
    touches the compositor. */
 
-var GOALS={view:'list',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,chatEl:null,chatCid:'',owed:false,more:false};
+var GOALS={view:'list',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,chatEl:null,chatCid:'',owed:false,more:false,offer:''};
 var GOAL_TINTS=['#0f766e','#6d5bd0','#c2570c','#0369a1','#a21caf','#4d7c0f'];
 var GOAL_IDEAS=['Run a half marathon in March','Get ten paying customers by the end of March','Pass my driving test','Finish a first draft of my book by summer'];
 
@@ -38,6 +39,11 @@ async function renderGoals(body,w){
   body.style.cssText='padding:0;height:100%';
   if(!body.querySelector(':scope > .k'))body.replaceChildren(kRoot());
   await goalLoad();
+  let n=0;                                               // a mission at work on it says more every few seconds
+  winTick(w,async()=>{const g=GOALS.one,m=g&&g.mission;if(GOALS.view!=='one'||!m)return;
+    if(!(m.reading||m.state==='active'&&(m.doing.run_id||!m.doing.sub||!(m.approaches||[]).length))&&++n%10)return;
+    const d=await goalApi(goalUrl(GOALS.id)).catch(()=>null),same=x=>JSON.stringify(x,(k,v)=>k==='at'?undefined:v);
+    if(d&&GOALS.one&&d.id===GOALS.one.id&&same(d)!==same(GOALS.one)){GOALS.one=d;goalPaint()}},3000,{key:'goal',now:false});
 }
 /* The list, kept for a moment: Home, the phone and an empty chat all ask for it. */
 async function goalsList(fresh){
@@ -77,13 +83,13 @@ function goalPaint(){
   const root=goalRoot();if(!root)return;
   if(GOALS.view==='one'&&GOALS.chatEl&&GOALS.chatEl.contains(document.activeElement)){GOALS.owed=true;return}  // not under somebody typing in its chat
   GOALS.owed=false;
-  const sc=root.scrollTop,back=kKeep(root),page=kPage(GOALS.view==='one'?{wide:true}:{});
+  const at=GOALS.view+GOALS.id,sc=GOALS.at===at?root.scrollTop:0,back=kKeep(root),page=kPage(GOALS.view==='one'?{wide:true}:{});
   if(GOALS.err)page.append(kNote(GOALS.err,'err'));
   else if(!GOALS.d)page.append(kText('loading…'));
   else if(GOALS.view==='new')goalNew(page);
   else if(GOALS.view==='one')goalOne(page);
   else goalList(page);
-  root.replaceChildren(page);back();root.scrollTop=sc;
+  root.replaceChildren(page);back();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.at=at;   // another goal opens at its top
 }
 async function goalDo(key,fn){
   if(GOALS.busy)return null;
@@ -160,7 +166,9 @@ function goalCard(g){
     side:kChip(st.words,st.tone)});
   if(st.progress!=null)c.append(kMeter(st.progress,g.progress_words));
   if(n)c.append(kText('Next: '+n.title+(n.when?', '+n.when:'')));
-  const foot=[g.left,g.company_name,g.questions.length?kChip(kCount(g.questions.length,'question for you','questions for you'),'warn'):''].filter(Boolean);
+  const m=g.working;
+  if(m)c.append(kText('Bento: '+m.say));
+  const foot=[g.left,g.company_name,m?kChip(m.waiting?'Waiting for you':m.state==='paused'?'Bento is paused':'Bento works on it',m.waiting?'warn':m.state==='paused'?'':'ok'):'',g.questions.length?kChip(kCount(g.questions.length,'question for you','questions for you'),'warn'):''].filter(Boolean);
   if(foot.length)c.append(kBar({},...foot.map(f=>f instanceof Node?f:kChip(f))));
   return c;
 }
@@ -205,7 +213,7 @@ function goalDraft(page){
     kGrid(240,kField('How you\'ll know',kInput({value:d.target,max:200,placeholder:'What is true when it\'s reached',on:v=>{d.target=v}})),
       kField('By when',kInput({type:'date',value:d.due,on:v=>{d.due=v}}))),
     cos.length?kField('Who works on it',kSelect([{value:'none',label:'Bento and your own agents'},...cos.map(c=>({value:c.name,label:c.name}))],
-      d.company_name||'none',v=>{d.company=v;d.company_name=v==='none'?'':v}),'Bento picked this from what the goal needs. A step can still go to somebody else.'):null));
+      d.company_name||'none',v=>{d.company=v;d.company_name=v==='none'?'':v;d.offer=null;goalPaint()}),'Bento picked this from what the goal needs. A step can still go to somebody else.'):null));
   const steps=d.plan||[];
   if(steps.length)page.append(kSec({title:'The plan',sub:kCount(steps.filter(s=>s.kind!=='question').length,'step','steps')+', with what Bento does itself marked.'},
     kFlow(steps.filter(s=>s.kind!=='question').map(s=>goalPart(s,()=>{d.plan=steps.filter(x=>x!==s);goalPaint()})))));
@@ -213,8 +221,10 @@ function goalDraft(page){
   if(qs.length)page.append(kSec({title:'What Bento will ask you',sub:'They wait on the goal until you answer.'},
     kList(qs.map(q=>({lead:kMark('k_info',GOAL_TINTS[1],'sm'),title:q.title,sub:q.detail||'',meta:[goalDrop(()=>{d.plan=steps.filter(x=>x!==q);goalPaint()},q.title)]})))));
   if((d.dropped||[]).length)page.append(kNote('Left out: '+d.dropped.join('; '),''));
+  const o=d.offer&&d.offer.worth?d.offer:null;
+  if(o)page.append(kCard({selected:true,mark:{icon:'sparkles',tint:GOAL_TINTS[1]},title:'Bento can start on its part now',sub:goalShare(o)},...goalAgree(o)));
   page.append(kBar({end:true},kBtn('Say it differently',()=>{GOALS.draft=null;goalPaint()},{kind:'quiet'}),
-    kBtn('Keep this goal',goalKeep,{kind:'primary',icon:'check'})));
+    kBtn('Keep this goal',()=>goalKeep(false),o?{}:{kind:'primary',icon:'check'}),o?kBtn('Keep it and let Bento start',()=>goalKeep(true),{kind:'primary',icon:'sparkles'}):null));
 }
 function goalDrop(on,what){const b=kBtn('',on,{kind:'quiet',size:'sm',icon:'x',title:'Leave this out'});b.setAttribute('aria-label','Leave out '+what);return b}
 function goalPart(s,drop,on){
@@ -225,12 +235,13 @@ function goalPart(s,drop,on){
     side:drop?kBar({},mine?kChip(goalWho(s),'acc'):null,goalDrop(drop,s.title)):mine?kChip(goalWho(s),'acc'):s.state==='missed'?kChip('Not reached','warn'):null};
 }
 function goalWho(s){return s.owner_words&&s.owner_words!=='Bento'?s.owner_words.charAt(0).toUpperCase()+s.owner_words.slice(1):'Bento'}
-async function goalKeep(){
+async function goalKeep(work){
   const d=GOALS.draft;
-  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n}));
+  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n,work:!!work}));
   if(!r)return;
   GOALS.draft=null;GOALS.form=null;
-  toast('✓ Kept. The next step comes to you on the day.');
+  const no=(r.dropped||[]).find(x=>x.startsWith('Bento couldn'));
+  toast(no||(work?'✓ Kept, and Bento is on it. It studies first.':'✓ Kept. The next step comes to you on the day.'),no?{kind:'warn'}:{});
   goalOpen(r.goal.id);goalsList(true).then(goalsElsewhere);
 }
 
@@ -249,9 +260,10 @@ function goalOne(page){
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
     kBtn('Not yet, move the date',()=>goalEditSheet(g)))));
   if(g.to_n!=null)main.append(goalProgress(g));
+  goalWorking(main,g);
   const next=goalStepCard(g,false);
   if(next)main.append(kSec({title:'Next step'},next));
-  if(g.state==='active')main.append(kBar({},kBtn('Let Bento work on this by itself',()=>pursuitNew([g.title,g.target,g.due?'by '+g.due:''].filter(Boolean).join('. '),{goal_id:g.id}),{size:'sm',icon:'sparkles'})));
+  goalStart(main,g);
   if(!next&&g.state==='active')main.append(kSec({title:'Next step'},kEmpty({icon:'k_flag',title:'No step to take yet',body:'Ask Bento to plan the next stretch, or add a step of your own.',
     action:kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})})));
   if(g.questions.length)main.append(kSec({title:'Bento needs to know',sub:'It plans around what you say.'},kGrid(280,...g.questions.map(q=>goalQuestionCard(g,q,false)))));
@@ -261,6 +273,47 @@ function goalOne(page){
   if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
     g.log.length>5&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
   page.append(kAside(main,goalChatBox(g)));
+}
+/* ---- Bento working on it by itself: the mission is the goal's, so it is here ---------------- */
+function goalShare(o){
+  const all=o.bento+o.yours;
+  return (o.bento?(o.bento===all?(all===1?'The step left is':'All '+all+' steps left are'):o.bento+' of the '+all+' steps left '+(o.bento===1?'is':'are'))+' Bento\u2019s. ':'')
+    +'It studies first, does its steps one at a time, sees what each one did, and changes the plan as it learns.'+(o.yours?' Yours still come to you on their day.':'');
+}
+/* what saying Start means, the same words as on the mission's own set-up page */
+function goalAgree(o){
+  const l=o.limit_words||{};
+  return [kGrid(240,kStack(kText('It asks you every time before it would:',true),kLines((o.risk_words||[]).length?o.risk_words.map(r=>PURSUIT_ASKS[r.id]||r.words):['Send, post, buy or change anything outside this computer'])),
+    kStack(kText('Without asking it may:',true),kLines(o.may||[]))),
+    kText('Limits: '+[l.looks_day,l.sends_day,l.tokens_day].filter(Boolean).join(', ')+'. Change them any time, and Pause stops it at once.')];
+}
+function goalStart(main,g){
+  const o=g.offer;if(g.mission||g.state!=='active')return;
+  if(g.untied)main.append(kAsk({title:'“'+g.untied.title+'” is already being worked on',sub:'Tie it to this goal, and it works from this plan and ticks its steps here.'},
+    [kBtn('Tie them together',()=>goalTie(g.id,g.untied.id),{kind:'primary'})]));
+  if(!o||g.untied)return;
+  if(!o.worth&&GOALS.offer!==g.id)return main.append(kBar({},kBtn('Let Bento work on this by itself',()=>{GOALS.offer=g.id;goalPaint()},{size:'sm',icon:'sparkles'})));
+  const go=kBtn('Start',async()=>{const r=await goalDo('start',()=>goalApi(goalUrl(g.id,'/mission'),'POST',{}));if(r){toast('✓ Bento is on it. It studies first.');GOALS.one=r;pursuitLoad();goalsChanged()}},{kind:'primary',icon:'sparkles'});
+  go.dataset.goal='start';
+  main.append(kCard({selected:true,mark:{icon:'sparkles',tint:GOAL_TINTS[1]},title:'Let Bento get on with it',sub:goalShare(o)},...goalAgree(o),
+    kBar({},go,kBtn('Change something first',()=>pursuitNew(g.title,{goal_id:g.id})))));
+}
+async function goalTie(gid,pid){
+  const r=await goalDo('tie',()=>goalApi(goalUrl(gid,'/mission'),'POST',{tie:pid}));
+  if(r){toast('✓ Tied. It works from your goal’s plan now.');if(GOALS.id===gid)GOALS.one=r;await pursuitDrawn();goalsChanged()}
+}
+function goalWorking(main,g){
+  const m=g.mission;if(!m)return;
+  const on=m.state==='active',open=part=>{pursuitOpen(m.id);if(part)setTimeout(()=>pursuitPart(part),900)},getting=!(m.approaches||[]).length;
+  main.append(kSec({title:on?'Bento is working on it':'Bento has paused',sub:m.say,actions:[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.',null,m.id),{size:'sm'}):
+      kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>open(''),{size:'sm'})]},
+    m.reading?kNote('It’s reading what you asked it to change.'):null,
+    ...(m.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
+    kLoop(m.loop||[],open),
+    getting?null:kGrid(200,m.did?kCard({eyebrow:'Just did',title:m.did.title,body:m.did.sub},pursuitFile(m.did)):null,
+      m.doing?kCard({eyebrow:on?'Doing now':'Now',title:m.doing.title,body:m.doing.sub,selected:!!m.doing.run_id}):null,
+      m.next?kCard({eyebrow:'Next',title:m.next.title,body:m.next.sub}):null),
+    on?kBar({},kBtn('Change direction',()=>pursuitRedirect('','','',m.id),{size:'sm'})):null));
 }
 /* What is being built for it: its projects, and the apps, missions and schedules made for it or for them. */
 function goalHas(main,g){
@@ -298,8 +351,8 @@ function goalRoad(main,g,acts){
 }
 /* What Bento does about it: its own steps, when it looks, and what it has made. */
 function goalDoing(main,g,acts){
-  const rows=[{lead:kMark('clock',GOAL_TINTS[1],'sm'),title:g.look_words,sub:g.look==='off'?'':'It checks what was done and what slipped, and changes the plan only when it has to.',
-    meta:g.state==='active'?[kBtn(g.busy?'Looking…':'Look now',()=>goalLook(g),{size:'sm',disabled:!!g.busy})]:[]}];
+  const rows=[{lead:kMark('clock',GOAL_TINTS[1],'sm'),title:g.look_words,sub:g.mission?'It changes its own steps as it learns, and never yours.':g.look==='off'?'':'It checks what was done and what slipped, and changes the plan only when it has to.',
+    meta:g.state==='active'&&!g.mission?[kBtn(g.busy?'Looking…':'Look now',()=>goalLook(g),{size:'sm',disabled:!!g.busy})]:[]}];
   acts.filter(s=>s.kind==='work').forEach(s=>rows.push({lead:kMark(s.state==='done'?'check':'sparkles',GOAL_TINTS[1],'sm'),title:s.title,
     sub:[goalWho(s),s.when].filter(Boolean).join(' · '),meta:[kChip(s.state==='done'?'Done':s.state==='doing'?'Working on it':'Planned',s.state==='done'?'ok':s.state==='doing'?'acc':'')],
     on:()=>goalStepSheet(g,s)}));

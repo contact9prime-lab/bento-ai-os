@@ -25,7 +25,7 @@ import contextlib
 import json
 import time
 
-from . import pursuit as pm, pursuitsteer as steer, pursuitstudy as study
+from . import goalwork, pursuit as pm, pursuitsteer as steer, pursuitstudy as study
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -61,6 +61,7 @@ class Engine:
         if not self.booted:
             self.booted = True
             pm.after_restart(self.store, self.now())
+            goalwork.mend(self.store)
             for p in pm.listing(self.store, "active"):              # studying waits for nothing
                 if not p["prepared_at"] and p["next_look"] > self.now():
                     pm.wake(self.store, p["id"], "To study before it starts", self.now())
@@ -275,6 +276,7 @@ class Engine:
                 return
             p = self._still(pid)
             self.live[pid]["heard"] = p["wakes"]                    # its own change isn't news to it
+        goalwork.change_plan(self.cfg, self.store, p, d.get("plan_change"))
         if not d["reachable"]:
             pm.out_of_reach(self.store, p, d["going"] or d["why"], now)
         if d["reached"] and self._ask_reached(p, now):
@@ -428,7 +430,7 @@ class Engine:
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
                  + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
                  + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
-                 + f"What you hand back is kept as a file by itself, in full. Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                 + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen: a step that changes something outside this "
                    "computer is saved for the person's yes, so finish everything else and say what is waiting.")
         r = await self._run(p, brief, s["id"])

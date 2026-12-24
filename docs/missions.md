@@ -33,7 +33,9 @@ known. Say what you want to reach and Bento works on it day after day.
 - Missions → **New mission** → *A goal to work on*.
 - When a company says what it's for and nothing works on that yet, Home, Missions and the Company panel
   offer to set it up.
-- On a goal you already keep in [Goals](goals.md), **Let Bento work on this by itself**.
+- On a goal you already keep in [Goals](goals.md), press **Start**. The mission is made from that goal and
+  works from its plan, and [the two stay one thing](goals.md#or-let-bento-work-on-it-by-itself). Asking in
+  chat for a goal you keep does the same.
 
 **Before it starts** you read what it worked out and change anything: when it's reached, how that is
 counted and where the number comes from, the date, what it asks you every time, what it may do without

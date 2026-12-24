@@ -129,8 +129,15 @@ async function pursuitAgain(body){
   try{const d=await pursuitApi('/'+encodeURIComponent(id));if(id!==PURSUIT.sel||JOBS.view!=='pursuit')return;
     d.since=PURSUIT.since;const {at,...a}=d,{at:_,...b}=PURSUIT.one||{};if(JSON.stringify(a)===JSON.stringify(b))return;PURSUIT.one=d;jobPaint(body,pursuitPage(d))}catch(e){}
 }
-async function pursuitDo(action,text,said,more){
-  try{const d=await pursuitApi('/'+encodeURIComponent(PURSUIT.sel)+'/do','POST',{action,text,...(more||{})});if(said)toast(said);PURSUIT.one=d;await pursuitLoad();refreshApp('jobs');return d}
+/* its page, and its goal's when that one is open, drawn again after something changed */
+async function pursuitDrawn(d){
+  if(d&&d.id===PURSUIT.sel)PURSUIT.one=d;
+  await pursuitLoad();if(winsOf('jobs').length)refreshApp('jobs');
+  if(typeof goalWin==='function'&&goalWin()&&GOALS.view==='one')await goalLoad();
+}
+/* `pid` is another mission than the one on this page: the one on a goal's */
+async function pursuitDo(action,text,said,more,pid){
+  try{const d=await pursuitApi('/'+encodeURIComponent(pid||PURSUIT.sel)+'/do','POST',{action,text,...(more||{})});if(said)toast(said);await pursuitDrawn(d);return d}
   catch(e){toast(e.message||String(e),{kind:'err'});return null}
 }
 function pursuitPage(d){
@@ -141,6 +148,8 @@ function pursuitPage(d){
   const main=kStack(
     kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,
       sub:d.since?'Since you last looked: '+d.since+'.':'',actions:acts}),
+    d.goal?d.goal.tied?kBar({},kBtn('Its goal: '+d.goal.title,()=>goalOpen(d.goal.id),{kind:'quiet',size:'sm',icon:'k_target'})):
+      kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
     d.reach?kNote('This looks out of reach. '+d.reach,'warn'):null,
     d.reading?kNote('It\u2019s reading what you asked it to change. It says back what it understood in a moment.'):null,
     ...(d.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
@@ -186,8 +195,8 @@ function pursuitLive(d){
 function pursuitTurn(a){
   const t=a.turn||{},mine=t.by==='you';
   const say=async yes=>{if(PURSUIT.busy)return;PURSUIT.busy=true;
-    try{PURSUIT.one=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes});toast(yes?'\u2713 It goes that way from now on.':'It carries on as it was.');
-      if(typeof briefLoad==='function')briefLoad();await pursuitLoad();refreshApp('jobs')}
+    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes});toast(yes?'\u2713 It goes that way from now on.':'It carries on as it was.');
+      if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
   const part=(name,rows)=>rows.length?kStack(kText(name,true),kLines(rows)):null;
   const yes=kBtn('Yes, go that way',()=>say(true),{kind:'primary',icon:'check'});yes.dataset.ask='yes';
@@ -197,12 +206,12 @@ function pursuitTurn(a){
       part('Next',[t.next&&t.next.title?t.next.title:'It decides from there'])),
     part('What else changes',[...(t.goal_words||[]),t.effect,...(t.keeps||[])].filter(Boolean)),
     t.approach&&t.approach!==t.understood&&!t.back?kText('From now on: '+t.approach):null,
-    kBar({},yes,mine&&!t.back?kBtn('That\u2019s not it',()=>pursuitRedirect('Say it again',t.understood)):null,kBtn('Keep it as it was',()=>say(false),{kind:'quiet'})));
+    kBar({},yes,mine&&!t.back?kBtn('That\u2019s not it',()=>pursuitRedirect('Say it again',t.understood,'',a.pid)):null,kBtn('Keep it as it was',()=>say(false),{kind:'quiet'})));
   c.dataset.ask=a.id;return c;
 }
-function pursuitRedirect(title,was,said){
+function pursuitRedirect(title,was,said,pid){
   const i=kInput({rows:4,max:900,value:said||'',label:'What it should do instead',placeholder:'Stop the open evenings. Sell whole evenings to companies nearby.'});
-  const go=()=>{const t=i.value.trim();if(t.length<3)return i.focus();sh.close();pursuitDo('redirect',t,'It\u2019s reading that. It says back what it understood first.')};
+  const go=()=>{const t=i.value.trim();if(t.length<3)return i.focus();sh.close();pursuitDo('redirect',t,'It\u2019s reading that. It says back what it understood first.',null,pid)};
   const sh=kSheet({title:title||'Change direction',sub:was?'It understood: '+was:'It says back what it understood, what stops and what starts. Nothing changes until you say yes.',
     actions:[kBtn('Send',go,{kind:'primary'})]},kField('What should it do instead?',i));
 }
@@ -221,8 +230,8 @@ function pursuitStudy(d){
 function pursuitWaiting(a){
   const say=async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
-    try{PURSUIT.one=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':'\u2713 Noted.');
-      if(typeof briefLoad==='function')briefLoad();await pursuitLoad();refreshApp('jobs')}
+    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':'\u2713 Noted.');
+      if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
   let c;
   if(a.kind==='question'){

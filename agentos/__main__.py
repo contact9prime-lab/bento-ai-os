@@ -5447,6 +5447,20 @@ def _goals_cli(args):
         elif act == "progress":
             n = rest[1] if len(rest) > 1 else fail("what number is it at now?")
             print("✓ " + (gm.progress_words(gm.set_progress(store, g["id"], n, args.note)) or f"Noted: {n}"))
+        elif act == "start":                             # Bento works on it by itself, from this plan
+            from . import goalwork, pursuit
+            goalwork.may_start(store, g["id"])
+            print("  " + pursuit.summary(goalwork.from_goal(cfg, store, g)).replace("\n", "\n  "))
+            if not args.yes and input("\n  Start it? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("  Not started.")
+                return
+            p = goalwork.start(cfg, store, g["id"])
+            print("✓ Started. It studies first, at the server's next minute.  bento mission show " + p["flow"])
+        elif act == "tie":
+            from . import goalwork, pursuit
+            u = pursuit.get(store, " ".join(rest[1:])) if len(rest) > 1 else goalwork.untied(store, g)
+            p = goalwork.tie(cfg, store, (u or fail("which mission? bento mission lists them"))["id"], g["id"])
+            print(f"✓ “{p['title']}” works from this goal's plan now.")
         elif act in ("pause", "reached", "drop", "carry-on"):
             gm.edit(cfg, store, g["id"], {"state": {"pause": "paused", "drop": "dropped", "carry-on": "active"}.get(act, act)})
             print("✓ " + gm.view(store, gm.get(store, g["id"]), cfg)["standing"]["words"])
@@ -5457,7 +5471,7 @@ def _goals_cli(args):
             print("✓ Deleted. Its chat stays in Chat.")
         gm.file_due(store)
         gm.ledger(store, uid, "goal.write", g, act, surface="tui")
-    except gm.GoalError as e:
+    except ValueError as e:                              # a goal's or a mission's own sentence
         fail(e)
 
 
@@ -15273,7 +15287,7 @@ def main():
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
                         choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer",
-                                 "progress", "pause", "carry-on", "reached", "drop", "delete"])
+                                 "progress", "start", "tie", "pause", "carry-on", "reached", "drop", "delete"])
     p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")
     p_goal.add_argument("--target", default="", help="add: how you'll know it's reached")

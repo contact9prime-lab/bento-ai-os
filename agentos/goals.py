@@ -323,11 +323,17 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
            "questions": [s for s in rows if s["kind"] == "question" and s["state"] == "todo"],
            "company_name": _company_name(cfg, goal.get("company") or ""),
            "look_words": look_words(goal, now)}
+    from . import goalwork
+    out["working"] = goalwork.brief(store, goal)
+    out["standing"] = goalwork.pace(st, out["working"])
     if full:
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
         out["belongs"] = belongs(store, goal["id"])
+        out.update(goalwork.view(cfg or {}, store, goal, rows, now))
+        if out["mission"]:
+            out["look_words"] = "The mission looks after the plan"
     return out
 
 
@@ -648,6 +654,8 @@ def edit(cfg: dict, store, gid: str, patch: dict, who: str = "you") -> dict:
         _close_brief(store, gid)
     if said:
         note_change(store, gid, _cap("; ".join(said)) + ".", "change", who)
+    from . import goalwork
+    goalwork.goal_changed(cfg, store, g, get(store, gid))
     return get(store, gid)
 
 
@@ -672,6 +680,9 @@ def add_steps(cfg: dict, store, gid: str, raw, who: str = "you", now: float | No
         pos += 1
         made.append({**s, "id": sid})
     store.db.commit()
+    if made and who == "you":
+        from . import goalwork
+        goalwork.heard(store, gid, "added " + "; ".join(f"“{s['title']}”" for s in made[:6]) + ".", now)
     if made:
         note_change(store, gid, "Added " + "; ".join(
             f"“{s['title']}”" + (f" for {day_words(s['due'], now)}" if s["due"] else "") for s in made[:6])
@@ -746,6 +757,9 @@ def set_step(store, sid: str, action: str, note: str = "", due: str = "", who: s
     store.db.commit()
     if line:
         note_change(store, s["goal_id"], line + ("." if line[-1] not in ".!?)" else ""), "step", who)
+        if who != "Bento":
+            from . import goalwork
+            goalwork.heard(store, s["goal_id"], line + ("." if line[-1] not in ".!?)" else ""), now)
     if action != "doing":
         _close_brief(store, s["goal_id"], sid, "open" if action == "reopen" else "done")
     fresh = steps(store, s["goal_id"])
@@ -785,6 +799,9 @@ def edit_step(cfg: dict, store, sid: str, patch: dict, who: str = "you") -> dict
         store.db.execute("UPDATE goal_steps SET " + ", ".join(f"{k}=?" for k in out) + " WHERE id=?", (*out.values(), sid))
         store.db.commit()
         note_change(store, g["id"], f"Changed “{out.get('title', s['title'])}”.", "plan", who)
+        if who == "you":
+            from . import goalwork
+            goalwork.heard(store, g["id"], f"changed “{out.get('title', s['title'])}”.")
         _close_brief(store, g["id"], sid)
     return _step(store.db.execute("SELECT * FROM goal_steps WHERE id=?", (sid,)).fetchone())
 
@@ -797,7 +814,9 @@ def set_progress(store, gid: str, n, note: str = "", who: str = "you") -> dict:
         raise GoalError("that isn't a number")
     store.db.execute("UPDATE goals SET now_n=? WHERE id=?", (v, gid))
     store.db.commit()
-    g = get(store, gid)
+    old, g = g, get(store, gid)
+    from . import goalwork
+    goalwork.goal_changed({}, store, old, g)
     note_change(store, gid, f"Now {progress_words(g) or num_words(v)}" + (f" ({_plain(note, 200)})" if note else "") + ".", "progress", who)
     return g
 
@@ -807,6 +826,10 @@ def remove(store, gid: str) -> bool:
     if not get(store, gid):
         return False
     _close_brief(store, gid)
+    from . import goalwork
+    p = goalwork.mission(store, gid)
+    if p:                                             # the mission stays, on its own
+        goalwork.pm._set(store, p["id"], goal_id="")
     for t in ("goal_steps", "goal_log"):
         store.db.execute(f"DELETE FROM {t} WHERE goal_id=?", (gid,))
     store.db.execute("DELETE FROM goals WHERE id=?", (gid,))
@@ -922,8 +945,11 @@ def brief_acted(cfg: dict, store, item: dict, action: str, choice: str = "") -> 
 def due_work(store, now: float | None = None) -> list[dict]:
     """Bento's steps whose day has come, one per goal at a time, each claimed (`doing`) so it
     starts once. One with no date starts when it is next."""
-    t, out = today(now), []
+    from . import goalwork
+    t, out, busy = today(now), [], goalwork.looked_after(store)
     for g in listing(store, "active"):
+        if g["id"] in busy:
+            continue                                  # its mission does Bento's steps
         rows = steps(store, g["id"])
         if any(s["kind"] == "work" and s["state"] == "doing" for s in rows):
             continue
@@ -937,7 +963,11 @@ def due_work(store, now: float | None = None) -> list[dict]:
 def unstick(store) -> int:
     """At start: work that was running when the server stopped is to do again."""
     ensure(store)
-    n = store.db.execute("UPDATE goal_steps SET state='todo' WHERE state='doing'").rowcount
+    from . import goalwork
+    busy = [*goalwork.looked_after(store)]            # a mission's step is put right by the mission
+    n = store.db.execute(f"UPDATE goal_steps SET state='todo' WHERE state='doing' AND goal_id NOT IN ({','.join('?' * len(busy))})", busy).rowcount
+    for sid in goalwork.in_hand(store):
+        n += store.db.execute("UPDATE goal_steps SET state='todo' WHERE id=?", (sid,)).rowcount
     store.db.commit()
     return n
 
@@ -965,9 +995,10 @@ def _last_slot(goal: dict, now: float) -> float:
 
 def due_reviews(store, now: float | None = None) -> list[dict]:
     """Goals whose plan should be looked at now, each with why. Claimed: `looked_at` moves here."""
-    t, out = now if now is not None else time.time(), []
+    from . import goalwork
+    t, out, busy = now if now is not None else time.time(), [], goalwork.looked_after(store)
     for g in listing(store, "active"):
-        if g["look"] == "off":
+        if g["look"] == "off" or g["id"] in busy:
             continue
         since = t - (g["looked_at"] or 0)
         why = g["look_why"]
@@ -996,7 +1027,8 @@ def text(v: dict) -> str:
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
         head.append(f"  Why: {_plain(v['why'], 300)}")
-    from . import together
+    from . import goalwork, together
+    head += goalwork.words(v)
     head += [f"  For it already: {x}" for x in together.words(v.get("belongs") or {})[:10]]
     mark = {"done": "✓", "skipped": "–", "missed": "✗", "doing": "…"}
     for s in v.get("steps") or []:
@@ -1206,6 +1238,13 @@ def from_words(said: str, start: str = "", due: str = "") -> dict:
             "unit": "", "from_n": None, "to_n": None, "company": "", "plan": [], "dropped": []}
 
 
+def _offer(cfg: dict, store, g: dict, rows: list[dict], now) -> dict | None:
+    """What letting Bento start on it would be, beside the plan that is about to be kept."""
+    from . import goalwork
+    o = goalwork.from_goal(cfg, store, g, rows, now)
+    return o if o["people"] and o["bento"] else None
+
+
 def preview(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     """What keeping a draft would make: which company, and who does each of Bento's steps. The
     same functions `create` runs, so the page shows what it will do."""
@@ -1222,6 +1261,7 @@ def preview(cfg: dict, store, d: dict, now: float | None = None) -> dict:
             "company": (co or {}).get("name") or "none", "company_name": (co or {}).get("name") or "",
             "plan": [{**s, "when": when_words({**s, "state": "todo"}, now),
                       "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in placed],
+            "offer": _offer(cfg, store, {**d, **g}, placed, now),
             "dropped": list(d.get("dropped") or []) + dropped}
 
 

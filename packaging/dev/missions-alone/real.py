@@ -8,7 +8,7 @@ asked to sort 24 notes, the lead did it in its own turn in 21 s.) The records ar
 back, how many tokens each took (that is what the daily limit is set from), and whether anything
 went out without a yes. `--case shut` is a goal about a market that is closed when it starts, with a plan
 already kept in Goals: it has to read that plan and study now, never sleep until the market opens (reported
-with exactly that). The last line is the page in words, as `bento mission show` prints it."""
+with exactly that). Add `--from-goal` to press Start on that goal instead of saying it in chat. The last line is the page in words, as `bento mission show` prints it."""
 import asyncio
 import json
 import os
@@ -31,6 +31,7 @@ FILES = {"customers.csv": "name,since,pays\nAsha,2026-09-02,yes\nRavi,2026-10-11
                                 "- Meera saw a photo a friend posted.\n- A 500 rupee ad in November: 40 clicks, nobody bought.\n- Tom stopped: the paper was too thin for his pen.\n"}
 
 SHUT = "--case" in sys.argv and sys.argv[sys.argv.index("--case") + 1] == "shut"
+KEPT = "--from-goal" in sys.argv and not SHUT                          # the notebooks, as a goal with a plan done from the files alone
 if SHUT:
     SAY = ("Work by yourself on my goal “Find three shares worth holding for a year”, day after day. Paper only, nothing is bought. The market is open Monday to "
            "Friday, 09:15 to 15:30, and shut now.")
@@ -53,8 +54,17 @@ async def main():
                     {"title": "List what I hold and why", "by": "you"}, {"title": "Pick ten large companies to compare", "by": "bento"},
                     {"title": "Compare their last three years of results", "by": "bento"}, {"title": "Write the case for the best three", "by": "bento"}]})
                 print("goal kept:", (g.get("goal") or g).get("title"), flush=True)
+            if KEPT:
+                g = does.api("/api/goals", {"title": "Ten people paying for the monthly notebook", "target": "Ten paying customers", "due": "2027-03-31", "unit": "customers", "from_n": 3, "to_n": 10, "plan": [
+                    {"title": "Work out from the notes what brought each customer and what lost Tom", "by": "bento"}, {"title": "Write the message for the two people from the book fair", "by": "bento"},
+                    {"title": "Find the two phone numbers from the fair", "by": "you"}, {"title": "Write what to say to Tom about thicker paper", "by": "bento"}]})
+            if "--from-goal" in sys.argv:                             # Start on the goal's page: no chat, no AI asked to set it up
+                t0 = time.time()
+                gid = (g.get("goal") or g)["id"]
+                does.api(f"/api/goals/{gid}/mission", {})
+                print(f"started from the goal in {time.time() - t0:.1f} s", flush=True)
             cid = does.api("/api/conversations", {"title": "New chat"})["id"]
-            r = await does.turn(ws, cid, SAY, limit=240)
+            r = {"seconds": 0, "tools": [], "cards": 0, "errors": [], "said": ""} if "--from-goal" in sys.argv else await does.turn(ws, cid, SAY, limit=240)
             print(f"chat: {r['seconds']} s, tools {r['tools']}, cards {r['cards']}, errors {r['errors']}\n  > " + r["said"][-700:].replace("\n", "\n  > "), flush=True)
             rows = does.api("/api/pursuits")["pursuits"]
             if not rows:
@@ -71,6 +81,8 @@ async def main():
                     break
                 await asyncio.sleep(4)
         v = does.api(f"/api/pursuits/{pid}")
+        for s in (does.api(f"/api/goals/{v['goal']['id']}")["steps"] if (v.get("goal") or {}).get("tied") else []):
+            print(f"  goal's plan  {s['state']:<8}{s['kind']:<11}{s['title'][:80]}" + (f"  → {s['result'][:140]}" if s["result"] else ""), flush=True)
         from agentos import dbcrypt
         db = dbcrypt.connect(str(does.HOME / "agentos.db"))
         print("\nstate", v["state"], v["end_why"], "| used", v["used"])

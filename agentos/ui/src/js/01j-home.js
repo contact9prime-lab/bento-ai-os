@@ -75,6 +75,7 @@ async function nextGo(r){
   if(j.go&&j.go.startsWith('setup:'))return homeSetup(j.go.slice(6));
   if(j.go==='project-chat')return projChat(j.about.id);
   if(j.go==='mission-new')return pursuitNew(j.about.say,{company:j.about.name});
+  if(j.go==='goal-start')return goalOpen(j.about.id);
   if(j.about.kind==='goal'){goalOpen(j.about.id);const c=await goalApi(goalUrl(j.about.id,'/chat'),'POST',{});return homeSay(c&&c.conversation_id,j.ask)}
   homeSay(j.cid,j.ask);
 }

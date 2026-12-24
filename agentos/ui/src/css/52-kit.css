@@ -117,6 +117,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
 .k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
 .k .k-sec-h>div:first-child{flex:1;min-width:0}
+@container k (max-width:620px){.k .k-sec-h{flex-wrap:wrap}.k .k-sec-h>div:first-child{flex:1 1 220px}}   /* two buttons beside it left the words a third of a phone */
 .k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
 .k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
 

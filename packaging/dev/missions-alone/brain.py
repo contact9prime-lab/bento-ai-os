@@ -61,7 +61,13 @@ def _reply(body):
             return json.dumps(PLAN), None
         if "JUDGE THIS STEP" in words:
             return json.dumps(JUDGE), None
-        return (json.dumps(NEXT) if "What should happen next?" in words else "ok"), None
+        if "What should happen next?" in words:
+            n, his = json.loads(json.dumps(NEXT)), re.search(r"- #(\w+) \[todo\] ([^\n]+?) \(YOURS", words)
+            if his:                                            # there is a goal behind it: it does the first of its own steps on that plan
+                n["options"][0].update(title=his[2], plan="#" + his[1], finishes=True)
+                n["plan_change"] = {"add": [{"title": "Compare who came with who joined", "by": "bento"}], "drop": []}
+            return json.dumps(n), None
+        return "ok", None
     called = [tc["function"]["name"] for m in msgs if m.get("role") == "assistant" for tc in (m.get("tool_calls") or [])]
     if "finish" in tools:                                      # the mission's master
         if "delegate" not in called:
@@ -70,8 +76,8 @@ def _reply(body):
                 return "", ("delegate", {"subagent": "analyst", "task": "Study: read the class list and the costs."})
             return "", ("delegate", {"subagent": "growth", "task": f"Please {step}."})
         if "Study for this goal" in words:
-            return "", ("finish", {"output": "Q1\n31 of 38 who joined last year came to an evening first (classes.csv).\n\nQ2\n19 on the class list today. 12 heard of it from a friend, 7 walked past (classes.csv).\n\nQ3\nAbout 40 in clay and firing for ten people (costs.csv)."})
-        return "", ("finish", {"output": "The invitation is written and waiting for your yes. 19 on the class list."})
+            return "", ("finish", {"summary": "Q1\n31 of 38 who joined last year came to an evening first (classes.csv).\n\nQ2\n19 on the class list today. 12 heard of it from a friend, 7 walked past (classes.csv).\n\nQ3\nAbout 40 in clay and firing for ten people (costs.csv)."})
+        return "", ("finish", {"summary": "FINISHED\n\nThe invitation is written and waiting for your yes. 19 on the class list."})
     if "work_on_goal" in tools:                                # the lead, in chat
         if "WAYS TO REACH" in words and "work_on_goal" not in called and re.search("by yourself|40 students", words):
             d = DRAFT

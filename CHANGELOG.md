@@ -5,6 +5,7 @@
 **Missions that study first, and that you can steer**
 
 - **It studies before it acts.** A mission reads what Bento already has, the plan of a goal you keep included, writes up to six questions, looks some up on the web and has your agents find the rest. What it found and what it couldn't is on its page, and kept as one paper.
+- **It starts from your goal.** A goal whose plan is mostly Bento's work has one Start button on its page. The mission is made from that plan, ticks its steps as they're really done, hears when you do yours, and shares one finish and one number with the goal. What waits for your yes is on the goal's page too. A mission already working on the same thing can be tied to it, and `bento goals start` and `tie` do it in a terminal. A goal used to be paused when a mission took it over.
 - **It doesn't sleep because a market is shut.** Studying, planning and judging go on at any hour. Only a step that needs the place open waits for it.
 - **You see the loop.** Goal, Measure, Limits, Prepare, What's next, Act, Sleep and Look back, with the part it's at lit. Press one to see what it did there.
 - **Watch it work.** Who is on what, with which tool, and what came back. When it sleeps, what will wake it.
@@ -15,6 +16,7 @@
 - **Say how often it asks you:** before every step, when it wants to change direction, or never. What leaves your computer always asks.
 - `bento mission redirect`, `next`, `skip`, `knows`, `right`, `wrong`, `reword`, `forget`, `back` and `confirms` do the same in a terminal, and your agent can pass on what you say in chat.
 - A mission asked for in chat starts at once, no longer at the next minute.
+- A mission's orchestrator that misnames a tool's argument is told so and tries again. It used to end the whole run.
 
 ## 0.116.0 — 2026-12-24
 

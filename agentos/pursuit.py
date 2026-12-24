@@ -105,7 +105,9 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuits", "wakes", "INTEGER DEFAULT 0"), ("pursuits", "woke_why", "TEXT DEFAULT ''"),
           ("pursuits", "known", "TEXT DEFAULT '[]'"), ("pursuits", "reach_why", "TEXT DEFAULT ''"),
           ("pursuit_beliefs", "mark", "TEXT DEFAULT ''"), ("pursuit_beliefs", "seen", "INTEGER"), ("pursuit_beliefs", "seen_n", "INTEGER DEFAULT 0"),
-          ("pursuit_beliefs", "told", "INTEGER DEFAULT 0"), ("pursuit_beliefs", "gone_ver", "INTEGER DEFAULT 0"))
+          ("pursuit_beliefs", "told", "INTEGER DEFAULT 0"), ("pursuit_beliefs", "gone_ver", "INTEGER DEFAULT 0"),
+          ("pursuit_steps", "goal_step", "TEXT DEFAULT ''"), ("pursuit_steps", "goal_ends", "INTEGER DEFAULT 1"),
+          ("pursuit_steps", "whole", "INTEGER DEFAULT 0"))
 #: What the timeline filters by.
 LOG_KINDS = ("decision", "result", "belief", "you", "limit", "gap", "ask", "plan", "end")
 _READY: set = set()
@@ -493,6 +495,9 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     title = plain(d.get("title"), 90)
     if not title:
         raise PursuitError("say what you want to reach")
+    from . import goalwork
+    if d.get("goal_id"):
+        goalwork.may_start(store, str(d["goal_id"]))
     if len([p for p in listing(store) if p["state"] in OPEN_STATES]) >= MAX_OPEN:
         raise PursuitError(f"{MAX_OPEN} missions are already working by themselves; end one first")
     co = None
@@ -525,6 +530,8 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     note(store, p["id"], "you", f"You started it: {title}" + (f", by {p['due']}" if p["due"] else "") + ".", now)
     if plain(d.get("answer"), 400):
         note(store, p["id"], "you", plain(d["answer"], 400), now)
+    if p["goal_id"]:
+        goalwork.began(store, p, now)
     return get(store, p["id"])
 
 
@@ -577,6 +584,7 @@ def summary(o: dict) -> str:
         else f"{num_words(o['to_n'])} {o.get('unit') or ''} to reach".strip() if o.get("to_n") is not None else ""
     lim = o["limits"]
     out = [f"{o['title']}" + (f", by {o['due']}" if o.get("due") else ""),
+           f"From your goal “{o['goal']}”: it works from that plan and ticks its own steps there. Yours still come to you." if o.get("goal") else "",
            f"Reached when: {o['target']}" if o.get("target") else "", f"Counted: {o['measure']}" + (f" ({n})" if n else "") if o.get("measure") else n,
            f"Worked on by: {', '.join(o['people'][:6])}" + (f" at {o['company']}" if o.get("company") else "") if o.get("people") else "",
            f"First: {o['first']}" if o.get("first") else "", "Works " + ("day and night" if o["hours_words"] == "any time" else f"at any hour; what needs it open waits for {o['hours_words']}") + ", " + limit_words("looks_day", lim["looks_day"]) + ".",
@@ -678,6 +686,8 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None) -> d
         fl = store.get_flow(p["flow"])
         if fl:
             flows.save(store, {**definition(got, fl.get("roster") or []), "enabled": bool(fl.get("enabled"))})
+    from . import goalwork
+    goalwork.mission_changed(store, p, got)
     return got
 
 
@@ -712,6 +722,8 @@ def set_state(store, pid: str, state: str, why: str = "", now: float | None = No
         flows.set_enabled(store, p["flow"], state == "active")
     note(store, pid, "end" if state in ("reached", "ended") else "you",
          {"active": "You started it again.", "paused": "You paused it.", "reached": "Reached. " + why, "ended": "Ended. " + why}[state].strip(), now)
+    from . import goalwork
+    goalwork.mission_changed(store, p, get(store, pid))
     return get(store, pid)
 
 
@@ -722,6 +734,8 @@ def remove(store, pid: str) -> bool:
         return False
     for a in asks(store, p["id"]):
         _unfile(store, a["id"])
+    if p["goal_id"] and p["state"] in OPEN_STATES:            # its goal hears that nobody works on it by itself now
+        set_state(store, p["id"], "ended", "You deleted it.")
     for t in ("pursuit_steps", "pursuit_asks", "pursuit_beliefs", "pursuit_log", "pursuit_points", "pursuit_plans", "pursuit_study"):
         store.db.execute(f"DELETE FROM {t} WHERE pid=?", (p["id"],))
     store.db.execute("DELETE FROM pursuits WHERE id=?", (p["id"],))
@@ -1108,6 +1122,8 @@ def state_text(store, p: dict, now: float) -> str:
         out.append("BELIEFS (what the person says about one wins over its evidence):\n" + "\n".join(
             f"{i + 1}. {b['text']} ({'THE PERSON SAYS THIS IS NOT TRUE' if b['mark'] == 'wrong' else 'the person says so' if b['source'] == 'you' else str(b['sure']) + '% sure'}"
             + (f"; {b['evidence']}" if b["evidence"] and b["mark"] != "wrong" else "") + ")" for i, b in enumerate(bs)))
+    from . import goalwork
+    out.append(goalwork.plan_text(store, p))
     you = [x for x in log(store, p["id"], 12, "you")][::-1]
     if you:
         out.append("WHAT THE PERSON SAID OR CHANGED (this wins over your own ideas):\n" + "\n".join(f"- {ago_words(x['at'], now)}: {x['text']}" for x in you))
@@ -1136,7 +1152,7 @@ def state_text(store, p: dict, now: float) -> str:
     ws = [a for a in asks(store, p["id"]) if a["kind"] != "turn"]
     if ws:
         out.append("WAITING FOR THE PERSON (don't plan these again, work on what doesn't need them): " + "; ".join(a["title"] for a in ws))
-    return "\n\n".join(out)
+    return "\n\n".join(x for x in out if x)
 
 
 def plan_prompt(store, p: dict, found: str, now: float) -> str:
@@ -1178,7 +1194,9 @@ def _reading(raw) -> dict:
 
 
 def next_prompt(store, p: dict, now: float) -> str:
+    from . import goalwork
     hours = ', "when_open": true only when it can\'t be done while what it acts on is closed' if p["hours"] else ""
+    tied = bool(goalwork.plan_text(store, p))
     return (state_text(store, p, now) + "\n\n" + ("""What should happen next? Answer with:
 {"going": "one plain sentence on how it is going and why, for the person",
  "options": [{"title": "a few words", "brief": "what the agents should do and hand back, in full", "value": 1-5, "evidence": 1-5, "cost": 1-5, "risk": 1-5, "why": "one line",
@@ -1194,11 +1212,13 @@ Two to five options. One step only, small enough to finish in about 20 minutes o
 paper, before doing them for real. Waiting is right when the last step can't be judged yet and nothing else is worth doing. Sending, posting, spending and
 trading are always asked of the person first, so plan the step up to that point. "expect" is a range you would honestly bet on.
 Change the approach rarely: when the person asks for something that doesn't fit it, or when several results together say it is wrong. One bad result is
-never enough. Until they agree, the step you pick must still fit the approach you have.""").replace("%s}],", hours + "}],") + ("""
+never enough. Until they agree, the step you pick must still fit the approach you have.""").replace("%s}],", hours + (goalwork.ASK_OPTION if tied else "") + "}],")
+            .replace('"reachable": false when it can\'t be reached any more}', '"reachable": false when it can\'t be reached any more' + (goalwork.ASK_PLAN if tied else "") + "}") + ("""
 They chose the next step themselves, so make it option 1 with "theirs": true, written out in full for the agents, and pick it.""" if p["order_said"] else ""))
 
 
 def read_next(reply: str) -> dict | None:
+    from . import goalwork
     d = _object(reply)
     if not d:
         return None
@@ -1207,7 +1227,7 @@ def read_next(reply: str) -> dict | None:
         if isinstance(o, dict) and plain(o.get("title"), 100):
             opts.append({"title": plain(o["title"], 100), "brief": para(o.get("brief"), 2500) or plain(o["title"], 100), "why": plain(o.get("why"), 240),
                          **{k: _whole(o.get(k), 1, 5, 3) for k in ("value", "evidence", "cost", "risk")}, **({"theirs": True} if o.get("theirs") is True else {}),
-                         **({"when_open": True} if o.get("when_open") is True else {}),
+                         **({"when_open": True} if o.get("when_open") is True else {}), **({"plan": plain(o["plan"], 40), "finishes": o.get("finishes") is not False} if o.get("plan") else {}),
                          "look_up": [q for q in (plain(x, 300) for x in (o.get("look_up") if isinstance(o.get("look_up"), list) else [])[:3] if isinstance(x, str)) if q]})
     pick = d.get("pick")
     i = None
@@ -1225,7 +1245,7 @@ def read_next(reply: str) -> dict | None:
             "expect": {"what": plain(e.get("what"), 200), "low": lo, "high": hi, "unit": plain(e.get("unit"), 24),
                        "judge_in": max(0, num(e.get("judge_in_minutes")) or 0)},
             "wake_in": num(d.get("wake_in_minutes")), "wake_why": plain(d.get("wake_why"), 200),
-            "reached": d.get("reached") is True, "reachable": d.get("reachable") is not False,
+            "reached": d.get("reached") is True, "reachable": d.get("reachable") is not False, "plan_change": goalwork.read_change(d.get("plan_change")),
             "then": {"title": plain(then.get("title"), 100), "why": plain(then.get("why"), 200)},
             "change": {"approach": plain(ch["approach"], 400), "why": plain(ch.get("why"), 300)} if plain(ch.get("approach"), 400) else None}
 
@@ -1238,7 +1258,7 @@ def judge_prompt(store, p: dict, s: dict, now: float) -> str:
             + (f"The approach has changed since. Judge it by the one it was part of: {was} " if s["plan_ver"] != p["plan_ver"] and was else "") + f"Before it ran, this was written down: expected {expect_words(e) or 'nothing measurable'}.\n"
             f"What came back:\n<found>\n{para(s['result'], 5000)}\n</found>\n\n" + """Answer with:
 {"actual": the number to compare with that range, or null if it can't be known, "source": "where that number is in what came back",
- "words": "what happened, in one plain sentence, without praise",
+ "words": "what happened, in one plain sentence, without praise", "finished": true only when the step's own work is done and usable, false when some of it is missing,
  "now": {"n": the goal's own measure now or null, "source": "where you read it"},
  "beliefs": [{"n": which belief above, "sure": 0 to 100 now, "evidence": "what this step showed about it"}],
  "new_belief": {"text": "", "sure": 0-100, "evidence": "", "wrong_if": ""} or null}
@@ -1252,7 +1272,7 @@ def read_judge(reply: str) -> dict | None:
     rows = [{"n": int(num(b.get("n")) or 0), "sure": _whole(b.get("sure"), 0, 95, 50), "evidence": plain(b.get("evidence"), 200)}
             for b in (d.get("beliefs") or [])[:MAX_BELIEFS] if isinstance(b, dict) and num(b.get("n"))]
     new = read_beliefs([d["new_belief"]]) if isinstance(d.get("new_belief"), dict) else []
-    return {"actual": num(d.get("actual")), "source": plain(d.get("source"), 120), "words": plain(d["words"], 300), "now": _reading(d.get("now")),
+    return {"actual": num(d.get("actual")), "source": plain(d.get("source"), 120), "words": plain(d["words"], 300), "finished": d["finished"] if isinstance(d.get("finished"), bool) else None, "now": _reading(d.get("now")),
             "beliefs": rows, "new": new[0] if new else None}
 
 
@@ -1301,6 +1321,9 @@ def start_step(store, p: dict, d: dict, now: float, state: str = "doing") -> dic
                      (sid, p["id"], n, o["title"], o["brief"], d["why"], json.dumps(exp), json.dumps(kept), soundness(opts, i, e), state,
                       p["plan_ver"], now, now + e["judge_in"] * 60))
     store.db.commit()
+    from . import goalwork
+    if goalwork.step_of(store, p, o.get("plan")):
+        step_set(store, sid, goal_step=goalwork.step_of(store, p, o["plan"]), goal_ends=int(o.get("finishes", True)))
     note(store, p["id"], "decision", f"{o['title']}. {d['why']}", now, sid)
     return step(store, sid)
 
@@ -1316,6 +1339,9 @@ def step_set(store, sid: str, **f) -> None:
         f["verdict"] = json.dumps(f["verdict"])
     store.db.execute(f"UPDATE pursuit_steps SET {', '.join(k + '=?' for k in f)} WHERE id=?", (*f.values(), sid))
     store.db.commit()
+    if {"state", "goal_step", "judge_at", "whole"} & set(f):          # the step of the goal's plan this is follows it (judge_at: what it had waiting went out)
+        from . import goalwork
+        goalwork.settle(store, sid)
 
 
 def file_of(cfg: dict, rel: str) -> str:
@@ -1329,6 +1355,7 @@ def file_of(cfg: dict, rel: str) -> str:
 def keep_work(cfg: dict, p: dict, s: dict, text_: str) -> str:
     """A step's work, written down by Bento itself in the mission's own folder, so it never depends on an
     agent having remembered to save it (or having been allowed to). Its path in the workspace, or ''."""
+    text_ = said_whole(text_)[2]
     if not text_.strip():
         return ""
     ws = os.path.realpath(os.path.expanduser(str((cfg or {}).get("workspace") or "~")))
@@ -1353,12 +1380,32 @@ def keep_work(cfg: dict, p: dict, s: dict, text_: str) -> str:
     return ""
 
 
+#: How a step's work starts, so that a run which ended is never taken for a step which is finished.
+SAY_WHOLE = ("Start what you hand back with one line by itself: FINISHED, or NOT FINISHED: and what is missing. Finished means the step's own work is done "
+             "and usable; what only waits for the person's yes counts as finished. A report that it couldn't be done is NOT FINISHED. "
+             "Bento keeps what you hand back as a file, so put the whole work in it: a file you couldn't save yourself never makes a step unfinished.")
+
+
+def said_whole(text_: str) -> tuple[int, str, str]:
+    """(1 finished, -1 not, 0 it didn't say; what is missing; the work without that line). Read strictly,
+    from the first few lines: a run that ends well having found 0 of 41 figures isn't a finished step."""
+    ls = str(text_ or "").split("\n")
+    for i, x in [(i, x) for i, x in enumerate(ls) if x.strip()][:4]:
+        m = re.match(r"^[\s#>*_`-]*(NOT[ -]FINISHED|FINISHED)\b[\s*_`]*[:.,-]*\s*(.*)$", x)
+        if m:
+            return (-1 if m[1].startswith("NOT") else 1), m[2].strip(" *_`"), "\n".join(ls[:i] + ls[i + 1:]).strip() or m[2].strip(" *_`") or x.strip()
+    return 0, "", str(text_ or "")
+
+
 def came_back(store, p: dict, sid: str, ok: bool, result: str, now: float) -> dict:
     """The work ended. It is judged when its result can be known."""
     s = step(store, sid)
-    step_set(store, sid, state="judging" if ok else "failed", result=para(result, 8000), ended_at=now, judge_at=max(s["judge_at"], now) if ok else 0)
+    whole, missing, result = said_whole(result)
+    step_set(store, sid, state="judging" if ok else "failed", whole=whole, result=para(result, 8000), ended_at=now, judge_at=max(s["judge_at"], now) if ok else 0)
     if not ok:
         note(store, p["id"], "result", f"Didn't work: {s['title']}. {plain(result, 240)}", now, sid)
+    elif whole < 0:
+        note(store, p["id"], "result", f"Not finished: {s['title']}. {plain(missing, 240)}", now, sid)
     return step(store, sid)
 
 
@@ -1376,7 +1423,8 @@ def judge(store, p: dict, s: dict, j: dict, now: float) -> dict:
     fair = "You chose this one." if was == "yours" else {("sound", "below"): "The choice was sound on what it knew.", ("gamble", "above"): "It was a gamble that came off.",
             ("gamble", "inside"): "It was a gamble that came off.", ("gamble", "below"): "It was a gamble, and it didn't come off."}.get((was, h), "")
     v = {"hit": h, "sound": was, "words": j["words"], "source": j["source"], "fair": "Not scored: Bento was off for part of it." if s["gap"] else fair}
-    step_set(store, s["id"], state="judged", verdict=v, actual=j["actual"])
+    whole = s["whole"] or {True: 1, False: -1}.get(j.get("finished"), 0)      # what the work itself said comes first
+    step_set(store, s["id"], state="judged", verdict=v, actual=j["actual"], whole=whole)
     note(store, p["id"], "result", j["words"], now, s["id"])
     held = beliefs(store, p["id"])
     if "ids" in j:                                       # numbered as they were when it was asked: the person may have changed them since
@@ -1423,9 +1471,9 @@ def measured(store, p: dict, n: float, source: str, now: float, sure: str = "rea
     if p["from_n"] is None:
         f["from_n"] = n
     _set(store, p["id"], **f)
-    if p["goal_id"]:                                      # handed over from Goals: the same number there
-        store.db.execute("UPDATE goals SET now_n=? WHERE id=?", (n, p["goal_id"]))
-        store.db.commit()
+    if p["goal_id"]:
+        from . import goalwork
+        goalwork.numbered(store, p, n, source)
 
 
 # ---- how it is going ----------------------------------------------------------------------------
@@ -1507,7 +1555,10 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now, bool(doing or live)), "end_why": p["end_why"],
          "reading": bool(p["turn_said"]), "created_at": p["created_at"], "at": now}
     if full:
-        from . import pursuitsteer as steer
+        from . import goalwork, pursuitsteer as steer
+        g = goalwork.goal_of(store, p)
+        near = None if g or p["state"] not in OPEN_STATES else goalwork.goal_for(store, p)
+        d["goal"] = {"id": (g or near)["id"], "title": (g or near)["title"], "tied": bool(g)} if g or near else None
         since = log(store, p["id"], 200, since=p["seen_at"] or 0)
         d.update({"target": p["target"], "measure": p["measure"], "approach": p["approach"], "hours": p["hours"], "hours_words": hours_words(p["hours"]),
                   "limits": p["limits"], "limit_words": {k: limit_words(k, v) for k, v in p["limits"].items()}, "risks": p["risks"],
@@ -1631,7 +1682,7 @@ def _did(s: dict, now: float, held: bool = False) -> dict:
         return {"id": s["id"], "title": s["title"], "sub": "Ready, and waiting for your yes.", "ago": ago_words(s["ended_at"] or s["started_at"], now)}
     if s["state"] == "skipped":
         return {"id": s["id"], "title": s["title"], "sub": "Stopped. " + (v.get("words") or ""), "ago": ago_words(s["ended_at"], now)}
-    sub = v.get("words") or {"judging": "Done. " + (f"It can be judged {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "It is being judged."),
+    sub = v.get("words") or {"judging": ("Not finished. " if s["whole"] < 0 else "Done. ") + (f"It can be judged {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "It is being judged."),
                              "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": "It didn't work."}.get(s["state"], "")
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
 

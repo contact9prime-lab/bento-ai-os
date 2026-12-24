@@ -690,6 +690,29 @@ opened, with an eleven-step plan in Goals beside it that it never read: "it does
 - **"Nothing counted yet" is never the headline** (`say_words`): it says what it is doing.
 Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in under 2 minutes, planned, first step out 3 minutes after the ask.
 
+**A goal and the mission on it are one thing, and the mission starts from the goal** (`agentos/goalwork.py`, `pursuit_steps.goal_step`/`goal_ends`,
+`POST /api/goals/{gid}/mission`, `goalStart`/`goalWorking`/`goalTie` in 27f, `bento goals start|tie`; `docs/goals.md`, `tests/test_goalwork.py`, live
+`packaging/dev/missions-alone/goal.py`, real `real.py --case shut --from-goal`). Asked for as "initiate the intuitive mission from the goal itself so its
+aligned", after a mission about shares sat beside a goal with an eleven-step plan and neither knew. Eleven rules:
+- **Starting asks no AI**: `from_goal` reads the goal's own words, plan, company and number. The consent on the page and the save are that one dict.
+- **The goal stays on; only one of the two does Bento's steps** (`looked_after` in `due_work`, `due_reviews`, `unstick`). A paused mission still counts, or
+  Bento would carry on through the other door. An ended one hands the goal back to its weekly look.
+- **Code ticks the plan** (`settle`, from `step_set`): the option names its step as `"plan": "#id"`, and it is done only when it was meant to finish it,
+  went out if it had to, and the work says FINISHED on a line of its own (`pm.SAY_WHOLE`/`said_whole`, `pursuit_steps.whole`; the judging says it when the
+  work doesn't). A run that ends well isn't a finished step: with real Claude Code one came back "0 of 41 figures" with status ok and would have been ticked.
+  The person's steps can't be ticked, claimed or dropped by it.
+- **What Goals had in hand when Start was pressed finishes there** (`in_hand`, `finished`), and the mission is told not to pick it. Both once did "Pick ten
+  companies" at the same time.
+- **What the person does on the goal is heard** (`heard`): noted on the mission and it wakes.
+- **Finish, number and state are synced only where they differ** (`goal_changed`, `mission_changed`, `numbered`), which is what stops the loop. On a tie the
+  goal's finish wins, and a number somebody counted beats the goal's starting one.
+- **One reading of the pace** (`goalwork.pace`): the page once said On track above "Out of reach at this pace".
+- **Never tied by a guess**: `untied` offers it, a person presses it. In chat, `_pursuit_draft` starts from a kept goal with that title, on the card.
+- **One goal, one open mission** (`may_start`), said in words.
+- **`mend` turns goals the older handover paused back on**, at `Engine.boot`.
+- **A tool the orchestrator misnames an argument of answers in words** (`_RunToolbox.execute`). It raised, so the run died with its work half done; the
+  scripted study had been failing that way with every check green. Read `fabric_runs.fault` after a live run, not only the page.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),
