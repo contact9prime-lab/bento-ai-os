@@ -58,7 +58,8 @@ ROUTES: dict[str, tuple[str, ...]] = {
 }
 
 #: never a change: the bridge's tool calls, an app's tool door, and a turn
-SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stage/draw")
+SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stage/draw",
+        "/api/office/town")   # the Town's game saves every few seconds and says itself when it ends
 
 #: a last path segment that only reads, checks, previews or drafts
 READS = frozenset("""preview draft drafts check search similar report get test look dry validate versions

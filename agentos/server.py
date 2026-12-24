@@ -19023,8 +19023,48 @@ async def api_avatar_reroll(key: str):
 async def api_office():
     """The Office playground: the rooms and who really sits in them (agentos/office.py).
     The page lays it out and animates it from the live events; it decides nothing here."""
-    from . import office
-    return office.view(state["cfg"], state["store"])
+    return _office_view()
+
+
+def _office_view() -> dict:
+    """The plan as the page draws it: the office, and the town somebody built (town.py)."""
+    from . import office, town
+    cfg, store = state["cfg"], state["store"]
+    return {**office.view(cfg, store), "town": town.load(cfg, store), "town_table": town.table()}
+
+
+@app.put("/api/office/town")
+async def api_office_town(body: dict):
+    """Keep the town as it stands: the Town's Play and Edit modes save here every few seconds
+    and once more when the person leaves. A game: it reaches no agent, no gate and no work, so
+    only the save that ends a session is a ledger row and redraws the other open windows."""
+    from . import office, town
+    b = body or {}
+    try:
+        base = None if b.get("base") is None else int(b["base"])
+        got, lost = town.save(state["cfg"], state["store"], b.get("town"), base=base,
+                              start=bool(b.get("start")), force=bool(b.get("force")), company=b.get("company"))
+    except town.Moved:
+        return JSONResponse({"error": "This town was changed in another window since you opened it.",
+                             "moved": True, "town": town.load(state["cfg"], state["store"])}, status_code=409)
+    except (ValueError, TypeError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if b.get("final"):
+        office.record(state["store"], "town: " + town.summary(got))
+        await state["broadcast_user"]({"type": "office", "town": got["rev"]}, usersmod.current() or "")
+    return {"ok": True, "rev": got["rev"], "dropped": lost}
+
+
+@app.post("/api/office/town/undo")
+async def api_office_town_undo():
+    """Put back the town from before the last session; asked again, it swaps them back."""
+    from . import office, town
+    got = town.restore(state["cfg"], state["store"])
+    if got is None:
+        return JSONResponse({"error": "there is no earlier town to go back to"}, status_code=404)
+    office.record(state["store"], "town put back: " + town.summary(got))
+    await state["broadcast_user"]({"type": "office", "town": got["rev"]}, usersmod.current() or "")
+    return {"ok": True, "town": got}
 
 
 @app.put("/api/office")
@@ -19038,7 +19078,7 @@ async def api_office_set(body: dict):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(state["cfg"])
-    v = office.view(state["cfg"], state["store"])
+    v = _office_view()
     office.record(state["store"], "office changed: " + office.describe(v))
     await state["broadcast_user"]({"type": "office"}, usersmod.current() or "")
     return {**v, "ok": True, "dropped": dropped}
@@ -19071,7 +19111,7 @@ async def api_office_design(body: dict):
     previous = office.current_of(v)
     office.save(cfg, store, patch)
     cfgmod.save_config(cfg)
-    nv = office.view(cfg, store)
+    nv = _office_view()
     office.record(store, f"office designed from \"{desc}\" ({how}): " + office.describe(nv))
     await state["broadcast_user"]({"type": "office"}, usersmod.current() or "")
     return {**nv, "ok": True, "how": how, "who": who if how == "brain" else "", "dropped": dropped,
@@ -19877,7 +19917,7 @@ async def api_office_place(body: dict):
     cfgmod.save_config(state["cfg"])
     office.record(state["store"], f"{b.get('agent')} moved to {b.get('department') or office.FLOOR}")
     await state["broadcast_user"]({"type": "office"}, usersmod.current() or "")
-    return {**office.view(state["cfg"], state["store"]), "ok": True}
+    return {**_office_view(), "ok": True}
 
 
 # ---------------------------------------------------------------- your company

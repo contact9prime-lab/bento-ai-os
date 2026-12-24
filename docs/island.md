@@ -57,9 +57,67 @@ You can also say it in words. In the Office's Design, type "build a Venice like 
 castle" into Describe it, or ask your agent the same thing in chat. Either way it picks one of these
 settings and the town is rebuilt. Your districts' houses and trees stay as you set them.
 
+## Play
+
+Press **▶ Play** on the Town, right-click the desktop, or type "play the town" in the prompt bar. It's
+a small city builder that takes about ten minutes to finish, and as long as you like to go on with.
+
+![Day one of a camp: a tent, four people, trees, berries and rocks, with the first thing to do on the left](screenshots/town-play-camp.png)
+
+- **Send people to work.** Tap a tree, a rock, a berry bush or a farm, or press + beside Food, Wood,
+  Stone or Gold. They carry what they gather back to the hall, or to a store, mill or dock that is
+  nearer.
+- **Build.** Pick a piece along the bottom and tap where it goes. Somebody comes to build it. Houses
+  give people a place to live, farms feed them, a school makes everyone faster.
+- **Grow.** A camp becomes a village, then a town, then a city. The button at the top says what the
+  next one takes. Each one opens more land and more to build.
+- **Hold your ground.** Raiders land now and then. Towers shoot, guards fight, walls slow them down.
+  The menu has a switch for a peaceful town with no raids.
+- **Things happen.** Traders make an offer, travellers settle, a chest washes up, a harvest comes in
+  double.
+
+![A village under attack: a raider at a farm, two towers shooting](screenshots/town-play-raid.png)
+
+![The same town as a city, with its hall, mill, market, towers and taller houses](screenshots/town-play-city.png)
+
+**What you leave is your Town.** Press **Done** and everything you built stands there on your desktop,
+in the regular Town. Press Play again another day and you carry on from it. **Put it back**, in the
+menu, leaves the town as it was before you started this time. It saves as you play, so closing the
+tab loses nothing.
+
+![The regular Town afterwards: what was built stands on its own land in front of the departments](screenshots/town-play-left.png)
+
+Your agents carry on underneath. They have no part in the game, it uses no AI and costs nothing. An
+approval or a message still shows over it, and opening a window pauses it.
+
+## Edit
+
+**✎ Edit** has the same pieces with no cost and nobody to wait for.
+
+- **Place** anything, as many as you like (320 pieces a town). **Drag** a piece to move it, **R** or
+  Turn turns it, Another copies it, Delete removes it.
+- **Shape** has brushes: lay a path, raise land out of the sea, dig a pond, clear trees and rocks.
+- **Move a department.** Tap its building, then drag it. Its houses, its people and the railway come
+  along. "Back to the ring" puts them all back round the plaza.
+- **Undo** and redo, forty steps.
+
+![Editing: a mill, an inn and houses placed by hand, a path laid and a pond dug](screenshots/town-edit.png)
+
+![Support chosen in Edit: drag it to move the district, or change how many houses it has](screenshots/town-edit-district.png)
+
+Each of your companies has a town of its own, and switching company shows that one's.
+
+## Off duty
+
+An agent with nothing to do comes out of its own house and strolls close by, with a pale name that
+says "off duty". It's how you can see who is free. When work arrives it runs in, its building opens
+and it is at its desk within two seconds. With reduced motion they stand by their door instead.
+
+![Two agents of Design off duty by their houses](screenshots/town-off-duty.png)
+
 ## What moves, and why
 
-Nothing in the town moves for show.
+Work is never faked. What tells you something is happening moves only because it is.
 
 - **Buildings open because something happens in them.** Work, a walk, a visit or a meeting opens a
   room's building. Looking into a room (tap its card, or the camera following the work) opens it too.
@@ -70,6 +128,7 @@ Nothing in the town moves for show.
 - **Chimneys smoke because somebody is at work.** A district's houses smoke while one of its people is
   working, and stop when they stop. The engine steams while it carries work.
 - **Windows light up at night.** So do the street lamps and your agent's landmark.
+- **People strolling are off duty.** They stay by their own houses, go slowly and open no building.
 - **The water ripples, leaves move, gulls fly, the fountain plays and the windmill turns.** That's
   scenery, like the office pet. So is the weather.
 
@@ -122,18 +181,23 @@ bento office island                        # the districts and their houses
 bento office island houses Sales 9         # grow a district (0 to 12)
 bento office island train off              # no train or boats
 bento office island trees lots             # few, some or lots
+bento office town                          # what stands in the town you built
+bento office town undo                     # the town from before the last visit
 ```
 
 ![bento office setting and bento office island in a terminal](screenshots/island-terminal.png)
 
-A terminal shows the plan, not the picture.
+A terminal shows the plan, not the picture, and there is nothing to play there.
 
 ## On a phone
 
 The town fits a phone held upright, and every control is big enough for a finger: zoom, the whole
-town, the clock, and the builder's − and + buttons.
+town, the clock, and the builder's − and + buttons. Playing and editing work there too, in the Town
+or in the Office app: drag to look around, pinch to zoom, and Build and People open from the bottom.
 
 ![The islands on a phone held upright](screenshots/island-phone.png)
+
+![Building on a phone: the pieces open from the bottom](screenshots/town-play-phone.png)
 
 ## What it costs
 
@@ -141,7 +205,9 @@ The land, houses, trees, walls and track are one mesh, the windows two more, the
 and each room's building three meshes so it can open. It draws from the Office's own loop: at most 30
 frames a second while something moves, and none while it is covered or the tab is hidden. At rest
 the water ripples at 12 frames a second on a real graphics card and 6 on software rendering, which
-also gets no shadows.
+also gets no shadows. What you built is drawn as one more mesh. While you play it aims for 60 frames
+a second (30 without a graphics card); the game's own script took 0.56 ms of each with 31 people and
+28 buildings.
 
 Roofs, walls, stone, grass and water have their own surfaces, drawn by the graphics card. Measured with
 software drawing they cost twice as much a frame, so a screen without a graphics card keeps the plain

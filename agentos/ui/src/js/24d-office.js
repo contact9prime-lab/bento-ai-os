@@ -186,6 +186,8 @@ async function officeLoad(){
   try{
     const [v,sa]=await Promise.all([apiJSON('/api/office'),
       fetch('/api/subagents').then(r=>r.json()).catch(()=>({}))]);
+    // the town in somebody's hands is the one on screen, not the one last kept
+    if(typeof TG==='object'&&TG.on&&OFFICE.view)v.town=OFFICE.view.town;
     OFFICE.view=v;OFFICE.brains={};
     OFFICE.about={};
     (sa.subagents||sa.agents||[]).forEach(s=>{if(!s||!s.name)return;
@@ -893,10 +895,13 @@ function officeFrame(now){
   // The island's sea is the one thing that moves at rest, so on a machine with a real GPU it
   // ripples at 12 a second, like the World's water. Software rendering keeps 6.
   const sea=OF3.island&&OF3.hq&&OF3.cv&&OF3.cv.isConnected;
+  const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
-  if(dt<every){
+  // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped
+  const due=play?(OF3.hq?1/75:1/30):out?Math.min(every,1/24):every;
+  if(dt<due){
     // not due yet: wait on a timer, not on every refresh (a frame asked for is a frame drawn)
-    O.raf=-1;O.wait=setTimeout(()=>{O.raf=requestAnimationFrame(officeFrame)},Math.max(4,(every-dt)*1000-4));return}
+    O.raf=-1;O.wait=setTimeout(()=>{O.raf=requestAnimationFrame(officeFrame)},Math.max(4,(due-dt)*1000-4));return}
   O.last=now;
   // one bad frame must not end the loop: an exception here used to leave the
   // Office blank until it was closed and opened again

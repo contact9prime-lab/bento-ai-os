@@ -67,6 +67,7 @@ function islSetName(isl){const s=isl&&isl.setting;return ISL_SETS[s]?s:'island'}
 /* The hour the town is lit for: the real one, or the one the person dragged it to. */
 function islHourSet(){try{const h=localStorage.getItem('island.hour');return h!==null&&h!==''&&isFinite(+h)}catch(e){return false}}
 function islHour(){
+  if(typeof TG==='object'&&TG&&TG.on&&TG.mode==='play'&&TG.G)return TG.G.clock;      // a day in the game is four minutes
   try{const h=localStorage.getItem('island.hour');if(h!==null&&h!==''&&isFinite(+h))return ((+h%24)+24)%24}catch(e){}
   const d=new Date();return d.getHours()+d.getMinutes()/60;
 }
@@ -155,7 +156,9 @@ function islWaterRing(sh){
 }
 function islWallAt(sh,a){const M=sh.wallR.length,f=((a/(Math.PI*2))*M%M+M)%M,i=Math.floor(f),k=f-i;return sh.wallR[i]*(1-k)+sh.wallR[(i+1)%M]*k}
 /* The land of each setting as one signed distance (negative on land). */
-function islDist(sh,x,z){
+/* …and what somebody added: the land in front, a dug pond (24td-townbuild.js). */
+function islDist(sh,x,z){const d=islDist0(sh,x,z);return sh.wild||sh.dabs?tgDist(sh,x,z,d):d}
+function islDist0(sh,x,z){
   const s=sh.set||'island',n=(islNoise(x*.45,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12;
   if(s==='islands'){
     let d=Math.hypot(x,z)-(sh.plaza+.55);
@@ -190,6 +193,14 @@ function islDist(sh,x,z){
 }
 /* ---------------- a bag of geometry, one vertex colour each, baked to one mesh ---------------- */
 function islBag(){return {pos:[],nrm:[],col:[],k:[]}}
+/* A piece of scenery on its own spot (a tree, a rock, a field): drawn as ever, and left out when
+   somebody cleared the spot, built on it or dug it away. What stands remembers where it is in
+   the mesh, so playing can take it away without building the place again. */
+function islPart(bag,x,z,r,draw,inland){
+  const a=bag.pos.length;draw();
+  if(typeof tgGone==='function'&&tgGone(x,z,r,inland)){['pos','nrm','col','k'].forEach(k=>bag[k].length=a);return false}
+  ISL.parts.push({x,z,r,a,b:bag.pos.length});return true;
+}
 /* `ao` 'wall' (or true): darker at the foot of a wall; 'leaf': a crown darker underneath. `kind`
    (ISL_K, 24tb) is what it is made of; a wall is plaster and a crown is leaves unless said. */
 function islAdd(bag,g,m,hex,ao,kind){
@@ -245,8 +256,8 @@ function islMix(a,b,k){return '#'+new OF3.T.Color(a).lerp(new OF3.T.Color(b),k).
    (x,z) on the ground, turned `rot`, w by d, `floors` high. Every style writes into the
    one bag and adds its windows to `panes` (lit by work and by night, islWindows). */
 var ISL_PLASTER=['#e9b98f','#d98f6b','#f0d6a8','#c9765a','#e8c3a0','#d7a57a','#efcf9a'];
-function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room){
-  const T=OF3.T,m=islM(x,y0,z,rot);
+function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
+  const T=OF3.T,m=within?within.clone().multiply(islM(x,y0,z,rot)):islM(x,y0,z,rot);
   // where a chimney ends, so it can smoke while this district is at work (24tb)
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
@@ -494,7 +505,7 @@ function islWorld(S,still,L,v){
   const setName=islSetName(isl),SET=ISL_SETS[setName];
   if(ISL.tex){ISL.tex.dispose();ISL.tex=null}
   Object.assign(ISL,{train:null,cars:[],curve:null,stations:{},queue:[],windows:null,panes:[],hourShown:-1,busySig:'',
-    shells:[],spin:null,fitPts:[],set:setName,carrier:SET.carrier,lamp:null});
+    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,carrier:SET.carrier,lamp:null});
   Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();
   ISL.shellPane=new T.MeshStandardMaterial({color:'#2f3d52',emissive:'#ffb84d',emissiveIntensity:0,roughness:.12,metalness:.15});
   (OFFICE.papers||[]).forEach(pp=>{if(pp)pp._isl=1});   // what was in the air before the town was drawn
@@ -526,6 +537,7 @@ function islWorld(S,still,L,v){
       pts.push([(t-c-wob)*.7071,(-t-c-wob)*.7071])}
     sh.river=pts;
   }
+  if(typeof tgBegin==='function')tgBegin(sh,setName,line);      // a town somebody built, if there is one
   const dist=(x,z)=>islDist(sh,x,z);
   const height=(x,z)=>{const d=dist(x,z),k=islSmooth(-.05,.55,d);return top-(top+1.5)*Math.pow(k,.8)};
   ISL.height=height;
@@ -536,7 +548,7 @@ function islWorld(S,still,L,v){
   x0=Math.min(x0,sh.lh.x-3);x1=Math.max(x1,sh.lh.x+3);z0=Math.min(z0,sh.lh.z-3);z1=Math.max(z1,sh.lh.z+3);
   ISL.ext={x0,x1,z0,z1};
   const grow=setName==='forest'?26:setName==='castle'?7:setName==='canals'?2:0;
-  const gx0=x0-grow,gx1=x1+grow,gz0=z0-grow,gz1=z1+grow;
+  let gx0=x0-grow,gx1=x1+grow,gz0=z0-grow,gz1=z1+grow;
   const onPath=(x,z)=>Math.hypot(x,z)<sh.plaza-.25||sh.rooms.some(q=>islSeg(x,z,0,0,q.cx,q.cz)<.42)
     ||Math.abs(Math.hypot(x,z)-OF3_RING/U)<.3||(!!sh.lead&&islSeg(x,z,sh.lh.x,sh.lh.z,sh.lead.cx,sh.lead.cz)<.32);
   const onWaterLine=(x,z,m)=>(sh.canal&&islLine(sh.canal,x,z,true)<m)||(sh.side&&sh.side.some(c=>islLine(c,x,z,false)<m-.1))||(sh.river&&islLine(sh.river,x,z,false)<m+.2);
@@ -620,6 +632,7 @@ function islWorld(S,still,L,v){
         :SET.house==='cottage'?islMix(['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][Math.floor(rnd()*4)],col,.14+rnd()*.2):'#'+base.clone().offsetHSL((rnd()-.5)*.04,(rnd()-.5)*.1,(rnd()-.3)*.12+.1).getHexString();
       const roof=SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
       const rot=Math.atan2(q.cz-z,q.cx-x)+(rnd()-.5)*.4,hi=tall[SET.house]||3;
+      ISL.houses.push({room:r.kind+':'+r.name,x:x+Math.sin(rot)*.62,z:z+Math.cos(rot)*.62,yaw:rot});      // its doorstep (24tg)
       islHouse(SET.house,bag,panes,rnd,x,height(x,z)-.04,z,rot,.6+rnd()*.3,.54+rnd()*.24,low?1:Math.min(hi,1+Math.floor(rnd()*(made===1?2:hi))),wall,roof,r);
     }
   });
@@ -718,14 +731,19 @@ function islWorld(S,still,L,v){
       if(sh.wallR){const w=islWallAt(sh,Math.atan2(z,x)),r=Math.hypot(x,z);if(Math.abs(r-w)<.5)continue}
       // a forest thickens away from the town; a castle's meadow is open near the moat
       if(setName==='forest'&&rnd()>Math.min(1,.25+Math.max(0,Math.hypot(x,z)-sh.rmax+1)*.22))continue;
-      const s=.45+rnd()*.4;islTree(bag,SET.tree,rnd,x,top,z,setName==='forest'?s*1.7:s*1.12);obst.push({x,z,r:.22});k++;
+      const s=.45+rnd()*.4;if(islPart(bag,x,z,.2,()=>islTree(bag,SET.tree,rnd,x,top,z,setName==='forest'?s*1.7:s*1.12)))obst.push({x,z,r:.22,tree:1});k++;
     }
   }
   // ---- rocks, hedges, fields, the market (24tb) ----
   islDress({bag,rnd,dist,height,free,obst,sh,set:setName,top,onPath});
+  // the land somebody grew the town onto joins in now, so nothing above ever moved for it
+  const built=typeof tgLandNow==='function'&&TG.build;
+  if(built){tgLandNow(sh);const w=TG.wild,see=(x,z,m)=>{gx0=Math.min(gx0,x-m);gx1=Math.max(gx1,x+m);gz0=Math.min(gz0,z-m);gz1=Math.max(gz1,z+m)};
+    [-1,1].forEach(p=>[0,2].forEach(q=>see(TG_RT[0]*p*w.a+TG_F[0]*(w.q0+w.b*q),TG_RT[1]*p*w.a+TG_F[1]*(w.q0+w.b*q),1.4)));
+    TG.build.land.forEach(b=>see(b[0],b[1],b[2]+1));TG.build.items.forEach(i=>{if(!TG.on&&!(TG_T.types[i.t]||{}).flat)obst.push({x:i.x,z:i.z,r:TG_T.types[i.t].w*.45})})}
   // ---- the ground: a grid draped over the shape, coloured by where it is, shaded by what stands on it ----
   {
-    const N=OF3.hq?210:115,W=gx1-gx0,D=gz1-gz0,g=new T.PlaneGeometry(W,D,N,Math.round(N*D/W));
+    const W=gx1-gx0,D=gz1-gz0,N=built?Math.min(OF3.hq?300:170,Math.round((OF3.hq?8.4:4.8)*W)):OF3.hq?210:115,g=new T.PlaneGeometry(W,D,N,Math.round(N*D/W));
     g.rotateX(-Math.PI/2);g.translate((gx0+gx1)/2,0,(gz0+gz1)/2);
     const p=g.attributes.position,c=new Float32Array(p.count*3),tmp=new T.Color();
     const C=h=>new T.Color(h),grass=C(SET.grass[0]),grass2=C(SET.grass[1]),stone=C(SET.path[0]),stone2=C(SET.path[1]),
@@ -741,7 +759,7 @@ function islWorld(S,still,L,v){
     const far=setName==='forest'||setName==='castle';
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),y=height(x,z);p.setY(i,y);
-      const nn=islNoise(x*.8,z*.8),path=onPath(x,z);
+      const nn=islNoise(x*.8,z*.8),path=onPath(x,z)||(built&&tgOnPath(x,z));
       if(y>top-.02){
         tmp.copy(path?stone:grass).lerp(path?stone2:grass2,nn*.8);
         // paving reads as laid stones: a faint checker on streets, and everywhere in the canal city
@@ -777,9 +795,12 @@ function islWorld(S,still,L,v){
     }
   }
   // ---- one mesh for all of it ----
-  const land=islMesh(bag,islMat('land'));
+  let at=0;const from=bag.pos.map(p=>{const v=at;at+=p.length;return v});from.push(at);ISL.parts.forEach(p=>{p.f0=from[p.a];p.f1=from[p.b]});
+  const land=ISL.land=islMesh(bag,islMat('land'));
   land.userData.keep=1;if(OF3.hq){land.castShadow=true;land.receiveShadow=true}
   S.add(land);
+  ISL.walk={dist,offRail,solid:obst.filter(o=>!o.tree&&!o.flat)};      // where somebody off duty may stroll
+  if(built)tgWorld(S,{sh,dist,obst,onPath,offRail,lowAt,box:{x0:gx0,x1:gx1,z0:gz0,z1:gz1}});
   // the windows: a white frame and a pane, two instanced meshes
   if(panes.length){
     const fg=islRound(.18,.24,.016,.008),pg=islRound(.12,.17,.03,.008);
@@ -826,13 +847,14 @@ function islWorld(S,still,L,v){
   }
   // ---- light: a sky, a sun and the bounce from the ground, all set by the hour (islLight) ----
   const hemi=new T.HemisphereLight(0xdff1ff,setName==='forest'?0x56603e:0x8a7a62,1.0),sun=new T.DirectionalLight(0xfff2d6,2.2);
-  const span=(L.R+300)/U+(setName==='castle'?1.5:0);
+  const span=((L.R+300)/U+(setName==='castle'?1.5:0))*(built?1.42:1),off=built?[TG_F[0]*3.2,TG_F[1]*3.2]:[0,0];
   if(OF3.hq){sun.castShadow=true;const c=sun.shadow.camera;c.left=c.bottom=-span*1.5;c.right=c.top=span*1.5;c.near=.5;c.far=span*5;
     sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02}
   if(OF3.hq)sun.shadow.radius=2.2;
   S.add(hemi);S.add(sun);S.add(sun.target);
   islAir(S,L,sh);
-  ISL.lights={hemi,sun,span};
+  sun.target.position.set(off[0],0,off[1]);
+  ISL.lights={hemi,sun,span,off};
   islLight();
   islControls();
 }
@@ -873,13 +895,14 @@ function islLight(){
   // enough that everything throws a shadow you can see: along the screen, never away behind it
   const day=Math.max(0,Math.min(1,(h-5)/14)),sx=night>.5?-.7:-Math.cos(Math.pow(day,1.5)*Math.PI)*.95;
   Lg.sun.position.set((sx*.7071+.16)*s,Math.max(.4,night>.5?.85:.34+.42*Math.max(0,el))*s,(-sx*.7071+.16)*s);
+  const sunAt=Lg.sun.position.clone();if(Lg.off){Lg.sun.position.x+=Lg.off[0];Lg.sun.position.z+=Lg.off[1]}
   Lg.sun.color.copy(sunC);Lg.sun.intensity=a[4]+(b[4]-a[4])*k;
   Lg.hemi.intensity=a[5]+(b[5]-a[5])*k;Lg.hemi.color.copy(top).lerp(new T.Color(night>.5?'#9db4e8':'#ffffff'),.5+night*.2);
   OF3.scene.background=hor.clone();
   ISL_FX.u.uDay.value=1-night;ISL.base={sun:Lg.sun.intensity*(1+(OF3.hq?night*.7:0)),hemi:Lg.hemi.intensity*(OF3.hq?.62+night*1.05:1),sky:hor.clone().lerp(top,.35),sunC:sunC.clone()};
   islEnv(top.clone(),hor.clone(),new T.Color(SET.grass[0]).multiplyScalar(.5*(1-night*.8)));
   if(ISL.water){const u=ISL.water;u.uSky.value.copy(hor);u.uSunCol.value.copy(sunC);u.uNight.value=night;
-    u.uSun.value.copy(Lg.sun.position).normalize();
+    u.uSun.value.copy(sunAt).normalize();
     u.uDeep.value.set(SET.deep).lerp(new T.Color(SET.nDeep),night);u.uShallow.value.set(SET.shallow).lerp(new T.Color(SET.nShallow),night)}
   if(ISL.lamp)ISL.lamp.material.emissiveIntensity=.3+night*3;
   if(ISL.shellPane)ISL.shellPane.emissiveIntensity=Math.max(0,night-.15)*1.4;
@@ -913,6 +936,8 @@ function islTick(now){
   islShells(now,dt);
   islPapers();
   islTrain(dt);
+  if(typeof islStroll==='function')islStroll(now,dt);
+  if(typeof tgFrame==='function')tgFrame(now);
 }
 /* A paper flying from one room to another is work handed over: the carrier takes it there. */
 function islPapers(){
@@ -950,7 +975,7 @@ function islCars(){
 function islMoving(){const tr=ISL.train;return !!(OF3.island&&((tr&&(tr.to!==undefined||ISL.queue.length))||islShellsMoving()))}
 /* ---------------- the time of day, as an input ---------------- */
 function islControls(){
-  if(!OF3.ui||OF3.ui.querySelector('.isl-time'))return islControlsPaint();
+  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
   const t=document.createElement('div');t.className='isl-time';t.setAttribute('role','group');t.setAttribute('aria-label','Time and weather in the town');
   t.innerHTML='<button class="isl-tb" data-isl="open" title="Time and weather" aria-label="Time and weather"></button>'
     +'<div class="isl-tr" hidden><input type="range" min="0" max="24" step="0.25" aria-label="Hour of the day">'
@@ -961,7 +986,7 @@ function islControls(){
     if(b.dataset.isl==='live')islSetHour(null)};
   t.querySelector('input').oninput=e=>islSetHour(e.target.value);
   const wx=t.querySelector('select');if(wx)wx.onchange=e=>islWeatherSet(e.target.value);
-  OF3.ui.appendChild(t);islControlsPaint();
+  OF3.ui.appendChild(t);islControlsPaint();if(typeof tgButtons==='function')tgButtons();
 }
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
@@ -999,7 +1024,8 @@ function islDesignHTML(v){
     ${rows||'<div class="mut of-row">No departments yet. Each one you add grows a district here.</div>'}
     <div class="of-chips"><button class="of-chip${train?' on':''}" data-itrain="1" aria-pressed="${train}">${carrier} ${train?'on':'off'}</button>
       ${(v.trees||['few','some','lots']).map(t=>`<button class="of-chip${trees===t?' on':''}" data-itrees="${t}" aria-pressed="${trees===t}">${t} trees</button>`).join('')}</div>
-    <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>`;
+    <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>
+    ${typeof tgCanPlay==='function'&&tgCanPlay()?'<div class="of-chips"><button class="of-chip" data-tgo="play">▶ Play the town</button><button class="of-chip" data-tgo="edit">✎ Edit it freely</button></div>':''}`;
 }
 function islDesignWire(el,v){
   const isl=JSON.parse(JSON.stringify((v.office&&v.office.island)||{houses:{},train:true,trees:'some'}));
@@ -1008,6 +1034,7 @@ function islDesignWire(el,v){
   el.querySelectorAll('[data-ih]').forEach(b=>b.onclick=()=>{const name=b.dataset.ih,r=v.rooms.find(x=>x.kind==='dept'&&x.name===name);if(!r)return;
     isl.houses[name]=Math.max(0,Math.min(v.max_houses||12,officeHouses(isl,r)+(+b.dataset.d)));save()});
   el.querySelectorAll('[data-iset]').forEach(b=>b.onclick=()=>{isl.setting=b.dataset.iset;save()});
+  el.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);tgOpen(b.dataset.tgo)});
   const tr=el.querySelector('[data-itrain]');if(tr)tr.onclick=()=>{isl.train=isl.train===false;save()};
   el.querySelectorAll('[data-itrees]').forEach(b=>b.onclick=()=>{isl.trees=b.dataset.itrees;save()});
 }

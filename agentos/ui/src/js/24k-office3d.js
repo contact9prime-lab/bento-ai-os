@@ -110,8 +110,8 @@ function of3Layout(){
   // leaving dark margins, a phone held upright stands it up, and the desktop scene's
   // short band (one-line cards) lets it flatten. Rooms stay as big as the window allows.
   const asp=sc.clientWidth/Math.max(1,sc.clientHeight);
-  const wide=Math.max(1,Math.min(2.4,asp/1.1));
-  const tall=OF3_TALL*Math.max(1,Math.min(2,1.1/asp))/(asp>2.2?1.25:1);
+  // a town somebody built on keeps one shape on every screen, and districts where they were put
+  const own=tgLayout(Math.max(1,Math.min(2.4,asp/1.1)),OF3_TALL*Math.max(1,Math.min(2,1.1/asp))/(asp>2.2?1.25:1)),wide=own.wide,tall=own.tall;
   const laid=rooms.map((r,i)=>{
     const w=r.kind==='lead'?360:OF3_ROOM.w,h=OF3_ROOM.h;
     // yours first, at the top of the screen (the camera looks from +x,+z), then clockwise.
@@ -119,7 +119,7 @@ function of3Layout(){
     // side rooms so close that each card covered the room behind; so the ring is longer
     // along the screen's up direction (OF3_TALL), and reads as round on screen.
     const a=-3*Math.PI/4+i*2*Math.PI/n,u=Math.cos(a+3*Math.PI/4)*tall,s2=Math.sin(a+3*Math.PI/4)*wide;
-    const cx=R*(-u*.7071+s2*.7071),cy=R*(-u*.7071-s2*.7071),cl=Math.hypot(cx,cy)||1;
+    const put=own.rooms[r.kind+':'+r.name],cx=put?put[0]:R*(-u*.7071+s2*.7071),cy=put?put[1]:R*(-u*.7071-s2*.7071),cl=Math.hypot(cx,cy)||1;
     const dx=-cx/cl,dy=-cy/cl,t=Math.min(w/2/Math.max(1e-6,Math.abs(dx)),h/2/Math.max(1e-6,Math.abs(dy)));
     const doorPt={x:cx+dx*t,y:cy+dy*t};
     return {...r,x:cx-w/2,y:cy-h/2,w,h,cx,cy,ang:a,row:0,grow:0,per:OF3_SEATS,seats:had[r.kind+':'+r.name],
@@ -230,7 +230,7 @@ function of3Need(p){
   if(!p||!p.bench||!OFFICE.L||!OFFICE.L.radial||!p.room)return;
   p.worked=performance.now();of3Reseat(p.room,p.key);
 }
-function of3Shown(p){return !p.bench||p.mode==='walk'||!!p.visit}
+function of3Shown(p){return !!p.off||!p.bench||p.mode==='walk'||!!p.visit}
 
 /* ---------------- walking: out of the door, round the ring, in at the other ---------------- */
 function of3Route(p,to){
@@ -337,6 +337,7 @@ function of3Where(){
   o.vis={l:(Math.max(v.left,0)-b.left-o.x)/(o.sx||1),r:(Math.min(v.right,innerWidth)-b.left-o.x)/(o.sx||1)};
 }
 function of3Dispose(){
+  if(typeof tgHalt==='function')tgHalt();       // somebody was playing: what they built is kept
   const T=OF3.T;
   if(OF3.scene)OF3.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
     const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})});
@@ -377,7 +378,7 @@ function of3BuildNow(){
   const O=OFFICE,T=OF3.T,L=O.L,v=O.view;if(!T||!OF3.r||!L)return;
   const island=typeof islWanted==='function'&&islWanted();
   const sig=JSON.stringify([L.rooms.map(r=>[r.kind,r.name,r.color,(r.twin||{}).name||"",Math.min(OF3_SEATS,r.members.length),Math.round(r.x),Math.round(r.y)]),
-    v.office.style,v.office.decor,v.office.pet,OF3.hq,!!(O.w&&O.w.scene)&&!of3HQ(),island,island?v.office.island:0]);
+    v.office.style,v.office.decor,v.office.pet,OF3.hq,!!(O.w&&O.w.scene)&&!of3HQ(),island,island?v.office.island:0,island?tgSig():0]);
   if(sig===OF3.sig&&OF3.scene){of3Fit();return}
   // The ring follows the window's shape, so a resize moves the rooms. Rebuild once the
   // window has settled: dragging an edge fires this many times a second. Until then the
@@ -864,6 +865,11 @@ function of3FitView(){
   if(OF3.island&&ISL.sh){ISL.sh.rooms.forEach(q=>[[q.dx-q.dr*.8,q.dz],[q.dx+q.dr*.8,q.dz],[q.dx,q.dz-q.dr*.8],[q.dx,q.dz+q.dr*.8]].forEach(c=>{see(c[0],-.1,c[1]);see(c[0],1.3,c[1])}));
     ISL.sh.rooms.forEach(q=>see(q.cx,2.5,q.cz));          // each room's building, roof and all
     (ISL.fitPts||[]).forEach(p=>see(p[0],p[1],p[2]))}     // the landmark, a castle's walls
+  // what somebody built in front counts too, up to half as much picture again: the rooms are
+  // still what this office is for
+  const more=OF3.island&&typeof tgFitPts==='function'?tgFitPts():[];
+  if(more.length){const b0=[x0,x1,y0,y1],size=b=>Math.max((b[3]-b[2])/2,(b[1]-b[0])/2/asp);more.forEach(p=>see(p[0],p[1],p[2]));
+    const s0=size(b0),s1=size([x0,x1,y0,y1]),k=s1>s0*1.5?(s0*.5)/(s1-s0):1,mix=(a,b)=>a+(b-a)*k;[x0,x1,y0,y1]=[mix(b0[0],x0),mix(b0[1],x1),mix(b0[2],y0),mix(b0[3],y1)]}
   y1+=(y1-y0)*.05;      // the top rooms' cards stand above their walls
   const mx=(x1-x0)*.06;x0-=mx;x1+=mx;   // and the side rooms' cards stick out past them
   const pad=of3Pads(),fh=Math.max(.3,(OF3.ch-pad.t-pad.b)/Math.max(1,OF3.ch));
@@ -898,6 +904,7 @@ function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
   OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
+  if(typeof TG==='object'&&TG.on&&OF3.view)return of3Frame(OF3.view);      // somebody is playing: their view is theirs
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }
 function of3Go(view,ms){
@@ -977,7 +984,7 @@ function of3Project(v3){
   return {x:(p.x+1)/2*OF3.cw,y:(1-p.y)/2*OF3.ch,z:p.z};
 }
 /* Just over somebody's head, where a balloon or a burst is pinned. */
-function of3Head(p){return of3W(p.x,p.y,OF3_SLAB+.68*(p.lead?1.1:1))}
+function of3Head(p){const q=of3AtOf(p);q.y+=.68*(p.lead?1.1:1);return q}
 function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
@@ -985,7 +992,7 @@ function of3Tap(e){
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
-    const h=of3Project(of3Head(p)),f=of3Project(of3W(p.x,p.y,OF3_SLAB));
+    const h=of3Project(of3Head(p)),f=of3Project(of3AtOf(p));
     const dx=Math.abs(x-h.x),inY=y>h.y-14&&y<f.y+6;if(dx<22&&inY&&dx<bd){bd=dx;best=p}});
   if(best)return of3PersonOpen(best);
   const c=officeCabinetAt();
@@ -1183,23 +1190,25 @@ function of3People(now){
   all.forEach(p=>{
     if(!(p.recipe||of3Shown(p))){const f=OF3.sp[p.key];if(f){f.root.visible=false;f.shadow.visible=false}return}
     const f=of3Figure(p);seen.add(p.key);
-    const seat=of3SeatOf(p),walking=p.mode==='walk'&&!still,{frame,bob}=officeFrameOf(p,!!seat);
+    const off=OF3.island?p.off:null;          // out by their house (24tg-townstroll.js)
+    const seat=off?null:of3SeatOf(p),walking=(off?off.move>0:p.mode==='walk')&&!still,{frame,bob}=officeFrameOf(p,!!seat);
     let yaw=f.yaw;
-    if(walking){const dx=p.x-(f.px===undefined?p.x:f.px),dz=p.y-(f.pz===undefined?p.y:f.pz);if(Math.hypot(dx,dz)>.05)yaw=Math.atan2(dx,dz)}
+    if(off)yaw=off.yaw;
+    else if(walking){const dx=p.x-(f.px===undefined?p.x:f.px),dz=p.y-(f.pz===undefined?p.y:f.pz);if(Math.hypot(dx,dz)>.05)yaw=Math.atan2(dx,dz)}
     else if(seat)yaw=seat.yaw;
     else{const q=of3LookAt(p);if(q&&Math.hypot(q.x-p.x,q.y-p.y)>1)yaw=Math.atan2(q.x-p.x,q.y-p.y)}
     if(yaw===null||yaw===undefined)yaw=Math.PI/4;      // nothing to look at: towards you
     f.px=p.x;f.pz=p.y;f.yaw=yaw;
     f.cur=f.cur===null||still?yaw:of3Turn(f.cur,yaw,dt*7);
     f.root.scale.setScalar(p.lead?1.1:1);
-    f.root.position.copy(of3W(p.x,p.y,OF3_SLAB));f.root.rotation.y=f.cur;
+    f.root.position.copy(of3AtOf(p));f.root.rotation.y=f.cur;if(off&&off.grow<1)f.root.scale.multiplyScalar(.3+.7*off.grow);
     if(p.twin){
       // it rises out of the floor the first time, then breathes light with the lead's rhythm
       const b=officeTwinBorn(p),e=1-Math.pow(1-b,3);
       f.root.scale.set(1,Math.max(.02,e),1);f.mat.opacity=.88*(.3+.7*e);
       f.mat.emissiveIntensity=still?.16:(p.busy?.26:.12)+.06*Math.sin(t*2.2+(p.phase||0));
     }
-    const ph=p.phase||0,sw=walking?Math.sin(t*11+ph):0;
+    const ph=p.phase||0,sw=walking?Math.sin(t*(off&&off.move<2?6.5:11)+ph)*(off&&off.move<2?.75:1):0;
     f.body.position.y=(walking?Math.abs(sw)*.014:0)+bob*.012;
     f.face.visible=frame!==1;f.blink.visible=frame===1;
     if(seat){f.legL.rotation.x=f.legR.rotation.x=-Math.PI/2}
@@ -1218,7 +1227,7 @@ function of3People(now){
     f.head.rotation.set(busy?.16:(p.say&&!still?Math.sin(t*8)*.07:0),look,0);
     if(seat&&seat.chair)seat.chair.rotation.y=f.cur;
     f.root.visible=true;
-    f.shadow.visible=!seat;f.shadow.position.copy(of3W(p.x,p.y,OF3_SLAB+.012));
+    f.shadow.visible=!seat;f.shadow.position.copy(of3AtOf(p));f.shadow.position.y+=.012;
   });
   Object.keys(OF3.sp).forEach(k=>{if(!seen.has(k)){OF3.sp[k].root.visible=false;OF3.sp[k].shadow.visible=false}});
   // an empty desk's chair faces its desk
@@ -1320,6 +1329,7 @@ function of3Overlay(now){
   const tags=[];
   Object.values(O.people).forEach(p=>{
     if(!of3Shown(p))return;
+    if(p.off)return tgOffTag(p,tags);
     const moving=p.mode!=='seat'||p.visit,here=focus&&p.room&&p.room.name===focus;
     if(!(moving||here))return;
     const f=of3Project(of3W(p.x,p.y,OF3_SLAB)),label=(p.head?'★ ':'')+p.label;
