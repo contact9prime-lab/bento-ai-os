@@ -32,7 +32,7 @@ window.filmTap=sel=>{const r=document.querySelector(sel).getBoundingClientRect()
 d.style.left=r.x+r.width/2+'px';d.style.top=r.y+r.height/2+'px';document.body.appendChild(d)}}"""
 
 
-def end_card(path, line="They ask<br>before they act.", small="Free and open source. Runs on your computer."):
+def end_card(path, line="They ask<br>before they act.", small="Free and open source. Runs on your computer.", next_line=""):
     from playwright.sync_api import sync_playwright
     mark = base64.b64encode((ROOT / "docs/brand/bento-mark.svg").read_bytes()).decode()
     with sync_playwright() as p:
@@ -43,15 +43,17 @@ def end_card(path, line="They ask<br>before they act.", small="Free and open sou
           <div style="font-weight:700;font-size:22px;margin:14px 0 40px">Bento</div>
           <div style="font-weight:800;font-size:43px;line-height:1.1;letter-spacing:-.035em">{line}</div>
           <div style="font-size:17px;margin:26px 0 34px;color:#5c596b">{small}</div>
-          <div style="font-weight:700;font-size:21px;color:#fff;background:#5135d9;padding:13px 26px;border-radius:99px">bentoboxos.com</div></body>""")
+          <div style="font-weight:700;font-size:21px;color:#fff;background:#5135d9;padding:13px 26px;border-radius:99px">bentoboxos.com</div>
+          <div style="font-weight:800;font-size:24px;line-height:1.25;letter-spacing:-.02em;margin-top:64px;color:#5135d9">{next_line}</div></body>""")
         g.wait_for_timeout(200)
         g.screenshot(path=str(path), type="jpeg", quality=96)
         b.close()
 
 
-def sound(path, secs, pops, taps, keys, lift):
+def sound(path, secs, pops, taps, keys, lift, hush=(0, 0)):
     """Everything here is made from sums, so nothing needs a licence: a marimba tune, soft bass and
-    brushes at 112 bpm, a pop on each caption, key clicks, and a chime on the yes."""
+    brushes at 112 bpm, a pop on each caption, key clicks, and a chime on the yes.
+    Between the two times in hush the tune stops for a heartbeat: that is the open question being held."""
     n = int(secs * RATE)
     out, rnd = np.zeros((n, 2)), np.random.default_rng(7)
     beat = 60 / 112
@@ -73,6 +75,15 @@ def sound(path, secs, pops, taps, keys, lift):
     k = 0
     while k * beat / 2 < secs - 1.2:
         at, (root, ch) = k * beat / 2, chords[(k // 8) % 4]
+        if hush[0] <= at < hush[1]:
+            if k % 4 in (0, 1):
+                t = T(.3)
+                put(at, np.sin(2 * np.pi * (44 * t + 1.6 * (1 - np.exp(-t * 30)))) * np.exp(-t * 13), .6 if k % 4 == 0 else .4)
+            if k % 8 == 0:
+                t = T(2.2)
+                put(at, np.sin(2 * np.pi * hz(57) * t) * np.sin(np.pi * t / 2.2) ** 2, .05)
+            k += 1
+            continue
         note = tune[k % 16]
         if note is not None:
             put(at, bar(ch[note] + 12), .17, .25 if k % 4 else -.25)
@@ -106,12 +117,12 @@ def sound(path, secs, pops, taps, keys, lift):
         w.writeframes(x.tobytes())
 
 
-def assemble(out, shots, name, pops=(), taps=(), keys=None):
+def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line=""):
     start, at = {}, 0.0
     for n, secs in shots:
         start[n] = at
         at += secs
-    end_card(out / "end.jpg")
+    end_card(out / "end.jpg", next_line=next_line)
     lines = []
     for n, secs in shots[:-1]:
         fs = sorted((out / n).glob("*.jpg"))
@@ -121,7 +132,8 @@ def assemble(out, shots, name, pops=(), taps=(), keys=None):
     lines += [f"file '{out / 'end.jpg'}'\nduration {last}", f"file '{out / 'end.jpg'}'"]
     (out / "frames.txt").write_text("\n".join(lines))
     sound(out / "sound.wav", at, [start[n] + t for n, t in pops], [start[n] + t for n, t in taps],
-          keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0))
+          keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0),
+          [start[n] + t for n, t in hush] if hush else (0, 0))
     mp4 = out / f"{name}.mp4"
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(out / "frames.txt"),
                     "-i", str(out / "sound.wav"), "-filter_complex",
