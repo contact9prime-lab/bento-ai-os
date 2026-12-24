@@ -8,7 +8,8 @@ asked to sort 24 notes, the lead did it in its own turn in 21 s.) The records ar
 back, how many tokens each took (that is what the daily limit is set from), and whether anything
 went out without a yes. `--case shut` is a goal about a market that is closed when it starts, with a plan
 already kept in Goals: it has to read that plan and study now, never sleep until the market opens (reported
-with exactly that). Add `--from-goal` to press Start on that goal instead of saying it in chat. The last line is the page in words, as `bento mission show` prints it."""
+with exactly that). Add `--from-goal` to press Start on that goal instead of saying it in chat. `--say "words"` runs any other request, with no
+files (the money case: "I have $100…", no broker connected, so nothing can be bought). The last line is the page in words, as `bento mission show` prints it."""
 import asyncio
 import json
 import os
@@ -36,6 +37,8 @@ if SHUT:
     SAY = ("Work by yourself on my goal “Find three shares worth holding for a year”, day after day. Paper only, nothing is bought. The market is open Monday to "
            "Friday, 09:15 to 15:30, and shut now.")
     FILES = {"what-i-hold.csv": "share,since\nTata Steel,2025-02-11\nInfosys,2024-08-30\n"}
+if "--say" in sys.argv:
+    SAY, FILES = sys.argv[sys.argv.index("--say") + 1], {}
 
 
 async def main():

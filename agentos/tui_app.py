@@ -477,12 +477,20 @@ class AgentTUI(App):
         jar = self._cookies()
         return {"Cookie": "; ".join(f"{k}={v}" for k, v in jar.items())} if jar else None
 
+    def _still_open(self):
+        """An answer that arrives while the app is closing has no screen to go to: the
+        widgets are already gone, and looking for one ended a quit on a traceback."""
+        if not self.is_running:
+            raise asyncio.CancelledError
+
     async def api_get(self, path):
         try:
             async with httpx.AsyncClient(timeout=6, cookies=self._cookies()) as c:
-                return (await c.get(_base(self.port) + path)).json()
+                out = (await c.get(_base(self.port) + path)).json()
         except Exception:
-            return {}
+            out = {}
+        self._still_open()
+        return out
 
     async def api(self, method, path, body=None, timeout=10):
         try:
@@ -491,9 +499,10 @@ class AgentTUI(App):
                 out = r.json() if r.content else {}
                 if r.status_code >= 400 and isinstance(out, dict) and not out.get("error"):
                     out["error"] = out.get("detail") or f"HTTP {r.status_code}"
-                return out
         except Exception as e:
-            return {"error": str(e)}
+            out = {"error": str(e)}
+        self._still_open()
+        return out
 
     # ---- tabs ----
     def action_tab(self, tab: str):
