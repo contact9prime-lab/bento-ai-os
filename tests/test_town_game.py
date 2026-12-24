@@ -150,6 +150,14 @@ def test_the_game_starts_no_work_and_ends_by_keeping_what_stands():
     assert "has-win" in PLAY[PLAY.index("function tgCovered"):][:400]
 
 
+def test_the_game_is_drawn_at_the_games_rate():
+    # the wait between frames has to use the rate the frame was judged by, or a game runs at the
+    # sea's fifteen a second
+    office = (JS / "24d-office.js").read_text()
+    frame = office[office.index("function officeFrame("):office.index("function officeStep(")]
+    assert "due=play?(OF3.hq?1/75:1/30)" in frame and "if(dt<due)" in frame and "(due-dt)*1000" in frame
+
+
 def test_the_controls_fit_a_finger_and_a_window():
     assert "--tt:max(36px,var(--tap,36px))" in CSS and "container:town/size" in CSS
     assert re.search(r"\.tg-b\{min-height:var\(--tt\)", CSS) and re.search(r"\.tg-b\.ic\{width:var\(--tt\)", CSS)
