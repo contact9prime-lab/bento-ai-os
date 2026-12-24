@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.116.1 — 2026-12-24
+
+**A video a day**
+
+- A filming rig for the daily videos (`packaging/dev/reel/daily`). It films the real Town on a throwaway Bento, frame by frame, so a machine with no graphics card gets a smooth 1080x1920 video with captions and music. Nothing in Bento itself changed.
+
 ## 0.116.0 — 2026-12-24
 
 **Missions that work on a goal by themselves**
