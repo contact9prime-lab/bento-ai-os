@@ -1643,7 +1643,7 @@ def live_rows(store, s: dict | None, now: float, limit: int = 10) -> list[dict]:
         elif d.get("tool") in ("delegate", "finish", "note"):
             continue
         elif d.get("status") == "end":
-            x = next((x for x in out if x["who"] == who and x["tool"] == d.get("tool") and x["going"]), None)
+            x = next((x for x in out if x["who"] == who and x["tool"] == d.get("tool") and x["going"] and x.get("call", "") == d.get("call", "")), None)
             if not x:
                 out.append(x := {"who": who, "what": tool_words(d.get("tool") or ""), "detail": plain(d.get("detail"), 140), "ts": e["ts"], "tool": d.get("tool")})
             came = plain(d.get("came"), 200)
@@ -1653,7 +1653,11 @@ def live_rows(store, s: dict | None, now: float, limit: int = 10) -> list[dict]:
                 came = {"rules": "It isn't allowed to.", "person": "You said no.", "vote": "The team voted it down."}.get(d.get("outcome"), "") or re.sub(r"^\[\w[^\]]*\]\s*", "", came) or "It didn't work."
             x.update(going=False, ok=d.get("ok") is not False, came=came)
         else:
-            out.append({"who": who, "what": tool_words(d.get("tool") or ""), "detail": plain(d.get("detail"), 140), "came": "", "ok": True, "going": True, "ts": e["ts"], "tool": d.get("tool")})
+            out.append({"who": who, "what": tool_words(d.get("tool") or ""), "detail": plain(d.get("detail"), 140), "came": "", "ok": True, "going": True, "ts": e["ts"], "tool": d.get("tool"),
+                        "call": d.get("call", ""), "asks": bool(d.get("asks"))})
+    for x in out:
+        if x["going"] and x.get("asks"):
+            x["came"] = "Waits for your yes."
     return [{**{k: x[k] for k in ("who", "what", "detail", "came", "ok", "going")}, "when": ago_words(x["ts"], now)} for x in out[::-1][:limit]]
 
 

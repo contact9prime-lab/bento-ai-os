@@ -1518,7 +1518,9 @@ class ControlPlane(usersmod.Scoped):
             if ev["type"] == "tool_start":
                 nsteps["n"] += 1
                 await self._emit(run_id, "step", {"tool": ev["name"], "status": "start",
-                                                  "detail": str(ev.get("detail") or "")[:200]})
+                                                  "detail": str(ev.get("detail") or "")[:200],
+                                                  # side by side, only the step's id says whose answer came back; and one that waits for a yes says so
+                                                  **({"call": str(ev.get("call_id") or ""), "asks": bool(ev.get("pending_approval"))} if (origin or {}).get("pursuit") else {})})
             elif ev["type"] == "tool_end":
                 # why a step did not go through (the gate, you, the team, a breakage) and
                 # whether it read untrusted content: the World scene's feelings read these
@@ -1530,7 +1532,7 @@ class ControlPlane(usersmod.Scoped):
                                                   **({"outcome": step_outcome(ev.get("output", ""))}
                                                      if ev.get("ok") is False else {}),
                                                   # a mission that works by itself shows what each step brought back (pursuit.live_rows)
-                                                  **({"came": _came(ev.get("output"))} if (origin or {}).get("pursuit") else {}),
+                                                  **({"came": _came(ev.get("output")), "call": str(ev.get("call_id") or "")} if (origin or {}).get("pursuit") else {}),
                                                   **({"untrusted": True} if ev.get("untrusted") else {})})
             elif ev["type"] == "error":
                 await self._emit(run_id, "fault", {"message": ev.get("message", "")[:500]})

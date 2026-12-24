@@ -392,6 +392,43 @@ def test_working_agents_hear_it_through_the_mission(w, monkeypatch):
 
 # ---- what it believes
 
+def test_steps_side_by_side_keep_their_own_answers_and_a_waiting_one_says_so(w):
+    """Three pages read at once: each answer was put on whichever step was first in the list."""
+    p = start(w)
+    tick(w)
+    st = w.store
+    sid = pm.steps(st, p["id"], 1)[0]["id"]
+    run = st.fabric_run_start("flow", p["flow"], "x")
+    kid = st.fabric_run_start("subagent", "researcher", "x", parent_run=run)
+    pm.step_set(st, sid, run_id=run, state="doing")
+    for c, d in (("c1", "one.org"), ("c2", "two.org")):
+        st.fabric_event(kid, "step", {"tool": "fetch_url", "status": "start", "detail": d, "call": c, "asks": False})
+    st.fabric_event(kid, "step", {"tool": "write_file", "status": "start", "detail": "notes.md", "call": "c3", "asks": True})
+    st.fabric_event(kid, "step", {"tool": "fetch_url", "status": "end", "ok": True, "came": "page two", "call": "c2"})
+    rows = {r["detail"]: r for r in pm.live_rows(st, pm.step(st, sid), w.t)}
+    assert rows["two.org"]["came"] == "page two" and rows["one.org"]["going"] and not rows["one.org"]["came"]
+    assert rows["notes.md"]["came"] == "Waits for your yes."
+
+
+def test_an_answer_given_during_a_step_reaches_whoever_is_working(w, monkeypatch):
+    from agentos import asides, server
+    p = start(w)
+    tick(w)
+    st = w.store
+    sid = pm.steps(st, p["id"], 1)[0]["id"]
+    pm.step_set(st, sid, run_id="r1", state="doing")
+    aid = pm.add_ask(st, p["id"], "question", "Which broker holds it?", now=w.t)
+    monkeypatch.setattr(server, "state", {"store": st, "cfg": w.cfg})
+    monkeypatch.setattr(server, "_pursuit_changed", lambda p, words: {})
+    asides.reset_for_tests()
+    asyncio.run(server.api_pursuit_answer(aid, {"yes": True, "text": "None, stay on practice money"}))
+    got = asides.take("", "flow:" + p["flow"], set(), lead=False)
+    assert len(got) == 1 and "Which broker holds it?" in got[0]["text"] and "practice money" in got[0]["text"]
+    pm.read_by(st, int(got[0]["id"]), "researcher")
+    assert pm.log(st, p["id"], 1, "you")[0]["data"]["read_by"] == "researcher"
+    asides.reset_for_tests()
+
+
 def one(w, p):
     return next(b for b in pm.beliefs(w.store, p["id"]) if "trying a class" in b["text"])
 

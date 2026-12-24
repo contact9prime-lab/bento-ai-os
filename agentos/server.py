@@ -27179,19 +27179,24 @@ async def api_pursuit_edit(pid: str, body: dict):
     return _pursuit_changed(p, "changed " + ", ".join(sorted(body or {}))[:120])
 
 
+def _pursuit_heard(p: dict, ref: str, words) -> None:
+    """What the person said is read by whoever is working on it now, at their next step."""
+    from . import asides
+    if any(s["state"] == "doing" and s["run_id"] for s in _pursuit().steps(state["store"], p["id"], 3)):
+        asides.add(usersmod.current() or "", "flow:" + p["flow"], ref, words, to="all")
+
+
 @app.post("/api/pursuits/{pid}/do")
 async def api_pursuit_do(pid: str, body: dict):
     """pause, resume, wake, end, reached; say, redirect, next, next-now and confirms (with `text`); back (with `ver`); skip."""
-    from . import asides, pursuitsteer as steer
+    from . import pursuitsteer as steer
     pm, store, b, p, now = _pursuit(), state["store"], body or {}, _pursuit_or_404(pid), time.time()
     if not p:
         return JSONResponse(_NO_PURSUIT, status_code=404)
     act = str(b.get("action") or "")
     try:
         if act == "say":
-            got = pm.say(store, p["id"], b.get("text"))
-            if any(s["state"] == "doing" and s["run_id"] for s in pm.steps(store, p["id"], 3)):      # heard by whoever is working, at their next step
-                asides.add(usersmod.current() or "", "flow:" + p["flow"], str(got["said_id"]), b.get("text"), to="all")
+            _pursuit_heard(p, str(pm.say(store, p["id"], b.get("text"))["said_id"]), b.get("text"))
         elif act == "wake":
             if p["state"] != "active":
                 raise pm.PursuitError("it isn't working now, so there is nothing to wake")
@@ -27255,6 +27260,9 @@ async def api_pursuit_answer(aid: str, body: dict):
         pm.answer(store, aid, b.get("yes") if isinstance(b.get("yes"), bool) else None, str(b.get("text") or ""))
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
+    if a["kind"] == "question" and str(b.get("text") or "").strip():          # it may change what is being done right now
+        line = store.db.execute("SELECT MAX(id) i FROM pursuit_log WHERE pid=? AND kind='you'", (p["id"],)).fetchone()["i"]
+        _pursuit_heard(p, str(line), f"You asked: {a['title']} The person answered: {b['text']}")
     return _pursuit_changed(p, f"answered: {a['title']}")
 
 
