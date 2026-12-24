@@ -1,6 +1,6 @@
 # Missions that work by themselves, and the new Stage
 
-A design for approval. Nothing here is built yet. Part A comes first, then Part B, each in its own
+The agreed design. Decisions 1 and 2 are still open and matter from A3. Part A comes first, then Part B, each in its own
 pull requests. The first three sections are the ones to read: what you can use after each one, what
 I need you to decide, and what I can't promise.
 
@@ -8,10 +8,10 @@ I need you to decide, and what I can't promise.
 
 | PR | What you can do when it lands |
 |---|---|
-| **A1. It keeps going** | Give a mission any goal. It proposes how to measure it, asks for the limits it needs, prepares, picks a step, does it, sleeps and wakes by itself. Every send, spend or trade asks you. It survives a restart. The page has its first view and the timeline, on desktop, phone and terminal. |
+| **A1. It keeps going** | Bento offers it in chat and when a company is set up. Give a mission any goal. It proposes how to measure it, asks for the limits it needs, prepares, picks a step, does it, sleeps and wakes by itself. Every send, spend or trade asks you. It survives a restart. The page has its first view and the timeline, on desktop, phone and terminal. |
 | **A2. You can steer it** | Watch it live, read and correct its beliefs, write to it during a run, change or skip the next step, redirect it, confirm what it understood, and go back to an earlier approach. |
 | **A3. It can act within limits** | Allow a mission to post, spend or trade without asking each time, up to amounts code enforces. Changes in data, messages and finished jobs wake it early. It tries things on paper first. |
-| **A4. It learns** | Reviews at three speeds. Guesses become lessons only when tested, and proven lessons reach the company's next missions. |
+| **A4. It learns** | Reviews at three speeds. Guesses become lessons only when tested, by counting or with Train. Every learning is in the company's memory, yours and the knowledge graph. Bento starts to have hunches, and keeps score of them. |
 | **A5. It rethinks** | Brainstorms with several agents, which you can start, join and decide. |
 | **A6. The proof** | A report of four very different goals run over sped-up weeks, with every fix it led to. |
 | **B1. One mission in the new Stage** | A live mission as a 3D object at full quality, with Light, Full and Cinematic. **I stop here for your approval.** |
@@ -40,14 +40,16 @@ rather leave the PDP untouched, those steps keep asking and everything else here
 Every service names its amounts differently. *I suggest:* you confirm once which field is the amount
 and which reading shows your balance or loss. Until that is set, each of those steps asks you.
 
-**3. What does "learn nothing from random data" mean as a test?**
-Pure chance sometimes looks like a pattern, so no honest test can promise never. *I suggest this bar:*
-over 1,000 simulated missions on random data, at most 1 in 100 keeps even one false lesson.
+**3. What does "learn nothing from random data" mean as a test?** *Answered: use Train as well.*
+Learning has two ways, and the mission picks the one that fits or you ask for one. The simple way is counted
+cases. When a mission has many examples of one narrow judgement, it can ask Train for a small model of its own.
+Both pass the same bar, because chance can look like a pattern to either: over 1,000 simulated missions on random
+data, at most 1 in 100 keeps even one false lesson.
 
-**4. Where does it live?**
-*I suggest the Missions app.* It is an ordinary mission with a goal, so your companies, permissions
+**4. Where does it live?** *Answered: Missions, and Bento is the one that brings it up.*
+It is an ordinary mission with a goal, so your companies, permissions
 and history work as they do now. The Goals app stays for goals where you do the steps, with a new
-button, **Let Bento work on this**, that hands one over.
+button, **Let Bento work on this**, that hands one over. Section 12 says how Bento leads you there.
 
 ## Three things I can't promise
 
@@ -141,7 +143,14 @@ So the part that decides can't touch anything, and the part that acts can't chan
 - Until then it says "too early to tell, 12 of 30 cases". A slow goal may never reach 30. It can still act on a
   guess, and calls it one.
 - Lessons keep their cases, are tested again as new ones arrive, and expire when they stop holding.
-- Proven lessons go to the company's memory and knowledge graph, with their evidence and where they applied.
+- **With Train:** a mission's judged cases become a dataset, and Train makes a small model for one narrow judgement,
+  such as "will this title do well". The cases it is checked on are never the ones it learned from, and it has to
+  beat a simple baseline. It answers as one more opinion, with its score beside it. It never acts.
+- Training needs Train installed and enough cases, and it uses the computer for a while, so the mission asks first.
+- **Every learning is shared, with its label.** It is written to the company's memory, to yours when it is about you
+  or holds beyond the company, and joined in the knowledge graph to the goal, the mission, the step and the evidence
+  behind it. A guess says "guess, 12 of 30 cases" wherever it is read, so no other agent takes it for a fact. When a
+  lesson expires, it is marked everywhere it went.
 
 ## 8. Brainstorm
 
@@ -207,6 +216,22 @@ changes direction, or as often as you choose. Results are judged against the pla
 - The random-data test from decision 3 runs on every pull request.
 - The sped-up runs use a scripted AI. Each goal also gets a shorter run with a real one, and the report says which
   is which. No real money, posts or messages are used.
+
+## 12. Intuition that grows
+
+The point is that you don't have to think of a mission. Bento notices, suggests, and gets better at both.
+
+- **In chat:** when what you say sounds like something to reach, your agent says in one line that it can work on it
+  by itself, with the measure and first step it would take. One tap opens it filled in. Nothing starts by itself.
+- **When a company is set up:** its objective becomes the first mission offered, already measured and limited, with
+  the departments that would do it. A company with an objective and nothing working on it is suggested later, once.
+- **From an existing goal or project:** the same offer, when Bento could do most of the steps.
+- **Hunches (A4):** Bento compares what it learned across missions and says so: "This looks like the spring launch,
+  where asking past customers worked first." It shows what the hunch rests on, and you can say no.
+- **A record of its own judgement (A4):** how often its hunches and its "80% sure" were right, what it is good at, what
+  it keeps getting wrong, and what it changed because of it. It reads this before it suggests or decides, so its
+  judgement grows from real results. You can read it, correct it and reset it under How I'm doing.
+- What it may do never comes from this record. Ethics, limits and permissions stay in code, however sure it gets.
 
 ---
 
