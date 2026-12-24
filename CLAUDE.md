@@ -663,6 +663,8 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
 - **Limits are the person's**: routes and the CLI only, no tool. Said once a day when hit, never once a minute.
 - **The server makes the engine with no store and lends it one each tick** (`_PURSUITS[uid]`). Reading the store in `__init__` crashed the
   tick after a restart with a step cut in half, and a yes waited two minutes. Only the live run found it.
+- **The page shows one question at a time** (`pursuitAsks`; everything else that waits is always shown), and an out-of-reach goal is
+  said once, in its question. Three open questions had pushed what it did, does and does next off the first screen.
 - **Offered, not waited for**: `pursuit.line` goes before `goals.line` in both leads' context; a job of one sitting is neither. With real
   Claude Code: "sort these 24 notes" was simply done in 21 s, "ten customers by 31 March" became a mission in 9.8 s with one card.
 - **A button is never narrower than its words** in `kAsk`: squeezed on a phone, "I'd rather not say" lay over Answer and took its tap,
@@ -1872,6 +1874,10 @@ decrypted by machine key". Seven rules:
   PBKDF2 runs on each open. Taken from the process's home, a test (or a staged restore) that switched homes opened
   one home's file with another's key. Only the process's own home may put its key in the keyring: the keyring
   entry has one name per OS user, and a second home's key there would replace the real one.
+- **Cursors take turns** (`_Cur`, one lock per connection). SQLCipher's module keeps prepared statements in a list that isn't
+  safe for threads: two preparing the same new query put it in twice, and when it is dropped EVERY new query raises
+  `KeyError` until a restart. Found by a real run (a mission's page and its agents' tool calls failed together, 20 s in).
+  Measured: 0.5 µs a query. A subclass or a new way to open one must keep `cursor()` returning `_Cur`.
 - **Only a NEW database makes a key.** An existing encrypted file whose key is gone stays unreadable, never
   re-keyed (the vault's rule).
 - **Converting happens at the server's own start, before any Store opens** (`migrate.everyone(encrypt=True)` in

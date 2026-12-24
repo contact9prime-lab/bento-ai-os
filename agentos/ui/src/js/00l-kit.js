@@ -468,7 +468,7 @@ function kLoop(parts,on){
 }
 /* one thing waiting for the person: what it is, a line about it, and the answers beside it */
 function kAsk(o,acts){
-  const a=kEl('div','k-ask'),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
+  const a=kEl('div','k-ask'+(o.tall?' tall':'')),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
   a.append(t,kKids(kEl('div','k-bar'),acts));return a;
 }
 /* what happened, newest first: {when, text, tone, more}. A row with `more` opens */

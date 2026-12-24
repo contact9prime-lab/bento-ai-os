@@ -242,3 +242,30 @@ def test_a_scan_that_runs_out_of_time_leaves_the_file_plain(tmp_path, monkeypatc
     _plain_db(db, rows=3)
     monkeypatch.setattr(dbcrypt, "OPEN_SCAN_S", -1.0)
     assert "couldn't check in time" in dbcrypt.encrypt_file(db) and dbcrypt.is_plain(db) is True
+
+
+def test_two_threads_preparing_one_query_never_break_the_connection(tmp_path, monkeypatch):
+    """SQLCipher's list of prepared statements isn't safe for threads. Two preparing the same new
+    query at once broke it, and every new query raised KeyError until a restart: found live, where a
+    mission's page and its agents' tool calls all failed together."""
+    import threading
+    monkeypatch.setenv("AGENTOS_HOME", str(tmp_path))
+    con = dbcrypt.connect(str(tmp_path / "agentos.db"), check_same_thread=False)
+    con.execute("CREATE TABLE t (a)")
+    con.commit()
+    bad = []
+    for r in range(300):
+        gate = threading.Barrier(6)
+
+        def go(r=r, gate=gate):
+            gate.wait()
+            try:
+                con.execute(f"SELECT a, {r} FROM t WHERE a=?", (1,)).fetchall()
+                con.cursor().execute(f"SELECT {r}, a FROM t").fetchall()
+            except Exception as e:                                    # noqa: BLE001
+                bad.append(repr(e))
+        ts = [threading.Thread(target=go) for _ in range(6)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+    assert not bad, bad[:3]
+    assert con.execute("SELECT 41 + 1").fetchone()[0] == 42

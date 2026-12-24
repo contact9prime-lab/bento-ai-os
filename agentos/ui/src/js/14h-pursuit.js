@@ -12,7 +12,7 @@
 
    Built from the kit: text nodes only, because the goal, its steps and its beliefs are a model's or a
    person's words. GUI and phone: this. SUI: identical. TUI: `bento mission`. State is `var`. */
-var PURSUIT={d:null,sel:'',one:null,tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:''};
+var PURSUIT={d:null,sel:'',one:null,asks:'',tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:''};
 
 async function pursuitApi(path,method,body){
   return apiJSON('/api/pursuits'+(path||''),method?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}:undefined);
@@ -150,9 +150,9 @@ function pursuitPage(d){
       sub:d.since?'Since you last looked: '+d.since+'.':'',actions:acts}),
     d.goal?d.goal.tied?kBar({},kBtn('Its goal: '+d.goal.title,()=>goalOpen(d.goal.id),{kind:'quiet',size:'sm',icon:'k_target'})):
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
-    d.reach?kNote('This looks out of reach. '+d.reach,'warn'):null,
+    d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already
     d.reading?kNote('It\u2019s reading what you asked it to change. It says back what it understood in a moment.'):null,
-    ...(d.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
+    ...pursuitAsks(d),
     d.end_why&&!on?kNote(d.end_why,d.state==='reached'?'ok':''):null,
     kLoop(d.loop||[],pursuitPart),
     pursuitCourse(d),
@@ -227,6 +227,14 @@ function pursuitStudy(d){
     s.file?kBar({},pursuitFile({title:'What it studied',file:s.file},'Read it as one paper')):null);
 }
 /* What waits for you: the exact thing, readable in full, and the two answers. */
+/* everything that waits is shown, but its questions come one at a time: three open at once pushed
+   what it did, does and does next off the first screen */
+function pursuitAsks(d){
+  const all=d.waiting||[],q=all.filter(a=>a.kind==='question'),more=q.slice(1),open=PURSUIT.asks===d.id;
+  const one=all.filter(a=>open||!more.includes(a)).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a));
+  if(more.length&&!open)one.push(kBar({},kBtn(more.length===1?'It has one more question':'It has '+more.length+' more questions',()=>{PURSUIT.asks=d.id;pursuitDrawn(d)},{kind:'quiet',size:'sm'})));
+  return one;
+}
 function pursuitWaiting(a){
   const say=async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -236,7 +244,7 @@ function pursuitWaiting(a){
   let c;
   if(a.kind==='question'){
     const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
-    c=kAsk({title:a.title,sub:a.sub},[i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
+    c=kAsk({title:a.title,sub:a.sub,tall:true},[i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
   }else{
     const w={action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[a.kind]||['Yes','No'];
     const yes=kBtn(w[0],()=>say(true),{kind:'primary'});yes.dataset.ask='yes';

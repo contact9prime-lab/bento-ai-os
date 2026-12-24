@@ -398,6 +398,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-ask-t b{font-size:var(--fs-base);font-weight:650}
 .k .k-ask-t span{font-size:var(--fs-md);color:var(--k-mute)}
 .k .k-ask>.k-bar{flex:none;max-width:60%}
+.k .k-ask.tall{flex-direction:column;align-items:stretch;gap:12px}.k .k-ask.tall>.k-bar{max-width:none}   /* something to type: its words get the whole width */
 @container k (max-width:760px){.k .k-ask{flex-direction:column;align-items:stretch}.k .k-ask>.k-bar{max-width:none}.k .k-ask>.k-bar>.k-btn{flex:1 0 auto}}   /* never narrower than its words: a squeezed one put its label over the button beside it */
 
 /* ---- what happened, line by line ---- */

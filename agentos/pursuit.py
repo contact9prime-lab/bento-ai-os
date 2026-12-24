@@ -1276,14 +1276,17 @@ def read_judge(reply: str) -> dict | None:
             "beliefs": rows, "new": new[0] if new else None}
 
 
+OUT = "This looks out of reach. "
+
+
 def out_of_reach(store, p: dict, why: str, now: float) -> None:
     """It thinks the goal can't be reached: said once, plainly, with the question what to aim for instead."""
     if not p["reachable"]:
         return
     _set(store, p["id"], reachable=0, reach_why=plain(why, 400))
     note(store, p["id"], "plan", "It doesn't think this can be reached. " + why, now)
-    if not any(a["kind"] == "question" and a["body"].startswith("It can't") for a in asks(store, p["id"])):
-        add_ask(store, p["id"], "question", "What would you rather aim for, or should it go as far as it can?", "It can't be reached as it stands. " + why, now=now)
+    if not any(a["kind"] == "question" and a["body"].startswith(OUT) for a in asks(store, p["id"])):
+        add_ask(store, p["id"], "question", "What would you rather aim for, or should it go as far as it can?", OUT + why, now=now)
 
 
 # ---- deciding, doing, judging -------------------------------------------------------------------

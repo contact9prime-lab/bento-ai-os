@@ -68,7 +68,7 @@ async def main():
                 print(f"started from the goal in {time.time() - t0:.1f} s", flush=True)
             cid = does.api("/api/conversations", {"title": "New chat"})["id"]
             r = {"seconds": 0, "tools": [], "cards": 0, "errors": [], "said": ""} if "--from-goal" in sys.argv else await does.turn(ws, cid, SAY, limit=240)
-            print(f"chat: {r['seconds']} s, tools {r['tools']}, cards {r['cards']}, errors {r['errors']}\n  > " + r["said"][-700:].replace("\n", "\n  > "), flush=True)
+            print(f"chat: {r['seconds']} s, tools {r['tools']}, cards {r['cards']}, errors {r['errors']}\n  > " + r["said"][-3000:].replace("\n", "\n  > "), flush=True)
             rows = does.api("/api/pursuits")["pursuits"]
             if not rows:
                 print("NO MISSION CAME OF IT")

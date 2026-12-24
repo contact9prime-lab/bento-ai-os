@@ -17,6 +17,9 @@
 - `bento mission redirect`, `next`, `skip`, `knows`, `right`, `wrong`, `reword`, `forget`, `back` and `confirms` do the same in a terminal, and your agent can pass on what you say in chat.
 - A mission asked for in chat starts at once, no longer at the next minute.
 - A mission's orchestrator that misnames a tool's argument is told so and tries again. It used to end the whole run.
+- **An account's database can't jam any more.** Two parts of Bento asking the same new question of it at the same moment could break its list of prepared queries, and nearly everything on that account then failed until a restart.
+- A mission's questions come one at a time, so what it did, does and does next stay in sight. When the goal looks out of reach, it says so once.
+- Quitting the terminal app while it waits for the server no longer ends on an error.
 
 ## 0.116.0 — 2026-12-24
 
