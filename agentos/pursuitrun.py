@@ -16,7 +16,10 @@ What the person does meanwhile is heard at the next decision, and a look already
 (`wakes`): what they wrote is never read tomorrow because a step was running. A change of direction they ask
 for is read beside the step in hand (`read_turn`) and nothing new starts until they confirm it.
 
-Nothing here grants, spends or sends: a step that would is held (pursuit.hold) by the agent loop.
+While a mission sleeps, plain code watches what it asked to be woken by (`watch`, pursuitwatch.py) with the `hands` it is given.
+
+Nothing here grants, spends or sends: a step that would is held (pursuit.held) by the agent loop, and goes on only
+as the person said, on a card or in advance.
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ import contextlib
 import json
 import time
 
-from . import goalwork, pursuit as pm, pursuitsteer as steer, pursuitstudy as study
+from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -92,6 +95,16 @@ class Engine:
         """Runs still going for a step that was stopped, on whichever face: the server cancels them."""
         return [r["id"] for r in self.store.db.execute("SELECT r.id FROM pursuit_steps s JOIN fabric_runs r ON r.id=s.run_id "
                                                        "WHERE s.state='skipped' AND r.status IN ('running','parked')")]
+
+    async def watch(self, hands) -> int:
+        """Check what sleeping missions asked to be woken by. No AI. Returns how many were woken."""
+        n = 0
+        for p, w in watch.due(self.store, self.now()) if self.may_act() else []:
+            with contextlib.suppress(Exception):
+                if await watch.check(self.cfg, self.store, p, w, hands, self.now()):
+                    n += 1
+                    await self.tell(p)
+        return n
 
     async def tick(self) -> int:
         """Look at everything due, one after another. Returns how many looks were made."""
@@ -234,6 +247,10 @@ class Engine:
             if not p:
                 return
         now = self.now()
+        if p["paper"] and pm.standing(p, [], now)["state"] == "there":  # reached on paper isn't reached
+            allow.ask_real(self.store, p, now)
+            pm.sleep_until(self.store, p, 24 * 60, "You say whether it goes on with real money", now)
+            return
         if pm.standing(p, [], now)["state"] == "there":               # the number says so: nothing left to decide
             pm.set_state(self.store, pid, "reached", f"{pm.num_words(p['now_n'])} {p['unit']}".strip() + ".", now)
             return
@@ -277,6 +294,9 @@ class Engine:
             p = self._still(pid)
             self.live[pid]["heard"] = p["wakes"]                    # its own change isn't news to it
         goalwork.change_plan(self.cfg, self.store, p, d.get("plan_change"))
+        watch.replace(self.store, pid, watch.clean(self.cfg, self.store, p, d.get("wake_if")), now)
+        if d.get("go_real") and p["paper"]:
+            allow.ask_real(self.store, p, now)
         if not d["reachable"]:
             pm.out_of_reach(self.store, p, d["going"] or d["why"], now)
         if d["reached"] and self._ask_reached(p, now):
@@ -430,7 +450,7 @@ class Engine:
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
                  + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
                  + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
-                 + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                 + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen: a step that changes something outside this "
                    "computer is saved for the person's yes, so finish everything else and say what is waiting.")
         r = await self._run(p, brief, s["id"])

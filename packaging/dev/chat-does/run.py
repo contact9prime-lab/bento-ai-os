@@ -50,7 +50,7 @@ def api(path, body=None, method=None, raw=None, headers=None):
     return json.loads(urllib.request.urlopen(req, timeout=90).read() or b"{}")
 
 
-def up():
+def up(more=None):
     shutil.rmtree(HOME, ignore_errors=True)
     WORK.mkdir(parents=True)
     (HOME / "config.json").write_text(json.dumps({
@@ -58,7 +58,7 @@ def up():
         "engine": "claude-code", "workspace": str(WORK), "port": PORT, "browser": {"auto": False},
         "executors": {"claude_code": {"workspace": str(WORK)}},
         "locale": {"country": "IN", "timezone": "Asia/Kolkata", "city": "Bengaluru"},
-        "memory": {"auto_learn": False}, "selfcheck": {"on": False}, "suggest": {"on": False}}))
+        "memory": {"auto_learn": False}, "selfcheck": {"on": False}, "suggest": {"on": False}, **(more or {})}))
     env = dict(os.environ)
     env.update(AGENTOS_HOME=str(HOME), AGENTOS_VAULT_KEYRING="0", AGENTOS_NO_ACCOUNT_STEP="1")
     boot = ("import sys\nfrom agentos import executors\nexecutors.JAIL_ENFORCED = False\n"

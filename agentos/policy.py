@@ -1825,6 +1825,13 @@ class PDP(usersmod.Scoped):
                     return g
         return None
 
+    def _mission_folder(self, flow: str, resource: str) -> bool:
+        from . import pursuit
+        try:
+            return pursuit.own_folder(self.cfg, self.store, flow, _fs_real(resource, self.cfg.get("workspace", ""))[3:])
+        except Exception:                                            # can't tell: the ceiling stands
+            return False
+
     def _chat_mode(self, principal: Principal, ctx: dict) -> str:
         """This chat's mode, when the work is done in a chat by your agent or its people."""
         cid = str(ctx.get("conversation_id") or "")
@@ -2210,8 +2217,14 @@ class PDP(usersmod.Scoped):
             and not _same_site_taint(taint, ctx.get("tool") or "", resource)
         if taint and watched and mode == "ask":
             standing = self._standing(principal, action, resource, taint)
+        # a mission that works by itself saving notes in the one folder the person gave it when they
+        # started it. Only this ceiling is lifted: the mission's own grant still has to allow it below.
+        own = bool(taint and watched and mode == "ask" and not standing and action == "fs.write" and ctx.get("flow")
+                   and ctx.get("tool") == "write_file" and self._mission_folder(str(ctx["flow"]), resource))
         if standing:
             ctx["_standing"] = standing
+        elif own:
+            pass
         elif taint and watched and mode == "ask" and self._sealed_ok(principal, ctx):
             # the person said Auto for this chat: this code runs sealed, with no network and
             # writes only in its sandbox (tools.sealed_argv). Later steps still decide: a deny

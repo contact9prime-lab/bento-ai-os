@@ -42,6 +42,25 @@ JUDGE = {"actual": 2, "source": "class list", "words": "Two people joined.", "no
          "beliefs": [{"n": 1, "sure": 75, "evidence": "2 more joined after a visit"}], "new_belief": None}
 
 
+MONEY = {"title": "Grow a small account to $500", "target": "The account is worth 500 dollars", "measure": "The equity the broker shows", "unit": "dollars", "from": 100, "to": 500,
+         "due": "", "hours": {}, "risks": ["money"], "limits": {"looks_day": 40}, "services": ["broker"], "first": "Look at the account and one share's prices", "question": ""}
+SHARES, BUYS = ["ALDR", "CALO", "ESKO", "BRNX", "FNDX", "DUNE"], [0]
+
+
+def _money_next():
+    s = SHARES[BUYS[0] % len(SHARES)]
+    BUYS[0] += 1
+    return {"going": "Small orders, one share at a time.", "options": [
+        {"title": f"Buy about 20 dollars of {s}", "brief": f"Place the order: about 20 dollars of {s}, at no more than its price now. Then read the account.", "value": 3, "evidence": 2, "cost": 1, "risk": 3, "why": "Small, and it can be sold"},
+        {"title": "Wait for a lower price", "brief": "Only look.", "value": 1, "evidence": 1, "cost": 1, "risk": 1, "why": "Nothing says it will come"}],
+        "pick": 1, "why": f"{s} isn't held yet.", "expect": {"what": "the account's worth", "low": 98, "high": 103, "unit": "dollars", "judge_in_minutes": 1440}, "wake_in_minutes": 1440,
+        "wake_why": "A day of prices says more than an hour", "reached": False, "reachable": True, "reach_why": "",
+        "wake_if": [{"kind": "number", "number": _money_next.number, "when": "below", "than": 90, "why": "It is losing"}] if _money_next.number else []}
+
+
+_money_next.number = ""
+
+
 def _text(c):
     return " ".join(p.get("text", "") for p in c if isinstance(p, dict)) if isinstance(c, list) else str(c or "")
 
@@ -50,6 +69,21 @@ def _reply(body):
     msgs = body.get("messages", [])
     words = "\n".join(_text(m.get("content")) for m in msgs if m.get("role") != "tool")
     tools = {(t.get("function") or t).get("name") for t in body.get("tools") or []}
+    cash = "small account to $500" in words or "100 dollars" in words
+    if not tools and cash:
+        n = re.search(r"- (\w+:\S*equity) = ", words)
+        _money_next.number = n[1] if n else ""
+        if "set up a mission that will work" in words:
+            return json.dumps(MONEY), None
+        if "WHAT MUST BE KNOWN" in words:
+            return json.dumps({"questions": [{"q": "What does the account hold, and what do the shares cost?", "why": "The real starting number", "where": "here"}]}), None
+        if "Write the working plan" in words:
+            return json.dumps({"approach": "Small orders in several shares, held for weeks.", "beliefs": [{"text": "Five times the money is a long shot", "sure": 95, "evidence": "The best share here rose by half in a year", "wrong_if": "a share doubles in a month"}],
+                               "missing": [], "now": {"n": 100, "source": "the broker"}}), None
+        if "JUDGE THIS STEP" in words:
+            return json.dumps({"actual": 100, "source": "the broker", "words": "The account is worth what it was.", "now": {"n": 100, "source": "the broker"}, "beliefs": [], "new_belief": None}), None
+        if "What should happen next?" in words:
+            return json.dumps(_money_next()), None
     if not tools:
         if "set up a mission that will work" in words:
             return json.dumps(DRAFT), None
@@ -69,6 +103,12 @@ def _reply(body):
             return json.dumps(n), None
         return "ok", None
     called = [tc["function"]["name"] for m in msgs if m.get("role") == "assistant" for tc in (m.get("tool_calls") or [])]
+    if cash and "finish" in tools:
+        if "delegate" not in called:
+            m = re.search(r"Place the order: about 20 dollars of (\w+)", words)
+            return "", ("delegate", {"subagent": "trader", "task": f"Place the order: about 20 dollars of {m[1]}." if m and "Study for this goal" not in words else "Read the account and the prices."})
+        got = " ".join(_text(m.get("content")) for m in msgs if m.get("role") == "tool")
+        return "", ("finish", {"summary": "Q1\n100 in cash and nothing held (the broker)." if "Study for this goal" in words else "FINISHED\n\n" + ("The order is placed." if "filled" in got else "The order is ready.")})
     if "finish" in tools:                                      # the mission's master
         if "delegate" not in called:
             step = "send the invitation" if "This step of the goal" in words else "look at the class list and what worked before"
@@ -84,6 +124,17 @@ def _reply(body):
             return "", ("work_on_goal", {"title": "Fill the Monday pottery class", "target": d["target"], "measure": d["measure"], "unit": d["unit"], "from_n": 3, "to_n": 12,
                                          "due": d["due"], "risks": d["risks"], "first": d["first"]})
         return ("It's working on it now. You'll see each step in Missions, and it asks before anything is sent." if "work_on_goal" in called else "Sure."), None
+    if "mcp_broker_place_order" in tools:
+        m = re.search(r"about 20 dollars of (\w+)", words)
+        sym, got = m[1] if m else "ALDR", " ".join(_text(x.get("content")) for x in msgs if x.get("role") == "tool")
+        if "mcp_broker_get_account" not in called:
+            return "", ("mcp_broker_get_account", {})
+        if "mcp_broker_get_quote" not in called:
+            return "", ("mcp_broker_get_quote", {"symbol": sym})
+        price = re.search(r'"price\W+([\d.]+)', got)
+        if m and price and "mcp_broker_place_order" not in called:
+            return "", ("mcp_broker_place_order", {"symbol": sym, "side": "buy", "quantity": round(20 / float(price[1]), 3), "limit_price": float(price[1])})
+        return ("The order is filled." if '"filled"' in got.replace("\\", "") else "It is ready, and nothing was bought yet."), None
     send = next((t for t in tools if t.startswith("mcp_") and "send_invitation" in t), "")
     if send and send not in called and "send the invitation" in words:
         return "", (send, {"to": "86 people who came to an evening", "words": "Come back on Thursday: the wheel is yours for an hour, and the clay is free."})

@@ -674,6 +674,28 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
   request for the ability with nobody there. The scripted run had passed.
 - Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
 
+**It acts by itself inside amounts, on paper first, and is woken by what it watches** (part A3: `agentos/pursuitallow.py`, `pursuitwatch.py`,
+`pursuit.held`/`_go`/`to_person`/`CARRY`/`tools_of`, `server._pursuit_carry`/`_pursuit_hands`, `PDP._mission_folder`, `pursuitAllow`/`pursuitMay` in 14h, `bento mission
+allow|disallow|paper|real|stop-at`; `docs/missions.md#let-it-act-without-asking-inside-limits-you-set`, `tests/test_pursuit_allow.py`, live
+`packaging/dev/missions-alone/limits.py` and, with real Claude Code and the stand-in broker, `money.py`). The owner's two answers: a yes given in advance still counts after
+outside content, for that exact kind and amount; a cost that can't be read always asks. Eleven rules:
+- **A standing yes is made by the person from ONE held call** (`make`): each part stays the same, may differ, or is the amount (one number, or two multiplied). An unseen
+  part, a part that differs or an unreadable amount asks, with the reason. No agent tool makes, widens or names one.
+- **A covered call is still a kept call**, answered in advance: reserved as it is kept (so two at once can't both fit), carried out by the same `_pursuit_do` through the whole
+  gate, once. It is never picked up by the minute's look; a stop before it went means it didn't, after is asked.
+- **Never for** ALWAYS_ASK tools, `mail_send`, `device_set`, or a step whose card needs typed words. A deny row still wins.
+- **A yes on a card counts towards the kind's limits** (`count_it`, `under`). It didn't, and three orders of 20 went under 45 a day.
+- **The floor is read again before money moves** (`floor_ok`, 5 minutes); at it, every money yes is taken back; a read that fails asks and takes nothing back. The numbers offered
+  are balances first (`choices`), and a stop already passed is refused: a share's price was the default once.
+- **Money starts on paper** (`paper`), whatever asked for it; paper and real points are never in one line, never reach the tied goal, and "reached" on paper asks. The thinking is told
+  to count paper from the written orders at real prices, or it calls the goal out of reach because the balance never moves (real Claude Code did).
+- **A watch is a closed set chosen by the thinking, checked by code** (`wake_if`, `KINDS`), with a number named by a read's id, never a tool or arguments. The first look only
+  remembers. It reads through the gate with nobody to say yes.
+- **A connected service is sight, not permission** (`services`, `tools_of` → `mcp:<name>`): it adds that server's tools to its people for that mission; a change is held as always.
+- **After outside content a mission may still write notes in its own folder** (`NOTES` suffixes, never hidden, never through a link): the only change to the PDP. A script isn't a note.
+- **One step has a third of the day** (`STEP_SHARE`, `heavy`), told once to whoever works on it. A real step had used 1.3M tokens on sites the network refused.
+- **A tool's method must take what its schema offers** (`test_every_tool_takes_what_its_own_description_offers`): the lead's first card was a yes to an error.
+
 **It studies before it acts, at any hour, and all of it can be steered** (part A2: `agentos/pursuitstudy.py`, `pursuitsteer.py`, `pursuit_study`/
 `pursuit_plans`, `Engine.look_up`/`turns`/`stops`, `loop_view`/`kLoop`, `asides` for a running step, `pursuit.SOON`; `tests/test_pursuit_study.py`,
 `tests/test_pursuit_steer.py`, live `run.py` and `real.py [--case shut]`). Reported with a screenshot of a mission about shares asleep until the market

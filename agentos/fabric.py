@@ -1571,6 +1571,9 @@ class ControlPlane(usersmod.Scoped):
                                       can_park=can_park and not engine)
 
         tools = defn.get("tools") or SAFE_TOOLS
+        if flow and not no_tools:                            # the services the person let this mission use
+            from . import pursuit as _ps
+            tools = [*tools, *_ps.tools_of(self.store, flow)]
         if any(str(t).startswith("mcp:") for t in tools):
             # an extension in the agent's kit ("mcp:supabase"): its tools as connected now,
             # each call still decided at the gate (flows.expand_mcp)
