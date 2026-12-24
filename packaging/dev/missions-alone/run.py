@@ -82,6 +82,8 @@ async def look_up(p, system, prompt):
     if "weekend" in prompt: return "NOT FOUND. Two local boards list evenings, and neither says how full they were.", ""
     return "Between 30 and 40 in 100 people who try one evening join within a month. Trying it with a friend about doubles that.\nSources: example.org/evening-classes, example.org/adult-learning", ""
 async def ask(p, system, prompt):
+    if "CLEAR ENOUGH TO START" in prompt: return json.dumps({"blanket": False, "settled": [{"about": k, "is": "as they said", "from": "you"} for k in ("who", "account")], "ask": []}), ""
+    if "HOW WILL THIS BE DONE" in prompt: return json.dumps({"way": PLAN["approach"], "ways": [], "people": [], "code": False, "services": [], "keeps": [], "rules": [], "stops": "", "odds": ""}), ""
     if "WHAT MUST BE KNOWN" in prompt: return json.dumps(STUDY), ""
     return json.dumps(PLAN if "Write the working plan" in prompt else judge() if "JUDGE THIS STEP" in prompt else nxt()), ""
 async def run(p, brief, started):
