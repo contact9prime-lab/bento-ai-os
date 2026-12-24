@@ -5,15 +5,15 @@
    move apps between them. Persisted in localStorage; nothing here is on the
    server, so it stays instant. */
 const DECK_DEFAULTS=[
-  ['Essentials',['brief','goals','stage','chat','office','teamchat','apps','hostscreen','remotedesk','browser','files','terminal']],
-  ['Create',['store','studio','projects','themes','personalize','gallery']],
-  ['Intelligence',['models','profile','spaces','timeline']],
-  ['Automation',['jobs','skills','mcp','telegram']],
-  ['System',['taskmgr','control','syssettings','settings','setup','users','permissions','oversight','snapshots','logs','tokens']],
-  ['Library',['docs','shortcuts','mission','train','about']],
+  ['Start here',['chat','goals','projects','jobs','studio','files']],
+  ['Every day',['brief','stage','office','browser','gallery','store','apps','teamchat','docs']],
+  ['Make it yours',['themes','personalize','skills','mcp','telegram','shortcuts']],
+  ['What it knows',['profile','spaces','timeline','models']],
+  ['System',['settings','taskmgr','terminal','hostscreen','remotedesk','control','syssettings','setup','users','permissions','oversight','snapshots','logs','tokens']],
+  ['Library',['mission','train','about']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to
-const DECK_FOLDED_AT_FIRST=['Intelligence','System','Library'];
+const DECK_FOLDED_AT_FIRST=['Make it yours','What it knows','System','Library'];
 let DECK=null;
 /* ---- the full app wall ----
    Scrolling up over the tiles (or over bare wallpaper) grows the deck into the

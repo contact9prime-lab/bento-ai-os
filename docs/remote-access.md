@@ -81,8 +81,54 @@ kept on the phone. No page, chat or file of yours is stored there.
 
 <img src="screenshots/phone-layout-offline.png" alt="An installed Bento on a phone when the machine can't be reached: what to check, a Try again button, and a line that it keeps trying" width="300">
 
-Notifications from Bento to a phone are not built yet. Until they are, approvals reach you
-through Telegram or WhatsApp when you're away from the page.
+### Notifications on your phone
+
+Bento can tell your phone or another browser when something needs you and no page of it is open in
+front of you. Turn it on from the device itself: **More** on a phone, or **Settings → Channels →
+Notifications**, then **Turn on**. **Send a test** shows you one.
+
+<img src="screenshots/push-phone.png" alt="Settings, Channels, Notifications on a phone: on for this device, Send a test, and the list of your devices" width="300">
+
+What each device hears about is yours to tick:
+
+| Kind | When |
+|---|---|
+| Steps that need your yes | An agent, a mission or an app is waiting for you. |
+| Things in your Brief that need you | A mission filed something that needs you or a decision. |
+| Today's step for a goal | Once a day, after eight in the morning. |
+| Long work that finished | An app, a project step, a mission, or a chat answer that took over a minute. |
+| Security | A sign-in from a new place, or something Bento stopped. |
+
+**What it needs.** A page over https: browsers don't allow notifications on a plain
+`http://192.168…` address. Tailscale, a Cloudflare tunnel or your own certificate all give you one.
+On an iPhone or iPad, add Bento to the Home Screen first and turn notifications on in there. That
+needs iOS 16.4 or newer. The card says which of these is missing.
+
+**What the lock screen shows.** Who asks and what kind of step, in Bento's words: "Your agent wants
+to run a command on this machine." It never shows the command, a file, a title from your Brief or
+what an agent wrote. Tap it and the page opens at the approval, the goal, the app or the chat.
+
+**When it stays quiet.** Nothing is sent while a Bento page of yours is in front of you, on any
+device. A sign-in from a new place is the exception. Between ten at night and eight in the morning
+only approvals, security and work you started yourself come through. An hour holds 30 notices at most, and a newer one
+about the same thing takes the last one's place. When you answer an approval somewhere else, the phone's
+notice changes to say it's answered.
+
+**Who carries it.** Your browser's own push service: Google's, Apple's, Mozilla's or Microsoft's.
+Each notice is encrypted for that one browser, so the service sees when one was sent and roughly
+how big it is, and none of the words. Your devices are kept in your own account. **Remove** takes
+one off, signing out on a device stops it there, and signing out everywhere stops them all.
+
+In a terminal:
+
+```
+bento notify devices          # what hears from Bento, and when it last did
+bento notify test iphone      # send one
+bento notify off iphone       # stop one (or all of them, with no name)
+```
+
+The machine's own screen can't take these, and approvals still go to Telegram and WhatsApp when
+you've set those up.
 
 ### A page that needs your password
 

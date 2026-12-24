@@ -18,9 +18,11 @@ function omniPresence(force){
   if(!inp||inp.value||(document.activeElement===inp&&!force))return;
   // The bar is the one thing always on screen, so it is often where somebody
   // looks to ask "is it stuck?" — it answers with the step, not with "working".
+  // Home right below it says what is being made and how far it is: the bar stays an open question
+  const said=n===1&&typeof workWords==='function'&&homeBoxShown()&&!!workWords(shown[0]);
   const live=n===1?actLine(shown[0]):'';
   const want=n>1?`${agentName()} · ${n} turns running…`
-          :n?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
+          :n&&!said?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
              :(typeof isTouch==='function'&&isTouch())?`Ask ${agentName()} anything`      // no keyboard, no key hint (D10)
              :`Ask ${agentName()} anything — or press Ctrl+Space`;
   if(inp.placeholder!==want)inp.placeholder=want;   // once a second, only when it changed

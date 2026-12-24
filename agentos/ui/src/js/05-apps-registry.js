@@ -76,6 +76,7 @@ const APPS={
   snapshots:{id:'snapshots',title:'Snapshots',icon:'',w:560,h:500,desc:'Restore points — roll the OS back in time',render:renderSnapshots},
   tokens:{id:'tokens',title:'Token Analytics',icon:'',w:640,h:600,desc:'Tokens and money by LLM and account, and daily quotas',render:renderTokens},
   oversight:{id:'oversight',title:'Oversight',icon:'',w:1120,h:740,desc:'What is working, who can reach what, and what needs you',render:renderOversight},
+  work:{id:'work',title:'In progress',icon:'',w:1120,h:760,desc:'Something being made: its parts, what it looks like so far, and what happens now',multi:true,hidden:true,render:renderWork},
   goals:{id:'goals',title:'Goals',icon:'',w:1180,h:780,desc:'What you want to reach, the plan, and today\'s step',render:renderGoals},
   projects:{id:'projects',title:'Projects',icon:'',w:1120,h:760,desc:'Apps you build: a GitHub repository, Netlify and Supabase, a team and its missions',render:renderProjects},
   train:{id:'train',title:'Train',icon:'',w:1100,h:720,desc:'Make a small language model of your own: examples, a fine-tune, a check',render:renderTrain},

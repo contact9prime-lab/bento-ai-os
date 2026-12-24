@@ -89,6 +89,20 @@ On a phone the Studio shows one pane at a time: Apps, Code, Preview or Builder.
 
 ### Watching a build
 
+![A build being watched: its parts, the one being made now, and the app so far beside them](screenshots/build-parts-desk.png)
+
+You see the app's **parts**: which are done, which one is being made, and what each does. Beside them
+is the app itself. A first version is saved as soon as the page works, usually minutes before the
+build ends, and you can open and use it while the rest is added. Change it yourself in the meantime
+and your version is kept.
+
+A build runs in the background. Close the window, go to another app, or put the phone away: Home says
+how far it is, and tells you when it's ready. It ends when it's done or when nothing has happened for
+ten minutes, never because it took long.
+
+An app that wants permissions asks as it opens. In chat, anything else that takes a while shows its
+parts the same way.
+
 A build is not a spinner. The Builder panel shows, as it happens:
 
 - **what the model is saying**, one block per message, with markdown rendered;

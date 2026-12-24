@@ -262,6 +262,7 @@ DEFAULTS = {
     # Bento checks itself once a night and proposes things in the Brief (selfcheck.py, suggest.py)
     "selfcheck": {"on": True, "at": "03:30", "model": True, "review": True},
     "suggest": {"on": True, "per_day": 3},
+    "next": {"think": True},
     # Typing again while a turn is running queues the message. With this on, the agent
     # decides at each step boundary whether that message belongs to the run in flight
     # (fold it in) or is a separate ask (leave it queued for the next turn). Off = every

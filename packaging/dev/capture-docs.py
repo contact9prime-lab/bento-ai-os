@@ -66,7 +66,6 @@ async def onboarding(s: Shooter, base: str):
     await s.p.wait_for_timeout(3000)
     if not await s.p.evaluate("!!document.querySelector('.wiz.ob')"):
         await s.p.evaluate("obShow({})")
-    await s.shot("onboarding-1-name", wait=1400)
 
     await s.p.evaluate("OB.open='agent';obRender()")
     await s.shot("onboarding-2-agent")

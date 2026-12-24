@@ -72,6 +72,9 @@ or dark, plain or immersive.
 | Search | `kSearch` | A field with the magnifier inside it. The caller waits a beat after typing before it looks. |
 | Sheet | `kSheet` | One decision that needs more than yes or no (change a project, choose what deleting takes), over everything, closed with Esc or a tap outside. |
 | Canvas | `kCanvas` | A framed surface the app draws on (a graph, a chart), `height` tall, with room for zoom buttons in its corner. Always beside a list of the same things in words. |
+| Plan | `kPlan` | A thing being made, as its parts: finished ones solid, the one being made now lit, the rest in outline. The state is said in words on each. |
+| To do | `kTodo` | A plan of two to five steps inside a card, with "You" on the ones only the person can do. |
+| Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |

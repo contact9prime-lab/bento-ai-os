@@ -163,7 +163,7 @@ def test_the_app_wall_opens_over_every_window():
     bar = int(re.search(r"body\.deck-full #omnibar\{z-index:(\d+)\}", css).group(1))
     assert bar > z
     # approval cards and dialogs stay above: they live outside #desktop
-    assert "document.body.appendChild(box)" in _js("09-websocket.js")
+    assert "popsAdd(" in _js("09-websocket.js") and "document.body.appendChild(" in _js("00m-pops.js")
 
 
 def test_the_chat_drawer_is_opaque():
@@ -208,7 +208,7 @@ def test_the_shortcuts_app_is_a_built_in_app_people_can_find():
     words = re.search(r"^\s{2}shortcuts:\[([^\]]*)\]", _js("05b-places.js"), re.M).group(1)
     for w in ("keyboard", "keys", "hotkeys", "shortcuts"):
         assert f"'{w}'" in words
-    assert "'shortcuts'" in re.search(r"\['Library',\[([^\]]*)\]\]", _js("06a-deck.js")).group(1)
+    assert "'shortcuts'" in re.search(r"\['Make it yours',\[([^\]]*)\]\]", _js("06a-deck.js")).group(1)
     pal = _js("29-keyboard-palette.js")
     assert "openApp('shortcuts')" in pal.split("function keysHelp(on){", 1)[1].split("\n}", 1)[0]
     app = _js("29b-shortcuts-app.js")

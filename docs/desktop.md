@@ -76,6 +76,41 @@ Removing an icon only takes it off the dock. The app is still in the Launcher, t
 and the deck. The toast says so and offers **Undo**. To put it back later, right-click the app in
 the Launcher → **Pin to dock**.
 
+A new desktop's dock holds six apps: Chat, Goals, Projects, Missions, App Studio and Files. A dock you
+arranged yourself is left alone.
+
+### Home
+
+![Home under the ask bar: two things waiting, the app being made with its parts, and what's next](screenshots/home-desk.png)
+
+With no window open, Home sits under the ask bar. It shows only what is true now, in this order:
+
+- **Waiting for you**: a step that needs your yes, and what the Brief holds for you. You can answer here.
+- **Today's step** of a goal.
+- **Working on it now**: what is being made, how many of its parts are done and the one in hand. Tap
+  it to watch, look at it so far, or stop it.
+- **Just finished**: open it, or put the line away.
+- **What's next**: one thing, why it matters, and the plan for it. Your steps are marked "you".
+  **Start** sends it as your message in that thing's own chat, so every step still asks as usual.
+  **Not now** brings it back in three days. **Never** doesn't.
+
+When something is finished your AI works out what would matter next, at most six times a day and with
+none of its tools. Settings → Agents → **Plans ahead** turns that off. What plain rules find, such as a
+goal with no plan or a built site that isn't online, still shows.
+
+![Home on a phone, the same things in the same order](screenshots/home-phone.png)
+
+In a terminal: `bento home`, and `bento next`.
+
+### Messages that pop up
+
+Everything that pops up is in one column at the bottom right, on a phone above the tabs. Nothing lands on
+top of anything else. At most three show at once, the same message counts up instead of repeating, and
+each stays as long as it takes to read. A question stays until it's answered; if you leave it, it
+tucks into a small line you can open again.
+
+![A question, an update and a message in one column, none over another](screenshots/popups-desk.png)
+
 ### Questions from the prompt bar
 
 ![Chat's sidebar with a "From the prompt bar" group: each question asked from the bar is its own
@@ -705,7 +740,8 @@ allowed it.
 
 **A step that needs your yes** shows as a card above the tabs wherever you are, and Home counts it
 under Waiting for you. A badge on Home is a step waiting for a yes. A badge on Brief is something a
-mission filed.
+mission filed. With Bento closed, [a notification](remote-access.md#notifications-on-your-phone)
+can tell you instead. Turn it on under More.
 
 <img src="screenshots/phone-layout-approval.png" alt="An approval card on a phone above the ask bar and the tabs, with what the agent said it is for, the command, and Allow and Deny" width="300"> <img src="screenshots/phone-layout-chat.png" alt="Chat full screen on a phone with a back arrow, the question, the agent's answer and the composer above the tabs" width="300">
 

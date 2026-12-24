@@ -33,7 +33,7 @@ def machine(tmp_path, monkeypatch):
     usersmod.set_current("")
     # A machine that finished setup before the first question existed: every step is on
     # the rail, so the step numbers below are the catalogue's (`n`). A new machine is
-    # asked one thing first; `test_a_new_machine_is_asked_one_agent_or_a_company` walks it.
+    # asked one thing first; `test_a_new_machine_is_asked_what_it_is_for` walks it.
     cfg = cfgmod.load_config()
     cfg["setup_complete"] = True
     yield cfg, Store(tmp_path / "agentos.db")
@@ -226,14 +226,15 @@ def test_the_second_account_is_an_executor_unless_asked_otherwise(machine, monke
     assert usersmod.by_name("bob")["role"] == "executor"
 
 
-def test_a_new_machine_is_asked_one_agent_or_a_company(machine, monkeypatch, capsys):
+def test_a_new_machine_is_asked_what_it_is_for(machine, monkeypatch, capsys):
     cfg, store = machine
     cfg["setup_complete"] = False
-    # step 1 is the account (unasked here: the suite's home is exempt), step 2 the question;
-    # one agent, mostly for a founder, no screen of its own
-    drive(monkeypatch, ["2", "1", "1", "n", "q"])
+    cfg["default_model"] = "ollama/x"
+    # account, brain, then what you came for (3): the sentence, and Enter takes the guess
+    drive(monkeypatch, ["3", "a landing page for my bakery", "", "q"])
     setup_tui.run(cfg, store)
     saved = cfgmod.load_config()
-    assert saved["onboarding"]["shape"] == "one" and saved["persona"] == "founder"
-    assert [s["id"] for s in ob.state(saved, store)["steps"]] == [x for x in ob.PLANS["one"] if x not in ("goal", "project", "app")]
-    assert "a shows them" in capsys.readouterr().out
+    assert saved["onboarding"]["outcome"]["kind"] == "project"
+    assert [s["id"] for s in ob.state({**saved, "setup_complete": False}, store)["steps"]] == [*ob.CORE, "project"]
+    out = capsys.readouterr().out
+    assert "a shows them" in out and "Run a company" in out

@@ -54,6 +54,8 @@ from . import suggest as suggestmod
 from . import avatars as avatarsmod
 from . import playground as playgroundmod
 from . import phonelive
+from . import works as worksmod
+from . import webpush as webpushmod
 from . import drama as dramamod
 from . import dispatch as dispatchmod
 from . import arena as arenamod
@@ -274,6 +276,7 @@ def _say_if_no_jail() -> None:
 
 @app.on_event("startup")
 async def startup():
+    worksmod.SERVING[0] = True
     with contextlib.suppress(Exception):
         await asyncio.to_thread(_say_if_no_jail)
     cfg = cfgmod.load_config()
@@ -309,6 +312,13 @@ async def startup():
     except Exception as e:
         print(f"  ! could not bring the accounts up to date: {e}")
     store = Store(cfgmod.DB_PATH)
+    with contextlib.suppress(Exception):
+        # the false alarm a first account left on every machine before 0.114 (users.adopt)
+        from . import ledgerfix
+        if usersmod.enabled() and (took := ledgerfix.moved_to_account(
+                store.db, store.path, [(u["id"], usersmod.db_for(u["id"])) for u in usersmod.list_users()])):
+            store.log("security", "the ledger's marker named rows the first account took with it, not deleted ones: "
+                                  f"they are in account {took} and check out")
     toolbox = Toolbox(cfg, store)
     clients: set[WebSocket] = set()
     # ws -> the account that owns the socket, from its signed cookie. A TURN
@@ -345,6 +355,21 @@ async def startup():
         except Exception:                                            # noqa: BLE001
             pass            # a record that could not be filed never gets in the way of a turn
 
+    def _work_seen(event: dict, uid: str):
+        """The picture of what is being made (works.py) follows the same events the screens get,
+        and tells them when it starts, gets a plan or ends. A finished one is thought about once
+        (nextup.py): what would matter next, drafted before anybody asks."""
+        try:
+            ev = worksmod.observe(event, uid)
+            if not ev:
+                return
+            loop = asyncio.get_running_loop()
+            loop.create_task(broadcast_user(ev, uid))
+            if ev.get("phase") == "end" and ev.get("ok") and (ev.get("made") or ev.get("app_id") or ev.get("total")):
+                loop.create_task(_think_ahead(uid, ev))
+        except Exception:                                            # noqa: BLE001
+            pass            # a picture that couldn't be drawn never gets in the way of the work
+
     async def broadcast(event: dict):
         """Machine-wide: a fact true for the whole box (wallpaper, an MCP consent
         prompt). A turn is NOT machine-wide — use `broadcast_user` for it."""
@@ -357,6 +382,8 @@ async def startup():
         worldmod.observe(event, usersmod.current())
         _drama_seen(event, usersmod.current())
         _handoff_seen(event, usersmod.current())
+        _work_seen(event, usersmod.current() or "")
+        _PUSH.seen(event, usersmod.current())     # a phone with nobody at the page (webpush.py)
         dead = []
         for ws in clients:
             try:
@@ -378,6 +405,8 @@ async def startup():
         worldmod.observe(event, uid)
         _drama_seen(event, uid)
         _handoff_seen(event, uid)
+        _work_seen(event, uid)
+        _PUSH.seen(event, uid)
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -583,6 +612,8 @@ async def startup():
         lambda uid: _build_user_services(uid, toolbox, broadcast))
     if not idle and not hub_only:
         _start_account_bridges()
+    if not idle:
+        _PUSH.start([u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""])
     from . import attention
     if not idle:
         asyncio.create_task(knowledge.maintenance_loop(cfg, store, broadcast))
@@ -9624,7 +9655,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             ("tool.use", "tool:llm_generate*") not in seen:
         seen.add(("tool.use", "tool:llm_generate*"))
         perms.append({"action": "tool.use", "resource": "tool:llm_generate*",
-                      "reason": "uses the AI model inside the app (appLLM/appChat)",
+                      "reason": "uses your AI inside the app",
                       "required": False})
     # calling the agent (appAgent, and the ✦ assistant appCopilot mounts on it) is its
     # own decision, agent.invoke agent:main: the agent's steps are then gated one by one
@@ -9632,7 +9663,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             ("agent.invoke", "agent:main") not in seen:
         seen.add(("agent.invoke", "agent:main"))
         perms.append({"action": "agent.invoke", "resource": "agent:main",
-                      "reason": "asks your agent to do things inside the app (appAgent, the ✦ assistant)",
+                      "reason": "asks your agent to do things inside the app",
                       "required": False})
     if _re.search(r"appData\.(get|set)", html or ""):
         perms.append({"action": "app.data.*", "resource": "app:self/data",
@@ -12886,7 +12917,8 @@ async def _flow_approval(run_id: str, name: str, args: dict, reason: str,
     # and no phone to ask, the answer is known: no, now, and the work goes on without it. A run
     # that can wait still waits, on the Brief.
     uid = usersmod.current()
-    if (origin or {}).get("agreed") is not None and not _someone_here(uid) and not _approval_phones(_run_conversation(run)):
+    if ((origin or {}).get("agreed") is not None and not _someone_here(uid)
+            and not _approval_phones(_run_conversation(run)) and not _push_reaches(uid)):
         from .policy import note_outcome
         note_outcome("nobody")
         state["store"].log("policy", f"{flow or run_id} asked for {name} with no screen open and no phone paired: not done",
@@ -13238,6 +13270,119 @@ async def _approval_send(entry: dict, ev: dict):
         await state["broadcast_user"](ev, entry.get("uid") or "")
     else:
         await state["broadcast"](ev)
+
+
+# ---- Notifications on a phone or another browser (webpush.py) --------------------
+#
+# `_PUSH.seen` is called once in each broadcast, where every event of an account already
+# passes, so no feature sends a notice of its own and none can be sent twice.
+
+def _push_asks(uid: str) -> list[dict]:
+    """The approvals this account has waiting, oldest first."""
+    return [e["ev"] for e in list((dict.get(state, "pending_approvals") or {}).values())
+            if e.get("ev") and not e["fut"].done() and _approval_mine(e, uid)]
+
+
+def _push_rows(uid: str) -> list[dict]:
+    from . import company as _companymod
+    with usersmod.as_user(uid):
+        cfg, store = state["cfg"], state["store"]
+        return briefmod.kept(store.brief_items(open_only=True), _companymod.of_mission(cfg, store),
+                             _companymod.brief_off(cfg))
+
+
+def _push_run(uid: str, rid: str) -> dict | None:
+    with usersmod.as_user(uid):
+        return state["store"].fabric_run(rid)
+
+
+def _push_log(uid: str, words: str) -> None:
+    with usersmod.as_user(uid):
+        state["store"].log("notify", words)
+
+
+_PUSH = webpushmod.Hub(home=lambda uid: usersmod.home_for(uid), asks=_push_asks, rows=_push_rows,
+                       run=_push_run, log=_push_log)
+
+
+def _push_reaches(uid: str) -> bool:
+    """Can a question reach this person on a phone or browser with every page closed?"""
+    return webpushmod.has_devices(usersmod.home_for(uid or ""), "approval")
+
+
+def _push_home() -> Path:
+    return usersmod.home_for(usersmod.current() or "")
+
+
+def _push_state() -> dict:
+    return {"devices": webpushmod.devices(_push_home()),
+            "kinds": [{"id": k, "words": w, "on": on} for k, (w, on) in webpushmod.KINDS.items()]}
+
+
+@app.get("/api/push/key")
+async def api_push_key():
+    """What this browser needs to subscribe: this machine's public key."""
+    return {"key": await asyncio.to_thread(webpushmod.public_key)}
+
+
+@app.get("/api/push/devices")
+async def api_push_devices():
+    """This account's devices, by the id the page works out for itself. Never an endpoint."""
+    return _push_state()
+
+
+@app.post("/api/push/subscribe")
+async def api_push_subscribe(body: dict):
+    b = body or {}
+    home = _push_home()
+    had = {d["id"] for d in webpushmod.devices(home)}
+    try:
+        dev = webpushmod.subscribe(home, b.get("subscription"), b.get("name") or "")
+    except webpushmod.PushError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    homes = [usersmod.home_for("")] + [usersmod.home_for(u["id"]) for u in usersmod.list_users()]
+    webpushmod.claim(home, b["subscription"]["endpoint"], homes)
+    # what is already waiting was there before they asked for notices
+    webpushmod.told(home, _push_rows(usersmod.current() or ""), time.strftime("%Y-%m-%d"))
+    if dev["id"] not in had:              # a page that checks in with the same device adds no row
+        _ledger("push.subscribe", f"device:{dev['name']}", "notifications turned on")
+    return {**_push_state(), "id": dev["id"]}
+
+
+@app.post("/api/push/unsubscribe")
+async def api_push_unsubscribe(body: dict):
+    did = str((body or {}).get("id") or "")
+    if not did:
+        return JSONResponse({"error": "Say which device."}, status_code=400)
+    gone = webpushmod.remove(_push_home(), did)
+    for name in gone:
+        _ledger("push.unsubscribe", f"device:{name}", "notifications turned off")
+    return _push_state()
+
+
+@app.put("/api/push/kinds")
+async def api_push_kinds(body: dict):
+    b = body or {}
+    try:
+        dev = webpushmod.set_kinds(_push_home(), str(b.get("id") or ""), b.get("kinds") or {})
+    except webpushmod.PushError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if not dev:
+        return JSONResponse({"error": "That device isn't on the list any more."}, status_code=404)
+    return _push_state()
+
+
+@app.post("/api/push/test")
+async def api_push_test(body: dict | None = None):
+    did = str((body or {}).get("id") or "")
+    got = await webpushmod.test(_push_home(), did)
+    out = _push_state()
+    if got["sent"]:
+        return {**out, "ok": True}
+    why = ("That's the most Bento sends in an hour. Try again later." if got["full"] else
+           next((d["last_error"] for d in out["devices"] if (not did or d["id"] == did) and d["last_error"]), "")
+           or "That device isn't on the list any more. Turn notifications on again there.")
+    return {**out, "ok": False, "error": why}
 
 
 # ---- Shell-control channel: server → browser-shell commands, with results --------
@@ -16202,7 +16347,8 @@ async def _note_sign_in(uid: str, who: str, request: Request) -> None:
                 "system", "sign-in from a new place", {"device": seen["device"], "network": seen["network"]})
         send = state.get("broadcast_user")
         if send:
-            await send({"type": "security_alert", "kind": "login.new_place", "words": text,
+            # `mine`: told to the account it happened to, on its phone too (webpush.security_note)
+            await send({"type": "security_alert", "kind": "login.new_place", "mine": True, "words": text,
                         "source": seen["network"], "count": 1, "at": time.time()}, uid)
         for _key, _ask, say in _owner_wall_phones(uid):
             with contextlib.suppress(Exception):
@@ -17816,6 +17962,7 @@ async def api_session_everywhere(request: Request, body: dict | None = None):
             return JSONResponse({"error": "no such user"}, status_code=404)
         usersmod.end_sessions(uid)
         _end_account_tokens(uid)
+        webpushmod.remove(usersmod.home_for(uid))       # a phone that is gone stops hearing too
         sealmod.drop_user(uid)
         if uid == me:
             resp.delete_cookie(remotemod.COOKIE, path="/")
@@ -17829,6 +17976,7 @@ async def api_session_everywhere(request: Request, body: dict | None = None):
         r["sgen"] = int(r.get("sgen") or 0) + 1
         cfgmod.save_config(cfg)
         _end_account_tokens("")
+        webpushmod.remove(usersmod.home_for(""))
         resp.delete_cookie(remotemod.COOKIE, path="/")
         _ledger("session.end", "machine", "signed out everywhere")
     await _ws_recheck()
@@ -17877,6 +18025,19 @@ def _may_add(me: str, scope: str, tenant: str) -> str:
     return "only an admin can add an account here"
 
 
+def _drop_ownerless_sockets() -> None:
+    """The first account exists now, so a socket opened before it belongs to nobody. Its owner is
+    read once, at connect, so left open it went on acting as the machine: the first app somebody
+    asked for in setup was filed under no account and their Home never showed it. Closed once the
+    answer (and its cookie) has left; a page comes straight back as the person."""
+    async def close():
+        await asyncio.sleep(1.0)
+        for ws in [w for w, uid in list(state.get("client_uids", {}).items()) if not uid]:
+            with contextlib.suppress(Exception):
+                await ws.close(code=4001)
+    state["ownerless_close"] = asyncio.create_task(close())      # held, or it may be collected mid-wait
+
+
 @app.post("/api/users")
 async def api_users_create(body: dict, request: Request):
     b = body or {}
@@ -17899,6 +18060,10 @@ async def api_users_create(body: dict, request: Request):
                 f"{u['name']} added, {'an Isolated Tenant' if u.get('tenant') else 'the Shared Tenant'}")
     resp = JSONResponse({"ok": True, "user": u, "signed_in": first})
     if first:
+        # its database is the account's now; the loops that hold the machine's own start a new one
+        if (old := dict.get(state, "store")) is not None:
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(old.reopen)
         # Creating the first account is what turns this into a machine that needs
         # a login — including for the person who just did it, who has no session
         # and would be bounced to a sign-in page by their own next click. They
@@ -17913,6 +18078,7 @@ async def api_users_create(body: dict, request: Request):
         _set_session_cookie(resp, request, first_tok)
         _lend_seal(resp, request, u["id"], first_tok, priv)
         priv = None
+        _drop_ownerless_sockets()
     else:
         state["store"].log("system", f"user created: {u['name']} ({u['role']})")
     return resp
@@ -18279,70 +18445,6 @@ async def api_onboarding_restart():
     cfgmod.save_config(state["cfg"])
     await state["broadcast"]({"type": "setup"})
     return onboardmod.state(state["cfg"], state["store"])
-
-
-@app.post("/api/onboarding/hello")
-async def api_onboarding_hello(body: dict):
-    """One real turn against the chosen model, so the user watches it answer.
-
-    Deliberately the ordinary chat path rather than a raw provider ping: what this
-    step is proving is that the whole stack works — provider, key, model id, the
-    agent loop — and a bare HTTP 200 from an API proves none of that.
-    """
-    from . import executors as execmod
-    model = (state["cfg"].get("default_model") or "").strip()
-    engine = execmod.resolve_engine(state["cfg"])
-    if not model and engine == "aria":
-        return JSONResponse({"error": "no model is set yet"}, status_code=400)
-    text = (body or {}).get("text") or (
-        "In two sentences: what can you do on this machine that a chat website cannot?")
-    cid = state["store"].create_conversation("✦ First hello")
-    state["store"].add_message(cid, "user", text)
-    if engine != "aria":
-        # An AI app chosen as the brain (Claude Code, Antigravity CLI) answers the hello
-        # itself: setup said "no model is set yet" here and stopped.
-        title = execmod.EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
-        knowledge.turn_started()
-        try:
-            reply, run = await asyncio.wait_for(execmod.forward(
-                engine, text, state["cfg"], execmod.default_workspace(state["cfg"]), tools=()),
-                timeout=180)
-        except asyncio.TimeoutError:
-            return JSONResponse({"error": f"{title} did not answer within three minutes."},
-                                status_code=504)
-        finally:
-            knowledge.turn_ended()
-        reply = (reply or "").strip()
-        if not reply or reply.startswith("[error]"):
-            return JSONResponse({"error": f"{title} could not answer: {reply[7:].strip() or 'no reply'}"},
-                                status_code=400)
-        state["store"].add_message(cid, "assistant", reply,
-                                   {"engine": engine, "exec_session": getattr(run, "session_id", "") or ""})
-        return {"ok": True, "model": title, "reply": reply, "conversation_id": cid}
-
-    async def emit(_ev):
-        pass
-
-    async def approver(*_a, **_k):
-        return False        # a hello never needs to touch anything
-
-    agent = Agent(state["cfg"], state["toolbox"], model, emit, approver,
-                  conversation_id=cid, surface="gui")
-    knowledge.turn_started()
-    try:
-        res = await asyncio.wait_for(
-            agent.run([{"role": "user", "content": text}]), timeout=120)
-    except asyncio.TimeoutError:
-        return JSONResponse({"error": f"{model} did not answer within two minutes — "
-                                      f"check the model name and key in Settings → "
-                                      f"AI providers"}, status_code=504)
-    except Exception as e:
-        return JSONResponse({"error": f"{model} could not answer: {e}"}, status_code=400)
-    finally:
-        knowledge.turn_ended()
-    reply = res.get("content") or "(no text came back)"
-    state["store"].add_message(cid, "assistant", reply, {"steps": res.get("steps") or []})
-    return {"ok": True, "model": model, "reply": reply, "conversation_id": cid}
 
 
 @app.post("/api/onboarding/agent")
@@ -25803,7 +25905,7 @@ async def api_browser_own():
     return _ownb_status()
 
 
-async def _ownb_install(uid: str, force: bool):
+async def _ownb_install(uid: str, force: bool, asked: bool = True):
     loop = asyncio.get_running_loop()
     told = {"at": 0.0}
 
@@ -25823,7 +25925,7 @@ async def _ownb_install(uid: str, force: bool):
                 else "not fetched: " + str(res.get("words") or "")[:300])
         with contextlib.suppress(Exception):
             state["store"].log("browser", f"Bento's own browser: {res.get('words')}"[:300])
-    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")),
+    await state["broadcast_user"]({"type": "browser_own", "phase": "done", "ok": bool(res.get("ok")), "asked": asked,
                                    "words": res.get("words", "")}, uid)
 
 
@@ -25836,7 +25938,7 @@ async def _ownb_auto():
             return
         _ownb.note_try()
         _OWNB["got"] = _OWNB["total"] = 0
-        _OWNB["task"] = asyncio.create_task(_ownb_install("", False))
+        _OWNB["task"] = asyncio.create_task(_ownb_install("", False, asked=False))
     except Exception as e:      # noqa: BLE001  a start never fails on this
         with contextlib.suppress(Exception):
             state["store"].log("browser", f"Bento's own browser was not fetched: {e}"[:300])
@@ -26375,6 +26477,113 @@ def _goal_full(g: dict) -> dict:
                  if not x.get("gone") and x.get("kind") != "goal"]
     v["busy"] = _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], "")
     return v
+
+
+# ---------------------------------------------------------------------------
+# Home: what waits, what is being worked on, what was finished, and the next thing
+# ---------------------------------------------------------------------------
+
+def _home_view() -> dict:
+    from . import home as homemod, offsite
+    cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
+    mine = [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or (e.get("card") or {}).get("goal") or e.get("name", ""),
+             "sub": (e.get("card") or {}).get("who") or ""}
+            for aid, e in (state.get("pending_approvals") or {}).items()
+            if not e["fut"].done() and _approval_mine(e, me)]
+    admin = not usersmod.enabled() or usersmod.is_admin(me)
+    extra = {"brain": execmod.has_brain(cfg), "phone": bool(onboardmod._live_channels(cfg))}
+    if admin:
+        with contextlib.suppress(Exception):
+            extra["offsite"] = offsite.done(cfg=state.machine_cfg())[0]
+    return homemod.view(cfg, store, me, mine, admin, extra)
+
+
+@app.get("/api/home")
+async def api_home():
+    """This person's Home, one answer for the desktop, the phone and `bento home`."""
+    return await asyncio.to_thread(_home_view)
+
+
+@app.get("/api/work/{wid}")
+async def api_work(wid: str, request: Request):
+    """One piece of work: its plan, what is happening in it, and what it made."""
+    w = worksmod.one(usersmod.current() or "", wid)
+    if not w:
+        return JSONResponse({"error": "that work is no longer kept"}, status_code=404)
+    from . import nextup
+    w = worksmod.named(state["store"], dict(w))
+    nxt = [] if w.get("live") else [r for r in nextup.candidates(state["cfg"], state["store"], [w])
+                                    if r["key"] == nextup.work_key(w)]
+    cid = w.get("cid") or w.get("id")            # a project's work shows its page as it stands
+    for p in _projects_mod().load_all():
+        if cid in (p.get("chats") or []):
+            with contextlib.suppress(Exception):
+                if _projects_mod().site_folder(state["cfg"], p) is not None:
+                    w["site"] = f"/api/site/{_site_ticket(request, p['name'])}/"
+            break
+    return {**w, "next": nxt[0] if nxt else None}
+
+
+@app.post("/api/work/{wid}/seen")
+async def api_work_seen(wid: str, body: dict = None):
+    return {"ok": worksmod.seen(usersmod.current() or "", wid, float((body or {}).get("ended") or 0))}
+
+
+@app.post("/api/next")
+async def api_next(body: dict):
+    """The person's answer to the next thing: start, later or never. Start only says which chat to
+    say it in; the page sends it there as their own message, through the gate like any other."""
+    from . import nextup
+    b, store = body or {}, state["store"]
+    key, do = str(b.get("key") or "")[:120], str(b.get("do") or "")
+    home = Path(store.path).parent
+    if do in ("later", "never"):
+        nextup.put_away(home, key, never=do == "never")
+        return {"ok": True}
+    if do == "think":                            # the switch
+        state["cfg"]["next"] = {"think": bool(b.get("on"))}
+        cfgmod.save_config(state["cfg"])
+        return {"ok": True, **nextup.settings(state["cfg"])}
+    if do != "start":
+        return JSONResponse({"error": "start, later or never"}, status_code=400)
+    row = next((r for r in nextup.candidates(state["cfg"], store, worksmod.news(store, usersmod.current() or "")) if r["key"] == key), None)
+    if not row:
+        return JSONResponse({"error": "that isn't next any more"}, status_code=404)
+    nextup.put_away(home, key)
+    ab = row["about"]
+    cid = ab.get("cid") or ""
+    if ab["kind"] == "project" and not cid:
+        cid = _projects_mod().chat(store, ab["id"])
+    return {"ok": True, "ask": row["ask"], "go": row["go"], "cid": cid, "about": ab, "title": row["title"]}
+
+
+async def _think_ahead(uid: str, ev: dict) -> None:
+    """After a piece of work ends: draft what would matter next (nextup.think), once."""
+    from . import nextup
+    with usersmod.as_user(uid or ""):
+        try:
+            cfg, store = state["cfg"], state["store"]
+            home, key = Path(store.path).parent, nextup.work_key(ev)
+            if not nextup.may_think(cfg, home, key):
+                return
+            await asyncio.sleep(2)               # the answer it finished with is being read
+            w = worksmod.named(store, dict(ev))
+            cid = w.get("cid") or w["id"]
+            asked = store.db.execute("SELECT content FROM messages WHERE conversation_id=? AND role='user' "
+                                     "ORDER BY rowid DESC LIMIT 3", (cid,)).fetchall()
+            said = store.db.execute("SELECT content FROM messages WHERE conversation_id=? AND role='assistant' "
+                                    "ORDER BY rowid DESC LIMIT 1", (cid,)).fetchone()
+            app = store.get_app(w.get("app_id") or "") if w.get("app_id") else None
+            facts = {"what it is": w["title"], "what they asked": " / ".join(str(r["content"])[:400] for r in reversed(asked)),
+                     "what was made": ", ".join(str(m.get("name") or m.get("path") or "") for m in w.get("made") or [])
+                     or (f"the app {app['name']}: {app['description']}" if app else ""),
+                     "its parts": ", ".join(p["name"] for p in w.get("parts") or []),
+                     "how it ended": str(said["content"])[:1500] if said else ""}
+            if await nextup.think(cfg, state["toolbox"], home, key, facts):
+                await state["broadcast_user"]({"type": "next", "key": key}, uid or "")
+        except Exception as e:                                       # noqa: BLE001
+            with contextlib.suppress(Exception):
+                state["store"].log("error", f"couldn't work out what's next: {type(e).__name__}: {e}"[:200])
 
 
 @app.get("/api/goals")
@@ -28539,8 +28748,10 @@ async def _run_chat(cid: str, data: dict):
             with contextlib.suppress(Exception):
                 await evsend({"type": "made", "items": made_items, "message_id": answer_mid})
         with contextlib.suppress(Exception):
+            # `background`: Bento started this turn itself (a look at a goal), so nobody waits for it
             await evsend({"type": "turn_end", "message_id": answer_mid, "user_message_id": user_mid,
-                          "seconds": round(time.time() - _turn_t0, 1)})
+                          "seconds": round(time.time() - _turn_t0, 1),
+                          **({"background": True} if data.get("_goal") else {})})
         # the slot is free: whatever the user queued and the agent left for later
         # becomes the next turn, in the order it was typed
         with contextlib.suppress(Exception):
@@ -29354,6 +29565,28 @@ async def run_build(data: dict):
         return await _run_build(data)
 
 
+BUILD_MOST_S = 3 * 3600
+
+
+async def _until_quiet(work, heard, quiet: float):
+    """Run it for as long as it keeps saying something. The build limit was ten minutes of work,
+    so an app that needed twelve was thrown away while it was being written; now it is `quiet`
+    seconds of silence, and BUILD_MOST_S whatever it says."""
+    task, t0 = asyncio.ensure_future(work), time.time()
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=5)
+            if done:
+                return task.result()
+            if time.time() - max(heard(), t0) > quiet or time.time() - t0 > BUILD_MOST_S:
+                raise asyncio.TimeoutError
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(BaseException):
+                await asyncio.wait({task}, timeout=5)
+
+
 async def _run_build(data: dict):
     cfg, store, toolbox = state["cfg"], state["store"], state["toolbox"]
     build = state["build"]
@@ -29493,7 +29726,11 @@ async def _run_build(data: dict):
             return "".join(f"\nScheduled for this app: {re.sub(r'^(already )?scheduled task [0-9a-f]+( for this app)?: ?', '', o)} "
                            f"(Missions)." for o in build_scheds)
 
+        heard = [time.time()]                    # when the builder last said or did anything
+
         async def bemit(ev):
+            if ev.get("type") != "status":       # a heartbeat isn't the model speaking
+                heard[0] = time.time()
             if ev.get("type") == "tool_end" and ev.get("name") == "schedule_task" and ev.get("ok"):
                 build_scheds.append(str(ev.get("output") or "")[:200])
             m = {"text_delta": "build_text", "thinking_delta": "build_thinking",
@@ -29589,7 +29826,7 @@ async def _run_build(data: dict):
             build["agent"] = agent
             knowledge.turn_started()
             try:
-                res = await asyncio.wait_for(agent.run(history), timeout=build_timeout)
+                res = await _until_quiet(agent.run(history), lambda: heard[0], build_timeout)
             except asyncio.TimeoutError:
                 # a timeout is NOT a user cancel: report it as such and let the
                 # caller decide whether to retry on a stronger model
@@ -29683,6 +29920,8 @@ async def _run_build(data: dict):
                     await bcast({**ev, "type": "build_tool"})
                 elif t == "tool_end":
                     await bcast({**ev, "type": "build_tool_end"})
+                    if building and not first_id and str(ev.get("name")) in ("Write", "Edit", "MultiEdit", "write_file", "replace"):
+                        await first_version()
                 elif t == "error":
                     await bcast({**ev, "type": "build_error_note"})
                 elif t == "thinking_delta":
@@ -29711,14 +29950,44 @@ async def _run_build(data: dict):
                                             + (f" · ${run.cost_usd:.2f}" if run.cost_usd else "")})
 
             pulse = asyncio.create_task(epulse())
-            relay_failed = ""
+            relay_failed = first_id = early = ""
+            building = False
+
+            async def first_version() -> None:
+                """Save what holds together so far as the person's app. The first time is the
+                moment the file is a whole page that parses, minutes before the build is over: they
+                can use it while the rest is added. After that, only over our own last version."""
+                nonlocal first_id, early, app_name
+                page, bad = execmod.read_build(co)
+                if (existing or build.get("cancel_requested") or bad or page == early
+                        or "</html>" not in page.lower() or _validate_app_html(page)):
+                    return
+                if first_id and (store.get_app(first_id) or {}).get("html") != early:
+                    return                          # the person changed it: theirs stays
+                fresh, was = not first_id, early
+                nm = (want_name or execmod._unique_app_name(store, execmod._title_of(page) or app_name)) if fresh \
+                    else (store.get_app(first_id) or {}).get("name") or app_name
+                out = await toolbox.create_app(nm, want_icon or "", prompt[:160], page, _conv=cid)
+                got = None if str(out).startswith("[error]") else _app_by_name(store, nm)
+                if not got:
+                    return
+                first_id, early = got["id"], page
+                _finish_build_checks(first_id)      # its permissions are asked as it opens, not after
+                if was:
+                    _review_after_agent_save(first_id, was)
+                await bcast({"type": "apps"})
+                if fresh:
+                    await bcast({"type": "build_first", "app_id": first_id, "name": got["name"]})
+                    await bcast({"type": "build_text",
+                                 "text": "\n— a first version is ready to open; the rest is being added now —\n"})
             bpersona = persona_for("claude-code")
             # the same schedule tool the built-in builder has, over the run bridge, so the
             # gate asks the person and the schedule is this app's
             door = execmod.open_app_door(env, cfg, toolbox, build_app_id, bapprove,
-                                         emit=bemit, tools=("schedule_task",), surface="gui",
-                                         conversation_id=cid, label="studio door")
-            if door:
+                                         emit=bemit,
+                                         tools=(("schedule_task",) if build_app_id else ()) + execmod.WORK_DOOR_TOOLS,
+                                         surface="gui", conversation_id=cid, label="studio door")
+            if door and build_app_id:
                 bpersona += SCHEDULE_NOTE.format(tool="mcp__bento__schedule_task")
 
             async def stage(label: str, task: str) -> str:
@@ -29759,8 +30028,14 @@ async def _run_build(data: dict):
 
                 # 2. BUILD — against that spec.
                 if not build.get("cancel_requested"):
+                    building = True
                     await stage("building", execmod.build_task(
-                        prompt, co, bpersona, spec=spec))
+                        prompt, co, bpersona, spec=spec, new=not existing))
+                    building = False
+
+                # What was built is the person's now: checking and polishing take as long again,
+                # and they were spent looking at a spinner. What comes out is its next version.
+                await first_version()
 
                 # 3. REVIEW — read it back adversarially, with the mechanical
                 #    findings handed over as a floor.
@@ -29800,20 +30075,28 @@ async def _run_build(data: dict):
                 await bcast({"type": "build_error_note",
                              "message": f"lost contact with the executor ({relay_failed}) — "
                                         f"installing the app it had already written"})
-            if not existing and not want_name:
+            if first_id:
+                app_name = (store.get_app(first_id) or {}).get("name") or app_name   # one app, its next version
+            elif not existing and not want_name:
                 # a new app is named by its own <title>, as one built in Chat is: the first
                 # 40 characters of the request named it "Build a volume tracker for INFY
                 # and AAPL" in the live run. A name already taken gets a number.
                 titled = execmod._title_of(html)
                 if titled:
                     app_name = execmod._unique_app_name(store, titled)
-            out = await toolbox.create_app(app_name, want_icon or (existing or {}).get("icon", ""),
-                                           (existing or {}).get("description") or prompt[:160],
-                                           html, _conv=cid)
+            now_html = (store.get_app(first_id) or {}).get("html") if first_id else ""
+            theirs = bool(first_id) and now_html not in (early, html)
+            if theirs:                       # changed by hand while it was being polished
+                await bcast({"type": "build_text", "text": "\nYou changed the app while it was being polished, "
+                                                           "so your version is the one kept.\n"})
+            out = "" if theirs or (first_id and now_html == html) else await toolbox.create_app(
+                app_name, want_icon or (existing or {}).get("icon", ""),
+                (existing or {}).get("description") or prompt[:160], html, _conv=cid)
             if str(out).startswith("[error]"):
                 await terminal({"type": "build_error", "message": str(out)})
                 return
-            built = store.get_app(app_id) if existing else _app_by_name(store, app_name)
+            built = store.get_app(app_id) if existing else store.get_app(first_id) if first_id \
+                else _app_by_name(store, app_name)
             if not built:
                 await terminal({"type": "build_error",
                                 "message": "the app was built but could not be found afterwards"})
@@ -29831,6 +30114,8 @@ async def _run_build(data: dict):
             # actually succeeded printed "no app was produced", left the preview
             # empty, and never asked for the app's permissions.
             manifest_status, remaining = _finish_build_checks(built["id"])
+            if first_id and early and _review_after_agent_save(first_id, early):
+                manifest_status = "proposed"
             await bcast({"type": "apps"})
             await terminal({"type": "build_done", "app_id": built["id"],
                             "name": built["name"], "model": "claude-code",
@@ -29900,7 +30185,7 @@ async def _run_build(data: dict):
         if not built:
             if build.get("timed_out"):
                 await bcast({"type": "build_text",
-                             "text": f"\n(build timed out after {build_timeout}s)\n"})
+                             "text": f"\n(nothing came back for {build_timeout // 60} minutes, so the build was stopped)\n"})
             try:
                 models = await providers.available_models(cfg)
             except Exception:
@@ -29954,7 +30239,7 @@ async def _run_build(data: dict):
             await terminal({"type": "build_error", "message": "build cancelled"})
         elif build.get("timed_out"):
             await terminal({"type": "build_error",
-                            "message": f"build timed out after {build_timeout}s — try a simpler "
+                            "message": f"nothing came back for {build_timeout // 60} minutes, so it was stopped. Try a simpler "
                                        f"prompt, or pick a stronger model"})
         else:
             await terminal({"type": "build_error",
@@ -30178,6 +30463,9 @@ async def ws_endpoint(ws: WebSocket):
             elif t == "price":
                 await resolve_price(data.get("id", ""), str(data.get("action") or "cancel"),
                                     float(data.get("in") or 0), float(data.get("out") or 0), uid=ws_uid)
+            elif t == "seen":
+                # is this page in front of somebody? A notice goes to a phone only when none is
+                webpushmod.PRESENCE.note(ws, ws_uid, data.get("visible"), data.get("device"))
             elif t == "queue_now":
                 # Send now on a waiting message: into the run, for whoever is working (asides.py)
                 cid = data.get("conversation_id")
@@ -30257,6 +30545,7 @@ async def ws_endpoint(ws: WebSocket):
         # registration is cleaned up
         state["clients"].discard(ws)
         state["client_uids"].pop(ws, None)
+        webpushmod.PRESENCE.forget(ws)
         with contextlib.suppress(ValueError, LookupError):
             usersmod._current.reset(_uid_token)
 

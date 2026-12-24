@@ -367,7 +367,9 @@ def systems(cfg: dict, store, live: dict | None = None, uid: str = "") -> list[d
     def _vault():
         from . import vault
         v = vault.status()
-        if v.get("locked"):
+        # sealed with the person's password and nobody signed in to this look: that is it working.
+        # The nightly check runs with nobody's key, and told every new account "Secrets isn't working"
+        if v.get("locked") and v.get("mechanism") != "sealed":
             return _sys("vault", "Secrets", "Data", "bad", _plain(v.get("detail"), 240), "settings:system")
         state = "ok" if v.get("mechanism") in ("keyring", "sealed", "service", "") else "note"
         return _sys("vault", "Secrets", "Data", state,

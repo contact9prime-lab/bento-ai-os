@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.114.0 — 2026-12-23
+
+No release notes were written for this one; the commits since 0.113.0 are what changed (`bento update` lists them).
+
+## 0.114.0 — 2026-12-23
+
+**Home**
+
+- **One home.** Under the ask box you see what waits for you, today's step, what Bento is working on, what it just finished, and one next thing. The phone shows the same, and `bento home` prints it.
+- **Six apps in front.** A new desktop's dock holds Chat, Goals, Projects, Missions, App Studio and Files. The rest are in the app wall. A dock you arranged is left as it is.
+- **What's next, with a plan ready.** When something is finished Bento works out the next thing that would matter, with its steps. Start sends it as your message; Not now and Never put it away. Settings, Agents, Plans ahead turns off the part that uses your AI. `bento next` in a terminal.
+
+**The first five minutes**
+
+- **Setup is three questions:** who you are, what it should think with, what you came for. It took 10 screens before. Everything it no longer asks is offered on Home when it would help.
+- **The thing you asked for is being made when you reach the desktop**, and opens by itself. Its permissions are asked right there.
+
+**Watching work**
+
+- **A plan you can see.** Anything that takes a while shows its parts, the one being made now, and what it looks like so far. It no longer draws a blueprint of something it is busy making.
+- **An app opens minutes into its build.** You use the first version while the rest is added. If you change it meanwhile, your version is kept.
+- **No more fifteen-minute stop.** A build ends when it has gone quiet, never because it took long.
+
+**The Town**
+
+- **Real surfaces.** Tiled roofs, stone, plaster, grass and laid paving, trees with leaves, rocks, fields and a market. Shadows cross the ground with the sun, and the sea has depth, waves on the shore and light on the bottom.
+- **Weather.** Clear, cloudy, mist, rain or snow, beside the time of day, or let it follow the day.
+- **Smoke rises from a district while somebody in it is at work**, and the engine steams while it carries work.
+- Screens without a graphics card keep the simpler drawing and cost what they did.
+
+**Pop-ups**
+
+- **One column, measured, nothing on top of anything.** At most three at a time, the same message counts up, and each stays as long as it takes to read. A question stays until it's answered and tucks away if you leave it.
+- Bento no longer opens its news over your desktop, or tells you about a background download you never asked for.
+
+**Your phone**
+
+- **Bento can reach your lock screen.** Turn on notifications under More on a phone, or Settings, Channels, Notifications. You hear when a step needs your yes, when your Brief or a goal has something for you, when long work finished, and about security. Nothing is sent while a Bento page is in front of you.
+- **It shows who asks, not the details.** A notice never carries the command, a title or what an agent wrote. Tap it and the page opens at the right place. Each one is encrypted for that one browser.
+- **You choose per device.** Tick what each phone or browser hears about, send a test, or remove it. `bento notify` does the same from a terminal.
+- **It says what's in the way.** Notifications need an https address, and on an iPhone Bento has to be on the Home Screen first. The card tells you which one is missing.
+
+**Settings and Chat**
+
+- Settings is three short groups: Your agents, Connections, This computer. Fields and buttons match the rest of Bento.
+- Chat's list shows the kinds of chat you have; the others are under More.
+
+**Fixed**
+
+- The first account now takes the page with it. What you did in the minute after making it was filed under no account.
+- An approval on Home says what it is for, not the tool's name.
+- **A new machine no longer says its ledger was tampered with.** Making the first account moved the ledger into the account and left its key and marker behind, so Bento reported deleted rows minutes after setup. They move together now. A machine already showing that alarm is put right at its next start, only when the missing rows are found, intact, in the account.
+- "Secrets isn't working" is no longer said about secrets that are sealed with your password, which is how they should be.
+- A finished app asks for new permissions when you open it, not on top of whatever you're doing.
+
 ## 0.113.0 — 2026-12-23
 
 - **Goals, projects, missions, apps and chat know each other.** A goal's page shows the projects, apps, missions and schedules made for it. A project's page shows its goal and everything made for it, and a mission and an app say which project they're for. Before, a morning check made in a project's chat was nowhere on that project.

@@ -235,9 +235,7 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
   /* never taller than the screen: the card scrolls and its buttons stay in view */
   max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
 .approval.ap-float .btns{position:sticky;bottom:-13px;background:var(--bg2);margin:11px -13px -13px;padding:11px 13px 13px}
-/* top-right, clear of the toast stack (bottom-right) that announces it, and above it:
-   on a phone the stack is full width and a toast sat over the card's Allow */
-body.dev-mobile .approval.ap-float{right:12px;left:12px;width:auto;max-width:none;top:calc(52px + env(safe-area-inset-top,0px))}
+/* where it stands: the top of the one column of pop-ups (#pops, 13-motion.css) */
 .approval.ap-flash{animation:apFlash .9s ease-out 2}
 @keyframes apFlash{0%{box-shadow:0 0 0 0 var(--warn)}100%{box-shadow:0 0 0 10px transparent}}
 @media (prefers-reduced-motion:reduce){.approval.ap-flash{animation:none;outline:2px solid var(--warn)}}

@@ -273,3 +273,31 @@ def repair(store, how: str, by: str = "a person") -> dict:
                     detail="" if after.get("ok") else str(after.get("reason") or ""))
     left = diagnose(db, path)
     return {"ok": bool(left["ok"]), "did": detail, "now": left}
+
+
+def moved_to_account(db, db_path, accounts) -> str:
+    """The machine's ledger says its newest rows are gone, and they are in an account's ledger: the
+    first account took the database over and, before 0.114, left this marker behind. Only that exact
+    row, with that exact hash, in an account of this machine proves it; then the marker is dropped and
+    written again at the next row. '' when that isn't what happened, and the alarm stands."""
+    from . import dbcrypt
+    from .memory import forget_ledger_anchor, read_anchor, verify_chain
+    got = verify_chain(db, db_path)
+    a = read_anchor(db_path) or {}
+    if got.get("ok") or got.get("reason") != "the newest rows were deleted" or not a.get("hash"):
+        return ""
+    for uid, path in accounts:
+        if not Path(path).exists():
+            continue
+        try:
+            other = dbcrypt.connect(str(path))
+            other.row_factory = dbcrypt.Row
+            row = other.execute("SELECT row_hash FROM audit WHERE seq=?", (int(a.get("seq") or 0),)).fetchone()
+            whole = bool(row) and verify_chain(other, path).get("ok")
+            other.close()
+        except Exception:                                            # noqa: BLE001
+            continue
+        if whole and constcmp.same(str(row["row_hash"] or ""), str(a["hash"])):
+            forget_ledger_anchor(db_path)
+            return uid
+    return ""

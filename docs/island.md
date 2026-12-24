@@ -67,8 +67,11 @@ Nothing in the town moves for show.
   forest, a ferry between the islands, a gondola on the canal. When one room hands work to another,
   it sets off from the first room's stop and goes to the other's. With nothing handed over it waits
   at your agent's stop.
+- **Chimneys smoke because somebody is at work.** A district's houses smoke while one of its people is
+  working, and stop when they stop. The engine steams while it carries work.
 - **Windows light up at night.** So do the street lamps and your agent's landmark.
-- **The water ripples, the boats rock and the windmill turns.** That's scenery, like the office pet.
+- **The water ripples, leaves move, gulls fly, the fountain plays and the windmill turns.** That's
+  scenery, like the office pet. So is the weather.
 
 ## Time of day
 
@@ -79,6 +82,17 @@ nothing for anybody else and nothing your agents do.
 ![The island town at night, its windows and lighthouse lit](screenshots/island-night.png)
 
 ![The canal city at night, its windows lit](screenshots/town-canals-night.png)
+
+## Weather
+
+Beside the clock you can choose **Clear**, **Cloudy**, **Mist**, **Rain** or **Snow**. **Weather: auto**
+changes a little from day to day and is never rain or snow by itself, so it can't be mistaken for a
+forecast. Snow settles on the roofs and the ground, and rain darkens the paving. Your choice is kept
+in this browser only.
+
+![The castle town in falling snow, white on its roofs and walls](screenshots/town-snow.png)
+
+![The canal city in the rain, its paving wet](screenshots/town-rain.png)
 
 ## Build it your way
 
@@ -128,3 +142,8 @@ and each room's building three meshes so it can open. It draws from the Office's
 frames a second while something moves, and none while it is covered or the tab is hidden. At rest
 the water ripples at 12 frames a second on a real graphics card and 6 on software rendering, which
 also gets no shadows.
+
+Roofs, walls, stone, grass and water have their own surfaces, drawn by the graphics card. Measured with
+software drawing they cost twice as much a frame, so a screen without a graphics card keeps the plain
+ones and the plain sea, and costs what it did before (113 ms a frame against 112). It has no weather
+to choose.

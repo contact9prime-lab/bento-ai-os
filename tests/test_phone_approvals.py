@@ -154,7 +154,7 @@ def test_phone_turns_ask_through_the_one_door():
         assert 'getattr(self.toolbox, "approve", None)' in src and "conversation_id=cid" in src
     srv = (ROOT / "agentos" / "server.py").read_text()
     assert "toolbox.approve = request_approval" in srv
-    fa = srv[srv.index("async def _flow_approval("):][:2600]
+    fa = srv[srv.index("async def _flow_approval("):][:4200]
     assert "request_approval(" in fa
 
 

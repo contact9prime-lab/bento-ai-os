@@ -251,6 +251,7 @@ function setImmersiveScene(scene){
    through :focus-within and, worse, swallow the keystrokes meant for the window.
    So the caret leaves the bar unless the bar was deliberately summoned. */
 function immersiveWinChange(){
+  if(typeof AIB!=='undefined'&&AIB.seen)setTimeout(aiBubble,60);   // back on Home, which says what finished
   if(!IMMERSIVE.on)return;
   immersiveBareAgain();
   const inp=document.getElementById('omni-in'),bar=document.getElementById('omnibar');
@@ -340,10 +341,15 @@ var HOME_GOAL={at:0,key:null};
 function homeGoal(h){
   const box=h.querySelector('.hm-goal');if(!box||typeof goalHome!=='function'||typeof GOALS==='undefined'||!GOALS)return;
   if(Date.now()-HOME_GOAL.at>30000){HOME_GOAL.at=Date.now();goalsList(Date.now()-GOALS.at>30000).then(()=>homeGoal(h))}
-  const key=goalHomeKey();if(key===HOME_GOAL.key)return;
+  // the whole of Home is this column (01j-home.js): today's step is its second section
+  const key=(typeof homeBoardKey==='function'&&HOME&&HOME.d)?homeBoardKey():goalHomeKey();
+  if(typeof homeLoad==='function'&&HOME&&Date.now()-HOME.at>60000)homeLoad();
+  if(key===HOME_GOAL.key)return;
   if(box.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;   // somebody is answering
   HOME_GOAL.key=key;
-  const el=goalHome(1);box.replaceChildren(...(el?[el]:[]));box.hidden=!el;
+  if(typeof HOME!=='undefined'&&HOME&&HOME.d)homeBoardInto(box);
+  else{const el=goalHome(1);box.replaceChildren(...(el?[el]:[]));box.hidden=!el}
+  if(typeof workBar==='function')workBar();
   h.querySelector('.hm-chips').dataset.day='';
 }
 /* Linked teams on the home screen: one chip per team with the faces of the people this

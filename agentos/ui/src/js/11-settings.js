@@ -117,17 +117,19 @@ const SETTINGS_TABS=[
   ['ai','✦','AI providers','sparkles'],
   ['agent','◈','Agents','agent'],
   ['companies','▦','Companies','bag'],
-  ['network','⌖','Network & Teams','wifi'],
-  ['permissions','⛨','Permissions','shield'],
   ['executors','⇥','Executors','executors'],
+  ['permissions','⛨','Permissions','shield'],
   ['channels','◇','Channels','channels'],
   ['accounts','✉','Accounts','accounts'],
-  ['locale','◐','Locale','locale'],
-  ['keys','⌘','Shortcuts','keys'],
-  ['voice','◉','Voice','voice'],
+  ['network','⌖','Network & Teams','wifi'],
   ['look','◧','Appearance','look'],
+  ['voice','◉','Voice','voice'],
+  ['keys','⌘','Shortcuts','keys'],
+  ['locale','◐','Locale','locale'],
   ['system','⚙','System','system'],
 ];
+/* thirteen names in one list is a list nobody reads: three short ones, by what they're about */
+var SETTINGS_GROUPS={ai:'Your agents',channels:'Connections',look:'This computer'};
 /* Team & Communications was merged into Network & Teams (2026-10): an old stored tab or link
    lands there. */
 var SETTAB_ALIAS={team:'network'};
@@ -145,7 +147,7 @@ async function renderSettings(body){
       </div>
       <div class="prefs">
         <div class="prefs-side">${SETTINGS_TABS.filter(([id])=>!zeroTabHidden(id)).map(([id,ic,label,ico])=>
-          `<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
+          `${SETTINGS_GROUPS[id]?`<span class="pgrp">${SETTINGS_GROUPS[id]}</span>`:''}<button data-t="${id}" class="${SETTAB===id?'on':''}${label.length>16?' lng':''}"><span class="psi"><i>${ic}</i>${uiIcon(ico,14)}</span><span class="pst">${esc(label)}</span></button>`).join('')}</div>
         <div class="prefs-main" id="prefs-main"></div>
       </div>
     </div>`;
@@ -310,7 +312,7 @@ function setTab(body,all){
   }
   if(want('channels')){
     P.push(`<h2>Channels</h2><p class="lead">Every way you can reach this agent, and who can use each one. ${pInfo('They all share the same agent, memory and tools. What changes is who can speak through each one and how much it’s trusted.')}</p>`);
-    P.push(`<div id="chan-list" data-f="channels telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
+    P.push(`<div id="chan-list" data-f="channels notifications push phone lock screen alert telegram whatsapp api remote tui sui gui scheduled messaging permissions"><p class="mut">checking…</p></div>`);
     setTimeout(renderChannels,0);   // live state, not part of cfg
   }
   if(want('accounts')){
@@ -342,6 +344,10 @@ function setTab(body,all){
       pRow('Look',`<button class="endbtn av-set-btn" onclick="avatarEdit('@agent')" title="Change how your agent looks">${avatarImg('@agent','av-set')}Change…</button>`
         +`<button class="endbtn" onclick="avatarDesignAsk('@agent')">✦ Describe it</button>`,
         {desc:'Its character in Chat, Logs and the Office. Pick one or describe it.',f:'agent look character avatar face appearance'}),
+      ...(zeroFace()?[]:[pRow('Plans ahead',pSwitch('s-next',!(cfg.next&&cfg.next.think===false)),
+        {desc:'When something is finished, works out what would matter next and shows it on Home.',
+         more:'At most six times a day, with your AI and none of its tools. Nothing starts until you press it. Off, Home still shows what plain rules find, such as a built site that isn’t online yet.',
+         f:'next suggest plan ahead home think proactive'})]),
       // a Zero thinks with its hub's brain: there is no AI providers tab to send it to
       ...(zeroFace()?[pRow('Brain',`<span class="mut">${esc(zeroHub())}'s</span>`,
         {desc:'Your agent thinks on '+zeroHub()+', the hub this machine belongs to.',f:'lead agent brain model provider hub zero'})]:[
@@ -773,6 +779,8 @@ function setTab(body,all){
   const sb=main.querySelector('#s-stage-big');
   if(sb){sb.onchange=()=>stageSettings({big:sb.checked});
     apiJSON('/api/stage').then(d=>{if(d.settings){STAGE.settings=d.settings;sb.checked=!!d.settings.big}}).catch(()=>{})}
+  const nx=main.querySelector('#s-next');
+  if(nx)nx.onchange=async()=>{const j=await nextSay({do:'think',on:nx.checked});if(j){cfg.next={think:!!j.think};toast(j.think?'Bento plans ahead.':'Bento waits to be asked.')}else nx.checked=!nx.checked};
   const im=main.querySelector('#s-imm');
   if(im)im.onchange=()=>setImmersive(im.checked);
   const avs=main.querySelector('#s-av-on');
@@ -1443,12 +1451,14 @@ async function renderChannels(){
   const own=d.channels.filter(c=>!c.builtin),built=d.channels.filter(c=>c.builtin);
   var html=`<h3 class="chsec">Authorization</h3><div class="pgroup chan" id="chan-auth"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Approvals</h3><div class="pgroup chan" id="chan-approvals"><p class="mut">checking…</p></div>`
+    +`<h3 class="chsec">Notifications</h3><div id="chan-push"></div>`
     +(own.length?`<h3 class="chsec">Ways to reach it</h3>`+own.map(chanCard).join(''):'')
     +(built.length?`<h3 class="chsec">Built in <span class="mut">always on</span></h3>`+built.map(chanCard).join(''):'');
   box.innerHTML=html;
   if(typeof waPanel==='function'&&document.getElementById('wa-extra'))waPanel();
   if(typeof chanAuthPaint==='function')chanAuthPaint();
   if(typeof chanApprovalsPaint==='function')chanApprovalsPaint();
+  if(typeof pushCard==='function')pushCard(document.getElementById('chan-push'));
 }
 function chanCard(c){
   const dot={on:'ok',off:'mut',needs:'warn'}[c.status]||'mut';

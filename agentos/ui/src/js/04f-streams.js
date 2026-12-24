@@ -214,7 +214,7 @@ function browserAttention(ev){
   }
   if(BROWSER_STATE.toast&&BROWSER_STATE.toast.isConnected)BROWSER_STATE.toast.remove();
   BROWSER_STATE.toast=toast(`${(typeof agentName==='function'&&agentName())||'Your agent'} is waiting for ${what} in the browser${ev.site?' on '+ev.site:''}`,
-    {kind:'warn',ms:120000,label:'Show me',go:()=>openApp('browser')});
+    {kind:'warn',ms:120000,key:'browser-wall',label:'Show me',go:()=>openApp('browser')});
   if(typeof suiAttention==='function')suiAttention();
 }
 

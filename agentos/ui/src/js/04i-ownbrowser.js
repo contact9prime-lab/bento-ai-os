@@ -67,7 +67,8 @@ async function ownbRemove(){
 }
 function ownbEvent(ev){
   if(ev.phase==='progress'){if(OWNB.st){Object.assign(OWNB.st,{busy:true,got:ev.got,total:ev.total});ownbPaintAll()}return}
-  toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
+  // one nobody asked for that didn't come is in Logs and in the Web window, not over your work
+  if(ev.asked!==false||ev.ok)toast(ev.words||'Done',{kind:ev.ok?'ok':'warn'});
   if(typeof BROWSER_STATE!=='undefined')BROWSER_STATE.status=null;
   ownbLoad().then(()=>{ownbPaintAll();if(ev.ok)refreshApp('browser')});
 }

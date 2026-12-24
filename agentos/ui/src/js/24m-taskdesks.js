@@ -66,7 +66,7 @@ function taskDeskLeaving(nextCid){
 function taskDeskDone(cid){
   const d=TASKDESK.map[cid];if(!d||d.done)return;
   d.done=true;buildPager();
-  toast(`“${d.title}” is done. Close its desktop?`,{kind:'ok',ms:120000,label:'Close',go:()=>taskDeskClose(cid)});
+  toast(`“${d.title}” is done. Close its desktop?`,{kind:'ok',ms:60000,key:'desk:'+cid,until:()=>!TASKDESK.map[cid],label:'Close',go:()=>taskDeskClose(cid)});
 }
 
 /* Close a task's desktop: its window goes, the desktops after it move down one. */

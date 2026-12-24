@@ -285,6 +285,7 @@ function convWhen(ts,long){
   if(days<7)return d.toLocaleDateString([],{weekday:'short'})+(long?' '+hm:'');
   return d.toLocaleDateString([],{day:'numeric',month:'short'})+(long?' '+hm:'');
 }
+var CONVALL=false;
 function convTab(t){CONVTAB=t;try{localStorage.setItem('chat.tab',t)}catch(e){}loadConvs()}
 async function loadConvs(){
   const box=$('#convs'); if(!box)return;
@@ -295,9 +296,14 @@ async function loadConvs(){
   if(!$('#convs'))return;
   const all=d.conversations||[],tabs=d.tabs||[];
   const tb=$('#ctabs');
-  if(tb){tb.innerHTML=tabs.map(t=>{const n=d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
-      return `<button role="tab" class="ctab${CONVTAB===t.id?' on':''}" aria-selected="${CONVTAB===t.id}" data-tab="${esc(t.id)}">${esc(t.name)}${n?` <small>${n}</small>`:''}</button>`}).join('');
-    tb.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>convTab(b.dataset.tab))}
+  // the kinds you have chats in; the empty ones are one tap away (seven chips wrapped over three rows)
+  const many=t=>d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
+  const shown=CONVALL?tabs:tabs.filter((t,i)=>!i||many(t)||t.id===CONVTAB),more=tabs.length-shown.length;
+  if(tb){tb.innerHTML=shown.map(t=>{const n=many(t);
+      return `<button role="tab" class="ctab${CONVTAB===t.id?' on':''}" aria-selected="${CONVTAB===t.id}" data-tab="${esc(t.id)}">${esc(t.name)}${n?` <small>${n}</small>`:''}</button>`}).join('')
+      +(more>0||CONVALL?`<button class="ctab ctab-more" aria-expanded="${CONVALL}" title="${CONVALL?'Show only the kinds with chats':'Show every kind of chat'}">${CONVALL?'Fewer':'More'}</button>`:'');
+    tb.querySelectorAll('.ctab[data-tab]').forEach(b=>b.onclick=()=>convTab(b.dataset.tab));
+    const mb=tb.querySelector('.ctab-more');if(mb)mb.onclick=()=>{CONVALL=!CONVALL;loadConvs()}}
   box.innerHTML='';
   const items=all.filter(c=>(c.tabs||[c.tab]).includes(CONVTAB));
   const row=c=>{

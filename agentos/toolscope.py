@@ -64,7 +64,7 @@ CORE = {
     # do things
     "write_file", "run_command", "run_python",
     # say things
-    "save_report", "llm_generate", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page",
+    "save_report", "llm_generate", "show_scene", "work_plan", "stage_file", "make_document", "make_deck", "make_sheet", "make_page",
     # what the person is trying to reach (goals.py)
     "goal_save", "goal_update", "goal_status",
     # and what they are building: a website asked for in chat was built in a loose folder without it

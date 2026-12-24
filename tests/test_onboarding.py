@@ -51,12 +51,11 @@ def test_the_account_step_is_first_and_the_first_account_is_an_admin():
 
 
 def test_every_new_setup_starts_with_an_account(monkeypatch):
-    """It is in both plans, first, and can't be skipped."""
+    """It is first, and can't be skipped."""
     monkeypatch.delenv("AGENTOS_NO_ACCOUNT_STEP", raising=False)
     assert not ob.BY_ID["account"].optional
-    for plan in ob.PLANS.values():
-        assert plan[0] == "account"
-    assert ob.plan({}) == ["account", "shape"], "a new machine: the account, then the question"
+    assert ob.CORE[0] == "account"
+    assert ob.plan({}) == ["account", "model", "outcome"], "who you are, a brain, what you came for"
     cfg: dict = {}
     with pytest.raises(ValueError):
         ob.skip(cfg, "account")
@@ -77,11 +76,10 @@ def test_an_account_ticks_the_step_and_removing_it_unticks_it(store, tmp_path,
     usersmod.reset_caches()
 
 
-def test_the_two_steps_the_machine_cannot_work_without_are_not_skippable():
-    assert not ob.BY_ID["name"].optional
+def test_the_steps_the_machine_cannot_work_without_are_not_skippable():
+    assert ob.BY_ID["name"].optional, "it is Bento until somebody names it"
     assert not ob.BY_ID["model"].optional
-    assert not ob.BY_ID["shape"].optional, "the first answer decides the rest"
-    assert all(s.optional for s in ob.STEPS if s.id not in ("shape", "name", "model", "account"))
+    assert all(s.optional for s in ob.STEPS if s.id not in ("shape", "outcome", "model", "account"))
 
 
 def test_prerequisites_point_at_steps_that_exist():
@@ -134,12 +132,6 @@ def test_deleting_the_thing_untick_the_step(store):
     assert by_id(ob.state({}, store))["agent"]["status"] == "done"
     store.delete_subagent(sid)
     assert by_id(ob.state({}, store))["agent"]["status"] == "todo"
-
-
-def test_a_conversation_is_the_evidence_that_the_model_answered(store):
-    assert by_id(ob.state({}, store))["hello"]["status"] == "todo"
-    store.create_conversation("first")
-    assert by_id(ob.state({}, store))["hello"]["status"] == "done"
 
 
 def test_a_scheduled_task_ticks_the_schedule_step(store):
@@ -335,11 +327,7 @@ def test_the_state_route_answers_with_the_whole_arc(api):
     d = c.get("/api/onboarding?all=1").json()
     assert {s["id"] for s in d["steps"]} == {s.id for s in ob.STEPS}
     d = c.get("/api/onboarding").json()
-    assert [s["id"] for s in d["steps"]] == ["account", "shape"], (
-        "a new machine is asked who it belongs to, then one question")
-    d = c.post("/api/onboarding/shape", json={"shape": "one", "use": "founder"}).json()
-    doors = {"goal", "project", "app"}          # one of them, once they say what they came to do
-    assert [s["id"] for s in d["steps"]] == [x for x in ob.PLANS["one"] if x not in doors] and d["next"] == "account"
+    assert [s["id"] for s in d["steps"]] == ["account", "model", "outcome"] and d["next"] == "account"
     d = c.post("/api/onboarding/outcome", json={"text": "I want to run a half marathon in March"}).json()
     assert d["outcome"]["kind"] == "goal" and "goal" in [s["id"] for s in d["steps"]]
     assert c.post("/api/onboarding/outcome", json={"guess": True, "text": "a website for my bakery"}).json() == {"kind": "project"}
@@ -356,7 +344,7 @@ def test_skipping_over_http_comes_back_with_fresh_state(api):
 
 def test_skipping_a_required_step_over_http_is_a_400(api):
     c, _ = api
-    assert c.post("/api/onboarding/skip", json={"step": "name"}).status_code == 400
+    assert c.post("/api/onboarding/skip", json={"step": "model"}).status_code == 400
 
 
 def test_creating_the_agent_over_http_makes_a_real_one(api):
@@ -378,13 +366,6 @@ def test_the_flow_route_rosters_the_agent_that_exists(api):
     c.post("/api/onboarding/agent", json={})
     d = c.post("/api/onboarding/flow", json={}).json()
     assert d["ok"] and d["flow"]["roster"]
-
-
-def test_hello_without_a_model_says_so_rather_than_failing_obscurely(api):
-    c, st = api
-    st["cfg"]["default_model"] = ""
-    r = c.post("/api/onboarding/hello", json={})
-    assert r.status_code == 400 and "no model" in r.json()["error"]
 
 
 def test_a_config_written_before_setup_finishes_does_not_skip_onboarding():
@@ -421,74 +402,65 @@ def test_a_machine_that_is_not_set_up_says_so_when_the_server_starts(monkeypatch
 
 
 # ---------------------------------------------------------------------------
-# The first question: one agent or a company, and setup follows the answer
+# Three questions, then the one step that does what somebody came for
 # ---------------------------------------------------------------------------
 
-def test_before_the_first_answer_a_new_machine_sees_only_the_question(store):
+def test_a_new_machine_is_asked_three_things(store):
+    """Measured on the setup this replaces (packaging/dev/first-run): eleven steps on a rail and
+    fourteen presses before anything was made."""
     st = ob.state({}, store)
-    assert [s["id"] for s in st["steps"]] == ["account", "shape"] and st["next"] == "account"
-    assert len(st["more"]) == len(ob.STEPS) - 2 and st["shape"] == {}
+    assert [s["id"] for s in st["steps"]] == ["account", "model", "outcome"] and st["next"] == "account"
+    assert len(st["more"]) == len(ob.STEPS) - 3, "nothing is gone: the rest is in the Setup app"
 
 
-def test_a_machine_set_up_before_the_question_still_sees_every_step(store):
+def test_a_machine_that_finished_setup_sees_every_step_in_the_setup_app(store):
     st = ob.state({"setup_complete": True}, store)
     assert [s["id"] for s in st["steps"]] == [s.id for s in ob.STEPS]
     assert st["more"] == []
-
-
-def test_one_agent_is_a_short_setup_and_the_rest_is_one_tap_away(store):
-    cfg: dict = {}
-    ob.set_shape(cfg, "one", "coder")
-    st = ob.state(cfg, store)
-    ids = [s["id"] for s in st["steps"]]
-    assert ids == [x for x in ob.PLANS["one"] if x not in ("goal", "project", "app")]
-    assert st["total"] == len(ids)
-    assert {"company", "agent", "flow"} <= {m["id"] for m in st["more"]}
-    # a mission brings its own people, so it is not held behind "build a specialist"
-    assert by_id(st)["schedule"]["blocked"] == []
-    assert cfg["persona"] == "coder", "the answer orders the missions offered later"
-    every = ob.state(cfg, store, show_all=True)
-    assert [s["id"] for s in every["steps"]] == [s.id for s in ob.STEPS]
+    every = ob.state({}, store, show_all=True)
+    assert {s["id"] for s in every["steps"]} == {s.id for s in ob.STEPS}
     assert by_id(every)["agent"]["extra"] is True
-    assert every["total"] == st["total"], "the count is this setup's, whatever is shown"
+    assert every["total"] == 3, "the count is this setup's, whatever is shown"
 
 
-def test_a_company_drafts_its_team_instead_of_building_one_by_hand(store):
+def test_a_company_is_a_door_like_the_others(store):
     from agentos import company
-    cfg: dict = {"agent_name": "Aria"}
-    ob.set_shape(cfg, "company", "founder")
-    st = ob.state(cfg, store)
-    ids = [s["id"] for s in st["steps"]]
-    assert "company" in ids and "agent" not in ids and "flow" not in ids
-    assert by_id(st)["company"]["status"] == "todo"
+    cfg: dict = {"agent_name": "Bento"}
+    ob.set_outcome(cfg, "company", "run a small design studio")
+    ids = [s["id"] for s in ob.state(cfg, store)["steps"]]
+    assert ids == ["account", "model", "outcome", "company"]
     raw = company.from_words("a design studio", ["sales"])
     plan, _ = company.normalize(raw, ["fetch_url", "save_report", "recall"])
     company.apply(cfg, store, plan, {})
     assert by_id(ob.state(cfg, store))["company"]["status"] == "done"
+    # somebody who had already said "a company" to the older question isn't asked again
+    older: dict = {}
+    ob.set_shape(older, "company", "founder")
+    assert "company" in ob.plan(older) and older["persona"] == "founder"
 
 
 def test_a_screen_of_its_own_adds_the_kiosk_steps(store):
     cfg: dict = {}
     ob.set_shape(cfg, "one", screen=True)
     ids = [s["id"] for s in ob.state(cfg, store)["steps"]]
-    assert {"crew", "screen", "voice"} <= set(ids)
+    assert set(ob.SCREEN_STEPS) <= set(ids)
+    assert not set(ob.SCREEN_STEPS) & set(ob.plan({}))
 
 
-def test_the_first_answer_is_checked_and_asked_again_on_restart(store):
+def test_an_older_answer_is_checked_and_starting_over_asks_again(store):
     cfg: dict = {}
     with pytest.raises(ValueError):
         ob.set_shape(cfg, "a franchise")
     with pytest.raises(ValueError):
         ob.set_shape(cfg, "one", "astronaut")
-    ob.set_shape(cfg, "company")
+    ob.set_outcome(cfg, "company", "x")
     ob.restart(cfg)
-    assert ob.shape_of(cfg) == {}
-    assert [s["id"] for s in ob.state(cfg, store)["steps"]] == ["account", "shape"]
+    assert ob.shape_of(cfg) == {} and ob.plan(cfg) == ["account", "model", "outcome"]
 
 
 def test_every_plan_names_real_steps_and_the_terminal_can_walk_them():
     from agentos import setup_tui
-    for steps in list(ob.PLANS.values()) + [ob.SCREEN_STEPS]:
+    for steps in (ob.CORE, ob.SCREEN_STEPS, [k for k in ob.OUTCOMES if k != "look"]):
         assert set(steps) <= set(ob.BY_ID)
     assert set(ob.BY_ID) <= set(setup_tui.HANDLERS)
 
@@ -509,7 +481,7 @@ def test_setup_is_not_done_until_the_account_is_made(tmp_path, monkeypatch):
         assert ob.plan({"setup_complete": True, "onboarding": {"shape": "one"}}) == ["account"], (
             "whatever it answered before")
         assert ob.needs_account({"zero": {"hub": "home", "execution": "hub"}}) is False
-        assert ob.plan({"zero": {"hub": "home", "execution": "hub"}}) == ["shape"]
+        assert ob.plan({"zero": {"hub": "home", "execution": "hub"}}) == ["model", "outcome"]
         usersmod.create("ada", "hunter2hunter")
         assert ob.needs_account({}) is False
         assert usersmod.list_users()[0]["role"] == "admin", "the first account is an admin"
@@ -526,7 +498,7 @@ def test_until_the_account_exists_every_other_step_waits_on_it(store, tmp_path, 
     usersmod.reset_caches()
     try:
         cfg: dict = {}
-        ob.set_shape(cfg, "company")
+        ob.set_outcome(cfg, "company", "a studio")
         st = ob.state(cfg, store)
         assert st["needs_account"] and st["next"] == "account"
         assert all("account" in s["blocked"] for s in st["steps"] if s["id"] != "account")
@@ -552,7 +524,8 @@ def test_the_faces_refuse_to_finish_without_the_account():
         "`bento update` asks for the account before anything new")
     js = (root / "agentos/ui/src/js/14b-onboarding.js").read_text()
     assert "Make your account first" in js
-    assert "S.needs_account" in js, "no Finish later until the account exists"
+    first = (root / "agentos/ui/src/js/14h-firstrun.js").read_text()
+    assert "S.needs_account" in js and "S.needs_account?null:" in first, "no Finish later until the account exists"
 
 
 @pytest.mark.parametrize("said,kind", [
@@ -560,17 +533,38 @@ def test_the_faces_refuse_to_finish_without_the_account():
     ("get fit", "goal"), ("write a book", "goal"), ("learn Spanish", "goal"),
     ("a website for my bakery", "project"), ("Build me an online shop for candles", "project"), ("I want a landing page", "project"),
     ("an app to track my runs", "app"), ("something that tracks what I spend", "app"), ("a tool that converts currencies", "app"),
+    ("run a small recruitment agency", "company"), ("start a design studio", "company"),
     ("hello there", ""), ("hi", "")])
 def test_what_somebody_says_picks_the_step_that_does_it(said, kind):
     assert ob.guess_outcome(said) == kind
+
+
+@pytest.mark.parametrize("said,kind,name", [
+    ("a website for my bakery", "landing", "Bakery"), ("a landing page for Harbour Yoga", "landing", "Harbour Yoga")])
+def test_the_sentence_fills_the_project_in(said, kind, name):
+    got = ob.guess_project(said)
+    assert (got["kind"], got["name"]) == (kind, name)
+
+
+def test_the_first_run_is_a_frame_of_its_own_and_starts_the_work():
+    """The sentence typed in setup never reached App Studio's new start page: the box there was empty."""
+    from pathlib import Path
+    js = Path(__file__).resolve().parents[1] / "agentos/ui/src/js"
+    first = (js / "14h-firstrun.js").read_text()
+    assert "OB1_LABELS=['You','Its brain','What you came for']" in first
+    assert "studioStart({key:'new',msg:{type:'build',prompt:text" in first, "Start builds it, with those words"
+    assert "homeMade" in (js / "01j-home.js").read_text(), "and it opens by itself when it's there"
+    news = (js / "14-docs-setup.js").read_text()
+    news = news[news.index("async function setupNews"):news.index("const WIZ_SAY_FALLBACK")]
+    assert "toast(" in news and "    obShow({step:s.id});" not in news, "something new is said, never opened over the desktop"
 
 
 def test_the_outcome_opens_one_door_and_leaves_the_others_a_tap_away(store):
     """Asked for as "a step in onboarding, outcome based: project, app, goals, what does the user intend to do"."""
     cfg: dict = {}
     ob.set_shape(cfg, "one")
-    doors = {"goal", "project", "app"}
-    for kind in ("goal", "project", "app", "look"):
+    doors = {"goal", "project", "app", "company"}
+    for kind in ("goal", "project", "app", "company", "look"):
         ob.set_outcome(cfg, kind, "something")
         ids = {s["id"] for s in ob.state(cfg, store)["steps"]}
         assert ids & doors == ({kind} if kind != "look" else set())

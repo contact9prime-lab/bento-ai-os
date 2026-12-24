@@ -205,7 +205,9 @@ def test_no_key_hints_on_a_touch_screen_and_the_legend_says_what_differs():
 
 
 def test_phone_toasts_sit_above_the_chrome_not_over_the_clock():
-    assert "body.dev-mobile #toasts{bottom:calc(var(--chrome-b)" in css("15-responsive.css")
+    pops = js("00m-pops.js")
+    assert re.search(r"#pops\{[^}]*bottom:var\(--pop-b", css("13-motion.css"))
+    assert "'#ptabs'" in pops and "'#omnibar'" in pops and "'--pop-b'" in pops, "measured, above the tabs and the ask bar"
 
 
 def test_the_phone_dock_rests_whole_at_its_left_edge():
@@ -229,19 +231,14 @@ def test_the_sign_in_page_is_the_same_product():
     assert "▲ Bento Box AI" in (ROOT / "agentos" / "__main__.py").read_text(), "the CLI banner names the product"
 
 
-def test_the_docs_step_count_matches_the_wizard():
-    """Setup's length depends on the first answer (onboarding.PLANS), so the docs give the
-    counts per answer, and they must be the wizard's."""
+def test_the_docs_say_how_long_setup_is():
+    """Three questions, then the one step that does what you came for (onboarding.CORE)."""
     from agentos import onboarding
-    words = {6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
-             13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen"}
-    readme = (ROOT / "README.md").read_text()
+    assert len(onboarding.CORE) == 3
+    assert "three questions" in (ROOT / "README.md").read_text()
     started = (ROOT / "docs" / "getting-started.md").read_text()
-    assert "one agent, or a company?" in readme
-    assert f"**One agent** is {words[len(onboarding.PLANS['one']) - 2]} steps" in started  # goal, project, app: one of the three
-    for w in words.values():
-        assert f"Setup is {w} steps" not in readme, f"README still gives one count: {w}"
-        assert f"{w} steps down the left" not in started
+    assert "three questions" in started and "twelve steps" not in started and "steps down the left" not in started
+
 
 def test_the_expose_hint_is_above_the_dock():
     assert "#expose-hint{position:absolute;bottom:calc(var(--tbh)" in css("13-motion.css")

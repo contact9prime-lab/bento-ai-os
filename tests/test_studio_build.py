@@ -150,7 +150,7 @@ def test_a_lost_stream_does_not_discard_an_app_already_written_to_disk():
     executor_path = src.split('if model in execmod.DRIVEN:', 1)[1].split("# Auto model selection", 1)[0]
     relay = executor_path.split("relay_failed = ", 1)[1]
     # the read happens AFTER the failure is caught, not instead of it
-    assert relay.index("execmod.read_build(co)") > relay.index("store.log")
+    assert relay.rindex("execmod.read_build(co)") > relay.index("store.log")
     assert "raise" in executor_path.split("except asyncio.CancelledError:", 1)[1][:40]
 
 
@@ -185,3 +185,31 @@ def test_a_name_already_in_use_is_refused_rather_than_silently_merged(tmp_path):
     other = store.save_app("Mine", "", "", "<p>b</p>")
     assert "already exists" in (store.rename_app(other, name="Taken") or "")
     assert store.get_app(other)["name"] == "Mine"
+
+
+def test_a_new_app_can_be_opened_while_the_rest_is_added():
+    """The first version is saved the moment the file is a whole page that parses, and never over
+    a version the person has changed since."""
+    import inspect
+
+    from agentos import executors, server
+    src = inspect.getsource(server._run_build)
+    fv = src[src.index("async def first_version("):src.index("bpersona = persona_for")]
+    assert '"</html>" not in page.lower()' in fv and "_validate_app_html(page)" in fv
+    assert '.get("html") != early' in fv and '"build_first"' in fv
+    assert "await first_version()" in src[src.index("async def erelay("):src.index("async def epulse(")]
+    co = {"path": "app.html", "spec": "SPEC.md", "review": "REVIEW.md", "dir": "."}
+    assert "ends in </html>" in executors.build_task("a tracker", co, "you build", new=True)
+    assert "Somebody is waiting" not in executors.build_task("a tracker", co, "you build")
+    assert executors._step_words("mcp__bento__work_plan", "x") == "planning"
+
+
+def test_an_app_asks_for_its_permissions_as_it_opens():
+    """Found in the timed first run: a new app opened on "couldn't load, approve its permissions in
+    App Studio", because the question was only in another app."""
+    from pathlib import Path
+    js = Path(__file__).resolve().parents[1] / "agentos" / "ui" / "src" / "js"
+    ask = (js / "20-permissions.js").read_text()
+    fn = ask[ask.index("async function appAsk("):ask.index("function showConsent(")]
+    assert "r.status!=='proposed'" in fn and "/manifest/approve" in fn and "setAttribute('src'" in fn
+    assert "appAsk(id.slice(3))" in (js / "04-wm.js").read_text()

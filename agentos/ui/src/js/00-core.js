@@ -378,39 +378,68 @@ function toastKind(t,act){
   if(/^[✓✔]|^(saved|done|deleted|removed|linked|copied|imported|installed|updated|allowed|granted|stopped|sent|created|applied|revoked|recorded|moved|renamed|promoted|drafted)\b|now works with/.test(s))return 'ok';
   return 'info';
 }
-/* toast(text) says something happened. toast(text,{label,go,ms,kind}) also offers
-   the one tap that deals with it. Hovering holds it (the bar pauses); a failure
-   stays twice as long as good news, because it is the one that needs reading. */
+/* toast(text) says something happened. toast(text,{label,go,ms,kind,key,until}) also offers the
+   one tap that deals with it. How they behave, and where they stand: 00m-pops.js.
+   `key` is what it's about (a newer one takes its place), `until` is asked every second and ends it. */
 function toast(t,act){
+  act=act||{};
   let box=document.getElementById('toasts');
   if(!box){box=document.createElement('div');box.id='toasts';box.setAttribute('role','status');
-    box.setAttribute('aria-live','polite');document.body.appendChild(box)}
-  const kind=toastKind(t,act);
-  const d=document.createElement('div');d.className='toast k-'+kind;
+    box.setAttribute('aria-live','polite')}
+  if(typeof popsAdd==='function')popsAdd(box);else if(!box.isConnected)document.body.appendChild(box);
+  // the glyph a caller wrote ("✓ saved") is now the icon; the words stay as written
+  const kind=toastKind(t,act),words=String(t==null?'':t).replace(/^\s*[✓✔✗✕✖⚠]\s*/,'');
+  const again=[...box.children].find(d=>d._words===words&&!d._gone);
+  if(again&&!act.key){again._again();return again}
+  if(act.key)[...box.children].forEach(d=>{if(d.dataset.key===act.key)d.remove()});
+  const d=document.createElement('div');d.className='toast k-'+kind;d._words=words;
+  if(act.key)d.dataset.key=act.key;
   if(kind==='err')d.setAttribute('role','alert');
-  const ms=(act&&act.ms)||(kind==='err'?7000:3800);
+  const has=!!(act.label&&typeof act.go==='function');
+  // as long as it takes to read, and time to reach for the button when there is one
+  const read=Math.min(9000,Math.max(3200,1800+words.length*48));
+  const ms=act.ms||Math.max(read,kind==='err'?7000:0,has?8000:0),waits=ms>=60000;
   d.style.setProperty('--toast-ms',ms+'ms');
   d.innerHTML=`<i class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${TOAST_IC[kind]}"/></svg></i><span class="toast-t"></span>`;
-  // the glyph a caller wrote ("✓ saved") is now the icon; the words stay as written
-  d.querySelector('.toast-t').textContent=String(t==null?'':t).replace(/^\s*[✓✔✗✕✖⚠]\s*/,'');
-  let h=0,left=ms,started=Date.now();
-  const leave=()=>{clearTimeout(h);if(!d.isConnected)return;
+  d.querySelector('.toast-t').textContent=words;
+  let h=0,left=ms,started=Date.now(),n=1,held=false,tuck=0,ask=0;
+  const run=()=>{clearTimeout(h);started=Date.now();h=setTimeout(leave,Math.max(900,left))};
+  const hold=()=>{if(held)return;held=true;clearTimeout(h);left-=Date.now()-started;d.classList.add('held');d.classList.remove('tucked')};
+  const free=()=>{if(!held||document.hidden)return;held=false;d.classList.remove('held');run()};
+  const seen=()=>document.hidden?hold():free();
+  const leave=()=>{clearTimeout(h);clearTimeout(tuck);clearInterval(ask);document.removeEventListener('visibilitychange',seen);
+    if(!d.isConnected||d._gone)return;d._gone=true;
     const done=()=>d.remove();
     if(typeof Motion!=='undefined')Motion.run(d,[{transform:'none',opacity:1},{transform:'translateX(40px)',opacity:0}],{duration:180,easing:'cubic-bezier(.4,0,.7,.2)'}).finished.then(done);
     else done()};
-  if(act&&act.label&&typeof act.go==='function'){
+  d._leave=leave;
+  d._again=()=>{n++;let c=d.querySelector('.toast-n');if(!c){c=document.createElement('b');c.className='toast-n';d.querySelector('.toast-t').after(c)}
+    c.textContent='×'+n;left=ms;if(!held)run();
+    const bar=d.querySelector('.toast-bar');if(bar){bar.style.animation='none';void bar.offsetWidth;bar.style.animation=''}};
+  if(has){
     const b=document.createElement('button');b.className='endbtn toast-act';b.textContent=act.label;
-    b.onclick=()=>{d.remove();act.go()};d.classList.add('has-act');d.appendChild(b);
+    b.onclick=()=>{leave();act.go()};d.classList.add('has-act');d.appendChild(b);
   }
   const x=document.createElement('button');x.className='toast-x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';
   x.onclick=leave;d.appendChild(x);
-  const bar=document.createElement('i');bar.className='toast-bar';bar.setAttribute('aria-hidden','true');d.appendChild(bar);
-  d.onmouseenter=()=>{clearTimeout(h);left-=Date.now()-started;d.classList.add('held')};
-  d.onmouseleave=()=>{started=Date.now();h=setTimeout(leave,Math.max(900,left));d.classList.remove('held')};
+  if(waits)tuck=setTimeout(()=>{if(!held)d.classList.add('tucked')},9000);      // it waits, without sitting on your work
+  else{const bar=document.createElement('i');bar.className='toast-bar';bar.setAttribute('aria-hidden','true');d.appendChild(bar)}
+  if(typeof act.until==='function')ask=setInterval(()=>{let end=false;try{end=act.until()}catch(e){}if(end)leave()},1000);
+  d.onmouseenter=hold;d.onmouseleave=free;
+  document.addEventListener('visibilitychange',seen);
+  // a flick to the side sends it away, on a touch screen
+  let x0=null;
+  d.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){x0=e.clientX;hold()}});
+  d.addEventListener('pointermove',e=>{if(x0!==null){const dx=e.clientX-x0;d.style.transform=Math.abs(dx)>6?`translateX(${dx}px)`:''}});
+  const up=e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>70){d.remove();leave()}else{d.style.transform='';free()}};
+  d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
   box.prepend(d);
-  while(box.children.length>5)box.lastChild.remove();   // never stack unbounded
+  // three at most: good news goes first, then the oldest without a button
+  const list=()=>[...box.children].filter(c=>!c._gone);
+  while(list().length>3){const l=list().reverse();
+    (l.find(c=>c!==d&&!c.classList.contains('has-act')&&!c.classList.contains('k-err'))||l.find(c=>c!==d&&!c.classList.contains('has-act'))||l[0]).remove()}
   if(typeof Motion!=='undefined')Motion.run(d,[{transform:'translateX(40px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
-  h=setTimeout(leave,ms);
+  if(document.hidden)hold();else run();
   return d;
 }
 const fmtBytes=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';

@@ -17,12 +17,10 @@ def _z(text, selector):
     return int(m.group(1))
 
 
-def test_toasts_and_a_floating_approval_sit_above_a_dialogs_backdrop():
+def test_what_pops_up_sits_above_a_dialogs_backdrop():
     motion = (CSS / "13-motion.css").read_text()
-    chat = (CSS / "09-chat-team-docs.css").read_text()
     panels = (CSS / "10-panels.css").read_text()
-    scrim = _z(motion, ".dlg-scrim")
-    assert _z(motion, "#toasts") > scrim
-    assert _z(chat, ".approval.ap-float") > scrim
-    assert _z(chat, ".approval.ap-float") > _z(motion, "#toasts")      # above the toast stack
-    assert _z(motion, "#toasts") > _z(panels, ".wiz")                   # and the setup wizard
+    # toasts, a floating approval and Bento's cards are one column now (#pops), with one layer
+    assert _z(motion, "#pops") > _z(motion, ".dlg-scrim")
+    assert _z(motion, "#pops") > _z(panels, ".wiz")                   # and the setup wizard
+    assert "#pops>.ap-float{order:1}" in motion                       # the question on top

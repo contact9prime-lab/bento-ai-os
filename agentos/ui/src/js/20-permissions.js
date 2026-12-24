@@ -259,6 +259,23 @@ function consentSay(p){
   const t=typeof pmSay==='function'?String(pmSay({action:p.action||'*',resource:p.resource||'*',effect:'allow'})):(p.action||'*')+' '+(p.resource||'*');
   const x=t.replace(/<[^>]*>/g,'').replace(/^may /,'');return x.charAt(0).toUpperCase()+x.slice(1);
 }
+/* An app that is waiting for its permissions asks for them as it opens, once in this page.
+   Before, an app somebody had just had made opened on "couldn't load, approve me in App Studio":
+   the question was in another app, and nothing said to go there. */
+var APP_ASKED=APP_ASKED||{};
+async function appAsk(id){
+  if(APP_ASKED[id])return;APP_ASKED[id]=1;
+  let r;try{r=await apiJSON('/api/apps/'+encodeURIComponent(id)+'/manifest')}catch(e){return}
+  if(r.status!=='proposed'||!r.manifest)return;
+  const frames=()=>document.querySelectorAll('iframe[src^="/api/apps/'+id+'/"]');
+  if(!((r.manifest.permissions||[]).length||r.manifest.database))return;
+  showConsent(r.manifest,[],async granted=>{
+    const x=await fetch('/api/apps/'+encodeURIComponent(id)+'/manifest/approve',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
+    if(!x.ok)return toast('That could not be saved. Try again from Permissions.',{kind:'err'});
+    frames().forEach(f=>f.setAttribute('src',f.getAttribute('src')));      // it starts again, with what it may use
+  });
+}
 function showConsent(manifest,missing,onApprove,trust){
   const perms=(manifest&&manifest.permissions)||[];
   /* Required items are deliberately locked — an app that cannot work without a
@@ -322,7 +339,8 @@ function consentDbHTML(db){
   const t=(db&&db.tables)||{},names=Object.keys(t);
   if(!names.length)return'';
   return `<div class="consent-db"><div class="consent-db-h">▦ Its own database${pInfo('A separate file on this machine, apart from Bento\'s own data. Only this app can read or change it, and only the rows of these tables. It can\'t add tables by itself: a new one asks you again.')}</div>`
-    +names.map(n=>`<div class="consent-db-t"><b>${esc(n)}</b><span>${['id',...Object.keys(t[n]||{})].map(c=>esc(c)+(c==='id'?'':' <i>'+esc(t[n][c])+'</i>')).join(', ')}</span></div>`).join('')+'</div>';
+    +names.map(n=>{const cols=Object.keys(t[n]||{}).map(c=>c.replace(/_/g,' ').replace(/ cents$/,''));
+      return `<div class="consent-db-t"><b>${esc(n.replace(/_/g,' '))}</b><span title="${esc(cols.map((c,i)=>c+': '+Object.values(t[n])[i]).join(', '))}">${esc(cols.join(', '))}</span></div>`}).join('')+'</div>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
   // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)

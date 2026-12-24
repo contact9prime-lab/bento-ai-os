@@ -50,10 +50,10 @@ def test_every_toast_can_be_dismissed_timed_and_held():
     body = src[src.index("function toast("):src.index("const fmtBytes")]
     assert "toast-x" in body and "aria-label','Dismiss'" in body
     assert "toast-bar" in body and "--toast-ms" in body
-    assert "kind==='err'?7000:3800" in body, "a failure stays longer than a success"
-    assert "onmouseenter" in body and "clearTimeout(h)" in body, "hovering holds it"
+    assert "kind==='err'?7000:0" in body, "a failure stays longer than a success"
+    assert "d.onmouseenter=hold" in body and "clearTimeout(h)" in body, "hovering holds it"
     assert "role','alert'" in body and "aria-live" in body
-    assert "box.children.length>5" in body, "the stack never grows unbounded"
+    assert "list().length>3" in body, "the stack never grows unbounded"
     motion = (CSS / "13-motion.css").read_text()
     rule = re.search(r"#toasts \.toast\{[^}]*\}", motion).group(0)
     assert "inset:auto" in rule, "the base .toast's right:14px must not offset a stacked card"

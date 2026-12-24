@@ -7,6 +7,8 @@ text came, and the presence bubble sat over the Chat composer repeating the work
 """
 from pathlib import Path
 
+from agentos.memory import Store
+
 JS = Path(__file__).parent.parent / "agentos/ui/src/js"
 CSS = Path(__file__).parent.parent / "agentos/ui/src/css"
 
@@ -79,7 +81,7 @@ def test_a_wrong_typed_skip_list_does_not_end_the_price_check():
     assert cfg["pricing_skip"] == ["custom/x"]
 
 
-def test_a_turn_that_dies_before_it_starts_ends_on_screen(monkeypatch):
+def test_a_turn_that_dies_before_it_starts_ends_on_screen(monkeypatch, tmp_path):
     """`_run_chat` frees its slot and sends turn_end on every path of its own. An exception
     above its `try` did neither: the chat read "working" until the page was reloaded."""
     import asyncio
@@ -94,6 +96,7 @@ def test_a_turn_that_dies_before_it_starts_ends_on_screen(monkeypatch):
         raise TypeError("argument of type 'bool' is not iterable")
 
     monkeypatch.setitem(server.state, "broadcast_user", fake)
+    monkeypatch.setitem(server.state, "store", Store(tmp_path / "a.db"))   # it passed only after another file made one
     monkeypatch.setattr(server, "_run_chat", dies)
     turns = {"c-dead": {"agent": None, "task": None, "model": "", "uid": ""}}
     monkeypatch.setitem(server.state, "turns", turns)
@@ -105,7 +108,7 @@ def test_a_turn_that_dies_before_it_starts_ends_on_screen(monkeypatch):
     assert "could not start" in sent[0]["message"] and "TypeError" in sent[0]["message"]
 
 
-def test_a_turn_that_ended_itself_is_not_ended_twice(monkeypatch):
+def test_a_turn_that_ended_itself_is_not_ended_twice(monkeypatch, tmp_path):
     import asyncio
     import pytest
     from agentos import server
@@ -120,6 +123,7 @@ def test_a_turn_that_ended_itself_is_not_ended_twice(monkeypatch):
         raise RuntimeError("after its own turn_end")
 
     monkeypatch.setitem(server.state, "broadcast_user", fake)
+    monkeypatch.setitem(server.state, "store", Store(tmp_path / "a.db"))   # it passed only after another file made one
     monkeypatch.setattr(server, "_run_chat", cleaned_up_then_raised)
     turns = {"c-own": {"agent": None, "task": None, "model": "", "uid": ""}}
     monkeypatch.setitem(server.state, "turns", turns)

@@ -487,6 +487,7 @@ async function usersEndEverywhere(uid,mine){
 async function usersSignOut(){
   if(!await osConfirm('Sign out?','Anything running keeps running — it belongs to '+
     'your account, not to this window.',{confirmText:'Sign out'}))return;
+  if(typeof pushForget==='function')await pushForget();   // this browser stops hearing for the account it leaves
   try{await fetch('/api/users/logout',{method:'POST'})}catch(e){}
   location.replace('/login');
 }

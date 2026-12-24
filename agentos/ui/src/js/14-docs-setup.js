@@ -75,7 +75,7 @@ async function checkSetup(){
 }
 /* A machine set up before a step existed is offered it once, as soon as the page
    loads after the update that brought it (onboarding.NEWS): the registry sign-in today.
-   Marked seen when shown, so closing it is an answer too; Settings → Run setup has it. */
+   Said in a toast with a door, never opened by itself. Marked seen when shown; Settings → Run setup has it. */
 async function setupNews(){
   try{
     const d=await fetch('/api/onboarding/news').then(r=>r.json());
@@ -83,7 +83,12 @@ async function setupNews(){
     if(!s||typeof obShow!=='function')return;
     fetch('/api/onboarding/news/seen',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({step:s.id})}).catch(()=>{});
-    obShow({step:s.id});
+    // said, not opened: it used to cover the screen on the first load after setup or an update
+    // and only on a bare desktop: over an app it sat on the button being reached for
+    const bare=()=>!document.body.classList.contains('has-win')&&!document.hidden;
+    for(let i=0;i<120&&!bare();i++)await new Promise(r=>setTimeout(r,5000));
+    if(!bare())return;
+    toast('New in Bento: '+s.title+'.',{label:'Look',go:()=>obShow({step:s.id}),ms:9000,until:()=>!bare()});
   }catch(e){}
 }
 const WIZ_SAY_FALLBACK={

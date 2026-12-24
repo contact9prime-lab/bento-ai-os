@@ -137,8 +137,34 @@ some stub installation which works for iOS and android". Nine rules:
   the page never is. Registered only in a secure context, never in SUI or a kiosk.
 - **Install is said as it is**: `beforeinstallprompt` gives the one-tap button, iOS gets the two taps in
   words, and plain HTTP says it is a shortcut and what gives the full install. No dead Install button.
-- **Not built, and the docs say so**: push notifications (they need HTTPS and a subscription per phone).
+- **Push notifications are built** (`agentos/webpush.py`, the next section but one). They need HTTPS and a subscription per phone.
   Approvals away from the page still go to Telegram and WhatsApp.
+
+**A notice reaches the lock screen when no page is in front of the person** (`agentos/webpush.py`, `_PUSH.seen` in both
+broadcasts, `/api/push/*`, `06e-push.js`, `push`/`notificationclick` in `/sw.js`, `bento notify`;
+`docs/remote-access.md#notifications-on-your-phone`, `tests/test_web_push.py`, live run `packaging/dev/web-push/run.py` with
+`standin.py`, a push service that checks the signature and opens what it was sent). Nine rules:
+- **One seam**: `Hub.seen` is called once in `broadcast` and once in `broadcast_user`, and decides from the event. A feature
+  never sends a notice of its own. A new kind of news is a row in `EVENTS` and a `*_note` function.
+- **The words are webpush.py's.** Who asks and `approvalcard.GOALS`' phrase; a count for the Brief and goals. Never a command,
+  an argument, the agent's sentence, a title, an alert's `words` or an error. A tool with no phrase "wants to take a step",
+  because an MCP tool's name is a stranger's text.
+- **An endpoint is somebody else's address**: https on a host in `HOSTS`, judged when kept AND when sent, through netguard,
+  no redirect followed. `AGENTOS_PUSH_HOSTS` (host:port) is the tests' stand-in.
+- **`push.json` is the account's, `push.key` the machine's**, both 0600 SECRET_FILES. The key travels in the sealed backup,
+  because every subscription is bound to it: a new key means every phone turns it on again. One browser belongs to one
+  account (`claim`); sign-out on it, and everywhere, takes it off. No route returns an endpoint.
+- **"In front of" is said by the page** (`seen` over the socket, on show and hide and every 30 s, stale after `SEEN_S`), never
+  guessed from an open socket. The machine's own screen is never hidden, so there it counts for 5 minutes after a touch.
+  `login.new_place` is sent all the same: the page that is open may be the stranger's.
+- **An answered approval is REPLACED by a quiet notice, never closed silently**: Safari takes the permission away from a
+  site whose push shows nothing. So the worker shows something for every push, whatever arrived.
+- **The worker opens a name, never an address** (`/?n=kind:name`, `PUSH_GO`, a closed list), so it still can't be sent
+  anywhere, and its one fetch job is unchanged.
+- **Quiet by rule**: one tag per thing a notice is about, `HOUR_MAX` with `RESERVED` for approvals and security, the Brief and goals wait for
+  `MORNING`, an item is told once. A device that hears about approvals counts as somebody a goal's own step can ask.
+- **No agent tool.** Headless Chromium's small shell reads every notification as denied: use `channel="chromium"`, whose real
+  worker takes a push over CDP (`ServiceWorker.deliverPushMessage`). Not run: a real phone and the real push services.
 
 **A chat turn that dies before it starts ends on screen** (`server.run_chat`'s except, `usage.skipped`;
 `tests/test_chat_liveness.py`). Found taking the phone pictures: a throwaway config said `pricing_skip: true`,
@@ -618,6 +644,29 @@ once they answered, none before; the others stay under more steps. What they sai
 `executors.child_env`). Measured on 2.1.355: about two minutes, and the desk master answered "being drafted now, nothing is
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
 variable at 3000. The per-server `timeout` does not cover it.
+
+## Home, work you can watch, and what's next
+
+`agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),
+`01j-home.js` (every surface), `28-workboard.js`, `bento home|next`; `docs/desktop.md#home`, `tests/test_home_works_next.py`, live
+`packaging/dev/home/run.py` and the timed first run `packaging/dev/first-run/walk.py`. Asked for as "how can we further improve the experience of
+the whole bento box", "do all", and "it needs that intuitiveness to guess the next important thing and start planning". Eleven rules:
+- **Home is one answer** for the desktop, the phone and `bento home`. A new thing that waits goes in `home.waiting`, never on a surface.
+- **Work is read off the broadcast** (`works.observe`): a feature never reports progress itself. The parts come from `work_plan`, the worker's own
+  list, field by field; a blueprint is for a real thing somebody asked about, never for what is being made (`stage.BP_LINE`).
+- **A build is saved as soon as its page works** (`first_version` in `_run_build`), never over a person's change, and what it asks for is
+  asked as its window opens (`appAsk`). Measured with real Claude Code: usable at 267 s, and 765 s before.
+- **A build ends when it is quiet** (`_until_quiet`, `build_timeout` seconds of silence), never because it took long.
+- **What's next is plain rules first** (`candidates`, heaviest first), and at most `PER_DAY` drafted plans by `ask_fenced` with no tools
+  (`read_plan` refuses anything about security, money or messaging others). Start sends the person's own message; nothing starts itself.
+- **Setup is three questions** (`onboarding.CORE`); what it stopped asking is a row in `nextup._machine`, offered once it is worth something.
+- **The first account takes the page with it** (`connectAgain`, `_drop_ownerless_sockets`): the socket was opened as nobody, so the first build was
+  filed under no account and Home stayed empty while it was made.
+- **The line about work says the thing's name** (`workWords`), never "Read · SPEC.md · step 6". The ask bar stays a question while Home says it.
+- **Never copy files into a running harness's tree**: the integrity watcher stops its agents, correctly, and the run looks hung.
+- **Pop-ups are one measured column** (`00m-pops.js`, `popsAdd`): a new one joins it, takes `until` when it can stop being true, and never says a
+  background job nobody asked for has failed.
+- **The dock's six are a new desktop's** (`dock` default); an arranged one is never touched.
 
 ## What belongs together, and a tool for every part
 
@@ -3750,6 +3799,11 @@ Five rules:
 - **A row is restored only from a copy that proves itself**: a snapshot or `.before-restore-*` whose row is signed
   with this key and fits between its neighbours here. A snapshot is a file copy locked with the live home's key, so
   `_read_row` tries that key too. What the row said is kept in `ledger-restored/` (a SECRET_DIR) first.
+- **The ledger's key and marker move with the ledger** (`users.adopt`, `Store.reopen`, `ledgerfix.moved_to_account`;
+  `tests/test_ledger_first_account.py`). Found by the timed first run: every machine whose first account was made in setup
+  raised "the newest rows were deleted", because `ledger.anchor` stayed behind naming rows the account now held, and the
+  machine's loops went on writing into the moved file. An older machine is put right at start only when that exact row, by
+  hash, is in an account's ledger that checks out. A file `adopt` moves must take everything that describes it.
 - **Deleted rows and a lost key have no way back here**, and the dialog says so instead of offering a button.
 - **Only a person repairs**: an admin, `repair` typed, a `ledger.repair` row; a SECURITY_MODULE; no agent tool.
 
@@ -4251,6 +4305,7 @@ guidelines and based on that we should have components and only those components
 - **Text nodes only**, and icons from `UI_ICONS` drawn as SVG elements (`kIc`), never markup.
 - **The chat panel is the one part the kit doesn't draw** (`kChat` wraps 04a's pinned panel); `kSheet`, `kSearch` and `kCanvas`
   (a framed surface the app draws on, always beside the same things in words) are the kit's.
+- **Settings' rail is three groups** (`SETTINGS_GROUPS`, by the first tab of each), and Chat lists only the kinds of chat somebody has (More shows the rest).
 - **The screens not on it yet are drawn by one late file** (`53-kit-older.css`: `.endbtn`, `.pact`, `.item`, `.pgroup`,
   `.seg`, `.reg-card`… under `body.immersive`, tokens only). Asked for as "also the ui fix em all". Settings, Chat, App
   Studio's editor and the Registry's get, publish and account cards keep their markup, because their tests read it line
@@ -4571,6 +4626,12 @@ Eight rules:
 - **The hour is an input, per browser** (`island.hour` in localStorage, read only in 24t). Live by default,
   repainted a quarter of an hour at a time; lit windows are `toneMapped:false`. At rest the water is the
   only thing moving (and a windmill's sails), at 12 frames a second when `OF3.hq` and 6 otherwise.
+**The town looks real only where a graphics card draws it** (`24tb-townlook.js`: `islSurface` by kind `ISL_K`, `islWaterF`, `islAir`, `islWeather`;
+`tests/test_townlook.py`). Asked for as "the town is getting boring, make it more realistic". Five rules: a surface's kind is a vertex attribute and one
+shader draws them all, so the baked mesh stays one mesh; with software drawing (`OF3.hq` false) every material is the plain one, because the same
+shader took a frame from 112 to 273 ms; smoke rises only from a district with somebody at work and steam only from a carrier carrying work (a new thing
+that moves answers "because of what?" or is named scenery in the docs); weather by itself is never rain or snow, which would read as news; the sun crosses
+the picture so shadows are seen, and nights stay bright enough to read.
 The Town scene is Office HQ with `OFFICE_SCENE.island` (body gets `imm-hq` and `imm-island`): a town
 switch restarts the scene as an HQ switch does.
 **The Town is where Bento opens, and its labels are doors** (`IMMERSIVE.chosen`, `zeroScreen`, `townIntro`

@@ -334,8 +334,9 @@ def test_the_tabs_get_out_of_the_way_of_the_keyboard():
 
 
 def test_the_approval_card_sits_above_the_tabs_and_above_homes_ask_bar():
-    assert re.search(r"body\.phone \.approval\.ap-float\{[^}]*bottom:calc\(var\(--chrome-b\)", CSS)
-    assert re.search(r"body\.phone\.ph-t-home:not\(\.has-win\) \.approval\.ap-float\{[^}]*bottom:", CSS)
+    # it stands in the one column of pop-ups, which is measured clear of the tabs and the ask bar
+    pops = (ROOT / "agentos/ui/src/js/00m-pops.js").read_text() if "ROOT" in globals() else (JS / "00m-pops.js").read_text()
+    assert "'#ptabs'" in pops and "'#omnibar'" in pops
 
 
 def test_chats_composer_is_one_row_on_a_phone():
@@ -432,7 +433,8 @@ def test_the_worker_keeps_only_the_offline_screen():
     assert "/api" not in code and "index.html" not in code
     # only a page being opened is touched; every other request goes straight to the network
     assert "r.mode!=='navigate'" in code and "r.method!=='GET'" in code
-    assert "push" not in code.lower()      # not built yet, so not claimed
+    # notices are words shown once, never kept (tests/test_web_push.py has the rest)
+    assert "indexedDB" not in code and code.count("caches.open(") == 1
 
 
 def test_the_offline_screen_needs_nothing_from_the_network():

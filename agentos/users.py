@@ -581,16 +581,26 @@ def adopt(uid: str) -> None:
         s = src_db.with_name(src_db.name + suffix)
         if s.exists():
             shutil.move(str(s), str(h / s.name))
-    for name in ("soul.md", "assets", "whatsapp", "mcp-clients.json"):
+    for name in ("soul.md", "assets", "whatsapp", "mcp-clients.json", "push.json"):
         s = cfgmod.AGENTOS_HOME / name
         if s.exists():
             shutil.move(str(s), str(h / name))
+    # The ledger's key and its newest-row marker go with the ledger. Left behind, the marker said
+    # the machine's new, empty ledger had lost its rows, and every machine raised a tamper alarm a
+    # few minutes after its first account was made.
+    from . import integrity
+    from .memory import LEDGER_ANCHOR, LEDGER_KEY
+    for name in (LEDGER_KEY, LEDGER_ANCHOR, "ledger.restart.json", "ledger-restored"):
+        s = cfgmod.AGENTOS_HOME / name
+        if s.exists():
+            shutil.move(str(s), str(h / name))
+            integrity.noted(s)
+            integrity.noted(h / name)
     machine = cfgmod.load_config()
     own = {k: machine[k] for k in USER_KEYS if k in machine}
     own.setdefault("setup_complete", bool(machine.get("setup_complete")))
     _carry_secrets(uid, own)
     cfgmod.write_private(cfg_path_for(uid), json.dumps(own, indent=2))
-    from . import integrity
     integrity.noted(cfg_path_for(uid))
     cfgmod.save_config(machine_view(machine))
     # and out of the live machine dict too, or its bridge kept polling the first
@@ -997,7 +1007,7 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # when Bento checks itself and whether it suggests things to me (selfcheck.py,
              # suggest.py). Mine: they read my own chats and missions, and what they spend is
              # two short AI calls a night on whatever brain I already use.
-             "selfcheck", "suggest",
+             "selfcheck", "suggest", "next",
              # who I am, as the Missions catalogue asks it (founder / coder /
              # consultant). A filter over which standing jobs are offered first —
              # personal by the same test: it costs nothing and reconfigures nothing.
