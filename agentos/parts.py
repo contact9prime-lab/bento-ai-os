@@ -38,8 +38,8 @@ FAMILIES: dict[str, dict] = {
                   "read": ("company_status",), "make": ("new_company", "add_to_company"),
                   "change": ("company_edit", "open_company", "department_task")},
     "missions": {"title": "Missions", "what": "standing work and schedules, and how the last runs went",
-                 "read": ("list_flows", "mission_status", "schedule_list"), "make": ("create_flow", "schedule_task"),
-                 "change": ("run_flow", "enable_flow", "schedule_change")},
+                 "read": ("list_flows", "mission_status", "schedule_list"), "make": ("create_flow", "schedule_task", "work_on_goal"),
+                 "change": ("run_flow", "enable_flow", "schedule_change", "mission_tell")},
     "agents": {"title": "Agents", "what": "the specialists: what each is for, its tools and its brain",
                "read": ("agent_list",), "make": ("create_subagent",),
                "change": ("agent_edit", "set_agent_brain", "delegate")},
@@ -47,7 +47,7 @@ FAMILIES: dict[str, dict] = {
              "read": ("app_list", "read_app_data"), "make": ("create_app",), "change": ("ask_app", "update_app_data")},
 }
 #: The tools this module brings; the rest of the table was here before it.
-TOOLS = ("project_create", "project_edit", "company_status", "company_edit", "mission_status",
+TOOLS = ("work_on_goal", "mission_tell", "project_create", "project_edit", "company_status", "company_edit", "mission_status",
          "schedule_list", "schedule_change", "agent_list", "agent_edit", "app_list")
 READS = tuple(t for f in FAMILIES.values() for t in f["read"])
 
@@ -129,11 +129,54 @@ def card(cfg: dict, store, name: str, args: dict) -> str:
         return project_card(cfg, store, args)
     if name == "enable_flow":
         return mission_card(store, args)
+    if name == "work_on_goal":
+        from . import pursuit
+        return pursuit.summary(pursuit.offer(cfg, store, _pursuit_draft(args), time.time()))
     try:
         old, _, said = agent_change(store, args)
         return f"{old['name']} " + "\n".join(said)
     except Exception as e:                                           # noqa: BLE001
         return f"It can't be changed as asked: {e}"
+
+
+def _pursuit_draft(a: dict) -> dict:
+    """What the lead asked for, read field by field: one reading for the card and for what is made."""
+    from . import pursuit
+    return {"title": pursuit.plain(a.get("title"), 90), "target": pursuit.plain(a.get("target"), 200), "measure": pursuit.plain(a.get("measure"), 200),
+            "unit": pursuit.plain(a.get("unit"), 24), "from_n": pursuit.num(a.get("from_n")), "to_n": pursuit.num(a.get("to_n")),
+            "due": pursuit._day(a.get("due")), "hours": pursuit.clean_hours(a.get("hours")), "risks": pursuit.clean_risks(a.get("risks")),
+            "limits": pursuit.clean_limits(a.get("limits")), "first": pursuit.plain(a.get("first"), 160), "why": pursuit.plain(a.get("why"), 400),
+            "company": pursuit.plain(a.get("company"), 60)}
+
+
+async def work_on_goal(tb, **a) -> str:
+    """Start a mission that works on a goal by itself (pursuit.py). The person said yes on the card."""
+    from . import pursuit
+    try:
+        p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a))
+    except pursuit.PursuitError as e:
+        return f"[error] {e}"
+    return (f"Started: “{p['title']}” (mission {p['flow']}). It is getting ready now and works by itself from here. It is in Missions, with what it did, is doing "
+            "and does next. It asks them before anything is sent, posted, bought or traded. Say that in two lines; don't do its first step yourself.")
+
+
+async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str:
+    from . import pursuit
+    p = pursuit.get(tb.store, mission) or next((x for x in pursuit.listing(tb.store) if mission.lower() in x["title"].lower()), None)
+    if not p:
+        return "[error] no mission working by itself is called that. " + (", ".join(x["title"] for x in pursuit.listing(tb.store)) or "There are none yet.")
+    try:
+        if say:
+            pursuit.say(tb.store, p["id"], say)
+        if action == "pause":
+            pursuit.set_state(tb.store, p["id"], "paused")
+        elif action == "resume":
+            pursuit.set_state(tb.store, p["id"], "active")
+        elif action == "wake":
+            pursuit.wake(tb.store, p["id"], "You asked for a look", time.time())
+    except pursuit.PursuitError as e:
+        return f"[error] {e}"
+    return pursuit.text(pursuit.view(tb.store, pursuit.get(tb.store, p["id"]), tb.cfg, full=True))
 
 
 def mission_card(store, args: dict) -> str:
@@ -298,7 +341,11 @@ async def mission_status(tb, mission: str = "") -> str:
     from . import jobs, missionview, runlog, together
     store, cfg = tb.store, tb.cfg
     m = together.Map(store)
+    from . import pursuit
     if mission:
+        p = pursuit.get(store, mission) or next((x for x in pursuit.listing(store) if mission.lower() in x["title"].lower()), None)
+        if p:
+            return pursuit.text(pursuit.view(store, p, cfg, full=True))
         d = missionview.detail(store, cfg, mission) or next(
             (missionview.detail(store, cfg, f["name"]) for f in store.list_flows()
              if mission.lower() in ((f.get("description") or "").lower(), f["name"].replace("-", " ").lower())), None)
@@ -515,6 +562,18 @@ SCHEMAS = [
      "description": "Their missions and whether each is on, or one in full: when it starts, who works on it, what it may do, and how its "
                     "last runs went.",
      "parameters": _p(mission=_s("its name; left out, all of them"))},
+    {"name": "work_on_goal",
+     "description": "Start a mission that works towards a goal BY ITSELF: it plans, does a step with their agents, judges it, sleeps and wakes until it is reached. "
+                    "For a goal whose work you and the agents can do, over days. Not for steps the person does (goal_save) or the same job on a clock "
+                    "(create_flow). They see one card. Propose the measure yourself; never invent where they start.",
+     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, so clear anybody could say it was reached", True),
+                      measure=_s("how it is counted and where that number comes from", True), unit=_s("what is counted"),
+                      from_n={"type": "number", "description": "now, only if they said it"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
+                      first=_s("the first thing it would do"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
+                      hours=_s("only when the thing itself has hours: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"))},
+    {"name": "mission_tell",
+     "description": "Pass on what the person said about a mission that works by itself, or pause, resume or wake it. Its limits are theirs to change, on its page.",
+     "parameters": _p(mission=_s("its name or title", True), say=_s("their words"), action=_s("", enum=["pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
     {"name": "schedule_change", "description": "Pause a schedule, start it again, or remove it.",

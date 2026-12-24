@@ -645,6 +645,33 @@ once they answered, none before; the others stay under more steps. What they sai
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
 variable at 3000. The per-server `timeout` does not cover it.
 
+**A mission that works on a goal by itself is an ordinary flow with a record beside it** (`agentos/pursuit.py` the record and every
+rule, `pursuitrun.py` the loop on an injected clock, `_pursuits_tick`/`_pursuit_look`/`_pursuit_do` and `/api/pursuits*` in server.py,
+the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-pursuit.js`, `kCourse`/`kAsk`/`kLog`, `bento mission`;
+`docs/missions.md#a-goal-it-works-on-by-itself`, design `docs/design/missions-that-work-by-themselves.md`, `tests/test_pursuit.py`, live
+`packaging/dev/missions-alone/run.py` and, with real Claude Code, `real.py`). This is part A1 of that design. Twelve rules:
+- **Thinking has no tools; acting is `run_flow`.** Plan, next step and judging are closed questions (`ask_fenced`, principal
+  `system:mission-<flow>`, read field by field); every step is a run of the mission's own flow, with its grants, budgets and ledger.
+- **What leaves the computer is held, never asked in the run** (`pursuit.held`, after the gate, never instead of it): the exact call is
+  kept, `begin` claims it once BEFORE it goes, and it runs through the whole gate with the person's yes. It only ever stops a call.
+- **A stop between `begin` and `finish` is `unsure`**: the person is asked whether it happened. Never resend by itself.
+- **A step that still waits for a yes isn't judged** (`held_back`); its judging time counts from when it went out, and a no leaves it unscored.
+- **The expectation is written before the step and never changed** (`step_set` asserts it). Soundness is worked out from what was known then.
+  A result moves a belief +10 or -15 at most, whatever the model says.
+- **Reached is the number's to say, or the person's**: a model saying so with a number that disagrees is not believed.
+- **How it stands is arithmetic** (`standing`, `course`), never a model's opinion; a number that has to come down is said as what is left.
+- **Limits are the person's**: routes and the CLI only, no tool. Said once a day when hit, never once a minute.
+- **The server makes the engine with no store and lends it one each tick** (`_PURSUITS[uid]`). Reading the store in `__init__` crashed the
+  tick after a restart with a step cut in half, and a yes waited two minutes. Only the live run found it.
+- **Offered, not waited for**: `pursuit.line` goes before `goals.line` in both leads' context; a job of one sitting is neither. With real
+  Claude Code: "sort these 24 notes" was simply done in 21 s, "ten customers by 31 March" became a mission in 9.8 s with one card.
+- **A button is never narrower than its words** in `kAsk`: squeezed on a phone, "I'd rather not say" lay over Answer and took its tap,
+  while the check that compares boxes passed. The harness reads `scrollWidth` too now.
+- **Bento writes each step's work to a file itself** (`keep_work`, `missions/<flow>/NN-title.md`), and a flow that declares `fs_write` hands
+  `write_file` to its people (`run_subagent`, `_master_persona`). Found with real Claude Code: five messages drafted, none saved, and a
+  request for the ability with nobody there. The scripted run had passed.
+- Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

@@ -60,6 +60,7 @@ function selfGo(door,recipe){
   if(door==='app:profile'){openApp('profile');return true}
   if(door==='settings:voice'&&typeof placeSettings==='function'){placeSettings('voice')();return true}
   if(door==='app:mission'&&recipe&&typeof JOBS!=='undefined'){JOBS.tab='run';JOBS.pick=recipe;openApp('jobs');refreshApp('jobs');return true}
+  if(door.startsWith('mission:')&&typeof pursuitOpen==='function'){pursuitOpen(door.slice(8));return true}
   if(typeof ovGo==='function'&&ovGo(door))return true;
   toast('That place couldn’t be opened from here.',{kind:'warn'});return false;
 }

@@ -1,0 +1,106 @@
+"""A scripted OpenAI-compatible model for the missions-that-work-by-themselves run.
+
+    python brain.py PORT
+
+It answers the four closed questions a mission asks (set it up, plan, what next, judge a step) and, given
+tools, does what a team would: the master hands the step to its people and finishes; the specialist
+asks the connected service to send the invitation, which Bento keeps for the person's yes.
+"""
+import json
+import re
+import sys
+import time
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+SLOW = 0.6
+
+DRAFT = {"title": "Fill the Thursday pottery class", "target": "40 students on the class list", "measure": "Names on the class list, read from classes.csv",
+         "unit": "students", "from": 19, "to": 40, "due": "2027-02-28", "hours": {}, "risks": ["message", "post"], "limits": {"sends_day": 2, "looks_day": 12},
+         "first": "Ask the people who came once whether they'd come again", "question": ""}
+PLAN = {"approach": "Let people try a class before asking them to join.", "beliefs": [
+    {"text": "People join after trying a class", "sure": 60, "evidence": "31 of 38 who joined last year came to an evening first", "wrong_if": "nobody who tries joins"},
+    {"text": "Thursdays fill faster than Mondays", "sure": 40, "evidence": "a guess", "wrong_if": "Monday has more names"}],
+    "missing": [{"ask": "How many can you teach at once?", "why": "It decides how many evenings to plan."}], "now": {"n": 19, "source": "class list"}}
+NEXT = {"going": "Open evenings work better than ads, so it's planning another.", "options": [
+    {"title": "Invite last month's visitors back", "brief": "Write a short invitation and send it to the 86 people who came to an evening.", "value": 5, "evidence": 4, "cost": 1,
+     "risk": 2, "why": "They already know the room"},
+    {"title": "Buy a paid ad", "brief": "Draft an ad.", "value": 3, "evidence": 1, "cost": 4, "risk": 3, "why": "The last one brought nobody"}],
+    "pick": 1, "why": "Most people who joined had visited first.", "expect": {"what": "new students", "low": 1, "high": 3, "unit": "students", "judge_in_minutes": 2880},
+    "wake_in_minutes": 2880, "wake_why": "Most answers come within two days", "reached": False, "reachable": True}
+JUDGE = {"actual": 2, "source": "class list", "words": "Two people joined.", "now": {"n": 21, "source": "class list"},
+         "beliefs": [{"n": 1, "sure": 75, "evidence": "2 more joined after a visit"}], "new_belief": None}
+
+
+def _text(c):
+    return " ".join(p.get("text", "") for p in c if isinstance(p, dict)) if isinstance(c, list) else str(c or "")
+
+
+def _reply(body):
+    msgs = body.get("messages", [])
+    words = "\n".join(_text(m.get("content")) for m in msgs if m.get("role") != "tool")
+    tools = {(t.get("function") or t).get("name") for t in body.get("tools") or []}
+    if not tools:
+        if "set up a mission that will work" in words:
+            return json.dumps(DRAFT), None
+        if "Write the working plan" in words:
+            return json.dumps(PLAN), None
+        if "JUDGE THIS STEP" in words:
+            return json.dumps(JUDGE), None
+        return (json.dumps(NEXT) if "What should happen next?" in words else "ok"), None
+    called = [tc["function"]["name"] for m in msgs if m.get("role") == "assistant" for tc in (m.get("tool_calls") or [])]
+    if "finish" in tools:                                      # the mission's master
+        if "delegate" not in called:
+            step = "send the invitation" if "This step of the goal" in words else "look at the class list and what worked before"
+            return "", ("delegate", {"subagent": "growth", "task": f"Please {step}."})
+        return "", ("finish", {"output": "The invitation is written and waiting for your yes. 19 on the class list."})
+    if "work_on_goal" in tools:                                # the lead, in chat
+        if "WAYS TO REACH" in words and "work_on_goal" not in called and re.search("by yourself|40 students", words):
+            d = DRAFT
+            return "", ("work_on_goal", {"title": "Fill the Monday pottery class", "target": d["target"], "measure": d["measure"], "unit": d["unit"], "from_n": 3, "to_n": 12,
+                                         "due": d["due"], "risks": d["risks"], "first": d["first"]})
+        return ("It's working on it now. You'll see each step in Missions, and it asks before anything is sent." if "work_on_goal" in called else "Sure."), None
+    send = next((t for t in tools if t.startswith("mcp_") and "send_invitation" in t), "")
+    if send and send not in called and "send the invitation" in words:
+        return "", (send, {"to": "86 people who came to an evening", "words": "Come back on Thursday: the wheel is yours for an hour, and the clay is free."})
+    return ("The invitation is saved for a yes. 19 on the class list." if send in called else "19 students are on the class list. Evenings brought most of them."), None
+
+
+def _chunk(delta, model, finish=None):
+    return "data: " + json.dumps({"id": "x", "object": "chat.completion.chunk", "created": int(time.time()), "model": model,
+                                  "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}) + "\n\n"
+
+
+@app.get("/v1/models")
+async def models():
+    return {"data": [{"id": "fake-1", "object": "model"}]}
+
+
+@app.post("/v1/chat/completions")
+async def chat(req: Request):
+    import asyncio
+    body = await req.json()
+    model = str(body.get("model") or "fake-1")
+    text, call = _reply(body)
+    await asyncio.sleep(SLOW)
+    if not body.get("stream"):
+        return {"id": "x", "object": "chat.completion", "model": model, "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
+                "usage": {"prompt_tokens": 900, "completion_tokens": 200, "total_tokens": 1100}}
+
+    async def gen():
+        if call:
+            yield _chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": f"call_{time.time_ns()}", "type": "function",
+                                                               "function": {"name": call[0], "arguments": json.dumps(call[1])}}]}, model)
+        else:
+            yield _chunk({"role": "assistant", "content": text}, model)
+        yield _chunk({}, model, "tool_calls" if call else "stop")
+        yield "data: " + json.dumps({"id": "x", "object": "chat.completion.chunk", "model": model, "choices": [],
+                                     "usage": {"prompt_tokens": 900, "completion_tokens": 200, "total_tokens": 1100}}) + "\n\n"
+        yield "data: [DONE]\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

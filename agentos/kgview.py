@@ -95,6 +95,12 @@ def setup(cfg: dict, store) -> list[dict]:
                 add(title, "project", "lives in", p["repo"], "tool")
             for e in p.get("extensions") or []:
                 add(title, "project", "uses", pm.projtemplates_ext_name(e), "tool")
+    with contextlib.suppress(Exception):
+        from . import pursuit
+        for p in pursuit.listing(store, "active"):
+            add(p["title"], "project", "is worked on by", next((c["name"] for c in companymod.companies(cfg) if c["id"] == p["company"]), "") or lead, "org")
+            if p["measure"]:
+                add(p["title"], "project", "is counted by", p["measure"][:60], "concept")
     return out[:600]
 
 

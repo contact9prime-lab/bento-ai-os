@@ -298,8 +298,8 @@ def shape_of(text: str) -> str:
     """'standing' work that repeats, 'tooling' (getting a tool, a skill or a connector), 'goal'
     (something they want to reach over time, goals.py), or ''."""
     t = str(text or "")
-    from . import goals
-    if goals.looks_like_goal(t):
+    from . import goals, pursuit
+    if goals.looks_like_goal(t) or pursuit.wants_it(t):
         return "goal"
     if SMALL_APP.search(t) and not BIG_APP.search(t):
         return "app"
@@ -495,7 +495,7 @@ def offer(d: dict) -> set:
     if d.get("shape") == "app":
         return {"create_app", "app_list", "read_app_data", "update_app_data"}
     if d.get("shape") == "goal":
-        out |= {"goal_save", "goal_update", "fetch_url"}
+        out |= {"goal_save", "goal_update", "work_on_goal", "fetch_url"}
     if d.get("shape") == "standing":
         out |= {"create_flow", "list_flows"}
     if not d.get("owner"):

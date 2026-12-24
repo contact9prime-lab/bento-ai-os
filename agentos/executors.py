@@ -2586,7 +2586,8 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
             # a goal they keep, or one they just said: the first thing, because it decides what is
             # made of everything else (goals.py)
             from . import goals as _goals
-            route = _goals.line(cfg, store, text, conversation_id, space_id, "mcp__bento__") + route
+            from . import pursuit as _pursuit
+            route = _pursuit.line(store, text, "mcp__bento__", cfg) + _goals.line(cfg, store, text, conversation_id, space_id, "mcp__bento__") + route
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI
             _dispatch.begin(_users.current() or "", conversation_id, text, dec, space_id)

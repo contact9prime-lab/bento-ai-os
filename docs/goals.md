@@ -55,6 +55,13 @@ You can also just say it in Chat: *I ran 4 km today, felt good.*
 
 ![The desktop: today's step beside the town, under the prompt bar](screenshots/goals-home-desk.png)
 
+## Or let Bento work on it by itself
+
+A goal here is one whose steps are mostly yours: run, study, practise, decide. When most of the work is
+something Bento can do, press **Let Bento work on this by itself** on the goal. It becomes a
+[mission that works on a goal](missions.md#a-goal-it-works-on-by-itself), and the goal here is paused so
+the two don't both look after it. The number is kept the same in both.
+
 ## It looks after the goal
 
 Bento looks at each goal once a week by itself, and sooner when something calls for it: two steps

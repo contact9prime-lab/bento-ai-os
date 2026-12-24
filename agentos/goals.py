@@ -878,6 +878,9 @@ def is_goal_item(item: dict) -> bool:
 def brief_acted(cfg: dict, store, item: dict, action: str, choice: str = "") -> dict | None:
     """A Brief item of a goal was answered, on any face: the same answer on the goal. None when
     the item is not a goal's. The Brief's own row is already set by brief.act."""
+    from . import pursuit
+    if pursuit.brief_acted(store, item, action, choice):
+        return {"goal": None, "look": "mission"}      # a mission that works by itself asked (pursuit.py)
     if not is_goal_item(item):
         return None
     src = item["source"]
@@ -1107,7 +1110,7 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
                  f"never in a file, a memory or a separate schedule. Change the finish or the date only when they ask.\n")
         return out
     if looks_like_goal(message):
-        return ("\n\nTHIS IS A GOAL: something they want to reach over time. Work out the plan, then KEEP it with "
+        return ("\n\nTHIS IS A GOAL: something they want to reach over time. When its steps are theirs to do, work out the plan, then KEEP it with "
                 f"{prefix}goal_save, in this same turn. That is what puts today's step on their Home, their phone and their Brief, "
                 "remembers what they did, and has you look at it every week. Do not make a schedule, a mission, a plan file, a "
                 "calendar file or a memory for it: the goal is all of those, and they would be five places to look instead of one. "

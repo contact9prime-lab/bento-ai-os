@@ -27,6 +27,7 @@ KIT_APPS = {
     "14d-missionstudio.js": "ms-",
     "14f-flows.js": "rcd-plan",
     "14g-shortcuts.js": "auto-card",
+    "14h-pursuit.js": "pur-",
     "27f-goals.js": "goal-",
     # the Brief with its two other tabs, the Store, and App Studio's start page
     "24b-brief.js": "br-",

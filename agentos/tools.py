@@ -564,7 +564,7 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               "open_company", "new_company", "add_to_company",
               # a project makes a team, a folder and maybe a repository; what an agent is told and
               # holds is who it is. Both are the person's yes, on a card that shows all of it
-              "project_create", "agent_edit",
+              "project_create", "agent_edit", "work_on_goal",
               # this OS's own code and a restart that loads it, and who the agent is from now
               # on. No autonomy level answers these, and neither does a remembered yes
               "develop_agentos", "restart_agentos", "update_soul",
@@ -2264,6 +2264,14 @@ class Toolbox(usersmod.Scoped):
 
     async def schedule_list(self) -> str:
         return await _parts.schedule_list(self)
+
+    async def work_on_goal(self, title: str, target: str, measure: str, unit: str = "", from_n=None, to_n=None, due: str = "", first: str = "",
+                           risks=None, hours: str = "", company: str = "") -> str:
+        return await _parts.work_on_goal(self, title=title, target=target, measure=measure, unit=unit, from_n=from_n, to_n=to_n, due=due, first=first,
+                                         risks=risks, hours=hours, company=company)
+
+    async def mission_tell(self, mission: str, say: str = "", action: str = "") -> str:
+        return await _parts.mission_tell(self, mission, say, action)
 
     async def schedule_change(self, schedule: str, action: str) -> str:
         return await _parts.schedule_change(self, schedule, action)
@@ -5711,6 +5719,10 @@ class Toolbox(usersmod.Scoped):
                 return "risky", f"Turns off '{args.get('name', '?')}' and revokes its permissions."
             return "risky", (f"Grants '{args.get('name', '?')}' the permissions its definition "
                              f"declares and arms its triggers.")
+        if name == "work_on_goal":
+            return "risky", "Starts a mission that works on this goal by itself, with your agents, until it's reached or you stop it."
+        if name == "mission_tell":
+            return ("risky", "Starts a mission that works by itself again.") if args.get("action") == "resume" else ("safe", "")
         if name == "project_create":
             return "risky", "Makes a project: its team, its folder and git repository, and its missions, switched off."
         if name == "agent_edit":
@@ -8060,27 +8072,22 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "create_theme",
-        "description": "Design and apply a complete OS theme — or REFINE one you already made. Calling it with "
-                       "an EXISTING theme name updates that theme in place: vars merge key-by-key and css/font/"
-                       "shell are kept unless passed, so send only what changes. When the user iterates on a "
-                       "theme ('make it warmer', 'bigger radius', 'now add a font'), reuse the SAME name from "
-                       "earlier in the conversation — only start a new name for a genuinely new theme. `vars` is "
+        "description": "Design and apply a complete OS theme, or REFINE one: an EXISTING theme name updates it in place (vars "
+                       "merge key by key, css/font/shell are kept unless passed), so send only what changes and reuse the "
+                       "SAME name while the user iterates ('make it warmer', 'bigger radius'). `vars` is "
                        "a JSON object of CSS variables (bg, bg2, bg3, bg4, line, txt, dim, dim2, acc, acc2, warn, "
-                       "err, ok, glass; and the look-and-feel tokens the Theme Builder writes: acc-grad (the "
-                       "accent as a fill, any CSS gradient), on-acc (text on that fill), r-sm/r-md/r-lg/r-xl "
-                       "(corner radii), el-2..el-5 (shadows), glass-tint/glass-blur (the glass recipe), "
-                       "fs-base (text size)). `css` is extra CSS to restyle chrome: windows (.win, .ttl), the top menu "
+                       "err, ok, glass; acc-grad (the accent as a fill, any CSS gradient), on-acc (text on that fill), "
+                       "r-sm/r-md/r-lg/r-xl (corner radii), el-2..el-5 (shadows), glass-tint/glass-blur, "
+                       "fs-base (text size)). `css` restyles chrome: windows (.win, .ttl), the top menu "
                        "bar (#menubar), the dock (#taskbar), app icons (.aicon), widgets (.widget), the desktop "
                        "(#desktop). Optional web font (font_family + font_url, a Google Fonts URL: other hosts "
-                       "don't load). For a page that replaces the desktop, see create_theme_shell. "
-                       "Applies live; saved to the Themes app. Use when the user asks to restyle, redesign, "
-                       "tweak, or completely reimagine the UI.",
+                       "don't load). For a page that replaces the desktop, see create_theme_shell.",
         "parameters": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "theme name; reuse the same name to refine instead of forking"},
+                "name": {"type": "string", "description": "theme name"},
                 "mode": {"type": "string", "enum": ["dark", "light"], "description": "overall brightness the palette is designed for"},
-                "vars": {"type": "string", "description": "JSON object of CSS variables — when refining, only the keys to change"},
+                "vars": {"type": "string", "description": "JSON object of CSS variables"},
                 "css": {"type": "string", "description": "extra CSS restyling the desktop chrome/widgets; omit when refining to keep the current css"},
                 "font_url": {"type": "string", "description": "optional stylesheet URL for a web font, e.g. a Google Fonts CSS link"},
                 "font_family": {"type": "string", "description": "the CSS font-family name that font provides, e.g. 'Inter'"},
@@ -8994,15 +9001,9 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "set_office",
-        "description": "Look at or redesign the Office playground — the comic-strip office where "
-                       "the user watches you and every specialist at work: your corner office, a desk "
-                       "per specialist in departments, a meeting room for huddles, a lounge. Call with "
-                       "nothing to hear how it looks now and every option. Changes pick from a fixed "
-                       "set: style (pop, loft, tower, cozy, space, garden, night), the office's name, "
-                       "departments (each a name, a colour and its specialists), agent+department to "
-                       "move one specialist, remove_department, meeting/lounge on or off, decor and a "
-                       "pet. Asked to design an office from a description (\"make it a cosy space "
-                       "station with a research wing\"), YOU are the designer: set it in one call.",
+        "description": "Look at or redesign the Office. Call it "
+                       "with nothing to hear how it looks now and every option. Asked to design one from a description "
+                       "(\"make it a cosy space station with a research wing\"), design it yourself in one call.",
         "parameters": {"type": "object", "properties": {
             "style": {"type": "string", "enum": ["pop", "loft", "tower", "cozy", "space", "garden", "night"]},
             "name": {"type": "string", "description": "The office's name, shown on the door."},
@@ -9021,15 +9022,11 @@ DESKTOP_TOOL_SCHEMAS = [
                       "enum": ["plants", "coffee", "whiteboard", "bookshelf", "arcade", "posters"]}},
             "pet": {"type": "string", "enum": ["none", "cat", "dog", "robot"]},
             "look": {"type": "string", "enum": ["3d", "flat", "island"],
-                     "description": "3d: rooms around the Brain in 3D; flat: the comic floor plan; island: "
-                                    "a town, each room a building that opens while it works, in the setting below"},
+                     "description": "3d: rooms around the Brain; flat: the comic floor plan; island: a town"},
             "island": {"type": "object",
-                       "description": "The town look's builder. setting: the place it stands in (island; islands, "
-                                      "a cluster joined by footbridges; canals, a city like Venice; castle, inside "
-                                      "walls and a moat; forest, by a river). Asked to build a place (\"make it like "
-                                      "Venice\", \"put us in a castle\"), set look island and this setting. Also houses "
-                                      "per district (department name → 0 to 12), the train or boats on or off, and how "
-                                      "wooded it is. A field left out keeps what it was.",
+                       "description": "For look island, the town. setting: where it stands (islands: joined by footbridges; canals: a "
+                                      "city like Venice; castle: inside walls and a moat). houses: district name → 0 to 12. A field "
+                                      "left out keeps what it was.",
                        "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
@@ -9409,29 +9406,25 @@ AUTOMATION_TOOL_SCHEMAS = [
     {
         "name": "save_automation",
         "description": "Create a named automation, or edit one by reusing its name (steps REPLACE "
-                       "the old list, so pass the complete sequence). Use when the user describes a "
-                       "routine they want to repeat: 'every time I start work, open chat and the "
-                       "terminal, switch to the minimal theme and summarise my day'. `steps` is a "
+                       "the old list, so pass the complete sequence). For a routine they want to repeat: "
+                       "'every time I start work, open chat and the terminal and summarise my day'. `steps` is a "
                        "JSON array run in order, each one of: "
-                       "{\"kind\":\"app\",\"app\":\"chat\"} open an app · "
-                       "{\"kind\":\"action\",\"action\":\"deck\"} a desktop action (deck, expose, "
+                       "{\"kind\":\"app\",\"app\":\"chat\"} · "
+                       "{\"kind\":\"action\",\"action\":\"deck\"} (deck, expose, "
                        "windows.arrange, chat.new, voice, fullscreen, terminal, settings) · "
-                       "{\"kind\":\"theme\",\"theme\":\"minimal\"} apply a theme · "
-                       "{\"kind\":\"wallpaper\",\"wallpaper\":\"spatial\"} a built-in wallpaper · "
-                       "{\"kind\":\"desktop\",\"desk\":2} switch virtual desktop · "
+                       "{\"kind\":\"theme\",\"theme\":\"minimal\"} · "
+                       "{\"kind\":\"wallpaper\",\"wallpaper\":\"spatial\"} · "
+                       "{\"kind\":\"desktop\",\"desk\":2} · "
                        "{\"kind\":\"agent\",\"prompt\":\"...\"} put me on a task · "
                        "{\"kind\":\"tool\",\"tool\":\"<any tool name>\",\"args\":\"{...}\"} call an agent "
-                       "or MCP tool directly with JSON args — deterministic, no model in the loop "
-                       "(mcp_* names come from the user's connected MCP servers) · "
-                       "{\"kind\":\"python\",\"code\":\"print(...)\"} run Python · "
-                       "{\"kind\":\"wait\",\"ms\":500} pause between steps. "
-                       "Prefer `tool` and `python` when the work is exact and repeatable, and `agent` "
-                       "when it needs judgement — an automation should be as deterministic as the "
-                       "task allows.",
+                       "or MCP (mcp_*) tool directly, no model in the loop · "
+                       "{\"kind\":\"python\",\"code\":\"print(...)\"} · "
+                       "{\"kind\":\"wait\",\"ms\":500}. "
+                       "Prefer `tool` and `python` when the work is exact, `agent` when it needs judgement.",
         "parameters": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "what the user will call it; reuse an existing name to edit it"},
+                "name": {"type": "string", "description": "what the user will call it"},
                 "steps": {"type": "string", "description": "JSON array of step objects, run in order"},
                 "icon": {"type": "string", "description": "optional single emoji shown on the automation's tile"},
             },

@@ -170,6 +170,20 @@ def _goals(cfg, store) -> list[dict]:
     return out
 
 
+def _company(cfg, store) -> list[dict]:
+    """The open company says what it is for, and nothing is working on that."""
+    from . import pursuit
+    c = pursuit.for_company(cfg, store)
+    if not c:
+        return []
+    return [row(f"mission:company:{c['id']}", 68, f"Let {c['name']} work on what it's for",
+                f"It's for: {c['objective']} Its people can work on that by themselves, one step at a time.",
+                {"kind": "mission", "id": c["id"], "name": c["name"], "cid": "", "say": c["objective"]},
+                [{"what": "Check the goal and its limits", "who": "you"}, "Get ready and pick the first step",
+                 "Do it, see if it worked, and pick the next", {"what": "Say yes before anything is sent or spent", "who": "you"}],
+                go="mission-new", button="Set it up")]
+
+
 def _made(home, news: list[dict]) -> list[dict]:
     """The thing just finished: what would make it better, from the plan drafted ahead."""
     out, plans = [], load(home)["plans"]
@@ -220,7 +234,7 @@ def candidates(cfg: dict, store, news: list[dict] | None = None, admin: bool = T
     apps = 0
     with contextlib.suppress(Exception):
         apps = store.db.execute("SELECT count(*) c FROM user_apps").fetchone()["c"]
-    for part in (lambda: _projects(cfg, store), lambda: _goals(cfg, store), lambda: _made(home, news),
+    for part in (lambda: _projects(cfg, store), lambda: _goals(cfg, store), lambda: _company(cfg, store), lambda: _made(home, news),
                  lambda: _machine(cfg, store, bool(apps or news), admin, extra)):
         with contextlib.suppress(Exception):             # one part that can't be read is one part missing
             rows += part()

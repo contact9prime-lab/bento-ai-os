@@ -8,11 +8,99 @@ set it up, and the Missions app shows what it did.
 Under the hood **a mission is a flow** (see `docs/design/flows.md`). The Missions
 catalogue (`agentos/jobs.py`) is a list of recipes; a recipe plus two or three
 answers becomes a flow definition and goes through the same save, the same
-permission gate and the same scheduler as a flow you wrote by hand. There is no
-mission engine, and there is nothing a mission can do that a flow cannot.
+permission gate and the same scheduler as a flow you wrote by hand. There is
+nothing a mission can do that a flow cannot.
 
 ![The Missions app for a coder: the value line, one installed mission with its
 last outcome, the persona chips, and the coder's five missions first](design/ux-review/after/missions-coder.jpg)
+
+A mission can also be given **a goal instead of a job**. Then Bento decides each step itself, sees
+what came of it, sleeps, wakes and picks the next, until it's there or you stop it. That is the next
+section.
+
+## A goal it works on by itself
+
+Some things have no list of steps you could write down: fill a class, find ten customers, get a name
+known. Say what you want to reach and Bento works on it day after day.
+
+![A mission working on a goal: how it stands in one sentence, an invitation waiting for a yes, the number against what was expected, what it did, is doing and does next, and what it believes](screenshots/mission-goal.png)
+
+**Start one** in any of these ways:
+
+- Say it in chat: *"I want ten paying customers by 31 March. Work on it by yourself."* When most of the
+  work is something Bento and your agents can do, it offers this without being asked. You see one card
+  and say yes.
+- Missions → **New mission** → *A goal to work on*.
+- When a company says what it's for and nothing works on that yet, Home, Missions and the Company panel
+  offer to set it up.
+- On a goal you already keep in [Goals](goals.md), **Let Bento work on this by itself**.
+
+**Before it starts** you read what it worked out and change anything: when it's reached, how that is
+counted and where the number comes from, the date, what it asks you every time, what it may do without
+asking, and its limits for a day.
+
+![Setting one up: the goal and how it's counted on the left, what you're agreeing to on the right](screenshots/mission-goal-setup.png)
+
+**Then it goes on by itself:**
+
+1. It gets ready. It looks in memory, your files and the web for what is already known, writes down
+   what it takes to be true and how sure it is, and asks you the one or two things only you can say.
+2. It picks a step from a few, says why, and writes down what it expects **before** anything runs.
+3. Your agents do it. It compares what happened with what it expected.
+4. What it made is kept as a file in your workspace, under `missions/<its name>/`. **Read what it made**
+   opens it, on a phone too.
+5. It sleeps for as long as makes sense, and wakes to decide again.
+
+**Nothing leaves this computer without your yes.** An email, a post, a message to somebody, a change in
+a connected service or a switch in the room is kept exactly as it was going to be sent. **Read it** shows
+it in full. Your yes does that exact thing, once. A no is remembered. It's on the Brief and on your phone
+too, and it is dropped after three days, because by then the world it was written for has moved.
+
+**What the page shows.** One sentence on how it stands. What waits for you. The number, against a band of
+what an even pace would give. What it just did, is doing and does next. What it believes, each with how
+sure it is and why. Under **What it has done** is every decision; open one for what it expected, what
+happened and what it chose not to do.
+
+![Every decision, newest first, with what it expected and what it didn't choose](screenshots/mission-goal-log.png)
+
+![The mission on a phone: how it stands, the invitation waiting for a yes, and the number under it](screenshots/mission-goal-phone.png)
+
+**Steer it** with *Tell it something*. What you say wins over its own ideas and wakes it. **Wake it now**
+has it look at once, **Pause** stops it, also in the middle of a step.
+
+**Limits, a day**, are yours alone; no agent can change them:
+
+| | Starts at | |
+|---|---|---|
+| Looks | 24 | How often it wakes up and decides |
+| Posts and messages | 2 | Each one is still asked |
+| AI tokens | 2,000,000 | Then it sleeps until tomorrow |
+| Minutes between looks | 5 | |
+
+Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
+starting limit is some five steps a day. Raise or lower it under **The goal and limits**.
+
+**If this computer stops** it carries on where it was. A step that was cut off is not done again by itself.
+If it stopped while something was being sent, it can't know whether that went, so it asks you and never
+sends it twice. A stretch when the computer was off is not held against a step.
+
+**What to know**
+
+- It works while Bento runs. A laptop that sleeps is a mission that sleeps; a [cloud standby](standby.md)
+  carries on.
+- The number is only as good as where it comes from. If it can't read it, it says so and shows no pace.
+- How sure it is starts as a guess, and one result moves that only a little.
+- Its team, permissions and runs are an ordinary mission's, under **The goal and limits**.
+
+```
+bento mission start "Fill my Thursday class: 40 students by the end of February"
+bento mission                                # each one, and what waits for you
+bento mission show pottery --why             # what it did, why, and what it expected
+bento mission yes 7cc52a3923                 # or no, or answer ID "ten at most"
+bento mission say pottery "weekday evenings only"
+bento mission limits pottery --limit looks=12 --limit sends=1
+bento mission pause pottery                  # resume, wake, end, delete
+```
 
 ## Who is asking
 

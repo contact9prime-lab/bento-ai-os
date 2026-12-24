@@ -11,8 +11,10 @@
    or page text), no class but the kit's. State is `var`: 14a calls in before this file has run. */
 var MSTUDIO={sel:'',tab:'flow',pick:'',d:null,runs:null,body:null,sheet:null,hist:null};
 
-function jobStudio(name){
+function jobStudio(name,parts){
   if(typeof JOBS==='undefined')return;
+  // one that works by itself opens on its own page; `parts` is that page asking for the team and permissions
+  const own=typeof PURSUIT==='object'&&!parts?pursuitOf(name):null;if(own)return pursuitOpen(own.id);
   if(MSTUDIO.sel!==name){MSTUDIO.pick='';MSTUDIO.runs=null;MSTUDIO.d=null;MSTUDIO.tab='flow'}
   MSTUDIO.sel=name;JOBS.view='studio';JOBS.tab='run';JOBS.pick='';JOBS.want=null;JOBS.aiDraft=null;
   winRoom(openApp('jobs'),1300);   // three columns, as App Studio has
