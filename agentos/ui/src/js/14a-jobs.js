@@ -219,7 +219,7 @@ function jobAgo(ts){
   return Math.round(s/86400)+' d ago';
 }
 
-function jobPage(){return JOBS.view==='studio'&&JOBS.tab==='run'?{wide:true}:{}}
+function jobPage(){return ['studio','pursuit'].includes(JOBS.view)&&JOBS.tab==='run'?{wide:true}:{}}
 /* the title, the tabs and the one line about the tab you're on; `action` is its one primary button */
 function jobTop(action){
   return [kHead({title:'Missions',sub:JOB_TAB_WORDS[JOBS.tab]||'',actions:action?[action]:null}),
@@ -241,7 +241,7 @@ function jobPaint(body,...kids){
   body.style.cssText='padding:0;height:100%';
   let root=body.querySelector(':scope > .k');
   if(!root){root=kRoot();body.replaceChildren(root)}
-  const key=JOBS.tab+'/'+(JOBS.tab==='run'?JOBS.view+'/'+(JOBS.view==='studio'?MSTUDIO.sel:JOBS.pick):''),same=root.dataset.at===key,sc=root.scrollTop;
+  const key=JOBS.tab+'/'+(JOBS.tab==='run'?JOBS.view+'/'+(JOBS.view==='studio'?MSTUDIO.sel:JOBS.view==='pursuit'?PURSUIT.sel:JOBS.pick):''),same=root.dataset.at===key,sc=root.scrollTop;
   root.dataset.at=key;const back=same?kKeep(root):null;
   root.replaceChildren(kPage(jobPage(),...kids.flat(9).filter(Boolean)));
   if(back)back();
@@ -254,13 +254,14 @@ async function renderJobs(body,w){
   if(JOBS.tab==='flows')return renderFlows(body);
   const seq=++JOBS.seq;
   if(!body.querySelector(':scope > .k'))jobPaint(body,jobTop(),kText('Reading\u2026'));
-  await jobsLoad();
+  await Promise.all([jobsLoad(),pursuitLoad()]);
   if(seq!==JOBS.seq||JOBS.tab!=='run')return;
   /* Two views, never one long page: what exists, and adding one. Somebody arriving to set one up (a
      recipe picked elsewhere, a draft, a recording's Schedule…) lands on New mission, and so does
      somebody with none. */
   if(JOBS.pick||JOBS.aiDraft||JOBS.want)JOBS.view='new';
   else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
+  if(JOBS.view==='pursuit')return pursuitRender(body,w);
   if(JOBS.view==='new')return jobNewView(body);
   if(JOBS.view==='studio')return msRender(body);
   try{JOBS.tasks=(await apiJSON('/api/tasks')).tasks||[]}catch(e){JOBS.tasks=[]}
@@ -276,11 +277,13 @@ function jobListView(body){
     jobReady(),
     JOBS.installed.length?kGrid(150,kStat(s.enabled+' of '+s.missions,'missions on'),kStat(s.runs_7d||0,'runs this week',()=>jobSetTab('history')),
       kStat(s.ok_7d||0,'delivered this week'),kStat(s.failed_7d||0,'failed this week',()=>{JOBS.histShow='failed';jobSetTab('history')})):null,
-    jobGroups(JOBS.installed),
+    pursuitList(),
+    jobGroups(JOBS.installed.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
 }
 /* Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
+  if(!rows.length&&((PURSUIT.d||{}).pursuits||[]).length)return null;
   if(!rows.length)return kEmpty({icon:'zap',title:'No missions yet',body:'Describe one in a sentence, or start from one that\u2019s ready.',action:kBtn('Add your first',()=>jobGo('new'))});
   const named=[...new Set(rows.map(j=>j.company||''))];
   const grid=list=>kGrid(300,...list.map(jobCard));
@@ -345,11 +348,13 @@ function jobScheduleSheet(){
    then the catalogue. */
 function jobNewView(body){
   if(jobPicked()){const host=kEl('div','k-stack');jobCatalogue(host,jobMade);jobPaint(body,host);return}
+  if(PURSUIT.draft){jobPaint(body,pursuitAskBox());return}
   const box=kInput({rows:3,max:2000,value:JOBS.ask,label:'Describe your own',placeholder:'Watch my Downloads folder and tell me on Telegram what lands there',on:v=>{JOBS.ask=v}});
   box.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))jobDraftAI()};
   const host=kEl('div','k-stack');
   jobPaint(body,kHead({back:JOBS.installed.length?{label:'Your missions',on:()=>jobGo('list')}:null,title:'New mission',sub:'Say what should happen without you. You read what it may do before it can do anything.'}),
-    kSec({title:'Describe your own'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
+    JOBS.aiDraft?null:pursuitAskBox(),
+    kSec({title:'Or a job that runs the same way each time',sub:'On a schedule, or when something happens.'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
       kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{kind:'primary',icon:'sparkles',disabled:JOBS.drafting}),
         kBtn('Build one by hand',()=>openFLW(),{kind:'quiet'}),JOBS.drafting?kText('This can take a minute.'):null))),
     host);

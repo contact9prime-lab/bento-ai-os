@@ -59,7 +59,7 @@ function kHead(o){
   if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
   const txt=kEl('div','k-head-txt');
   if(o.eyebrow)txt.append(kEl('div','k-eyebrow',o.eyebrow));
-  txt.append(kEl('h1','k-title',o.title));
+  txt.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)txt.append(kEl('p','k-sub',o.sub));
   top.append(txt);
   if(o.actions&&o.actions.length)top.append(kKids(kEl('div','k-acts'),o.actions));
@@ -100,6 +100,7 @@ function kCard(o,...kids){
   kTint(c,o.tint);
   if(o.on){c.type='button';c.onclick=o.on}
   if(o.label)c.setAttribute('aria-label',o.label);
+  if(o.eyebrow)c.append(kEl('div','k-card-e',o.eyebrow));
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
     if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
@@ -301,7 +302,7 @@ function kChat(w,cid,title,height,placeholder){
 }
 /* main content with something kept beside it (a chat): two columns on a wide page, one under the
    other on a narrow one */
-function kAside(main,aside){return kKids(kEl('div','k-aside'),[main,aside])}
+function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');return kKids(a,[main,aside])}
 
 /* something you can open to read more: one line, and what is under it. `open` starts it open */
 function kFold(label,o,...kids){
@@ -408,6 +409,10 @@ function kGallery(){
       {value:'c',title:'Ad campaign',icon:'k_megaphone',tint:'#ea580c',body:'Copy, creatives and a spend check.',foot:['Meta Ads']}],'a',noop,220)),
     kGrid(170,kStat('12','people on it',noop),kStat('3 of 4','extensions set up'),kStat('48','things it knows'),kStat('2 of 3','missions on')),
     kCard({title:'How far along'},kMeter(.4,'4 of 10 customers')),
+    kAsk({title:'Send the invitation to 86 people?',sub:'Something waiting for you, with its answers.'},[kBtn('Read it',noop),kBtn('Yes, do it',noop,{kind:'primary'})]),
+    kCourse({n:19,to:40,from:12,unit:'students',start:0,now:26*86400,end:'28 Feb',points:[[0,12],[7,13],[13,15],[19,16],[26,19]].map(([d,n])=>({at:d*86400,n})),
+      band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
+    kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
@@ -442,6 +447,61 @@ function kTodo(steps){
   const l=kEl('ol','k-todo');
   steps.forEach(s=>{const li=kEl('li'),t=kEl('span','',s.what);if(s.who==='you')t.append(' ',kChip('You','acc'));li.append(t);l.append(li)});
   return l;
+}
+/* one thing waiting for the person: what it is, a line about it, and the answers beside it */
+function kAsk(o,acts){
+  const a=kEl('div','k-ask'),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
+  a.append(t,kKids(kEl('div','k-bar'),acts));return a;
+}
+/* what happened, newest first: {when, text, tone, more}. A row with `more` opens */
+function kLog(rows){
+  const l=kEl('ol','k-log');
+  rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
+    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));li.append(d)}else li.append(kEl('div','',r.text));l.append(li)});
+  return l;
+}
+/* a number on its way somewhere: how it stands in large type, and beside it what was expected (a
+   band) against what happened (the line). `band` is [{at,low,high}], `points` [{at,n}], times in
+   seconds. Drawn at its real size and again when that changes, so its words are never scaled. The
+   same numbers are one tap away as a list. */
+function kCourse(o){
+  const w=kEl('div','k-course'),t=kEl('div','k-course-n'),pic=kEl('div','k-course-p'),pts=o.points||[],band=o.band||[];
+  const f=x=>(Math.round(x*100)/100).toLocaleString();
+  t.append(kEl('b','',o.n==null?'\u2013':f(o.n)));(o.words||[]).filter(Boolean).forEach(x=>t.append(kEl('span','',x)));
+  w.append(t);
+  if(o.to==null||(pts.length<2&&!band.length))return w;
+  const ns='http://www.w3.org/2000/svg',el=(n,a,x)=>{const e=document.createElementNS(ns,n);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));if(x!==undefined)e.textContent=x;return e};
+  const day=s=>new Date(s*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'}),read=kEl('div','k-course-r');
+  const draw=()=>{
+    const W=pic.clientWidth,H=160;if(W<80)return;
+    const t0=o.start,t1=band.length?band[band.length-1].at:Math.max(o.now,...pts.map(p=>p.at)),all=[o.to,...pts.map(p=>p.n),...band.flatMap(b=>[b.low,b.high])];
+    if(o.from!=null)all.push(o.from);
+    let lo=Math.min(...all),hi=Math.max(...all);if(lo===hi)hi=lo+1;
+    const R=64,T=16,B=28,x=s=>2+(W-R-4)*Math.max(0,Math.min(1,(s-t0)/Math.max(1,t1-t0))),y=n=>H-B-(H-T-B)*(n-lo)/(hi-lo);
+    const s=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`${f(o.n==null?0:o.n)} of ${f(o.to)} ${o.unit||''}`});
+    s.append(el('line',{x1:0,x2:W-R,y1:H-B+6,y2:H-B+6,class:'ax'}));
+    if(band.length)s.append(el('path',{d:'M'+band.map(b=>x(b.at)+','+y(b.high)).join('L')+'L'+band.slice().reverse().map(b=>x(b.at)+','+y(b.low)).join('L')+'Z',class:'band'}));
+    s.append(el('line',{x1:0,x2:W-R,y1:y(o.to),y2:y(o.to),class:'goal'}),el('text',{x:W-R+8,y:y(o.to)+4},'Goal '+f(o.to)));
+    s.append(el('text',{x:0,y:H-4},day(t0)),el('text',{x:W-R,y:H-4,'text-anchor':'end'},o.end||day(t1)));
+    if(pts.length){
+      const last=pts[pts.length-1],px=x(last.at),py=y(last.n);
+      s.append(el('path',{d:'M'+pts.map(p=>x(p.at)+','+y(p.n)).join('L'),class:'line'}),el('circle',{cx:px,cy:py,r:5,class:'dot'}));
+      // its label goes where the line isn't: under the point, or over it when that would leave the drawing
+      const under=py+20<H-B,right=px+70<W-R;
+      s.append(el('text',{x:right?px+10:px-10,y:under?py+18:py-12,'text-anchor':right?'start':'end',class:'now'},'Now '+f(last.n)));
+      const cur=el('line',{y1:T,y2:H-B+6,class:'cur',visibility:'hidden'});s.append(cur);
+      s.addEventListener('pointermove',e=>{const at=e.clientX-s.getBoundingClientRect().left,p=pts.reduce((a,b)=>Math.abs(x(b.at)-at)<Math.abs(x(a.at)-at)?b:a);
+        cur.setAttribute('x1',x(p.at));cur.setAttribute('x2',x(p.at));cur.setAttribute('visibility','visible');
+        const b=band.reduce((a,c)=>!a||Math.abs(c.at-p.at)<Math.abs(a.at-p.at)?c:a,null);read.textContent=day(p.at)+': '+f(p.n)+(b?'. Expected '+f(Math.floor(b.low))+' to '+f(Math.ceil(b.high)):'')});
+      s.addEventListener('pointerleave',()=>{cur.setAttribute('visibility','hidden');read.textContent=still});
+    }
+    pic.replaceChildren(s);
+  };
+  const still=band.length?'The band is what it expected. The line is what happened.':'';read.textContent=still;
+  const box=kEl('div','k-course-b');
+  box.append(pic,kKids(kEl('div','k-course-u'),[read,kFold('The numbers',{},kLines(pts.slice(-30).reverse().map(p=>day(p.at)+': '+f(p.n)+' '+(o.unit||''))))]));w.append(box);
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(pic.isConnected)draw();else ro.disconnect()});ro.observe(pic)}
+  requestAnimationFrame(draw);return w;
 }
 /* a room that holds a picture on one side and words on the other; one under the other when it's narrow */
 function kStage(pic,...side){const g=kEl('div','k-stage'),s=kEl('div','k-stack');kKids(s,side);if(pic)g.append(pic);else g.className='k-stage alone';g.append(s);return g}

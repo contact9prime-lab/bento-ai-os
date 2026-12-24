@@ -31,7 +31,7 @@ JUDGE_SOON_S = 60
 class Engine:
     def __init__(self, cfg, store, ask, run, run_state=None, now=time.time, tell=None, may_act=lambda: True):
         self.cfg, self.store, self.ask, self.run_step = cfg, store, ask, run
-        self.run_state = run_state or (lambda rid: store.fabric_run(rid))
+        self._run_state = run_state
         self.now, self._tell, self.may_act = now, tell, may_act
         self.live: dict[str, dict] = {}          # pid -> what this process is doing for it now
         self.fails: dict[str, int] = {}
@@ -43,6 +43,10 @@ class Engine:
                 r = self._tell(p)
                 if asyncio.iscoroutine(r):
                     await r
+
+    def run_state(self, rid: str):
+        """Asked of the store as it is now: the server makes an engine first and gives it a store after."""
+        return (self._run_state or self.store.fabric_run)(rid)
 
     def boot(self) -> None:
         """Once, before the first look: what a stop cut in half."""
@@ -108,7 +112,7 @@ class Engine:
         return got
 
     def _judgeable(self, p, now) -> bool:
-        return any(s["state"] == "judging" and s["judge_at"] <= now for s in pm.steps(self.store, p["id"], 10))
+        return any(s["state"] == "judging" and s["judge_at"] <= now and not pm.held_back(self.store, s["id"]) for s in pm.steps(self.store, p["id"], 10))
 
     # -- one look
 
@@ -170,7 +174,7 @@ class Engine:
             p = self._still(pid)
             if not p:
                 return
-        for s in [x for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and x["judge_at"] <= self.now()][::-1]:
+        for s in [x for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and x["judge_at"] <= self.now() and not pm.held_back(self.store, x["id"])][::-1]:
             await self._judge(p, s)
             p = self._still(pid)
             if not p:
@@ -210,12 +214,12 @@ class Engine:
             return
         now = self.now()
         s = pm.step(self.store, s["id"])
-        if done and s["state"] == "judging" and s["judge_at"] <= now + JUDGE_SOON_S:
+        if done and s["state"] == "judging" and s["judge_at"] <= now + JUDGE_SOON_S and not pm.held_back(self.store, s["id"]):
             await self._judge(p, s)
             p = self._still(pid)
             if not p:
                 return
-        soon = [x["judge_at"] for x in pm.steps(self.store, pid, 10) if x["state"] == "judging"]
+        soon = [x["judge_at"] for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and not pm.held_back(self.store, x["id"])]
         now = self.now()
         wake, why = d["wake_in"], d["wake_why"]
         if soon and (wake is None or now + wake * 60 > min(soon)):

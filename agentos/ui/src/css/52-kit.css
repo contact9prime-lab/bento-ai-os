@@ -385,3 +385,49 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 @container k (max-width:860px){.k .k-stage{grid-template-columns:minmax(0,1fr)}}
 .k .k-stage:not(.alone) .k-plan{grid-template-columns:minmax(0,1fr)}
 .k .k-stage:not(.alone) .k-part{min-height:0;padding:12px 14px}
+
+/* ---- a small label over a card's title ---- */
+.k .k-card-e{font-size:var(--fs-sm);font-weight:600;color:var(--k-mute);margin-bottom:-6px}
+
+/* ---- something waiting for the person ---- */
+.k .k-ask{display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--k-r-card);
+  border:1px solid color-mix(in srgb,var(--warn) 45%,var(--k-line));background:color-mix(in srgb,var(--warn) 12%,var(--k-surface))}
+.k .k-ask-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.k .k-ask-t b{font-size:var(--fs-base);font-weight:650}
+.k .k-ask-t span{font-size:var(--fs-md);color:var(--k-mute)}
+.k .k-ask>.k-bar{flex:none;max-width:60%}
+@container k (max-width:760px){.k .k-ask{flex-direction:column;align-items:stretch}.k .k-ask>.k-bar{max-width:none}.k .k-ask>.k-bar>.k-btn{flex:1 0 auto}}   /* never narrower than its words: a squeezed one put its label over the button beside it */
+
+/* ---- what happened, line by line ---- */
+.k .k-log{list-style:none;margin:0;padding:0}
+.k .k-log>li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--k-line);overflow-wrap:anywhere}
+.k .k-log-w{font-size:var(--fs-sm);color:var(--k-mute);padding-top:1px}
+.k .k-log>li.you{font-weight:600}
+.k .k-log summary{cursor:pointer;min-height:24px}
+.k .k-log summary::marker{color:var(--k-mute)}
+.k .k-log details>.k-lines{margin-top:8px;color:var(--k-mute);font-weight:400}
+@media (pointer:coarse){.k .k-log summary{min-height:44px;display:flex;align-items:center}}
+@container k (max-width:620px){.k .k-log>li{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+/* ---- a number on its way somewhere ---- */
+.k .k-course{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:var(--k-gap);align-items:start}
+.k .k-course-n{padding-top:8px;display:flex;flex-direction:column;gap:2px;color:var(--k-mute);font-size:var(--fs-md)}
+.k .k-course-n b{font-size:44px;line-height:1.05;font-weight:680;letter-spacing:-.02em;color:var(--k-ink)}
+.k .k-course-b{min-width:0;display:flex;flex-direction:column;gap:4px}
+.k .k-course-p{min-height:160px}
+.k .k-course-u{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px}
+.k .k-course-r{font-size:var(--fs-sm);color:var(--k-mute);min-height:1.5em}
+.k .k-course svg{display:block;overflow:visible;touch-action:pan-y}
+.k .k-course text{fill:var(--k-mute);font-size:12px}
+.k .k-course text.now{fill:var(--k-ink);font-weight:650;paint-order:stroke;stroke:var(--k-surface);stroke-width:4px;stroke-linejoin:round}
+.k .k-course .ax{stroke:var(--k-line-strong)}
+.k .k-course .goal{stroke:var(--k-mute);stroke-dasharray:5 5}
+.k .k-course .cur{stroke:var(--k-line-strong)}
+.k .k-course .band{fill:color-mix(in srgb,var(--acc) 16%,transparent)}
+.k .k-course .line{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.k .k-course .dot{fill:var(--acc);stroke:var(--k-surface);stroke-width:3}
+@container k (max-width:760px){.k .k-course{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- a title that is a whole sentence ---- */
+.k .k-title.say{font-size:24px;line-height:1.25}
+.k .k-bar>input.k-in{flex:1 1 170px;width:auto;min-width:0}

@@ -578,7 +578,7 @@ function companyOverviewPaint(el){
     ${d.company.about?`<p class="co-lead">${esc(d.company.about)}</p>`:''}
     <div class="co-obj">${d.company.objective?`<span class="co-objt"><span class="mut">Objective</span> ${esc(d.company.objective)}</span>`
       :'<span class="co-objt mut">No objective yet. Say what the company is for, and I will draft its missions, schedules and tasks.</span>'}
-      <button class="endbtn co-plan">${d.company.objective?'Plan the work':'Set an objective'}</button></div>
+      <button class="endbtn co-plan">${d.company.objective?'Plan the work':'Set an objective'}</button>${d.company.objective?'<button class="endbtn co-self">Let them work on it</button>':''}</div>
     ${A?`<div class="co-arrival"><b>✓ ${A.departments.length} departments set up.</b>
       ${A.made.length?` ${A.made.length} new agents.`:''}${A.joined.length?` ${esc(A.joined.join(', '))} joined as they were.`:''}
       Each desk starts off.${A.work&&(A.work.missions.length||A.work.tasks)?` For the objective: ${A.work.missions.length} ${A.work.missions.length===1?'mission':'missions'}, off until you switch them on, and ${A.work.tasks} ${A.work.tasks===1?'task':'tasks'} to start below.`:''} ${A.try?esc(A.try):''}
@@ -666,6 +666,7 @@ function companyOverviewPaint(el){
     if(e.target.closest('[data-brief]'))return openApp('brief');
     if(typeof fgWatch==='function')fgWatch(b.dataset.run)});
   q('.co-add').onclick=()=>{COMPANY.adding=true;COMPANY.arrival=null;companyPaint()};
+  if(q('.co-self'))q('.co-self').onclick=()=>pursuitNew(d.company.objective,{company:d.company.name});
   q('.co-plan').onclick=()=>{COMPANY.off={};COMPANY.arrival=null;COMPANY.work={goal:d.company.objective||'',draft:null};companyPaint()};
   companyFoldersWire(el);
   el.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>companyTodo(b.dataset.start,false,b));

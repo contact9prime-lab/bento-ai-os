@@ -490,8 +490,31 @@ def grant_words(p_or_draft: dict, roster: list[dict]) -> list[str]:
     """What saying Start lets it do without asking, from the same definition that is saved."""
     from . import flows, missionview
     d = {"flow": "x", "space_id": "", **p_or_draft}
-    return list(dict.fromkeys(missionview.grant_words(g, "x") for g in flows.declared_grants({**definition(d, roster), "enabled": 1})
-                              if g["effect"] == "allow" and g["action"] != "agent.message"))
+    out, hands = [], []
+    for g in flows.declared_grants({**definition(d, roster), "enabled": 1}):
+        act, res = g["action"], str(g["resource"] or "")
+        if g["effect"] != "allow" or act == "agent.message":
+            continue
+        if act == "agent.invoke":
+            hands.append(res.rsplit("/", 1)[-1])
+        elif act.startswith("fs."):
+            out.append("Keep and read files in a folder of its own")
+        elif act == "tool.use" and res[5:].rstrip("*") in MAY:
+            out.append(MAY[res[5:].rstrip("*")])
+        elif act == "net.fetch":
+            out.append(MAY["fetch_url"])
+        elif act.startswith(("memory.", "kg.")):
+            out.append(MAY["recall"])
+        else:                                             # never left out because it has no nicer words
+            w = missionview.grant_words(g, "x").split(": ", 1)[-1]
+            out.append(w[:1].upper() + w[1:])
+    return ([f"Give work to {', '.join(dict.fromkeys(hands))}"] if hands else []) + list(dict.fromkeys(out))
+
+
+#: The permissions every one of these has, as a person would say them. The exact list is a tap away.
+MAY = {"fetch_url": "Read pages on the web", "recall": "Look in what Bento remembers and knows", "kg_query": "Look in what Bento remembers and knows",
+       "save_report": "Save reports for you", "read_file": "Read files in your workspace and folders shared with you",
+       "list_dir": "Read files in your workspace and folders shared with you", "search_files": "Read files in your workspace and folders shared with you"}
 
 
 def offer(cfg: dict, store, d: dict, now: float) -> dict:
@@ -546,7 +569,11 @@ def wants_it(message: str) -> bool:
                 or re.search(r"\bwork on (this|it|that)\b.{0,20}\b(by|on) (yourself|your own|its own|itself)\b", t, re.I))
 
 
-def line(store, message: str, prefix: str = "") -> str:
+def _big_words(t: str) -> list[str]:
+    return [w[:6] for w in re.findall(r"[a-z]{5,}", str(t or "").lower()) if w not in ("about", "their", "there", "would", "could", "which", "please", "should")]
+
+
+def line(store, message: str, prefix: str = "", cfg: dict | None = None) -> str:
     """What the lead hears: a goal Bento could work on by itself, and the ones it already does."""
     ensure(store)
     from . import goals
@@ -557,8 +584,12 @@ def line(store, message: str, prefix: str = "") -> str:
                f"{prefix}goal_save. When most of the work is something you and your agents can do (find, write, compare, build, sort, watch, reach out, "
                f"trade, grow), call {prefix}work_on_goal: it shows them one card with the goal, how progress is counted, the limits and who works on it, and "
                "after their yes a mission works on it by itself, deciding each step, sleeping and waking, and asking before anything is sent, posted, bought "
-               "or traded. Suggest it yourself, don't wait to be asked for it. If you can't tell whose steps they are, ask that in one line. Use one of the "
+               "or traded. Suggest it yourself, don't wait to be asked for it. A job you can finish in this turn is neither: just do it. If you can't tell whose steps they are, ask that in one line. Use one of the "
                "two, never both.\n")
+    co = for_company(cfg, store) if cfg and not out else None
+    if co and set(_big_words(t)) & set(_big_words(co["objective"])):
+        out = (f"\n\n{co['name'].upper()} IS FOR: {co['objective']} Nothing works on that by itself yet. After you've answered, say in one line that its people can "
+               f"({prefix}work_on_goal), once in a chat and never again if they pass.\n")
     rows = listing(store, "active")
     if rows:
         out += ("\n\nMISSIONS WORKING BY THEMSELVES (" + f"{prefix}mission_status has each in full; {prefix}mission_tell passes on what the person says about one, "
@@ -730,7 +761,7 @@ def sleep_until(store, p: dict, minutes, why: str, now: float) -> float:
 
 # ---- what leaves this computer ------------------------------------------------------------------
 
-_MESSAGE = re.compile(r"mail|message|sms|whatsapp|telegram|slack|dm\b|invite|reply|comment", re.I)
+_MESSAGE = re.compile(r"mail|message|sms|whatsapp|telegram|slack|dm\b|invit|reply|comment", re.I)
 _POST = re.compile(r"post|publish|tweet|upload|share|story|reel|video_create", re.I)
 _MONEY = re.compile(r"order|trade|buy|sell|pay|purchase|checkout|invoice|transfer|subscri|budget|campaign|gtt|sip|bid|generate|credit", re.I)
 #: Built-in tools whose effect leaves this computer and can wait for a later yes as the same call.
@@ -890,6 +921,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         raise PursuitError("that has been answered already")
     _unfile(store, aid)
     note(store, a["pid"], "you", line_, now, a["step_id"], {"ask": aid})
+    if a["kind"] == "action" and st != "approved":
+        _answered(store, a["step_id"], st == "done", "You said no, so it didn't go out." if a["state"] == "waiting" else "It didn't go out.", now)
     if a["kind"] == "finish" and yes:
         set_state(store, a["pid"], "reached", "You said so.", now)
     elif st != "approved":
@@ -905,6 +938,24 @@ def begin(store, aid: str, now: float | None = None) -> bool:
     return bool(cur.rowcount)
 
 
+def held_back(store, sid: str) -> bool:
+    """Part of this step still waits for the person, so nobody can say yet how it went."""
+    return bool(sid and store.db.execute("SELECT 1 FROM pursuit_asks WHERE step_id=? AND kind='action' AND state IN ('waiting','approved','started','unsure') LIMIT 1",
+                                         (sid,)).fetchone())
+
+
+def _answered(store, sid: str, went: bool, words: str, now: float) -> None:
+    """What waited in a step is settled. One that went out is judged as long after that as it was
+    meant to be after it began. One that never went out can't be judged at all."""
+    s = step(store, sid) if sid else None
+    if not s or s["state"] not in ("doing", "judging") or held_back(store, sid):
+        return
+    if went:
+        step_set(store, sid, judge_at=now + max(0, s["judge_at"] - s["started_at"]))
+    elif s["state"] == "judging" and not store.db.execute("SELECT 1 FROM pursuit_asks WHERE step_id=? AND state='done' LIMIT 1", (sid,)).fetchone():
+        step_set(store, sid, state="judged", verdict={"hit": "unclear", "sound": s["sound"], "words": words, "source": "", "fair": "Not scored."})
+
+
 def finish(store, aid: str, ok: bool, result: str, now: float | None = None) -> None:
     now = time.time() if now is None else now
     a = ask_get(store, aid)
@@ -913,6 +964,7 @@ def finish(store, aid: str, ok: bool, result: str, now: float | None = None) -> 
     store.db.execute("UPDATE pursuit_asks SET state=?, result=? WHERE id=?", ("done" if ok else "failed", para(result, 1500), aid))
     store.db.commit()
     note(store, a["pid"], "result", (f"Done: {a['title']}." if ok else f"It didn't work: {a['title']}. {plain(result, 200)}"), now, a["step_id"], {"ask": aid})
+    _answered(store, a["step_id"], ok, "It couldn't be done, so there is nothing to judge.", now)
     wake(store, a["pid"], "Your yes was carried out" if ok else "Something you approved didn't work", now)
 
 
@@ -925,6 +977,7 @@ def expire(store, now: float) -> int:
             store.db.execute("UPDATE pursuit_asks SET state='expired' WHERE id=?", (a["id"],))
             store.db.commit()
             _unfile(store, a["id"])
+            _answered(store, a["step_id"], False, "Nobody answered, so it didn't go out.", now)
             note(store, a["pid"], "ask", f"Dropped, nobody answered for 3 days: {a['title']}.", now, a["step_id"])
             n += 1
     return n
@@ -1210,6 +1263,27 @@ def measured(store, p: dict, n: float, source: str, now: float, sure: str = "rea
 
 # ---- how it is going ----------------------------------------------------------------------------
 
+def expected(lo: float, hi: float, t: float) -> tuple[float, float]:
+    """Where an even pace would be `t` of the way there: a band, because an even pace is a guess."""
+    span = hi - lo
+    mid = lo + span * t
+    band = abs(span) * max(0.03, 0.12 * math.sqrt(max(0.0, t * (1 - t)) * 4))
+    low, high = sorted((mid - band, mid + band))
+    return max(min(lo, hi), low), min(max(lo, hi), high)
+
+
+def course(p: dict) -> list[dict]:
+    """The same band from the start to the date, for the drawing. Empty with no number or no date."""
+    if p["to_n"] is None or p["from_n"] is None or not p["due"]:
+        return []
+    a, z = p["created_at"], dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
+    out = []
+    for i in range(25):
+        low, high = expected(p["from_n"], p["to_n"], i / 24)
+        out.append({"at": a + (z - a) * i / 24, "low": round(low, 2), "high": round(high, 2)})
+    return out
+
+
 def standing(p: dict, pts: list[dict], now: float) -> dict:
     """Arithmetic, never a model's opinion: where it is, and where it would be by now on an even pace."""
     lo, hi, n = p["from_n"], p["to_n"], p["now_n"]
@@ -1223,7 +1297,8 @@ def standing(p: dict, pts: list[dict], now: float) -> dict:
     span = hi - lo
     frac = 1.0 if not span else (n - lo) / span
     out["frac"] = max(0.0, min(1.0, frac))
-    base = f"{num_words(n)} of {num_words(hi)}{u}"
+    # a number that has to come down is said as what is left, never "1,240 of 0"
+    base = f"{num_words(n)} of {num_words(hi)}{u}" if hi >= lo else f"{num_words(n)}{u}, down from {num_words(lo)}"
     if frac >= 1:
         return {**out, "state": "there", "words": base + "."}
     if not p["due"]:
@@ -1231,10 +1306,7 @@ def standing(p: dict, pts: list[dict], now: float) -> dict:
     start = p["created_at"]
     end = dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
     t = max(0.0, min(1.0, (now - start) / max(1.0, end - start)))
-    mid = lo + span * t
-    band = abs(span) * max(0.03, 0.12 * math.sqrt(max(0.0, t * (1 - t)) * 4))
-    out["low"], out["high"] = sorted((mid - band, mid + band))
-    out["low"], out["high"] = max(min(lo, hi), out["low"]), min(max(lo, hi), out["high"])
+    out["low"], out["high"] = expected(lo, hi, t)
     late = (out["low"] - n) if span > 0 else (n - out["high"])
     st = "ahead" if (n > out["high"] if span > 0 else n < out["low"]) else "on track" if late <= 0 else "a little behind" if late < abs(span) * 0.2 else "behind"
     if t < 0.03:
@@ -1263,7 +1335,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "say": " ".join(x for x in (st["words"], p["said"]) if x), "now_n": p["now_n"], "from_n": p["from_n"], "to_n": p["to_n"], "unit": p["unit"],
          "now_src": p["now_src"], "now_ago": ago_words(p["now_at"], now) if p["now_at"] else "",
          "waiting": [ask_view(p, a, now) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
-         "did": _did(last, now) if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now), "end_why": p["end_why"],
+         "did": _did(last, now, held_back(store, last["id"])) if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now), "end_why": p["end_why"],
          "created_at": p["created_at"], "at": now}
     if full:
         since = log(store, p["id"], 200, since=p["seen_at"] or 0)
@@ -1273,13 +1345,15 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
                   "beliefs": [{**b, "label": "From you" if b["source"] == "you" else "Learned" if b["source"] == "learned" else "Guess",
                                "words": "You told it this." if b["source"] == "you" else f"{b['sure']}% sure. " + (b["evidence"] or "Nothing behind it yet.")}
                               for b in beliefs(store, p["id"])],
-                  "points": [{"at": x["at"], "n": x["n"]} for x in pts][-200:], "since": since_words(since),
+                  "points": [{"at": x["at"], "n": x["n"]} for x in pts][-200:], "since": since_words(since), "course": course(p),
                   "log": [line_view(store, x, now) for x in log(store, p["id"], 120) if x["kind"] != "look"]})
     return d
 
 
-def _did(s: dict, now: float) -> dict:
+def _did(s: dict, now: float, held: bool = False) -> dict:
     v = s["verdict"]
+    if held:
+        return {"id": s["id"], "title": s["title"], "sub": "Ready, and waiting for your yes.", "ago": ago_words(s["ended_at"] or s["started_at"], now)}
     sub = v.get("words") or {"judging": "Done. " + (f"It can be judged {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "It is being judged."),
                              "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": "It didn't work."}.get(s["state"], "")
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
@@ -1315,7 +1389,7 @@ def line_view(store, x: dict, now: float) -> dict:
     d = {"id": x["id"], "kind": x["kind"], "at": x["at"], "when": ago_words(x["at"], now), "text": x["text"], "step": ""}
     s = step(store, x["step_id"]) if x["step_id"] and x["kind"] in ("decision", "result") else None
     if s:
-        d.update({"step": s["id"], "why": s["why"], "expect": expect_words(s["expect"]), "low": s["expect"].get("low"), "high": s["expect"].get("high"),
+        d.update({"step": s["id"], "why": "" if s["why"] and s["why"] in x["text"] else s["why"], "expect": expect_words(s["expect"]), "low": s["expect"].get("low"), "high": s["expect"].get("high"),
                   "unit": s["expect"].get("unit") or "", "actual": s["actual"], "happened": s["verdict"].get("words") or "", "fair": s["verdict"].get("fair") or "",
                   "hit": s["verdict"].get("hit") or "", "sound": s["sound"], "dropped": [{"title": o["title"], "why": o["why"]} for o in s["options"] if not o.get("picked")]})
     elif x["data"].get("options"):

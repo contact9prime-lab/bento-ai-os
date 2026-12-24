@@ -114,7 +114,7 @@ _TARGET = ("path", "file_path", "name", "url", "to", "agent", "repo", "remote", 
 
 
 def _words(name: str) -> str:
-    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or "a step")).replace("_", " ").strip()
+    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", re.sub(r"^mcp_+", "", str(name or "a step"))).replace("_", " ").strip()
     return s[:1].upper() + s[1:]
 
 

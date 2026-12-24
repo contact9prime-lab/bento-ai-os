@@ -251,7 +251,8 @@ function goalOne(page){
   if(g.to_n!=null)main.append(goalProgress(g));
   const next=goalStepCard(g,false);
   if(next)main.append(kSec({title:'Next step'},next));
-  else if(g.state==='active')main.append(kSec({title:'Next step'},kEmpty({icon:'k_flag',title:'No step to take yet',body:'Ask Bento to plan the next stretch, or add a step of your own.',
+  if(g.state==='active')main.append(kBar({},kBtn('Let Bento work on this by itself',()=>pursuitNew([g.title,g.target,g.due?'by '+g.due:''].filter(Boolean).join('. '),{goal_id:g.id}),{size:'sm',icon:'sparkles'})));
+  if(!next&&g.state==='active')main.append(kSec({title:'Next step'},kEmpty({icon:'k_flag',title:'No step to take yet',body:'Ask Bento to plan the next stretch, or add a step of your own.',
     action:kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})})));
   if(g.questions.length)main.append(kSec({title:'Bento needs to know',sub:'It plans around what you say.'},kGrid(280,...g.questions.map(q=>goalQuestionCard(g,q,false)))));
   goalRoad(main,g,acts);
