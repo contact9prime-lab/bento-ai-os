@@ -104,6 +104,8 @@ var PLACES=[
   ['Flows','jobs','Missions → Flows',['flow','flows','workflow','workflows','recording','recordings','recorded','replay','steps','record steps','browser steps'],placeMissions('flows')],
   ['New mission','jobs','Missions → New mission',['new mission','trigger','triggers','webhook','cron','orchestrator','fabric','automation','build a mission'],placeMissions('run','new')],
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
+  ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
+  ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
   ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],

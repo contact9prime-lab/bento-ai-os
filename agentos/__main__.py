@@ -10416,6 +10416,22 @@ def _office_cli(args):
                 of.save(cfg, store, {"island": isl})
                 return done(f"island: trees {of.current(cfg)['island']['trees']}")
             raise ValueError("island · island setting NAME · island houses DEPARTMENT N · island train on|off · island trees few|some|lots")
+        if a == "town":
+            # what the Town's game and its editor built. Playing needs the picture, so a terminal
+            # shows it, and can put back the town from before the last session.
+            from . import town as tw
+            if not rest:
+                print(tw.text(tw.load(cfg, store)))
+                return
+            if rest == ["undo"]:
+                got = tw.restore(cfg, store)
+                if got is None:
+                    raise ValueError("there is no earlier town to go back to")
+                of.record(store, "town put back: " + tw.summary(got))
+                print("✓ the town from before the last session is back. Run it again to swap them.")
+                print(tw.text(got))
+                return
+            raise ValueError("bento office town · bento office town undo")
         if a == "design" and rest:
             # the same designer as the Office's "Describe it": the machine's brain picks
             # from the closed set, and with nothing answering the words are matched
@@ -10501,7 +10517,7 @@ def _office_cli(args):
         sys.exit(2)
     print("  bento office [show] · styles · style NAME · name TEXT · move AGENT [DEPARTMENT] [--color C]\n"
           "  dept-rm DEPARTMENT · meeting on|off · lounge on|off · decor plants coffee … · pet cat|dog|robot|none\n"
-          "  look 3d|flat|island · island [houses DEPARTMENT N | train on|off | trees few|some|lots]\n"
+          "  look 3d|flat|island · island [houses DEPARTMENT N | train on|off | trees few|some|lots] · town [undo]\n"
           "  design WORDS · snap [telegram|whatsapp] · picture [FILE.png] · visit LINK",
           file=sys.stderr)
     sys.exit(2)
@@ -14949,12 +14965,13 @@ def main():
     p_of = verb("office", help="the Office playground — its departments, who sits where, and its look")
     p_of.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "styles", "style", "name", "move", "dept-rm", "meeting",
-                               "lounge", "decor", "pet", "look", "setting", "island", "design", "snap", "picture", "visit"])
+                               "lounge", "decor", "pet", "look", "setting", "island", "town", "design", "snap", "picture", "visit"])
     p_of.add_argument("args", nargs="*", help="move: AGENT [DEPARTMENT] · style: pop|loft|tower|cozy|space|garden|night"
                                               " · design: a description in words · snap: telegram|whatsapp"
                                               " · picture: FILE.png · visit: LINK"
                                               " · setting: island|islands|canals|castle|forest"
-                                              " · island: setting NAME | houses DEPARTMENT N | train on|off | trees few|some|lots")
+                                              " · island: setting NAME | houses DEPARTMENT N | train on|off | trees few|some|lots"
+                                              " · town: what you built in the Town's game | undo")
     p_of.add_argument("--color", default="", help="move: the colour of a NEW department")
     p_of.add_argument("--user", default="", help="whose office, on a machine with users")
     p_tt = verb("timetravel", help="rewind files, memory and the graph to before an agent's step")

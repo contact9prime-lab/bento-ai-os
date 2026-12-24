@@ -144,7 +144,8 @@ flies over on paper instead.
 When nothing is happening, everyone sits at their desk, breathing and blinking. **They do
 not wander about for show.** An office where everybody strolls around would look busy
 when nothing is running, and this OS never shows activity that is not real. The pet
-wanders. It is decoration, and it is clearly not an agent.
+wanders. It is decoration, and it is clearly not an agent. The [Town](island.md) is the
+exception: there an agent with nothing to do strolls by its own house, marked off duty.
 
 The lounge has two regulars who are not agents either. A security guard sits in the
 armchair reading the paper, looking up over it now and then. A pet sitter plays fetch

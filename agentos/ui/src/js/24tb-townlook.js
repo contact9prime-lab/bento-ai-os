@@ -232,7 +232,7 @@ function islDress(o){
   for(let i=0,k=0;i<rocks*40&&k<rocks;i++){
     const a=rnd()*6.283,r=sh.hub+rnd()*(sh.rmax+4),x=Math.cos(a)*r,z=Math.sin(a)*r,d=dist(x,z);
     if(d<.12||d>.62)continue;
-    const s=.07+rnd()*rnd()*.2;islRock(bag,rnd,x,Math.max(-.27,height(x,z))+s*.1,z,s,rnd()<.5?'#9a9084':'#7f7a74');k++;
+    const s=.07+rnd()*rnd()*.2;islPart(bag,x,z,s,()=>islRock(bag,rnd,x,Math.max(-.27,height(x,z))+s*.1,z,s,rnd()<.5?'#9a9084':'#7f7a74'),true);k++;
   }
   // bushes at the foot of buildings and houses
   const bushes=hq?46:10;
@@ -241,9 +241,9 @@ function islDress(o){
     if(b.rect){const q=b.rect,s=rnd()<.5?-1:1;if(rnd()<.5){x=q.cx+(rnd()*2-1)*q.hx;z=q.cz+s*(q.hz+.17)}else{x=q.cx+s*(q.hx+.17);z=q.cz+(rnd()*2-1)*q.hz}}
     else{const a=rnd()*6.283;x=b.x+Math.cos(a)*(b.r+.1);z=b.z+Math.sin(a)*(b.r+.1)}
     if(dist(x,z)>-.2||onPath(x,z)||height(x,z)<top-.02)continue;
-    const s=.07+rnd()*.08,g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
+    const s=.07+rnd()*.08;islPart(bag,x,z,s,()=>{const g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
     islAdd(bag,g,null,['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
-    if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}
+    if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}});
   }
   // fields behind the districts: rows of green and gold, a low fence round them
   if(set==='island'||set==='castle'||set==='forest'){
@@ -252,14 +252,14 @@ function islDress(o){
       const a=rnd()*6.283,r=sh.hub+.8+rnd()*(sh.rmax-sh.hub),x=Math.cos(a)*r,z=Math.sin(a)*r,w=.95+rnd()*.5,d=.7+rnd()*.35;
       if(![[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2],[0,d/2],[0,-d/2]].every(c=>free(x+c[0],z+c[1],.62)&&!onPath(x+c[0],z+c[1])))continue;
       if(obst.some(b=>!b.rect&&Math.hypot(b.x-x,b.z-z)<Math.max(w,d)*.62+b.r))continue;
-      islBox(bag,w,.03,d,x,top+.012,z,'#6f5138',null,0,ISL_K.crop);
+      const stands=islPart(bag,x,z,Math.max(w,d)*.55,()=>{islBox(bag,w,.03,d,x,top+.012,z,'#6f5138',null,0,ISL_K.crop);
       const gold=k%2,rows=Math.floor(d/.11);
       for(let j=0;j<rows;j++){const zz=z-d/2+.07+j*.11,g=islRound(w-.1,.07+rnd()*.04,.065,.012);g.translate(x,top+.055,zz);islAdd(bag,g,null,gold?(j%2?'#c9a441':'#d8b85a'):(j%2?'#5f8f3c':'#79a64a'),0,ISL_K.crop)}
       const fx=w/2+.07,fz=d/2+.07;
       [[-1,'x'],[1,'x'],[-1,'z'],[1,'z']].forEach(f=>{const len=f[1]==='z'?fx*2:fz*2,cx=f[1]==='x'?x+f[0]*fx:x,cz=f[1]==='z'?z+f[0]*fz:z;
         islBox(bag,f[1]==='z'?len:.018,.016,f[1]==='z'?.018:len,cx,top+.11,cz,'#8b6a48');
-        for(let t=-len/2;t<=len/2+.01;t+=len/5)islBox(bag,.024,.15,.024,f[1]==='z'?x+t:cx,top+.07,f[1]==='z'?cz:z+t,'#7a5a3c')});
-      obst.push({x,z,r:Math.max(w,d)*.62,flat:1});k++;
+        for(let t=-len/2;t<=len/2+.01;t+=len/5)islBox(bag,.024,.15,.024,f[1]==='z'?x+t:cx,top+.07,f[1]==='z'?cz:z+t,'#7a5a3c')})});
+      if(stands)obst.push({x,z,r:Math.max(w,d)*.62,flat:1});k++;
     }
   }
   // a market on the plaza: striped awnings between the streets, and benches

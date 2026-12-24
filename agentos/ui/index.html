@@ -7083,6 +7083,126 @@ body.dev-mobile .zm-b,body.dev-mobile .zm-q,body.dev-mobile .zm-kid,body.dev-mob
 .isl-dn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isl-hb{min-width:var(--tap,36px);min-height:var(--tap,36px);padding:0;font-weight:700}
 .isl-n{min-width:2ch;text-align:center}
+/* Play and Edit in the Town (24te, 24tf). The panels are the office picture's own dark glass
+   (--o3bg), because they always lie over a picture. The layout reads its own box, not the
+   screen, so the game fits the Office window and a phone alike. */
+.tg{position:absolute;inset:0;z-index:5;container:town/size;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;
+  --tb:rgba(18,21,38,.84);--tl:rgba(255,255,255,.14);--tt:max(36px,var(--tap,36px))}
+.tg.full{position:fixed;z-index:9000}
+.tg *{box-sizing:border-box}
+.tg [hidden]{display:none!important}
+.tg-pad{position:absolute;inset:0;cursor:grab;touch-action:none;outline:none}
+.tg-pad:active{cursor:grabbing}
+.tg-over{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tg-over>div{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
+/* the rest of the desktop steps aside; messages, approvals and dialogs stay above the game */
+body.tg-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble){visibility:hidden!important}
+body.tg-on .of3-ui{visibility:hidden}
+body.has-win .tg.full,body.deck-full .tg.full{display:none}
+.tg-i{width:18px;height:18px;flex:none;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tg-b{min-height:var(--tt);padding:0 12px;border-radius:10px;border:1px solid var(--tl);background:rgba(255,255,255,.08);color:inherit;font:600 13px/1.15 var(--font,inherit);
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;touch-action:manipulation}
+.tg-b:hover:not(:disabled){background:rgba(255,255,255,.17)}
+.tg-b:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.tg-b:disabled{opacity:.5;cursor:default}
+.tg-b.pri{background:var(--acc,#6d5efc);border-color:transparent;color:var(--on-acc,#fff)}
+.tg-b.pri:hover:not(:disabled){filter:brightness(1.12);background:var(--acc,#6d5efc)}
+.tg-b.ic{width:var(--tt);padding:0;flex:none}
+.tg-b.wide{width:100%;justify-content:space-between}
+.tg-b.on{background:#fff;color:#1a1d33;border-color:#fff}
+.tg :is(.tg-stores,.tg-age,.tg-title,.tg-edtop,.tg-ctl,.tg-goal,.tg-offer,.tg-folk,.tg-sel,.tg-bar,.tg-menu){background:var(--tb);border:1px solid var(--tl);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);backdrop-filter:blur(8px)}
+.tg-top{position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+.tg.full .tg-top{top:44px}
+.tg-top>*{pointer-events:auto}
+.tg-stores{display:flex;flex:none;gap:4px 14px;padding:0 14px;min-height:calc(var(--tt) + 8px);align-items:center;flex-wrap:wrap}
+.tg-chip{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-variant-numeric:tabular-nums}
+.tg-chip b{font-weight:750}
+.tg-age{display:flex;align-items:center;gap:12px;padding:3px 4px 3px 14px;min-height:calc(var(--tt) + 8px)}
+.tg-agel{display:flex;flex-direction:column;line-height:1.2;padding-right:10px}.tg-agel b{font-size:15px}.tg-agel span{font-size:12px;color:#c3c8e4}
+.tg-up{flex-direction:column;gap:1px;line-height:1.15}.tg-up small{font-size:11px;font-weight:500;opacity:.95}
+.tg-up[aria-disabled=true],.tg-up[aria-disabled=true]:hover:not(:disabled){background:rgba(255,255,255,.1);color:#dfe3f7}
+.tg-title{padding:8px 14px;display:flex;flex-direction:column;line-height:1.25}.tg-title span{font-size:12px;color:#c3c8e4}
+.tg-edtop{padding:0 14px;min-height:var(--tt);display:flex;align-items:center;font-size:13px;color:#c3c8e4}
+.tg-ctl{display:flex;gap:4px;padding:3px}.tg-ctl .tg-b{border-color:transparent}
+.tg-left{position:absolute;left:12px;top:72px;width:min(258px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.tg.full .tg-left{top:104px}
+.tg-left>*{pointer-events:auto}
+.tg-goal,.tg-offer{padding:10px 14px;display:flex;flex-direction:column;gap:3px}
+.tg-goal small,.tg-offer small,.tg-swap small{font-size:11.5px;color:#b9bfe0}
+.tg-goal b{font-size:15px;line-height:1.25}.tg-goal>span{font-size:12.5px;color:#d3d7ee;line-height:1.35}
+.tg-gift,.tg-deal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:#d3d7ee;margin-top:3px}
+.tg-offer{border-color:rgba(233,185,58,.6)}
+.tg-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.tg-cost{display:inline-flex;gap:8px;align-items:center}
+.tg-c{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}.tg-c .tg-i{width:14px;height:14px}
+.tg-c.no{color:#ff9d97}
+.tg-folk{position:absolute;right:12px;top:72px;width:232px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 330px);overflow:auto}
+.tg.full .tg-folk{top:104px}
+.tg-fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tg-fh b{font-size:14px}.tg-fh span{font-size:12px;color:#c3c8e4}.tg-fh .tg-free{color:#ffd27a;font-weight:650}
+.tg-job{display:flex;align-items:center;gap:7px;font-size:13.5px}.tg-job>span{flex:1}.tg-job>b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.tg-job .tg-b.ic{font-size:17px}
+.tg-folk .wide[style*="--p"]{background:linear-gradient(90deg,rgba(125,211,252,.35) var(--p,0%),rgba(255,255,255,.08) 0)}
+.tg-swap{border-top:1px solid var(--tl);padding-top:6px;margin-top:3px;display:flex;flex-direction:column;gap:5px}.tg-swap .tg-row{margin:0;flex-wrap:nowrap}
+.tg .tg-pick.tg-pick.tg-pick{min-height:var(--tt);flex:1;min-width:0;border-radius:10px;border:1px solid var(--tl);background:#262a45;color:#eef0ff;font:600 13px var(--font,inherit);padding:0 8px;box-shadow:none}
+.tg-say{position:absolute;left:50%;top:76px;transform:translate(-50%,-10px);max-width:min(440px,calc(100% - 24px));padding:9px 16px;border-radius:999px;background:rgba(16,18,33,.93);border:1px solid var(--tl);
+  font-size:14px;font-weight:600;text-align:center;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.tg.full .tg-say{top:108px}
+.tg-say.on{opacity:1;transform:translate(-50%,0)}.tg-say.bad{border-color:#ff8f88}.tg-say.good{border-color:#7fe0a3}
+.tg-why{position:absolute;left:0;top:0;max-width:180px;padding:4px 9px;border-radius:8px;background:#7c2430;font-size:12px;font-weight:600;line-height:1.3;pointer-events:none}
+.tg-bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.tg-bottom>*{pointer-events:auto}
+.tg-bar{max-width:min(980px,calc(100% - 400px));padding:6px;display:flex;flex-direction:column;gap:6px}
+.tg.edit .tg-bar{max-width:min(980px,calc(100% - 200px))}
+.tg-tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tg-tabs .tg-b{border-color:transparent}.tg-tabs .fold{display:none}
+.tg-pieces{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
+.tg-b.piece{flex:none;width:92px;height:112px;flex-direction:column;gap:2px;padding:4px 4px 7px;scroll-snap-align:start;white-space:normal;justify-content:flex-end;text-align:center}
+.tg-b.piece b{font-size:12.5px;line-height:1.15}.tg-b.piece small{font-size:11px;color:#c3c8e4}.tg-b.piece .tg-cost{gap:5px;flex-wrap:nowrap}.tg-b.piece .tg-c{font-size:11.5px;gap:2px}.tg-b.piece .tg-c .tg-i{width:12px;height:12px}
+.tg-b.piece.on small,.tg-b.piece.on .tg-c.no{color:#8a2330}
+.tg-b.piece.no .tg-th{opacity:.6}.tg-b.piece.lock .tg-th{filter:grayscale(1);opacity:.45}
+.tg-th{flex:1;min-height:0;width:100%;display:grid;place-items:center}.tg-th img{width:66px;height:66px;object-fit:contain;margin:-4px 0}
+.tg-th.g::before{content:'';width:42px;height:42px;border-radius:50%;background:#d9cbb0}
+.tg-th.land::before{background:#8fbf6a;box-shadow:inset 0 -8px 0 #a8805c}.tg-th.water::before{background:#4fa7c4;box-shadow:inset 0 6px 0 #7fd6cf}
+.tg-th.clear::before{background:repeating-linear-gradient(45deg,#5f8f48 0 6px,#8fbf6a 6px 12px)}.tg-th.erase::before{background:none;border:3px dashed #ff9d97}
+.tg-size,.tg-setting{flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 10px}.tg-size small,.tg-setting small{font-size:12px;color:#c3c8e4}
+.tg .tg-setting .tg-pick.tg-pick.tg-pick{flex:none;height:var(--tt);width:120px}
+.tg-size input{width:130px;min-height:var(--tt);accent-color:#fff}
+.tg-sel{width:min(340px,100%);padding:10px 14px;display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.35}
+.tg-sel>span{color:#dfe3f7}.tg-sel small{font-size:12px;color:#b9bfe0}.tg-sh{display:flex;align-items:center;justify-content:space-between}.tg-sh b{font-size:15px}.tg-sh .x{border:0;background:none;margin:-6px -10px -6px 0}
+.tg-map{position:absolute;right:12px;bottom:12px;width:168px;height:120px;border-radius:12px;border:2px solid rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:crosshair;touch-action:none}
+.tg-menu{position:absolute;right:12px;top:64px;width:min(300px,calc(100% - 24px));padding:12px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.tg.full .tg-menu{top:98px}
+.tg-menu .wide{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;white-space:normal;text-align:left}.tg-menu .wide small{font-weight:500;font-size:12px;color:#c3c8e4}
+.tg-keys{font-size:12px;color:#b9bfe0;line-height:1.4;margin-top:2px}
+.tg-fl{font-weight:800;font-size:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}.tg-fl.food{color:#ffb1b5}.tg-fl.wood{color:#ffd9a8}.tg-fl.stone{color:#e2e8f5}.tg-fl.gold{color:#ffe07a}
+.tg-barl{width:44px;height:6px;border-radius:4px;background:rgba(10,12,24,.75);overflow:hidden}.tg-barl.sm{width:24px;height:4px}.tg-barl::after{content:'';display:block;height:100%;width:var(--w,0%);background:#7dd3fc}.tg-barl.hurt::after{background:#ff7b73}
+.tg-boom{width:92px;height:92px;border-radius:50%;--c:#ffd166;background:radial-gradient(circle,transparent 40%,var(--c) 42%,transparent 47%),repeating-conic-gradient(var(--c) 0 5deg,transparent 5deg 30deg);-webkit-mask:radial-gradient(circle,transparent 18%,#000 20%,#000 60%,transparent 70%);mask:radial-gradient(circle,transparent 18%,#000 20%,#000 60%,transparent 70%)}
+.tg-boom.b2{--c:#ff8fa3}.tg-boom.b3{--c:#8fd3ff}.tg-boom.b4{--c:#a5f0b5}.tg-boom.b5{--c:#d5b3ff}
+.tg.paused .tg-pad::after{content:'Paused';position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:34px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+@container town (max-width:1080px){.tg-bar,.tg.edit .tg-bar{max-width:100%}.tg-map{display:none}.tg-stores{gap:4px 10px;padding:0 11px;flex-wrap:nowrap}.tg-chip{font-size:14px;gap:4px}.tg-age{gap:6px;padding-left:11px}.tg-up{white-space:normal}.tg-folk{max-height:calc(100% - 84px)}}
+@container town (max-width:760px){
+  .tg.tg .tg-top{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));flex-wrap:wrap;gap:6px}
+  .tg-stores{flex:1 1 100%;justify-content:space-between;padding:0 12px;gap:4px 8px;min-height:40px}.tg-chip{font-size:14px;gap:4px}
+  .tg-age,.tg-title{flex:1 1 0;min-width:0;padding:3px 4px 3px 12px;gap:8px}.tg-title{padding:6px 12px}.tg-edtop{display:none}
+  .tg-up{padding:0 8px;flex:1;white-space:normal;font-size:12.5px}.tg-up small{display:none}.tg-agel{padding-right:0}.tg-agel b{font-size:14px}.tg-speed{display:none}
+  .tg.tg .tg-left{top:calc(112px + env(safe-area-inset-top,0px));left:8px;width:min(230px,62%)}.tg-goal{padding:8px 11px}.tg-goal b{font-size:13.5px}.tg-goal>span,.tg-gift{display:none}
+  .tg.tg .tg-say{top:calc(178px + env(safe-area-inset-top,0px));font-size:13px;border-radius:14px;width:max-content}
+  .tg.tg .tg-menu{top:calc(112px + env(safe-area-inset-top,0px));right:8px}
+  .tg-map{display:none}
+  .tg.tg .tg-bottom{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));align-items:stretch}.tg-bar,.tg.edit .tg-bar{max-width:none}
+  .tg-tabs .fold{display:inline-flex;flex:1 1 44%}.tg:not(.build):not(.edit) :is(.tab,.tg-pieces){display:none}
+  .tg-tabs .tab{flex:1;padding:0 8px}
+  .tg.tg .tg-folk{right:8px;left:8px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:auto;max-height:52%;z-index:2}.tg.tg:not(.people) .tg-folk{display:none}
+  .tg-sel{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.tg-say{transition:none}}
+/* the two buttons that start it, over the clock */
+.tg-gos{display:flex;gap:6px}
+.tg-go{display:inline-flex;align-items:center}
+.tg-go[data-tg=play]{background:var(--acc,#6d5efc);color:var(--on-acc,#fff);border-color:transparent}
+/* somebody off duty, strolling by their house */
+.of3-tag.off{background:rgba(255,255,255,.82);color:#454a63;font-weight:600;display:flex;gap:5px}
+.of3-tag.off i{font-style:normal;font-weight:500;color:#7a8098}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -22113,6 +22233,8 @@ var PLACES=[
   ['Flows','jobs','Missions → Flows',['flow','flows','workflow','workflows','recording','recordings','recorded','replay','steps','record steps','browser steps'],placeMissions('flows')],
   ['New mission','jobs','Missions → New mission',['new mission','trigger','triggers','webhook','cron','orchestrator','fabric','automation','build a mission'],placeMissions('run','new')],
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
+  ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
+  ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
   ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
@@ -22708,7 +22830,7 @@ function buildDesktop(){
       <button data-x="arr-bento">Group icons (bento)</button>
       <button data-x="addwidget">Add a widget…</button>
       <button data-x="arrange">Arrange widgets</button><hr>
-      ${ctxSceneHTML()}
+      ${ctxTownHTML()}${ctxSceneHTML()}
       <button data-a="personalize">Change wallpaper</button>
       <button data-a="settings">Settings</button><button data-a="about">About Bento</button>`;
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.classList.remove('show');
@@ -22722,11 +22844,15 @@ function buildDesktop(){
       else if(x==='shot-sel')takeScreenshot('select');
       else if(x==='minall')minimiseAll();     // Bento's windows here; native ones through the host (04-wm.js)
       else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
+      else if(x==='tg-play')tgOpen('play');
+      else if(x==='tg-edit')tgOpen('edit');
       else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
 }
+/* On the Town, the two ways into it (24te). */
+function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><hr>':''}
 /* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
    menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
 function ctxSceneHTML(){
@@ -45410,6 +45536,8 @@ async function officeLoad(){
   try{
     const [v,sa]=await Promise.all([apiJSON('/api/office'),
       fetch('/api/subagents').then(r=>r.json()).catch(()=>({}))]);
+    // the town in somebody's hands is the one on screen, not the one last kept
+    if(typeof TG==='object'&&TG.on&&OFFICE.view)v.town=OFFICE.view.town;
     OFFICE.view=v;OFFICE.brains={};
     OFFICE.about={};
     (sa.subagents||sa.agents||[]).forEach(s=>{if(!s||!s.name)return;
@@ -46117,7 +46245,8 @@ function officeFrame(now){
   // The island's sea is the one thing that moves at rest, so on a machine with a real GPU it
   // ripples at 12 a second, like the World's water. Software rendering keeps 6.
   const sea=OF3.island&&OF3.hq&&OF3.cv&&OF3.cv.isConnected;
-  const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
+  const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
+  const light=officeLight(),every=play?(OF3.hq?1/60:1/30):out&&!work?1/24:work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   if(dt<every){
     // not due yet: wait on a timer, not on every refresh (a frame asked for is a frame drawn)
     O.raf=-1;O.wait=setTimeout(()=>{O.raf=requestAnimationFrame(officeFrame)},Math.max(4,(every-dt)*1000-4));return}
@@ -49717,8 +49846,8 @@ function of3Layout(){
   // leaving dark margins, a phone held upright stands it up, and the desktop scene's
   // short band (one-line cards) lets it flatten. Rooms stay as big as the window allows.
   const asp=sc.clientWidth/Math.max(1,sc.clientHeight);
-  const wide=Math.max(1,Math.min(2.4,asp/1.1));
-  const tall=OF3_TALL*Math.max(1,Math.min(2,1.1/asp))/(asp>2.2?1.25:1);
+  // a town somebody built on keeps one shape on every screen, and districts where they were put
+  const own=tgLayout(Math.max(1,Math.min(2.4,asp/1.1)),OF3_TALL*Math.max(1,Math.min(2,1.1/asp))/(asp>2.2?1.25:1)),wide=own.wide,tall=own.tall;
   const laid=rooms.map((r,i)=>{
     const w=r.kind==='lead'?360:OF3_ROOM.w,h=OF3_ROOM.h;
     // yours first, at the top of the screen (the camera looks from +x,+z), then clockwise.
@@ -49726,7 +49855,7 @@ function of3Layout(){
     // side rooms so close that each card covered the room behind; so the ring is longer
     // along the screen's up direction (OF3_TALL), and reads as round on screen.
     const a=-3*Math.PI/4+i*2*Math.PI/n,u=Math.cos(a+3*Math.PI/4)*tall,s2=Math.sin(a+3*Math.PI/4)*wide;
-    const cx=R*(-u*.7071+s2*.7071),cy=R*(-u*.7071-s2*.7071),cl=Math.hypot(cx,cy)||1;
+    const put=own.rooms[r.kind+':'+r.name],cx=put?put[0]:R*(-u*.7071+s2*.7071),cy=put?put[1]:R*(-u*.7071-s2*.7071),cl=Math.hypot(cx,cy)||1;
     const dx=-cx/cl,dy=-cy/cl,t=Math.min(w/2/Math.max(1e-6,Math.abs(dx)),h/2/Math.max(1e-6,Math.abs(dy)));
     const doorPt={x:cx+dx*t,y:cy+dy*t};
     return {...r,x:cx-w/2,y:cy-h/2,w,h,cx,cy,ang:a,row:0,grow:0,per:OF3_SEATS,seats:had[r.kind+':'+r.name],
@@ -49837,7 +49966,7 @@ function of3Need(p){
   if(!p||!p.bench||!OFFICE.L||!OFFICE.L.radial||!p.room)return;
   p.worked=performance.now();of3Reseat(p.room,p.key);
 }
-function of3Shown(p){return !p.bench||p.mode==='walk'||!!p.visit}
+function of3Shown(p){return !!p.off||!p.bench||p.mode==='walk'||!!p.visit}
 
 /* ---------------- walking: out of the door, round the ring, in at the other ---------------- */
 function of3Route(p,to){
@@ -49944,6 +50073,7 @@ function of3Where(){
   o.vis={l:(Math.max(v.left,0)-b.left-o.x)/(o.sx||1),r:(Math.min(v.right,innerWidth)-b.left-o.x)/(o.sx||1)};
 }
 function of3Dispose(){
+  if(typeof tgHalt==='function')tgHalt();       // somebody was playing: what they built is kept
   const T=OF3.T;
   if(OF3.scene)OF3.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
     const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})});
@@ -49984,7 +50114,7 @@ function of3BuildNow(){
   const O=OFFICE,T=OF3.T,L=O.L,v=O.view;if(!T||!OF3.r||!L)return;
   const island=typeof islWanted==='function'&&islWanted();
   const sig=JSON.stringify([L.rooms.map(r=>[r.kind,r.name,r.color,(r.twin||{}).name||"",Math.min(OF3_SEATS,r.members.length),Math.round(r.x),Math.round(r.y)]),
-    v.office.style,v.office.decor,v.office.pet,OF3.hq,!!(O.w&&O.w.scene)&&!of3HQ(),island,island?v.office.island:0]);
+    v.office.style,v.office.decor,v.office.pet,OF3.hq,!!(O.w&&O.w.scene)&&!of3HQ(),island,island?v.office.island:0,island?tgSig():0]);
   if(sig===OF3.sig&&OF3.scene){of3Fit();return}
   // The ring follows the window's shape, so a resize moves the rooms. Rebuild once the
   // window has settled: dragging an edge fires this many times a second. Until then the
@@ -50471,6 +50601,11 @@ function of3FitView(){
   if(OF3.island&&ISL.sh){ISL.sh.rooms.forEach(q=>[[q.dx-q.dr*.8,q.dz],[q.dx+q.dr*.8,q.dz],[q.dx,q.dz-q.dr*.8],[q.dx,q.dz+q.dr*.8]].forEach(c=>{see(c[0],-.1,c[1]);see(c[0],1.3,c[1])}));
     ISL.sh.rooms.forEach(q=>see(q.cx,2.5,q.cz));          // each room's building, roof and all
     (ISL.fitPts||[]).forEach(p=>see(p[0],p[1],p[2]))}     // the landmark, a castle's walls
+  // what somebody built in front counts too, up to half as much picture again: the rooms are
+  // still what this office is for
+  const more=OF3.island&&typeof tgFitPts==='function'?tgFitPts():[];
+  if(more.length){const b0=[x0,x1,y0,y1],size=b=>Math.max((b[3]-b[2])/2,(b[1]-b[0])/2/asp);more.forEach(p=>see(p[0],p[1],p[2]));
+    const s0=size(b0),s1=size([x0,x1,y0,y1]),k=s1>s0*1.5?(s0*.5)/(s1-s0):1,mix=(a,b)=>a+(b-a)*k;[x0,x1,y0,y1]=[mix(b0[0],x0),mix(b0[1],x1),mix(b0[2],y0),mix(b0[3],y1)]}
   y1+=(y1-y0)*.05;      // the top rooms' cards stand above their walls
   const mx=(x1-x0)*.06;x0-=mx;x1+=mx;   // and the side rooms' cards stick out past them
   const pad=of3Pads(),fh=Math.max(.3,(OF3.ch-pad.t-pad.b)/Math.max(1,OF3.ch));
@@ -50505,6 +50640,7 @@ function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
   OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
+  if(typeof TG==='object'&&TG.on&&OF3.view)return of3Frame(OF3.view);      // somebody is playing: their view is theirs
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }
 function of3Go(view,ms){
@@ -50584,7 +50720,7 @@ function of3Project(v3){
   return {x:(p.x+1)/2*OF3.cw,y:(1-p.y)/2*OF3.ch,z:p.z};
 }
 /* Just over somebody's head, where a balloon or a burst is pinned. */
-function of3Head(p){return of3W(p.x,p.y,OF3_SLAB+.68*(p.lead?1.1:1))}
+function of3Head(p){const q=of3AtOf(p);q.y+=.68*(p.lead?1.1:1);return q}
 function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
@@ -50592,7 +50728,7 @@ function of3Tap(e){
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
-    const h=of3Project(of3Head(p)),f=of3Project(of3W(p.x,p.y,OF3_SLAB));
+    const h=of3Project(of3Head(p)),f=of3Project(of3AtOf(p));
     const dx=Math.abs(x-h.x),inY=y>h.y-14&&y<f.y+6;if(dx<22&&inY&&dx<bd){bd=dx;best=p}});
   if(best)return of3PersonOpen(best);
   const c=officeCabinetAt();
@@ -50790,23 +50926,25 @@ function of3People(now){
   all.forEach(p=>{
     if(!(p.recipe||of3Shown(p))){const f=OF3.sp[p.key];if(f){f.root.visible=false;f.shadow.visible=false}return}
     const f=of3Figure(p);seen.add(p.key);
-    const seat=of3SeatOf(p),walking=p.mode==='walk'&&!still,{frame,bob}=officeFrameOf(p,!!seat);
+    const off=OF3.island?p.off:null;          // out by their house (24tg-townstroll.js)
+    const seat=off?null:of3SeatOf(p),walking=(off?off.move>0:p.mode==='walk')&&!still,{frame,bob}=officeFrameOf(p,!!seat);
     let yaw=f.yaw;
-    if(walking){const dx=p.x-(f.px===undefined?p.x:f.px),dz=p.y-(f.pz===undefined?p.y:f.pz);if(Math.hypot(dx,dz)>.05)yaw=Math.atan2(dx,dz)}
+    if(off)yaw=off.yaw;
+    else if(walking){const dx=p.x-(f.px===undefined?p.x:f.px),dz=p.y-(f.pz===undefined?p.y:f.pz);if(Math.hypot(dx,dz)>.05)yaw=Math.atan2(dx,dz)}
     else if(seat)yaw=seat.yaw;
     else{const q=of3LookAt(p);if(q&&Math.hypot(q.x-p.x,q.y-p.y)>1)yaw=Math.atan2(q.x-p.x,q.y-p.y)}
     if(yaw===null||yaw===undefined)yaw=Math.PI/4;      // nothing to look at: towards you
     f.px=p.x;f.pz=p.y;f.yaw=yaw;
     f.cur=f.cur===null||still?yaw:of3Turn(f.cur,yaw,dt*7);
     f.root.scale.setScalar(p.lead?1.1:1);
-    f.root.position.copy(of3W(p.x,p.y,OF3_SLAB));f.root.rotation.y=f.cur;
+    f.root.position.copy(of3AtOf(p));f.root.rotation.y=f.cur;if(off&&off.grow<1)f.root.scale.multiplyScalar(.3+.7*off.grow);
     if(p.twin){
       // it rises out of the floor the first time, then breathes light with the lead's rhythm
       const b=officeTwinBorn(p),e=1-Math.pow(1-b,3);
       f.root.scale.set(1,Math.max(.02,e),1);f.mat.opacity=.88*(.3+.7*e);
       f.mat.emissiveIntensity=still?.16:(p.busy?.26:.12)+.06*Math.sin(t*2.2+(p.phase||0));
     }
-    const ph=p.phase||0,sw=walking?Math.sin(t*11+ph):0;
+    const ph=p.phase||0,sw=walking?Math.sin(t*(off&&off.move<2?6.5:11)+ph)*(off&&off.move<2?.75:1):0;
     f.body.position.y=(walking?Math.abs(sw)*.014:0)+bob*.012;
     f.face.visible=frame!==1;f.blink.visible=frame===1;
     if(seat){f.legL.rotation.x=f.legR.rotation.x=-Math.PI/2}
@@ -50825,7 +50963,7 @@ function of3People(now){
     f.head.rotation.set(busy?.16:(p.say&&!still?Math.sin(t*8)*.07:0),look,0);
     if(seat&&seat.chair)seat.chair.rotation.y=f.cur;
     f.root.visible=true;
-    f.shadow.visible=!seat;f.shadow.position.copy(of3W(p.x,p.y,OF3_SLAB+.012));
+    f.shadow.visible=!seat;f.shadow.position.copy(of3AtOf(p));f.shadow.position.y+=.012;
   });
   Object.keys(OF3.sp).forEach(k=>{if(!seen.has(k)){OF3.sp[k].root.visible=false;OF3.sp[k].shadow.visible=false}});
   // an empty desk's chair faces its desk
@@ -50927,6 +51065,7 @@ function of3Overlay(now){
   const tags=[];
   Object.values(O.people).forEach(p=>{
     if(!of3Shown(p))return;
+    if(p.off)return tgOffTag(p,tags);
     const moving=p.mode!=='seat'||p.visit,here=focus&&p.room&&p.room.name===focus;
     if(!(moving||here))return;
     const f=of3Project(of3W(p.x,p.y,OF3_SLAB)),label=(p.head?'★ ':'')+p.label;
@@ -54015,6 +54154,7 @@ function islSetName(isl){const s=isl&&isl.setting;return ISL_SETS[s]?s:'island'}
 /* The hour the town is lit for: the real one, or the one the person dragged it to. */
 function islHourSet(){try{const h=localStorage.getItem('island.hour');return h!==null&&h!==''&&isFinite(+h)}catch(e){return false}}
 function islHour(){
+  if(typeof TG==='object'&&TG&&TG.on&&TG.mode==='play'&&TG.G)return TG.G.clock;      // a day in the game is four minutes
   try{const h=localStorage.getItem('island.hour');if(h!==null&&h!==''&&isFinite(+h))return ((+h%24)+24)%24}catch(e){}
   const d=new Date();return d.getHours()+d.getMinutes()/60;
 }
@@ -54103,7 +54243,9 @@ function islWaterRing(sh){
 }
 function islWallAt(sh,a){const M=sh.wallR.length,f=((a/(Math.PI*2))*M%M+M)%M,i=Math.floor(f),k=f-i;return sh.wallR[i]*(1-k)+sh.wallR[(i+1)%M]*k}
 /* The land of each setting as one signed distance (negative on land). */
-function islDist(sh,x,z){
+/* …and what somebody added: the land in front, a dug pond (24td-townbuild.js). */
+function islDist(sh,x,z){const d=islDist0(sh,x,z);return sh.wild||sh.dabs?tgDist(sh,x,z,d):d}
+function islDist0(sh,x,z){
   const s=sh.set||'island',n=(islNoise(x*.45,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12;
   if(s==='islands'){
     let d=Math.hypot(x,z)-(sh.plaza+.55);
@@ -54138,6 +54280,14 @@ function islDist(sh,x,z){
 }
 /* ---------------- a bag of geometry, one vertex colour each, baked to one mesh ---------------- */
 function islBag(){return {pos:[],nrm:[],col:[],k:[]}}
+/* A piece of scenery on its own spot (a tree, a rock, a field): drawn as ever, and left out when
+   somebody cleared the spot, built on it or dug it away. What stands remembers where it is in
+   the mesh, so playing can take it away without building the place again. */
+function islPart(bag,x,z,r,draw,inland){
+  const a=bag.pos.length;draw();
+  if(typeof tgGone==='function'&&tgGone(x,z,r,inland)){['pos','nrm','col','k'].forEach(k=>bag[k].length=a);return false}
+  ISL.parts.push({x,z,r,a,b:bag.pos.length});return true;
+}
 /* `ao` 'wall' (or true): darker at the foot of a wall; 'leaf': a crown darker underneath. `kind`
    (ISL_K, 24tb) is what it is made of; a wall is plaster and a crown is leaves unless said. */
 function islAdd(bag,g,m,hex,ao,kind){
@@ -54193,8 +54343,8 @@ function islMix(a,b,k){return '#'+new OF3.T.Color(a).lerp(new OF3.T.Color(b),k).
    (x,z) on the ground, turned `rot`, w by d, `floors` high. Every style writes into the
    one bag and adds its windows to `panes` (lit by work and by night, islWindows). */
 var ISL_PLASTER=['#e9b98f','#d98f6b','#f0d6a8','#c9765a','#e8c3a0','#d7a57a','#efcf9a'];
-function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room){
-  const T=OF3.T,m=islM(x,y0,z,rot);
+function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
+  const T=OF3.T,m=within?within.clone().multiply(islM(x,y0,z,rot)):islM(x,y0,z,rot);
   // where a chimney ends, so it can smoke while this district is at work (24tb)
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
@@ -54442,7 +54592,7 @@ function islWorld(S,still,L,v){
   const setName=islSetName(isl),SET=ISL_SETS[setName];
   if(ISL.tex){ISL.tex.dispose();ISL.tex=null}
   Object.assign(ISL,{train:null,cars:[],curve:null,stations:{},queue:[],windows:null,panes:[],hourShown:-1,busySig:'',
-    shells:[],spin:null,fitPts:[],set:setName,carrier:SET.carrier,lamp:null});
+    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,carrier:SET.carrier,lamp:null});
   Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();
   ISL.shellPane=new T.MeshStandardMaterial({color:'#2f3d52',emissive:'#ffb84d',emissiveIntensity:0,roughness:.12,metalness:.15});
   (OFFICE.papers||[]).forEach(pp=>{if(pp)pp._isl=1});   // what was in the air before the town was drawn
@@ -54474,6 +54624,7 @@ function islWorld(S,still,L,v){
       pts.push([(t-c-wob)*.7071,(-t-c-wob)*.7071])}
     sh.river=pts;
   }
+  if(typeof tgBegin==='function')tgBegin(sh,setName,line);      // a town somebody built, if there is one
   const dist=(x,z)=>islDist(sh,x,z);
   const height=(x,z)=>{const d=dist(x,z),k=islSmooth(-.05,.55,d);return top-(top+1.5)*Math.pow(k,.8)};
   ISL.height=height;
@@ -54484,7 +54635,7 @@ function islWorld(S,still,L,v){
   x0=Math.min(x0,sh.lh.x-3);x1=Math.max(x1,sh.lh.x+3);z0=Math.min(z0,sh.lh.z-3);z1=Math.max(z1,sh.lh.z+3);
   ISL.ext={x0,x1,z0,z1};
   const grow=setName==='forest'?26:setName==='castle'?7:setName==='canals'?2:0;
-  const gx0=x0-grow,gx1=x1+grow,gz0=z0-grow,gz1=z1+grow;
+  let gx0=x0-grow,gx1=x1+grow,gz0=z0-grow,gz1=z1+grow;
   const onPath=(x,z)=>Math.hypot(x,z)<sh.plaza-.25||sh.rooms.some(q=>islSeg(x,z,0,0,q.cx,q.cz)<.42)
     ||Math.abs(Math.hypot(x,z)-OF3_RING/U)<.3||(!!sh.lead&&islSeg(x,z,sh.lh.x,sh.lh.z,sh.lead.cx,sh.lead.cz)<.32);
   const onWaterLine=(x,z,m)=>(sh.canal&&islLine(sh.canal,x,z,true)<m)||(sh.side&&sh.side.some(c=>islLine(c,x,z,false)<m-.1))||(sh.river&&islLine(sh.river,x,z,false)<m+.2);
@@ -54568,6 +54719,7 @@ function islWorld(S,still,L,v){
         :SET.house==='cottage'?islMix(['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][Math.floor(rnd()*4)],col,.14+rnd()*.2):'#'+base.clone().offsetHSL((rnd()-.5)*.04,(rnd()-.5)*.1,(rnd()-.3)*.12+.1).getHexString();
       const roof=SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
       const rot=Math.atan2(q.cz-z,q.cx-x)+(rnd()-.5)*.4,hi=tall[SET.house]||3;
+      ISL.houses.push({room:r.kind+':'+r.name,x:x+Math.sin(rot)*.62,z:z+Math.cos(rot)*.62,yaw:rot});      // its doorstep (24tg)
       islHouse(SET.house,bag,panes,rnd,x,height(x,z)-.04,z,rot,.6+rnd()*.3,.54+rnd()*.24,low?1:Math.min(hi,1+Math.floor(rnd()*(made===1?2:hi))),wall,roof,r);
     }
   });
@@ -54666,14 +54818,19 @@ function islWorld(S,still,L,v){
       if(sh.wallR){const w=islWallAt(sh,Math.atan2(z,x)),r=Math.hypot(x,z);if(Math.abs(r-w)<.5)continue}
       // a forest thickens away from the town; a castle's meadow is open near the moat
       if(setName==='forest'&&rnd()>Math.min(1,.25+Math.max(0,Math.hypot(x,z)-sh.rmax+1)*.22))continue;
-      const s=.45+rnd()*.4;islTree(bag,SET.tree,rnd,x,top,z,setName==='forest'?s*1.7:s*1.12);obst.push({x,z,r:.22});k++;
+      const s=.45+rnd()*.4;if(islPart(bag,x,z,.2,()=>islTree(bag,SET.tree,rnd,x,top,z,setName==='forest'?s*1.7:s*1.12)))obst.push({x,z,r:.22,tree:1});k++;
     }
   }
   // ---- rocks, hedges, fields, the market (24tb) ----
   islDress({bag,rnd,dist,height,free,obst,sh,set:setName,top,onPath});
+  // the land somebody grew the town onto joins in now, so nothing above ever moved for it
+  const built=typeof tgLandNow==='function'&&TG.build;
+  if(built){tgLandNow(sh);const w=TG.wild,see=(x,z,m)=>{gx0=Math.min(gx0,x-m);gx1=Math.max(gx1,x+m);gz0=Math.min(gz0,z-m);gz1=Math.max(gz1,z+m)};
+    [-1,1].forEach(p=>[0,2].forEach(q=>see(TG_RT[0]*p*w.a+TG_F[0]*(w.q0+w.b*q),TG_RT[1]*p*w.a+TG_F[1]*(w.q0+w.b*q),1.4)));
+    TG.build.land.forEach(b=>see(b[0],b[1],b[2]+1));TG.build.items.forEach(i=>{if(!TG.on&&!(TG_T.types[i.t]||{}).flat)obst.push({x:i.x,z:i.z,r:TG_T.types[i.t].w*.45})})}
   // ---- the ground: a grid draped over the shape, coloured by where it is, shaded by what stands on it ----
   {
-    const N=OF3.hq?210:115,W=gx1-gx0,D=gz1-gz0,g=new T.PlaneGeometry(W,D,N,Math.round(N*D/W));
+    const W=gx1-gx0,D=gz1-gz0,N=built?Math.min(OF3.hq?300:170,Math.round((OF3.hq?8.4:4.8)*W)):OF3.hq?210:115,g=new T.PlaneGeometry(W,D,N,Math.round(N*D/W));
     g.rotateX(-Math.PI/2);g.translate((gx0+gx1)/2,0,(gz0+gz1)/2);
     const p=g.attributes.position,c=new Float32Array(p.count*3),tmp=new T.Color();
     const C=h=>new T.Color(h),grass=C(SET.grass[0]),grass2=C(SET.grass[1]),stone=C(SET.path[0]),stone2=C(SET.path[1]),
@@ -54689,7 +54846,7 @@ function islWorld(S,still,L,v){
     const far=setName==='forest'||setName==='castle';
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),y=height(x,z);p.setY(i,y);
-      const nn=islNoise(x*.8,z*.8),path=onPath(x,z);
+      const nn=islNoise(x*.8,z*.8),path=onPath(x,z)||(built&&tgOnPath(x,z));
       if(y>top-.02){
         tmp.copy(path?stone:grass).lerp(path?stone2:grass2,nn*.8);
         // paving reads as laid stones: a faint checker on streets, and everywhere in the canal city
@@ -54725,9 +54882,12 @@ function islWorld(S,still,L,v){
     }
   }
   // ---- one mesh for all of it ----
-  const land=islMesh(bag,islMat('land'));
+  let at=0;const from=bag.pos.map(p=>{const v=at;at+=p.length;return v});from.push(at);ISL.parts.forEach(p=>{p.f0=from[p.a];p.f1=from[p.b]});
+  const land=ISL.land=islMesh(bag,islMat('land'));
   land.userData.keep=1;if(OF3.hq){land.castShadow=true;land.receiveShadow=true}
   S.add(land);
+  ISL.walk={dist,offRail,solid:obst.filter(o=>!o.tree&&!o.flat)};      // where somebody off duty may stroll
+  if(built)tgWorld(S,{sh,dist,obst,onPath,offRail,lowAt,box:{x0:gx0,x1:gx1,z0:gz0,z1:gz1}});
   // the windows: a white frame and a pane, two instanced meshes
   if(panes.length){
     const fg=islRound(.18,.24,.016,.008),pg=islRound(.12,.17,.03,.008);
@@ -54774,13 +54934,14 @@ function islWorld(S,still,L,v){
   }
   // ---- light: a sky, a sun and the bounce from the ground, all set by the hour (islLight) ----
   const hemi=new T.HemisphereLight(0xdff1ff,setName==='forest'?0x56603e:0x8a7a62,1.0),sun=new T.DirectionalLight(0xfff2d6,2.2);
-  const span=(L.R+300)/U+(setName==='castle'?1.5:0);
+  const span=((L.R+300)/U+(setName==='castle'?1.5:0))*(built?1.42:1),off=built?[TG_F[0]*3.2,TG_F[1]*3.2]:[0,0];
   if(OF3.hq){sun.castShadow=true;const c=sun.shadow.camera;c.left=c.bottom=-span*1.5;c.right=c.top=span*1.5;c.near=.5;c.far=span*5;
     sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02}
   if(OF3.hq)sun.shadow.radius=2.2;
   S.add(hemi);S.add(sun);S.add(sun.target);
   islAir(S,L,sh);
-  ISL.lights={hemi,sun,span};
+  sun.target.position.set(off[0],0,off[1]);
+  ISL.lights={hemi,sun,span,off};
   islLight();
   islControls();
 }
@@ -54821,13 +54982,14 @@ function islLight(){
   // enough that everything throws a shadow you can see: along the screen, never away behind it
   const day=Math.max(0,Math.min(1,(h-5)/14)),sx=night>.5?-.7:-Math.cos(Math.pow(day,1.5)*Math.PI)*.95;
   Lg.sun.position.set((sx*.7071+.16)*s,Math.max(.4,night>.5?.85:.34+.42*Math.max(0,el))*s,(-sx*.7071+.16)*s);
+  const sunAt=Lg.sun.position.clone();if(Lg.off){Lg.sun.position.x+=Lg.off[0];Lg.sun.position.z+=Lg.off[1]}
   Lg.sun.color.copy(sunC);Lg.sun.intensity=a[4]+(b[4]-a[4])*k;
   Lg.hemi.intensity=a[5]+(b[5]-a[5])*k;Lg.hemi.color.copy(top).lerp(new T.Color(night>.5?'#9db4e8':'#ffffff'),.5+night*.2);
   OF3.scene.background=hor.clone();
   ISL_FX.u.uDay.value=1-night;ISL.base={sun:Lg.sun.intensity*(1+(OF3.hq?night*.7:0)),hemi:Lg.hemi.intensity*(OF3.hq?.62+night*1.05:1),sky:hor.clone().lerp(top,.35),sunC:sunC.clone()};
   islEnv(top.clone(),hor.clone(),new T.Color(SET.grass[0]).multiplyScalar(.5*(1-night*.8)));
   if(ISL.water){const u=ISL.water;u.uSky.value.copy(hor);u.uSunCol.value.copy(sunC);u.uNight.value=night;
-    u.uSun.value.copy(Lg.sun.position).normalize();
+    u.uSun.value.copy(sunAt).normalize();
     u.uDeep.value.set(SET.deep).lerp(new T.Color(SET.nDeep),night);u.uShallow.value.set(SET.shallow).lerp(new T.Color(SET.nShallow),night)}
   if(ISL.lamp)ISL.lamp.material.emissiveIntensity=.3+night*3;
   if(ISL.shellPane)ISL.shellPane.emissiveIntensity=Math.max(0,night-.15)*1.4;
@@ -54861,6 +55023,8 @@ function islTick(now){
   islShells(now,dt);
   islPapers();
   islTrain(dt);
+  if(typeof islStroll==='function')islStroll(now,dt);
+  if(typeof tgFrame==='function')tgFrame(now);
 }
 /* A paper flying from one room to another is work handed over: the carrier takes it there. */
 function islPapers(){
@@ -54898,7 +55062,7 @@ function islCars(){
 function islMoving(){const tr=ISL.train;return !!(OF3.island&&((tr&&(tr.to!==undefined||ISL.queue.length))||islShellsMoving()))}
 /* ---------------- the time of day, as an input ---------------- */
 function islControls(){
-  if(!OF3.ui||OF3.ui.querySelector('.isl-time'))return islControlsPaint();
+  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
   const t=document.createElement('div');t.className='isl-time';t.setAttribute('role','group');t.setAttribute('aria-label','Time and weather in the town');
   t.innerHTML='<button class="isl-tb" data-isl="open" title="Time and weather" aria-label="Time and weather"></button>'
     +'<div class="isl-tr" hidden><input type="range" min="0" max="24" step="0.25" aria-label="Hour of the day">'
@@ -54909,7 +55073,7 @@ function islControls(){
     if(b.dataset.isl==='live')islSetHour(null)};
   t.querySelector('input').oninput=e=>islSetHour(e.target.value);
   const wx=t.querySelector('select');if(wx)wx.onchange=e=>islWeatherSet(e.target.value);
-  OF3.ui.appendChild(t);islControlsPaint();
+  OF3.ui.appendChild(t);islControlsPaint();if(typeof tgButtons==='function')tgButtons();
 }
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
@@ -54947,7 +55111,8 @@ function islDesignHTML(v){
     ${rows||'<div class="mut of-row">No departments yet. Each one you add grows a district here.</div>'}
     <div class="of-chips"><button class="of-chip${train?' on':''}" data-itrain="1" aria-pressed="${train}">${carrier} ${train?'on':'off'}</button>
       ${(v.trees||['few','some','lots']).map(t=>`<button class="of-chip${trees===t?' on':''}" data-itrees="${t}" aria-pressed="${trees===t}">${t} trees</button>`).join('')}</div>
-    <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>`;
+    <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>
+    ${typeof tgCanPlay==='function'&&tgCanPlay()?'<div class="of-chips"><button class="of-chip" data-tgo="play">▶ Play the town</button><button class="of-chip" data-tgo="edit">✎ Edit it freely</button></div>':''}`;
 }
 function islDesignWire(el,v){
   const isl=JSON.parse(JSON.stringify((v.office&&v.office.island)||{houses:{},train:true,trees:'some'}));
@@ -54956,6 +55121,7 @@ function islDesignWire(el,v){
   el.querySelectorAll('[data-ih]').forEach(b=>b.onclick=()=>{const name=b.dataset.ih,r=v.rooms.find(x=>x.kind==='dept'&&x.name===name);if(!r)return;
     isl.houses[name]=Math.max(0,Math.min(v.max_houses||12,officeHouses(isl,r)+(+b.dataset.d)));save()});
   el.querySelectorAll('[data-iset]').forEach(b=>b.onclick=()=>{isl.setting=b.dataset.iset;save()});
+  el.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);tgOpen(b.dataset.tgo)});
   const tr=el.querySelector('[data-itrain]');if(tr)tr.onclick=()=>{isl.train=isl.train===false;save()};
   el.querySelectorAll('[data-itrees]').forEach(b=>b.onclick=()=>{isl.trees=b.dataset.itrees;save()});
 }
@@ -55193,7 +55359,7 @@ function islDress(o){
   for(let i=0,k=0;i<rocks*40&&k<rocks;i++){
     const a=rnd()*6.283,r=sh.hub+rnd()*(sh.rmax+4),x=Math.cos(a)*r,z=Math.sin(a)*r,d=dist(x,z);
     if(d<.12||d>.62)continue;
-    const s=.07+rnd()*rnd()*.2;islRock(bag,rnd,x,Math.max(-.27,height(x,z))+s*.1,z,s,rnd()<.5?'#9a9084':'#7f7a74');k++;
+    const s=.07+rnd()*rnd()*.2;islPart(bag,x,z,s,()=>islRock(bag,rnd,x,Math.max(-.27,height(x,z))+s*.1,z,s,rnd()<.5?'#9a9084':'#7f7a74'),true);k++;
   }
   // bushes at the foot of buildings and houses
   const bushes=hq?46:10;
@@ -55202,9 +55368,9 @@ function islDress(o){
     if(b.rect){const q=b.rect,s=rnd()<.5?-1:1;if(rnd()<.5){x=q.cx+(rnd()*2-1)*q.hx;z=q.cz+s*(q.hz+.17)}else{x=q.cx+s*(q.hx+.17);z=q.cz+(rnd()*2-1)*q.hz}}
     else{const a=rnd()*6.283;x=b.x+Math.cos(a)*(b.r+.1);z=b.z+Math.sin(a)*(b.r+.1)}
     if(dist(x,z)>-.2||onPath(x,z)||height(x,z)<top-.02)continue;
-    const s=.07+rnd()*.08,g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
+    const s=.07+rnd()*.08;islPart(bag,x,z,s,()=>{const g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
     islAdd(bag,g,null,['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
-    if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}
+    if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}});
   }
   // fields behind the districts: rows of green and gold, a low fence round them
   if(set==='island'||set==='castle'||set==='forest'){
@@ -55213,14 +55379,14 @@ function islDress(o){
       const a=rnd()*6.283,r=sh.hub+.8+rnd()*(sh.rmax-sh.hub),x=Math.cos(a)*r,z=Math.sin(a)*r,w=.95+rnd()*.5,d=.7+rnd()*.35;
       if(![[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2],[0,d/2],[0,-d/2]].every(c=>free(x+c[0],z+c[1],.62)&&!onPath(x+c[0],z+c[1])))continue;
       if(obst.some(b=>!b.rect&&Math.hypot(b.x-x,b.z-z)<Math.max(w,d)*.62+b.r))continue;
-      islBox(bag,w,.03,d,x,top+.012,z,'#6f5138',null,0,ISL_K.crop);
+      const stands=islPart(bag,x,z,Math.max(w,d)*.55,()=>{islBox(bag,w,.03,d,x,top+.012,z,'#6f5138',null,0,ISL_K.crop);
       const gold=k%2,rows=Math.floor(d/.11);
       for(let j=0;j<rows;j++){const zz=z-d/2+.07+j*.11,g=islRound(w-.1,.07+rnd()*.04,.065,.012);g.translate(x,top+.055,zz);islAdd(bag,g,null,gold?(j%2?'#c9a441':'#d8b85a'):(j%2?'#5f8f3c':'#79a64a'),0,ISL_K.crop)}
       const fx=w/2+.07,fz=d/2+.07;
       [[-1,'x'],[1,'x'],[-1,'z'],[1,'z']].forEach(f=>{const len=f[1]==='z'?fx*2:fz*2,cx=f[1]==='x'?x+f[0]*fx:x,cz=f[1]==='z'?z+f[0]*fz:z;
         islBox(bag,f[1]==='z'?len:.018,.016,f[1]==='z'?.018:len,cx,top+.11,cz,'#8b6a48');
-        for(let t=-len/2;t<=len/2+.01;t+=len/5)islBox(bag,.024,.15,.024,f[1]==='z'?x+t:cx,top+.07,f[1]==='z'?cz:z+t,'#7a5a3c')});
-      obst.push({x,z,r:Math.max(w,d)*.62,flat:1});k++;
+        for(let t=-len/2;t<=len/2+.01;t+=len/5)islBox(bag,.024,.15,.024,f[1]==='z'?x+t:cx,top+.07,f[1]==='z'?cz:z+t,'#7a5a3c')})});
+      if(stands)obst.push({x,z,r:Math.max(w,d)*.62,flat:1});k++;
     }
   }
   // a market on the plaza: striped awnings between the streets, and benches
@@ -55331,6 +55497,1470 @@ function islEnv(top,hor,ground){
   try{const pm=new T.PMREMGenerator(OF3.r),rt=pm.fromScene(s,0,.1,20);if(F.env)F.env.dispose();F.env=rt;OF3.scene.environment=rt.texture;OF3.scene.environmentIntensity=.5;pm.dispose()}
   catch(e){}
   g.dispose();m.dispose();
+}
+/* ================= The Town's game: the rules =================
+   Asked for as "enter the game mode with it just to have fun … whatever you leave it at becomes
+   the shape of the town". This file is only the rules: people gather, build and grow a town
+   through four ages, raiders come, things happen. It draws nothing, reads no page and knows no
+   office, so Node runs it (tests/test_town_game.py plays a whole town to its last age).
+   24td-townplay.js is what you see and touch; town.py is the table of pieces (TG_T, sent with
+   the office) and the only thing that may be saved.
+
+   - **A game, and it means nothing else.** Townsfolk are not agents. No event here reaches the
+     server but the save, and no work, permission or message depends on any of it.
+   - **You can't lose your town.** Raiders break what you built out here, never a district, and
+     the hall can't fall: they take a share of the stores and go. Raids can be switched off.
+   - Everything runs in fixed steps from a seed, so a town plays the same way twice.
+   `W` is the world the page (or a test) hands in: dist(x,z) under 0 on land, blocked(x,z) for
+   what already stands, nodes to gather from, box {x0,x1,z0,z1}, edge(i) where raiders land. */
+var TG_T=null;                       // town.py's table(): types, ages, cats, kinds, max
+var TG_STEP=.1, TG_CELL=.3;
+var TG_R={speed:.95,carry:8,rate:{food:.75,wood:.8,stone:.66,gold:.55},feed:.62,day:240,
+  person:{food:25},personSecs:5,guard:{food:40,gold:15},guardSecs:7,
+  hp:{v:26,g:70,r:42},hit:{g:11,r:4},reach:.34,towerRange:3.1,towerHit:11,towerEvery:.9,
+  raidFirst:200,raidEvery:230,raidStay:80};
+/* What to do next, in order: a line, how far along, and a small present for doing it. */
+var TG_GOALS=[
+  {id:'wood',text:'Send somebody to cut wood',how:'Press + beside Wood, or tap a tree.',n:1,at:G=>tgJobs(G).wood,give:{food:15}},
+  {id:'homes',text:'Build 2 houses',how:'Homes, House, then tap open ground.',n:2,at:G=>tgHas(G,'house'),give:{wood:30}},
+  {id:'farm',text:'Build a farm',how:'It never runs out of food.',n:1,at:G=>tgHas(G,'farm'),give:{food:30}},
+  {id:'folk',text:'Grow to 8 people',how:'Press New person. Each needs a place to live.',n:8,at:G=>tgFolk(G),give:{wood:30}},
+  {id:'village',text:'Become a Village',how:'The button at the top says what it takes.',n:1,at:G=>G.age,give:{stone:40}},
+  {id:'market',text:'Build a market',how:'Swap what you have for what you need.',n:1,at:G=>tgHas(G,'market'),give:{gold:20}},
+  {id:'watch',text:'Build a watchtower',how:'It shoots raiders by itself.',n:1,at:G=>tgHas(G,'tower'),give:{gold:20}},
+  {id:'raid',text:'Hold off a raid',how:'Towers and guards do it.',n:1,at:G=>G.peace?1:G.raids,give:{gold:30}},
+  {id:'town',text:'Become a Town',how:'More houses, then the button at the top.',n:2,at:G=>G.age,give:{stone:60}},
+  {id:'school',text:'Build a school',how:'Everyone works faster after it.',n:1,at:G=>tgHas(G,'school'),give:{gold:30}},
+  {id:'city',text:'Become a City',how:'The land grows once more.',n:3,at:G=>G.age,give:{gold:60}},
+  {id:'monument',text:'Build the Great monument',how:'The last thing a city builds.',n:1,at:G=>tgHas(G,'monument'),give:{}}];
+
+function tgRnd(G){G.rs=(G.rs*16807)%2147483647||7;return (G.rs-1)/2147483646}
+function tgType(t){return TG_T.types[t]}
+function tgDone(it){return it.p===undefined||it.p>=1}
+function tgHas(G,t){return G.items.filter(i=>i.t===t&&tgDone(i)).length}
+function tgFolk(G){return G.units.filter(u=>u.k==='v').length}
+function tgGuards(G){return G.units.filter(u=>u.k==='g').length}
+function tgJobs(G){const o={idle:0,food:0,wood:0,stone:0,gold:0,build:0};
+  G.units.forEach(u=>{if(u.k==='v')o[u.site?'build':u.job||'idle']++});return o}
+function tgCap(G){return Math.min(TG_T.max.folk+TG_T.max.guards,G.items.reduce((n,i)=>n+(tgDone(i)?tgType(i.t).room||0:0),0))}
+function tgEv(G,k,o){G.ev.push(Object.assign({k},o||{}));if(G.ev.length>80)G.ev.shift()}
+
+/* A town to play, from what was saved (items already in world places) or a new camp. */
+function tgStart(saved,items){
+  const s=saved||{},G={age:s.age||0,day:s.day||1,clock:s.clock===undefined?9:s.clock,seed:s.seed||(1+Math.floor(Math.random()*2e9)),
+    raids:s.raids||0,raidIn:s.raid_in===undefined?TG_R.raidFirst:s.raid_in,peace:!!s.peace,won:!!s.won,done:(s.done||[]).slice(),
+    stock:Object.assign({food:70,wood:110,stone:20,gold:0},s.stock||{}),units:[],items:[],nodes:[],ev:[],shots:[],queue:[],
+    t:0,nextId:1,eventIn:70,offer:null,boon:0,raid:null,grid:null,gridAt:-1,ver:1,rally:null};
+  G.fresh=!saved;G.rs=(G.seed+G.day*7919+Math.round(G.clock*10))%2147483646+1;      // the map keeps its seed, the luck moves on
+  (items||[]).forEach(i=>tgItem(G,i));
+  return G;
+}
+function tgItem(G,i){
+  const T=tgType(i.t);if(!T)return null;
+  const it=Object.assign({r:0,a:1},i,{id:'i'+(G.nextId++)});
+  if(it.hp===undefined)it.hp=T.hp;
+  G.items.push(it);G.ver++;return it;
+}
+function tgHall(G){return G.items.find(i=>i.t==='hall')||null}
+/* The people who live here, round the hall: asked for once the hall is standing. */
+function tgPeople(G,folk,guards){
+  const h=tgHall(G)||{x:0,z:0},put=(k,job)=>{const a=tgRnd(G)*6.283,r=1.05+tgRnd(G)*.6;
+    return tgUnit(G,k,h.x+Math.cos(a)*r,h.z+Math.sin(a)*r,job)};
+  const f=folk||{idle:4};Object.keys(f).forEach(j=>{for(let i=0;i<f[j];i++)put('v',j==='idle'?'':j)});
+  for(let i=0;i<(guards||0);i++)put('g','');
+}
+function tgUnit(G,k,x,z,job){const u={id:'u'+(G.nextId++),k,x,z,job:job||'',hp:TG_R.hp[k],n:0,ck:'',path:null,cool:0,ph:tgRnd(G)*6.283,st:'idle',yaw:0};G.units.push(u);return u}
+
+/* ---------------- may this stand here, can we pay ---------------- */
+function tgPay(G,cost,sign){for(const k in cost)G.stock[k]=Math.max(0,Math.min(TG_T.max.stock,(G.stock[k]||0)+sign*cost[k]))}
+function tgCanPay(G,cost){return Object.keys(cost||{}).filter(k=>(G.stock[k]||0)<cost[k])}
+function tgNeedWords(G,cost){return tgCanPay(G,cost).map(k=>(cost[k]-(G.stock[k]||0))+' more '+k).join(', ')}
+function tgMay(G,t){
+  const T=tgType(t);if(!T)return 'There is no such thing to build.';
+  if(T.age>G.age)return 'Comes with the '+TG_T.ages[T.age].label+'.';
+  if(T.one&&G.items.some(i=>i.t===t))return 'A town has one of these.';
+  if(G.items.length>=TG_T.max.items)return 'The town is full. Take something down first.';
+  const n=tgNeedWords(G,T.cost);return n?'You need '+n+'.':'';
+}
+/* The four corners and the middle of a piece, turned the way it stands. */
+function tgFoot(t,x,z,r,grow){
+  const T=tgType(t),c=Math.cos(r||0),s=Math.sin(r||0),w=T.w/2+(grow||0),d=T.d/2+(grow||0);
+  return [[0,0],[-w,-d],[w,-d],[-w,d],[w,d],[0,-d],[0,d],[-w,0],[w,0]].map(p=>[x+p[0]*c+p[1]*s,z-p[0]*s+p[1]*c]);
+}
+function tgIn(it,x,z,grow){const T=tgType(it.t),c=Math.cos(it.r||0),s=Math.sin(it.r||0),dx=x-it.x,dz=z-it.z,
+  lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<=T.w/2+(grow||0)&&Math.abs(lz)<=T.d/2+(grow||0)}
+/* '' when it fits, else the reason in words. `W.why(x,z)` is the page's: a street, a railway. */
+function tgFits(G,W,t,x,z,r,skip){
+  const T=tgType(t),pts=tgFoot(t,x,z,r);
+  if(T.shore){
+    // one end on land, the other over water
+    const ds=pts.map(p=>W.dist(p[0],p[1]));
+    if(!(Math.min(...ds)<-.05&&Math.max(...ds)>.12))return 'A dock stands at the shore, half on the water.';
+  }else if(T.water){if(!pts.some(p=>W.dist(p[0],p[1])>.02))return 'A footbridge goes over water.'}
+  else if(pts.some(p=>W.dist(p[0],p[1])>-.16))return 'That is too close to the water.';
+  if(!T.water)for(const p of pts){const w=W.why?W.why(p[0],p[1],t):'';if(w)return w}
+  const gap=T.grid?0:.05;
+  for(const i of G.items){if(i===skip||(skip&&skip.has&&skip.has(i)))continue;
+    if(Math.hypot(i.x-x,i.z-z)>(T.w+T.d+tgType(i.t).w+tgType(i.t).d)/2+.2)continue;
+    if(T.grid&&tgType(i.t).grid){if(Math.hypot(i.x-x,i.z-z)<.4)return 'Something stands there.';continue}
+    if(pts.some(p=>tgIn(i,p[0],p[1],gap-.02))||tgFoot(i.t,i.x,i.z,i.r).some(p=>tgIn({t,x,z,r},p[0],p[1],gap-.02)))return 'Something stands there.'}
+  return '';
+}
+/* Pay, mark the ground out and send people to build it. */
+function tgPlace(G,W,t,x,z,r,free){
+  const why=(free?'':tgMay(G,t))||tgFits(G,W,t,x,z,r);if(why)return {why};
+  const T=tgType(t);if(!free)tgPay(G,T.cost,-1);
+  const it=tgItem(G,{t,x,z,r:r||0,p:free?1:0,hp:free?T.hp:Math.ceil(T.hp*.25)});
+  if(!free)tgSendBuilders(G,it,t==='wall'?1:3);
+  tgEv(G,free?'built':'placed',{item:it,free:!!free});return {item:it};
+}
+function tgSendBuilders(G,it,n){
+  const near=(a,b)=>Math.hypot(a.x-it.x,a.z-it.z)-Math.hypot(b.x-it.x,b.z-it.z);
+  const free=G.units.filter(u=>u.k==='v'&&!u.site),idle=free.filter(u=>!u.job).sort(near),rest=free.filter(u=>u.job).sort(near);
+  idle.concat(rest.slice(0,Math.max(0,(it.t==='wall'?1:2)-idle.length))).slice(0,n).forEach(u=>{u.site=it.id;u.path=null;u.st='go'});
+}
+/* Take a piece down. Half of what it cost comes back while playing. */
+function tgRaze(G,it,refund){
+  const T=tgType(it.t);if(refund)for(const k in T.cost)tgPay(G,{[k]:Math.floor(T.cost[k]*(tgDone(it)?.5:1))},1);
+  G.items=G.items.filter(i=>i!==it);G.ver++;
+  G.units.forEach(u=>{if(u.site===it.id)u.site='';if(u.node===it.id){u.node='';u.path=null}});
+}
+/* ---------------- who does what ---------------- */
+function tgAssign(G,kind,by){
+  const v=G.units.filter(u=>u.k==='v');
+  if(by<0){const u=v.filter(q=>q.job===kind).pop();if(!u)return false;u.job='';u.node='';u.path=null;return true}
+  let u=v.find(q=>!q.job&&!q.site)||v.find(q=>!q.job);
+  if(!u){const j=tgJobs(G);let big='',n=1;for(const k of TG_T.kinds)if(k!==kind&&j[k]>n){big=k;n=j[k]}
+    u=big&&v.find(q=>q.job===big&&!q.site)}
+  if(!u)return false;
+  u.job=kind;u.node='';u.path=null;return true;
+}
+/* Send the nearest free person (or the one chosen) to a tree, a rock, a farm, a site. */
+function tgSend(G,at,who){
+  const k=at.k||(tgType(at.t||'')||{}).feeds&&'food',pick=who||G.units.filter(u=>u.k==='v'&&!u.site)
+    .sort((a,b)=>((a.job?6:0)+Math.hypot(a.x-at.x,a.z-at.z))-((b.job?6:0)+Math.hypot(b.x-at.x,b.z-at.z)))[0];
+  if(!pick||pick.k!=='v')return null;
+  if(at.t&&!tgDone(at)){pick.site=at.id;pick.path=null;return pick}
+  if(!k)return null;
+  pick.job=k;pick.node=at.id;pick.site='';pick.path=null;return pick;
+}
+function tgTrain(G,k){
+  const cost=k==='g'?TG_R.guard:TG_R.person,busy=G.queue.length;
+  if(k==='g'&&!tgHas(G,'barracks'))return 'Guards train at a barracks.';
+  if(busy>=5)return 'Five are already on their way.';
+  if(tgFolk(G)+tgGuards(G)+busy>=tgCap(G))return 'Nobody else has a place to live. Build a house.';
+  if(k==='v'&&tgFolk(G)+busy>=TG_T.max.folk)return 'This town is as big as it gets.';
+  if(k==='g'&&tgGuards(G)>=TG_T.max.guards)return 'That is all the guards a town can feed.';
+  const n=tgNeedWords(G,cost);if(n)return 'You need '+n+'.';
+  tgPay(G,cost,-1);G.queue.push({k,t:0,secs:k==='g'?TG_R.guardSecs:TG_R.personSecs});return '';
+}
+function tgAgeNext(G){
+  const a=TG_T.ages[G.age+1];if(!a)return null;
+  const homes=tgHas(G,'house'),why=homes<a.homes?(a.homes-homes)+' more '+(a.homes-homes===1?'house':'houses'):'',pay=tgNeedWords(G,a.cost);
+  return {label:a.label,cost:a.cost,homes:a.homes,have:homes,why:[why,pay].filter(Boolean).join(', ')};
+}
+function tgAgeUp(G){const n=tgAgeNext(G);if(!n||n.why)return false;tgPay(G,n.cost,-1);G.age++;tgEv(G,'age',{age:G.age});return true}
+/* The market: three of what you have for two of what you need, a little better with an inn. */
+function tgSwapRate(G){return tgHas(G,'inn')?.75:.62}
+function tgSwap(G,from,to,n){
+  if(!tgHas(G,'market'))return 'Build a market first.';
+  if(from===to||!(G.stock[from]>=n))return 'You need '+n+' '+from+'.';
+  tgPay(G,{[from]:n},-1);tgPay(G,{[to]:Math.round(n*tgSwapRate(G))},1);return '';
+}
+/* ---------------- finding the way ---------------- */
+function tgGrid(G,W){
+  if(G.grid&&G.gridAt===G.ver)return G.grid;
+  const b=W.box,nx=Math.ceil((b.x1-b.x0)/TG_CELL),nz=Math.ceil((b.z1-b.z0)/TG_CELL);
+  if(!W.base){W.base=new Uint8Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=b.x0+(i+.5)*TG_CELL,z=b.z0+(j+.5)*TG_CELL;
+    W.base[j*nx+i]=W.dist(x,z)<-.1&&!W.blocked(x,z)?1:0}}
+  const c=W.base.slice();
+  G.items.forEach(it=>{const T=tgType(it.t);if(T.flat&&!T.water||it.t==='flowers')return;
+    const R=Math.hypot(T.w,T.d)/2+.1,v=T.water?1:it.t==='wall'?20:it.t==='gate'?3:0;
+    for(let j=Math.max(0,Math.floor((it.z-R-b.z0)/TG_CELL));j<=Math.min(nz-1,Math.floor((it.z+R-b.z0)/TG_CELL));j++)
+      for(let i=Math.max(0,Math.floor((it.x-R-b.x0)/TG_CELL));i<=Math.min(nx-1,Math.floor((it.x+R-b.x0)/TG_CELL));i++){
+        const x=b.x0+(i+.5)*TG_CELL,z=b.z0+(j+.5)*TG_CELL;if(!tgIn(it,x,z,T.grid?.02:-.02))continue;
+        const k=j*nx+i;if(T.water||c[k])c[k]=v}});
+  G.gridAt=G.ver;return G.grid={x0:b.x0,z0:b.z0,nx,nz,c};
+}
+function tgCellAt(g,x,z){const i=Math.floor((x-g.x0)/TG_CELL),j=Math.floor((z-g.z0)/TG_CELL);return i<0||j<0||i>=g.nx||j>=g.nz?-1:j*g.nx+i}
+/* A* over the grid to within `near` of (x,z). Points in the world, or null when there is no way. */
+function tgPath(g,sx,sz,x,z,near){
+  const s=tgCellAt(g,sx,sz),N=g.nx*g.nz;if(s<0)return null;
+  const G1=tgPath.g&&tgPath.g.length===N?tgPath.g.fill(Infinity):(tgPath.g=new Float32Array(N).fill(Infinity)),
+    from=tgPath.f&&tgPath.f.length===N?tgPath.f:(tgPath.f=new Int32Array(N)),shut=tgPath.s&&tgPath.s.length===N?tgPath.s.fill(0):(tgPath.s=new Uint8Array(N));
+  const px=i=>g.x0+(i%g.nx+.5)*TG_CELL,pz=i=>g.z0+(Math.floor(i/g.nx)+.5)*TG_CELL,H=i=>Math.max(0,Math.hypot(px(i)-x,pz(i)-z)-near)/TG_CELL;
+  const heap=[],up=n=>{let k=heap.push(n)-1;while(k){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}},
+    pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let k=0;for(;;){let m=k,a=2*k+1;if(a<heap.length&&heap[a][0]<heap[m][0])m=a;if(a+1<heap.length&&heap[a+1][0]<heap[m][0])m=a+1;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return r};
+  G1[s]=0;from[s]=-1;up([H(s),s]);let end=-1,best=s,bh=H(s);
+  for(let n=0;heap.length&&n<9000;n++){
+    const c=pop()[1];if(shut[c])continue;shut[c]=1;
+    const h=H(c);if(h<bh){bh=h;best=c}
+    if(h<=.01){end=c;break}
+    const ci=c%g.nx,cj=(c-ci)/g.nx;
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;
+      const i=ci+di,j=cj+dj;if(i<0||j<0||i>=g.nx||j>=g.nz)continue;const k=j*g.nx+i;if(shut[k]||!g.c[k])continue;
+      if(di&&dj&&(!g.c[cj*g.nx+i]||!g.c[j*g.nx+ci]))continue;      // never through a corner
+      const d=G1[c]+(di&&dj?1.414:1)*g.c[k];if(d<G1[k]){G1[k]=d;from[k]=c;up([d+H(k),k])}}
+  }
+  const reached=end>=0;if(!reached)end=best;
+  const pts=[];for(let c=end;c>=0&&c!==s;c=from[c])pts.push([px(c),pz(c)]);
+  pts.reverse();
+  // pull the string: walk straight wherever the ground between is open
+  const out=[];let at=[sx,sz];
+  for(let i=0;i<pts.length;){let j=pts.length-1;while(j>i&&!tgClear(g,at,pts[j]))j--;out.push(pts[j]);at=pts[j];i=j+1}
+  out.reached=reached;return out;
+}
+function tgClear(g,a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/(TG_CELL*.45));
+  for(let k=1;k<n;k++){const c=tgCellAt(g,a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n);if(c<0||g.c[c]!==1)return false}return true}
+/* Walk towards (x,z) until within `near`; true when there. */
+function tgGo(G,W,u,x,z,near,dt,fast){
+  const d=Math.hypot(u.x-x,u.z-z);if(d<=near){u.path=null;u.move=0;return true}
+  if(!u.path||u.px!==x||u.pz!==z||u.pv!==G.ver){u.px=x;u.pz=z;u.pv=G.ver;u.pi=0;u.path=tgPath(tgGrid(G,W),u.x,u.z,x,z,near)||[[x,z]];
+    u.lost=u.path.reached===false}
+  let left=TG_R.speed*(fast||1)*dt;u.move=1;
+  while(left>0&&u.pi<u.path.length){const p=u.path[u.pi],dx=p[0]-u.x,dz=p[1]-u.z,l=Math.hypot(dx,dz);
+    if(l>.001)u.yaw=Math.atan2(dx,dz);
+    if(l<=left){u.x=p[0];u.z=p[1];left-=l;u.pi++}else{u.x+=dx/l*left;u.z+=dz/l*left;left=0}}
+  if(u.pi>=u.path.length){u.move=0;const e=Math.hypot(u.x-x,u.z-z);if(e<=near+.3||u.lost)return true;u.path=null}
+  return false;
+}
+/* ---------------- one step ---------------- */
+function tgTick(G,W,dt){
+  G.t+=dt;G.clock+=dt*24/TG_R.day;if(G.clock>=24){G.clock-=24;G.day++;tgEv(G,'day',{day:G.day})}
+  G.boon=Math.max(0,G.boon-dt);
+  if(G.offer&&(G.offer.t-=dt)<=0){G.offer=null;tgEv(G,'offer')}
+  tgQueue(G,dt);
+  const by={};G.nodes.forEach(n=>by[n.id]=n);G.items.forEach(i=>by[i.id]=i);G.by=by;
+  const load={};G.units.forEach(u=>{if(u.k==='v'&&u.node)load[u.node]=(load[u.node]||0)+1});G.load=load;
+  const bad=G.units.filter(u=>u.k==='r');
+  G.sites=G.items.filter(i=>!tgDone(i));
+  G.units.slice().forEach(u=>{if(u.hp<=0)return;u.cool=Math.max(0,u.cool-dt);
+    u.k==='v'?tgVillager(G,W,u,dt,bad):u.k==='g'?tgGuard(G,W,u,dt,bad):tgRaider(G,W,u,dt)});
+  tgTowers(G,dt,bad);tgRaid(G,W,dt);tgHappen(G,W,dt);
+  const gone=G.units.filter(u=>u.hp<=0);
+  if(gone.length){G.units=G.units.filter(u=>u.hp>0);gone.forEach(u=>tgEv(G,'gone',{unit:u}))}
+  tgGoals(G);
+}
+function tgQueue(G,dt){
+  const q=G.queue[0];if(!q)return;q.t+=dt;if(q.t<q.secs)return;
+  G.queue.shift();const at=(q.k==='g'&&G.items.find(i=>i.t==='barracks'&&tgDone(i)))||tgHall(G)||{x:0,z:0};
+  const a=tgRnd(G)*6.283,u=tgUnit(G,q.k,at.x+Math.cos(a)*1.0,at.z+Math.sin(a)*1.0,'');tgEv(G,'born',{unit:u});
+}
+function tgPick(G,u){
+  let best=null,bd=1e9;const from=u.last||u;
+  const see=(n,d)=>{if(d<bd){bd=d;best=n}};
+  G.nodes.forEach(n=>{if(n.k===u.job&&n.n>0&&(G.load[n.id]||0)<4)see(n,Math.hypot(n.x-from.x,n.z-from.z)+(G.load[n.id]||0)*.25)});
+  if(u.job==='food')G.items.forEach(i=>{if(tgType(i.t).feeds&&tgDone(i)&&(G.load[i.id]||0)<2)see(i,Math.hypot(i.x-from.x,i.z-from.z)*.7)});
+  return best;
+}
+function tgDrop(G,u){
+  let best=null,bd=1e9;G.items.forEach(i=>{if(!tgDone(i)||!(i.t==='hall'||(tgType(i.t).drop||[]).includes(u.ck)))return;
+    const d=Math.hypot(i.x-u.x,i.z-u.z);if(d<bd){bd=d;best=i}});return best}
+function tgHalf(it){const T=tgType(it.t);return Math.min(T.w,T.d)/2+TG_R.reach}
+function tgVillager(G,W,u,dt,bad){
+  // raiders close by: run for the hall, and stay by it until they are gone
+  const foe=bad.length&&bad.some(r=>Math.hypot(r.x-u.x,r.z-u.z)<(u.st==='flee'?3.4:1.9)),hall=tgHall(G);
+  if(foe&&hall){u.st='flee';tgGo(G,W,u,hall.x,hall.z,1.3,dt,1.35);return}
+  const pace=tgHas1(G,'school')?1.25:1;
+  if(u.site){const s=G.by[u.site];
+    if(!s||tgDone(s)){u.site='';u.st='idle'}
+    else{if(tgGo(G,W,u,s.x,s.z,tgHalf(s)+.1,dt,pace)){u.st='build';u.yaw=Math.atan2(s.x-u.x,s.z-u.z);
+        const T=tgType(s.t),was=s.p;s.p=Math.min(1,s.p+dt/T.secs*.5*pace);s.hp=Math.min(T.hp,s.hp+T.hp*.75*(s.p-was));
+        if(s.p>=1){delete s.p;s.hp=T.hp;G.ver++;tgEv(G,'built',{item:s});
+          // whoever built a farm or a dock with nothing else to do stays and works it
+          if(T.feeds&&!u.job){u.job='food';u.node=s.id}}
+      }else u.st='go';return}}
+  if(!u.job){
+    // something half built and nobody at it: an idle person goes
+    const s=(G.sites||[]).find(i=>!G.units.some(q=>q.site===i.id));if(s){u.site=s.id;return}
+    u.st='idle';u.move=0;return}
+  if(u.n>=TG_R.carry||(u.n>0&&u.ck!==u.job)){const d=tgDrop(G,u);if(!d){u.st='idle';u.move=0;return}
+    if(tgGo(G,W,u,d.x,d.z,tgHalf(d)+.12,dt,pace)){tgPay(G,{[u.ck]:Math.round(u.n)},1);tgEv(G,'gain',{x:u.x,z:u.z,kind:u.ck,n:Math.round(u.n)});u.n=0;u.ck=''}
+    u.st='haul';return}
+  let n=u.node&&G.by[u.node];
+  if(!n||(n.k&&n.n<=0)){n=tgPick(G,u);
+    if(!n){u.job='';u.node='';u.st='idle';u.move=0;if(!G.dry||G.t-G.dry>12){G.dry=G.t;tgEv(G,'dry',{unit:u})}return}
+    u.node=n.id;G.load[n.id]=(G.load[n.id]||0)+1;u.path=null}
+  const feeds=!n.k,near=feeds?(n.t==='farm'?.32:tgHalf(n)):.36;
+  if(!tgGo(G,W,u,n.x,n.z,near,dt,pace)){u.st='go';return}
+  u.st='work';u.last={x:n.x,z:n.z};if(!feeds)u.yaw=Math.atan2(n.x-u.x,n.z-u.z);
+  const kind=n.k||'food',rate=(feeds?TG_R.feed*(n.t==='farm'&&tgHas1(G,'mill')?1.3:1)*(G.boon>0?2:1):TG_R.rate[kind])*pace;
+  let got=rate*dt;if(n.k){got=Math.min(got,n.n);n.n-=got;if(n.n<=.001){n.n=0;G.nodes=G.nodes.filter(q=>q!==n);tgEv(G,'spent',{node:n});u.node=''}}
+  u.ck=kind;u.n+=got;
+}
+function tgHas1(G,t){return G.items.some(i=>i.t===t&&tgDone(i))}
+/* ---------------- raiders, guards, towers ---------------- */
+function tgStrike(G,u,foe,hit,dt){u.st='fight';u.move=0;u.yaw=Math.atan2(foe.x-u.x,foe.z-u.z);foe.hp-=hit*dt;foe.hurt=G.t}
+function tgGuard(G,W,u,dt,bad){
+  let foe=null,bd=1e9;bad.forEach(r=>{const d=Math.hypot(r.x-u.x,r.z-u.z);if(r.hp>0&&d<bd){bd=d;foe=r}});
+  if(foe){if(bd<.42)return tgStrike(G,u,foe,TG_R.hit.g*(tgHas1(G,'smithy')?1.4:1),dt);
+    if(G.t-(u.repath||0)>.8){u.repath=G.t;u.fx=foe.x;u.fz=foe.z}
+    u.st='go';tgGo(G,W,u,u.fx,u.fz,.3,dt,1.3);return}
+  u.hp=Math.min(TG_R.hp.g,u.hp+dt*2);
+  const b=G.rally||G.items.find(i=>i.t==='barracks')||tgHall(G);if(!b)return;
+  const i=G.units.filter(q=>q.k==='g').indexOf(u),x=b.x+((i%5)-2)*.3,z=b.z+(G.rally?0:.95)+Math.floor(i/5)*.3;
+  u.st=tgGo(G,W,u,x,z,.12,dt)?'idle':'go';
+}
+function tgRaider(G,W,u,dt){
+  const R=G.raid;if(!R||R.leave){u.st='go';if(tgGo(G,W,u,u.hx,u.hz,.5,dt,1.3)){u.hp=0;u.left=1;if(R)R.gone++}return}
+  const foe=G.units.find(q=>q.k!=='r'&&q.hp>0&&Math.hypot(q.x-u.x,q.z-u.z)<.44);
+  if(foe)return tgStrike(G,u,foe,TG_R.hit.r*(foe.k==='v'?1.3:2),dt);
+  if(!u.goal||!G.by[u.goal]||G.t-(u.chose||0)>7){u.chose=G.t;let bd=1e9;u.goal='';
+    G.items.forEach(i=>{const T=tgType(i.t);if(T.hp<50)return;const d=Math.hypot(i.x-u.x,i.z-u.z)*(T.cat==='pretty'?1.6:i.t==='wall'?2.2:i.t==='hall'?1.3:1);if(d<bd){bd=d;u.goal=i.id}})}
+  const t=G.by[u.goal];if(!t){R.leave=1;return}
+  // a wall in the way is broken first
+  const g=tgGrid(G,W);if(u.path&&u.pi<u.path.length&&!u.wall){const p=u.path[u.pi],l=Math.hypot(p[0]-u.x,p[1]-u.z)||1,k=.34,
+      w=G.items.find(i=>(i.t==='wall'||i.t==='gate')&&tgIn(i,u.x+(p[0]-u.x)/l*k,u.z+(p[1]-u.z)/l*k,.06));if(w)u.wall=w.id}
+  const wall=u.wall&&G.by[u.wall];if(!wall)u.wall='';
+  const at=wall||t;
+  if(wall||tgGo(G,W,u,t.x,t.z,tgHalf(t)+.08,dt,.8)){u.st='fight';u.move=0;u.yaw=Math.atan2(at.x-u.x,at.z-u.z);at.hp-=TG_R.hit.r*dt;at.hurt=G.t;
+    if(at.hp<=0)tgFall(G,at)}else u.st='go';
+}
+/* A building raiders brought down. The hall never falls: they take a share and go. */
+function tgFall(G,it){
+  if(!G.items.includes(it))return;
+  if(it.t==='hall'){it.hp=Math.round(tgType('hall').hp*.4);const took=[];TG_T.kinds.forEach(k=>{const n=Math.floor(G.stock[k]*.35);if(n){G.stock[k]-=n;took.push(n+' '+k)}});
+    if(G.raid)G.raid.leave=1;tgEv(G,'robbed',{took:took.join(', ')});return}
+  tgRaze(G,it,false);if(G.raid)G.raid.broke++;tgEv(G,'lost',{item:it});
+}
+function tgTowers(G,dt,bad){
+  G.shots=G.shots.filter(s=>(s.t+=dt)<.28);if(!bad.length)return;
+  G.items.forEach(i=>{if((i.t!=='tower'&&i.t!=='hall')||!tgDone(i))return;i.cool=Math.max(0,(i.cool||0)-dt);if(i.cool)return;
+    const f=bad.find(r=>r.hp>0&&Math.hypot(r.x-i.x,r.z-i.z)<TG_R.towerRange*(i.t==='hall'?.7:1));if(!f)return;
+    i.cool=TG_R.towerEvery;f.hp-=TG_R.towerHit*(i.t==='hall'?.5:1)*(tgHas1(G,'smithy')?1.4:1);f.hurt=G.t;G.shots.push({x0:i.x,z0:i.z,x1:f.x,z1:f.z,t:0})});
+}
+function tgRaid(G,W,dt){
+  const R=G.raid;
+  if(R){R.t+=dt;if(R.t>TG_R.raidStay)R.leave=1;
+    if(!G.units.some(u=>u.k==='r'&&u.hp>0)){G.raid=null;const won=R.n>R.gone;G.raids++;
+      const gold=won?12+6*(R.n-R.gone):0;if(gold)tgPay(G,{gold},1);tgEv(G,'raidover',{won,gold,broke:R.broke})}
+    return}
+  if(G.peace||G.age<1){G.warned=0;return}
+  const was=G.raidIn;G.raidIn-=dt;
+  if(!G.warned&&G.raidIn<=22){G.warned=1;G.land=W.edge(Math.floor(tgRnd(G)*97));tgEv(G,'warn',{x:G.land.x,z:G.land.z})}
+  if(G.raidIn>0||was<=0&&!G.land)return;
+  const n=Math.min(18,2+Math.floor(G.raids*.9)+(G.age-1)*2),at=G.land||W.edge(1);
+  for(let i=0;i<n;i++){const u=tgUnit(G,'r',at.x+(tgRnd(G)-.5)*.9,at.z+(tgRnd(G)-.5)*.9,'');u.hp=TG_R.hp.r*(1+.12*(G.age-1));u.hx=at.x;u.hz=at.z}
+  G.raid={t:0,n,gone:0,broke:0,leave:0};G.raidIn=TG_R.raidEvery;G.warned=0;G.land=null;tgEv(G,'raid',{n,x:at.x,z:at.z});
+}
+/* ---------------- things that happen ---------------- */
+function tgHappen(G,W,dt){
+  if(G.raid)return;G.eventIn-=dt*(tgHas1(G,'inn')?1.5:1);if(G.eventIn>0)return;
+  G.eventIn=75+tgRnd(G)*60;const r=tgRnd(G),room=tgCap(G)-tgFolk(G)-tgGuards(G)-G.queue.length;
+  if(r<.34&&room>0){const n=Math.min(room,1+Math.floor(tgRnd(G)*2)),h=tgHall(G)||{x:0,z:0};
+    for(let i=0;i<n;i++)tgUnit(G,'v',h.x+1+tgRnd(G)*.4,h.z+1+tgRnd(G)*.4,'');if(tgHas1(G,'inn'))tgPay(G,{gold:8},1);tgEv(G,'travellers',{n})}
+  else if(r<.62){const ks=TG_T.kinds.slice(0,G.age?4:3),give=ks[Math.floor(tgRnd(G)*ks.length)],get=ks.filter(k=>k!==give)[Math.floor(tgRnd(G)*(ks.length-1))],n=20+10*Math.floor(tgRnd(G)*4)*(G.age?1:.5);
+    G.offer={give:{k:give,n:Math.round(n)},get:{k:get,n:Math.round(n*(1.1+tgRnd(G)*.6))},t:45};tgEv(G,'offer')}
+  else if(r<.82){const s=W.spot&&W.spot(()=>tgRnd(G));if(s){const n={id:'chest'+G.nextId++,k:'chest',x:s.x,z:s.z,n:1};G.nodes.push(n);tgEv(G,'chest',{node:n})}}
+  else if(tgHas1(G,'farm')){G.boon=45;tgEv(G,'harvest')}
+}
+function tgTakeOffer(G){const o=G.offer;if(!o)return '';if(G.stock[o.give.k]<o.give.n)return 'You need '+(o.give.n-G.stock[o.give.k])+' more '+o.give.k+'.';
+  tgPay(G,{[o.give.k]:o.give.n},-1);tgPay(G,{[o.get.k]:o.get.n},1);G.offer=null;return ''}
+function tgOpenChest(G,n){const gold=15+Math.floor(tgRnd(G)*25)+G.age*10;G.nodes=G.nodes.filter(q=>q!==n);tgPay(G,G.age?{gold}:{wood:gold,food:gold},1);
+  tgEv(G,'opened',{node:n,text:G.age?gold+' gold':gold+' wood and '+gold+' food'})}
+function tgGoal(G){return TG_GOALS.find(g=>!G.done.includes(g.id))||null}
+function tgGoals(G){const g=tgGoal(G);if(!g||g.at(G)<g.n)return;G.done.push(g.id);tgPay(G,g.give,1);
+  if(g.id==='monument')G.won=true;tgEv(G,'goal',{goal:g})}
+/* What is kept: town.py's `game`. Whoever is out gathering keeps the job they had. */
+function tgSaved(G){
+  const j=tgJobs(G),folk={idle:0,food:0,wood:0,stone:0,gold:0};G.units.forEach(u=>{if(u.k==='v')folk[u.job||'idle']++});
+  return {age:G.age,day:G.day,clock:Math.round(G.clock*10)/10,seed:G.seed,raids:G.raids,raid_in:Math.max(30,Math.round(G.raid?TG_R.raidEvery:G.raidIn)),
+    peace:G.peace,won:G.won,stock:Object.assign({},G.stock),folk,guards:tgGuards(G),done:G.done.slice()};
+}
+/* ================= The town somebody built =================
+   What the Town's Play and Edit modes leave behind (town.py) and how it is drawn: the land in
+   front of the town, trees and rocks to gather, and one painter per piece in the setting's own
+   style. 24t-island.js calls in here while it builds the place; 24te-townplay.js is the playing.
+
+   - **A town nobody built on is drawn exactly as before**: every hook returns at once.
+   - **The place holds still.** The ring of rooms follows the window's shape, so a town built on
+     a laptop would come apart on a phone. Once something is built the ring keeps one shape on
+     every screen (TG_SHAPE), and what stands on the new land is kept against that land, so a
+     department added later moves the town and its new quarter together.
+   - **At rest it is one mesh**: pieces are baked with the land. While somebody plays each piece
+     is a mesh of its own, so it can rise, fall and move.
+   - Your houses never smoke and nobody walks here at rest: smoke is work, and townsfolk are a
+     game's. They are drawn only while somebody plays. */
+var TG={on:false,mode:'',G:null,W:null,o:null,ver:1,town:null,rev:0,node:{},item:{},live:null,wild:null};
+var TG_SHAPE={wide:1.4,tall:1.32};      // the ring's shape once there is something built
+var TG_F=[.7071,.7071], TG_RT=[.7071,-.7071];   // on the ground: towards you, and to your right
+var TG_LAND=[[5.4,3.5],[6.5,4.1],[7.7,4.7],[9,5.4]];   // half-width and half-depth of the new land, by age
+
+function tgTown(){return TG.on?TG.town:(OFFICE.view&&OFFICE.view.town)||null}
+function tgHasTown(t){return !!(t&&((t.items||[]).length||(t.land||[]).length||(t.paths||[]).length||(t.clear||[]).length||Object.keys(t.rooms||{}).length||t.game))}
+/* Is there a built town to draw? Read by the layout, the land and the redraw signature. */
+function tgActive(){return TG.on||tgHasTown(tgTown())}
+function tgSig(){return TG.on?'live'+TG.ver:tgHasTown(tgTown())?'rev'+(tgTown().rev||0):0}
+function tgAge(){const g=(tgTown()||{}).game;return TG.on&&TG.mode==='play'&&TG.G?TG.G.age:g?g.age:1}
+/* The ring for of3Layout: one shape, and the districts somebody moved. */
+function tgLayout(wide,tall){
+  if(typeof islWanted!=='function'||!islWanted()||!tgActive())return {wide,tall,rooms:{}};
+  return {wide:TG_SHAPE.wide,tall:TG_SHAPE.tall,rooms:(tgTown()||{}).rooms||{}};
+}
+/* ---------------- the land in front ---------------- */
+/* Where the new land starts: just past everything that stands there already. */
+function tgWildAt(sh,set,line,age){
+  const f=(x,z)=>x*TG_F[0]+z*TG_F[1],r=(x,z)=>Math.abs(x*TG_RT[0]+z*TG_RT[1]),[a,b]=TG_LAND[Math.max(0,Math.min(3,age))];
+  let near=0;const see=(x,z,m)=>{if(r(x,z)<TG_LAND[3][0]+.6)near=Math.max(near,f(x,z)+m)};
+  sh.rooms.forEach(q=>{see(q.dx,q.dz,q.dr);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(c=>see(q.cx+c[0]*q.hx,q.cz+c[1]*q.hz,.5))});
+  see(sh.lh.x,sh.lh.z,1);
+  if(set==='island'||set==='islands')line.forEach(p=>see(p[0],p[1],.5));
+  if(set==='canals')near=Math.max(near,sh.rmax+1.4);
+  if(set==='castle'&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
+  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,forest:.4}[set]||0,q0=near+gap;
+  return {q0,a,b,o:[TG_F[0]*(q0+TG_LAND[0][1]),TG_F[1]*(q0+TG_LAND[0][1])]};
+}
+function tgWildDist(w,x,z){
+  const p=Math.abs(x*TG_RT[0]+z*TG_RT[1])-(w.a-2.2),q=Math.abs(x*TG_F[0]+z*TG_F[1]-(w.q0+w.b))-(w.b-2.2);
+  return Math.hypot(Math.max(p,0),Math.max(q,0))+Math.min(Math.max(p,q),0)-2.2;
+}
+/* The town's distance, with the new land and whatever somebody raised or dug. */
+function tgDist(sh,x,z,d){
+  const w=sh.wild,n=w?(islNoise(x*.45+9,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12:0;
+  if(w){d=Math.min(d,tgWildDist(w,x,z)+n);
+    // the island's new land is one with the old: a broad neck, not two shores that touch
+    if(sh.set==='island')d=Math.min(d,islSeg(x,z,0,0,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-2.2+n)}
+  if(sh.dabs)for(const b of sh.dabs){const e=Math.hypot(x-b[0],z-b[1])-b[2];
+    if(b[4]>0)d=Math.min(d,e+n*.25);else if(e<.4)d=Math.max(d,Math.min(-e,islCore(sh,x,z)-.45))}
+  return d;
+}
+function tgPlaceOf(it,o){return it.a?[it.x+o[0],it.z+o[1]]:[it.x,it.z]}
+/* Has somebody cleared this spot, or built on it? Trees and bushes there are left out. */
+function tgCleared(x,z,r){
+  const t=TG.build;if(!t)return false;
+  return t.clear.some(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]+(r||0)*.4)||t.items.some(i=>i.t!=='flowers'&&tgIn(i,x,z,(r||0)+.04))
+    ||t.paths.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]);
+}
+function tgOnPath(x,z){const t=TG.build;return !!t&&t.paths.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])}
+/* Called by islWorld before anything is put on the ground: the town in world places. */
+function tgBegin(sh,set,line){
+  TG.build=null;TG.wild=null;TG_T=(OFFICE.view&&OFFICE.view.town_table)||TG_T;
+  if(!TG_T||!tgActive())return false;
+  const t=tgTown()||{},w=tgWildAt(sh,set,line,tgAge()),at=d=>d[3]?[d[0]+w.o[0],d[1]+w.o[1],d[2],1,d[4]]:[d[0],d[1],d[2],0,d[4]];
+  const was=TG.o;TG.o=w.o;
+  // while playing, the pieces are already in world places: they move only if the land did
+  if(TG.on&&TG.G){
+    if(was&&(was[0]!==w.o[0]||was[1]!==w.o[1])){const dx=w.o[0]-was[0],dz=w.o[1]-was[1];
+      TG.G.items.forEach(i=>{if(i.a){i.x+=dx;i.z+=dz}});TG.G.units.forEach(u=>{u.x+=dx;u.z+=dz;u.path=null;u.last=null;if(u.hx!==undefined){u.hx+=dx;u.hz+=dz}});
+      if(TG.G.rally){TG.G.rally.x+=dx;TG.G.rally.z+=dz}TG.G.ver++}
+  }
+  TG.build={items:TG.on&&TG.G?TG.G.items:(t.items||[]).filter(i=>TG_T.types[i.t]).map(i=>{const p=tgPlaceOf(i,w.o);return Object.assign({},i,{x:p[0],z:p[1]})}),
+    clear:(t.clear||[]).map(at),paths:(t.paths||[]).map(at),land:(t.land||[]).map(at)};
+  TG.wild=w;return true;
+}
+/* The land itself joins in only once the old town's scenery stands, so that scenery never moves. */
+function tgLandNow(sh){if(!TG.build)return;sh.wild=TG.wild;sh.dabs=TG.build.land}
+/* What the camera frames at rest, beyond the rooms and districts. */
+function tgFitPts(){
+  if(!TG.build||!TG.wild)return [];
+  const pts=TG.build.items.map(i=>[i.x,tgTall(i.t),i.z]),w=TG.wild;
+  if(pts.length)[[-1,.35],[1,.35],[0,1.6]].forEach(c=>{const p=c[0]*w.a*.6,q=w.q0+w.b*c[1];pts.push([TG_RT[0]*p+TG_F[0]*q,.2,TG_RT[1]*p+TG_F[1]*q])});
+  return pts;
+}
+function tgTall(t){return {hall:1.6,house:1.2,tower:1.5,monument:2.8,mill:1.5,barracks:1.2,school:1.3,inn:1.3,market:.8,store:.9,smithy:1,flag:1.1,tree:.9,statue:.9,fountain:.6}[t]||.4}
+
+/* ---------------- what there is to gather ----------------
+   Groves, berry bushes, rock and gold, from the town's own seed, always in the same places. */
+function tgCandidates(seed){
+  const r=of3Rand((seed||7)%99991+11),out=[],A=TG_LAND[3][0]-.6,Q0=-TG_LAND[0][1]+.7,Q1=TG_LAND[3][1]*2-TG_LAND[0][1]-.6;
+  const at=(p,q)=>[TG_RT[0]*p+TG_F[0]*q,TG_RT[1]*p+TG_F[1]*q];
+  const lump=(k,p,q,n,spread,amt,s)=>{for(let i=0;i<n;i++){const a=r()*6.283,d=Math.sqrt(r())*spread,w=at(p+Math.cos(a)*d*1.25,q+Math.sin(a)*d);
+    out.push({k,x:w[0],z:w[1],n:amt,s:s*(.8+r()*.45),y:r()*6.283,v:Math.floor(r()*3)})}};
+  // enough of everything close by to begin with
+  const side=r()<.5?1:-1;
+  lump('wood',side*3.3,-.6+r(),9,.95,28,1);lump('wood',-side*(3+r()),2.4,8,.9,28,1);
+  lump('food',-side*2.2,-1.5,4,.45,110,1);lump('stone',side*1.6,2.6,3,.4,120,1);
+  for(let i=0;i<9;i++)lump('wood',(r()*2-1)*A,Q0+r()*(Q1-Q0),6+Math.floor(r()*5),1,28,1);
+  for(let i=0;i<4;i++)lump('stone',(r()*2-1)*A,Q0+r()*(Q1-Q0),3,.45,140,1);
+  for(let i=0;i<4;i++)lump('gold',(r()*2-1)*A,1.4+r()*(Q1-1.4),2,.35,130,1);
+  for(let i=0;i<4;i++)lump('food',(r()*2-1)*A,Q0+r()*(Q1-Q0),4,.45,110,1);
+  out.forEach((n,i)=>n.id='n'+i);return out;
+}
+function tgNodes(ctx){
+  const w=TG.wild,g=(tgTown()||{}).game,seed=TG.on&&TG.G?TG.seed:g?g.seed:7,out=[],had={};
+  if(TG.on&&TG.G)TG.G.nodes.forEach(n=>had[n.id]=n);
+  const first=!TG.on||!TG.seen;
+  tgCandidates(seed).forEach(n=>{
+    n.x+=w.o[0];n.z+=w.o[1];
+    if(had[n.id]){const h=had[n.id];h.x=n.x;h.z=n.z;out.push(h);return}
+    if(!first&&TG.seen[n.id])return;                       // used up this session
+    if(ctx.dist(n.x,n.z)>-.32||Math.hypot(n.x-w.o[0],n.z-w.o[1])<1.35||ctx.blocked(n.x,n.z,.12)||tgCleared(n.x,n.z,.12))return;
+    if(ctx.onPath(n.x,n.z)||!ctx.offRail(n.x,n.z,.42)||out.some(m=>Math.hypot(m.x-n.x,m.z-n.z)<(m.k===n.k?.3:.42)))return;
+    out.push(n)});
+  if(TG.on){TG.seen=TG.seen||{};out.forEach(n=>TG.seen[n.id]=1);
+    TG.G&&TG.G.nodes.filter(n=>n.k==='chest').forEach(n=>out.push(n))}
+  return out;
+}
+/* Trees, rocks and bushes as a few instanced meshes: one shape each, turned and sized. */
+function tgNodeMeshes(S,nodes,SET){
+  const T=OF3.T,top=ISL.top;TG.node={};
+  const shapes={wood:3,stone:2,gold:2,food:2},group={};
+  nodes.forEach(n=>{if(!shapes[n.k])return;const key=n.k+(n.v||0)%shapes[n.k];(group[key]=group[key]||[]).push(n)});
+  Object.keys(group).forEach(key=>{
+    const list=group[key],bag=islBag(),rnd=of3Rand(17+key.charCodeAt(0)*7+key.charCodeAt(key.length-1)*31);
+    if(list[0].k==='wood')islTree(bag,SET.tree,rnd,0,0,0,.92);
+    else tgNodeShape(bag,list[0].k,rnd);
+    const one=islMesh(bag,islMat('land')),m=new T.InstancedMesh(one.geometry,one.material,list.length);
+    list.forEach((n,i)=>{TG.node[n.id]={m,i,n};tgNodeAt(m,i,n,1)});
+    m.userData.keep=1;if(OF3.hq){m.castShadow=true;m.receiveShadow=true}m.frustumCulled=false;S.add(m);
+  });
+}
+function tgNodeAt(m,i,n,k,tilt){const T=OF3.T,s=Math.max(.0001,(n.s||1)*k);
+  m.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(n.x,ISL.top,n.z),new T.Quaternion().setFromEuler(new T.Euler(tilt||0,n.y||0,0)),new T.Vector3(s,s,s)));m.instanceMatrix.needsUpdate=true}
+function tgNodeShape(bag,k,rnd){
+  const T=OF3.T;
+  if(k==='food'){const g=islLump(.2,1,.6,rnd()*9);g.scale(1.1,.85,1.1);g.translate(0,.13,0);islAdd(bag,g,null,'#4d7d3c','leaf');
+    for(let i=0;i<16;i++){const a=rnd()*6.283,h=rnd(),b=new T.IcosahedronGeometry(.028,0);b.translate(Math.cos(a)*(.21-.08*h),.09+h*.2,Math.sin(a)*(.21-.08*h));islAdd(bag,b,null,'#d1344b')}return}
+  const gold=k==='gold';[[0,0,.2],[.17,.06,.13],[-.13,.12,.12]].forEach(p=>islRock(bag,rnd,p[0],.05+p[2]*.2,p[1],p[2],gold?'#8f8069':'#a3a19d'));
+  if(gold)for(let i=0;i<9;i++){const a=rnd()*6.283,b=new T.OctahedronGeometry(.035+rnd()*.02,0);b.translate(Math.cos(a)*.17,.07+rnd()*.13,Math.sin(a)*.15);islAdd(bag,b,null,'#f3c13a')}
+}
+
+/* ---------------- one painter per piece ----------------
+   Every painter writes into `bag` at matrix `m`, in the setting's colours; windows go to `pb`,
+   which lights up at night with the rooms' own. `age` is what the town has grown to. */
+function tgPen(bag,pb,m){
+  const T=OF3.T,add=(g,x,y,z,c,ao,k)=>{g.translate(x,y,z);islAdd(bag,g,m,c,ao,k)};
+  const P={
+    box:(w,h,d,x,y,z,c,k,ao)=>add(new T.BoxGeometry(w,h,d),x,y,z,c,ao,k),
+    soft:(w,h,d,x,y,z,c,k,ao)=>add(islRound(w,h,d,Math.min(w,h,d)*.12),x,y,z,c,ao,k),
+    cyl:(a,b,h,x,y,z,c,n,k,ao)=>add(new T.CylinderGeometry(a,b,h,n||16),x,y,z,c,ao,k),
+    cone:(r,h,x,y,z,c,n,k)=>add(new T.ConeGeometry(r,h,n||16),x,y,z,c,0,k),
+    ball:(r,x,y,z,c,k)=>add(new T.SphereGeometry(r,14,10),x,y,z,c,0,k),
+    leafy:(r,x,y,z,c,seed)=>{const g=islLump(r,1,.6,seed||1);add(g,x,y,z,c||'#5f8f48','leaf')},
+    gable:(w,d,h,x,y,z,c)=>add(islGable(w,d,h),x,y,z,c,0,ISL_K.tile),
+    hip:(w,d,h,x,y,z,c)=>add(islHip(w,d,h),x,y,z,c,0,ISL_K.tile),
+    beam:(x0,y0,z0,x1,y1,z1,r,c)=>{const a=new T.Vector3(x0,y0,z0),b=new T.Vector3(x1,y1,z1),l=a.distanceTo(b),g=new T.CylinderGeometry(r,r,l,6);
+      g.applyMatrix4(new T.Matrix4().compose(a.add(b).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(new T.Vector3(x0,y0,z0)).normalize()),new T.Vector3(1,1,1)));islAdd(bag,g,m,c,0,ISL_K.wood)},
+    win:(x,y,z,face,h)=>{const g=new T.BoxGeometry(.11,h||.16,.03),f=new T.BoxGeometry(.15,(h||.16)+.045,.02);[g,f].forEach(q=>{q.rotateY(face||0);q.translate(x,y,z)});islAdd(bag,f,m,'#f4eee4');
+      const g2=m?g.applyMatrix4(m):g;islAdd(pb,g2,null,'#ffffff')},
+    door:(x,z,face,c)=>{const g=islRound(.16,.28,.04,.012);g.rotateY(face||0);g.translate(x,.14,z);islAdd(bag,g,m,c||'#5a3a28',0,ISL_K.wood)},
+    flag:(x,y,z,h,c)=>{P.cyl(.014,.018,h,x,y+h/2,z,'#4a3a2c',6,ISL_K.wood);P.box(.26,.15,.012,x+.13,y+h-.09,z,c)},
+  };
+  return P;
+}
+var TG_LOOK={cottage:{wall:'#ecdfc9',roof:'#b8573c',k:'plaster'},cube:{wall:'#f7f4ee',roof:'#3f78b5',k:'plaster'},venetian:{wall:'#e0a27f',roof:'#b8573c',k:'plaster'},
+  timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'}};
+/* A plain building in the setting's style: walls, its roof, windows on the sides asked for. */
+function tgBlock(P,SET,w,h,d,x,z,o){
+  o=o||{};const L=TG_LOOK[SET.house]||TG_LOOK.cottage,wall=o.wall||L.wall,roof=o.roof||L.roof,rise=o.rise||Math.min(w,d)*.5;
+  P.box(w,h,d,x,h/2,z,wall,ISL_K[o.k||L.k],true);P.box(w+.05,.08,d+.05,x,.04,z,islShade(wall,.72),ISL_K.stone);
+  if(SET.house==='cube'&&!o.pitched){P.box(w+.06,.06,d+.06,x,h+.03,z,'#ffffff');if(o.dome){const g=new OF3.T.SphereGeometry(Math.min(w,d)*.3,18,10,0,6.284,0,1.571);g.translate(x,h+.05,z);P.raw(g,roof)}}
+  else if(SET.house==='venetian'&&!o.pitched)P.hip(w+.14,d+.14,rise*.6,x,h,z,roof);
+  else{const long=w>=d;if(long)P.gable(w+.14,d+.16,rise,x,h,z,roof);else{const g=islGable(d+.14,w+.16,rise);g.rotateY(Math.PI/2);g.translate(x,h,z);P.raw(g,roof,ISL_K.tile)}}
+  const n=Math.max(1,Math.floor(w/.34));for(let f=0;f<(o.floors||1);f++)for(let k=0;k<n;k++){const px=x-w/2+(k+.5)*w/n;if(o.door&&!f&&k===Math.floor(n/2))continue;P.win(px,.27+f*.36,z+d/2+.01,0)}
+  P.win(x+w/2+.01,.27,z,Math.PI/2);if((o.floors||1)>1)P.win(x+w/2+.01,.63,z,Math.PI/2);
+  if(o.door)P.door(x-w/2+(Math.floor(n/2)+.5)*w/n,z+d/2+.015);
+}
+var TG_DRAW={
+  hall:(P,c)=>{
+    if(c.age===0){       // a camp: one big tent, crates, a fire
+      P.cone(.62,.85,0,.42,-.05,'#e8d9b8',10);P.cone(.2,.26,0,.82,-.05,c.accent,10);for(let i=0;i<10;i++){const a=i/10*6.283;P.beam(Math.cos(a)*.6,.02,Math.sin(a)*.6-.05,Math.cos(a)*.03,.86,Math.sin(a)*.03-.05,.012,'#6b4a34')}
+      P.box(.2,.3,.03,.42,.15,.36,'#4a3a2c');P.flag(.02,.86,-.05,.42,c.accent);
+      [[-.62,.42,.2],[-.44,.5,.15],[.62,-.34,.2]].forEach(q=>P.box(q[2],q[2],q[2],q[0],q[2]/2,q[1],'#a87a4c',ISL_K.wood));
+      for(let i=0;i<7;i++){const a=i/7*6.283;P.ball(.035,.2+Math.cos(a)*.12-.25,.02,.52+Math.sin(a)*.1,'#7f7a74')}P.cone(.05,.13,-.05,.07,.52,'#f08a3c',7);return}
+    const h=[0,.62,.95,1.1][c.age],w=1.3,d=.85;
+    tgBlock(P,c.SET,w,h,d,0,-.1,{floors:c.age>1?2:1,door:1,rise:.42,pitched:1,roof:c.accent2});
+    P.box(w+.24,.06,.36,0,.03,.44,'#cfc4b0',ISL_K.stone);
+    if(c.age>1)[-.5,-.17,.17,.5].forEach(x=>P.cyl(.035,.045,.62,x,.33,.46,'#efe8da',10,ISL_K.plaster)),P.box(w,.06,.24,0,.66,.42,'#efe8da');
+    const th=[0,.4,.75,1.15][c.age];P.box(.32,th,.32,0,h+.2+th/2,-.1,islShade((TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',.94),ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);
+    P.cyl(.1,.1,.03,0,h+.2+th-.16,.07,'#f7f3e8',16);P.box(.012,.07,.02,0,h+.2+th-.13,.09,'#2b2b33');P.box(.05,.012,.02,.02,h+.2+th-.16,.09,'#2b2b33');
+    P.hip(.42,.42,c.age>2?.5:.3,0,h+.2+th,-.1,c.accent2);P.flag(0,h+.2+th+(c.age>2?.45:.26),-.1,.34,c.accent)},
+  house:(P,c)=>{
+    if(c.age===0){       // a tent, until there is a village
+      const g=islGable(.62,.6,.46);P.raw(g,['#e8d9b8','#d8c49a','#e2cfae'][c.v%3]);P.box(.03,.3,.2,.33,.15,0,'#6b4a34');P.beam(-.34,0,0,-.34,.5,0,.014,'#6b4a34');P.beam(.34,0,0,.34,.5,0,.014,'#6b4a34');
+      P.box(.14,.1,.14,.2,.05,.32,'#a87a4c',ISL_K.wood);return}
+    const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
+    const wall=c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
+    const roof=c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
+    islHouse(c.SET.house,P.bag,P.panes,c.rnd,0,0,0,0,.64+(c.v%3)*.05,.54+(c.v%2)*.06,Math.min(hi,Math.max(1,c.age===1?1:c.age===2?1+c.v%2:2+c.v%2)),wall,roof,null,P.m)},
+  well:P=>{P.cyl(.17,.19,.17,0,.085,0,'#a09a90',14,ISL_K.stone);P.cyl(.13,.13,.02,0,.17,0,'#3f7fa0',14);[-.15,.15].forEach(x=>P.box(.03,.42,.03,x,.21,0,'#6b4a34',ISL_K.wood));P.gable(.4,.32,.14,0,.42,0,'#8f4a38');P.box(.3,.02,.02,0,.35,0,'#6b4a34');P.cyl(.035,.03,.06,.04,.24,.02,'#8a6442',8)},
+  inn:(P,c)=>{tgBlock(P,c.SET,.86,.8,.62,0,-.05,{floors:2,door:1,pitched:1});P.box(.5,.03,.2,0,.42,.35,'#8a6442',ISL_K.wood);[-.22,.22].forEach(x=>P.box(.025,.42,.025,x,.21,.43,'#6b4a34'));
+    P.box(.02,.02,.22,-.46,.62,.32,'#3a3f4a');P.box(.02,.16,.14,-.46,.5,.36,c.accent);[[.3,.38],[.42,.3]].forEach(q=>P.cyl(.06,.06,.15,q[0],.075,q[1],'#8a5a34',10,ISL_K.wood))},
+  farm:P=>{P.box(1.2,.03,.9,0,.012,0,'#6f5138',ISL_K.crop);for(let j=0;j<7;j++)P.soft(1.06,.09,.07,0,.06,-.36+j*.12,j%3===2?'#7fa64a':j%2?'#c9a441':'#d8b85a',ISL_K.crop);
+    [[0,-.49,1.28,0],[0,.49,1.28,0],[-.64,0,0,.98],[.64,0,0,.98]].forEach(f=>{P.box(f[2]||.018,.018,f[3]||.018,f[0],.13,f[1],'#8b6a48');for(let t=-.5;t<=.51;t+=.25)P.box(.026,.17,.026,f[0]+t*f[2],.08,f[1]+t*f[3],'#7a5a3c')});
+    P.box(.02,.34,.02,.34,.17,.1,'#7a5a3c');P.box(.2,.02,.02,.34,.27,.1,'#7a5a3c');P.ball(.045,.34,.37,.1,'#e2c48a');P.cone(.07,.07,.34,.43,.1,'#b98a4a',8)},
+  store:(P,c)=>{tgBlock(P,c.SET,.74,.44,.52,-.05,-.05,{door:1,pitched:1,wall:'#a87a4c',k:'wood',rise:.3});for(let i=0;i<6;i++)P.beam(.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.18,.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.36,.034,'#8b5a33');[[-.34,.29],[-.22,.3]].forEach(q=>P.box(.11,.11,.11,q[0],.055,q[1],'#9b958b',ISL_K.stone))},
+  mill:(P,c)=>{P.cyl(.24,.32,.95,0,.475,0,(TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',18,ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);P.cone(.29,.3,0,1.1,0,(TG_LOOK[c.SET.house]||{}).roof||'#b8573c',18,ISL_K.tile);P.door(0,.31,0);P.win(0,.62,.255,0);
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,s=Math.sin(a),q=Math.cos(a);P.beam(0,.95,.33,s*.52,.95+q*.52,.33,.012,'#6b4a34');const g=new OF3.T.BoxGeometry(.13,.4,.01);g.rotateZ(-a);g.translate(s*.32+q*.06,.95+q*.32-s*.06,.34);P.raw(g,'#fffaf0')}
+    P.ball(.04,0,.95,.35,'#6b4a34');[[.33,.2],[.36,.06]].forEach(q=>P.ball(.07,q[0],.06,q[1],'#d9c08a'))},
+  dock:P=>{P.box(.42,.04,1.16,0,.02,0,'#a87a52',ISL_K.wood);for(let k=0;k<5;k++)[-.2,.2].forEach(x=>P.cyl(.022,.022,.5,x,-.14,-.5+k*.25,'#6b4a34',6));P.box(.3,.26,.28,0,.17,-.4,'#8b5a33',ISL_K.wood);P.gable(.38,.36,.14,0,.3,-.4,'#7c5446');
+    [[-.12,.2],[.1,.32]].forEach(q=>P.cyl(.06,.05,.1,q[0],.09,q[1],'#8a6442',9,ISL_K.wood));P.beam(.16,.04,.5,.3,.42,.72,.01,'#6b4a34');P.soft(.2,.09,.5,.36,-.09,.25,'#4f8fd0')},
+  market:P=>{[['#c8553d',-.42],['#3f7cac',0],['#d9a441',.42]].forEach((s,i)=>{const x=s[1],z=i===1?-.16:.08;P.box(.34,.17,.2,x,.085,z,'#8a6442',ISL_K.wood);for(let j=0;j<5;j++){const g=new OF3.T.BoxGeometry(.076,.014,.34);g.rotateX(.3);g.translate(x-.152+j*.076,.45,z+.02);P.raw(g,j%2?'#f6efe2':s[0])}
+    [-.17,.17].forEach(q=>{P.box(.018,.5,.018,x+q,.25,z-.13,'#5f4630');P.box(.018,.42,.018,x+q,.21,z+.16,'#5f4630')});for(let j=0;j<6;j++)P.ball(.03,x-.13+(j%3)*.13,.19,z+(j<3?-.05:.05),['#d9483b','#e8a33d','#7fae4f','#b25a86'][(j+i)%4])});P.box(1.2,.02,.84,0,.01,0,'#d3c7b0',ISL_K.stone)},
+  school:(P,c)=>{tgBlock(P,c.SET,1.0,.5,.6,0,-.06,{door:1,pitched:1,rise:.34});P.box(.2,.3,.2,0,.86,-.06,'#f4eee4');P.hip(.28,.28,.2,0,1.01,-.06,c.accent2);P.ball(.045,0,.86,.06,'#e8c35a');P.box(.6,.03,.02,0,.44,.25,'#f4eee4');[-.42,.42].forEach(x=>P.leafy(.09,x,.08,.36,'#5f8f48',x*9))},
+  barracks:(P,c)=>{tgBlock(P,c.SET,.82,.5,.6,-.14,-.08,{door:1,wall:'#aaa296',k:'stone',pitched:1,rise:.28,roof:'#5b4a55'});P.cyl(.16,.18,.86,.42,.43,-.1,'#a29a8e',14,ISL_K.stone);for(let i=0;i<6;i++){const a=i/6*6.283;P.box(.06,.08,.05,.42+Math.cos(a)*.14,.9,-.1+Math.sin(a)*.14,'#a29a8e',ISL_K.stone)}P.flag(.42,.86,-.1,.42,c.accent);
+    [.1,.26].forEach(x=>{P.beam(x,.02,.36,x+.12,.36,.36,.01,'#6b4a34');P.beam(x+.12,.02,.36,x,.36,.36,.01,'#6b4a34')});P.cyl(.1,.1,.03,.46,.24,.34,'#d9483b',14)},
+  tower:(P,c)=>{P.cyl(.17,.22,1.0,0,.5,0,'#a9a196',14,ISL_K.stone,true);P.cyl(.26,.22,.1,0,1.04,0,'#978f84',14,ISL_K.stone);for(let i=0;i<8;i++){const a=i/8*6.283;P.box(.07,.1,.06,Math.cos(a)*.21,1.14,Math.sin(a)*.21,'#a9a196',ISL_K.stone)}[-1,1].forEach(s=>P.box(.02,.32,.02,s*.13,1.24,0,'#5f4630'));P.cone(.27,.26,0,1.5,0,c.accent2,14,ISL_K.tile);P.win(0,.6,.2,0,.2)},
+  wall:(P,c)=>{const n=c.near||[];P.box(.2,.42,.2,0,.21,0,'#a9a196',ISL_K.stone,true);P.box(.24,.05,.24,0,.44,0,'#978f84',ISL_K.stone);
+    n.forEach(q=>{const l=Math.hypot(q[0],q[1])/2,g=new OF3.T.BoxGeometry(.13,.34,l+.02);g.translate(0,.17,l/2);g.rotateY(Math.atan2(q[0],q[1]));P.raw(g,'#a9a196',ISL_K.stone);const t=new OF3.T.BoxGeometry(.15,.08,.07);t.translate(0,.38,l*.62);t.rotateY(Math.atan2(q[0],q[1]));P.raw(t,'#978f84',ISL_K.stone)})},
+  gate:(P,c)=>{const n=c.near||[],a=n.length?Math.atan2(n[0][0],n[0][1]):Math.PI/2,put=(g,col,k)=>{g.rotateY(a);P.raw(g,col,k)};[-.2,.2].forEach(z=>{const g=new OF3.T.BoxGeometry(.18,.56,.1);g.translate(0,.28,z);put(g,'#a9a196',ISL_K.stone)});
+    const t=new OF3.T.BoxGeometry(.2,.12,.52);t.translate(0,.6,0);put(t,'#978f84',ISL_K.stone);const d=new OF3.T.BoxGeometry(.03,.42,.29);d.translate(.02,.24,0);put(d,'#7a5233',ISL_K.wood);
+    n.forEach(q=>{const l=Math.hypot(q[0],q[1])/2,g=new OF3.T.BoxGeometry(.13,.34,Math.max(.02,l-.22));g.translate(0,.17,l/2+.12);g.rotateY(Math.atan2(q[0],q[1]));P.raw(g,'#a9a196',ISL_K.stone)})},
+  smithy:(P,c)=>{tgBlock(P,c.SET,.6,.42,.5,-.14,-.08,{wall:'#8f877c',k:'stone',pitched:1,rise:.26,roof:'#4a4654'});P.box(.17,.72,.17,.24,.36,-.18,'#7f776c',ISL_K.stone,true);P.box(.12,.04,.12,.24,.74,-.18,'#3a3540');P.box(.36,.03,.44,.26,.42,.12,'#7c5446',ISL_K.wood);P.box(.025,.42,.025,.42,.21,.31,'#5f4630');
+    P.box(.12,.1,.1,.24,.05,.18,'#5b4030');P.box(.17,.05,.07,.24,.13,.18,'#4a4f5a');P.box(.1,.1,.02,.24,.16,-.085,'#ff8a3c')},
+  monument:(P,c)=>{P.cyl(.78,.84,.1,0,.05,0,'#d8cfbe',28,ISL_K.stone);P.cyl(.6,.64,.1,0,.15,0,'#e2dac9',28,ISL_K.stone);P.box(.42,.36,.42,0,.38,0,'#cfc4b0',ISL_K.stone,true);P.cyl(.1,.17,1.5,0,1.3,0,'#efe8da',8,ISL_K.stone);
+    P.ball(.17,0,2.2,0,'#f0c94a');for(let i=0;i<8;i++){const a=i/8*6.283;P.beam(Math.cos(a)*.19,2.2+Math.sin(a)*.19,0,Math.cos(a)*.31,2.2+Math.sin(a)*.31,0,.014,'#f0c94a')}for(let i=0;i<6;i++){const a=i/6*6.283+.3;P.cyl(.05,.06,.5,Math.cos(a)*.66,.35,Math.sin(a)*.66,'#efe8da',10,ISL_K.stone);P.ball(.06,Math.cos(a)*.66,.63,Math.sin(a)*.66,c.accent)}},
+  fountain:P=>{P.cyl(.36,.39,.13,0,.065,0,'#d8cfbe',24,ISL_K.stone);P.cyl(.31,.31,.02,0,.13,0,'#5fb6c4',24);P.cyl(.05,.08,.32,0,.25,0,'#e2dac9',12,ISL_K.stone);P.cyl(.17,.08,.06,0,.42,0,'#d8cfbe',16,ISL_K.stone);P.cyl(.13,.13,.02,0,.455,0,'#8fd3dd',16);P.cone(.04,.14,0,.52,0,'#dff4f8',8)},
+  statue:(P,c)=>{P.box(.3,.22,.3,0,.11,0,'#cfc4b0',ISL_K.stone,true);P.box(.34,.04,.34,0,.23,0,'#ddd4c3',ISL_K.stone);const s='#7f9c8c';P.cyl(.05,.09,.3,0,.4,0,s,10);P.ball(.06,0,.6,0,s);P.beam(.04,.48,0,.17,.66,.04,.02,s);P.beam(-.04,.48,0,-.13,.36,.04,.02,s);P.ball(.035,.18,.69,.04,'#e8c35a')},
+  garden:P=>{P.box(.8,.02,.6,0,.01,0,'#d9cbb0',ISL_K.stone);[[0,-.28,.8,.06],[0,.28,.8,.06],[-.37,0,.06,.6],[.37,0,.06,.6]].forEach(q=>P.soft(q[2],.11,q[3],q[0],.06,q[1],'#4f7d3f',ISL_K.crop));
+    [[-.18,-.11,'#e0607e'],[.18,-.11,'#f2c14e'],[-.18,.12,'#8d78d6'],[.18,.12,'#f1efe8']].forEach((q,i)=>{for(let k=0;k<7;k++){const a=k*2.4,r=.03+k*.014;P.ball(.028,q[0]+Math.cos(a)*r*1.4,.06+((k*7+i)%3)*.012,q[1]+Math.sin(a)*r,k%3===2?'#5f8f48':q[2])}})},
+  flowers:(P,c)=>{for(let k=0;k<9;k++){const a=k*2.4+c.v,r=.025+k*.012;P.ball(.024,Math.cos(a)*r,.045+(k%3)*.02,Math.sin(a)*r,['#e0607e','#f2c14e','#f1efe8','#8d78d6'][(k+c.v)%4])}P.leafy(.09,0,.02,0,'#5f8f48',c.v)},
+  tree:(P,c)=>{islTree(P.bag,c.SET.tree,c.rnd,P.m?P.at[0]:0,P.m?P.at[1]:0,P.m?P.at[2]:0,.85+(c.v%3)*.1)},
+  lamp:P=>{P.cyl(.016,.024,.62,0,.31,0,'#3a3f4a',8);P.box(.09,.02,.09,0,.68,0,'#3a3f4a');P.glow(.04,0,.64,0)},
+  bench:P=>{P.box(.3,.02,.1,0,.1,0,'#9a6f47',ISL_K.wood);P.box(.3,.08,.015,0,.17,-.05,'#9a6f47',ISL_K.wood);[-.12,.12].forEach(x=>P.box(.02,.1,.08,x,.05,0,'#3f444c'))},
+  flag:(P,c)=>{P.cyl(.05,.07,.05,0,.025,0,'#a09a90',10,ISL_K.stone);P.flag(0,.04,0,.95,c.accent)},
+  bridge:P=>{for(let k=0;k<11;k++){const z=-.7+k*.14;P.box(.42,.035,.13,0,.04+.1*Math.cos(z/.75*1.571),z,k%2?'#a87a52':'#b58860',ISL_K.wood)}[-.2,.2].forEach(x=>{for(let k=0;k<6;k++){const z=-.68+k*.272;P.box(.025,.2,.025,x,.13+.1*Math.cos(z/.75*1.571),z,'#6b4a34')}for(let k=0;k<5;k++){const z=-.68+k*.272,y=q=>.22+.1*Math.cos(q/.75*1.571);P.beam(x,y(z),z,x,y(z+.272),z+.272,.012,'#7a5233')}})},
+};
+function tgPaint(bag,pb,it,SET,m,at){
+  const v=Math.floor(islHash(it.x*3.1+(it.v||0),it.z*2.3)*997),panes=[],P=tgPen(bag,pb,m);
+  P.bag=bag;P.panes=panes;P.m=m;P.at=at;P.raw=(g,c,k)=>islAdd(bag,g,m,c,0,k);
+  P.glow=(r,x,y,z)=>{const g=new OF3.T.SphereGeometry(r,10,8);g.translate(x,y,z);islAdd(pb,g,m,'#ffffff')};
+  const accent=(OFFICE.view.colors||{}).teal||'#14b8a6',age=it.age===undefined?tgAge():it.age;
+  const draw=TG_DRAW[it.t];if(!draw)return;
+  draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
+  // islHouse hands back where its windows go; here they are plain boxes that light with the rooms
+  panes.forEach(p=>{const f=islRound(.18,.24,.016,.008),g=islRound(.12,.17,.03,.008);islAdd(bag,f,p.m.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,-.006)),'#f6f1e8');islAdd(pb,g,p.m,'#ffffff')});
+}
+/* The neighbours a piece of wall joins: other wall and gates one step away. */
+function tgWallNear(it){
+  const all=(TG.build?TG.build.items:[]).filter(i=>i!==it&&(i.t==='wall'||i.t==='gate')&&Math.hypot(i.x-it.x,i.z-it.z)<.75).map(i=>[i.x-it.x,i.z-it.z]);
+  const straight=all.filter(q=>Math.hypot(q[0],q[1])<.56);
+  // a corner step only where no straight one already joins the two
+  return straight.concat(all.filter(q=>Math.hypot(q[0],q[1])>=.56&&!straight.some(s=>(s[0]*q[0]+s[1]*q[1])>.2)));
+}
+/* ---------------- the pieces on the ground ---------------- */
+function tgHeightAt(it){return it.t==='bridge'||it.t==='dock'?ISL.top-.02:ISL.top}
+/* While playing: a mesh of its own for each piece, made again when it changes. */
+function tgItemMesh(it){
+  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,bag=islBag(),pb=islBag(),g=new T.Group();
+  tgPaint(bag,pb,Object.assign({},it),SET,null);
+  if(bag.pos.length){const m=islMesh(bag,islMat('land'));if(OF3.hq){m.castShadow=true;m.receiveShadow=true}g.add(m)}
+  if(pb.pos.length)g.add(islMesh(pb,ISL.shellPane));
+  g.position.set(it.x,tgHeightAt(it),it.z);g.rotation.y=it.t==='wall'||it.t==='gate'?0:it.r||0;return g;
+}
+function tgItemDraw(it,pop){
+  const L=TG.live;if(!L)return;tgItemOff(it);
+  const g=tgItemMesh(it);g.userData.keep=1;L.add(g);const e=TG.item[it.id]={g,age:tgAge(),it};
+  if(!tgDone(it)){const s=tgScaffold(it);L.add(s);e.s=s}
+  if(pop)e.pop=performance.now();tgItemRise(e);return e;
+}
+function tgItemOff(it){const e=TG.item[it.id];if(!e)return;[e.g,e.s].forEach(q=>{if(!q)return;TG.live&&TG.live.remove(q);q.traverse(o=>{if(o.geometry)o.geometry.dispose()})});delete TG.item[it.id]}
+function tgItemRise(e){const p=tgDone(e.it)?1:e.it.p;e.g.scale.y=.12+.88*p;e.g.visible=p>.02}
+function tgScaffold(it){
+  const T=OF3.T,D=tgType(it.t),b=islBag(),h=Math.min(1.1,tgTall(it.t)*.75),w=D.w/2,d=D.d/2;
+  [[-w,-d],[w,-d],[-w,d],[w,d]].forEach(q=>islBox(b,.03,h,.03,q[0],h/2,q[1],'#c79a5e'));
+  [.45,.95].forEach(f=>{islBox(b,D.w,.02,.02,0,h*f,d,'#d8b078');islBox(b,D.w,.02,.02,0,h*f,-d,'#d8b078');islBox(b,.02,.02,D.d,w,h*f,0,'#d8b078');islBox(b,.02,.02,D.d,-w,h*f,0,'#d8b078')});
+  const m=islMesh(b,islMat('land'));m.position.set(it.x,ISL.top,it.z);m.rotation.y=it.r||0;m.userData.keep=1;return m;
+}
+/* Called by islWorld once the ground is drawn: put the town's own things on it. */
+function tgWorld(S,ctx){
+  if(!TG.build)return;
+  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,b=ctx.box;
+  const solid=ctx.obst.filter(o=>!o.tree&&!o.flat),near=(o,x,z,m)=>o.rect?Math.abs(x-o.rect.cx)<o.rect.hx+m&&Math.abs(z-o.rect.cz)<o.rect.hz+m:Math.hypot(x-o.x,z-o.z)<o.r+m*.6;
+  ctx.blocked=(x,z,m)=>solid.some(o=>near(o,x,z,m===undefined?.1:m));
+  const nodes=tgNodes(ctx);tgNodeMeshes(S,nodes,SET);
+  TG.W={dist:ctx.dist,blocked:(x,z)=>ctx.blocked(x,z,.08),box:{x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1},base:null,nodes,sh:ctx.sh,obst:ctx.obst,
+    why:(x,z,t)=>tgWhy(ctx,x,z,t),edge:i=>tgEdge(ctx,i),spot:r=>tgSpot(ctx,r)};
+  if(!TG.on){
+    // at rest: one mesh for every piece, one for their windows
+    const bag=islBag(),pb=islBag();
+    TG.build.items.forEach(it=>{const y=tgHeightAt(it);tgPaint(bag,pb,it,SET,islM(it.x,y,it.z,it.t==='wall'||it.t==='gate'?0:it.r||0),[it.x,y,it.z])});
+    if(bag.pos.length){const m=islMesh(bag,islMat('land'));m.userData.keep=1;if(OF3.hq){m.castShadow=true;m.receiveShadow=true}S.add(m)}
+    if(pb.pos.length){const m=islMesh(pb,ISL.shellPane);m.userData.keep=1;S.add(m)}
+    return;
+  }
+  TG.live=new T.Group();TG.live.userData.keep=1;S.add(TG.live);TG.item={};
+  if(TG.G){TG.G.nodes=nodes;TG.G.grid=null;TG.G.ver++;TG.G.items.forEach(i=>tgItemDraw(i))}
+  if(typeof tgAttach==='function')tgAttach(S);
+}
+/* Why a piece may not stand here, in words; '' when it may. */
+function tgWhy(ctx,x,z,t){
+  const sh=ctx.sh,T=tgType(t)||{},small=T.w<=.45;
+  if(sh.rooms.some(q=>Math.abs(x-q.cx)<q.hx+.22&&Math.abs(z-q.cz)<q.hz+.22))return 'A department stands there.';
+  if(ctx.onPath(x,z,true)&&!small)return 'That would close a street.';
+  if(!ctx.offRail(x,z,.36))return sh.canal?'The canal runs there.':'The railway runs there.';
+  if(ctx.blocked(x,z,.1))return 'A house or a wall stands there.';
+  if(Math.hypot(x-sh.lh.x,z-sh.lh.z)<.9)return 'Your agent\'s landmark stands there.';
+  if(!T.flat&&!small&&ctx.lowAt(x,z)===null)return 'That would hide the people working behind it.';
+  return '';
+}
+/* Where raiders come ashore: round the new land, never from the town's side. */
+function tgEdge(ctx,i){
+  const w=TG.wild,cx=TG_F[0]*(w.q0+w.b),cz=TG_F[1]*(w.q0+w.b),a=Math.PI/4+((i*7%13)/12-.5)*Math.PI*1.15,dx=Math.cos(a),dz=Math.sin(a);
+  let r=.5,ok=.5;while(r<14&&tgWildDist(w,cx+dx*r,cz+dz*r)<-.3){if(ctx.dist(cx+dx*r,cz+dz*r)<-.25)ok=r;r+=.15}
+  return {x:cx+dx*ok,z:cz+dz*ok};
+}
+function tgSpot(ctx,r){const w=TG.wild;for(let i=0;i<60;i++){const p=(r()*2-1)*(w.a-1),q=w.q0+.8+r()*(w.b*2-1.6),x=TG_RT[0]*p+TG_F[0]*q,z=TG_RT[1]*p+TG_F[1]*q;
+  if(ctx.dist(x,z)<-.4&&!ctx.blocked(x,z,.2)&&!(TG.G?TG.G.items:[]).some(it=>tgIn(it,x,z,.2)))return {x,z}}return null}
+/* Is this spot no place for scenery any more: cleared, built on, or dug away? A rock of the old
+   shore (`inland`) goes too, once there is land where the sea was. */
+function tgGone(x,z,r,inland){
+  if(!TG.build)return false;
+  if(tgCleared(x,z,r))return true;
+  const sh=ISL.sh,d=tgDist({set:sh.set,rooms:sh.rooms,lh:sh.lh,lead:sh.lead,hub:sh.hub,wild:TG.wild,dabs:TG.build.land},x,z,islDist0(sh,x,z));
+  return inland?d<-.12:d>-.08;
+}
+/* Take scenery off the baked land while playing: its triangles shrink to nothing. */
+function tgHideScenery(x,z,r,it){
+  const g=ISL.land&&ISL.land.geometry;if(!g)return 0;let n=0;
+  ISL.parts=ISL.parts.filter(p=>{if(!(it?tgIn(it,p.x,p.z,p.r):Math.hypot(p.x-x,p.z-z)<r+p.r*.4))return true;
+    const a=g.attributes.position;a.array.fill(0,p.f0,p.f1);if(a.addUpdateRange)a.addUpdateRange(p.f0,p.f1-p.f0);a.needsUpdate=true;n++;return false});
+  return n;
+}
+/* ================= Play the town, and edit it =================
+   Two modes over the same place and the same saved town (town.py):
+   - **Play**: the rules of 24tc. People gather, you build with what they bring, the town grows
+     from a camp to a city, raiders come unless you switch them off.
+   - **Edit**: the same pieces, free. Place, drag, turn, copy, remove; paint paths, raise land,
+     dig water, clear trees; drag a whole district somewhere else.
+   Whatever you leave it at IS the Town: `tgLeave` saves and the place is drawn at rest from it.
+   "Put it back" is the town from before you started.
+
+   The office carries on underneath: agents work, buildings open, approvals and messages show over
+   the game. A window over the town pauses it. Nothing here starts or answers any work.
+
+   Faces: GUI the Town scene and the Office window's town, a laptop or a phone. SUI the same page.
+   TUI: `bento office town` says what stands and can put the last one back; there is nothing to
+   play in a terminal. No game without 3D graphics: the buttons aren't drawn there. */
+var TGU={el:null,say:[],keys:{},ptr:{},tool:null,sel:null,undo:[],redo:[],sound:null,last:0,acc:0,bar:'home',fl:[],hud:'',thumbs:{},cam:null,busy:false};
+var TG_SAVE_S=20;
+
+/* ---------------- the two buttons on the Town ---------------- */
+function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
+function tgButtons(){
+  const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();tgEnter(k)};return e};
+  const row=document.createElement('div');row.className='tg-gos';
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'));
+  t.insertBefore(row,t.firstChild);
+}
+/* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
+async function tgOpen(mode){
+  if(TG.on)return;
+  if(OFFICE.w&&!OFFICE.w.scene&&OF3.island)return tgEnter(mode);
+  if(!(typeof immersiveSceneNow==='function'&&immersiveSceneNow()==='island')){
+    if(typeof liteScreen==='function'&&liteScreen())return toast('This is a small machine, so its own screen has no 3D Town. Open Bento from a laptop or a phone to play.',{kind:'warn'});
+    if(typeof setImmersiveScene==='function')setImmersiveScene('island')}
+  if(typeof minimiseAll==='function'&&document.body.classList.contains('has-win'))minimiseAll();
+  for(let i=0;i<60&&!tgCanPlay();i++)await new Promise(r=>setTimeout(r,150));
+  if(!tgCanPlay())return toast(OF3.why||'The Town needs 3D graphics, and this screen has none.',{kind:'warn'});
+  tgEnter(mode);
+}
+/* ---------------- in and out ---------------- */
+function tgEnter(mode){
+  if(TG.on||!tgCanPlay())return;
+  const v=OFFICE.view,saved=JSON.parse(JSON.stringify(v.town||{}));TG_T=v.town_table;
+  const town={items:saved.items||[],land:saved.land||[],paths:saved.paths||[],clear:saved.clear||[],rooms:saved.rooms||{},game:saved.game||null};
+  Object.assign(TG,{on:true,mode,town,rev:saved.rev||0,cid:saved.company||'',before:JSON.stringify(town),was:tgHasTown(town),started:false,dirty:false,seen:null,speed:1,paused:false});
+  // the trees and rocks come from this: a town already edited keeps the ones it has (24td tgNodes)
+  TG.seed=(town.game&&town.game.seed)||(TG.was||mode==='edit'?7:1+Math.floor(Math.random()*2e9));
+  Object.assign(TGU,{undo:[],redo:[],tool:null,sel:null,say:[],bar:mode==='edit'?'pretty':'home',last:performance.now(),acc:0,savedAt:performance.now(),static:OFFICE.static,peopleOpen:innerWidth>760,buildOpen:innerWidth>760});
+  OFFICE.static=false;document.body.classList.add('tg-on');of3Focus(null);OF3.follow='';OF3.userMoved=true;
+  tgHud();
+  TG.G=null;tgRebuild(true);          // the land comes first: pieces are placed on it
+  const pieces=(TG.build?TG.build.items:[]).map(i=>Object.assign({},i));
+  const G=TG.G=tgStart(town.game,pieces);G.seed=TG.seed;G.nodes=TG.W.nodes;if(!town.game&&TG.was)G.age=1;TG.build.items=G.items;
+  if(mode==='play'&&!tgHall(G)){const at=tgHallSpot(G);tgItem(G,{t:'hall',x:at.x,z:at.z,r:Math.PI/4,a:1})}
+  if(mode==='play')tgPeople(G,town.game&&town.game.folk||{idle:4},town.game&&town.game.guards||0);
+  tgRebuild(true);
+  tgCamera(700);tgHudPaint(true);
+  if(mode==='play')tgSay(G.fresh?'A camp by the '+(ISL.set==='forest'?'trees':'water')+'. Tap a tree to send somebody.':'Welcome back. It is day '+G.day+'.');
+  else tgSay('Tap a piece to move it, or pick something below to place.');
+  addEventListener('keydown',tgKey,true);addEventListener('keyup',tgKeyUp,true);addEventListener('beforeunload',tgLast);
+  officeKick();
+}
+function tgHallSpot(G){const o={x:TG.o[0],z:TG.o[1]};
+  for(let i=0;i<200;i++){const a=i*2.4,r=i*.03,x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r;if(!tgFits(G,TG.W,'hall',x,z,Math.PI/4))return {x,z}}return o}
+/* Leave: keep it (or not) and draw the place at rest from what was left. */
+async function tgLeave(keep){
+  if(!TG.on)return;
+  const town=keep===false?JSON.parse(TG.before):tgPack(),changed=JSON.stringify(town)!==TG.before,wrote=TG.started;
+  removeEventListener('keydown',tgKey,true);removeEventListener('keyup',tgKeyUp,true);removeEventListener('beforeunload',tgLast);
+  document.body.classList.remove('tg-on');OFFICE.static=TGU.static;
+  if(TGU.el)TGU.el.remove();TGU.el=null;TGU.keys={};TGU.ptr={};tgSoundOff();
+  OFFICE.view.town=Object.assign({},town,{rev:TG.rev,company:TG.cid});
+  Object.assign(TG,{on:false,G:null,live:null,item:{},units:null,ghost:null,ring:null});
+  OF3.userMoved=false;tgRebuild(true);of3Fit();officeKick();
+  if(keep===false?wrote:changed||wrote){
+    const ok=await tgPut(town,{final:true,force:true});
+    if(ok)toast(keep===false?'The town is as it was':'The town is as you left it',{kind:'ok'})}
+}
+/* The picture is going away under us (another scene, the Office window, the graphics card): keep
+   what was built and stop, with nothing left to redraw. */
+function tgHalt(){
+  if(!TG.on)return;const town=tgPack(),save=TG.started||JSON.stringify(town)!==TG.before;
+  if(save)tgLast();
+  removeEventListener('keydown',tgKey,true);removeEventListener('keyup',tgKeyUp,true);removeEventListener('beforeunload',tgLast);document.body.classList.remove('tg-on');
+  if(TGU.el)TGU.el.remove();TGU.el=null;TGU.keys={};TGU.ptr={};tgSoundOff();OFFICE.static=TGU.static;
+  if(OFFICE.view)OFFICE.view.town=Object.assign({},town,{rev:TG.rev+1,company:TG.cid});
+  Object.assign(TG,{on:false,G:null,live:null,item:{},units:null,ghost:null,ring:null});
+}
+/* What stands now, the way town.py keeps it: against the new land, or against the plaza. */
+function tgPack(){
+  const G=TG.G,o=TG.o,r2=v=>Math.round(v*100)/100,t=TG.town;
+  const items=(G?G.items:[]).map(i=>{const a=i.a===undefined?tgAnchor(i.x,i.z):i.a,q={t:i.t,x:r2(i.x-(a?o[0]:0)),z:r2(i.z-(a?o[1]:0)),r:r2(i.r||0),a};
+    if(i.hp<tgType(i.t).hp)q.hp=Math.max(1,Math.round(i.hp));if(!tgDone(i))q.p=Math.max(.01,r2(i.p));return q});
+  return {items,land:t.land,paths:t.paths,clear:t.clear,rooms:t.rooms,game:TG.mode==='play'&&G?tgSaved(G):t.game};
+}
+function tgAnchor(x,z){return TG.wild&&tgWildDist(TG.wild,x,z)<.8?1:0}
+async function tgPut(town,o){
+  if(TGU.busy&&!(o&&o.final))return false;TGU.busy=true;
+  try{
+    const r=await fetch('/api/office/town',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.assign({town,base:TG.rev,start:!TG.started,company:TG.cid},o||{}))}),d=await r.json().catch(()=>({}));
+    if(r.status===409){tgMoved();return false}
+    if(!r.ok){toast('Could not keep the town: '+(d.error||r.status),{kind:'err'});return false}
+    TG.rev=d.rev;TG.started=true;if(OFFICE.view&&OFFICE.view.town&&!TG.on)OFFICE.view.town.rev=d.rev;return true;
+  }catch(e){if(o&&o.final)toast('Could not reach Bento to keep the town. It is still here in this window.',{kind:'err'});return false}
+  finally{TGU.busy=false}
+}
+/* Two windows on one town: say so once, and let the person choose. */
+async function tgMoved(){
+  if(TGU.asked)return;TGU.asked=true;TG.paused=true;
+  const mine=await osDialog({title:'This town was changed in another window',message:'Keep the one you have here, or take the other one?',confirmText:'Keep this one',cancelText:'Take the other'});
+  TGU.asked=false;TG.paused=false;if(!TG.on)return;      // they left meanwhile, and leaving kept it
+  if(mine)tgPut(tgPack(),{force:true});else{TG.before=JSON.stringify(tgPack());await tgQuiet()}
+}
+async function tgQuiet(){const w=TG.started;TG.started=false;await tgLeave(false);TG.started=w;officeReload()}
+function tgLast(){if(!TG.on||(TG.mode==='edit'&&!TG.dirty))return;
+  try{fetch('/api/office/town',{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({town:tgPack(),start:!TG.started,force:true,final:true,company:TG.cid})})}catch(e){}}
+/* Draw the whole place again: the land grew, a district moved, a pond was dug. */
+function tgRebuild(now){
+  TG.ver++;OF3.now=now?1:0;
+  try{if(TG.on)OFFICE.view.town=Object.assign({},TG.town,{items:TG.G?[]:TG.town.items,rev:TG.rev});officeLayout()}finally{OF3.now=0}
+}
+function tgCamera(ms){
+  const w=TG.wild;if(!w)return;const phone=OF3.cw<=760,q=w.q0+w.b*(phone?.9:.75);
+  of3Go({x:TG_F[0]*q,z:TG_F[1]*q,h:Math.max(3.2,w.b*(phone?1.35:1.12)+(TG.mode==='edit'?1.2:0))},ms||0);OF3.userMoved=true;
+}
+/* ---------------- every frame, from the Town's own tick ---------------- */
+function tgFrame(now){
+  if(!TG.on||!TG.G||!TG.live)return;
+  let dt=Math.min(.25,(now-TGU.last)/1000);TGU.last=now;
+  const cover=tgCovered();if(cover!==TGU.cover){TGU.cover=cover;tgHudPaint(true)}
+  tgPan(dt);
+  const G=TG.G;
+  if(TG.mode==='play'&&!TG.paused&&!cover){
+    TGU.acc+=dt*TG.speed;let n=0;while(TGU.acc>=TG_STEP&&n++<14){tgTick(G,TG.W,TG_STEP);TGU.acc-=TG_STEP}
+    if(TGU.acc>1)TGU.acc=0;
+    if(now-TGU.savedAt>TG_SAVE_S*1000){TGU.savedAt=now;tgPut(tgPack())}
+  }
+  tgEvents();tgUnitsDraw(now,dt);tgItemsTick(now);tgOverlay(now);
+  if(now-(TGU.hudAt||0)>220){TGU.hudAt=now;tgHudPaint()}
+  OF3.dirty=true;
+}
+/* Something is over the town: a window, the app wall, a hidden tab. The game waits. */
+function tgCovered(){const b=document.body.classList;if(document.hidden||b.contains('deck-full'))return true;return of3HQ()&&b.contains('has-win')}
+function tgItemsTick(now){
+  Object.values(TG.item).forEach(e=>{
+    if(!tgDone(e.it))tgItemRise(e);
+    else if(e.s){tgItemDraw(e.it,true);return}
+    if(e.pop){const k=Math.min(1,(now-e.pop)/420),s=1+Math.sin(k*3.1416)*.12*(1-k*.4);e.g.scale.set(s,tgDone(e.it)?s:e.g.scale.y,s);if(k>=1)e.pop=0}
+    const hurt=e.it.hurt!==undefined&&TG.G.t-e.it.hurt<.25;if(hurt)e.g.position.x=e.it.x+Math.sin(now/22)*.012;else if(e.shook){e.g.position.x=e.it.x}e.shook=hurt});
+}
+/* What the rules said happened, as something to see and hear. */
+function tgEvents(){
+  const G=TG.G;if(!G.ev.length)return;
+  G.ev.splice(0).forEach(e=>{
+    switch(e.k){
+      case 'placed':tgClearUnder(e.item);tgItemDraw(e.item,true);tgWallsAround(e.item);tgSound('place');break;
+      case 'built':if(e.free)tgClearUnder(e.item);tgItemDraw(e.item,true);tgWallsAround(e.item);if(!e.free){tgFloat(e.item.x,tgTall(e.item.t),e.item.z,tgType(e.item.t).label+' done');tgSound('built')}break;
+      case 'lost':{const l=TG.item[e.item.id];tgItemOff(e.item);tgWallsAround(e.item);tgPoof(e.item.x,e.item.z,6);tgSay('They brought down '+tgA(tgType(e.item.t).label)+'.','bad');tgSound('lost');break}
+      case 'robbed':tgSay('They reached the hall and took '+(e.took||'nothing')+'.','bad');tgSound('lost');break;
+      case 'gain':tgFloat(e.x,.45,e.z,'+'+e.n,e.kind);tgSound('gain');break;
+      case 'spent':{const q=TG.node[e.node.id];if(q)tgNodeAt(q.m,q.i,q.n,0);tgForget(e.node);if(e.node.k==='wood')tgPoof(e.node.x,e.node.z,2);break}
+      case 'dry':tgSay('Nothing left nearby to '+({wood:'cut',stone:'dig',gold:'dig',food:'pick'}[e.unit.ck]||'gather')+'. Give them something else to do.');break;
+      case 'born':tgPoof(e.unit.x,e.unit.z,1);tgSound('born');break;
+      case 'gone':tgPoof(e.unit.x,e.unit.z,3);if(TGU.sel&&TGU.sel.unit===e.unit)tgSelect(null);break;
+      case 'age':tgAged(e.age);break;
+      case 'day':if(e.day%5===0)tgSay('Day '+e.day+' in your '+TG_T.ages[G.age].label.toLowerCase()+'.');break;
+      case 'warn':TGU.mark={x:e.x,z:e.z,until:performance.now()+24000};tgSay('Raiders are landing at the red ring in about 20 seconds.','bad',7000);tgSound('horn');break;
+      case 'raid':TGU.mark={x:e.x,z:e.z,until:performance.now()+9000};tgSay(e.n+' raiders are ashore.','bad');tgSound('horn');break;
+      case 'raidover':tgSay(e.won?'You held them off'+(e.gold?' and found '+e.gold+' gold':'')+'.':'They have gone. Time to rebuild.',e.won?'good':'');tgSound(e.won?'good':'place');tgPut(tgPack());break;
+      case 'travellers':tgSay(e.n===1?'A traveller has settled here.':e.n+' travellers have settled here.','good');tgSound('good');break;
+      case 'offer':if(G.offer)tgSound('coin');tgHudPaint(true);break;
+      case 'chest':tgChest(e.node);tgSay('Something washed up. Tap the chest to open it.','good');break;
+      case 'opened':tgFloat(e.node.x,.5,e.node.z,'+ '+e.text);tgSound('coin');if(TGU.chest){TG.live.remove(TGU.chest);TGU.chest=null}break;
+      case 'harvest':tgSay('A good harvest: farms give double for a while.','good');break;
+      case 'goal':tgSay('✓ '+e.goal.text+(Object.keys(e.goal.give).length?'. '+tgCostWords(e.goal.give)+' for that.':'. This is a city people will talk about.'),'good');tgSound('good');if(e.goal.id==='monument')tgFireworks();break;
+    }
+  });
+}
+function tgA(w){return (/^[aeiou]/i.test(w)?'an ':'a ')+w.toLowerCase()}
+function tgCostWords(c){return Object.keys(c).map(k=>c[k]+' '+k).join(', ')}
+function tgForget(n){const a=tgAnchor(n.x,n.z),o=a?TG.o:[0,0];if(TG.town.clear.length<TG_T.max.clear)TG.town.clear.push([Math.round((n.x-o[0])*100)/100,Math.round((n.z-o[1])*100)/100,.08,a])}
+/* Trees, bushes and rocks where something is going up. */
+function tgClearUnder(it){
+  tgHideScenery(it.x,it.z,0,it);const G=TG.G;
+  G.nodes=G.nodes.filter(n=>{if(!tgIn(it,n.x,n.z,.1))return true;const q=TG.node[n.id];if(q)tgNodeAt(q.m,q.i,q.n,0);return false});
+}
+function tgWallsAround(it){if(it.t!=='wall'&&it.t!=='gate')return;TG.G.items.forEach(i=>{if(i!==it&&(i.t==='wall'||i.t==='gate')&&Math.hypot(i.x-it.x,i.z-it.z)<.76)tgItemDraw(i)})}
+function tgAged(age){
+  const a=TG_T.ages[age];tgSay('Your town is now '+tgA(a.label)+'. There is more land, and more to build.','good',6500);tgSound('age');tgFireworks();
+  tgRebuild(true);Object.values(TG.item).forEach((e,i)=>e.pop=performance.now()+(i%12)*30);tgHudPaint(true);setTimeout(tgThumbs,900);tgPut(tgPack());
+}
+/* ---------------- people, drawn ----------------
+   Small townsfolk as a few instanced boxes: legs that step, a tunic in the colour of the job, a
+   hat, what they carry. They are the game's, not your agents, and only here while you play. */
+var TG_COL={'':'#d8cbb4',food:'#7fae4f',wood:'#b5793f',stone:'#8d95a3',gold:'#e0b13a',build:'#d98a4a',g:'#3f6fc0',r:'#8f2f36'};
+var TG_SKIN=['#f0c8a4','#d9a57c','#b97e55','#8a5a3c','#6b4430'];
+function tgAttach(S){
+  const T=OF3.T,N=TG_T.max.folk+TG_T.max.guards+24,U=TG.units={n:N};
+  const inst=(bag)=>{const m=new T.InstancedMesh(islMesh(bag,new T.MeshStandardMaterial({vertexColors:true,roughness:.8})).geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.8}),N);
+    m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(N*3).fill(1),3);m.count=0;m.frustumCulled=false;m.userData.keep=1;if(OF3.hq)m.castShadow=true;TG.live.add(m);return m};
+  const B=f=>{const b=islBag();f(b);return b};
+  U.legs=inst(B(b=>islBox(b,.045,.12,.05,0,-.06,0,'#ffffff')));
+  U.body=inst(B(b=>{const g=new T.CylinderGeometry(.045,.075,.15,10);g.translate(0,.075,0);islAdd(b,g,null,'#ffffff')}));
+  U.arm=inst(B(b=>islBox(b,.03,.12,.035,0,-.055,0,'#ffffff')));
+  U.head=inst(B(b=>{const g=new T.SphereGeometry(.052,12,9);islAdd(b,g,null,'#ffffff')}));
+  U.hat=inst(B(b=>{const g=new T.ConeGeometry(.068,.075,12);g.translate(0,.055,0);islAdd(b,g,null,'#ffffff');const r=new T.CylinderGeometry(.08,.08,.012,14);r.translate(0,.02,0);islAdd(b,r,null,'#e8e8e8')}));
+  U.pack=inst(B(b=>{const g=islRound(.09,.08,.075,.015);islAdd(b,g,null,'#ffffff')}));
+  U.tool=inst(B(b=>{islBox(b,.012,.17,.012,0,-.04,0,'#8a6442');islBox(b,.07,.028,.02,.015,-.12,0,'#c9ced8')}));
+  const ring=(r,c)=>{const m=new T.Mesh(new T.RingGeometry(r*.86,r,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=3;TG.live.add(m);return m};
+  TG.ring=ring(1,'#ffffff');TG.markRing=ring(.8,'#ef4444');TG.brush=ring(1,'#7dd3fc');TG.rallyRing=ring(.22,'#7fb0ff');
+  TG.shots=[];for(let i=0;i<14;i++){const m=new T.Mesh(new T.CylinderGeometry(.009,.009,.26,5),new T.MeshBasicMaterial({color:'#4a3a2c'}));m.visible=false;TG.live.add(m);TG.shots.push(m)}
+  TG.ghost=null;if(TGU.tool&&TGU.tool.t)tgGhost();TGU.chest=null;
+  const c=TG.G&&TG.G.nodes.find(n=>n.k==='chest');if(c)tgChest(c);
+}
+function tgChest(n){const T=OF3.T,b=islBag();islBox(b,.2,.1,.14,0,.05,0,'#8a5a34',null,0,ISL_K.wood);const g=new T.CylinderGeometry(.07,.07,.2,12,1,false,0,Math.PI);g.rotateZ(Math.PI/2);g.translate(0,.1,0);islAdd(b,g,null,'#9a673c');islBox(b,.03,.06,.02,0,.1,.075,'#f0c94a');
+  const m=islMesh(b,new T.MeshStandardMaterial({vertexColors:true,roughness:.6}));m.position.set(n.x,ISL.top,n.z);m.rotation.y=.6;if(TGU.chest)TG.live.remove(TGU.chest);TGU.chest=m;TG.live.add(m)}
+function tgUnitsDraw(now,dt){
+  const U=TG.units,T=OF3.T,G=TG.G;if(!U)return;
+  const c=new T.Color(),M=new T.Matrix4(),R=new T.Matrix4(),base=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);let n=0,arms=0,legs=0,packs=0,tools=0;
+  const set=(m,i,x,y,z,rx,col)=>{R.makeRotationX(rx||0);R.setPosition(x,y,z);M.multiplyMatrices(base,R);m.setMatrixAt(i,M);if(col)m.setColorAt(i,c.set(col))};
+  G.units.forEach(u=>{
+    if(n>=U.n)return;
+    // smoothed between the rules' steps, and turned the short way round
+    const f=u.dx===undefined?1:Math.min(1,dt*14);u.dx=u.dx===undefined?u.x:u.dx+(u.x-u.dx)*f;u.dz=u.dz===undefined?u.z:u.dz+(u.z-u.dz)*f;u.dy=u.dy===undefined?u.yaw:of3Turn(u.dy,u.yaw,dt*10);
+    const walk=u.move&&(u.st!=='work'),t=now/1000*(TG.paused?0:TG.speed),sw=walk?Math.sin(t*11+u.ph):0,hit=u.st==='work'||u.st==='build'||u.st==='fight',sg=hit?Math.sin(t*8+u.ph):0;
+    const bob=walk?Math.abs(sw)*.014:0,big=u.k==='v'?1:1.12;
+    base.compose(new T.Vector3(u.dx,ISL.top+bob,u.dz),q.setFromAxisAngle(up,u.dy),one.set(big,big,big));
+    const col=u.k==='g'?TG_COL.g:u.k==='r'?TG_COL.r:u.site?TG_COL.build:TG_COL[u.job||''],skin=TG_SKIN[Math.floor(u.ph*7)%5],hurt=u.hurt!==undefined&&G.t-u.hurt<.12;
+    set(U.legs,legs++,-.03,.12,0,sw*.6,u.k==='r'?'#3a2a2c':'#5a4a3c');set(U.legs,legs++,.03,.12,0,-sw*.6,u.k==='r'?'#3a2a2c':'#5a4a3c');
+    set(U.body,n,0,.11,0,hit?.12+sg*.1:walk?.06:0,hurt?'#ffffff':col);
+    set(U.arm,arms++,-.075,.245,0,hit?-1.1+sg*.7:-sw*.6,col);set(U.arm,arms++,.075,.245,0,hit?-1.1+sg*.7:sw*.6,col);
+    set(U.head,n,0,.31,hit?.02:0,0,skin);set(U.hat,n,0,.325,hit?.02:0,0,u.k==='g'?'#c9ced8':u.k==='r'?'#5c1f26':['#c9a45c','#a8804a','#d8bd7c'][Math.floor(u.ph*5)%3]);
+    if(u.n>1&&u.ck&&u.k==='v')set(U.pack,packs++,0,.2,-.085,0,TG_COL[u.ck]);
+    if(hit)set(U.tool,tools++,.075,.17,.1,-1.1+sg*.7,'#ffffff');
+    n++;
+  });
+  [[U.body,n],[U.head,n],[U.hat,n],[U.legs,legs],[U.arm,arms],[U.pack,packs],[U.tool,tools]].forEach(p=>{p[0].count=p[1];p[0].instanceMatrix.needsUpdate=true;if(p[0].instanceColor)p[0].instanceColor.needsUpdate=true});
+  // trees shake where somebody is cutting
+  TGU.shake=TGU.shake||{};const on={};G.units.forEach(u=>{if(u.st==='work'&&u.node&&TG.node[u.node]&&TG.node[u.node].n.k==='wood')on[u.node]=1});
+  Object.keys(on).forEach(k=>{const e=TG.node[k];tgNodeAt(e.m,e.i,e.n,1,TG.paused?0:Math.sin(now/60)*.03);TGU.shake[k]=1});
+  Object.keys(TGU.shake).forEach(k=>{if(!on[k]){const e=TG.node[k];if(e&&G.nodes.includes(e.n))tgNodeAt(e.m,e.i,e.n,1);delete TGU.shake[k]}});
+  // arrows
+  TG.shots.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;const k=s.t/.28,y=1.2+(.25-1.2)*k;m.position.set(s.x0+(s.x1-s.x0)*k,y,s.z0+(s.z1-s.z0)*k);
+    m.quaternion.setFromUnitVectors(up,new T.Vector3(s.x1-s.x0,-.95,s.z1-s.z0).normalize())});
+  // rings: what is chosen, where they land, where guards gather
+  const sel=TGU.sel,y=ISL.top+.03,R0=TG.ring;R0.visible=!!sel&&!TGU.tool;
+  if(sel&&R0.visible){const o=sel.unit||sel.item||sel.room;const r=sel.unit?.17:sel.item?Math.hypot(tgType(sel.item.t).w,tgType(sel.item.t).d)/2+.08:2.35;R0.position.set(sel.unit?sel.unit.dx:sel.room?sel.room.cx/OF3_U:o.x,y,sel.unit?sel.unit.dz:sel.room?sel.room.cy/OF3_U:o.z);R0.scale.setScalar(r)}
+  const mk=TGU.mark,on2=mk&&now<mk.until;TG.markRing.visible=!!on2;if(on2){TG.markRing.position.set(mk.x,y,mk.z);TG.markRing.scale.setScalar(.8+.35*Math.abs(Math.sin(now/260)))}
+  const ra=G.rally;TG.rallyRing.visible=!!ra;if(ra)TG.rallyRing.position.set(ra.x,y,ra.z);
+}
+function tgPoof(x,z,n){for(let i=0;i<n;i++)islPuff(x+(Math.random()-.5)*.4,ISL.top+.15+Math.random()*.2,z+(Math.random()-.5)*.4,.22,.9,true)}
+function tgFireworks(){TGU.fire=performance.now()+4200;TGU.fireN=0}
+/* ---------------- words over the picture ---------------- */
+function tgFloat(x,y,z,text,kind){TGU.fl.push({x,y:ISL.top+y,z,text,kind,at:performance.now()});if(TGU.fl.length>14)TGU.fl.shift()}
+function tgOverlay(now){
+  const lay=TGU.el&&TGU.el.querySelector('.tg-over');if(!lay)return;
+  const T=OF3.T,G=TG.G,want=[];
+  if(TGU.fire&&now<TGU.fire&&now-(TGU.fireAt||0)>330){TGU.fireAt=now;const w=TG.wild,p=(Math.random()*2-1)*w.a*.8,q=w.q0+w.b*(.3+Math.random()*1.2);TGU.fl.push({x:TG_RT[0]*p+TG_F[0]*q,y:1.8+Math.random()*1.4,z:TG_RT[1]*p+TG_F[1]*q,boom:1+Math.floor(Math.random()*5),at:now})}
+  TGU.fl=TGU.fl.filter(f=>now-f.at<(f.boom?900:1300));
+  TGU.fl.forEach(f=>{const k=(now-f.at)/(f.boom?900:1300);want.push({c:f.boom?'tg-boom b'+f.boom:'tg-fl'+(f.kind?' '+f.kind:''),t:f.text||'',p:[f.x,f.y+(f.boom?0:k*.5),f.z],o:1-k*k,s:f.boom?.3+k*1.5:1})});
+  G.items.forEach(i=>{const D=tgType(i.t);if(!tgDone(i))want.push({c:'tg-barl build',w:i.p,p:[i.x,ISL.top+.35+tgTall(i.t)*.6,i.z],o:1});
+    else if(i.hp<D.hp&&i.hurt!==undefined&&G.t-i.hurt<6)want.push({c:'tg-barl hurt',w:i.hp/D.hp,p:[i.x,ISL.top+.3+tgTall(i.t),i.z],o:1})});
+  G.units.forEach(u=>{if(u.hurt!==undefined&&G.t-u.hurt<3)want.push({c:'tg-barl '+(u.k==='r'?'hurt':'build')+' sm',w:Math.max(0,u.hp/(TG_R.hp[u.k]*(u.k==='r'?1+.12*Math.max(0,G.age-1):1))),p:[u.dx,ISL.top+.5,u.dz],o:1})});
+  const off=OF3.off||{x:0,y:0,sx:1,sy:1};
+  while(lay.children.length<want.length)lay.appendChild(document.createElement('div'));
+  [...lay.children].forEach((e,i)=>{const w=want[i];if(!w){if(e.style.display!=='none')e.style.display='none';return}
+    const s=of3Project(new T.Vector3(w.p[0],w.p[1],w.p[2]));e.style.display='';if(e.className!==w.c)e.className=w.c;const txt=w.t||'';if(e.textContent!==txt)e.textContent=txt;
+    if(w.w!==undefined)e.style.setProperty('--w',Math.round(Math.min(1,w.w)*100)+'%');e.style.opacity=w.o;
+    e.style.transform='translate('+Math.round(TGU.ox+s.x*(off.sx||1))+'px,'+Math.round(TGU.oy+s.y*(off.sy||1))+'px) translate(-50%,-50%)'+(w.s&&w.s!==1?' scale('+w.s.toFixed(2)+')':'')});
+  const a=OF3.cv.getBoundingClientRect(),b=TGU.el.getBoundingClientRect();TGU.ox=a.left-b.left;TGU.oy=a.top-b.top;
+}
+/* ---------------- sound: a few short notes, no files ---------------- */
+function tgMuted(){try{return localStorage.getItem('town.sound')==='0'}catch(e){return false}}
+function tgSound(k){
+  if(tgMuted()||!TG.on)return;const now=performance.now();TGU.sn=TGU.sn||{};if(now-(TGU.sn[k]||0)<(k==='gain'?700:120))return;TGU.sn[k]=now;
+  try{
+    const A=TGU.sound||(TGU.sound=new (window.AudioContext||window.webkitAudioContext)());if(A.state==='suspended')A.resume();
+    const N={gain:[[880,.05,.03]],place:[[196,.07,.09],[147,.09,.08,.05]],built:[[523,.1,.06],[659,.12,.06,.09],[784,.18,.06,.18]],born:[[587,.08,.05],[880,.1,.04,.07]],coin:[[1175,.07,.05],[1568,.14,.05,.07]],good:[[523,.12,.06],[659,.12,.06,.1],[784,.12,.06,.2],[1047,.26,.06,.3]],
+      age:[[392,.16,.07],[523,.16,.07,.15],[659,.16,.07,.3],[784,.4,.08,.45],[523,.4,.05,.45]],horn:[[147,.45,.09],[220,.7,.09,.4]],lost:[[165,.2,.09],[123,.35,.09,.15]],no:[[185,.09,.06],[165,.12,.06,.08]]}[k]||[];
+    N.forEach(n=>{const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+(n[3]||0);o.type=k==='horn'?'sawtooth':k==='place'||k==='lost'?'triangle':'sine';o.frequency.value=n[0];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(n[2],t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+n[1]+.08);o.connect(g).connect(A.destination);o.start(t);o.stop(t+n[1]+.1)});
+  }catch(e){}
+}
+function tgSoundOff(){try{TGU.sound&&TGU.sound.close()}catch(e){}TGU.sound=null}
+/* ---------------- pointing at things ---------------- */
+function tgGroundAt(cx,cy){
+  const T=OF3.T,r=OF3.cv.getBoundingClientRect(),v=new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),ray=TGU.ray||(TGU.ray=new T.Raycaster());
+  ray.setFromCamera(v,OF3.cam);const p=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-ISL.top),p)?{x:p.x,z:p.z}:null;
+}
+function tgScreen(x,y,z){const r=OF3.cv.getBoundingClientRect(),s=of3Project(new OF3.T.Vector3(x,y,z));return {x:r.left+s.x*r.width/OF3.cw,y:r.top+s.y*r.height/OF3.ch}}
+/* What is under the pointer: a chest, a person, a building, a tree, a department, or the ground. */
+function tgAt(cx,cy,touch){
+  const G=TG.G,g=tgGroundAt(cx,cy),px=OF3.ch/2/OF3.view.h*(OF3.cv.getBoundingClientRect().height/OF3.ch),pad=touch?12:4;let best=null,bd=1e9;
+  const see=(o,x,y,z,r)=>{const s=tgScreen(x,y,z),d=Math.hypot(s.x-cx,s.y-cy)/(r*px+pad);if(d<1&&d<bd){bd=d;best=o}};
+  G.nodes.forEach(n=>{if(n.k==='chest')see({node:n},n.x,ISL.top+.08,n.z,.3)});if(best)return best;
+  G.units.forEach(u=>see({unit:u},u.dx===undefined?u.x:u.dx,ISL.top+.2,u.dz===undefined?u.z:u.dz,.17));if(best)return best;
+  const hit=G.items.filter(i=>g&&tgIn(i,g.x,g.z,.04));if(hit.length)return {item:hit.sort((a,b)=>tgType(a.t).w-tgType(b.t).w)[0]};
+  G.items.forEach(i=>{const h=tgTall(i.t);see({item:i},i.x,ISL.top+h*.5,i.z,Math.max(tgType(i.t).w*.5,h*.4))});if(best)return best;
+  G.nodes.forEach(n=>see({node:n},n.x,ISL.top+(n.k==='wood'?.4:.1),n.z,n.k==='wood'?.3:.22));if(best)return best;
+  if(g&&TG.mode==='edit'){const r=OFFICE.L.rooms.find(q=>Math.abs(g.x*OF3_U-q.cx)<q.w/2&&Math.abs(g.z*OF3_U-q.cy)<q.h/2);if(r)return {room:r}}
+  return g?{ground:g}:null;
+}
+function tgPan(dt){
+  const k=TGU.keys,x=(k.right?1:0)-(k.left?1:0),y=(k.up?1:0)-(k.down?1:0);if(!x&&!y||!OF3.view)return;
+  const s=OF3.view.h*1.1*dt,g=of3Ground(x*s,y*s);tgLook(OF3.view.x+g.x,OF3.view.z+g.z,OF3.view.h);
+}
+function tgLook(x,z,h){const m=30;OF3.anim=null;OF3.userMoved=true;of3Frame({x:Math.max(-m,Math.min(m,x)),z:Math.max(-m,Math.min(m,z)),h:Math.max(1.6,Math.min(16,h))})}
+function tgZoom(f,cx,cy){const a=cx===undefined?null:tgGroundAt(cx,cy),v=OF3.view;tgLook(v.x,v.z,v.h*f);if(!a)return;const b=tgGroundAt(cx,cy);if(b)tgLook(OF3.view.x+a.x-b.x,OF3.view.z+a.z-b.z,OF3.view.h)}
+function tgInput(pad){
+  const P=TGU.ptr;
+  pad.addEventListener('contextmenu',e=>{e.preventDefault()});
+  pad.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();tgZoom(e.deltaY>0?1.1:1/1.1,e.clientX,e.clientY)},{passive:false});
+  pad.addEventListener('pointerdown',e=>{
+    try{pad.setPointerCapture(e.pointerId)}catch(x){}pad.focus({preventScroll:true});
+    if(TGU.menu)tgMenu(false);
+    P[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};TGU.moved=false;const ids=Object.keys(P);
+    if(ids.length===2){const[a,b]=ids.map(i=>P[i]);TGU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,h:OF3.view.h};TGU.drag=null;tgStrokeEnd(true);return}
+    const right=e.button===2||e.button===1,tool=TGU.tool;
+    if(!right&&tool&&(tool.brush||tool.line)){tgStroke(e.clientX,e.clientY,true);TGU.drag='tool';return}
+    if(!right&&!tool&&TG.mode==='edit'){const at=tgAt(e.clientX,e.clientY,e.pointerType==='touch'),s=TGU.sel;
+      if(at&&s&&((at.item&&at.item===s.item)||(at.room&&s.room&&at.room.name===s.room.name&&at.room.kind===s.room.kind))){const g=tgGroundAt(e.clientX,e.clientY),o=s.item||{x:s.room.cx/OF3_U,z:s.room.cy/OF3_U};TGU.carry={x:o.x-g.x,z:o.z-g.z,ox:o.x,oz:o.z};TGU.drag='carry';return}}
+    TGU.drag='pan';TGU.right=right;
+  });
+  pad.addEventListener('pointermove',e=>{
+    const p=P[e.pointerId];TGU.at={x:e.clientX,y:e.clientY};
+    if(!p){tgHover(e.clientX,e.clientY);return}
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='touch'?9:5))TGU.moved=true;
+    const ids=Object.keys(P),k=2*OF3.view.h/OF3.cv.getBoundingClientRect().height;
+    if(ids.length===2&&TGU.pinch){const[a,b]=ids.map(i=>P[i]),d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=of3Ground(-dx*k/2,dy*k/2);TGU.moved=true;tgLook(OF3.view.x+g.x,OF3.view.z+g.z,TGU.pinch.h*TGU.pinch.d/d);return}
+    if(TGU.drag==='tool'){tgStroke(e.clientX,e.clientY);return}
+    if(TGU.drag==='carry'){if(TGU.moved)tgCarry(e.clientX,e.clientY);return}
+    if(TGU.drag==='pan'&&TGU.moved){const g=of3Ground(-dx*k,dy*k);tgLook(OF3.view.x+g.x,OF3.view.z+g.z,OF3.view.h)}
+  });
+  const up=e=>{const p=P[e.pointerId];delete P[e.pointerId];if(!p)return;
+    if(TGU.pinch){if(!Object.keys(P).length)TGU.pinch=null;TGU.drag=null;return}
+    const d=TGU.drag;TGU.drag=null;
+    if(d==='tool'){tgStrokeEnd();return}
+    if(d==='carry'){tgCarryEnd();return}
+    if(e.type==='pointerup'&&!TGU.moved){if(TGU.right){if(TGU.tool)tgTool(null);else tgSelect(null)}else tgTap(e.clientX,e.clientY,e.pointerType==='touch')}
+    TGU.right=false};
+  pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+}
+function tgHover(cx,cy){
+  if(TGU.tool)return tgGhostAt(cx,cy);
+  if(performance.now()-(TGU.hv||0)<90)return;TGU.hv=performance.now();
+  const a=tgAt(cx,cy),pad=TGU.el&&TGU.el.querySelector('.tg-pad');if(pad)pad.style.cursor=a&&!a.ground?'pointer':'grab';
+}
+function tgTap(cx,cy,touch){
+  const G=TG.G;
+  if(TGU.tool&&TGU.tool.t){tgGhostAt(cx,cy);return tgPut1(touch)}
+  if(TGU.tool&&TGU.tool.rally){const g=tgGroundAt(cx,cy);if(g&&TG.W.dist(g.x,g.z)<-.2){G.rally=g;tgSay('Guards gather there.');tgSound('place')}tgTool(null);return}
+  const a=tgAt(cx,cy,touch);if(!a)return tgSelect(null);
+  if(a.node&&a.node.k==='chest'){tgOpenChest(G,a.node);return}
+  if(TG.mode==='play'){
+    const who=TGU.sel&&TGU.sel.unit&&TGU.sel.unit.k==='v'&&TGU.sel.unit.hp>0?TGU.sel.unit:null;
+    if(a.node||(a.item&&(tgType(a.item.t).feeds||!tgDone(a.item))&&who)){const u=tgSend(G,a.node||a.item,who);
+      if(u){TGU.fl.push({x:(a.node||a.item).x,y:ISL.top+.6,z:(a.node||a.item).z,text:({wood:'Cut here',stone:'Dig here',gold:'Dig here',food:'Gather here'}[u.job]||'Build here'),at:performance.now()});tgSound('born');if(!who)tgSelect({unit:u})}else tgSay('Everyone is busy. Press New person to grow.');return}
+  }
+  tgSelect(a.unit||a.item||a.room?a:null);
+}
+function tgSelect(s){TGU.sel=s;tgSelPaint()}
+/* ---------------- the piece in your hand ---------------- */
+function tgTool(t){
+  TGU.tool=t;if(t)TGU.sel=null;if(TG.ghost){TG.live&&TG.live.remove(TG.ghost);TG.ghost=null}
+  if(TG.brush)TG.brush.visible=false;if(t&&t.t){tgGhost();if(TGU.at)tgGhostAt(TGU.at.x,TGU.at.y)}
+  tgSelPaint();tgBarPaint();
+}
+function tgGhost(){
+  const T=OF3.T,t=TGU.tool.t,g=tgItemMesh({t,x:0,z:0,r:0,v:1,age:tgAge()});
+  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.72,depthWrite:false})}});
+  const D=tgType(t),b=new T.Mesh(new T.PlaneGeometry(D.w+.1,D.d+.1),new T.MeshBasicMaterial({color:'#4ade80',transparent:true,opacity:.45,depthWrite:false,side:T.DoubleSide}));b.rotation.x=-Math.PI/2;b.position.y=.02;g.add(b);g.base=b;
+  if(TG.ghost)TG.live.remove(TG.ghost);g.visible=false;TG.ghost=g;TG.live.add(g);
+}
+function tgSnap(t,x,z){if(!tgType(t).grid)return [x,z];const o=TG.o;return [Math.round((x-o[0])/.5)*.5+o[0],Math.round((z-o[1])/.5)*.5+o[1]]}
+function tgGhostAt(cx,cy){
+  const q=TGU.tool,g=tgGroundAt(cx,cy);if(!q||!g)return;
+  if(q.brush){const b=TG.brush;b.visible=true;b.position.set(g.x,ISL.top+.05,g.z);b.scale.setScalar(q.r);return}
+  if(!q.t||!TG.ghost)return;
+  const p=tgSnap(q.t,g.x,g.z);if(q.turn===undefined)q.turn=tgType(q.t).grid?0:Math.PI/4;
+  let r=q.turn;if(tgType(q.t).shore||tgType(q.t).water)r=q.turned?q.turn:tgShoreTurn(p[0],p[1],q.turn);
+  q.x=p[0];q.z=p[1];q.r2=r;q.why=(TG.mode==='play'?tgMay(TG.G,q.t):TG.G.items.length>=TG_T.max.items?'The town is full.':tgType(q.t).one&&TG.G.items.some(i=>i.t===q.t)?'A town has one of these.':'')||tgFits(TG.G,TG.W,q.t,q.x,q.z,r);
+  TG.ghost.visible=true;TG.ghost.position.set(q.x,ISL.top,q.z);TG.ghost.rotation.y=r;TG.ghost.base.material.color.set(q.why?'#f87171':'#4ade80');tgWhyPaint(q.why);
+}
+/* A dock and a bridge turn themselves across the shore. */
+function tgShoreTurn(x,z,d){const e=.25,gx=TG.W.dist(x+e,z)-TG.W.dist(x-e,z),gz=TG.W.dist(x,z+e)-TG.W.dist(x,z-e);return Math.hypot(gx,gz)<.02?d:Math.atan2(gx,gz)}
+function tgPut1(touch){
+  const q=TGU.tool;if(!q||q.x===undefined)return;
+  if(q.why){tgSay(q.why,'bad');tgSound('no');return}
+  if(TG.mode==='edit')tgMark();
+  const got=tgPlace(TG.G,TG.W,q.t,q.x,q.z,q.r2||0,TG.mode==='edit');
+  if(got.why){tgSay(got.why,'bad');tgSound('no');return}
+  got.item.a=tgAnchor(q.x,q.z);TG.dirty=true;tgSound('place');
+  // one of a kind, or no more to pay with: put it down
+  if(TG.mode==='play'&&tgMay(TG.G,q.t)||tgType(q.t).one)tgTool(null);else if(touch&&TG.ghost)TG.ghost.visible=false;
+}
+/* Lines of wall, and brushes: drawn while the finger is down, made real when it lifts. */
+function tgStroke(cx,cy,first){
+  const q=TGU.tool,g=tgGroundAt(cx,cy);if(!g)return;
+  if(q.line){tgGhostAt(cx,cy);if(first){TGU.line=null;if(TG.mode==='edit')tgMark()}
+    const a=TGU.line||[q.x,q.z],n=Math.max(1,Math.round(Math.max(Math.abs(q.x-a[0]),Math.abs(q.z-a[1]))/.5));
+    for(let i=TGU.line?1:0;i<=(TGU.line?n:0);i++){const p=tgSnap(q.t,a[0]+(q.x-a[0])*i/n,a[1]+(q.z-a[1])*i/n);if(!tgFits(TG.G,TG.W,q.t,p[0],p[1],0)){const r=tgPlace(TG.G,TG.W,q.t,p[0],p[1],0,TG.mode==='edit');if(r.item){r.item.a=tgAnchor(p[0],p[1]);TG.dirty=true}else if(r.why&&first)tgSay(r.why,'bad')}else if(first&&q.why){tgSay(q.why,'bad');tgSound('no')}}
+    TGU.line=[q.x,q.z];return}
+  if(first){tgMark();TGU.strokeN=0}
+  tgGhostAt(cx,cy);const l=TGU.lastDab;if(!first&&l&&Math.hypot(l.x-g.x,l.z-g.z)<q.r*.55)return;TGU.lastDab=g;
+  const a=tgAnchor(g.x,g.z),o=a?TG.o:[0,0],r2=v=>Math.round(v*100)/100,row=[r2(g.x-o[0]),r2(g.z-o[1]),q.r,a],t=TG.town,m=TG_T.max;
+  if(q.brush==='path'){if(t.paths.length>=m.paths)return tgSay('That is all the path a town can have.','bad');if(TG.W.dist(g.x,g.z)>-.1)return;t.paths.push(row);tgDabShow(g,q.r,'#d9cbb0')}
+  else if(q.brush==='clear'){if(t.clear.length<m.clear)t.clear.push(row);tgHideScenery(g.x,g.z,q.r);TG.G.nodes=TG.G.nodes.filter(n=>{if(Math.hypot(n.x-g.x,n.z-g.z)>q.r)return true;const e=TG.node[n.id];if(e)tgNodeAt(e.m,e.i,e.n,0);return false})}
+  else if(q.brush==='erase'){TG.G.items.filter(i=>Math.hypot(i.x-g.x,i.z-g.z)<q.r&&i.t!=='hall').forEach(i=>{tgRaze(TG.G,i);tgItemOff(i);tgWallsAround(i);tgPoof(i.x,i.z,1)});
+    t.paths=t.paths.filter(p=>{const w=p[3]?TG.o:[0,0],hit=Math.hypot(p[0]+w[0]-g.x,p[1]+w[1]-g.z)<q.r;if(hit)TGU.redraw=1;return !hit})}
+  else{const up=q.brush==='land';if(t.land.length>=m.land)return tgSay('That is as much as the land can be changed.','bad');
+    if(!up){const w=tgNoDig(g.x,g.z,q.r);if(w){if(first)tgSay(w,'bad');return}}
+    t.land.push(row.concat(up?1:-1));tgDabShow(g,q.r,up?'#8fbf6a':'#4fa7c4')}
+  TG.dirty=true;TGU.strokeN=(TGU.strokeN||0)+1;
+}
+function tgNoDig(x,z,r){
+  if(TG.G.items.some(i=>Math.hypot(i.x-x,i.z-z)<r+tgType(i.t).w*.6&&!tgType(i.t).water))return 'Something stands there. Move it first.';
+  if(TG.W.obst.some(o=>!o.tree&&!o.flat&&!o.rect&&Math.hypot(o.x-x,o.z-z)<r+o.r+.15))return 'A house stands there.';return '';
+}
+function tgDabShow(g,r,c){const T=OF3.T,m=new T.Mesh(new T.CircleGeometry(r,28),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.75,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(g.x,ISL.top+.012,g.z);TG.live.add(m)}
+function tgStrokeEnd(cancel){
+  const q=TGU.tool;TGU.line=null;TGU.lastDab=null;if(cancel||!q||!q.brush)return;
+  if((TGU.strokeN&&(q.brush==='path'||q.brush==='land'||q.brush==='water'))||TGU.redraw){TGU.redraw=0;tgRebuild(true)}TGU.strokeN=0;
+}
+/* Dragging something that already stands. */
+function tgCarry(cx,cy){
+  const s=TGU.sel,c=TGU.carry,g=tgGroundAt(cx,cy);if(!s||!g)return;
+  if(s.item){const p=tgSnap(s.item.t,g.x+c.x,g.z+c.z),e=TG.item[s.item.id];c.nx=p[0];c.nz=p[1];c.why=tgFits(TG.G,TG.W,s.item.t,p[0],p[1],s.item.r||0,s.item);
+    if(e)e.g.position.set(p[0],tgHeightAt(s.item)+.06,p[1]);TG.ring.material.color.set(c.why?'#f87171':'#4ade80');TG.ring.visible=true;tgWhyPaint(c.why);s.item._drag=1;TG.ring.position.set(p[0],ISL.top+.03,p[1])}
+  else if(s.room){c.nx=g.x+c.x;c.nz=g.z+c.z;c.why=tgRoomWhy(s.room,c.nx,c.nz);if(!TG.hold){TG.hold=tgRoomGhost(s.room);TG.live.add(TG.hold)}TG.hold.position.set(c.nx,ISL.top+.04,c.nz);TG.hold.children[0].material.color.set(c.why?'#f87171':'#4ade80');tgWhyPaint(c.why)}
+}
+function tgRoomGhost(r){const T=OF3.T,g=new T.Group(),w=r.w/OF3_U,d=r.h/OF3_U,m=new T.Mesh(new T.BoxGeometry(w,1,d),new T.MeshBasicMaterial({color:'#4ade80',transparent:true,opacity:.5,depthWrite:false}));m.position.y=.5;g.add(m);return g}
+/* May a department stand here? Clear of the plaza, of the others, and with a street to the middle. */
+function tgRoomWhy(r,x,z){
+  const X=x*OF3_U,Z=z*OF3_U,l=Math.hypot(X,Z);if(l<OF3_RING+Math.hypot(r.w,r.h)/2+30)return 'Too close to the plaza.';if(l>1500)return 'Too far from the plaza to walk.';
+  for(const q of OFFICE.L.rooms){if(q.name===r.name&&q.kind===r.kind)continue;
+    if(Math.abs(X-q.cx)<(r.w+q.w)/2+70&&Math.abs(Z-q.cy)<(r.h+q.h)/2+70)return q.name+' stands there.';
+    const cut=(ax,az,b)=>{for(let k=.2;k<1;k+=.05)if(Math.abs(ax*k-b.x)<b.w/2+20&&Math.abs(az*k-b.z)<b.h/2+20)return true;return false};
+    if(cut(X,Z,{x:q.cx,z:q.cy,w:q.w,h:q.h}))return 'Its street would run through '+q.name+'.';
+    if(cut(q.cx,q.cy,{x:X,z:Z,w:r.w,h:r.h}))return 'It would block the street to '+q.name+'.'}
+  return '';
+}
+function tgCarryEnd(){
+  const s=TGU.sel,c=TGU.carry;TGU.carry=null;if(TG.hold){TG.live.remove(TG.hold);TG.hold=null}TG.ring.material.color.set('#ffffff');tgWhyPaint('');
+  if(!s||!c||c.nx===undefined){return}
+  if(c.why){tgSay(c.why,'bad');tgSound('no');if(s.item)tgItemDraw(s.item);return}
+  tgMark();
+  if(s.item){const i=s.item;i.x=c.nx;i.z=c.nz;i.a=tgAnchor(i.x,i.z);TG.G.ver++;tgClearUnder(i);tgItemDraw(i,true);if(i.t==='wall'||i.t==='gate')TG.G.items.forEach(q=>{if(q.t==='wall'||q.t==='gate')tgItemDraw(q)})}
+  else{TG.town.rooms=Object.assign({},TG.town.rooms);
+    // the first one moved pins them all where they are, or the ring would close up round the gap
+    OFFICE.L.rooms.forEach(r=>{const k=r.kind+':'+r.name;if(!TG.town.rooms[k])TG.town.rooms[k]=[Math.round(r.cx),Math.round(r.cy)]});
+    const k=s.room.kind+':'+s.room.name;TG.town.rooms[k]=[Math.round(c.nx*OF3_U),Math.round(c.nz*OF3_U)];tgRebuild(true);const r=OFFICE.L.rooms.find(q=>q.kind+':'+q.name===k);TGU.sel=r?{room:r}:null}
+  TG.dirty=true;tgSound('place');tgSelPaint();
+}
+/* ---------------- undo ---------------- */
+function tgMark(){TGU.undo.push(tgSnapshot());if(TGU.undo.length>40)TGU.undo.shift();TGU.redo=[];tgBarPaint()}
+function tgSnapshot(){return JSON.stringify(tgPack())}
+function tgBack(redo){
+  const from=redo?TGU.redo:TGU.undo,to=redo?TGU.undo:TGU.redo;if(!from.length)return;
+  to.push(tgSnapshot());const t=JSON.parse(from.pop());Object.assign(TG.town,{land:t.land,paths:t.paths,clear:t.clear,rooms:t.rooms});
+  TGU.sel=null;const G=TG.G,o=TG.o;G.items=[];t.items.forEach(i=>tgItem(G,Object.assign({},i,{x:i.x+(i.a?o[0]:0),z:i.z+(i.a?o[1]:0)})));
+  TG.seen=null;tgRebuild(true);TG.dirty=true;tgHudPaint(true);tgSelPaint();
+}
+/* ---------------- keys ---------------- */
+var TG_KEYS={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+function tgMine(e){const t=e.target;return TG.on&&!tgCovered()&&!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"],.dlg-scrim,.approval,.ap-float,#pops,.win'))}
+function tgKey(e){
+  if(!tgMine(e))return;const cm=e.ctrlKey||e.metaKey;
+  if(cm&&e.code==='KeyZ'){e.preventDefault();e.stopPropagation();if(TG.mode==='edit')tgBack(e.shiftKey);return}
+  if(cm||e.altKey)return;
+  const d=TG_KEYS[e.code];let hit=true;
+  if(d)TGU.keys[d]=true;
+  else if(e.key==='Escape'){if(TGU.tool)tgTool(null);else if(TGU.menu)tgMenu(false);else if(TGU.sel)tgSelect(null);else tgMenu(true)}
+  else if(e.code==='KeyR')tgTurn();
+  else if(e.code==='Space'&&TG.mode==='play'&&!(e.target.closest&&e.target.closest('button')))tgPause();
+  else if((e.key==='Delete'||e.key==='Backspace')&&TGU.sel&&TGU.sel.item)tgRemoveSel();
+  else if(e.key==='+'||e.key==='=')tgZoom(1/1.2);else if(e.key==='-')tgZoom(1.2);
+  else hit=e.key.length===1;            // no stray letter lands in the prompt bar
+  if(hit){e.stopPropagation();if(e.code!=='Space'||!(e.target.closest&&e.target.closest('button')))e.preventDefault()}
+}
+function tgKeyUp(e){const d=TG_KEYS[e.code];if(d)TGU.keys[d]=false}
+function tgTurn(){
+  const q=TGU.tool;if(q&&q.t){q.turn=(q.r2===undefined?Math.PI/4:q.r2)+Math.PI/4;q.turned=true;if(TGU.at)tgGhostAt(TGU.at.x,TGU.at.y);return}
+  const s=TGU.sel;if(!s||!s.item||tgType(s.item.t).grid)return;
+  for(let k=1;k<8;k++){const r=(s.item.r||0)+k*Math.PI/4;if(!tgFits(TG.G,TG.W,s.item.t,s.item.x,s.item.z,r,s.item)){if(TG.mode==='edit')tgMark();s.item.r=r%(Math.PI*2);TG.G.ver++;TG.dirty=true;tgItemDraw(s.item,true);return}}
+  tgSay('There is no room to turn it.','bad');
+}
+function tgRemoveSel(){
+  const s=TGU.sel;if(!s||!s.item)return;const i=s.item;if(i.t==='hall'&&TG.mode==='play')return tgSay('The hall stays: everything is kept there.','bad');
+  if(TG.mode==='edit')tgMark();tgRaze(TG.G,i,TG.mode==='play');tgItemOff(i);tgWallsAround(i);tgPoof(i.x,i.z,3);TG.dirty=true;tgSound('lost');tgSelect(null);
+}
+function tgPause(v){TG.paused=v===undefined?!TG.paused:v;tgHudPaint(true)}
+/* ================= The Town's game: what is on the screen while you play =================
+   Stores and the age across the top, what to do next on the left, who does what on the right, the
+   pieces along the bottom, a small map in the corner. On a phone the last two fold behind a
+   button each. Everything is text nodes; the pictures on the pieces are photographs of the pieces
+   themselves, taken once with the Town's own renderer. */
+var TG_SVG={
+  food:['#e5535b','M12 7c-1.5-2-6-2.4-7.4 1.2C3 12.6 6.6 20 9.4 20c1 0 1.6-.6 2.6-.6s1.6.6 2.6.6c2.8 0 6.4-7.4 4.8-11.8C18 4.600 13.500 5 12 7zM12.200 6.500c0-2 .8-3.700 2.800-4.500'],
+  wood:['#c08a4e','M3 15.500a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 12.500h12a3 3 0 0 1 0 6H6M9 9.500a3 3 0 1 1 3-4h6a3 3 0 0 1 0 5'],
+  stone:['#a3abb8','M4 18l2-8 5-4 6 2 3 6-2 4zM6 10l5 3 6-5M11 13l-1 5'],
+  gold:['#e9b93a','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.500 10.200C9.500 9 10.600 8.500 12 8.500s2.500.6 2.500 1.700c0 2.600-5 1.200-5 3.700 0 1 1.100 1.700 2.500 1.700s2.500-.6 2.500-1.700'],
+  folk:['#cfe0ff','M12 4a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500'],
+  idle:['#e7c38a','M12 4a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500'],
+  shield:['#8fb8ff','M12 3l7 2.500V11c0 5-3 8-7 10-4-2-7-5-7-10V5.500z']};
+var TG_WORD={food:'Food',wood:'Wood',stone:'Stone',gold:'Gold',idle:'Free'};
+function tgE(tag,cls,kids,o){const e=document.createElement(tag);if(cls)e.className=cls;(Array.isArray(kids)?kids:kids===undefined||kids===null?[]:[kids]).forEach(k=>{if(k!==null&&k!==undefined&&k!==false)e.append(k)});
+  Object.entries(o||{}).forEach(([k,v])=>{if(k.startsWith('on'))e[k]=v;else if(v!==undefined&&v!==false&&v!==null)e.setAttribute(k,v===true?'':v)});return e}
+function tgI(k){const [c,d]=TG_SVG[k]||TG_SVG.idle,N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','tg-i');s.setAttribute('aria-hidden','true');p.setAttribute('d',d);p.setAttribute('stroke',c);p.setAttribute('fill',c+'33');s.append(p);return s}
+function tgCostRow(c,G){return tgE('span','tg-cost',Object.keys(c||{}).map(k=>tgE('span','tg-c'+(G&&(G.stock[k]||0)<c[k]?' no':''),[tgI(k),String(c[k])],{title:c[k]+' '+k})))}
+/* Put new parts in a panel. The stores change several times a second, and a button replaced between
+   press and release loses the press: nothing is redrawn while one is held (tgHold), and whatever had
+   the keyboard keeps it. */
+function tgFill(el,...kids){
+  const a=document.activeElement,i=a&&el.contains(a)?[...el.querySelectorAll('button,select,input')].indexOf(a):-1;
+  if(i>=0&&a.tagName==='SELECT')return;            // a picker that is open
+  el.replaceChildren(...kids);if(i>=0){const b=el.querySelectorAll('button,select,input')[i];if(b)b.focus({preventScroll:true})}
+}
+function tgHold(el){
+  el.addEventListener('pointerdown',e=>{if(!e.target.closest('.tg-pad,.tg-map'))TGU.held=true},true);
+  const free=()=>{if(TGU.held)setTimeout(()=>{TGU.held=false;if(TGU.el)tgHudPaint(true),tgSelPaint()},0)};
+  el.addEventListener('pointerup',free,true);el.addEventListener('pointercancel',free,true);el.addEventListener('pointerleave',free);
+}
+function tgHud(){
+  const host=of3HQ()?document.body:OF3.cv.parentElement,ed=TG.mode==='edit',btn=(cls,kids,fn,o)=>tgE('button','tg-b '+cls,kids,Object.assign({type:'button',onclick:e=>{e.stopPropagation();fn(e)}},o||{}));
+  const pad=tgE('div','tg-pad',null,{tabindex:0,role:'application','aria-label':ed?'The town. Drag to look around, tap a piece to choose it.':'The town. Drag to look around, tap a tree or a rock to send somebody.'});
+  const el=TGU.el=tgE('div','tg'+(of3HQ()?' full':'')+(ed?' edit':''),[pad,tgE('div','tg-over',null,{'aria-hidden':'true'}),
+    tgE('div','tg-top',[ed?tgE('div','tg-title',[tgE('b','','Edit the town'),tgE('span','','Everything here is free')]):tgE('div','tg-stores',null,{role:'status','aria-label':'Stores'}),
+      ed?tgE('div','tg-edtop',null):tgE('div','tg-age'),
+      tgE('div','tg-ctl',[!ed&&btn('ic tg-pause','❚❚',()=>tgPause(),{title:'Pause (space)','aria-label':'Pause'}),!ed&&btn('ic tg-speed','1×',()=>{TG.speed=TG.speed===1?2:TG.speed===2?3:1;tgHudPaint(true)},{title:'How fast time goes','aria-label':'Speed'}),
+        btn('ic tg-more','☰',()=>tgMenu(!TGU.menu),{title:'Menu','aria-label':'Menu','aria-expanded':'false'}),btn('pri tg-done','Done',()=>tgLeave(),{title:'Keep the town as it stands and go back'})])]),
+    !ed&&tgE('div','tg-left',[tgE('div','tg-goal'),tgE('div','tg-offer',null,{hidden:true})]),
+    !ed&&tgE('div','tg-folk',null,{role:'group','aria-label':'Who does what'}),
+    tgE('div','tg-say',null,{role:'status','aria-live':'polite'}),tgE('div','tg-why',null,{hidden:true}),
+    tgE('div','tg-bottom',[tgE('div','tg-sel',null,{hidden:true}),tgE('div','tg-bar')]),
+    tgE('canvas','tg-map',null,{width:168,height:120,'aria-label':'Map of the town',role:'img'}),tgE('div','tg-menu',null,{hidden:true,role:'dialog','aria-label':'Menu'})].filter(Boolean));
+  host.appendChild(el);tgInput(pad);TGU.held=false;tgHold(el);
+  const map=el.querySelector('.tg-map'),go=e=>{const b=TGU.mapBox;if(!b)return;const r=map.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width,sy=(e.clientY-r.top)/r.height,p=b.at(sx*map.width,sy*map.height);tgLook(p.x,p.z,OF3.view.h)};
+  map.onpointerdown=e=>{e.stopPropagation();map.setPointerCapture(e.pointerId);go(e)};map.onpointermove=e=>{if(e.buttons)go(e)};
+  setTimeout(()=>{if(TG.on)pad.focus({preventScroll:true})},50);
+  setTimeout(tgThumbs,400);
+}
+function tgHudPaint(force){
+  const el=TGU.el,G=TG.G;if(!el||!G||TGU.held)return;
+  el.classList.toggle('covered',!!TGU.cover);tgMapPaint();
+  el.classList.toggle('people',!!TGU.peopleOpen);el.classList.toggle('build',!!TGU.buildOpen);
+  if(TG.mode==='edit'){const n=G.items.length,t=el.querySelector('.tg-edtop');const s=n+' of '+TG_T.max.items+' pieces';if(t.textContent!==s)t.textContent=s;if(force)tgBarPaint();return}
+  const j=tgJobs(G),cap=tgCap(G),all=tgFolk(G)+tgGuards(G),n=tgAgeNext(G),g=tgGoal(G),o=G.offer;
+  const sig=JSON.stringify([G.stock,j,cap,all,G.queue.length,G.queue[0]?Math.floor(G.queue[0].t/G.queue[0].secs*10):0,n&&n.why,G.age,G.day,Math.floor(G.clock),g&&[g.id,Math.min(g.n,g.at(G))],o&&[o.give,o.get,Math.ceil(o.t/5)],TG.paused,TG.speed,G.items.length,tgHas(G,'barracks'),tgHas(G,'market'),TGU.bar,TGU.peopleOpen,TGU.buildOpen,G.peace,!!TGU.cover,TGU.swap]);
+  if(sig===TGU.hud&&!force)return;TGU.hud=sig;
+  const chip=(k,v,title)=>tgE('span','tg-chip '+k,[tgI(k),tgE('b','',v)],{title});
+  el.querySelector('.tg-stores').replaceChildren(...TG_T.kinds.filter(k=>k!=='gold'||G.age>0||G.stock.gold).map(k=>chip(k,String(G.stock[k]),TG_WORD[k])),chip('folk',all+'/'+cap,'People, and places to live'));
+  const age=el.querySelector('.tg-age');
+  tgFill(age,tgE('div','tg-agel',[tgE('b','',TG_T.ages[G.age].label),tgE('span','','Day '+G.day+(G.raid?' · raid!':''))]),...(n?[tgE('button','tg-b pri tg-up',[tgE('span','','Become '+tgA(n.label).replace(/ (.)/,(m,c)=>' '+c.toUpperCase())),n.why?tgE('small','',n.why):null],
+    {type:'button','aria-disabled':String(!!n.why),title:n.why?'It takes '+n.why:'More land, and more to build',onclick:()=>{const q=tgAgeNext(TG.G);if(q&&q.why){tgSay('To become '+tgA(q.label)+': '+q.why+'.','bad');tgSound('no')}else if(tgAgeUp(TG.G))tgHudPaint(true)}})]:[]));
+  const pz=el.querySelector('.tg-pause');pz.textContent=TG.paused?'▶':'❚❚';pz.title=TG.paused?'Carry on (space)':'Pause (space)';pz.setAttribute('aria-label',TG.paused?'Carry on':'Pause');el.querySelector('.tg-speed').textContent=TG.speed+'×';
+  el.classList.toggle('paused',!!TG.paused);
+  const q=el.querySelector('.tg-goal');
+  if(g){const at=Math.min(g.n,g.at(G)||0);q.replaceChildren(tgE('small','','Next'),tgE('b','',g.text+(g.n>1&&g.id!=='town'&&g.id!=='city'?' ('+at+' of '+g.n+')':'')),tgE('span','',g.how),...(Object.keys(g.give).length?[tgE('div','tg-gift',['For that: ',tgCostRow(g.give)])]:[]))}
+  else q.replaceChildren(tgE('small','','Everything on the list is done'),tgE('b','',G.won?'Your city stands':'Build as you like'),tgE('span','','Keep building, or press Done and it stays as your Town.'));
+  const of=el.querySelector('.tg-offer');of.hidden=!o;
+  if(o)tgFill(of,tgE('small','','A trader is here · '+Math.ceil(o.t/5)*5+'s'),tgE('div','tg-deal',['Gives ',tgCostRow({[o.get.k]:o.get.n}),' for ',tgCostRow({[o.give.k]:o.give.n},G)]),tgE('div','tg-row',[tgE('button','tg-b pri','Trade',{type:'button',onclick:()=>{const w=tgTakeOffer(TG.G);if(w){tgSay(w,'bad');tgSound('no')}else tgSound('coin');tgHudPaint(true)}}),tgE('button','tg-b','No thanks',{type:'button',onclick:()=>{TG.G.offer=null;tgHudPaint(true)}})]));
+  // who does what
+  const row=(k)=>tgE('div','tg-job',[tgI(k),tgE('span','',TG_WORD[k]),tgE('button','tg-b ic','−',{type:'button','aria-label':'One fewer on '+k,disabled:!j[k],onclick:()=>{tgAssign(TG.G,k,-1);tgHudPaint(true)}}),tgE('b','',String(j[k])),tgE('button','tg-b ic','+',{type:'button','aria-label':'One more on '+k,onclick:()=>{if(!tgAssign(TG.G,k,1)){tgSay('Everyone is busy with something nobody else can do.');tgSound('no')}else tgSound('born');tgHudPaint(true)}})]);
+  const free=j.idle,wait=G.queue[0],guards=tgGuards(G);
+  // redrawn when something IN it changed, not each time a store does
+  const fsig=JSON.stringify([j,guards,G.queue.length,wait&&wait.k,wait&&Math.floor(wait.t/wait.secs*10),G.age>0,tgCanPay(G,TG_R.person),tgCanPay(G,TG_R.guard),tgHas(G,'barracks'),tgHas(G,'market'),TGU.swap,force?Math.random():0]);
+  if(fsig!==TGU.fsig){TGU.fsig=fsig;tgFill(el.querySelector('.tg-folk'),tgE('div','tg-fh',[tgE('b','','People'),tgE('span',free?'tg-free':'',free?free+' with nothing to do':j.build?j.build+' building':'all at work')]),
+    ...TG_T.kinds.filter(k=>k!=='gold'||G.age>0).map(row),
+    tgE('button','tg-b wide',[tgE('span','',wait&&wait.k==='v'?'On the way…'+(G.queue.length>1?' ('+G.queue.length+')':''):'New person'),tgCostRow(TG_R.person,G)],{type:'button',style:wait&&wait.k==='v'?'--p:'+Math.round(wait.t/wait.secs*100)+'%':'',onclick:()=>tgAsk('v')}),
+    ...(tgHas(G,'barracks')?[tgE('div','tg-job',[tgI('shield'),tgE('span','','Guards'),tgE('b','',String(guards)),tgE('button','tg-b',"Move",{type:'button',disabled:!guards,title:'Choose where they gather',onclick:()=>{tgTool({rally:1});tgSay('Tap where the guards should gather.')}})]),tgE('button','tg-b wide',[tgE('span','','Train a guard'),tgCostRow(TG_R.guard,G)],{type:'button',onclick:()=>tgAsk('g')})]:[]),
+    ...(tgHas(G,'market')?[tgSwapBox(G)]:[]))}
+  if(force||TGU.barSig!==JSON.stringify([G.age,TGU.bar,TG_T.kinds.map(k=>G.stock[k]>>2),G.items.length]))tgBarPaint();
+  if(TGU.sel&&TGU.sel.unit)tgSelPaint();
+}
+function tgAsk(k){const w=tgTrain(TG.G,k);if(w){tgSay(w,'bad');tgSound('no')}else tgSound('born');tgHudPaint(true)}
+function tgSwapBox(G){
+  const s=TGU.swap=TGU.swap||{from:'wood',to:'stone'},n=20,pick=(key,l)=>tgE('select','tg-pick',TG_T.kinds.map(k=>tgE('option','',TG_WORD[k],{value:k,selected:s[key]===k})),{'aria-label':l,onchange:e=>{s[key]=e.target.value;e.target.blur();tgHudPaint(true)}});
+  return tgE('div','tg-swap',[tgE('small','','Market'),tgE('div','tg-row',[pick('from','Give'),'→',pick('to','Get')]),tgE('button','tg-b wide',n+' '+s.from+' for '+Math.round(n*tgSwapRate(G))+' '+s.to,{type:'button',onclick:()=>{const w=tgSwap(TG.G,s.from,s.to,n);if(w){tgSay(w,'bad');tgSound('no')}else tgSound('coin');tgHudPaint(true)}})]);
+}
+/* ---------------- the pieces, and Edit's tools ---------------- */
+var TG_BRUSH=[['path','Path','Paint a path'],['land','Land','Raise land out of the water'],['water','Water','Dig a pond or a channel'],['clear','Clear','Take away trees, bushes and rocks'],['erase','Remove','Take away pieces and paths']];
+function tgBarPaint(){
+  const el=TGU.el,G=TG.G;if(!el||!G||TGU.held)return;const bar=el.querySelector('.tg-bar'),ed=TG.mode==='edit',q=TGU.tool;
+  TGU.barSig=JSON.stringify([G.age,TGU.bar,TG_T.kinds.map(k=>G.stock[k]>>2),G.items.length]);
+  const keep=bar.querySelector('.tg-pieces'),sx=keep?keep.scrollLeft:0,tab=(k,l)=>tgE('button','tg-b tab'+(TGU.bar===k?' on':''),l,{type:'button','aria-pressed':String(TGU.bar===k),onclick:()=>{TGU.bar=k;if(q)tgTool(null);tgBarPaint();const p=el.querySelector('.tg-pieces');if(p)p.scrollLeft=0}});
+  const tabs=[...(ed?[tab('tools','Shape')]:[]),...Object.entries(TG_T.cats).map(([k,l])=>tab(k,l))];
+  const piece=t=>{const T=TG_T.types[t],why=ed?'':tgMay(G,t),lock=!ed&&T.age>G.age;return tgE('button','tg-b piece'+(q&&q.t===t?' on':'')+(why?' no':'')+(lock?' lock':''),[tgE('span','tg-th',TGU.thumbs[t]?tgE('img','',null,{src:TGU.thumbs[t],alt:''}):null),tgE('b','',T.label),lock?tgE('small','',TG_T.ages[T.age].label):ed?null:tgCostRow(T.cost,G)],
+    {type:'button',title:T.blurb+(why?' '+why:''),'aria-label':T.label+'. '+T.blurb+(why?' '+why:''),'data-piece':t,onclick:()=>{if(q&&q.t===t)return tgTool(null);if(why){tgSay(why,'bad');tgSound('no');return}tgTool({t,line:!!T.grid});if(innerWidth<=760)TGU.peopleOpen=false}})};
+  const tools=()=>[...TG_BRUSH.map(b=>tgE('button','tg-b piece brush'+(q&&q.brush===b[0]?' on':''),[tgE('span','tg-th g '+b[0]),tgE('b','',b[1])],{type:'button',title:b[2],'aria-label':b[2],'data-tool':b[0],onclick:()=>{if(q&&q.brush===b[0])return tgTool(null);tgTool({brush:b[0],r:TGU.size||(b[0]==='path'?.35:.7)})}})),
+    tgE('div','tg-size',[tgE('small','','Size'),tgE('input','',null,{type:'range',min:'0.25',max:'1.6',step:'0.05',value:String(q&&q.r||TGU.size||.7),'aria-label':'Brush size',oninput:e=>{TGU.size=+e.target.value;if(TGU.tool&&TGU.tool.brush)TGU.tool.r=TGU.size}})]),
+    tgE('div','tg-setting',[tgE('small','','Place'),tgE('select','tg-pick',Object.entries(OFFICE.view.settings||{}).map(([k])=>tgE('option','',(ISL_SETS[k]||{}).label||k,{value:k,selected:ISL.set===k})),{'aria-label':'Where the town stands',onchange:e=>tgSetting(e.target.value)})])];
+  const list=TGU.bar==='tools'?tools():Object.keys(TG_T.types).filter(t=>TG_T.types[t].cat===TGU.bar&&(ed||t!=='hall')).map(piece);
+  const head=tgE('div','tg-tabs',[...(ed?[]:[tgE('button','tg-b fold',TGU.buildOpen?'Build ▾':'Build ▴',{type:'button','aria-expanded':String(!!TGU.buildOpen),onclick:()=>{TGU.buildOpen=!TGU.buildOpen;if(TGU.buildOpen)TGU.peopleOpen=false;tgHudPaint(true)}}),
+      tgE('button','tg-b fold',TGU.peopleOpen?'People ▾':'People ▴',{type:'button','aria-expanded':String(!!TGU.peopleOpen),onclick:()=>{TGU.peopleOpen=!TGU.peopleOpen;if(TGU.peopleOpen)TGU.buildOpen=false;tgHudPaint(true)}})]),...tabs,
+    ...(ed?[tgE('button','tg-b',['↶ Undo'],{type:'button',disabled:!TGU.undo.length,title:'Undo (Ctrl+Z)',onclick:()=>tgBack()}),tgE('button','tg-b',['↷'],{type:'button',disabled:!TGU.redo.length,title:'Do it again','aria-label':'Redo',onclick:()=>tgBack(true)})]:[]),
+    ...(q&&q.t&&!tgType(q.t).grid?[tgE('button','tg-b',['⟳ Turn'],{type:'button',title:'Turn it (R)',onclick:()=>tgTurn()})]:[]),...(q?[tgE('button','tg-b','✕ Put away',{type:'button',title:'Put it away (Esc)',onclick:()=>tgTool(null)})]:[])]);
+  tgFill(bar,head,tgE('div','tg-pieces',list,{role:'group','aria-label':'What to build'}));bar.querySelector('.tg-pieces').scrollLeft=sx;
+}
+async function tgSetting(s){
+  const isl=Object.assign({},OFFICE.view.office.island,{setting:s});TG.town=Object.assign({},TG.town,tgPack());
+  try{const r=await fetch('/api/office',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({island:isl})}),d=await r.json();if(!r.ok)throw Error(d.error||r.status);
+    OFFICE.view.office.island=isl;TG.seen=null;tgRebuild(true);tgCamera(500);tgHudPaint(true)}catch(e){toast('Could not move the town: '+(e.message||e),{kind:'err'})}
+}
+/* What is chosen, and what can be done with it. */
+function tgSelPaint(){
+  const box=TGU.el&&TGU.el.querySelector('.tg-sel');if(!box||TGU.held)return;const s=TGU.sel,G=TG.G,ed=TG.mode==='edit';
+  if(!s||TGU.tool){box.hidden=true;box.replaceChildren();return}
+  const b=(t,fn,o)=>tgE('button','tg-b',t,Object.assign({type:'button',onclick:fn},o||{})),x=b('✕',()=>tgSelect(null),{'aria-label':'Close',class:'tg-b ic x'});let kids=[];
+  if(s.item){const i=s.item,T=tgType(i.t),done=tgDone(i),on=G.units.filter(u=>u.node===i.id||u.site===i.id).length;
+    kids=[tgE('div','tg-sh',[tgE('b','',T.label),x]),tgE('span','',T.blurb),...(ed?[]:[tgE('small','',done?(i.hp<T.hp?'Damaged. ':'')+(T.feeds?on+' of 2 people on it':''):'Being built: '+Math.round((i.p||0)*100)+'%, '+on+(on===1?' person':' people')+' on it')]),
+      tgE('div','tg-row',[ed&&tgE('small','','Drag it to move it.'),!T.grid&&b('⟳ Turn',()=>tgTurn(),{title:'Turn it (R)'}),ed&&!T.one&&b('⧉ Another',()=>tgTool({t:i.t,line:!!T.grid,turn:i.r,turned:true})),
+        !ed&&T.feeds&&done&&b('Send somebody',()=>{tgSend(G,i);tgSelPaint()}),!ed&&i.t==='barracks'&&done&&b('Train a guard',()=>tgAsk('g')),!ed&&done&&i.hp<T.hp&&b('Repair',()=>tgMend(i)),(ed||i.t!=='hall')&&b(ed?'Remove':'Take down',()=>tgRemoveSel(),{title:ed?'Remove it (Delete)':'Half of what it cost comes back'})])]}
+  else if(s.unit){const u=s.unit,w=u.k==='g'?'Guard':'Townsperson',st=u.k==='g'?'Keeps watch':u.site?'Building':u.st==='flee'?'Running for the hall':u.job?({food:'Gathering food',wood:'Cutting wood',stone:'Digging stone',gold:'Digging gold'}[u.job]):'Nothing to do';
+    kids=[tgE('div','tg-sh',[tgE('b','',w),x]),tgE('span','',st+(u.n>=1?' · carrying '+Math.floor(u.n)+' '+u.ck:'')),...(u.k==='v'?[tgE('small','','Tap a tree, a rock, a farm or a building site to send them there.')]:[])]}
+  else if(s.room){const r=s.room,isl=OFFICE.view.office.island||{},n=r.kind==='dept'?officeHouses(isl,r):null;
+    kids=[tgE('div','tg-sh',[tgE('b','',r.name),x]),tgE('span','','Drag it to move the whole district. Its people come along.'),...(n===null?[]:[tgE('div','tg-row',[tgE('span','','Houses'),b('−',()=>tgHouses(r,n-1),{'aria-label':'One house fewer',disabled:n<=0}),tgE('b','',String(n)),b('+',()=>tgHouses(r,n+1),{'aria-label':'One house more',disabled:n>=(OFFICE.view.max_houses||12)})])]),
+      ...(Object.keys(TG.town.rooms||{}).length?[tgE('div','tg-row',[b('Back to the ring',()=>{tgMark();TG.town.rooms={};TG.dirty=true;tgSelect(null);tgRebuild(true)},{title:'Put every district back round the plaza'})])]:[])]}
+  box.hidden=false;tgFill(box,...kids);
+}
+function tgMend(i){const T=tgType(i.t),c={wood:Math.ceil((1-i.hp/T.hp)*15)},w=tgNeedWords(TG.G,c);if(w){tgSay('You need '+w+'.','bad');return}tgPay(TG.G,c,-1);i.hp=T.hp;tgItemDraw(i,true);tgSound('built');tgSelPaint()}
+async function tgHouses(r,n){const isl=JSON.parse(JSON.stringify(OFFICE.view.office.island||{}));isl.houses=isl.houses||{};isl.houses[r.name]=n;
+  try{const q=await fetch('/api/office',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({island:isl})});if(!q.ok)throw Error(q.status);OFFICE.view.office.island=isl;tgRebuild(true);const w=OFFICE.L.rooms.find(z=>z.name===r.name&&z.kind===r.kind);if(w)tgSelect({room:w})}catch(e){toast('Could not change the houses: '+(e.message||e),{kind:'err'})}}
+/* ---------------- the menu ---------------- */
+function tgMenu(open){
+  const m=TGU.el&&TGU.el.querySelector('.tg-menu');if(!m)return;TGU.menu=open;m.hidden=!open;TGU.el.querySelector('.tg-more').setAttribute('aria-expanded',String(!!open));if(!open)return;
+  const G=TG.G,ed=TG.mode==='edit',b=(t,fn,sub)=>tgE('button','tg-b wide',[tgE('span','',t),sub?tgE('small','',sub):null],{type:'button',onclick:()=>{fn();if(TGU.el)tgMenu(false)}});
+  m.replaceChildren(tgE('b','',ed?'Edit the town':'The game'),
+    b(ed?'Play this town':'Edit this town freely',async()=>{const to=ed?'play':'edit';await tgLeave();setTimeout(()=>tgEnter(to),60)},ed?'Gather and grow from what stands':'Move and place anything, no cost'),
+    ...(ed?[]:[b(G.peace?'Raids are off':'Raids are on',()=>{G.peace=!G.peace;if(G.peace&&G.raid)G.raid.leave=1;tgHudPaint(true)},G.peace?'Tap to let raiders come':'Tap for a peaceful town')]),
+    b(tgMuted()?'Sound is off':'Sound is on',()=>{const on=tgMuted();try{localStorage.setItem('town.sound',on?'1':'0')}catch(e){}if(on)tgSound('good')}),
+    b('Put it back',async()=>{if(await osConfirm('Put the town back as it was?','Everything since you pressed '+(ed?'Edit':'Play')+' goes.',{confirmText:'Put it back',danger:true}))tgLeave(false)},'As it was before you started'),
+    b('Done',()=>tgLeave(),'Keep it. This is the Town from now on'),
+    tgE('div','tg-keys',matchMedia('(pointer:coarse)').matches?'Drag to look around, pinch to zoom.':ed?'Drag to look around, scroll to zoom. R turns a piece, Delete removes it, Ctrl+Z undoes.':'Drag to look around, scroll to zoom. Space pauses, R turns a piece, Esc puts it away.'));
+  const f=m.querySelector('button');if(f)f.focus();
+}
+function tgSay(t,kind,ms){const s=TGU.el&&TGU.el.querySelector('.tg-say');if(!s)return;s.className='tg-say on'+(kind?' '+kind:'');s.textContent=t;clearTimeout(TGU.sayT);TGU.sayT=setTimeout(()=>s.classList.remove('on'),ms||Math.max(2800,t.length*65))}
+function tgWhyPaint(w){const e=TGU.el&&TGU.el.querySelector('.tg-why');if(!e)return;e.hidden=!w;if(w&&e.textContent!==w)e.textContent=w;if(w&&TGU.at){const b=TGU.el.getBoundingClientRect();e.style.transform='translate('+Math.round(Math.min(b.width-190,TGU.at.x-b.left+16))+'px,'+Math.round(TGU.at.y-b.top+18)+'px)'}}
+/* ---------------- a picture of every piece, taken once ---------------- */
+function tgThumbs(){
+  if(!TG.on||!OF3.r)return;const T=OF3.T,todo=Object.keys(TG_T.types).filter(t=>!TGU.thumbs[t+'@'+ISL.set+tgAge()]);
+  if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]);return tgBarPaint()}
+  const N=112,rt=new T.WebGLRenderTarget(N,N,{samples:OF3.hq?4:0}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),px=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
+  sc.add(new T.HemisphereLight(0xffffff,0x9a8f7a,2.1));const sun=new T.DirectionalLight(0xfff2d6,2.6);sun.position.set(-1.5,4,2.5);sc.add(sun);
+  const b=of3Basis(),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
+  todo.slice(0,6).forEach(t=>{
+    const D=tgType(t),g=tgItemMesh({t,x:0,z:0,r:0,v:1,age:Math.max(D.age,tgAge())});g.position.set(0,0,0);g.rotation.y=.35;sc.add(g);const h=Math.max(tgTall(t)*.62+.05,Math.hypot(D.w,D.d)*.46+.06);
+    cam.left=cam.bottom=-h;cam.right=cam.top=h;cam.position.copy(b.d).multiplyScalar(20);cam.position.y+=tgTall(t)*.42;cam.lookAt(0,tgTall(t)*.42,0);cam.updateProjectionMatrix();
+    OF3.r.shadowMap.enabled=false;OF3.r.setRenderTarget(rt);OF3.r.setClearColor(0,0);OF3.r.clear();OF3.r.render(sc,cam);OF3.r.readRenderTargetPixels(rt,0,0,N,N,px);OF3.r.setRenderTarget(null);
+    const im=cx.createImageData(N,N),gam=v=>Math.round(255*Math.pow(Math.min(1,v/255),1/2.2));for(let y=0;y<N;y++)for(let x=0;x<N;x++){const s=((N-1-y)*N+x)*4,d=(y*N+x)*4,a=px[s+3];im.data[d]=gam(px[s]);im.data[d+1]=gam(px[s+1]);im.data[d+2]=gam(px[s+2]);im.data[d+3]=a}
+    cx.putImageData(im,0,0);TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]=cv.toDataURL();sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
+  OF3.r.shadowMap.enabled=was;OF3.r.setClearColor(0,bg);rt.dispose();tgBarPaint();setTimeout(tgThumbs,40);
+}
+/* ---------------- the small map ---------------- */
+function tgMapPaint(){
+  const cv=TGU.el.querySelector('.tg-map'),w=TG.wild,G=TG.G;if(!cv||!w||!cv.offsetParent&&!of3HQ())return;const x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const far=w.q0+w.b*2+1,k=Math.min(W/(Math.max(w.a,9)*2+4),H/((far+7)*.62)),b={of:(wx,wz)=>({x:W/2+(wx*TG_RT[0]+wz*TG_RT[1])*k,y:7*.62*k+(wx*TG_F[0]+wz*TG_F[1])*.62*k}),at:(sx,sy)=>{const p=(sx-W/2)/k,q=(sy-7*.62*k)/(.62*k);return {x:p*TG_RT[0]+q*TG_F[0],z:p*TG_RT[1]+q*TG_F[1]}}};TGU.mapBox=b;
+  if(TGU.mapVer!==TG.ver||!TGU.mapBg){TGU.mapVer=TG.ver;const c=TGU.mapBg=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),S=ISL_SETS[ISL.set],hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),land=hex(S.grass[0]),sea=hex(S.deep);
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=b.at(i,j),d=TG.W.dist(p.x,p.z),q=(j*W+i)*4,c2=d<0?land:sea;im.data[q]=c2[0];im.data[q+1]=c2[1];im.data[q+2]=c2[2];im.data[q+3]=255}g.putImageData(im,0,0);
+    g.fillStyle='rgba(245,239,226,.9)';OFFICE.L.rooms.forEach(r=>{const p=b.of(r.cx/OF3_U,r.cy/OF3_U);g.fillRect(p.x-1.5*k,p.y-k*.9,3*k,1.8*k)})}
+  x.drawImage(TGU.mapBg,0,0);const dot=(o,c,r)=>{const p=b.of(o.x,o.z);x.fillStyle=c;x.fillRect(p.x-r,p.y-r,r*2,r*2)};
+  G.nodes.forEach(n=>dot(n,{wood:'#2f6b3a',stone:'#8b93a1',gold:'#f0c43a',food:'#c93a4b',chest:'#ffffff'}[n.k],n.k==='chest'?2.5:1));G.items.forEach(i=>dot(i,'#fff7e6',Math.max(1,tgType(i.t).w*k*.5)));
+  G.units.forEach(u=>dot(u,u.k==='r'?'#ff3b3b':u.k==='g'?'#6ea0ff':'#1d2333',u.k==='r'?2:1.2));
+  if(TGU.mark&&performance.now()<TGU.mark.until){const p=b.of(TGU.mark.x,TGU.mark.z);x.strokeStyle='#ff3b3b';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,5+3*Math.abs(Math.sin(performance.now()/260)),0,6.3);x.stroke()}
+  const v=OF3.view;if(v){const p=b.of(v.x,v.z),h=v.h*k,wd=h*OF3.cw/Math.max(1,OF3.ch);x.strokeStyle='#ffffff';x.lineWidth=1.5;x.strokeRect(p.x-wd,p.y-h,wd*2,h*2)}
+}
+/* ================= Off duty in the Town =================
+   Asked for as "show in regular that agents are roaming around next to their house in idle mode".
+   An agent with nothing to do comes out of its own house (one in its department's district) and
+   strolls close by: a few steps, a stop, a look round. The moment anything happens to it (work, a
+   word, a visit, a walk to a colleague) it runs home and is at its desk.
+
+   - **Off duty is not work, and never looks like it.** A stroller keeps to its own district, goes
+     slowly, wears its name in a pale tag with "off duty", and opens no building. Work still opens
+     a room, lights its windows and makes its chimneys smoke.
+   - **The office knows nothing of it.** The person's place in the plan (p.x, p.y) stays the desk,
+     so hand-overs, papers and visits are decided as ever; only where it is DRAWN changes (p.off).
+   - A room you look into has its people at their desks. Nobody strolls with reduced motion: they
+     stand by their door. No strollers in the 3D or the flat office, where people sit. */
+var STROLL={max:22,speed:.34,run:2.6,wait:7000};
+function islHomes(){
+  // each room's houses, with the spot in front of the door
+  const by={};(ISL.houses||[]).forEach(h=>{(by[h.room]=by[h.room]||[]).push(h)});return by;
+}
+function strollFree(x,z){
+  const w=ISL.walk;return !!w&&w.dist(x,z)<-.32&&w.offRail(x,z,.3)&&!w.solid.some(o=>o.rect?Math.abs(x-o.rect.cx)<o.rect.hx+.18&&Math.abs(z-o.rect.cz)<o.rect.hz+.18:Math.hypot(x-o.x,z-o.z)<o.r+.12)
+    &&!(typeof TG==='object'&&TG.build&&TG.build.items.some(i=>!tgType(i.t).flat&&tgIn(i,x,z,.12)));
+}
+function strollClear(a,b){const l=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(l/.14);for(let k=1;k<=n;k++)if(!strollFree(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n))return false;return true}
+/* Can you see somebody standing here? Buildings are about a unit high, and the camera looks down
+   at a slant, so whoever is behind one is a name with nobody under it. */
+function strollSeen(x,z){
+  const d=of3Basis().d,k=Math.hypot(d.x,d.z),tall=1.15,n=Math.ceil(tall/d.y*k/.12);
+  for(let i=1;i<=n;i++){const t=i*.12/k,y=.18+d.y*t,px=x+d.x*t,pz=z+d.z*t;
+    if(ISL.walk.solid.some(o=>o.rect?y<1.15&&Math.abs(px-o.rect.cx)<o.rect.hx&&Math.abs(pz-o.rect.cz)<o.rect.hz:y<1.05&&Math.hypot(px-o.x,pz-o.z)<o.r))return false}
+  return true;
+}
+/* Where somebody comes out: at the door, or the nearest spot to it that you can see. */
+function strollDoor(h){
+  if(h.at!==undefined)return h.at;h.at=null;
+  for(let i=0;i<150&&!h.at;i++){const a=i*2.4,r=i*.017,x=h.x+Math.cos(a)*r,z=h.z+Math.sin(a)*r;if(strollFree(x,z)&&strollSeen(x,z))h.at={x,z,yaw:h.yaw}}
+  return h.at;
+}
+/* Has this person anything on? Then it belongs at its desk. */
+function strollIdle(p,now){
+  if(p.busy||p.say||p.hop||p.hand||p.visit||p.stuck||p.mode!=='seat')return false;
+  if(p.room&&(OF3.focus===p.room.name||OF3.follow===p.room.name))return false;
+  return now-(p.quiet||0)>STROLL.wait;
+}
+function islStroll(now,dt){
+  const O=OFFICE;if(!ISL.houses||!ISL.houses.length)return;
+  const homes=ISL.homes||(ISL.homes=islHomes()),nth={};let out=0;
+  Object.values(O.people||{}).forEach(p=>{
+    const key=p.room&&p.room.kind+':'+p.room.name,hs=homes[key];if(!hs)return;const k=nth[key]=(nth[key]===undefined?-1:nth[key])+1;
+    const idle=strollIdle(p,now);if(p.quiet===undefined)p.quiet=now-STROLL.wait+300+k*500+Math.random()*2500;if(p.busy||p.say||p.visit||p.mode!=='seat')p.quiet=now;
+    let s=p.off;
+    if(!s){if(!idle||out>=STROLL.max)return;const h=strollDoor(hs[k%hs.length])||hs.map(strollDoor).find(Boolean);if(!h)return;
+      p.off=s={home:h,x:h.x,z:h.z,yaw:h.yaw,until:now+900+Math.random()*2500,grow:0};}
+    out++;s.move=0;
+    if(!idle){                       // called in: home at a run, then it is at the desk
+      if(!s.back){s.back=now;s.to=null}
+      const d=Math.hypot(s.home.x-s.x,s.home.z-s.z),step=Math.max(STROLL.run,d/1.1)*dt;
+      if(d<=step||O.static||now-s.back>1600){p.off=null;OF3.dirty=true;return}
+      s.yaw=Math.atan2(s.home.x-s.x,s.home.z-s.z);s.x+=(s.home.x-s.x)/d*step;s.z+=(s.home.z-s.z)/d*step;s.move=2;return}
+    s.back=0;s.grow=Math.min(1,s.grow+dt*3);if(O.static)return;
+    if(s.to){const d=Math.hypot(s.to.x-s.x,s.to.z-s.z),step=STROLL.speed*dt;
+      if(d<=step){s.x=s.to.x;s.z=s.to.z;s.to=null;s.until=now+2200+Math.random()*6500;s.look=Math.random()*6.283}
+      else{s.yaw=Math.atan2(s.to.x-s.x,s.to.z-s.z);s.x+=(s.to.x-s.x)/d*step;s.z+=(s.to.z-s.z)/d*step;s.move=1}}
+    else{
+      // somebody else out here within a few steps: turn to them
+      const pal=Object.values(O.people).find(q=>q!==p&&q.off&&!q.off.back&&Math.hypot(q.off.x-s.x,q.off.z-s.z)<.75);
+      if(pal)s.yaw=Math.atan2(pal.off.x-s.x,pal.off.z-s.z);else if(s.look!==undefined)s.yaw=s.look;
+      if(now>s.until){for(let i=0;i<9;i++){const a=Math.random()*6.283,r=.35+Math.random()*1.25,q={x:s.home.x+Math.cos(a)*r,z:s.home.z+Math.sin(a)*r};
+        if(strollClear(s,q)&&strollSeen(q.x,q.z)){s.to=q;break}}if(!s.to)s.until=now+1500}}
+  });
+}
+/* Is anybody out walking? The Town's loop draws a little oftener then. */
+function islStrolling(){return OF3.island&&Object.values(OFFICE.people||{}).some(p=>p.off&&p.off.move)}
+/* Where a person is drawn: their desk, or out by their house. */
+function of3AtOf(p){return p.off&&OF3.island?new OF3.T.Vector3(p.off.x,ISL.top,p.off.z):of3W(p.x,p.y,OF3_SLAB)}
+/* The pale name under somebody off duty. Looking at the whole Town there is only room for the ones
+   that touch nothing: a department's card already says who is in it. Closer, it says why. */
+function tgOffTag(p,tags){
+  if(p.off.back||(OF3.cw<=640&&!OF3.focus)||(typeof TG==='object'&&TG.on))return;
+  const near=OF3.ch/OF3.view.h>125,f=of3Project(of3AtOf(p)),text=p.label.length>14?p.label.slice(0,13)+'…':p.label;
+  const w=(near?58:14)+text.length*5.8,y=f.y+4,now=performance.now();
+  if(!tags.cards){const u=OF3.ui.getBoundingClientRect();      // read twice a second: the cards move with the view, not with people
+    if(!STROLL.cards||now-STROLL.cardsAt>500){STROLL.cardsAt=now;STROLL.cards=[...OF3.ui.querySelectorAll('.of3-card,.of3-brain,.of3-files')].map(e=>{const r=e.getBoundingClientRect();return {l:r.left-u.left,r:r.right-u.left,t:r.top-u.top,b:r.bottom-u.top}})}
+    tags.cards=STROLL.cards}
+  const off=OF3.off||{x:0,y:0,sx:1,sy:1},X=off.x+f.x*(off.sx||1),Y=off.y+y*(off.sy||1);
+  if(tags.some(q=>Math.abs(q.x-f.x)<(q.w+w)/2+3&&Math.abs(q.y-y)<17)||tags.cards.some(c=>X+w/2>c.l-2&&X-w/2<c.r+2&&Y+17>c.t&&Y<c.b+2))return;
+  const e=of3Door(of3El('tag:'+p.key,'of3-tag off',esc(text)+(near?'<i>off duty</i>':'')),p.label+', off duty',()=>of3PersonOpen(OFFICE.people[p.key]||p));
+  tags.push({x:f.x,y,w});of3Place(e,f.x,y,0,0,'t');
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps

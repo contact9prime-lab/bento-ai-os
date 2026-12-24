@@ -1,8 +1,15 @@
 # Changelog
 
-## 0.114.0 — 2026-12-23
+## 0.115.0 — 2026-12-24
 
-No release notes were written for this one; the commits since 0.113.0 are what changed (`bento update` lists them).
+**Play the Town**
+
+- **Play.** The Town has a game in it now. Start from a tent and four people by the water, send them for food, wood, stone and gold, and build houses, farms, a market, towers and walls. A camp becomes a village, a town and a city, with more land each time. Raiders land now and then, traders and travellers call, and you can turn raids off.
+- **Whatever you leave is the Town.** Press Done and the place you built stands on your desktop from then on, with its windows lit at night. Put it back undoes the whole visit. The game saves itself as you go.
+- **Edit.** The same pieces, free. Place, drag, turn, copy and remove them, lay paths, raise land, dig a pond, clear trees, and drag a whole department somewhere else. Undo goes back forty steps.
+- **On a phone, a laptop or in the Office window**, in all five settings, with each company keeping a town of its own.
+- **Agents with nothing to do take a stroll.** In the regular Town they come out by their own houses, with "off duty" on their name. The moment work arrives they run in and are at their desk.
+- `bento office town` says what stands, and `bento office town undo` puts the last one back.
 
 ## 0.114.0 — 2026-12-23
 

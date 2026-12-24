@@ -4493,7 +4493,8 @@ things keep it true:
 
 - **Every movement is an event.** A paper flies on `node_add`/`delegate`, a monitor lights on a
   run's `status`, a burst names each `step`, an agent WALKS to a colleague on `agent_msg` ask and
-  back after the reply, a huddle gathers on `turn_start.huddle`/`agent_say`. Idle agents sit.
+  back after the reply, a huddle gathers on `turn_start.huddle`/`agent_say`. Idle agents sit (the Town alone lets them stroll by their
+  own house, marked off duty).
   They must not wander for the look — an office that strolls about says work is happening when
   none is. Only the pet wanders, and it is visibly not an agent.
 - **Handing work over is a walk, and so is bringing it back** (`officeHandOver`, `officeReport`).
@@ -4634,6 +4635,28 @@ that moves answers "because of what?" or is named scenery in the docs); weather 
 the picture so shadows are seen, and nights stay bright enough to read.
 The Town scene is Office HQ with `OFFICE_SCENE.island` (body gets `imm-hq` and `imm-island`): a town
 switch restarts the scene as an HQ switch does.
+**The Town is played and edited, and what is left is the Town** (`agentos/town.py`, `24tc-towngame.js` rules, `24td-townbuild.js`
+drawings, `24te-townplay.js` modes, `24tf-townhud.js` controls, `37b-townplay.css`, `PUT /api/office/town`, `/undo`, `bento office
+town`; `docs/island.md`, `tests/test_town_game.py`, live run `packaging/dev/town-game/run.py --part play|edit|rest`, a bot in `bot.js`).
+Asked for as "build it form of a game … becomes like AOE and whatever you leave it at becomes the shape of the town, also editing". Nine rules:
+- **One saved town, drawn from one place.** `tgLeave` packs what stands and the regular Town is rebuilt from it. `town.json` is beside the
+  account's database, one town per company, with a `rev`: a save on an older one is a 409 and the person chooses. An answer given after leaving saves nothing.
+- **`town.TYPES` and `AGES` are the one table**, sent as `town_table`. A new piece needs a row there and a painter in `TG_DRAW` (the test checks).
+- **24tc is pure rules**: no page, no office, no three.js, so the bot plays whole towns in Node. Change a number, run the bot.
+- **It is a game and nothing else.** No agent tool, no gate, no work, no AI. It never calls `officeWork` or `scenePulse`; its townsfolk are its own.
+  Only the save that ends a visit is a ledger row. Age of Empires' names and art are not used.
+- **New land is in front of the town, and pieces on it are kept against its own origin** (`a:1`), so a town grown by a department keeps its shape. The first
+  piece placed freezes the ring's shape (`TG_SHAPE`), or resizing the window would slide the departments under it.
+- **The view belongs to whoever is playing** (`of3Fit` returns it while `TG.on`), and another scene taking the picture ends the game through `tgHalt`, which keeps it.
+- **While playing each piece is a mesh of its own; at rest they are one**, plus one for the windows.
+- **The controls read their own box** (a container), because the same game runs full screen, in the Office window and in the phone app. Approvals, pop-ups and
+  dialogs stay above it; a window pauses it.
+- **An idle agent strolls by its own house** (`24tg-townstroll.js`, asked for as "agents are roaming around next to their house in idle mode"). Only where it is
+  DRAWN changes (`p.off`, read through `of3AtOf`); `p.x`/`p.y` stay the desk, so no office logic knows. It opens no building, its tag says off duty, and any
+  event brings it home within two seconds. This is the Town's exception to "idle agents sit"; the 3D and flat offices keep that rule.
+Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
+controls with `--quality low` and take only the pictures in high.
+
 **The Town is where Bento opens, and its labels are doors** (`IMMERSIVE.chosen`, `zeroScreen`, `townIntro`
 in 01b; `of3Door`, `of3FilesOpen`, `of3PersonOpen` in 24k; `tests/test_town_default.py`). Reported as "I
 am not able to click on the memories, files". In HQ and the Town the canvas is in the wall and takes no
