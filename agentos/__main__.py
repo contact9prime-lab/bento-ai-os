@@ -5468,7 +5468,7 @@ def _mission_cli(args):
     import asyncio
     import time
 
-    from . import pursuit as pm
+    from . import pursuit as pm, pursuitsteer as steer
     cfg, store = _open_store(getattr(args, "user", ""))
     act, rest = args.action, list(args.rest or [])
 
@@ -5496,7 +5496,7 @@ def _mission_cli(args):
             if not rows:
                 print("  No missions work by themselves yet. Start one:  bento mission start \"Grow my evening class to 300 students\"")
             for v in rows:
-                print(f"  {v['title']}  [{v['state'] if v['state'] != 'active' else v['standing']['words']}]")
+                print(f"  {v['title']}  [{v['state'] if v['state'] != 'active' else v['say']}]")
                 now = v["doing"] or {}
                 print(f"      {now.get('title') or ''}" + (f"  {now['sub']}" if now.get("sub") else ""))
                 for a in v["waiting"]:
@@ -5531,13 +5531,52 @@ def _mission_cli(args):
         if act == "show":
             v = pm.view(store, p, cfg, full=True)
             print("  " + pm.text(v).replace("\n", "\n  "))
+            if v["live"]:
+                print("  This minute:")
+                for x in v["live"]:
+                    print(f"    {x['who']}: {x['what']}" + (f" ({x['detail']})" if x["detail"] else "") + (f" → {x['came']}" if x["came"] else " …" if x["going"] else ""))
             for x in v["log"][:args.lines]:
                 print(f"    {x['when']:<16} {x['text']}" + (f" ({x['times']} times running)" if x.get("times") else "") + (f"\n{'':21}because {x['why']}" if x.get("why") and args.why else "")
                       + (f"\n{'':21}expected {x['expect']}" if x.get("expect") and args.why else ""))
             pm.seen(store, p["id"])
             return
+        words, now = " ".join(rest[1:]).strip(), time.time()
+
+        def belief():
+            """The numbered belief, as `show` lists them."""
+            held = pm.beliefs(store, p["id"])
+            i = int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else 0
+            return held[i - 1]["id"] if 1 <= i <= len(held) else fail("which one? bento mission show numbers what it believes")
         if act == "say":
-            pm.say(store, p["id"], " ".join(rest[1:]) or fail("say what?"))
+            pm.say(store, p["id"], words or fail("say what?"))
+        elif act == "redirect":
+            steer.redirect(store, p["id"], words, now)
+            note(p, act)
+            print("✓ It says back what it understood at the server's next minute. Nothing changes until you say yes:  bento mission show " + p["flow"])
+            return
+        elif act == "back":
+            steer.back(store, p["id"], rest[1] if len(rest) > 1 else fail("which way? bento mission show numbers them"), now)
+            a = steer.pending(store, p["id"])
+            note(p, act)
+            print(f"  {a['title']}\n  " + a["body"].replace("\n", "\n  ") + f"\n  bento mission yes {a['id']}")
+            return
+        elif act == "next":
+            steer.set_next(store, p["id"], words, now, at_once=bool(args.now))
+        elif act == "skip":
+            steer.skip(store, p["id"], now)
+        elif act == "knows":
+            steer.add_belief(store, p["id"], words, now)
+        elif act in ("right", "wrong"):
+            steer.mark(store, p["id"], belief(), act, now)
+        elif act == "reword":
+            steer.reword(store, p["id"], belief(), " ".join(rest[2:]), now)
+        elif act == "forget":
+            steer.forget(store, p["id"], belief(), now)
+        elif act == "confirms":
+            steer.set_confirms(store, p["id"], words, now)
+            print("✓ It asks you: " + steer.CONFIRMS[words].lower() + ".")
+            note(p, act)
+            return
         elif act == "limits":
             got = limits() or fail("write them as --limit looks=24 --limit sends=2")
             pm.edit(cfg, store, p["id"], {"limits": got})
@@ -15244,8 +15283,11 @@ def main():
     p_goal.add_argument("--user", default="", help="whose goals, on a machine with accounts")
     p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
-                       choices=["list", "show", "start", "say", "yes", "no", "answer", "pause", "resume", "wake", "limits", "end", "delete"])
-    p_mis.add_argument("rest", nargs="*", help="the mission, then what to say; for yes, no and answer, the question's id")
+                       choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
+                                "confirms", "yes", "no", "answer", "pause", "resume", "wake", "limits", "end", "delete"])
+    p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
+                                               "reword, forget), or each, direction or never (confirms); for yes, no and answer, the question's id")
+    p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
     p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")
     p_mis.add_argument("--measure", default="", help="start: how progress is counted")
     p_mis.add_argument("--day", default="", help="start: a date like 2027-03-14")

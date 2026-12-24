@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.117.0 — 2026-12-24
+
+**Missions that study first, and that you can steer**
+
+- **It studies before it acts.** A mission reads what Bento already has, the plan of a goal you keep included, writes up to six questions, looks some up on the web and has your agents find the rest. What it found and what it couldn't is on its page, and kept as one paper.
+- **It doesn't sleep because a market is shut.** Studying, planning and judging go on at any hour. Only a step that needs the place open waits for it.
+- **You see the loop.** Goal, Measure, Limits, Prepare, What's next, Act, Sleep and Look back, with the part it's at lit. Press one to see what it did there.
+- **Watch it work.** Who is on what, with which tool, and what came back. When it sleeps, what will wake it.
+- **Write to it at any time.** Whoever is working reads it while they work.
+- **Correct what it believes.** Say it's right, not true, or put it better, or add something it should know. Yours wins.
+- **Choose its next step**, do it now, drop it, or stop the one being done.
+- **Change its direction in your words.** It says back what stops, what starts and what comes next, and changes nothing until you say yes. Every way it has worked is kept, and you can go back to one.
+- **Say how often it asks you:** before every step, when it wants to change direction, or never. What leaves your computer always asks.
+- `bento mission redirect`, `next`, `skip`, `knows`, `right`, `wrong`, `reword`, `forget`, `back` and `confirms` do the same in a terminal, and your agent can pass on what you say in chat.
+- A mission asked for in chat starts at once, no longer at the next minute.
+
 ## 0.116.0 — 2026-12-24
 
 **Missions that work on a goal by themselves**

@@ -77,6 +77,7 @@ function kTabs(items,active,on){
     if(it.n!==undefined&&it.n!==null)b.append(kEl('span','k-n',it.n));
     b.onclick=()=>on(it.id);t.append(b);
   });
+  requestAnimationFrame(()=>{const b=t.querySelector('.on');if(b&&t.scrollWidth>t.clientWidth+2)t.scrollLeft=b.offsetLeft-t.offsetLeft-24});   // the open one is never cut off
   return t;
 }
 
@@ -166,7 +167,8 @@ function kSecret(placeholder){
 }
 /* A page is drawn again when something it shows changed, and that must not lose what somebody is in the
    middle of typing. Call it before drawing: what comes back puts the words, the caret and the focus
-   into the same field of the new page. A button that has used a field's words calls kUsed on it. */
+   into the same field of the new page. A button that has used a field's words calls kUsed on it. What was
+   opened to be read stays open. */
 function kKeep(root){
   const sig=()=>{const seen={},m=[];root.querySelectorAll('input.k-in,textarea.k-in').forEach(i=>{
     const k=(i.getAttribute('aria-label')||'')+'|'+(i.placeholder||'')+'|'+i.type;seen[k]=(seen[k]||0)+1;m.push([k+'#'+seen[k],i])});return m};
@@ -174,7 +176,8 @@ function kKeep(root){
   sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
     let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
     kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
-  return ()=>{if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
+  const opened=()=>[...root.querySelectorAll('details')].map(d=>[((d.querySelector('summary')||{}).textContent||'').slice(0,160),d]),was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
+  return ()=>{opened().forEach(([k,d])=>{if(was.has(k))d.open=true});if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
     if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
     if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
 }
@@ -412,6 +415,7 @@ function kGallery(){
     kAsk({title:'Send the invitation to 86 people?',sub:'Something waiting for you, with its answers.'},[kBtn('Read it',noop),kBtn('Yes, do it',noop,{kind:'primary'})]),
     kCourse({n:19,to:40,from:12,unit:'students',start:0,now:26*86400,end:'28 Feb',points:[[0,12],[7,13],[13,15],[19,16],[26,19]].map(([d,n])=>({at:d*86400,n})),
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
+    kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
@@ -447,6 +451,20 @@ function kTodo(steps){
   const l=kEl('ol','k-todo');
   steps.forEach(s=>{const li=kEl('li'),t=kEl('span','',s.what);if(s.who==='you')t.append(' ',kChip('You','acc'));li.append(t);l.append(li)});
   return l;
+}
+/* something that goes round and round, as its parts: each {id, label, sub, state: done|now|''}. The one it's
+   at is lit and says so; pressing a part opens what it did there. Where there is little room every part keeps
+   its name, and one line under them says how it stands with the lit one */
+function kLoop(parts,on){
+  const l=kEl('ol','k-loop');l.setAttribute('aria-label','Where it is');
+  parts.forEach((p,i)=>{
+    const li=kEl('li'),b=kEl('button','k-lp'+(p.state?' '+p.state:'')),n=kEl('span','k-lp-n');b.type='button';
+    if(p.state==='done')n.append(kIc('check'));else n.textContent=String(i+1);
+    const t=kEl('span','k-lp-t');t.append(kEl('b','',p.label),kEl('span','',p.sub));
+    if(p.state==='now')b.setAttribute('aria-current','step');
+    b.append(n,t);b.onclick=()=>on(p.id);b.dataset.part=p.id;li.append(b);l.append(li)});
+  const at=parts.find(p=>p.state==='now');
+  return kKids(kEl('div','k-loop-w'),[l,at?kEl('p','k-loop-at',at.label+': '+at.sub):null]);
 }
 /* one thing waiting for the person: what it is, a line about it, and the answers beside it */
 function kAsk(o,acts){

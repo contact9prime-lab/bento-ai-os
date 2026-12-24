@@ -76,6 +76,7 @@ or dark, plain or immersive.
 | To do | `kTodo` | A plan of two to five steps inside a card, with "You" on the ones only the person can do. |
 | Waiting for you | `kAsk` | One thing only the person can answer: what it is, a line about it, the answers beside it. Never more than what is really waiting. |
 | Course | `kCourse` | A number on its way to a goal: the number large, the band it was expected in, the line of what happened, and the same numbers as a list. |
+| Loop | `kLoop` | Something that goes round: each part with where it stands, the one it is at lit. Pressing a part opens what it did there. Where there is little room every part keeps its name and one line says how the lit one stands. |
 | Log | `kLog` | What happened, newest first, with why under a line that opens. |
 | Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |

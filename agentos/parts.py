@@ -156,27 +156,46 @@ async def work_on_goal(tb, **a) -> str:
         p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a))
     except pursuit.PursuitError as e:
         return f"[error] {e}"
-    return (f"Started: “{p['title']}” (mission {p['flow']}). It is getting ready now and works by itself from here. It is in Missions, with what it did, is doing "
+    pursuit.soon()
+    hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
+    return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} It is in Missions, with what it did, is doing "
             "and does next. It asks them before anything is sent, posted, bought or traded. Say that in two lines; don't do its first step yourself.")
 
 
 async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str:
-    from . import pursuit
+    """What the person said about one of their missions, passed on (pursuitsteer.py). Their limits are not here."""
+    from . import pursuit, pursuitsteer as steer
     p = pursuit.get(tb.store, mission) or next((x for x in pursuit.listing(tb.store) if mission.lower() in x["title"].lower()), None)
     if not p:
         return "[error] no mission working by itself is called that. " + (", ".join(x["title"] for x in pursuit.listing(tb.store)) or "There are none yet.")
+    pid, now, said = p["id"], time.time(), ""
     try:
-        if say:
-            pursuit.say(tb.store, p["id"], say)
-        if action == "pause":
-            pursuit.set_state(tb.store, p["id"], "paused")
-        elif action == "resume":
-            pursuit.set_state(tb.store, p["id"], "active")
+        if action in ("redirect", "next") and not say:
+            return "[error] say what they want, in their words"
+        if action == "redirect":
+            steer.redirect(tb.store, pid, say, now)
+            said = "It says back what it understood in a moment, on its page and in the Brief. Nothing changes until they say yes; tell them that."
+        elif action == "next":
+            steer.set_next(tb.store, pid, say, now, at_once=True)
+        elif action == "knows":
+            steer.add_belief(tb.store, pid, say, now)
+        elif action == "skip":
+            steer.skip(tb.store, pid, now)
+        elif action in ("yes", "no"):
+            a = steer.pending(tb.store, pid) or next((a for a in pursuit.asks(tb.store, pid) if a["kind"] == "step"), None)
+            if not a:
+                return "[error] it isn't waiting for a yes to a change or a step. Anything it wants to send, post or buy they answer themselves, on its page."
+            pursuit.answer(tb.store, a["id"], action == "yes", say, now)
+        elif say:
+            pursuit.say(tb.store, pid, say, now)
+        if action in ("pause", "resume"):
+            pursuit.set_state(tb.store, pid, "paused" if action == "pause" else "active", now=now)
         elif action == "wake":
-            pursuit.wake(tb.store, p["id"], "You asked for a look", time.time())
+            pursuit.wake(tb.store, pid, "You asked for a look", now)
     except pursuit.PursuitError as e:
         return f"[error] {e}"
-    return pursuit.text(pursuit.view(tb.store, pursuit.get(tb.store, p["id"]), tb.cfg, full=True))
+    pursuit.soon()
+    return "\n".join(x for x in (said, pursuit.text(pursuit.view(tb.store, pursuit.get(tb.store, pid), tb.cfg, full=True))) if x)
 
 
 def mission_card(store, args: dict) -> str:
@@ -563,17 +582,19 @@ SCHEMAS = [
                     "last runs went.",
      "parameters": _p(mission=_s("its name; left out, all of them"))},
     {"name": "work_on_goal",
-     "description": "Start a mission that works towards a goal BY ITSELF: it plans, does a step with their agents, judges it, sleeps and wakes until it is reached. "
-                    "For a goal whose work you and the agents can do, over days. Not for steps the person does (goal_save) or the same job on a clock "
-                    "(create_flow). They see one card. Propose the measure yourself; never invent where they start.",
-     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, so clear anybody could say it was reached", True),
-                      measure=_s("how it is counted and where that number comes from", True), unit=_s("what is counted"),
+     "description": "Start a mission that works towards a goal BY ITSELF: it studies, plans, does a step, judges it and sleeps until it is reached. "
+                    "For work you and the agents can do, over days. Not for steps the person does (goal_save) or one job on a clock "
+                    "(create_flow). They see one card. Propose the measure; never invent where they start.",
+     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, clear enough to check", True),
+                      measure=_s("how it is counted, and from where", True), unit=_s("what is counted"),
                       from_n={"type": "number", "description": "now, only if they said it"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
-                      first=_s("the first thing it would do"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
-                      hours=_s("only when the thing itself has hours: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"))},
+                      first=_s("its first step"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
+                      hours=_s("when that is open: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"))},
     {"name": "mission_tell",
-     "description": "Pass on what the person said about a mission that works by itself, or pause, resume or wake it. Its limits are theirs to change, on its page.",
-     "parameters": _p(mission=_s("its name or title", True), say=_s("their words"), action=_s("", enum=["pause", "resume", "wake"]))},
+     "description": "Pass on what they said about a mission that works by itself. Words alone are heard next; redirect: another way "
+                    "(they confirm); knows: a fact; skip: drop the step; yes/no: what it asked about.",
+     "parameters": _p(mission=_s("its name", True), say=_s("their words"),
+                      action=_s("", enum=["redirect", "next", "knows", "skip", "yes", "no", "pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
     {"name": "schedule_change", "description": "Pause a schedule, start it again, or remove it.",

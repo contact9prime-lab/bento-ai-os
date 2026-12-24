@@ -672,6 +672,24 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
   request for the ability with nobody there. The scripted run had passed.
 - Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
 
+**It studies before it acts, at any hour, and all of it can be steered** (part A2: `agentos/pursuitstudy.py`, `pursuitsteer.py`, `pursuit_study`/
+`pursuit_plans`, `Engine.look_up`/`turns`/`stops`, `loop_view`/`kLoop`, `asides` for a running step, `pursuit.SOON`; `tests/test_pursuit_study.py`,
+`tests/test_pursuit_steer.py`, live `run.py` and `real.py [--case shut]`). Reported with a screenshot of a mission about shares asleep until the market
+opened, with an eleven-step plan in Goals beside it that it never read: "it doesn't do any study or research". Nine rules:
+- **Hours belong to what it acts on, never to the mission.** They gate one thing: an option the thinking marked `when_open`. Never gate a look with them.
+- **What Bento has is read by code** (`background`: the goal's plan and results, the company, earlier missions, memory, the graph); the AI only writes the
+  questions. A "web" one goes to an agent app with nothing but its web tools, a "here" one to one run of the mission's own flow. Not found is said.
+- **A change of direction is an ask** (kind `turn`), so the page, the Brief, a phone, chat and the terminal share one yes. It says back what it understood;
+  nothing changes before the yes. Going back to an earlier way is the same card, worked out without the AI.
+- **The person's words are enforced by code, never left to a prompt**: their next step (`follow`), what they turned down (`skips`), a belief they marked.
+  Results still count towards that belief, and a disagreement is shown.
+- **A look in progress knows something came in behind it** (`wakes`), and drops its own decision rather than the person's.
+- **Stopping a step cancels its run and drops what it had ready to send.** The engine names the runs; the server's tick cancels them.
+- **A note to somebody working is written by the server only** (`asides.add`, key `flow:<flow>`); the line says who read it.
+- **Asked for in chat, it starts at once** (`pursuit.soon`): with real Claude Code it sat 50 s waiting for the next minute.
+- **"Nothing counted yet" is never the headline** (`say_words`): it says what it is doing.
+Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in under 2 minutes, planned, first step out 3 minutes after the ask.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

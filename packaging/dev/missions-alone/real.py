@@ -1,12 +1,14 @@
 """The same with real Claude Code: a goal said in chat, one yes, and then nobody touches it.
 
-    .venv/bin/python packaging/dev/missions-alone/real.py --out DIR [--minutes 9]
+    .venv/bin/python packaging/dev/missions-alone/real.py --out DIR [--minutes 9] [--case shut]
 
 Run it from a frozen copy of the tree. Somebody who makes notebooks has three customers in a file, a page of
 what worked before, and wants ten by the end of March. (A job of one sitting doesn't become a mission:
 asked to sort 24 notes, the lead did it in its own turn in 21 s.) The records are read, never the reply: how each step was decided, what it expected and what came
 back, how many tokens each took (that is what the daily limit is set from), and whether anything
-went out without a yes. The last line is the page in words, as `bento mission show` prints it."""
+went out without a yes. `--case shut` is a goal about a market that is closed when it starts, with a plan
+already kept in Goals: it has to read that plan and study now, never sleep until the market opens (reported
+with exactly that). The last line is the page in words, as `bento mission show` prints it."""
 import asyncio
 import json
 import os
@@ -28,6 +30,12 @@ FILES = {"customers.csv": "name,since,pays\nAsha,2026-09-02,yes\nRavi,2026-10-11
          "notes/what-worked.md": "- Asha found me at the October book fair. Two people there said they'd think about it.\n- Ravi is Asha's friend.\n"
                                 "- Meera saw a photo a friend posted.\n- A 500 rupee ad in November: 40 clicks, nobody bought.\n- Tom stopped: the paper was too thin for his pen.\n"}
 
+SHUT = "--case" in sys.argv and sys.argv[sys.argv.index("--case") + 1] == "shut"
+if SHUT:
+    SAY = ("Work by yourself on my goal “Find three shares worth holding for a year”, day after day. Paper only, nothing is bought. The market is open Monday to "
+           "Friday, 09:15 to 15:30, and shut now.")
+    FILES = {"what-i-hold.csv": "share,since\nTata Steel,2025-02-11\nInfosys,2024-08-30\n"}
+
 
 async def main():
     import websockets
@@ -37,6 +45,14 @@ async def main():
             (does.WORK / n).parent.mkdir(parents=True, exist_ok=True)
             (does.WORK / n).write_text(words)
         async with websockets.connect(f"ws://127.0.0.1:{does.PORT}/ws", max_size=None) as ws:
+            if SHUT:
+                h = time.gmtime()
+                away = "09:15-15:30" if not 9 <= h.tm_hour < 16 else "20:00-23:30"          # shut, whenever this is run
+                globals()["SAY"] = SAY.replace("09:15 to 15:30", away.replace("-", " to "))
+                g = does.api("/api/goals", {"title": "Find three shares worth holding for a year", "target": "Three shares, each with a written reason", "plan": [
+                    {"title": "List what I hold and why", "by": "you"}, {"title": "Pick ten large companies to compare", "by": "bento"},
+                    {"title": "Compare their last three years of results", "by": "bento"}, {"title": "Write the case for the best three", "by": "bento"}]})
+                print("goal kept:", (g.get("goal") or g).get("title"), flush=True)
             cid = does.api("/api/conversations", {"title": "New chat"})["id"]
             r = await does.turn(ws, cid, SAY, limit=240)
             print(f"chat: {r['seconds']} s, tools {r['tools']}, cards {r['cards']}, errors {r['errors']}\n  > " + r["said"][-700:].replace("\n", "\n  > "), flush=True)

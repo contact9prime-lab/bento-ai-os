@@ -30,7 +30,14 @@ NEXT = {"going": "Open evenings work better than ads, so it's planning another."
      "risk": 2, "why": "They already know the room"},
     {"title": "Buy a paid ad", "brief": "Draft an ad.", "value": 3, "evidence": 1, "cost": 4, "risk": 3, "why": "The last one brought nobody"}],
     "pick": 1, "why": "Most people who joined had visited first.", "expect": {"what": "new students", "low": 1, "high": 3, "unit": "students", "judge_in_minutes": 2880},
-    "wake_in_minutes": 2880, "wake_why": "Most answers come within two days", "reached": False, "reachable": True}
+    "wake_in_minutes": 2880, "wake_why": "Most answers come within two days", "then": {"title": "Ask March's visitors what stopped them", "why": "Half came once and never again"}, "reached": False, "reachable": True}
+STUDY = {"questions": [{"q": "What brings people to evening classes, and how many who try one join?", "why": "It decides what to do first", "where": "web"},
+                       {"q": "Who is on the class list, and how did each of them find the room?", "why": "The real starting number", "where": "here"},
+                       {"q": "What does a try-out evening cost to run?", "why": "How many can be held", "where": "here"}]}
+TURN = {"understood": "You want whole evenings sold to companies nearby, instead of filling seats one by one.", "approach": "Sell whole evenings to companies that can walk over.",
+        "stops": ["Try-out evenings for single guests", "Paid ads"], "starts": ["Write to five offices nearby", "A fixed price for ten people"], "stop_now": True,
+        "next": {"title": "List the offices within a mile", "why": "They can walk over after work"}, "effect": "First bookings usually take two weeks, so February is tighter.",
+        "risks": ["message"], "wrong": [2], "goal": {}}
 JUDGE = {"actual": 2, "source": "class list", "words": "Two people joined.", "now": {"n": 21, "source": "class list"},
          "beliefs": [{"n": 1, "sure": 75, "evidence": "2 more joined after a visit"}], "new_belief": None}
 
@@ -46,6 +53,10 @@ def _reply(body):
     if not tools:
         if "set up a mission that will work" in words:
             return json.dumps(DRAFT), None
+        if "WHAT MUST BE KNOWN" in words:
+            return json.dumps(STUDY), None
+        if "WANTS TO CHANGE DIRECTION" in words:
+            return json.dumps(TURN), None
         if "Write the working plan" in words:
             return json.dumps(PLAN), None
         if "JUDGE THIS STEP" in words:
@@ -55,7 +66,11 @@ def _reply(body):
     if "finish" in tools:                                      # the mission's master
         if "delegate" not in called:
             step = "send the invitation" if "This step of the goal" in words else "look at the class list and what worked before"
+            if "Study for this goal" in words:
+                return "", ("delegate", {"subagent": "analyst", "task": "Study: read the class list and the costs."})
             return "", ("delegate", {"subagent": "growth", "task": f"Please {step}."})
+        if "Study for this goal" in words:
+            return "", ("finish", {"output": "Q1\n31 of 38 who joined last year came to an evening first (classes.csv).\n\nQ2\n19 on the class list today. 12 heard of it from a friend, 7 walked past (classes.csv).\n\nQ3\nAbout 40 in clay and firing for ten people (costs.csv)."})
         return "", ("finish", {"output": "The invitation is written and waiting for your yes. 19 on the class list."})
     if "work_on_goal" in tools:                                # the lead, in chat
         if "WAYS TO REACH" in words and "work_on_goal" not in called and re.search("by yourself|40 students", words):

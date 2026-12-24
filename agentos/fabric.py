@@ -1053,6 +1053,14 @@ ZERO_CHAT_TOOLS = ("delegate", "huddle", "department_task", "linked_teams",
                    "schedule_task")
 ZERO_CHAT_CLI_TOOLS = ("WebSearch", "WebFetch")
 
+def _came(output) -> str:
+    """The first words of what a tool gave back, without the fence outside content arrives in."""
+    t = str(output or "")
+    if t.startswith("<untrusted"):
+        t = t.split("\n", 1)[-1].split("</untrusted>", 1)[0]
+    return " ".join(t.split())[:200]
+
+
 class ControlPlane(usersmod.Scoped):
     def __init__(self, cfg: dict, store, toolbox, broadcast=None):
         self.cfg = cfg
@@ -1516,6 +1524,8 @@ class ControlPlane(usersmod.Scoped):
                                                      if ev.get("ok") is False and ev.get("detail") else {}),
                                                   **({"outcome": step_outcome(ev.get("output", ""))}
                                                      if ev.get("ok") is False else {}),
+                                                  # a mission that works by itself shows what each step brought back (pursuit.live_rows)
+                                                  **({"came": _came(ev.get("output"))} if (origin or {}).get("pursuit") else {}),
                                                   **({"untrusted": True} if ev.get("untrusted") else {})})
             elif ev["type"] == "error":
                 await self._emit(run_id, "fault", {"message": ev.get("message", "")[:500]})

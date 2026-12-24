@@ -60,7 +60,8 @@ You can also just say it in Chat: *I ran 4 km today, felt good.*
 A goal here is one whose steps are mostly yours: run, study, practise, decide. When most of the work is
 something Bento can do, press **Let Bento work on this by itself** on the goal. It becomes a
 [mission that works on a goal](missions.md#a-goal-it-works-on-by-itself), and the goal here is paused so
-the two don't both look after it. The number is kept the same in both.
+the two don't both look after it. The mission reads the goal's plan and what you've done of it before it
+starts, and builds on it. The number is kept the same in both.
 
 ## It looks after the goal
 
