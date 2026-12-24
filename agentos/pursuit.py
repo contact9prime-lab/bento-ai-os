@@ -1646,7 +1646,7 @@ def judge(store, p: dict, s: dict, j: dict, now: float) -> dict:
             store.db.execute("UPDATE pursuit_beliefs SET sure=?, evidence=?, cases=cases+1, at=? WHERE id=?", (sure, b["evidence"] or old["evidence"], now, old["id"]))
             store.db.commit()
             if abs(sure - old["sure"]) >= 10:
-                note(store, p["id"], "belief", f"{'More' if sure > old['sure'] else 'Less'} sure that {old['text'][:1].lower() + old['text'][1:]}: {sure}%.", now, s["id"])
+                note(store, p["id"], "belief", f"{'More' if sure > old['sure'] else 'Less'} sure that {inside(old['text'])}: {sure}%.", now, s["id"])
     if j["new"]:
         believe(store, p, [j["new"]], now)
     if j["now"]:
@@ -1830,6 +1830,12 @@ def lines(store, p: dict, now: float, cfg: dict | None = None, show: str = "") -
     return _folded([line_view(store, x, now, cfg) for x in rows if x["kind"] != "look"])
 
 
+def inside(t: str) -> str:
+    """A sentence put inside another: no full stop, and a small first letter unless it's a name in capitals."""
+    t = str(t or "").rstrip(". ")
+    return t[:1].lower() + t[1:] if t[1:2].islower() and not t[:2].isupper() else t
+
+
 def tool_words(name: str) -> str:
     """What a tool is for, in words: `mcp_outbox_send_invitation` is "Outbox: send invitation"."""
     from . import approvalcard
@@ -1839,7 +1845,7 @@ def tool_words(name: str) -> str:
         srv, _, t = name[4:].partition("_")
         return f"{srv[:1].upper()}{srv[1:]}: {t.replace('_', ' ')}" if t else srv
     return {"recall": "Look in memory", "kg_query": "Look in the knowledge graph", "read_file": "Read a file", "list_dir": "Look in a folder",
-            "search_files": "Search files", "save_report": "Save a report", "finish": "Hand the work back", "note": "Make a note",
+            "search_files": "Search files", "save_report": "Save a report", "mission_db_query": "Read its records", "mission_db_run": "Write in its records", "finish": "Hand the work back", "note": "Make a note",
             "WebSearch": "Search the web", "web_search": "Search the web"}.get(name) or (name[:1].upper() + name[1:]).replace("_", " ")
 
 
@@ -1999,7 +2005,7 @@ def text(v: dict) -> str:
     b = c.get("brief")
     if b:
         out.append(("How it's done: " if b["agreed"] else "HOW IT WOULD BE DONE: ") + b["way"])
-        out += [f"  {'+' if x['chosen'] else '-'} {x['title']}" + (f". For: {x['for']}" if x["for"] else "") + (f". Against: {x['against']}" if x["against"] else "") for x in b["ways"]]
+        out += [f"  {'+' if x['chosen'] else '-'} {x['title']}" + (f". For: {x['for'].rstrip('.')}" if x["for"] else "") + (f". Against: {x['against'].rstrip('.')}" if x["against"] else "") for x in b["ways"]]
         out += [f"  Needs: {x}" for x in b["needs"]] + [f"  Not connected: {x['name']} ({x['for']})" for x in b["connect"]]
         out += [f"  Keeps: {k['table'].replace('_', ' ')}, {k['what']} ({', '.join(k['columns'])})" for k in b["keeps"]] + [f"  Rule: {r}" for r in b["rules"]]
         out += [f"  Stops: {b['stops']}"] * bool(b["stops"]) + [f"  Odds: {b['odds']}"] * bool(b["odds"])

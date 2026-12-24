@@ -240,6 +240,11 @@ def test_the_form_answers_all_of_it_at_once(w, monkeypatch):
     assert not pc.waiting(w.store, p["id"]) and asyncio.run(server.api_pursuit_clear(p["id"], {"answers": {ids[0]: "x"}})).status_code == 409
 
 
+def test_what_it_says_reads_like_a_sentence():
+    assert pm.inside("FNDX may be below its average.") == "FNDX may be below its average" and pm.inside("People join later.") == "people join later"
+    assert pm.tool_words("mission_db_query") == "Read its records"
+
+
 def test_when_everybody_works_in_a_company_the_open_one_does_it(w):
     from agentos import company
     company.create(w.cfg, w.store, "Clay Room", "Pottery", "")
