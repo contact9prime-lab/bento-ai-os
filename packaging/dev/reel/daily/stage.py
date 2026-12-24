@@ -85,6 +85,11 @@ def brain(port):
         said = str(msgs[last].get("content"))
         if not tools:
             return "ok", []
+        if os.environ.get("FILM_APP") and "game" in said:            # the app was written beforehand; the save is real
+            if called:
+                return "Done. Drag to move. The boss is the hard part.", []
+            app = json.loads(Path(os.environ["FILM_APP"]).read_text())
+            return "On it.", [("create_app", app)]
         if "delegate" in tools and "Launch is Friday" in said:
             if called:
                 return "Everything is ready for Friday.", []
@@ -123,6 +128,8 @@ def brain(port):
 
 
 class Stage:
+    config, env = {}, {}                                        # what a film adds to the throwaway Bento
+
     def __init__(self, out, css="", hour=10, **ls):
         self.out, self.css, self.n = Path(out), css, 0
         self.ls = {"immersive": "1", "immersive.scene": "island", "immersive.town": "1", "theme.chosen": "1",
@@ -137,9 +144,9 @@ class Stage:
             "agent_name": "Bento", "port": PORT, "setup_complete": True, "default_model": "custom/fake-1",
             "providers": {"custom": {"enabled": True, "base_url": f"http://127.0.0.1:{BRAIN}/v1", "api_key": "x", "models": ["fake-1"]}},
             "pricing": {"custom/fake-1": {"in": 0, "out": 0}},
-            "first_token_timeout": 3600, "fabric": {"approval_timeout": 3500}, "browser": {"auto": False}, "selfcheck": {"on": False}, "suggest": {"on": False}, "office": {"departments": []}}))
+            "first_token_timeout": 3600, "fabric": {"approval_timeout": 3500}, "browser": {"auto": False}, "selfcheck": {"on": False}, "suggest": {"on": False}, "office": {"departments": []}, **self.config}))
         env = {**os.environ, "AGENTOS_HOME": str(home), "HOME": str(home), "AGENTOS_VAULT_KEYRING": "0",
-               "AGENTOS_NO_ACCOUNT_STEP": "1", "PYTHONPATH": str(ROOT)}
+               "AGENTOS_NO_ACCOUNT_STEP": "1", "PYTHONPATH": str(ROOT), **self.env}
         py = os.environ.get("BENTO_PY", sys.executable)
         self.procs = [subprocess.Popen([py, __file__, w, str(p)], cwd=ROOT, env=env, stderr=subprocess.STDOUT,
                                        stdout=open(self.out / f"{w}.log", "w")) for w, p in (("brain", BRAIN), ("serve", PORT))]
@@ -150,28 +157,31 @@ class Stage:
                     break
                 except Exception:
                     time.sleep(.5)
-            self.pw = sync_playwright().start()
-            self.b = self.pw.chromium.launch(executable_path=os.environ.get("AGENTOS_CHROMIUM") or None,
-                                             args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-                                                   "--ignore-gpu-blocklist"])
-            c = self.b.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
-            c.add_init_script("(()=>{const o=%s;for(const k in o)localStorage.setItem(k,o[k])})()" % json.dumps(self.ls))
-            c.add_init_script(CLOCK)
-            self.p = p = c.new_page()
-            self.cdp = c.new_cdp_session(p)
-            p.set_default_timeout(120000)
-            p.on("pageerror", lambda e: print("page error:", e, flush=True))
-            p.goto(f"http://127.0.0.1:{PORT}/")
-            p.wait_for_function("()=>window.OF3&&OF3.scene&&ISL.water")
-            p.wait_for_timeout(1500)
-            p.evaluate("()=>filmHold()")
-            # drawn at the film's own size: the page caps it lower for a live screen
-            p.evaluate("(k)=>{OF3.r.setPixelRatio(k);OF3.r.setSize(OF3.cw,OF3.ch,false);const f=OF3.r.setPixelRatio.bind(OF3.r);OF3.r.setPixelRatio=()=>f(k)}", SCALE)
-            p.add_style_tag(content=self.css or "/**/")
+            self.open(sync_playwright)
         except BaseException:
             self.__exit__()
             raise
         return self
+
+    def open(self, sync_playwright):
+        self.pw = sync_playwright().start()
+        self.b = self.pw.chromium.launch(executable_path=os.environ.get("AGENTOS_CHROMIUM") or None,
+                                         args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                                               "--ignore-gpu-blocklist"])
+        c = self.b.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
+        c.add_init_script("(()=>{const o=%s;for(const k in o)localStorage.setItem(k,o[k])})()" % json.dumps(self.ls))
+        c.add_init_script(CLOCK)
+        self.p = p = c.new_page()
+        self.cdp = c.new_cdp_session(p)
+        p.set_default_timeout(120000)
+        p.on("pageerror", lambda e: print("page error:", e, flush=True))
+        p.goto(f"http://127.0.0.1:{PORT}/")
+        p.wait_for_function("()=>window.OF3&&OF3.scene&&ISL.water")
+        p.wait_for_timeout(1500)
+        p.evaluate("()=>filmHold()")
+        # drawn at the film's own size: the page caps it lower for a live screen
+        p.evaluate("(k)=>{OF3.r.setPixelRatio(k);OF3.r.setSize(OF3.cw,OF3.ch,false);const f=OF3.r.setPixelRatio.bind(OF3.r);OF3.r.setPixelRatio=()=>f(k)}", SCALE)
+        p.add_style_tag(content=self.css or "/**/")
 
     def step(self, ms=1000 / FPS, draw=True):
         self.p.evaluate("([ms,draw])=>{const r=OF3.r.render;if(!draw)OF3.r.render=()=>{};filmStep(ms);OF3.r.render=r}", [ms, draw])

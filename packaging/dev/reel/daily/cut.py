@@ -117,12 +117,13 @@ def sound(path, secs, pops, taps, keys, lift, hush=(0, 0)):
         w.writeframes(x.tobytes())
 
 
-def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line=""):
+def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line="", line="They ask<br>before they act.", music=None):
+    """music(path, seconds, start of each shot) writes the sound instead of the usual tune."""
     start, at = {}, 0.0
     for n, secs in shots:
         start[n] = at
         at += secs
-    end_card(out / "end.jpg", next_line=next_line)
+    end_card(out / "end.jpg", line, next_line=next_line)
     lines = []
     for n, secs in shots[:-1]:
         fs = sorted((out / n).glob("*.jpg"))
@@ -131,13 +132,16 @@ def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line
     last = shots[-1][1]
     lines += [f"file '{out / 'end.jpg'}'\nduration {last}", f"file '{out / 'end.jpg'}'"]
     (out / "frames.txt").write_text("\n".join(lines))
-    sound(out / "sound.wav", at, [start[n] + t for n, t in pops], [start[n] + t for n, t in taps],
-          keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0),
-          [start[n] + t for n, t in hush] if hush else (0, 0))
+    if music:
+        music(out / "sound.wav", at, start)
+    else:
+        sound(out / "sound.wav", at, [start[n] + t for n, t in pops], [start[n] + t for n, t in taps],
+              keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0),
+              [start[n] + t for n, t in hush] if hush else (0, 0))
     mp4 = out / f"{name}.mp4"
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(out / "frames.txt"),
                     "-i", str(out / "sound.wav"), "-filter_complex",
-                    f"[0:v]fps={FPS},scale=1080:1920:in_range=pc:out_range=tv,format=yuv420p[v];[1:a]volume=4.6dB,alimiter=limit=.84:level=0[a]",
+                    f"[0:v]fps={FPS},scale=1080:1920:in_range=pc:out_range=tv,format=yuv420p[v];[1:a]volume=4.6dB,alimiter=limit=.66:level=0,volume=-1.2dB[a]",
                     "-map", "[v]", "-map", "[a]", "-t", f"{at:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-profile:v", "high",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(mp4)], check=True)
