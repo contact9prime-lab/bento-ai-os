@@ -56,6 +56,8 @@ def _walk(path: str, d, got: dict, depth: int) -> None:
         for k, v in d.items():
             _walk(f"{path}.{k}" if path else str(k), v, got, depth + 1)
     elif isinstance(d, list):
+        if d and all(not isinstance(v, (dict, list)) for v in d):
+            return                                                # a history: its 30th number is a day long gone, not something to watch
         for i, v in enumerate(d[:30]):
             key = next((k for k in ("symbol", "id", "name", "ticker") if isinstance(v, dict) and isinstance(v.get(k), (str, int))), None)
             _walk(f"{path}[{key}={v[key]}]" if key else f"{path}[{i}]", v, got, depth + 1)

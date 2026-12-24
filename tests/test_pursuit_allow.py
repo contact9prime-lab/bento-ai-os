@@ -630,3 +630,8 @@ def test_a_yes_on_a_card_counts_towards_the_same_limit(w):
     b = pm.asks(w.store, p["id"])[-1]
     pm.answer(w.store, b["id"], True, now=w.t)                        # let through once: it counts, and widens nothing
     assert pa.used(w.store, got["id"]) == (63.0, 3) and call(w, p, {**ORDER, "symbol": "DELL"}).startswith("[held]")
+
+
+def test_a_price_from_last_month_isnt_a_number_to_watch():
+    """Found with a real AI: it asked to be woken when "closes 29" passed 9.6, one day's price in a list of 250."""
+    assert pw.numbers_in(json.dumps({"symbol": "BOLT", "price": 5, "closes": [4.1, 4.2, 9.6]})) == {"price": 5}
