@@ -1143,7 +1143,8 @@ class Agent:
                 from . import ways as _ways
                 from . import needs as _needs
                 from . import goals as _goals
-                lead = _goals.line(self.cfg, store, self._task_text or query or "", self.conversation_id or "",
+                from . import pursuit as _pursuit
+                lead = _pursuit.line(store, self._task_text or query or "") + _goals.line(self.cfg, store, self._task_text or query or "", self.conversation_id or "",
                                    self.space_id or "") + _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
                     + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note() \
                     + _needs.general_note()
@@ -1453,7 +1454,7 @@ class Agent:
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
-        if name in ("project_create", "agent_edit", "enable_flow"):
+        if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
             # what the person is shown before they say yes, worked out here from the same reading
             # the tool acts on, and never the model's words for it
             from . import parts as _parts
@@ -1614,8 +1615,19 @@ class Agent:
 
         approved = None
         _started = time.time()
+        # a mission that works by itself (pursuit.py): what would leave this computer is kept as
+        # this exact call for the person's yes, whatever a grant or the autonomy says
+        held = ""
+        if self.flow and dec.effect != "deny":
+            from . import pursuit
+            held = pursuit.held(self.toolbox.store, self.flow, name, args, base, (self.principal.kind, self.principal.id),
+                                getattr(self, "run_id", ""), self.taint)
         if dec.effect == "deny":
             output = f"[denied] {dec.reason or reason}"
+        elif held:
+            await self.emit({"type": "tool_start", "call_id": call_id, "name": name, "args": args,
+                             "detail": tool_detail(name, args), "pending_approval": False})
+            output = held
         elif dec.effect == "ask":
             why = dec.reason or reason
             fab = getattr(self.toolbox, "fabric", None)
@@ -1747,7 +1759,7 @@ class Agent:
             c = self.toolbox.store.get_conversation(self.conversation_id) if self.conversation_id else None
             if c and c.get("space_id") and not self.toolbox.store.is_section(self.space_id or ""):
                 self.space_id = c["space_id"]
-        ok = not output.startswith(("[error]", "[denied]", "[exit code"))
+        ok = not output.startswith(("[error]", "[denied]", "[exit code", "[held]"))
         # Close the ledger entry the PDP opened: the decision said what was
         # permitted, this says what actually happened. An approval that was
         # granted and then failed, and one that was never asked for, must not
@@ -1756,7 +1768,7 @@ class Agent:
             self.toolbox.store.audit_finish(
                 dec.audit_id,
                 # a card nobody answered, or a stop while it waited, ran nothing: it used to read "ok"
-                outcome=("denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
+                outcome=("held" if held else "denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
                 detail="" if ok else output[:400],
                 duration_ms=int((time.time() - _started) * 1000))
         self.toolbox.store.log("tool", name, {"args": args, "ok": ok, "level": level,
@@ -1771,7 +1783,7 @@ class Agent:
         # server's "remote error:" line, a page behind a command that exits 1, an MCP server
         # answering with an error. Those were read unfenced and left the turn unmarked
         # (2026-12 audit). Only a refusal is Bento's own words.
-        ran = not output.startswith(("[denied]", "[stopped]"))
+        ran = not output.startswith(("[denied]", "[stopped]", "[held]"))
         untrusted = ran and is_untrusted(name, args) and bool(output.strip())
         if ok and name in TAINT_CARRIERS and output.startswith(TAINTED_REPLY):
             # the colleague read something nobody here wrote: its answer arrives as

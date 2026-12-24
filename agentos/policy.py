@@ -744,6 +744,8 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     # The rest of the parts (parts.py), each under the action its own family already had.
     if name == "mission_status":
         return "flow.read", f"flow:{args.get('mission') or '*'}"
+    if name in ("work_on_goal", "mission_tell"):       # a mission of the person's, theirs and their own agent's
+        return "flow.write", "flow:" + (" ".join(str(args.get("mission") or args.get("title") or "*").split()).lower()[:60] or "*")
     if name == "schedule_list":
         return "flow.read", "schedule:*"
     if name == "schedule_change":
@@ -916,7 +918,7 @@ TAINT_MODES = ("off", "ask", "strict")
 # After untrusted content these are held for a person like a risky step, because a web
 # page that can get one line into memory or a skill is a page that speaks in every later
 # turn. Reading stays free; only the write that outlives the turn is shown.
-TAINT_WATCH = {"goal_save", "goal_update", "project_edit", "company_edit", "schedule_change", "remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
+TAINT_WATCH = {"mission_tell", "goal_save", "goal_update", "project_edit", "company_edit", "schedule_change", "remember", "remember_way", "forget", "kg_add", "save_skill", "save_automation",
                # steps kept to be replayed later, and steps replayed now: never on a page's say-so
                "save_recording", "replay_recording", "flow_add_step", "flow_add_browser_steps",
                # a routine replays steps as if you had started it: never on a page's say-so

@@ -5461,6 +5461,104 @@ def _goals_cli(args):
         fail(e)
 
 
+def _mission_cli(args):
+    """`bento mission`: the missions that work on a goal by themselves (agentos/pursuit.py). It reads
+    and writes the same rows as the Missions app, so it works with the server down; the thinking and
+    the steps happen in the server, at its next minute."""
+    import asyncio
+    import time
+
+    from . import pursuit as pm
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, rest = args.action, list(args.rest or [])
+
+    def fail(msg):
+        print(f"✗ {msg}")
+        raise SystemExit(1)
+
+    def note(p, words):
+        store.audit_add(uid=getattr(args, "user", "") or "", principal_kind="user", surface="tui", action="flow.write",
+                        resource=f"flow:{p['flow']}", effect="allow", rule="person", reason=words[:300], outcome="ok")
+
+    def limits():
+        out = {}
+        for x in args.limit or []:
+            k, _, v = x.partition("=")
+            k = {"minutes": "gap_min", "looks": "looks_day", "tokens": "tokens_day", "sends": "sends_day"}.get(k, k)
+            if k not in pm.LIMITS or not v.replace(",", "").replace("_", "").isdigit():
+                fail(f"{x!r}: write it as looks=24, sends=2, minutes=5 or tokens=2000000")
+            out[k] = int(v.replace(",", "").replace("_", ""))
+        return out
+
+    try:
+        if act == "list":
+            rows = [pm.view(store, p, cfg) for p in pm.listing(store)]
+            if not rows:
+                print("  No missions work by themselves yet. Start one:  bento mission start \"Grow my evening class to 300 students\"")
+            for v in rows:
+                print(f"  {v['title']}  [{v['state'] if v['state'] != 'active' else v['standing']['words']}]")
+                now = v["doing"] or {}
+                print(f"      {now.get('title') or ''}" + (f"  {now['sub']}" if now.get("sub") else ""))
+                for a in v["waiting"]:
+                    print(f"      ? {a['title']}   bento mission yes {a['id']}")
+            return
+        if act == "start":
+            from . import executors as execmod
+            said = " ".join(rest).strip() or fail("say what you want to reach")
+            print("  Working out how to count it…")
+            who = "\n".join(f"- {s['name']}" for s in store.list_subagents())
+            reply, _w, why = asyncio.run(execmod.ask_brain(cfg, pm.DRAFT_SYSTEM, pm.draft_prompt(said, time.time(), who), timeout=150))
+            d = (None if why else pm.read_draft(reply)) or pm.from_words(said)
+            d.update({k: v for k, v in (("target", args.target), ("measure", args.measure), ("due", args.day), ("company", args.company)) if v})
+            d["limits"] = {**(d.get("limits") or {}), **limits()}
+            o = pm.offer(cfg, store, d, time.time())
+            print("\n  " + pm.summary(o).replace("\n", "\n  "))
+            print("\n  Without asking it may:\n" + "\n".join("    - " + x for x in o["may"]))
+            if not args.yes and input("\n  Start it? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("  Not started.")
+                return
+            p = pm.create(cfg, store, d)
+            note(p, "started a mission that works by itself")
+            print("✓ Started. It gets ready at the server's next minute.  bento mission show " + p["flow"])
+            return
+        if act in ("yes", "no", "answer"):
+            a = pm.ask_get(store, rest[0] if rest else "") or fail("which question? bento mission lists them, each with its id")
+            r = pm.answer(store, a["id"], None if act == "answer" else act == "yes", " ".join(rest[1:]))
+            note(pm.get(store, a["pid"]), f"answered: {a['title']}")
+            print("✓ " + ("It is done at the server's next minute." if (r or {}).get("state") == "approved" else "Noted."))
+            return
+        p = pm.get(store, rest[0] if rest else "") or fail(f"no mission called {rest[0]!r} (bento mission lists them)" if rest else "which mission? bento mission lists them")
+        if act == "show":
+            v = pm.view(store, p, cfg, full=True)
+            print("  " + pm.text(v).replace("\n", "\n  "))
+            for x in v["log"][:args.lines]:
+                print(f"    {x['when']:<16} {x['text']}" + (f"\n{'':21}because {x['why']}" if x.get("why") and args.why else "")
+                      + (f"\n{'':21}expected {x['expect']}" if x.get("expect") and args.why else ""))
+            pm.seen(store, p["id"])
+            return
+        if act == "say":
+            pm.say(store, p["id"], " ".join(rest[1:]) or fail("say what?"))
+        elif act == "limits":
+            got = limits() or fail("write them as --limit looks=24 --limit sends=2")
+            pm.edit(cfg, store, p["id"], {"limits": got})
+        elif act == "wake":
+            pm.wake(store, p["id"], "You woke it", time.time())
+        elif act == "delete":
+            if not args.yes and input(f"  Delete {p['title']!r} and everything it learned? [y/N] ").strip().lower() not in ("y", "yes"):
+                return
+            pm.remove(store, p["id"])
+            note(p, "deleted a mission that worked by itself")
+            print("✓ Deleted.")
+            return
+        else:
+            pm.set_state(store, p["id"], {"pause": "paused", "resume": "active", "end": "ended"}[act], "You ended it." if act == "end" else "")
+        note(p, act)
+        v = pm.view(store, pm.get(store, p["id"]), cfg)
+        print("✓ " + (v["doing"] or {}).get("title", "Done") + ". " + ((v["doing"] or {}).get("sub") or ""))
+    except pm.PursuitError as e:
+        fail(e)
+
+
 def _project_cli(args):
     """`bento project` — your projects (agentos/projects.py): something you want to make, with a
     team (a company of its own or one you have), its own knowledge, a git repository and the
@@ -15144,6 +15242,19 @@ def main():
     p_goal.add_argument("--note", default="", help="done, skip, move, progress: what happened")
     p_goal.add_argument("--yes", action="store_true", help="plan, delete: don't ask")
     p_goal.add_argument("--user", default="", help="whose goals, on a machine with accounts")
+    p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
+    p_mis.add_argument("action", nargs="?", default="list",
+                       choices=["list", "show", "start", "say", "yes", "no", "answer", "pause", "resume", "wake", "limits", "end", "delete"])
+    p_mis.add_argument("rest", nargs="*", help="the mission, then what to say; for yes, no and answer, the question's id")
+    p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")
+    p_mis.add_argument("--measure", default="", help="start: how progress is counted")
+    p_mis.add_argument("--day", default="", help="start: a date like 2027-03-14")
+    p_mis.add_argument("--company", default="", help="start: whose people work on it, or none")
+    p_mis.add_argument("--limit", action="append", help="start, limits: looks=24, sends=2, minutes=5 or tokens=2000000 (repeat it)")
+    p_mis.add_argument("--lines", type=int, default=12, help="show: how many lines of what happened")
+    p_mis.add_argument("--why", action="store_true", help="show: why it did each thing and what it expected")
+    p_mis.add_argument("--yes", action="store_true", help="start, delete: don't ask")
+    p_mis.add_argument("--user", default="", help="whose missions, on a machine with accounts")
     p_proj = verb("project", help="your projects: something to make, with a team, its own knowledge, git and extensions",
                   aliases=("projects",))
     p_proj.add_argument("action", nargs="?", default="list",
@@ -15591,6 +15702,8 @@ def main():
         _home_cli(args)
     elif args.cmd in ("goal", "goals"):
         _goals_cli(args)
+    elif args.cmd in ("mission", "missions"):
+        _mission_cli(args)
     elif args.cmd in ("project", "projects"):
         _project_cli(args)
     elif args.cmd == "services":

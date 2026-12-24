@@ -564,7 +564,7 @@ ALWAYS_ASK = {"power_action", "enable_flow", "enable_openclaw_plugin",
               "open_company", "new_company", "add_to_company",
               # a project makes a team, a folder and maybe a repository; what an agent is told and
               # holds is who it is. Both are the person's yes, on a card that shows all of it
-              "project_create", "agent_edit",
+              "project_create", "agent_edit", "work_on_goal",
               # this OS's own code and a restart that loads it, and who the agent is from now
               # on. No autonomy level answers these, and neither does a remembered yes
               "develop_agentos", "restart_agentos", "update_soul",
@@ -2264,6 +2264,12 @@ class Toolbox(usersmod.Scoped):
 
     async def schedule_list(self) -> str:
         return await _parts.schedule_list(self)
+
+    async def work_on_goal(self, **kw) -> str:
+        return await _parts.work_on_goal(self, **kw)
+
+    async def mission_tell(self, mission: str, **kw) -> str:
+        return await _parts.mission_tell(self, mission, **kw)
 
     async def schedule_change(self, schedule: str, action: str) -> str:
         return await _parts.schedule_change(self, schedule, action)
@@ -5711,6 +5717,10 @@ class Toolbox(usersmod.Scoped):
                 return "risky", f"Turns off '{args.get('name', '?')}' and revokes its permissions."
             return "risky", (f"Grants '{args.get('name', '?')}' the permissions its definition "
                              f"declares and arms its triggers.")
+        if name == "work_on_goal":
+            return "risky", "Starts a mission that works on this goal by itself, with your agents, until it's reached or you stop it."
+        if name == "mission_tell":
+            return ("risky", "Starts a mission that works by itself again.") if args.get("action") == "resume" else ("safe", "")
         if name == "project_create":
             return "risky", "Makes a project: its team, its folder and git repository, and its missions, switched off."
         if name == "agent_edit":

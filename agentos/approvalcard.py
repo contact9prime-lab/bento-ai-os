@@ -49,6 +49,8 @@ GOALS = {
     "create_app": "Build an app",
     "create_flow": "Set up a mission",
     "goal_save": "Keep a goal and start working on it",
+    "work_on_goal": "Work on a goal by itself",
+    "mission_tell": "Tell one of your missions something",
     "goal_update": "Change one of your goals",
     "project_create": "Start a project",
     "project_edit": "Change one of your projects",
@@ -215,7 +217,7 @@ def body(name: str, args: dict) -> str:
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
     if name == "goal_save":
         return _goal_body(args)
-    if name in ("project_create", "agent_edit", "enable_flow"):
+    if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
         return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":
         return (f"Open {args.get('company') or 'that company'}. This desk and this chat move to "

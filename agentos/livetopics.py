@@ -45,6 +45,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/brief": ("brief", "goals"), "/api/self": ("brief",),
     "/api/train": ("train",),
     "/api/goals": ("goals", "brief"),
+    "/api/pursuits": ("missions", "brief"),
     "/api/projects": ("projects", "missions"),
     "/api/stage": ("stage",),
     "/api/devices": ("devices",), "/api/network": ("devices",), "/api/provision": ("devices",),
@@ -62,7 +63,7 @@ SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stag
         "/api/office/town")   # the Town's game saves every few seconds and says itself when it ends
 
 #: a last path segment that only reads, checks, previews or drafts
-READS = frozenset("""preview draft drafts check search similar report get test look dry validate versions
+READS = frozenset("""preview draft drafts check seen search similar report get test look dry validate versions
 updates scan compose suggest trace render stats say hear line wants lend live board readings events
 diff compare source run-check probe db""".split())
 # `db` is an app's own database (appdb.py): its queries are POSTs, and its writes tell that app's
@@ -74,6 +75,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "install_skill": ("skills",), "save_skill": ("skills",), "create_skill": ("skills",),
     "add_mcp_server": ("mcp",), "install_mcp_server": ("mcp",),
     "create_subagent": ("agents",), "set_agent_brain": ("agents",), "set_avatar": ("agents",),
+    "work_on_goal": ("missions", "brief"), "mission_tell": ("missions",),
     "create_flow": ("missions",), "enable_flow": ("missions",), "schedule_task": ("missions",),
     "save_automation": ("missions",), "create_trigger": ("missions",),
     "remember": ("knowledge",), "remember_way": ("agents",), "forget": ("knowledge",), "kg_add": ("knowledge",),
