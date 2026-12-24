@@ -190,8 +190,10 @@ var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof lvsStop==='function')lvsStop()};
   if(!STAGE.lib)stageLoadLib();
+  // the live scene keeps its picture through a repaint: only its records are read again (24zl-livestage.js)
+  if(STAGE.tab==='live'&&lvsMounted(body)&&LVS.scene&&LVS.scene.id===LVS.id)return lvsNews();
   stagePaint(body);
 }
 async function stageLoadLib(){
@@ -206,11 +208,12 @@ function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
+  if(typeof lvsStop==='function'&&LVS.host){if(STAGE.tab==='live'&&lvsMounted(body)&&LVS.scene&&LVS.scene.id===LVS.id)return;lvsStop()}
   body.textContent='';
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
-  [['now','Now'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
-    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id!=='now')stageLoadLib();stagePaint()};seg.append(b)});
+  [['now','Now'],['live','Live'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
+    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id!=='now'&&id!=='live')stageLoadLib();stagePaint()};seg.append(b)});
   top.append(seg);
   const sw=sEl('label','st-big');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!STAGE.settings.big;
   cb.onchange=()=>stageSettings({big:cb.checked});
@@ -240,7 +243,8 @@ function stagePaint(body){
   body.append(top);
   const w=WM.wins.get('stage');if(w&&typeof stageChatButton==='function')stageChatButton(w);
   const main=sEl('div','st-main'+(STAGE.tab==='now'?' now':''));body.append(main);
-  if(STAGE.tab==='library')stageLibrary(main);
+  if(STAGE.tab==='live')lvsRender(main);
+  else if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
   else{
     stageNow(main);

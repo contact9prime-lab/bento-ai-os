@@ -1236,6 +1236,51 @@ def settings(cfg: dict) -> dict:
     return {"big": bool(st.get("big", DEFAULTS["big"])), "app": str(st.get("app") or "")}
 
 
+#: How the live Stage may be drawn, and "auto": what the device's own timing says.
+LEVELS = ("auto", "light", "full", "cinematic")
+MAX_DEVICES = 12
+
+
+def clean_device(d) -> dict | None:
+    """One screen's look and its timings, read field by field. The page measures them (24zl-livestage.js);
+    they are numbers and a short name, kept so the choice holds on that device and can be read back."""
+    if not isinstance(d, dict) or not re.fullmatch(r"[a-z0-9]{6,24}", str(d.get("id") or "")):
+        return None
+    t = d.get("t") if isinstance(d.get("t"), dict) else {}
+
+    def ms(k):
+        try:
+            v = float(t[k])
+        except (KeyError, TypeError, ValueError):
+            return None
+        return round(v, 1) if 0 <= v < 60000 else None
+    word = lambda v, n: "".join(c for c in str(v or "") if c.isprintable())[:n].strip()     # noqa: E731
+    return {"id": d["id"], "name": word(d.get("name"), 60) or "A browser", "level": d.get("level") if d.get("level") in LEVELS else "auto", "asked": bool(d.get("asked")),
+            "t": {"full": ms("full"), "cine": ms("cine"), "none": bool(t.get("none")), "soft": bool(t.get("soft")), "card": word(t.get("card"), 90), "size": word(t.get("size"), 16), "at": _when(t.get("at"))}}
+
+
+def _when(v) -> int:
+    try:
+        return max(0, int(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def devices(cfg: dict) -> list[dict]:
+    st = cfg.get("stage") if isinstance(cfg.get("stage"), dict) else {}
+    return [x for x in (clean_device(d) for d in st.get("devices") or []) if x][:MAX_DEVICES]
+
+
+def keep_device(cfg: dict, d) -> dict | None:
+    """The newest first; one row a device."""
+    x = clean_device(d)
+    if x:
+        st = dict(cfg.get("stage") or {})
+        st["devices"] = [x, *[y for y in devices(cfg) if y["id"] != x["id"]]][:MAX_DEVICES]
+        cfg["stage"] = st
+    return x
+
+
 BP_LINE = ("Asked what is inside something, how a building, a machine, a body, an organisation or a "
            "system is built, or for a blueprint, show ONE blueprint scene, and make it the main scene: it "
            "takes the thing apart so the person can open any part on their screen. form is tower for "

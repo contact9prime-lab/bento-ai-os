@@ -60,6 +60,8 @@ function liveArm(){
 
 function liveChanged(topics){
   liveArm();
+  // a mission on the Stage is tied to its records
+  if((topics || []).includes('missions') && typeof lvsNews === 'function') lvsNews();
   // today's step stands outside its app too: Home, the phone, an empty chat
   if((topics || []).includes('goals') && typeof goalsList === 'function') goalsList(true).then(goalsElsewhere);
   // and what waits: answered on one screen, the count on the others goes down now, not at the next half minute

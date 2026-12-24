@@ -6995,7 +6995,7 @@ def _stage_view(cfg: dict) -> dict:
     from . import stage as stagemod
     st = stagemod.settings(cfg)
     apps = [{"id": a["id"], "name": a["name"]} for a in state["store"].list_apps()]
-    return {**st, "apps": apps,
+    return {**st, "apps": apps, "devices": stagemod.devices(cfg),
             "app_name": next((a["name"] for a in apps if a["id"] == st["app"]), "")}
 
 
@@ -7039,6 +7039,21 @@ async def api_stage(conversation: str = ""):
     return {"conversation_id": conversation,
             "stories": stagemod.stories(store, conversation) if conversation else [],
             "settings": _stage_view(state["cfg"])}
+
+
+@app.get("/api/stage/live")
+async def api_stage_live(mission: str = ""):
+    """One mission that works by itself, laid out as an object (livescene.py), or which ones there are.
+    Read from its records each time and never stored."""
+    from . import livescene
+    pm, store = _pursuit(), state["store"]
+    if not mission:
+        rows = pm.listing(store)
+        return {"missions": [{"id": p["id"], "title": p["title"], "state": p["state"], "say": (v := _pursuit_view(p))["say"], "waiting": len(v["waiting"])} for p in rows]}
+    p = _pursuit_or_404(mission)
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    return await asyncio.to_thread(livescene.mission, store, p, state["cfg"], None, _pursuit_live(p))
 
 
 @app.get("/api/stage/library")
@@ -7198,7 +7213,8 @@ def stagemod_question(store, answer_to: str) -> str:
 
 @app.put("/api/stage/settings")
 async def api_stage_settings(body: dict):
-    """Answer BIG, and which app draws the scenes ('' is the Stage)."""
+    """Answer BIG, which app draws the scenes ('' is the Stage), and how one device draws a live scene."""
+    from . import stage as stagemod
     b = body or {}
     cfg = state["cfg"]
     st = dict(cfg.get("stage") or {})
@@ -7209,6 +7225,10 @@ async def api_stage_settings(body: dict):
         if aid and not state["store"].get_app(aid):
             return JSONResponse({"error": "there is no app with that id"}, status_code=404)
         st["app"] = aid
+    if "device" in b and not stagemod.keep_device(cfg, b["device"]):
+        return JSONResponse({"error": "that isn't a device's look"}, status_code=400)
+    if "device" in b:
+        st["devices"] = cfg["stage"]["devices"]
     if "contact" in b:
         from . import bppicture
         c = str(b.get("contact") or "")

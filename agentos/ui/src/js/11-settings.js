@@ -618,6 +618,7 @@ function setTab(body,all){
         {desc:'Shows answers on the Stage as maps, charts and numbers while they are written.',
          more:'Off, the agent shows something only when you ask to see it. Every story is kept in the Stage, and you can choose one of your own apps to draw them. In a terminal, bento stage shows them as text.',
          f:'answer big stage show map chart visual story immersive answers'}),
+      typeof lvsSettingsRows==='function'?lvsSettingsRows():'',
       pRow('Immersive experience',pSwitch('s-imm',typeof immersiveOn==='function'&&immersiveOn()),
         {desc:'Adds depth, glass and richer colour on top of your theme.',
          more:'On by default and remembered by this browser. Themes → Effects tones it down on a slow machine. The TUI has no wallpaper or glass, so it has no switch.',
@@ -799,6 +800,8 @@ function setTab(body,all){
     toast(tw.checked?'agents answer on their own providers':'every agent uses this machine\u2019s brain')};
   const sc=main.querySelector('#s-imm-scene');
   if(sc)sc.onchange=()=>setImmersiveScene(sc.value);
+  const sl=main.querySelector('#s-stage-look');
+  if(sl)sl.onchange=()=>{lvsKeep({level:sl.value,asked:true});if(LVS.host)lvsStop();toast('\u2713 Saved for this device')};
   if(main.querySelector('#sc-list')){scLoad();scRender()}
   if(main.querySelector('#loc-box'))locRender();
   // autonomy applies on the spot, like the chat header's selector it mirrors
