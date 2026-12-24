@@ -59,7 +59,7 @@ async def main():
         db = dbcrypt.connect(str(does.HOME / "agentos.db"))
         print("\nstate", v["state"], v["end_why"], "| used", v["used"])
         for q in ("SELECT kind,ref,status,tokens_in,tokens_out,round(finished_at-started_at),substr(output,1,160) FROM fabric_runs ORDER BY started_at",
-                  "SELECT principal,kind,sum(input_tokens),sum(output_tokens),count(*) FROM usage GROUP BY 1,2",
+                  "SELECT principal,kind,sum(tokens_in),sum(tokens_out),round(sum(cost_usd),2),count(*) FROM usage GROUP BY 1,2",
                   "SELECT kind,state,risk,tool,title FROM pursuit_asks"):
             try:
                 print("\n".join("  " + " | ".join(str(c) for c in row) for row in db.execute(q).fetchall()))

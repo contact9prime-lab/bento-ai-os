@@ -5532,7 +5532,7 @@ def _mission_cli(args):
             v = pm.view(store, p, cfg, full=True)
             print("  " + pm.text(v).replace("\n", "\n  "))
             for x in v["log"][:args.lines]:
-                print(f"    {x['when']:<16} {x['text']}" + (f"\n{'':21}because {x['why']}" if x.get("why") and args.why else "")
+                print(f"    {x['when']:<16} {x['text']}" + (f" ({x['times']} times running)" if x.get("times") else "") + (f"\n{'':21}because {x['why']}" if x.get("why") and args.why else "")
                       + (f"\n{'':21}expected {x['expect']}" if x.get("expect") and args.why else ""))
             pm.seen(store, p["id"])
             return

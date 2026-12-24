@@ -563,21 +563,17 @@ SCHEMAS = [
                     "last runs went.",
      "parameters": _p(mission=_s("its name; left out, all of them"))},
     {"name": "work_on_goal",
-     "description": "Start a mission that works towards a goal BY ITSELF: it plans, does one step at a time with their agents, judges each against what it "
-                    "expected, sleeps and wakes until it is reached or they stop it. For a goal whose work you and the agents can do. It isn't for a goal whose "
-                    "steps the person does (goal_save) or the same job on a clock (create_flow, schedule_task). They see one card and say yes. Propose the measure "
-                    "yourself when they were vague, and never invent where they start.",
-     "parameters": _p(title=_s("the goal in a few words, a verb first, no date", True), target=_s("the finish, so clear anybody could say whether it was reached", True),
-                      measure=_s("how progress is counted and where that number comes from", True), unit=_s("what is counted, such as students"),
-                      from_n={"type": "number", "description": "where they are now, only if they said it"}, to_n={"type": "number", "description": "the number at the finish"},
-                      due=_s("YYYY-MM-DD, only if there is one"), first=_s("the first thing it would do, in one line"),
-                      hours={"type": "object", "description": "only when the thing itself has hours: {\"from\": \"09:15\", \"to\": \"15:30\", \"days\": [0,1,2,3,4]}, Monday is 0"},
-                      risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}, "description": "what a step could involve"},
-                      limits={"type": "object", "description": "suggested: {\"looks_day\": 24, \"sends_day\": 2}"}, company=_s("the company it belongs to, or none"))},
+     "description": "Start a mission that works towards a goal BY ITSELF: it plans, does a step with their agents, judges it, sleeps and wakes until it is reached. "
+                    "For a goal whose work you and the agents can do, over days. Not for steps the person does (goal_save) or the same job on a clock "
+                    "(create_flow). They see one card. Propose the measure yourself; never invent where they start.",
+     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, so clear anybody could say it was reached", True),
+                      measure=_s("how it is counted and where that number comes from", True), unit=_s("what is counted"),
+                      from_n={"type": "number", "description": "now, only if they said it"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
+                      first=_s("the first thing it would do"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
+                      hours=_s("only when the thing itself has hours: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"))},
     {"name": "mission_tell",
-     "description": "Tell a mission that works by itself something the person said about it (a change, a fact, a correction), or pause, resume or wake it. It reads "
-                    "what they said at its next look, which is now. Its limits are the person's own to change, on its page.",
-     "parameters": _p(mission=_s("its name or title", True), say=_s("what the person said, in their words"), action=_s("pause, resume or wake", enum=["pause", "resume", "wake"]))},
+     "description": "Pass on what the person said about a mission that works by itself, or pause, resume or wake it. Its limits are theirs to change, on its page.",
+     "parameters": _p(mission=_s("its name or title", True), say=_s("their words"), action=_s("", enum=["pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
     {"name": "schedule_change", "description": "Pause a schedule, start it again, or remove it.",

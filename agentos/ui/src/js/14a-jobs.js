@@ -355,7 +355,7 @@ function jobNewView(body){
   jobPaint(body,kHead({back:JOBS.installed.length?{label:'Your missions',on:()=>jobGo('list')}:null,title:'New mission',sub:'Say what should happen without you. You read what it may do before it can do anything.'}),
     JOBS.aiDraft?null:pursuitAskBox(),
     kSec({title:'Or a job that runs the same way each time',sub:'On a schedule, or when something happens.'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
-      kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{kind:'primary',icon:'sparkles',disabled:JOBS.drafting}),
+      kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{icon:'sparkles',disabled:JOBS.drafting}),
         kBtn('Build one by hand',()=>openFLW(),{kind:'quiet'}),JOBS.drafting?kText('This can take a minute.'):null))),
     host);
   jobCatalogue(host,jobMade);

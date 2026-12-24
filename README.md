@@ -272,6 +272,13 @@ with its trigger and permissions spelled out before anything is turned on.
 
 ![The Missions app: this week's numbers, then a card for each mission with its last run and its next](docs/screenshots/readme-missions.png)
 
+**Or give it a goal.** Say *"40 students by the end of February, work on it by yourself"* and Bento
+picks each step, writes down what it expects, does it, sees what came of it, sleeps and wakes until it's
+there. Anything that would leave your computer waits for your yes.
+[How that works →](docs/missions.md#a-goal-it-works-on-by-itself)
+
+![A mission working on a goal: how it stands, an invitation waiting for a yes, the number against what was expected, and what it believes](docs/screenshots/mission-goal.png)
+
 A mission is a flow run by a master agent that picks specialists as it goes. It can start on a
 schedule, a message, a webhook, something happening on the machine, or another mission finishing.
 Drafts and new missions land **disabled**, because enabling is the act of granting.

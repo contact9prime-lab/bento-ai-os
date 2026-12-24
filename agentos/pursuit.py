@@ -31,6 +31,7 @@ import contextvars
 import datetime as dt
 import json
 import math
+import os
 import re
 import secrets
 import time
@@ -67,7 +68,7 @@ CREATE TABLE IF NOT EXISTS pursuit_steps (
     id TEXT PRIMARY KEY, pid TEXT, n INTEGER, title TEXT, brief TEXT DEFAULT '', why TEXT DEFAULT '',
     expect TEXT DEFAULT '{}', options TEXT DEFAULT '[]', sound TEXT DEFAULT '', state TEXT, run_id TEXT DEFAULT '',
     result TEXT DEFAULT '', actual REAL, verdict TEXT DEFAULT '{}', plan_ver INTEGER DEFAULT 1, gap INTEGER DEFAULT 0,
-    started_at REAL, ended_at REAL DEFAULT 0, judge_at REAL DEFAULT 0
+    started_at REAL, ended_at REAL DEFAULT 0, judge_at REAL DEFAULT 0, file TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS pursuit_steps_p ON pursuit_steps(pid, n);
 CREATE TABLE IF NOT EXISTS pursuit_asks (
@@ -167,7 +168,16 @@ def clean_limits(raw, was: dict | None = None) -> dict:
 
 
 def clean_hours(raw) -> dict:
-    """{"from": "09:15", "to": "15:30", "days": [0..6]}, or {} for any time."""
+    """{"from": "09:15", "to": "15:30", "days": [0..6]}, or the same in words ("mon-fri 09:15-15:30"), or {} for any time."""
+    if isinstance(raw, str):
+        t, names = raw.lower(), ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        hm_ = re.findall(r"\d{1,2}:\d{2}", t)
+        ds = [names.index(x) for x in re.findall("|".join(names), t)]
+        if "weekday" in t:
+            ds = [0, 1, 2, 3, 4]
+        elif len(ds) == 2 and re.search(r"[a-z]\s*(-|–|to)\s*[a-z]", t):
+            ds = [d % 7 for d in range(ds[0], ds[1] + 1 + (7 if ds[1] < ds[0] else 0))]
+        raw = {"from": hm_[0] if len(hm_) > 1 else "", "to": hm_[1] if len(hm_) > 1 else "", "days": ds}
     if not isinstance(raw, dict):
         return {}
 
@@ -1027,6 +1037,7 @@ def state_text(store, p: dict, now: float) -> str:
             e = s["expect"]
             rows.append(f"- {s['title']} [{s['state']}]" + (f" expected {expect_words(e)};" if e else "")
                         + (f" {s['verdict'].get('words')}" if s["verdict"] else "")
+                        + (f" Kept in {s['file']}." if s["file"] else "")
                         + (f"\n  <found>{para(s['result'], 900)}</found>" if s["result"] else ""))
         out.append("LATEST STEPS, oldest first:\n" + "\n".join(rows))
     dropped = [o["title"] for s in ss[-3:] for o in s["options"] if not o.get("picked") and o.get("title")]
@@ -1192,6 +1203,41 @@ def step_set(store, sid: str, **f) -> None:
     store.db.commit()
 
 
+def file_of(cfg: dict, rel: str) -> str:
+    """Where a kept file is in this person's workspace, or '' when it isn't there any more."""
+    if not rel:
+        return ""
+    at = os.path.join(os.path.expanduser(str((cfg or {}).get("workspace") or "~")), rel)
+    return at if os.path.isfile(at) and not os.path.islink(at) else ""
+
+
+def keep_work(cfg: dict, p: dict, s: dict, text_: str) -> str:
+    """A step's work, written down by Bento itself in the mission's own folder, so it never depends on an
+    agent having remembered to save it (or having been allowed to). Its path in the workspace, or ''."""
+    if not text_.strip():
+        return ""
+    ws = os.path.realpath(os.path.expanduser(str((cfg or {}).get("workspace") or "~")))
+    rel = f"missions/{p['flow']}"
+    home = os.path.join(ws, rel)
+    slug = re.sub(r"[^a-z0-9]+", "-", s["title"].lower()).strip("-")[:48].strip("-") or "step"
+    try:
+        os.makedirs(home, exist_ok=True)
+        if os.path.realpath(home) != home:
+            return ""                                                 # a link on the way: not ours to write through
+        for i in range(1, 30):
+            name = f"{s['n']:02d}-{slug}" + (f"-{i}" if i > 1 else "") + ".md"
+            try:
+                fd = os.open(os.path.join(home, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+            except FileExistsError:
+                continue
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(f"# {s['title']}\n\n{text_.strip()}\n")
+            return f"{rel}/{name}"
+    except OSError:
+        pass
+    return ""
+
+
 def came_back(store, p: dict, sid: str, ok: bool, result: str, now: float) -> dict:
     """The work ended. It is judged when its result can be known."""
     s = step(store, sid)
@@ -1335,7 +1381,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "say": " ".join(x for x in (st["words"], p["said"]) if x), "now_n": p["now_n"], "from_n": p["from_n"], "to_n": p["to_n"], "unit": p["unit"],
          "now_src": p["now_src"], "now_ago": ago_words(p["now_at"], now) if p["now_at"] else "",
          "waiting": [ask_view(p, a, now) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
-         "did": _did(last, now, held_back(store, last["id"])) if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now), "end_why": p["end_why"],
+         "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now, bool(doing or live)), "end_why": p["end_why"],
          "created_at": p["created_at"], "at": now}
     if full:
         since = log(store, p["id"], 200, since=p["seen_at"] or 0)
@@ -1346,8 +1392,19 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
                                "words": "You told it this." if b["source"] == "you" else f"{b['sure']}% sure. " + (b["evidence"] or "Nothing behind it yet.")}
                               for b in beliefs(store, p["id"])],
                   "points": [{"at": x["at"], "n": x["n"]} for x in pts][-200:], "since": since_words(since), "course": course(p),
-                  "log": [line_view(store, x, now) for x in log(store, p["id"], 120) if x["kind"] != "look"]})
+                  "log": _folded([line_view(store, x, now, cfg) for x in log(store, p["id"], 160) if x["kind"] != "look"])})
     return d
+
+
+def _folded(rows: list[dict]) -> list[dict]:
+    """The same line several times running (it waited, and waited again) is one line with a count."""
+    out: list[dict] = []
+    for x in rows:
+        if out and out[-1]["text"] == x["text"] and out[-1]["kind"] == x["kind"] and not x["step"]:
+            out[-1]["times"] = out[-1].get("times", 1) + 1
+        else:
+            out.append(x)
+    return out
 
 
 def _did(s: dict, now: float, held: bool = False) -> dict:
@@ -1361,7 +1418,7 @@ def _did(s: dict, now: float, held: bool = False) -> dict:
 
 def _doing(p: dict, s: dict | None, now: float, live: dict | None) -> dict | None:
     if s:
-        return {"id": s["id"], "title": s["title"], "sub": (live or {}).get("now") or f"Started {ago_words(s['started_at'], now)}.", "run_id": s["run_id"]}
+        return {"id": s["id"], "title": s["title"], "sub": (now_ if (now_ := (live or {}).get("now")) and now_ != s["title"] else "") or f"Started {ago_words(s['started_at'], now)}.", "run_id": s["run_id"]}
     if live:
         return {"id": "", "title": live.get("now") or "Thinking", "sub": "", "run_id": ""}
     if p["state"] != "active":
@@ -1369,9 +1426,11 @@ def _doing(p: dict, s: dict | None, now: float, live: dict | None) -> dict | Non
     return {"id": "", "title": "Sleeping", "sub": f"Wakes {when_words(p['next_look'], now)}.", "run_id": ""}
 
 
-def _next(p: dict, now: float) -> dict | None:
+def _next(p: dict, now: float, busy: bool = False) -> dict | None:
     if p["state"] != "active":
         return None
+    if busy:
+        return {"title": "Decides the next step", "sub": "When this is done and it has seen what came of it.", "at": 0}
     return {"title": f"Looks again {when_words(p['next_look'], now)}", "sub": p["look_why"], "at": p["next_look"]}
 
 
@@ -1385,13 +1444,13 @@ def ask_view(p: dict, a: dict, now: float) -> dict:
             "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now)}
 
 
-def line_view(store, x: dict, now: float) -> dict:
+def line_view(store, x: dict, now: float, cfg: dict | None = None) -> dict:
     d = {"id": x["id"], "kind": x["kind"], "at": x["at"], "when": ago_words(x["at"], now), "text": x["text"], "step": ""}
     s = step(store, x["step_id"]) if x["step_id"] and x["kind"] in ("decision", "result") else None
     if s:
         d.update({"step": s["id"], "why": "" if s["why"] and s["why"] in x["text"] else s["why"], "expect": expect_words(s["expect"]), "low": s["expect"].get("low"), "high": s["expect"].get("high"),
                   "unit": s["expect"].get("unit") or "", "actual": s["actual"], "happened": s["verdict"].get("words") or "", "fair": s["verdict"].get("fair") or "",
-                  "hit": s["verdict"].get("hit") or "", "sound": s["sound"], "dropped": [{"title": o["title"], "why": o["why"]} for o in s["options"] if not o.get("picked")]})
+                  "hit": s["verdict"].get("hit") or "", "sound": s["sound"], "file": file_of(cfg, s["file"]), "dropped": [{"title": o["title"], "why": o["why"]} for o in s["options"] if not o.get("picked")]})
     elif x["data"].get("options"):
         d["dropped"] = [{"title": o["title"], "why": o["why"]} for o in x["data"]["options"]]
     return d

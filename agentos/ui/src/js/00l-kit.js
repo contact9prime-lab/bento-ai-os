@@ -457,7 +457,7 @@ function kAsk(o,acts){
 function kLog(rows){
   const l=kEl('ol','k-log');
   rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
-    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));li.append(d)}else li.append(kEl('div','',r.text));l.append(li)});
+    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));if(r.act)d.append(r.act);li.append(d)}else{const d=kEl('div','',r.text);if(r.act)d.append(r.act);li.append(d)}l.append(li)});
   return l;
 }
 /* a number on its way somewhere: how it stands in large type, and beside it what was expected (a

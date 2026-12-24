@@ -96,7 +96,7 @@ function pursuitForm(d){
   const right=kSec({title:'What you\u2019re agreeing to',sub:'Change any of this later. Pause stops it at once.'},kCard({sunk:true},
     kText('It asks you every time before it would:',true),kLines(((d.risk_words||[]).length?d.risk_words.map(r=>PURSUIT_ASKS[r.id]||r.words):['Send, post, buy or change anything outside this computer'])),
     kText('Without asking it may:',true),kLines(d.may||[]),
-    kText('Who works on it: '+((d.people||[]).join(', ')||'your own agent')+(d.company?', at '+d.company:'')+'.')),
+    d.company?kText('They work at '+d.company+'.'):null),
     kCard({},kText('Limits, a day',true),kGrid(130,
       kField('Looks',kInput({type:'number',value:d.limits.looks_day,on:lim('looks_day')}),'How often it wakes up'),
       kField('Posts and messages',kInput({type:'number',value:d.limits.sends_day,on:lim('sends_day')}),'Each is still asked'),
@@ -137,7 +137,7 @@ function pursuitPage(d){
     ...(d.waiting||[]).map(pursuitWaiting),
     d.end_why&&!on?kNote(d.end_why,d.state==='reached'?'ok':''):null,
     pursuitCourse(d),
-    kGrid(220,d.did?kCard({eyebrow:'Just did',title:d.did.title,body:d.did.sub}):kCard({eyebrow:'Just did',title:'Nothing yet',body:'It has only started.'}),
+    kGrid(220,d.did?kCard({eyebrow:'Just did',title:d.did.title,body:d.did.sub},pursuitFile(d.did)):kCard({eyebrow:'Just did',title:'Nothing yet',body:'It has only started.'}),
       kCard({eyebrow:on?'Doing now':'Now',title:d.doing.title,body:d.doing.sub,selected:!!d.doing.run_id}),
       d.next?kCard({eyebrow:'Next',title:d.next.title,body:d.next.sub}):null),
     kTabs([{id:'did',label:'What it has done'},{id:'plan',label:'The goal and limits'}],PURSUIT.tab,t=>{PURSUIT.tab=t;refreshApp('jobs')}),
@@ -162,6 +162,13 @@ function pursuitWaiting(a){
   }
   c.dataset.ask=a.id;return c;
 }
+/* what a step made, kept as a file by Bento: read here, on a phone too */
+function pursuitFile(s){
+  if(!s||!s.file)return null;
+  return kBtn('Read what it made',async()=>{
+    let t='';try{const r=await fetch(fileGetURL(s.file));if(!r.ok)throw 0;t=(await r.text()).replace(/^# .*\n+/,'')}catch(e){return toast('That file can\u2019t be read. It may have been moved.',{kind:'err'})}
+    kSheet({title:s.title,sub:s.file.split('/').slice(-3).join('/'),wide:true,actions:[kBtn('Download',()=>fileDownload(s.file))]},kWords(t,true))},{kind:'quiet',size:'s'});
+}
 function pursuitCourse(d){
   if(d.now_n==null&&d.to_n==null)return null;
   const s=d.standing,r=x=>Math.round(x*10)/10;
@@ -174,7 +181,7 @@ function pursuitDid(d){
   const rows=(d.log||[]).map(x=>{
     const more=[x.why?'Why: '+x.why:'',x.expect?'It expected: '+x.expect:'',x.happened?'What happened: '+x.happened:'',
       ...(x.dropped||[]).map(o=>'Not chosen: '+o.title+(o.why?'. '+o.why:''))].filter(Boolean);
-    return {when:x.when,text:x.text,tone:x.kind==='you'?'you':'',more}});
+    return {when:x.when,text:x.text+(x.times?' '+x.times+' times running.':''),tone:x.kind==='you'?'you':'',more,act:x.kind==='result'?pursuitFile({title:x.text,file:x.file}):null}});
   return rows.length?kLog(rows):kText('Nothing yet. It writes down each thing it decides, and why.');
 }
 function pursuitPlan(d){

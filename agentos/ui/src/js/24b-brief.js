@@ -44,7 +44,7 @@ function briefCard(it,alone){
   if(src.type==='report'&&src.ref)hands.push(kBtn('Open the report',()=>openApp('files'),{size:'sm',kind:'quiet'}));
   if(it.answer_cid)hands.push(kBtn('The reply',()=>{openApp('chat');setTimeout(()=>openConv(it.answer_cid),500)},{size:'sm'}));
   const body=it.body||'',long=body.length>220;
-  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
+  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',(it.source||{}).type==='mission'?'':it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
     body?kWords(long?body.slice(0,200).trim()+'…':body,true):null,
     long?kFold('Read all of it',{},kWords(body,true)):null,
     it.draft?kFold('The draft',{},kWords(it.draft)):null,

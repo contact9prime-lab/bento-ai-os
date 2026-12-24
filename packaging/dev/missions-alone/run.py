@@ -119,7 +119,7 @@ def check(ok, words):
 
 MEASURE = """([root,floor]) => {
   root=document.querySelector(root)||(WM.wins.get('jobs')||winsOf('jobs')[0]).el.querySelector('.wbody');
-  const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+  const vis=e=>{if(!e.checkVisibility({contentVisibilityAuto:true}))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
   const ctl=[...root.querySelectorAll('button,select,summary,input:not([type=checkbox]),textarea')].filter(vis);
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor&&!e.closest('.k-lines,.k-p')).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
   const box=root.getBoundingClientRect(),wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>e.getBoundingClientRect().right>box.right+1&&!e.closest('.k-tabs')).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
@@ -168,6 +168,7 @@ async def shoot(pw, size, ids):
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")
     await shot("why", f"{root}.querySelectorAll('.k-log details').forEach((d,i)=>{{d.open=i<2}});{root}.querySelector('.k-log').scrollIntoView()")
+    await shot("made", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-card button')].find(x=>x.textContent==='Read what it made')?.click()", ".k-sheet")
     await shot("read", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-ask button')].find(x=>x.textContent==='Read it')?.click()", ".k-sheet")
     await shot("limits", "PURSUIT.tab='plan';refreshApp('jobs')", wait=1800)
     if size == "phone":

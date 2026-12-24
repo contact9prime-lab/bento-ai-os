@@ -10799,6 +10799,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-log-w{font-size:var(--fs-sm);color:var(--k-mute);padding-top:1px}
 .k .k-log>li.you{font-weight:600}
 .k .k-log summary{cursor:pointer;min-height:24px}
+.k .k-log .k-btn.quiet{margin:4px 0 0 -10px;font-weight:600}
 .k .k-log summary::marker{color:var(--k-mute)}
 .k .k-log details>.k-lines{margin-top:8px;color:var(--k-mute);font-weight:400}
 @media (pointer:coarse){.k .k-log summary{min-height:44px;display:flex;align-items:center}}
@@ -13614,7 +13615,7 @@ function kAsk(o,acts){
 function kLog(rows){
   const l=kEl('ol','k-log');
   rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
-    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));li.append(d)}else li.append(kEl('div','',r.text));l.append(li)});
+    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));if(r.act)d.append(r.act);li.append(d)}else{const d=kEl('div','',r.text);if(r.act)d.append(r.act);li.append(d)}l.append(li)});
   return l;
 }
 /* a number on its way somewhere: how it stands in large type, and beside it what was expected (a
@@ -37716,7 +37717,7 @@ function jobNewView(body){
   jobPaint(body,kHead({back:JOBS.installed.length?{label:'Your missions',on:()=>jobGo('list')}:null,title:'New mission',sub:'Say what should happen without you. You read what it may do before it can do anything.'}),
     JOBS.aiDraft?null:pursuitAskBox(),
     kSec({title:'Or a job that runs the same way each time',sub:'On a schedule, or when something happens.'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
-      kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{kind:'primary',icon:'sparkles',disabled:JOBS.drafting}),
+      kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{icon:'sparkles',disabled:JOBS.drafting}),
         kBtn('Build one by hand',()=>openFLW(),{kind:'quiet'}),JOBS.drafting?kText('This can take a minute.'):null))),
     host);
   jobCatalogue(host,jobMade);
@@ -39889,7 +39890,7 @@ function pursuitForm(d){
   const right=kSec({title:'What you\u2019re agreeing to',sub:'Change any of this later. Pause stops it at once.'},kCard({sunk:true},
     kText('It asks you every time before it would:',true),kLines(((d.risk_words||[]).length?d.risk_words.map(r=>PURSUIT_ASKS[r.id]||r.words):['Send, post, buy or change anything outside this computer'])),
     kText('Without asking it may:',true),kLines(d.may||[]),
-    kText('Who works on it: '+((d.people||[]).join(', ')||'your own agent')+(d.company?', at '+d.company:'')+'.')),
+    d.company?kText('They work at '+d.company+'.'):null),
     kCard({},kText('Limits, a day',true),kGrid(130,
       kField('Looks',kInput({type:'number',value:d.limits.looks_day,on:lim('looks_day')}),'How often it wakes up'),
       kField('Posts and messages',kInput({type:'number',value:d.limits.sends_day,on:lim('sends_day')}),'Each is still asked'),
@@ -39930,7 +39931,7 @@ function pursuitPage(d){
     ...(d.waiting||[]).map(pursuitWaiting),
     d.end_why&&!on?kNote(d.end_why,d.state==='reached'?'ok':''):null,
     pursuitCourse(d),
-    kGrid(220,d.did?kCard({eyebrow:'Just did',title:d.did.title,body:d.did.sub}):kCard({eyebrow:'Just did',title:'Nothing yet',body:'It has only started.'}),
+    kGrid(220,d.did?kCard({eyebrow:'Just did',title:d.did.title,body:d.did.sub},pursuitFile(d.did)):kCard({eyebrow:'Just did',title:'Nothing yet',body:'It has only started.'}),
       kCard({eyebrow:on?'Doing now':'Now',title:d.doing.title,body:d.doing.sub,selected:!!d.doing.run_id}),
       d.next?kCard({eyebrow:'Next',title:d.next.title,body:d.next.sub}):null),
     kTabs([{id:'did',label:'What it has done'},{id:'plan',label:'The goal and limits'}],PURSUIT.tab,t=>{PURSUIT.tab=t;refreshApp('jobs')}),
@@ -39955,6 +39956,13 @@ function pursuitWaiting(a){
   }
   c.dataset.ask=a.id;return c;
 }
+/* what a step made, kept as a file by Bento: read here, on a phone too */
+function pursuitFile(s){
+  if(!s||!s.file)return null;
+  return kBtn('Read what it made',async()=>{
+    let t='';try{const r=await fetch(fileGetURL(s.file));if(!r.ok)throw 0;t=(await r.text()).replace(/^# .*\n+/,'')}catch(e){return toast('That file can\u2019t be read. It may have been moved.',{kind:'err'})}
+    kSheet({title:s.title,sub:s.file.split('/').slice(-3).join('/'),wide:true,actions:[kBtn('Download',()=>fileDownload(s.file))]},kWords(t,true))},{kind:'quiet',size:'s'});
+}
 function pursuitCourse(d){
   if(d.now_n==null&&d.to_n==null)return null;
   const s=d.standing,r=x=>Math.round(x*10)/10;
@@ -39967,7 +39975,7 @@ function pursuitDid(d){
   const rows=(d.log||[]).map(x=>{
     const more=[x.why?'Why: '+x.why:'',x.expect?'It expected: '+x.expect:'',x.happened?'What happened: '+x.happened:'',
       ...(x.dropped||[]).map(o=>'Not chosen: '+o.title+(o.why?'. '+o.why:''))].filter(Boolean);
-    return {when:x.when,text:x.text,tone:x.kind==='you'?'you':'',more}});
+    return {when:x.when,text:x.text+(x.times?' '+x.times+' times running.':''),tone:x.kind==='you'?'you':'',more,act:x.kind==='result'?pursuitFile({title:x.text,file:x.file}):null}});
   return rows.length?kLog(rows):kText('Nothing yet. It writes down each thing it decides, and why.');
 }
 function pursuitPlan(d){
@@ -45141,7 +45149,7 @@ function briefCard(it,alone){
   if(src.type==='report'&&src.ref)hands.push(kBtn('Open the report',()=>openApp('files'),{size:'sm',kind:'quiet'}));
   if(it.answer_cid)hands.push(kBtn('The reply',()=>{openApp('chat');setTimeout(()=>openConv(it.answer_cid),500)},{size:'sm'}));
   const body=it.body||'',long=body.length>220;
-  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
+  const c=kCard({title:it.title,sub:[it.who,it.due?'by '+it.due:'',(it.source||{}).type==='mission'?'':it.mission].filter(Boolean).join(' · '),side:alone||twins?kChip((alone?k[0]:'')+(twins?(alone?' ':'')+'×'+(twins+1):''),k[1]):null},
     body?kWords(long?body.slice(0,200).trim()+'…':body,true):null,
     long?kFold('Read all of it',{},kWords(body,true)):null,
     it.draft?kFold('The draft',{},kWords(it.draft)):null,

@@ -1576,7 +1576,13 @@ class ControlPlane(usersmod.Scoped):
         if flow:
             try:
                 from . import flows as _flowsmod
-                if _flowsmod.db_note(self.store.get_flow(flow) or {}):
+                fl = self.store.get_flow(flow) or {}
+                # A folder the mission may write in is no use to people with no tool to write: five
+                # drafted messages were never saved, and the run asked for an ability nobody was there
+                # to give (packaging/dev/missions-alone/real.py). Where it may write is still the gate's.
+                if (fl.get("permissions") or {}).get("fs_write") and "write_file" not in tools:
+                    tools = tools + ["write_file"]
+                if _flowsmod.db_note(fl):
                     tools = tools + [t for t in ("mission_db_query", "mission_db_run") if t not in tools]
             except Exception:
                 pass
@@ -3272,6 +3278,8 @@ class ControlPlane(usersmod.Scoped):
 
         roster = flow.get("roster") or []
         lines = []
+        # a mission allowed to write in a folder hands its people the tool to (run_subagent)
+        writes = ["write_file"] if (flow.get("permissions") or {}).get("fs_write") else []
         for r in roster:
             if isinstance(r, str):
                 r = {"subagent": r}
@@ -3286,7 +3294,7 @@ class ControlPlane(usersmod.Scoped):
             defn = self.store.get_subagent(r["subagent"]) or {}
             soul = " ".join((defn.get("soul") or "").split())[:200]
             lines.append(f"  - {r['subagent']}: {soul}" + (f"  (use it for: {why})" if why else "")
-                         + f"  [{_can_words(defn.get('tools') or SAFE_TOOLS)}]")
+                         + f"  [{_can_words(list(defn.get('tools') or SAFE_TOOLS) + writes)}]")
         def _principles(f):
             # the company's principles, heard by its orchestrator with the mission
             from . import company as _company

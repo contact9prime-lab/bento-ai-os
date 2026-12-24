@@ -68,7 +68,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [The Stage](stage.md) | Answers shown as they're written: maps, charts, key numbers, timelines and steps, kept as a library, refreshed as boards, and sent to Telegram as one page |
 | [Bento skills](skills.md) | The Stage, Blueprint, Brief and Mission as Agent Skills you can download into Claude Code or any agent |
 | [The Brief](brief.md) | How a mission delivers: things to act on, not a message — one living page a day, on the desktop, the phone, Telegram and out loud, where a decision is one tap and the reply comes back to the item |
-| [Missions](missions.md) | What this machine does for you every day: the catalogue by persona (founder, coder, consultant), what a mission may read, what it did, and `bento job` |
+| [Missions](missions.md) | What this machine does for you: a goal it works on by itself, day after day, and standing jobs from the catalogue by persona (founder, coder, consultant), what a mission may read, what it did, and `bento job` |
 | [Goals](goals.md) | What you want to reach: a plan, today's step brought to you, and a plan that changes as you go |
 | [Projects](projects.md) | Say what you want to build (a SaaS, a site, an app, a campaign): a team, a repository, extensions and a memory of its own |
 | [Chat](chat.md) | Edit, Try again (also on another brain) and versions, attaching files, connecting a tool ranked best first, the / commands and what an answer used |

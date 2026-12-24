@@ -404,6 +404,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-log-w{font-size:var(--fs-sm);color:var(--k-mute);padding-top:1px}
 .k .k-log>li.you{font-weight:600}
 .k .k-log summary{cursor:pointer;min-height:24px}
+.k .k-log .k-btn.quiet{margin:4px 0 0 -10px;font-weight:600}
 .k .k-log summary::marker{color:var(--k-mute)}
 .k .k-log details>.k-lines{margin-top:8px;color:var(--k-mute);font-weight:400}
 @media (pointer:coarse){.k .k-log summary{min-height:44px;display:flex;align-items:center}}

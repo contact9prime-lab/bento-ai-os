@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.116.0 — 2026-12-24
+
+**Missions that work on a goal by themselves**
+
+- **Give a mission a goal.** Say what you want to reach. Bento works out how to count it, gets ready, picks a step, writes down what it expects, has your agents do it, sees what came of it, sleeps, and wakes to pick the next. It goes on until it's there or you stop it.
+- **It's offered when it fits.** In chat, on Home and in the Company panel when a company says what it's for and nothing works on that, and on a goal you already keep.
+- **Nothing goes out without your yes.** An email, a post, a message or a change in a connected service is kept exactly as written. Read it, say yes, and that exact thing is done once. It's on your Brief and your phone too.
+- **One page that says how it stands.** The number against what was expected, what it did, is doing and does next, what it believes and how sure it is, and every decision with why.
+- **What each step makes is kept** as a file in your workspace. Read it from the mission's page, on a phone too.
+- **Limits only you can change:** how often it looks, posts and messages a day, and how much AI it may use.
+- **It survives a restart.** Work that was cut off isn't repeated, and something that may have been sent is asked about, never sent again.
+- `bento mission` does all of it in a terminal.
+- A mission that may write in a folder now gives its people the tool to. Before, only somebody who already had it could save there.
+
 ## 0.115.0 — 2026-12-24
 
 **Play the Town**

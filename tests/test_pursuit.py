@@ -551,3 +551,103 @@ def test_a_yes_after_a_restart_is_found_although_a_step_was_cut(w):
     e.store, e.cfg = Store(w.path), w.cfg
     e.due()
     assert [x["id"] for x in pm.approved(e.store)] == [a["id"]]
+
+
+# ---- offered, shown and reached from every face
+
+def test_chat_offers_it_and_leaves_a_persons_own_goal_alone(w):
+    said = pm.line(w.store, "I want ten paying customers by 31 March. Work on it by yourself")
+    assert "work_on_goal" in said and "goal_save" in said and "A job you can finish in this turn is neither" in said
+    assert not pm.line(w.store, "what's the weather in Pune?")
+    start(w)
+    assert "Fill the pottery classes" in pm.line(w.store, "hello") and "mission_tell" in pm.line(w.store, "hello")
+
+
+def test_a_company_with_something_it_is_for_is_offered_one(w, monkeypatch):
+    from agentos import company, nextup
+    w.cfg["company"] = {"id": "clay", "name": "Clay Room", "objective": "Fill every evening class"}
+    monkeypatch.setattr(company, "departments_of", lambda *a, **k: [{"name": "Growth", "members": ["researcher"]}])
+    assert pm.for_company(w.cfg, w.store)["objective"] == "Fill every evening class"
+    got = [r for r in nextup.candidates(w.cfg, w.store) if r["go"] == "mission-new"]
+    assert got and got[0]["about"]["say"] == "Fill every evening class"
+    assert "CLAY ROOM IS FOR" in pm.line(w.store, "how do evening classes usually fill up?", cfg=w.cfg)
+    start(w, company="clay")
+    assert pm.for_company(w.cfg, w.store) is None
+
+
+def test_the_leads_card_says_what_it_agrees_to(w):
+    from agentos import parts, policy, tools
+    card = parts.card(w.cfg, w.store, "work_on_goal", {"title": "Ten customers", "target": "Ten who pay", "measure": "rows in customers.csv", "to_n": 10, "risks": ["message"]})
+    assert "Ten customers" in card and "researcher" in card and "Asks you every time before sending messages to people" in card
+    assert "work_on_goal" in tools.ALWAYS_ASK and policy.action_of("work_on_goal", {"title": "Ten customers"})[0] == "flow.write"
+
+
+def test_no_tool_can_change_a_limit():
+    from agentos import parts
+    s = next(x for x in parts.SCHEMAS if x["name"] == "mission_tell")
+    assert set(s["parameters"]["properties"]) == {"mission", "say", "action"}
+
+
+def test_the_same_line_many_times_running_is_one(w):
+    p = start(w)
+    for i in range(4):
+        pm.note(w.store, p["id"], "decision", "Waited. Too early to tell.", w.t + i)
+    rows = pm.view(w.store, pm.get(w.store, p["id"]), w.cfg, now=w.t + 9, full=True)["log"]
+    assert [x.get("times") for x in rows if x["text"].startswith("Waited")] == [4]
+
+
+@pytest.mark.parametrize("said,got", [("mon-fri 09:15-15:30", {"from": "09:15", "to": "15:30", "days": [0, 1, 2, 3, 4]}),
+                                      ("weekdays 9:00 to 17:00", {"from": "09:00", "to": "17:00", "days": [0, 1, 2, 3, 4]}),
+                                      ("sat, sun 10:00-12:00", {"from": "10:00", "to": "12:00", "days": [5, 6]}), ("fri-mon", {"days": [0, 4, 5, 6]}), ("whenever", {})])
+def test_hours_in_words(said, got):
+    assert pm.clean_hours(said) == got
+
+
+# ---- what it makes is kept (found with real Claude Code: five messages drafted, no file)
+
+def test_each_steps_work_is_kept_as_a_file_by_bento_itself(w):
+    p = start(w)
+    asyncio.run(w.engine.tick())
+    s = pm.steps(w.store, p["id"], 1)[0]
+    f = Path(w.path).parent / s["file"]
+    assert s["file"].startswith(f"missions/{p['flow']}/01-") and f.read_text().startswith(f"# {s['title']}")
+    v = pm.view(w.store, pm.get(w.store, p["id"]), w.cfg, now=w.t, full=True)
+    assert v["did"]["file"] == str(f) and s["file"] in pm.next_prompt(w.store, pm.get(w.store, p["id"]), w.t)
+    f.unlink()
+    assert pm.view(w.store, pm.get(w.store, p["id"]), w.cfg, now=w.t, full=True)["did"]["file"] == ""
+
+
+def test_a_kept_file_never_goes_through_a_link_or_over_another(w, tmp_path):
+    p, s = start(w), {"n": 1, "title": "Plan it"}
+    a, b = pm.keep_work(w.cfg, p, s, "one"), pm.keep_work(w.cfg, p, s, "two")
+    assert a != b and (tmp_path / a).read_text().endswith("one\n")
+    away = tmp_path / "away"
+    away.mkdir()
+    (tmp_path / "missions" / "other").symlink_to(away)
+    assert pm.keep_work(w.cfg, {"flow": "other"}, s, "x") == "" and not list(away.iterdir())
+
+
+def test_people_in_a_mission_that_may_write_have_the_tool_to(w, monkeypatch):
+    """Inside it only, and where they may write is still the gate's decision."""
+    from agentos import fabric
+    from agentos.policy import PDP, Principal
+    from agentos.tools import Toolbox
+    p, seen = start(w), []
+
+    class Spy:
+        def __init__(self, *a, tool_filter=None, **k):
+            seen.append(list(tool_filter or []))
+            raise RuntimeError("far enough")
+    tb = Toolbox(w.cfg, w.store)
+    cp = fabric.ControlPlane(w.cfg, w.store, tb)
+    monkeypatch.setattr(fabric, "Agent", Spy)
+    for flow in (p["flow"], ""):
+        try:
+            asyncio.run(cp.run_subagent(w.store.get_subagent("researcher"), "x", flow=flow))
+        except RuntimeError:
+            pass
+    assert "write_file" in seen[0] and "write_file" not in seen[1]
+    who = Principal("subagent", "researcher")
+    mine = PDP(w.cfg, w.store).decide(who, "fs.write", f"fs:missions/{p['flow']}/a.md", {"flow": p["flow"], "audit": False})
+    other = PDP(w.cfg, w.store).decide(who, "fs.write", "fs:notes/a.md", {"flow": p["flow"], "audit": False, "autonomy": "balanced", "risk": "risky"})
+    assert mine.effect == "allow" and other.effect != "allow"

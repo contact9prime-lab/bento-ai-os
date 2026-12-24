@@ -261,7 +261,8 @@ class Engine:
         e = pm.expect_words(s["expect"])
         brief = (f"This step of the goal “{p['title']}”: {s['title']}.\n\n{s['brief']}\n\n"
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
-                 + f"Files this mission keeps go in missions/{p['flow']}/ in the workspace. Nobody is at the screen: a step that changes something outside this "
+                 + f"What you hand back is kept as a file by itself, in full. Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                   "mission may write in; earlier steps are there. Nobody is at the screen: a step that changes something outside this "
                    "computer is saved for the person's yes, so finish everything else and say what is waiting.")
         r = await self._run(p, brief, s["id"])
         now, st = self.now(), r.get("status")
@@ -270,6 +271,9 @@ class Engine:
             return False
         said = r.get("content") or ""
         if st in OK and said.strip():
+            kept = pm.keep_work(self.cfg, p, s, said)
+            if kept:
+                pm.step_set(self.store, s["id"], file=kept)
             pm.came_back(self.store, p, s["id"], True, said, now)
             return True
         pm.came_back(self.store, p, s["id"], False, said or r.get("fault") or st or "nothing came back", now)
