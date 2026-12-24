@@ -108,6 +108,45 @@ agent: *"tell the pottery mission to stop the ads"*.
 Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
 starting limit is some five steps a day. Raise or lower it under **Goal and ways**.
 
+### It asks before it starts
+
+"Turn my 200 dollars into 1,000" is a finish with no word on how. Two people hearing it would set off in
+different directions, so Bento settles that first, before anybody works on it:
+
+1. It reads what your company, your goal, its memory and earlier missions already say, and never asks that.
+2. It asks what's missing: at most four questions, with answers to tap, and at most two more after that. For
+   money it always settles how much you can lose, by when, and which account. For messages, to whom. For posts,
+   from which account.
+3. It waits. It uses nothing while it does.
+
+![A mission that hasn't started: three questions with answers to tap, and a box for your own words](screenshots/mission-asks-first.png)
+
+Answer on its page, in the chat where you started it, or in the terminal. Leave one empty and Bento chooses,
+and says what it chose. A goal that is clear already starts without a question.
+
+### You agree on how
+
+Then it studies, and up to three of its people each propose a way from what was found and say what's weakest in
+the others'. What comes out is one brief:
+
+- **how** it would go about it, and the other ways it weighed
+- **who does what**, and any new agent it needs with exactly the tools that agent gets
+- **what isn't connected yet** that it would like
+- **what it keeps**: a small table or two of its own, such as every trade and why, read before each decision
+- **its rules**, when it stops, and how likely it is to work, said plainly
+
+![The brief before a mission starts: the way, how likely it is, and what a yes adds](screenshots/mission-brief.png)
+
+**Nothing new is made before you say yes.** Say no and it works with the people and tools it has. Want it another
+way? Write to it, and it thinks again. When the brief needs nothing new, it's used at once and you can read it
+under **Goal and ways**.
+
+![The brief on a phone: how it would be done, how likely it is, and what a yes adds](screenshots/mission-brief-phone.png)
+
+A yes to the brief never covers spending, posting or sending. Those ask as always, unless you
+[allow a kind](#let-it-act-without-asking-inside-limits-you-set). It can cover calculations: on a machine with a
+sandbox they run sealed, with no network and nothing but the mission's work in reach. That ends when the mission does.
+
 ### Let it act without asking, inside limits you set
 
 Asking every time is right at first. Once you've seen what it sends, you can say yes to more like it. On

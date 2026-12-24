@@ -26929,10 +26929,17 @@ def _pursuit_engine(uid: str):
         async def look_up(p, system, prompt):
             return await _pursuit_web(state["cfg"], state["store"], p, system, prompt)
 
+        async def speak(p, agent, prompt):                            # one of its people, in words: no tool is in its hands
+            s = state["store"].get_subagent(agent)
+            res = await asyncio.wait_for(state["fabric"].run_subagent(
+                s, prompt, kind="brainstorm", no_tools=True, space_id=p["space_id"], flow=p["flow"],
+                taint=[{"tool": "mission", "source": "what this mission read before"}] if p["tainted"] else None), 240)
+            return res.get("content") if res.get("status") in ("ok", "partial") else ""
+
         async def tell(p):
             await state["broadcast_user"]({"type": "changed", "topics": ["missions", "brief"]}, uid)
         e = _PURSUITS[uid] = pursuitrun.Engine(None, None, ask, run, tell=tell, may_act=_sb.may_act)
-        e.web = look_up
+        e.web, e.speak = look_up, speak
     e.store, e.cfg = state["store"], state["cfg"]
     engine = execmod.resolve_engine(state["cfg"])                    # only an agent CLI brings a web search
     e.look_up = e.web if engine != "aria" and execmod.drives(engine) else None
@@ -27029,6 +27036,27 @@ def _pursuits_from_chat() -> None:
 
 
 _pursuit().SOON[0] = _pursuits_from_chat
+#: How long the lead waits to hear what a new mission must know first. Past it, it asks on its page and the Brief.
+_PURSUIT_FIRST_S = 45
+
+
+async def _pursuit_first(pid: str) -> list[dict]:
+    """Asked for in chat, asked back in chat: the first look starts now, and its questions come with the answer."""
+    from . import pursuitclear
+    uid, pm, store = usersmod.current() or "", _pursuit(), state["store"]
+    _pursuit_task(_pursuit_look(uid, _pursuit_engine(uid), pid))
+    end = time.time() + _PURSUIT_FIRST_S
+    while time.time() < end:
+        await asyncio.sleep(.4)
+        p = pm.get(store, pid)
+        if not p or p["cleared_at"] or p["state"] != "active":
+            return []
+        if pursuitclear.waiting(store, pid):
+            return [pm.ask_view(p, a, time.time()) for a in pm.asks(store, pid) if a["args"].get("clear")]
+    return []
+
+
+_pursuit().FIRST[0] = _pursuit_first
 
 
 async def _pursuit_look(uid: str, e, pid: str) -> None:
@@ -27336,6 +27364,18 @@ async def api_pursuit_belief(pid: str, body: dict):
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, "changed what it believes")
+
+
+@app.post("/api/pursuits/{pid}/clear")
+async def api_pursuit_clear(pid: str, body: dict):
+    """The answers it needs before it starts, all at once. One left empty is left to Bento."""
+    from . import pursuitclear
+    p, said = _pursuit_or_404(pid), (body or {}).get("answers")
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    if not isinstance(said, dict) or not pursuitclear.answers(state["store"], p["id"], {str(k): str(v or "") for k, v in said.items()}, time.time()):
+        return JSONResponse({"error": "those questions were answered already"}, status_code=409)
+    return _pursuit_changed(p, "answered what it needed to know before it started")
 
 
 @app.post("/api/pursuits/asks/{aid}")

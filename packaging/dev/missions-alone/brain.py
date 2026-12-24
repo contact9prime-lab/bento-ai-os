@@ -59,6 +59,21 @@ def _money_next():
 
 
 _money_next.number = ""
+BLANKET = {"title": "Turn 200 dollars into 1,000", "target": "The account is worth 1,000 dollars", "measure": "The equity the broker shows", "unit": "dollars", "from_n": 200, "to_n": 1000,
+           "risks": ["money"], "services": ["broker"], "first": ""}
+SETTLED = [{"about": k, "is": "as they said when they set it up", "from": "you"} for k in ("loss", "time", "where", "who", "account", "which")]
+BRIEF = {"way": "Hold try-out evenings and write to the people who came.", "ways": [], "people": [], "code": False, "services": [], "keeps": [], "rules": [], "stops": "", "odds": ""}
+WAY = {"way": "Test two slow rules on a year of prices, practise the better one on paper, then trade small.",
+       "ways": [{"title": "A slow trend rule", "for": "It can be tested on the prices here before a dollar moves", "against": "It may do no better than just holding", "chosen": True},
+                {"title": "Day trading", "for": "It is the only fast road on paper", "against": "Most people who try it lose, and costs eat small orders"},
+                {"title": "Hold one share", "for": "Cheap and simple", "against": "One bad month takes half of it"}],
+       "people": [{"name": "trader", "new": False, "job": "Reads prices and prepares each order."}, {"name": "sceptic", "new": False, "job": "Looks for what is wrong before an order goes out."},
+                  {"name": "backtester", "new": True, "job": "Tests a rule on past prices and says what it would have made and lost.", "tools": ["read_file", "run_python", "save_report"]}],
+       "code": True, "services": [{"name": "broker", "for": "prices and orders"}, {"name": "newswire", "for": "news on the shares it holds"}],
+       "keeps": [{"table": "trades", "what": "Each order, on paper or real, and why", "columns": {"day": "date", "symbol": "text", "price": "number", "why": "text"}, "when": "After each order"},
+                 {"table": "rule_tests", "what": "What each rule made on past prices", "columns": {"rule": "text", "made": "number", "worst_fall": "number", "tested": "date"}, "when": "After each test"}],
+       "rules": ["Never more than 25 dollars in one order", "No borrowing and no options", "Practise a rule on paper for two weeks before real money"],
+       "stops": "The account falls to 150 dollars, or a rule loses to holding three times running.", "odds": "Unlikely within a year: it needs five times the money, and a good year is closer to one tenth more."}
 
 
 def _text(c):
@@ -70,11 +85,35 @@ def _reply(body):
     words = "\n".join(_text(m.get("content")) for m in msgs if m.get("role") != "tool")
     tools = {(t.get("function") or t).get("name") for t in body.get("tools") or []}
     cash = "small account to $500" in words or "100 dollars" in words
+    big = "200 dollars into 1,000" in words or "200 dollars to 1,000" in words
+    if big and not tools:
+        if "CLEAR ENOUGH TO START" in words:
+            told = "ANSWERED" in words or "They said:" in words
+            return json.dumps({"blanket": True, "settled": [{"about": "borrowing", "is": "never", "from": "company"}, {"about": "where", "is": "the connected broker", "from": "service"}],
+                               "ask": [] if told else [{"about": "loss", "q": "How much of the 200 can you afford to lose?", "why": "It decides how bold it can be", "choices": ["None of it", "50 dollars", "All of it"]},
+                                                       {"about": "time", "q": "By when do you want it?", "why": "Fast means far more risk", "choices": ["Within a year", "In five years", "No hurry"]},
+                                                       {"about": "style", "q": "Small orders often, or a few shares held for months?", "why": "They need different people and tools", "choices": ["Hold for months", "Trade often", "Whatever tests best"]}]}), None
+        if "WHAT MUST BE KNOWN" in words:
+            return json.dumps({"questions": [{"q": "What does the account hold, and what do the shares cost?", "why": "The real starting number", "where": "here"}]}), None
+        if "Propose ONE way" in words:
+            return ("Day trading can't work with 200 dollars. I'd test one slow rule on past prices first." if "sceptic" in words.lower() else "Follow the shares that are rising, one small order at a time, and sell when they turn."), None
+        if "biggest hole" in words:
+            return "Nobody has tested it. I'd back a slow rule, tested on a year of prices before any money.", None
+        if "HOW WILL THIS BE DONE" in words:
+            return json.dumps(WAY), None
+        if "Write the working plan" in words:
+            return json.dumps({"approach": WAY["way"], "beliefs": [{"text": "A slow rule beats just holding here", "sure": 35, "evidence": "nobody has tested it", "wrong_if": "it makes less on last year's prices"}],
+                               "missing": [], "now": {"n": 200, "source": "the broker"}}), None
+    cash = cash or big
     if not tools and cash:
         n = re.search(r"- (\w+:\S*equity) = ", words)
         _money_next.number = n[1] if n else ""
         if "set up a mission that will work" in words:
             return json.dumps(MONEY), None
+        if "CLEAR ENOUGH TO START" in words:
+            return json.dumps({"blanket": False, "settled": SETTLED, "ask": []}), None
+        if "HOW WILL THIS BE DONE" in words:
+            return json.dumps({**BRIEF, "way": "Small orders in several shares, held for weeks."}), None
         if "WHAT MUST BE KNOWN" in words:
             return json.dumps({"questions": [{"q": "What does the account hold, and what do the shares cost?", "why": "The real starting number", "where": "here"}]}), None
         if "Write the working plan" in words:
@@ -87,6 +126,10 @@ def _reply(body):
     if not tools:
         if "set up a mission that will work" in words:
             return json.dumps(DRAFT), None
+        if "CLEAR ENOUGH TO START" in words:
+            return json.dumps({"blanket": False, "settled": SETTLED, "ask": []}), None
+        if "HOW WILL THIS BE DONE" in words:
+            return json.dumps(BRIEF), None
         if "WHAT MUST BE KNOWN" in words:
             return json.dumps(STUDY), None
         if "WANTS TO CHANGE DIRECTION" in words:
@@ -123,6 +166,12 @@ def _reply(body):
             d = DRAFT
             return "", ("work_on_goal", {"title": "Fill the Monday pottery class", "target": d["target"], "measure": d["measure"], "unit": d["unit"], "from_n": 3, "to_n": 12,
                                          "due": d["due"], "risks": d["risks"], "first": d["first"]})
+        if big and "work_on_goal" not in called:
+            return "", ("work_on_goal", BLANKET)
+        if big:
+            return ("I can work on that, but it can go very different ways, so three things first:\n\n1. **How much of the 200 can you afford to lose?** None of it, 50 dollars, or all of it.\n"
+                    "2. **By when do you want it?** Within a year, in five years, or no hurry.\n3. **Small orders often, or a few shares held for months?**\n\n"
+                    "Tell me here, or tap the answers on its page in Missions. Nobody works on it until then."), None
         return ("It's working on it now. You'll see each step in Missions, and it asks before anything is sent." if "work_on_goal" in called else "Sure."), None
     if "mcp_broker_place_order" in tools:
         m = re.search(r"about 20 dollars of (\w+)", words)

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.119.0 — 2026-12-24
+
+**A mission that asks first, and agrees with you on how**
+
+- **A big goal with no word on how is narrowed down before anybody works on it.** "Turn 200 dollars into 1,000" can go very different ways. Bento reads what your company, your goal and its memory already say, and asks only what's missing: how much you can lose, by when, which account. Up to four questions, with answers to tap, in chat or on the mission's page. Leave one empty and Bento chooses, and says what it chose.
+- **It asks back in chat.** The questions come with the answer to the message that started it, and you can answer there in your own words.
+- **Its people argue over the way.** Once it has studied, up to three of them each propose a way from what was found, then say what's weakest in the others'.
+- **One brief to say yes to.** How it would go about it and what else it weighed, who does what, the new agents and tools it needs, what it writes down as it goes, the rules it holds itself to, when it stops, and how likely it is to work. Nothing new is made before your yes. Say no and it works with what's here, or write to it and it thinks again.
+- **It keeps its own records.** The tables in the brief are the mission's own, and each step reads them before it decides.
+- **Your yes can cover its calculations.** On a machine with a sandbox, an agreed mission runs its tests and sums sealed, with no network, without asking each time. It ends with the mission.
+- A mission can ask you one thing later on too, with answers to tap. Its agents now call the tool for an order or a message themselves, so the exact step is kept for your yes. One had only asked in words, and a yes to that sent nothing.
+- A mission no longer says there are no agents when all of yours work in a company. The company you have open does it.
+- Something you answer on one screen leaves the count on your other screens at once.
+
 ## 0.118.0 — 2026-12-24
 
 **Missions that act inside limits you set**

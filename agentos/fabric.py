@@ -1591,6 +1591,10 @@ class ControlPlane(usersmod.Scoped):
                   "make_document", "make_deck", "make_sheet", "make_page"):        # "nobody on this team can save files"
             if t not in tools:
                 tools.append(t)
+        if flow:                          # one that works by itself asks in one place: a yes to words on the Brief places no order
+            from . import pursuit as _ps
+            if _ps.by_flow(self.store, flow):
+                tools = [t for t in tools if t not in ("brief_item", "request_capability")]
         # a mission that keeps a database of its own: every agent working in it can read
         # what earlier runs left and record what this one did (flows.db_note)
         if flow:

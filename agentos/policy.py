@@ -1845,10 +1845,14 @@ class PDP(usersmod.Scoped):
         doesn't read as destructive."""
         if ctx.get("tool") not in SEALABLE_TOOLS or principal.kind not in ("user", "subagent", "flow"):
             return False
-        cid = str(ctx.get("conversation_id") or "")
-        if not cid:
+        cid, flow = str(ctx.get("conversation_id") or ""), str(ctx.get("flow") or "")
+        # a mission whose brief the person agreed to may run its own calculations sealed too: a row on
+        # that one flow, written by that yes and taken back when the mission ends (pursuitclear.code_on)
+        rows = self._matching(principal, SEALED_ACTION, f"flow:{flow}") if flow else []
+        if not cid and not rows:
             return False
-        rows = self._matching(principal, SEALED_ACTION, f"conv:{cid}", conversation=cid)
+        if cid:
+            rows += self._matching(principal, SEALED_ACTION, f"conv:{cid}", conversation=cid)
         if any(g.get("effect") == "deny" for g in rows):
             return False
         if not auto and not any(g.get("effect", "allow") == "allow" for g in rows) \

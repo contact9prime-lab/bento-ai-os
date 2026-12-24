@@ -126,6 +126,8 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuit_steps", "goal_step", "TEXT DEFAULT ''"), ("pursuit_steps", "goal_ends", "INTEGER DEFAULT 1"),
           ("pursuit_steps", "whole", "INTEGER DEFAULT 0"), ("pursuit_steps", "paper", "INTEGER DEFAULT 0"), ("pursuit_steps", "told", "INTEGER DEFAULT 0"),
           ("pursuits", "paper", "INTEGER DEFAULT 0"), ("pursuits", "floor", "TEXT DEFAULT '{}'"), ("pursuit_points", "paper", "INTEGER DEFAULT 0"), ("pursuits", "services", "TEXT DEFAULT '[]'"),
+          ("pursuits", "cleared_at", "REAL DEFAULT 0"), ("pursuits", "blanket", "INTEGER DEFAULT 0"), ("pursuits", "settled", "TEXT DEFAULT '[]'"), ("pursuits", "talk", "TEXT DEFAULT ''"),
+          ("pursuits", "brief", "TEXT DEFAULT '{}'"), ("pursuits", "brief_at", "REAL DEFAULT 0"),
           ("pursuit_asks", "allow_id", "TEXT DEFAULT ''"), ("pursuit_asks", "amount", "REAL"), ("pursuit_asks", "under", "TEXT DEFAULT ''"))
 #: What the timeline filters by.
 LOG_KINDS = ("decision", "result", "belief", "you", "limit", "gap", "ask", "plan", "end")
@@ -261,6 +263,8 @@ def open_at(hours: dict, now: float) -> float:
 #: Bound by the server: look at this account's missions now, not at the next minute. A mission asked for in chat
 #: sat for up to a minute before it did anything.
 SOON: list = [None]
+#: Bound by the server: what a mission that was just started must know first, waited for a moment (pid -> its questions).
+FIRST: list = [None]
 
 
 def soon() -> None:
@@ -318,6 +322,7 @@ def _row(r) -> dict:
     d = dict(r)
     d["hours"], d["limits"], d["risks"] = _j(d["hours"], {}), clean_limits(_j(d["limits"], {})), _j(d["risks"], [])
     d["skips"], d["floor"], d["services"] = _j(d["skips"], []), _j(d["floor"], {}), _j(d["services"], [])
+    d["settled"], d["brief"] = _j(d["settled"], []), _j(d["brief"], {})
     return d
 
 
@@ -348,7 +353,7 @@ def by_flow(store, flow: str) -> dict | None:
 
 
 def _set(store, pid: str, **f) -> None:
-    for k in ("hours", "limits", "risks", "skips", "known", "services"):
+    for k in ("hours", "limits", "risks", "skips", "known", "services", "settled", "brief"):
         if k in f and not isinstance(f[k], str):
             f[k] = json.dumps(f[k])
     store.db.execute(f"UPDATE pursuits SET {', '.join(k + '=?' for k in f)} WHERE id=?", (*f.values(), pid))
@@ -533,6 +538,20 @@ def from_words(said: str) -> dict:
             "hours": {}, "risks": list(RISKS)[:3], "first": "", "question": "", "limits": clean_limits({})}
 
 
+def home_for(cfg: dict, store, d: dict) -> dict | None:
+    """The company it belongs to: the one named, else the one its words fit. With everybody here working in a company
+    and none of them fitting, the open one's people do it: a refusal saying there are no agents was a dead end."""
+    from . import company as companymod, goals
+    named, words_ = str(d.get("company") or "").strip(), f"{d.get('title') or ''} {d.get('target') or ''}"
+    if named.lower() in ("none", "-"):
+        return None
+    co = goals.company_for(cfg, store, words_, named)
+    if co or named or people_for(cfg, store, "", words_):
+        return co
+    first = next(iter(companymod.companies(cfg)), None)                  # the open one is listed first
+    return first if first and people_for(cfg, store, first["id"], words_) else None
+
+
 def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     """Keep it and switch its mission on. The person's Start is the consent, and `definition` is
     what they were shown."""
@@ -547,10 +566,7 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
         goalwork.may_start(store, str(d["goal_id"]))
     if len([p for p in listing(store) if p["state"] in OPEN_STATES]) >= MAX_OPEN:
         raise PursuitError(f"{MAX_OPEN} missions are already working by themselves; end one first")
-    co = None
-    named = str(d.get("company") or "").strip()
-    if named.lower() not in ("none", "-"):
-        co = goals.company_for(cfg, store, f"{title} {d.get('target') or ''}", named)
+    co = home_for(cfg, store, d)
     space = goals._space_of(cfg, store, co["id"]) if co else str(d.get("space_id") or "")
     name = flow_name(store, title)
     lo, hi = num(d.get("from_n")), num(d.get("to_n"))
@@ -616,9 +632,7 @@ MAY = {"fetch_url": "Read pages on the web", "recall": "Look in what Bento remem
 
 def offer(cfg: dict, store, d: dict, now: float) -> dict:
     """The set-up screen: the draft, who would work on it, and what they agree to. Nothing is kept."""
-    from . import goals
-    co = goals.company_for(cfg, store, f"{d.get('title')} {d.get('target') or ''}", str(d.get("company") or "")) \
-        if str(d.get("company") or "").lower() not in ("none", "-") else None
+    co = home_for(cfg, store, d)
     who = people_for(cfg, store, (co or {}).get("id") or "", f"{d.get('title')} {d.get('target') or ''}")
     lim = clean_limits(d.get("limits"))
     have, use = services(cfg), services_for(cfg, d)
@@ -739,7 +753,8 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None) -> d
     if {"title", "target"} & set(f):
         fl = store.get_flow(p["flow"])
         if fl:
-            flows.save(store, {**definition(got, fl.get("roster") or []), "enabled": bool(fl.get("enabled"))})
+            new = definition(got, fl.get("roster") or [])
+            flows.save(store, {**new, "permissions": {**(fl.get("permissions") or {}), **new["permissions"]}, "enabled": bool(fl.get("enabled"))})      # its tables stay
     from . import goalwork
     goalwork.mission_changed(store, p, got)
     return got
@@ -767,6 +782,8 @@ def set_state(store, pid: str, state: str, why: str = "", now: float | None = No
     else:
         stop_step(store, pid, {"paused": "You paused it.", "ended": "It ended."}.get(state, "It was reached."), now)
     if state in ("reached", "ended"):
+        from . import pursuitclear
+        pursuitclear.code_off(store, p["flow"])
         f.update(ended_at=now, end_why=plain(why, 300))
         for a in asks(store, pid):
             store.db.execute("UPDATE pursuit_asks SET state='dropped' WHERE id=?", (a["id"],))
@@ -788,6 +805,8 @@ def remove(store, pid: str) -> bool:
         return False
     for a in asks(store, p["id"]):
         _unfile(store, a["id"])
+    from . import pursuitclear
+    pursuitclear.code_off(store, p["flow"])
     if p["goal_id"] and p["state"] in OPEN_STATES:            # its goal hears that nobody works on it by itself now
         set_state(store, p["id"], "ended", "You deleted it.")
     for t in ("pursuit_steps", "pursuit_asks", "pursuit_beliefs", "pursuit_log", "pursuit_points", "pursuit_plans", "pursuit_study",
@@ -808,6 +827,8 @@ def say(store, pid: str, text: str, now: float | None = None) -> dict:
     if not p or not t:
         raise PursuitError("say something" if p else "that mission is no longer here")
     got = note(store, p["id"], "you", t, now, data={"said": True})
+    from . import pursuitclear
+    pursuitclear.told(store, p["id"], t, now)
     if p["state"] == "active":
         wake(store, p["id"], "You wrote to it", now)
     return {**get(store, p["id"]), "said_id": got}
@@ -1073,7 +1094,7 @@ def _file(store, pid: str, aid: str) -> None:
     if not p or not a:
         return
     opts = {"action": ["Yes, do it", "No"], "finish": ["Yes, it's reached", "Not yet"], "step": ["Yes, go ahead", "No, not this"],
-            "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"]}.get(a["kind"], [])
+            "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"]}.get(a["kind"], [])
     if a["state"] == "unsure":
         opts = ["Yes, it happened", "No, it didn't"]
     with contextlib.suppress(Exception):
@@ -1142,7 +1163,7 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     if a["kind"] == "question" and yes is not False and not t:
         raise PursuitError("say your answer")
     if a["kind"] == "question" and yes is False:
-        st, line_ = "refused", f"{a['title']} You'd rather not say."
+        st, line_ = "refused", f"{a['title']} " + ("You left that to Bento." if a["args"].get("clear") else "You'd rather not say.")
     elif a["kind"] == "finish":
         st, line_ = ("answered", "You said it's reached.") if yes else ("refused", "You said it isn't reached yet." + (f" {t}" if t else ""))
     elif a["kind"] == "question":
@@ -1151,6 +1172,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         st, line_ = ("answered", f"You said go ahead: {a['title']}") if yes else ("refused", f"You said not this: {a['title']}" + (f" {t}" if t else ""))
     elif a["kind"] == "measure":
         st, line_ = ("answered", f"You said yes: count {a['args'].get('measure')}") if yes else ("refused", "You said not to count it like that." + (f" {t}" if t else ""))
+    elif a["kind"] == "brief":
+        st, line_ = ("answered", "You said yes to how it would be done.") if yes else ("refused", "You said no to the extra people and tools." + (f" {t}" if t else ""))
     elif a["kind"] == "real":
         st, line_ = ("answered", "You said yes to real money.") if yes else ("refused", "You said to stay on paper." + (f" {t}" if t else ""))
     elif a["kind"] == "turn":
@@ -1296,7 +1319,8 @@ def state_text(store, p: dict, now: float) -> str:
         out.append("BELIEFS (what the person says about one wins over its evidence):\n" + "\n".join(
             f"{i + 1}. {b['text']} ({'THE PERSON SAYS THIS IS NOT TRUE' if b['mark'] == 'wrong' else 'the person says so' if b['source'] == 'you' else str(b['sure']) + '% sure'}"
             + (f"; {b['evidence']}" if b["evidence"] and b["mark"] != "wrong" else "") + ")" for i, b in enumerate(bs)))
-    from . import goalwork
+    from . import goalwork, pursuitclear
+    out.append(pursuitclear.text(store, p))
     out.append(goalwork.plan_text(store, p))
     you = [x for x in log(store, p["id"], 12, "you")][::-1]
     if you:
@@ -1380,6 +1404,7 @@ def next_prompt(store, p: dict, now: float) -> str:
  "expect": {"what": "what will show it worked", "low": number or null, "high": number or null, "unit": "", "judge_in_minutes": when that can be known, from now},
  "wake_in_minutes": how long to sleep after this, "wake_why": "why then",%wake
  "then": {"title": "what you would probably do after this, in a few words", "why": "one line"},
+ "ask": null, or {"q": "one question only the person can answer", "why": "what the answer changes", "choices": ["two to five short answers"]} when you can't go on well without it,
  "change": null, or {"approach": "the new approach in one or two plain sentences", "why": "what shows the present one isn't right"} only when the approach itself should change,
  "reached": true only when the finish has been reached, "reachable": false when it can't be reached any more}
 Two to five options. One step only, small enough to finish in about 20 minutes of work. Prefer steps that find out whether a belief is true. Try things small, or on
@@ -1411,7 +1436,7 @@ def read_next(reply: str) -> dict | None:
         if n is None or not 1 <= int(n) <= len(opts):
             return None
         i = int(n) - 1
-    then, ch = (d.get(k) if isinstance(d.get(k), dict) else {} for k in ("then", "change"))
+    then, ch, ask = (d.get(k) if isinstance(d.get(k), dict) else {} for k in ("then", "change", "ask"))
     e = d.get("expect") if isinstance(d.get("expect"), dict) else {}
     lo, hi = num(e.get("low")), num(e.get("high"))
     if lo is not None and hi is not None and lo > hi:
@@ -1422,6 +1447,7 @@ def read_next(reply: str) -> dict | None:
             "wake_in": num(d.get("wake_in_minutes")), "wake_why": plain(d.get("wake_why"), 200),
             "reached": d.get("reached") is True, "reachable": d.get("reachable") is not False, "plan_change": goalwork.read_change(d.get("plan_change")),
             "wake_if": d.get("wake_if") if isinstance(d.get("wake_if"), list) else [], "go_real": d.get("go_real") is True,
+            "ask": {"q": plain(ask["q"], 240), "why": plain(ask.get("why"), 200), "choices": [plain(c, 60) for c in (ask.get("choices") if isinstance(ask.get("choices"), list) else [])[:5] if plain(c, 60)]} if plain(ask.get("q"), 240) else None,
             "then": {"title": plain(then.get("title"), 100), "why": plain(then.get("why"), 200)},
             "change": {"approach": plain(ch["approach"], 400), "why": plain(ch.get("why"), 300)} if plain(ch.get("approach"), 400) else None}
 
@@ -1732,10 +1758,10 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "say": say_words(store, p, st), "reach": "" if p["reachable"] or p["state"] not in OPEN_STATES else p["reach_why"] or "It doesn't think this can be reached.", "now_n": p["now_n"], "from_n": p["from_n"], "to_n": p["to_n"], "unit": p["unit"],
          "now_src": p["now_src"], "now_ago": ago_words(p["now_at"], now) if p["now_at"] else "",
          "waiting": [ask_view(p, a, now) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
-         "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live), "next": _next(p, now, bool(doing or live)), "end_why": p["end_why"],
+         "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live, _held_up(store, p)), "next": _next(p, now, bool(doing or live), _held_up(store, p)), "end_why": p["end_why"],
          "reading": bool(p["turn_said"]), "created_at": p["created_at"], "at": now}
     if full:
-        from . import goalwork, pursuitallow, pursuitsteer as steer, pursuitwatch
+        from . import goalwork, pursuitallow, pursuitsteer as steer, pursuitwatch, pursuitclear
         g = goalwork.goal_of(store, p)
         near = None if g or p["state"] not in OPEN_STATES else goalwork.goal_for(store, p)
         d["goal"] = {"id": (g or near)["id"], "title": (g or near)["title"], "tied": bool(g)} if g or near else None
@@ -1743,8 +1769,8 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
         d.update({"target": p["target"], "measure": p["measure"], "approach": p["approach"], "hours": p["hours"], "hours_words": hours_words(p["hours"]),
                   "limits": p["limits"], "limit_words": {k: limit_words(k, v) for k, v in p["limits"].items()}, "risks": p["risks"],
                   "used": {"looks": looks_today(store, p["id"], now), "tokens": tokens_today(store, p, now), "sends": sends_today(store, p["id"], now)},
-                  "allows": pursuitallow.view(store, p, now), "paper": bool(p["paper"]), "paper_words": pursuitallow.paper_words(store, p["id"]) if p["paper"] else "",
-                  "services": p["services"], "connected": services(cfg or {}), "floor": p["floor"], "reads": pursuitwatch.choices(store, p["id"], now),
+                  "allows": pursuitallow.view(store, p, now), "ready": bool(p["prepared_at"] and (p["brief_at"] or not p["cleared_at"])), "paper": bool(p["paper"]), "paper_words": pursuitallow.paper_words(store, p["id"]) if p["paper"] else "",
+                  "clear": pursuitclear.view(cfg or {}, store, p), "services": p["services"], "connected": services(cfg or {}), "floor": p["floor"], "reads": pursuitwatch.choices(store, p["id"], now),
                   "beliefs": [steer.belief_view(b) for b in beliefs(store, p["id"])], "confirms": p["confirms"], "confirm_words": steer.CONFIRMS,
                   "approaches": steer.plans_view(store, p, now), "live": live_rows(store, doing, now), "study": study, "loop": loop_view(store, p, ss, study, now, live), "wakes": wakes_words(store, p, now, bool(doing or live)),
                   "points": [{"at": x["at"], "n": x["n"]} for x in pts][-200:], "since": since_words(since), "course": course(p),
@@ -1754,6 +1780,12 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
 
 def say_words(store, p: dict, st: dict) -> str:
     """How it's going, first thing on the page. With nothing counted yet that is what it's doing, never "nothing"."""
+    from . import pursuitclear
+    k = pursuitclear.waiting(store, p["id"]) if p["state"] in OPEN_STATES and not p["prepared_at"] else 0
+    if k:
+        return f"It needs {k} answer{'s' if k != 1 else ''} from you before it starts."
+    if p["state"] in OPEN_STATES and any(a["kind"] == "brief" for a in asks(store, p["id"])):
+        return "It has worked out how to do it, and needs your yes."
     if st["state"] != "none" or p["now_n"] is not None or p["state"] not in OPEN_STATES:
         return " ".join(x for x in (st["words"] if st["words"] != "Nothing counted yet." else "", p["said"]) if x) or p["title"] + "."
     if not p["prepared_at"]:
@@ -1764,20 +1796,27 @@ def say_words(store, p: dict, st: dict) -> str:
     return p["said"] or "It has studied and made its plan. The first step is next."
 
 
+def _held_up(store, p: dict) -> bool:
+    """It can't start: what it must know first, or how it would be done, waits for the person."""
+    return any(a["kind"] == "brief" or a["args"].get("clear") for a in asks(store, p["id"]))
+
+
 def loop_view(store, p: dict, ss: list[dict], study: dict, now: float, live: dict | None) -> list[dict]:
     """The loop it goes round, each part with where it stands: what the page and the terminal draw."""
     on, lim = p["state"] == "active", p["limits"]
     last = next((s for s in ss if s["state"] not in ("planned", "skipped")), None)
     judged_ = [s for s in ss if s["state"] == "judged" and s["verdict"].get("hit") in ("inside", "above", "below")]
     at = "" if not on else (live or {}).get("stage") or ("prepare" if not p["prepared_at"] else "act" if any(s["state"] == "doing" for s in ss) else "next" if live else "sleep")
+    held_up = _held_up(store, p) and not live
+    at = "sleep" if on and held_up else at
     has = f"{num_words(p['now_n'])} of {num_words(p['to_n'])} {p['unit']}".strip() if p["to_n"] is not None and p["now_n"] is not None else ""
     parts = [("goal", "Goal", p["target"] or p["title"], True),
              ("measure", "Measure", has or p["measure"] or "Not agreed yet", bool(p["to_n"] is not None or p["measure"])),
              ("limits", "Limits", f"{looks_today(store, p['id'], now)} of {lim['looks_day']} looks, {sends_today(store, p['id'], now)} of {lim['sends_day']} messages today", True),
-             ("prepare", "Prepare", (f"{study['done']} of {study['all']} questions answered" if study["all"] else "Read what Bento had" if p["prepared_at"] else "Not started"), bool(p["prepared_at"])),
+             ("prepare", "Prepare", (f"{study['done']} of {study['all']} questions answered" if study["all"] else "Read what Bento had" if p["prepared_at"] else "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else "Not started"), bool(p["prepared_at"])),
              ("next", "What's next", p["order_said"] or p["then_title"] or (last["title"] if last else "Nothing chosen yet"), bool(ss)),
              ("act", "Act", (f"{len(ss)} step{'s' if len(ss) != 1 else ''} so far" if ss else "No step yet"), bool(ss)),
-             ("sleep", "Sleep", (f"Wakes {when_words(p['next_look'], now)}" if on and at == "sleep" else "Between steps" if on else "Paused" if p["state"] == "paused" else "Over"), bool(ss)),
+             ("sleep", "Sleep", ("Waiting for you" if on and held_up else f"Wakes {when_words(p['next_look'], now)}" if on and at == "sleep" else "Between steps" if on else "Paused" if p["state"] == "paused" else "Over"), bool(ss)),
              ("judge", "Look back", (f"{sum(s['verdict']['hit'] != 'below' for s in judged_)} of {len(judged_)} went as expected" if judged_ else "Nothing judged yet"), bool(judged_))]
     return [{"id": i, "label": n, "sub": plain(s_, 110), "state": "now" if i == at else "done" if ok else ""} for i, n, s_, ok in parts]
 
@@ -1848,6 +1887,8 @@ def wakes_words(store, p: dict, now: float, busy: bool) -> list[str]:
         return []
     out = [f"{when_words(p['next_look'], now)}: {p['look_why']}" if p["look_why"] else when_words(p["next_look"], now)]
     out[0] = out[0][:1].upper() + out[0][1:]
+    if _held_up(store, p):                                            # it isn't waiting for a time
+        return ["Your answer to what's waiting", "Anything you write to it"]
     if asks(store, p["id"]) or asks(store, p["id"], "unsure"):
         out.append("Your answer to what's waiting")
     from . import pursuitwatch as pw
@@ -1877,20 +1918,24 @@ def _did(s: dict, now: float, held: bool = False) -> dict:
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
 
 
-def _doing(p: dict, s: dict | None, now: float, live: dict | None) -> dict | None:
+def _doing(p: dict, s: dict | None, now: float, live: dict | None, held_up: bool = False) -> dict | None:
     if s:
         return {"id": s["id"], "title": s["title"], "sub": (now_ if (now_ := (live or {}).get("now")) and now_ != s["title"] else "") or f"Started {ago_words(s['started_at'], now)}.", "run_id": s["run_id"]}
     if live:
         return {"id": "", "title": live.get("now") or "Thinking", "sub": "", "run_id": ""}
     if p["state"] != "active":
         return {"id": "", "title": {"paused": "Paused", "reached": "Reached", "ended": "Ended"}[p["state"]], "sub": p["end_why"], "run_id": ""}
+    if held_up:
+        return {"id": "", "title": "Waiting for you", "sub": "Nobody works on it until you answer.", "run_id": ""}
     return {"id": "", "title": "Sleeping", "sub": f"Wakes {when_words(p['next_look'], now)}.", "run_id": ""}
 
 
-def _next(p: dict, now: float, busy: bool = False) -> dict | None:
+def _next(p: dict, now: float, busy: bool = False, held_up: bool = False) -> dict | None:
     """What it does next, when and why. `yours` is a step the person chose; `can` says there is one to change or drop."""
     if p["state"] != "active":
         return None
+    if held_up and not busy:
+        return {"title": "Starts once you answer", "sub": "It gets on with it straight away.", "at": 0, "yours": False, "can": False}
     title, why, yours = (p["order_said"], "You chose this.", True) if p["order_said"] else (p["then_title"], p["then_why"], False)
     when = "when this is done" if busy else when_words(p["next_look"], now)
     if not title:
@@ -1907,7 +1952,7 @@ def ask_view(p: dict, a: dict, now: float) -> dict:
             body = approvalcard.card(a["tool"], a["args"], "").get("body") or ""
     from . import pursuitallow
     allow = pursuitallow.suggest(a["tool"], a["args"], a["risk"]) if a["kind"] == "action" and a["state"] == "waiting" and a["tool"] and pursuitallow.can(a["tool"], a["risk"]) else None
-    return {**({"allow": allow} if allow else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
+    return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] == "question" else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
             "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now),
             **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back")}}
                if a["kind"] == "turn" else {})}
@@ -1946,7 +1991,18 @@ def text(v: dict) -> str:
     if v.get("since"):
         out.append("Since you last looked: " + v["since"] + ".")
     for a in v["waiting"]:
-        out.append(f"WAITING FOR YOU [{a['id']}] {a['title']}" + (f"  {a['sub']}" if a["sub"] else ""))
+        out.append(f"WAITING FOR YOU [{a['id']}] {a['title']}" + (f"  {a['sub']}" if a["sub"] else "") + (f"\n    For example: {'; '.join(a['choices'])}" if a.get("choices") else ""))
+    c = v.get("clear") or {}
+    if c.get("settled"):
+        out.append("Clear before it started: " if not c["waiting"] else "Clear so far:")
+        out += [f"  {x['about']}: {x['is']} ({x['from']})" for x in c["settled"]]
+    b = c.get("brief")
+    if b:
+        out.append(("How it's done: " if b["agreed"] else "HOW IT WOULD BE DONE: ") + b["way"])
+        out += [f"  {'+' if x['chosen'] else '-'} {x['title']}" + (f". For: {x['for']}" if x["for"] else "") + (f". Against: {x['against']}" if x["against"] else "") for x in b["ways"]]
+        out += [f"  Needs: {x}" for x in b["needs"]] + [f"  Not connected: {x['name']} ({x['for']})" for x in b["connect"]]
+        out += [f"  Keeps: {k['table'].replace('_', ' ')}, {k['what']} ({', '.join(k['columns'])})" for k in b["keeps"]] + [f"  Rule: {r}" for r in b["rules"]]
+        out += [f"  Stops: {b['stops']}"] * bool(b["stops"]) + [f"  Odds: {b['odds']}"] * bool(b["odds"])
     st = v["standing"]
     if st.get("low") is not None:
         out.append(f"Expected by now: {num_words(round(st['low'], 1))} to {num_words(round(st['high'], 1))} {v['unit']}".rstrip())

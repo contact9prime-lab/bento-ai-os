@@ -172,7 +172,18 @@ async def work_on_goal(tb, **a) -> str:
         p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a, tb.cfg, tb.store))
     except pursuit.PursuitError as e:
         return f"[error] {e}"
-    pursuit.soon()
+    qs = []
+    if pursuit.FIRST[0]:
+        with contextlib.suppress(Exception):
+            qs = await pursuit.FIRST[0](p["id"])
+    else:
+        pursuit.soon()
+    if qs:
+        return (f"Kept: “{p['title']}” (mission {p['flow']}). It isn't clear enough to start yet, so nobody works on it until they answer. Ask them these now, all of them, as a short numbered list with "
+                "the choices, in your own friendly words, and nothing else about how it would be done:\n"
+                + "\n".join(f"{i}. {q['title']}" + (f" (it matters because: {q['sub']})" if q["sub"] else "") + (f" Choices: {'; '.join(q['choices'])}." if q["choices"] else "") for i, q in enumerate(qs, 1))
+                + "\nWhen they answer, call mission_tell with this mission and their words. They can also answer on its page in Missions. After that it studies, and shows them one brief: how, who, with what, "
+                "and what it keeps. New people and tools come only with their yes to that.")
     hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
     return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
             "and does next. "

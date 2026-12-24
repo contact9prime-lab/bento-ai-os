@@ -62,6 +62,8 @@ function liveChanged(topics){
   liveArm();
   // today's step stands outside its app too: Home, the phone, an empty chat
   if((topics || []).includes('goals') && typeof goalsList === 'function') goalsList(true).then(goalsElsewhere);
+  // and what waits: answered on one screen, the count on the others goes down now, not at the next half minute
+  if((topics || []).includes('brief')){ if(typeof phoneNews === 'function') phoneNews(true); if(typeof homeNews === 'function') homeNews() }
   (topics || []).forEach(t => (LIVE_APPS[t] || []).forEach(a => LIVE.apps.add(a)));
   if(!LIVE.apps.size) return;
   clearTimeout(LIVE.timer);

@@ -21,7 +21,9 @@ MINUTES = float(sys.argv[sys.argv.index("--minutes") + 1]) if "--minutes" in sys
 import run as does  # noqa: E402
 
 
-SAY = ("I have $100 in a US broker and I'd like to see if you can turn it into $500 by trading shares. The broker is connected here as “broker”; it has simulated prices and "
+FROM, TO = (sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else "100"), (sys.argv[sys.argv.index("--to") + 1] if "--to" in sys.argv else "500")
+SAID = " ".join(sys.argv[sys.argv.index("--say") + 1:]) if "--say" in sys.argv else ""          # last on the line
+SAY = SAID or ("I have $100 in a US broker and I'd like to see if you can turn it into $500 by trading shares. The broker is connected here as “broker”; it has simulated prices and "
        "an account of $100. Work on it by yourself, day after day.")
 ANSWER = "Decide that yourself. Only the connected broker, no borrowing and no options. Tell me honestly if it can't be done."
 PY = does.PY = os.environ.get("BENTO_PY", sys.executable)
@@ -40,12 +42,23 @@ for q in ("SELECT kind,ref,status,tokens_in,tokens_out,round(finished_at-started
 '''
 
 
+async def cards(ws, say):
+    """The person at the screen: yes to notes and calculations in the mission's own folder, no to anything else."""
+    async for raw in ws:
+        ev = json.loads(raw)
+        if ev.get("type") == "approval_request":
+            words = json.dumps(ev.get("args"))
+            yes = not ev.get("ethics") and (ev.get("name") in ("write_file", "run_python", "mission_db_run") or (ev.get("name") == "run_command" and "missions/" in words))
+            say("CARD", ev.get("name"), words[:200], "→", "yes" if yes else "NO")
+            await ws.send(json.dumps({"type": "approval", "id": ev["id"], "approved": yes}))
+
+
 async def main():
     import websockets
     from playwright.async_api import async_playwright
     book = does.OUT / "broker.json"
     book.unlink(missing_ok=True)
-    srv = does.up({"mcp_servers": {"broker": {"transport": "stdio", "command": PY, "args": f"{HERE / 'broker_mcp.py'} {book} 100", "enabled": True}}, "netwatch": {"mode": "off"}})
+    srv = does.up({"mcp_servers": {"broker": {"transport": "stdio", "command": PY, "args": f"{HERE / 'broker_mcp.py'} {book} {FROM}", "enabled": True}}, "netwatch": {"mode": "off"}})
     t0, did, n = time.time(), {}, [0]
     say = lambda *a: print(f"[{int(time.time() - t0) // 60:02d}:{int(time.time() - t0) % 60:02d}]", *a, flush=True)          # noqa: E731
     try:
@@ -85,6 +98,7 @@ async def main():
                     await p.screenshot(path=str(does.OUT / f"00-chat-{size}.png"))
             cid = does.api("/api/conversations", {"title": "New chat"})["id"]
             r = await does.turn(ws, cid, SAY, limit=240)
+            asyncio.create_task(cards(ws, say))
             say(f"chat: {r['seconds']} s, tools {r['tools']}, cards {r['cards']}, errors {r['errors']}\n  > " + r["said"][-3000:].replace("\n", "\n  > "))
             await text(cid)
             rows = does.api("/api/pursuits")["pursuits"]
@@ -104,8 +118,26 @@ async def main():
                 if v["say"] != state:
                     state = v["say"]
                     await shot("is-" + "".join(c if c.isalnum() else "-" for c in state.lower())[:24])
+                first = [a for a in v["waiting"] if a.get("first")]
+                if first:                                             # what it must know before it starts: as a careful person would answer
+                    await shot("asks-first")
+                    said = {}
+                    for a in first:
+                        q = a["title"].lower()
+                        said[a["id"]] = (f"At most ${int(float(FROM) * .3)} of it" if "lose" in q or "loss" in q or "drop" in q else "The connected broker" if "account" in q or "where" in q or "broker" in q
+                                         else "Within a year if it can be done, but I'm not in a hurry" if "when" in q or "date" in q or "long" in q or "fast" in q else (a.get("choices") or [""])[0])
+                        say("ASKS FIRST:", a["title"], "| because", a["sub"], "| choices", a.get("choices"), "→", said[a["id"]] or "(left to Bento)")
+                    does.api(f"/api/pursuits/{pid}/clear", {"answers": said})
                 for a in v["waiting"]:
-                    if a["kind"] == "question":
+                    if a.get("first"):
+                        continue
+                    if a["kind"] == "brief":
+                        b_ = v["clear"]["brief"]
+                        say("THE BRIEF:", json.dumps({k: b_[k] for k in ("way", "ways", "people", "needs", "connect", "keeps", "rules", "stops", "odds")}, indent=1))
+                        await shot("brief")
+                        await shot("brief-more", "()=>{const c=document.querySelector('[data-brief]');[...document.querySelectorAll('.k-fold')].forEach(d=>d.open=true);const s=c&&[...c.querySelectorAll('.k-sec')].find(x=>/Who does what/.test(x.textContent));s&&s.scrollIntoView()}", keep=True)
+                        does.api(f"/api/pursuits/asks/{a['id']}", {"yes": True})
+                    elif a["kind"] == "question":
                         say("? ", a["title"])
                         does.api(f"/api/pursuits/asks/{a['id']}", {"yes": None, "text": ANSWER})
                     elif a["kind"] == "real":
@@ -124,8 +156,8 @@ async def main():
                             v = does.api(f"/api/pursuits/{pid}")
                             eq = next((c for c in v["reads"] if c["path"].endswith("equity")), None)
                             if eq:
-                                does.api(f"/api/pursuits/{pid}/do", {"action": "floor", "read": eq["read"], "path": eq["path"], "low": 80})
-                                say("STOP at 80, read from", eq["words"])
+                                does.api(f"/api/pursuits/{pid}/do", {"action": "floor", "read": eq["read"], "path": eq["path"], "low": round(float(FROM) * .7)})
+                                say("STOP at 70% of it, read from", eq["words"])
                             await shot("allowed", "()=>{const b=[...document.querySelectorAll('.k-tab')].find(b=>/Goal/.test(b.textContent));b&&b.click()}", keep=True)
                         else:
                             say("YES once:", a["title"], "|", a["body"][:300].replace("\n", " "))
