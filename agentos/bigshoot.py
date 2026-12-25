@@ -104,8 +104,8 @@ class Eye:
             with contextlib.suppress(Exception):
                 await self.cdp.send("Target.closeTarget", {"targetId": tgt})
 
-    async def shoot(self, html: str, size=WIDE, shots=("",), samples: int = 12, dpr: float = 1, bare: bool = False, clean: bool = False, wait: float = WAIT) -> list[dict]:
-        """[{name, jpeg, report}] for each named shot ('' is the first). `clean` adds the same picture with no words on it."""
+    async def shoot(self, html: str, size=WIDE, shots=("",), samples: int = 12, dpr: float = 1, bare: bool = False, clean: bool = False, wait: float = WAIT, each=None) -> list[dict]:
+        """[{name, jpeg, report}] for each named shot ('' is the first), `each` told of every one as it is taken. `clean` adds the same picture with no words on it."""
         from . import cdpbrowser
         cdp, body = self.cdp, base64.b64encode(html.encode("utf-8")).decode()
         tgt = (await cdp.send("Target.createTarget", {"url": "about:blank"}))["targetId"]
@@ -152,6 +152,8 @@ class Eye:
                     await ev("document.getElementById('u').style.visibility='hidden';new Promise(r=>requestAnimationFrame(()=>r(1)))")
                     shot = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 86}, session=s, timeout=60)
                     out[-1]["clean"] = base64.b64decode(shot["data"])
+                if each:
+                    await each(out[-1])
             return out
         finally:
             with contextlib.suppress(Exception):

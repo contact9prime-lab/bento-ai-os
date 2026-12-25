@@ -1,6 +1,6 @@
 """The Goals scene, live: the box on a desktop and a phone, every way it can be drawn, and going inside.
 
-    python packaging/dev/goals-scene/run.py OUT_DIR [TREE] [--only desk,live,press,phone,plain,empty,night]
+    python packaging/dev/goals-scene/run.py OUT_DIR [TREE] [--only desk,inside,live,press,phone,plain,empty,night]
 
 A real `bento serve` on a throwaway home with four goals, a mission that is paused, and two things in the Brief.
 Each part opens its own browser and they run side by side. The finished pictures are taken by the server's own
@@ -144,28 +144,35 @@ async def desk(b, s):
     words = await p.inner_text("#goalscene")
     for w in ("Run 4 km, easy", "5 of 21.1 km", "Two of ten customers", "1,150 of 3,000 euros", "19 of 40 places", "Two need you", "Each is 100 euros"):
         check(w in words, f"desk: it says “{w}”")
-    for _ in range(80):                       # the pictures from inside come after
-        if len(s.call("GET", "/api/box")["picture"]["shots"]) >= 5:
+    await p.set_viewport_size({"width": 1920, "height": 1080})
+    await p.wait_for_timeout(1200)
+    await p.screenshot(path=str(OUT / "desk-2-large.png"))
+    await p.set_viewport_size({"width": 1180, "height": 720})
+    await p.wait_for_timeout(1200)
+    await p.screenshot(path=str(OUT / "desk-3-small.png"))
+    bad = await p.evaluate(MEASURE, "#goalscene")
+    check(not bad, f"desk: and on a small laptop {bad[:3] or ''}")
+    check(not p.errs, f"desk: no errors {p.errs[:2] or ''}")
+
+
+async def inside(b, s):
+    """From inside each compartment, once the server has photographed them all."""
+    p = await page(b, s)
+    await drawn(p)
+    for _ in range(220):                       # the pictures from inside come after
+        if len(s.call("GET", "/api/box")["picture"]["shots"]) >= 6:
             break
         await p.wait_for_timeout(500)
     await p.evaluate("()=>gbLoad()")
     for i, (ref, name) in enumerate((("goal:" + s.ids["run"], "goal"), ("goal:" + s.ids["cust"], "customers"), ("mission:" + s.ids["mission"], "mission"), ("mail", "letters"))):
         await p.locator(f'[data-go="{ref}"]').click()
         await p.wait_for_timeout(1500)
-        await p.screenshot(path=str(OUT / f"desk-{i + 2}-inside-{name}.png"))
-        check(not await p.evaluate(MEASURE, "#goalscene"), f"desk: inside {name}, nothing lies on anything")
+        await p.screenshot(path=str(OUT / f"inside-{i + 1}-{name}.png"))
+        check(not await p.evaluate(MEASURE, "#goalscene"), f"inside: inside {name}, nothing lies on anything")
         await p.keyboard.press("Escape")
         await p.wait_for_timeout(500)
-        check(not await p.evaluate("()=>GB.at"), f"desk: Esc comes back out of {name}")
-    await p.set_viewport_size({"width": 1920, "height": 1080})
-    await p.wait_for_timeout(1200)
-    await p.screenshot(path=str(OUT / "desk-6-large.png"))
-    await p.set_viewport_size({"width": 1180, "height": 720})
-    await p.wait_for_timeout(1200)
-    await p.screenshot(path=str(OUT / "desk-7-small.png"))
-    bad = await p.evaluate(MEASURE, "#goalscene")
-    check(not bad, f"desk: and on a small laptop {bad[:3] or ''}")
-    check(not p.errs, f"desk: no errors {p.errs[:2] or ''}")
+        check(not await p.evaluate("()=>GB.at"), f"inside: Esc comes back out of {name}")
+    check(not p.errs, f"inside: no errors {p.errs[:2] or ''}")
 
 
 async def night(b, s):
@@ -245,6 +252,27 @@ async def phone(b, s):
     check(not p.errs, f"phone: no errors {p.errs[:2] or ''}")
 
 
+async def pages(b, s):
+    """The pages of the same things: they open with the point and that picture."""
+    for size in ("desk", "phone"):
+        p = await page(b, s, size)
+        for _ in range(200):
+            if len(s.call("GET", "/api/box")["picture"]["shots"]) >= 6:
+                break
+            s.call("POST", "/api/box/draw", {"shape": "wide", "night": False})
+            await p.wait_for_timeout(500)
+        for name, js in (("goal", f"goalOpen('{s.ids['run']}')"), ("goals", "openApp('goals');goalBack()"), ("mission", f"pursuitOpen('{s.ids['mission']}')"), ("brief", "openApp('brief')")):
+            await p.evaluate("()=>{[...WM.wins.values()].forEach(w=>closeWin(w));" + js + "}")
+            await p.wait_for_function("()=>document.querySelector('.win .gb-pic img')", timeout=20000)
+            await p.wait_for_timeout(1300)
+            await p.screenshot(path=str(OUT / f"page-{name}-{size}.png"))
+            over = await p.evaluate("()=>{const k=document.querySelector('.win .k');return k.scrollWidth-k.clientWidth}")
+            if name == "brief":
+                check("Two things need you." in await p.inner_text(".win .k"), f"pages: the Brief counts as the box does on a {size}")
+            check(over <= 1, f"pages: {name} fits a {size} ({over}px over)")
+        check(not p.errs, f"pages: no errors on a {size} {p.errs[:2] or ''}")
+
+
 async def empty(b, s):
     p = await page(b, s)
     await drawn(p)
@@ -256,9 +284,9 @@ async def empty(b, s):
 
 async def main():
     from playwright.async_api import async_playwright
-    jobs = [("desk", desk, 0), ("night", night, 0), ("phone", phone, 0), ("live", live, 0), ("press", press, 1), ("empty", empty, 2)]
+    jobs = [("desk", desk, 0), ("inside", inside, 0), ("night", night, 0), ("phone", phone, 0), ("live", live, 0), ("pages", pages, 0), ("press", press, 1), ("empty", empty, 2)]
     jobs = [j for j in jobs if not ONLY or j[0] in ONLY]
-    boxes = {n: await asyncio.to_thread(Bento, 18961 + n, n == 2) for n in sorted({j[2] for j in jobs})}
+    boxes = {n: await asyncio.to_thread(Bento, int(os.environ.get("GS_PORT", "18961")) + n, n == 2) for n in sorted({j[2] for j in jobs})}
     try:
         async with async_playwright() as pw:
             async def go(name, fn, n):

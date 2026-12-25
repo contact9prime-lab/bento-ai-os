@@ -10414,6 +10414,7 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
   --k-ink:var(--txt);
   --k-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
   --k-faint:color-mix(in srgb,var(--txt) 45%,var(--bg2));
+  --k-face:Fraunces,Georgia,serif;   /* what a page has to say first is set in this; everything you work with stays in the theme's */
   --k-ctl:36px;          /* a control's height; 44px under a finger */
   --k-r-ctl:10px; --k-r-card:16px; --k-r-hero:20px;
   --k-gap:var(--sp-5);   /* between sections */
@@ -10438,15 +10439,27 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
 .k .k-head-top{display:flex;align-items:flex-start;gap:16px}
 .k .k-head-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .k .k-eyebrow{font-size:var(--fs-sm);font-weight:600;color:color-mix(in srgb,var(--tint,var(--acc)) 72%,var(--txt))}
-.k .k-title{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-title{font:450 36px/1.12 var(--k-face);letter-spacing:-.022em;text-wrap:balance;color:var(--k-ink);overflow-wrap:anywhere}
 .k .k-sub{font-size:var(--fs-lg);color:var(--k-mute);max-width:64ch}
 .k .k-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
 .k .k-facts{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
 .k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
 @container k (max-width:620px){
   .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1 0 auto}
-  .k .k-title{font-size:24px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
+  .k .k-title{font-size:28px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
 }
+
+/* a page about one thing opens with that thing: its picture runs to the edge, the words stand beside it */
+.k .k-pic{position:relative;overflow:hidden;background:var(--k-sunk)}.k .k-pic:has(>[hidden]){display:none}
+.k .k-head.k-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0;min-height:300px;margin:0 calc(-1*var(--k-page-pad));background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-bottom:1px solid var(--k-line)}
+.k .k-head.k-hero:has(>.k-pic>[hidden]){grid-template-columns:minmax(0,1fr);min-height:0}
+.k .k-head.k-hero:first-child{margin-top:calc(-1*var(--k-page-pad))}
+.k .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 30px 26px var(--k-page-pad);min-width:0;justify-content:center}
+.k .k-head-w>.k-back{margin:0 0 auto -8px}.k .k-head-w .k-title{font-size:44px;line-height:1.04}.k .k-head-w .k-title.say{font-size:34px}.k .k-head-w .k-acts{margin-top:8px}.k .k-head-w .k-eyebrow{color:var(--k-mute);font-weight:500;font-size:var(--fs-md)}
+.k .k-card>.k-pic{height:132px;margin:calc(-1*var(--k-pad)) calc(-1*var(--k-pad)) 2px;border-radius:calc(var(--k-r-card) - 1px) calc(var(--k-r-card) - 1px) 0 0}
+.k .k-aside .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-aside .k-head-w{padding-left:24px}
+@container k (max-width:760px){.k .k-head.k-hero{grid-template-columns:minmax(0,1fr)}.k .k-head.k-hero>.k-pic{height:200px;order:-1}.k .k-head-w{padding:16px var(--k-page-pad) 22px}.k .k-head-w .k-title{font-size:34px}.k .k-head-w .k-title.say{font-size:28px}.k .k-head-w>.k-back{margin-bottom:0}}
+@container k (min-width:761px) and (max-width:1240px){.k .k-aside .k-head-w .k-title{font-size:34px}}
 
 /* ---- mark: a rounded tile in the thing's colour, with one icon ---- */
 .k .k-mark{--t:var(--tint,var(--acc));width:44px;height:44px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;color:#fff;
@@ -10513,7 +10526,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
 .k .k-sec-h>div:first-child{flex:1;min-width:0}
 @container k (max-width:620px){.k .k-sec-h{flex-wrap:wrap}.k .k-sec-h>div:first-child{flex:1 1 220px}}   /* two buttons beside it left the words a third of a phone */
-.k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
+.k .k-sec-t{font:470 21px/1.25 var(--k-face);letter-spacing:-.014em;color:var(--k-ink)}
 .k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
 
 /* ---- card ---- */
@@ -10847,7 +10860,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 @container k (max-width:760px){.k .k-course{grid-template-columns:minmax(0,1fr)}}
 
 /* ---- a title that is a whole sentence ---- */
-.k .k-title.say{font-size:24px;line-height:1.25}
+.k .k-title.say{font-size:30px;line-height:1.18}
 .k .k-bar>input.k-in{flex:1 1 170px;width:auto;min-width:0}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
@@ -11051,7 +11064,7 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-b.quiet{background:none;color:inherit;padding:0 9px;font-weight:550}.gb-c .gb-b.quiet{color:var(--c);text-shadow:var(--glow)}.gb-b.line{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .gb-new{display:flex;gap:8px;margin-top:14px;max-width:520px;pointer-events:auto!important}.gb-new input{flex:1;min-width:0;height:46px;padding:0 18px;border-radius:99px;border:1px solid #211a1326;background:#fffaf1f2;color:var(--ink);font:450 15px Inter,var(--sans);text-shadow:none}
 .gb-new input:focus{outline:2px solid var(--lac);outline-offset:1px}.gb-new .gb-b{min-height:46px}
-.gb-c .gb-new~*{display:none}
+.gb-c.new{padding:calc(26px*var(--gk)) calc(30px + var(--r,0px)) 0 calc(30px + var(--l,0px))}.gb-c.new .gb-p{font-size:calc(40px*var(--gk))}.gb-c.new .gb-s{font-size:16px;opacity:1;margin-top:8px;white-space:normal}.gb-ph .gb-c.new{padding:14px 14px 0}.gb-ph .gb-c.new .gb-p{font-size:24px}.gb-ph .gb-c.new .gb-s{font-size:14px}
 
 /* the line under the box */
 .gb-foot{position:absolute;left:0;right:0;bottom:155px;padding:0 34px;display:flex;align-items:center;gap:20px;font-size:13.5px;color:#211a13;text-shadow:0 0 10px #fff8;transition:opacity .35s}.night .gb-foot,.gb.night>.gb-foot{color:#fff3df;text-shadow:0 1px 8px #000a}
@@ -11086,6 +11099,9 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
   body.imm-goals:not(.has-win) #omni-orb{background:#8f2416;box-shadow:none}
 }
 
+/* one compartment, on the page of the thing it stands for */
+.gb-pic{position:absolute;inset:0;overflow:hidden;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
+.gb-pic .gb-pc{inset:0;border:0;--off:#0003}.gb-pic .gb-pm{left:24px;right:24px;top:0;bottom:0;align-content:center}
 /* on a phone, at the top of Home */
 .gb-ph{position:relative;margin:4px 0 18px;border-radius:14px;overflow:hidden;background:#b9ae9b;transition:none}.gb-ph[hidden]{display:none}.gb-ph.night{background:#2a1a10}
 .gb-ph .gb-c.first .gb-p{font-size:20px}.gb-ph .gb-p{font-size:17px}.gb-ph .gb-c{padding:9px calc(5px + var(--r,0px)) 0 calc(9px + var(--l,0px))}.gb-ph .gb-n{font-size:11.5px}.gb-ph .gb-s{font-size:12px}.gb-ph .gb-c.slim .gb-p{font-size:15.5px}
@@ -13352,6 +13368,8 @@ function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));k
 function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
 
 function kHead(o){
+  // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
+  if(o.pic)return kHeadPic(o);
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
   const top=kEl('div','k-head-top');
@@ -13367,6 +13385,16 @@ function kHead(o){
   return h;
 }
 
+function kHeadPic(o){
+  const h=kEl('header','k-head k-hero'),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
+  if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
+  w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
+  if(o.sub)w.append(kEl('p','k-sub',o.sub));
+  if(o.facts&&o.facts.length)w.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
+  if(o.actions&&o.actions.length)w.append(kKids(kEl('div','k-acts'),o.actions));
+  p.append(o.pic);h.append(w,p);return h;
+}
 function kTabs(items,active,on){
   const t=kEl('nav','k-tabs');t.setAttribute('role','tablist');
   items.forEach(it=>{
@@ -13400,6 +13428,7 @@ function kCard(o,...kids){
   kTint(c,o.tint);
   if(o.on){c.type='button';c.onclick=o.on}
   if(o.label)c.setAttribute('aria-label',o.label);
+  if(o.pic){const p=kEl('div','k-pic');p.append(o.pic);c.append(p)}
   if(o.eyebrow)c.append(kEl('div','k-card-e',o.eyebrow));
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
@@ -18746,7 +18775,7 @@ function gbStop(){
 }
 /* something Home shows changed: the box may stand differently */
 function gbNews(ms){
-  if(!GB.on&&!GB.ph)return;
+  if(!GB.on&&!GB.ph&&!gbPics().length)return;
   clearTimeout(GB.t);GB.t=setTimeout(()=>{gbLoad();if(GB.at)gbInside(true)},ms||700);
 }
 async function gbAsk(shape){
@@ -18762,13 +18791,14 @@ async function gbLoad(){
     GB.d=d;gbDraw(turned||!same);
   }
   if(GB.ph)gbPhoneLoad();
+  if(gbPics().length)gbPicLoad();
 }
 
 /* ---- the room the box has, between the menu bar and the ask bar ---- */
 function gbPad(){
   const mb=document.getElementById('menubar'),bar=document.getElementById('omnibar'),H=GB.el.clientHeight,W=GB.el.clientWidth;
   const top=(mb?mb.getBoundingClientRect().bottom:28)+18,b=bar&&!document.body.classList.contains('has-win')?bar.getBoundingClientRect().top:H-140;
-  const low=Math.max(130,Math.min(H*.42,H-b+62));
+  const low=Math.max(130,Math.min(H*.42,H-b+70));
   return GB.at?[Math.round(top),0,Math.round(low*.5),Math.min(500,Math.round(W*.42))]:[Math.round(top),30,Math.round(low),30];
 }
 
@@ -18815,8 +18845,8 @@ function gbFit(p,W,H,pad){
 function gbStillUrl(d,shape,shot){return '/api/box/still/'+d.sig+'/'+shape+'/'+(GB.night?'night':'day')+(shot?'?shot='+encodeURIComponent(shot):'')}
 function gbStill(){
   const d=GB.d,p=d.picture||{},box=GB.el.querySelector('.gb-pics');
+  if(!p.whole&&!p.busy&&!p.cant&&!p.failed)gbWant('wide');
   if(!p.ready){
-    if(!p.busy&&!p.cant&&!p.failed)gbWant('wide');
     if(!Object.keys(GB.spots).length){box.textContent='';GB.el.classList.remove('drawn')}
     return;
   }
@@ -18859,7 +18889,7 @@ function gbWords(){
 /* a point that takes two lines has said enough: what is under it gives way */
 function gbTrim(box){box.querySelectorAll('.gb-c').forEach(e=>{const p=e.querySelector('.gb-p'),s=e.querySelector('.gb-s');if(p&&s&&p.offsetHeight>parseFloat(getComputedStyle(p).lineHeight)*1.5)s.hidden=true})}
 function gbCell(c,q,i){
-  const e=gbEl('div','gb-c '+q.ink+(i===0?' first':'')+(q.w<200?' slim':''));e.dataset.cell=c.ref;Object.assign(e.style,{left:q.x+'px',top:q.y+'px',width:q.w+'px',height:q.h+'px'});e.style.setProperty('--l',Math.max(0,q.l||0)+'px');e.style.setProperty('--r',Math.max(0,q.r||0)+'px');   // the box narrows away from you
+  const e=gbEl('div','gb-c '+q.ink+(i===0?' first':'')+(q.w<200?' slim':'')+(c.kind==='new'?' new':''));e.dataset.cell=c.ref;Object.assign(e.style,{left:q.x+'px',top:q.y+'px',width:q.w+'px',height:q.h+'px'});e.style.setProperty('--l',Math.max(0,q.l||0)+'px');e.style.setProperty('--r',Math.max(0,q.r||0)+'px');   // the box narrows away from you
   if(c.kind==='new'){
     const f=gbEl('form','gb-new'),inp=gbEl('input');inp.placeholder='I want to…';inp.setAttribute('aria-label','What you want to reach');const b=gbEl('button','gb-b red','Plan it');b.type='submit';
     f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(v.length<4)return inp.focus();goalStartNew(v);goalMakeDraft()};f.append(inp,b);
@@ -18946,7 +18976,7 @@ function gbGoal(body,c,g){
   body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line'),gbThing(c)));
 }
 function gbMission(body,c,m){
-  body.append(gbEl('p','gb-lead',[c.said?m.title+'.':'',m.say,m.reach].filter(Boolean).join(' ')));
+  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
   const w=(m.waiting||[])[0];
   if(w)body.append(gbEl('div','gb-now','',gbEl('h2','',w.title),w.body?gbEl('p','',String(w.body).slice(0,240)):null,gbEl('div','gb-bar','',gbBtn('See it and answer',()=>pursuitOpen(c.id),'red'))));
   const rows=[m.doing&&gbRow('Now',m.doing.title,m.doing.sub),m.next&&gbRow('Next',m.next.title,m.next.sub||m.next.why),m.did&&gbRow('Last',m.did.title,m.did.sub||m.did.words)].filter(Boolean);
@@ -18984,7 +19014,7 @@ async function gbPhoneLoad(){
   GB.phAt=Date.now();let d;try{d=await gbAsk('tall')}catch(e){return}
   const el=GB.ph;if(!el)return;GB.phd=d;GB.night=gbNight();el.classList.toggle('night',GB.night);
   const goals=d.cells.some(c=>c.kind==='goal'||c.kind==='mission');el.hidden=!goals;if(!goals)return;
-  const p=d.picture||{};if(!p.ready&&!p.busy&&!p.cant&&!p.failed){GB.d=GB.d||d;const k=d.sig+'tall'+GB.night;if(GB.phAsk!==k){GB.phAsk=k;fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'tall',night:GB.night})}).catch(()=>{})}}
+  const p=d.picture||{};if(!p.whole&&!p.busy&&!p.cant&&!p.failed){GB.d=GB.d||d;const k=d.sig+'tall'+GB.night;if(GB.phAsk!==k){GB.phAsk=k;fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'tall',night:GB.night})}).catch(()=>{})}}
   gbPhonePaint();
 }
 function gbPhonePaint(){
@@ -19001,6 +19031,38 @@ function gbPhonePaint(){
   words.append(...d.cells.map((c,i)=>{const e=gbCell({...c,step:null},at[c.ref],i),g=e.querySelector('.gb-go');if(g)g.onclick=()=>c.kind==='goal'?goalOpen(c.id):c.kind==='mission'?pursuitOpen(c.id):c.kind==='work'?workOpen(c.id):openApp('brief');return e}));
   el.replaceChildren(...[im,plain,words].filter(Boolean));gbTrim(words);
 }
+
+/* ---- the same picture on a page: a goal, a mission and the Brief open with their own compartment ----
+   The element is always given and takes itself away when nothing stands for that thing. It never waits: plain
+   counts first, then the finished picture from inside, and the box itself close up until that one is taken. */
+function gbPics(){return [...document.querySelectorAll('.gb-pic')]}
+function gbPic(ref){
+  const e=gbEl('div','gb-pic');e.dataset.ref=ref;e.setAttribute('aria-hidden','true');
+  if(GB.pd&&Date.now()-GB.pd.at<60000)gbPicPaint(e);else{e.hidden=!(GB.pd&&GB.pd.cells.some(c=>c.ref===ref));if(!e.hidden)gbPicPaint(e)}
+  clearTimeout(GB.pt);GB.pt=setTimeout(gbPicLoad,60);return e;
+}
+async function gbPicLoad(){
+  const all=gbPics();if(!all.length)return;
+  let d;try{d=await gbAsk('wide')}catch(err){return}
+  d.at=Date.now();d.night=gbNight();GB.pd=d;const p=d.picture||{},k=d.sig+d.night;
+  if(!p.whole&&!p.busy&&!p.cant&&!p.failed&&GB.pAsk!==k&&d.cells.some(c=>all.some(e=>e.dataset.ref===c.ref))){GB.pAsk=k;
+    fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'wide',night:d.night})}).catch(()=>{})}
+  gbPics().forEach(gbPicPaint);
+}
+function gbPicPaint(e){
+  const d=GB.pd,c=d&&d.cells.find(x=>x.ref===e.dataset.ref);e.hidden=!c;if(!c)return;
+  const p=d.picture||{},src='/api/box/still/'+d.sig+'/wide/'+(d.night?'night':'day'),q=(p.spots||{})[c.ref],inside=(p.shots||[]).includes(c.ref);
+  const want=p.ready?(inside?src+'?shot='+encodeURIComponent(c.ref):q?src+'#'+c.ref:''):'';
+  if(want&&e.dataset.src===want)return;
+  if(want){
+    const i=gbEl('img');i.alt='';i.src=want;
+    if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
+    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)};return}
+  if(e.dataset.src)return;                                  // the last picture stays until the new one is there
+  const plain=gbEl('div','gb-pc t-'+c.thing),m=gbEl('div','gb-pm');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));plain.append(m);e.replaceChildren(plain);
+}
+/* what the box says of one goal, for a page's own title: "5 of 21.1 km" */
+function gbSaid(ref){const c=((GB.pd||GB.d||{}).cells||[]).find(x=>x.ref===ref);return c?c.said||'':''}
 // the first paint runs before this file exists (01b applyImmersive), so the scene starts itself
 if(typeof IMMERSIVE!=='undefined'&&IMMERSIVE.on&&immersiveSceneNow()==='goals')setTimeout(gbStart,0);
 /* ================= themes ================= */
@@ -22807,7 +22869,7 @@ var PLACES=[
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],
   ['Change shortcuts','settings','Settings → Shortcuts',['shortcut','shortcuts','keyboard','keys','hotkey','hotkeys','key binding','rebind','change a key'],placeSettings('keys')],
   ['Voice','settings','Settings → Voice',['voice','speech','speak','tts','microphone','mic','wake word','dictation'],placeSettings('voice')],
-  ['Appearance','settings','Settings → Appearance',['appearance','look','theme','immersive','scene','dark mode','font','wallpaper','office look','mind','brain','neural','island','town','time of day'],placeSettings('look')],
+  ['Appearance','settings','Settings → Appearance',['appearance','look','theme','immersive','scene','dark mode','font','wallpaper','office look','mind','brain','neural','island','town','goals scene','bento box','time of day'],placeSettings('look')],
   ['System','settings','Settings → System',['system','update','updates','version','reset','factory reset','backup','restore','light mode','profile','snapshots','users'],placeSettings('system')],
   ['Put Bento in the cloud','settings','Settings → System → Put Bento in the cloud',['deploy','cloud','render','fly','hosting','host','server','online','one click','storage','bucket','backblaze','keep memory'],placeSettings('system','Backup & cloud')],
   ['Network','settings','Settings → Network',['network','inventory','devices on the network','machines on my network','lan','secure a machine','secure it','harden','firewall','ssh password','security updates','teams and zeros','zeros','device map','what it runs on'],placeSettings('network')],
@@ -40434,7 +40496,7 @@ function pursuitPage(d){
   const acts=[kBtn('See it BIG',()=>bigMission(d.id),{icon:'sparkles'}),on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
     d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.')):null].filter(Boolean);
   const main=kStack(
-    kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,
+    kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,pic:gbPic(d.goal&&d.goal.tied?'goal:'+d.goal.id:'mission:'+d.id),
       sub:d.since?'Since you last looked: '+d.since+'.':'',actions:acts}),
     d.goal?d.goal.tied?kBar({},kBtn('Its goal: '+d.goal.title,()=>goalOpen(d.goal.id),{kind:'quiet',size:'sm',icon:'k_target'})):
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
@@ -45904,17 +45966,22 @@ async function renderBrief(body){
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
   const c=pg.counts||{};
   const root=kRoot(kPage({},selfTabs('today'),
-    kHead({eyebrow:day,title:greet,tint:'var(--acc)',
-      sub:pg.open?'Here is what your missions found.':'Nothing is waiting for you.',
+    kHead({eyebrow:greet+', '+day,title:briefPoint(pg),tint:'var(--acc)',pic:gbPic('mail'),
+      sub:pg.open?briefRest(pg):'Everything your missions found is handled.',
       actions:pg.items.length?[kBtn('Play your Brief',()=>briefPlay(),{kind:'primary',title:'As a short story, read aloud'}),
         kBtn('Walk me through it',()=>briefWalk(),{title:agentName()+' talks you through it in a chat'}),
         kBtn('Read it',()=>briefSpeak(),{kind:'quiet',icon:'volume'})]:[]}),
-    pg.items.length?kGrid(130,Object.keys(BRIEF_KIND).map(k=>kStat(String(c[k]||0),BRIEF_KIND[k][0],c[k]?()=>briefJump(k):null))):null,
+    Object.keys(BRIEF_KIND).filter(k=>c[k]).length>1?kBar({},...Object.keys(BRIEF_KIND).filter(k=>c[k]).map(k=>kBtn(BRIEF_KIND[k][0]+', '+c[k],()=>briefJump(k),{size:'sm'}))):null,
     main,briefSchedLine(pg.schedule)));
   root.dataset.brief='today';
   body.replaceChildren(root);
   selfCount();
 }
+/* the page opens with the one thing to know: how much of it needs a person */
+/* a goal's own steps are counted apart, as they are on Home and in the Goals scene: the number is the same everywhere */
+function briefAsks(pg){const on=(pg.items||[]).filter(i=>i.state==='open'&&(i.kind==='needs_you'||i.kind==='decide')),goals=on.filter(i=>i.mission==='your goals').length;return {n:on.length-goals,goals}}
+function briefPoint(pg){const {n,goals}=briefAsks(pg);if(!n&&goals)return goals===1?'One thing for your goals.':goals+' things for your goals.';const w=['Nothing','One thing','Two things','Three things','Four things','Five things','Six things','Seven things','Eight things','Nine things'];return (n<w.length?w[n]:n+' things')+(n<2?' needs you.':' need you.')}
+function briefRest(pg){const c=pg.counts||{},d=c.done||0,f=c.fyi||0,{n,goals}=briefAsks(pg);return [n&&goals?(goals===1?'One more is':goals+' more are')+' for your goals.':'',d?(d===1?'One is':d+' are')+' done.':'',f?(f===1?'One is':f+' are')+' good to know.':''].filter(Boolean).join(' ')||'Here is what your missions found.'}
 /* the stat, and a card in the story, take you to that kind (a phone turns its stack to it) */
 function briefJump(k){
   const h=document.querySelector('[data-brief] [data-kind="'+k+'"]');
@@ -67271,7 +67338,7 @@ function goalList(page){
 }
 function goalCard(g){
   const st=g.standing,n=g.next;
-  const c=kCard({on:()=>goalOpen(g.id),tint:goalTint(g),mark:{icon:'k_flag',tint:goalTint(g)},title:g.title,sub:g.target||'',label:'Open '+g.title,
+  const c=kCard({on:()=>goalOpen(g.id),pic:gbPic('goal:'+g.id),title:g.title,sub:g.target||'',label:'Open '+g.title,
     side:kChip(st.words,st.tone)});
   if(st.progress!=null)c.append(kMeter(st.progress,g.progress_words));
   if(n)c.append(kText('Next: '+n.title+(n.when?', '+n.when:'')));
@@ -67361,7 +67428,8 @@ function goalOne(page){
   if(g.error)return page.append(kHead({back:{label:'Goals',on:goalBack},title:'Not here'}),kNote(g.error,'warn'));
   const t=goalTint(g),st=g.standing,acts=g.steps.filter(s=>s.kind!=='question');
   const main=kStack();
-  main.append(kHead({back:{label:'Goals',on:goalBack},title:g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,mark:{icon:'k_flag'},
+  const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
+  main.append(kHead({back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit'})]}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));

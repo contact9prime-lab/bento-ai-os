@@ -51,6 +51,8 @@ KEEP = 4                    # how many states of the box have their pictures kep
 SIZES = {"wide": (1960, 1060), "tall": (430, 932)}
 PAD = {"wide": [86, 230, 180, 230], "tall": [40, 14, 40, 14]}      # room left round the box, so any window can be filled
 SAMPLES = 12
+RETRY_S = 600
+PICTURES = ".goalbox-pictures"        # beside the account's database; made again from its rows, so no backup carries them
 
 _DDL = "CREATE TABLE IF NOT EXISTS box_things (ref TEXT PRIMARY KEY, thing TEXT, who TEXT DEFAULT '', at REAL)"
 _GUESS = (
@@ -359,12 +361,13 @@ def page(v: dict, night: bool = False, pad: list | None = None, mode: str = "liv
     from . import bigscene
     pad = [max(0, min(900, int(x))) for x in (list(pad or []) + [0, 0, 0, 0])[:4]]
     keep = ("ref", "kind", "thing", "marks", "of", "tint", "now", "ends", "wide", "tall")
-    more = {"night": bool(night), "cells": [{**{k: c[k] for k in keep}, "acts": bool(c["step"])} for c in v["cells"]]}
+    # a finished picture has no names in it: it is shown small as well, on a page that says them
+    more = {"night": bool(night), "names": mode == "live", "cells": [{**{k: c[k] for k in keep}, "acts": bool(c["step"])} for c in v["cells"]]}
     return bigscene.document(_drawing(), [], {}, None, mode=mode, level=level, dpr=dpr, title="Goals", more={"box": more, "pad": pad, "quiet": True})
 
 
 def folder(store) -> Path:
-    return Path(store.path).parent / "box"
+    return Path(store.path).parent / PICTURES
 
 
 def _name(sig: str, shape: str, night: bool) -> str:
@@ -380,13 +383,15 @@ def picture(store, sig: str, shape: str, night: bool, shot: str = "") -> Path | 
 
 
 def ready(store, sig: str, shape: str, night: bool) -> dict:
-    """{ready, spots, shots, failed}: whether this state has its picture, and where each compartment is on it."""
+    """{ready, whole, spots, shots, failed}: whether this state has its picture, where each compartment is on it,
+    and whether every one has been taken from inside too. A failure is tried again after a while."""
     f = folder(store) / f"{_name(sig, shape, night)}.json"
     try:
         d = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    return {"ready": bool(d.get("spots")), "spots": d.get("spots") or {}, "shots": d.get("shots") or [], "size": list(SIZES[shape]), "failed": d.get("failed") or ""}
+    failed = str(d.get("failed") or "") if time.time() - float(d.get("at") or 0) < RETRY_S else ""
+    return {"ready": bool(d.get("spots")), "whole": bool(d.get("whole")), "spots": d.get("spots") or {}, "shots": d.get("shots") or [], "size": list(SIZES[shape]), "failed": failed}
 
 
 _ONE = asyncio.Semaphore(1)
@@ -409,41 +414,47 @@ async def draw(cfg: dict, store, v: dict, shape: str, night: bool, tell=None) ->
     """Photograph the box and say so, then every compartment from inside. The box of every screen that waits
     comes before anybody's insides, and a phone goes to the goal's own page instead of inside."""
     key = (str(folder(store)), _name(v["sig"], shape, night))
-    if key in _BUSY or not v["cells"] or ready(store, v["sig"], shape, night)["ready"]:
+    had = ready(store, v["sig"], shape, night)
+    if key in _BUSY or not v["cells"] or had["whole"] or had["failed"]:
         return False
     _BUSY[key] = time.time()
     d, note = folder(store), folder(store) / f"{key[1]}.json"
     html = await asyncio.to_thread(page, v, night, PAD[shape], "still")
     dpr, inside = (1.5 if shape == "wide" else 2), [c["ref"] for c in v["cells"]] if shape == "wide" else []
 
-    async def take(shots: tuple, samples: int) -> list[dict]:
+    async def take(shots: tuple, samples: int, dpr: float, each=None) -> list[dict]:
         from . import bigshoot
         async with _ONE, bigshoot.Eye(cfg) as eye:
-            return await eye.shoot(html, SIZES[shape], shots, samples, dpr)
+            return await eye.shoot(html, SIZES[shape], shots, samples, dpr, each=each)
     try:
         d.mkdir(mode=0o700, parents=True, exist_ok=True)
-        try:
-            got = (await take(("box",), SAMPLES))[0]
-            if not got["jpeg"] or got["report"].get("errors"):
-                raise RuntimeError("; ".join(got["report"].get("errors") or []) or "there was no picture")
-        except Exception as e:                                       # noqa: BLE001 - the words are on screen either way
-            _put(note, json.dumps({"failed": str(e)[:200], "at": time.time()}).encode())
-            raise
-        spots = got["report"].get("spots") or {}
-        _put(d / f"{key[1]}.jpg", got["jpeg"])
-        _put(note, json.dumps({"spots": spots, "shots": []}).encode())
-        if tell:
-            await tell(v["sig"])
-        await asyncio.sleep(0)
-        if inside:
-            good = []
-            for g in await take(tuple(inside), SAMPLES - 4):
+        spots, good = had["spots"], [n for n in had["shots"] if n in inside]
+        if not had["ready"]:                                         # a stop half-way carries on from what was taken
+            try:
+                got = (await take(("box",), SAMPLES, dpr))[0]
+                if not got["jpeg"] or got["report"].get("errors"):
+                    raise RuntimeError("; ".join(got["report"].get("errors") or []) or "there was no picture")
+            except Exception as e:                                   # noqa: BLE001 - the words are on screen either way
+                _put(note, json.dumps({"failed": str(e)[:200], "at": time.time()}).encode())
+                raise
+            spots = got["report"].get("spots") or {}
+            _put(d / f"{key[1]}.jpg", got["jpeg"])
+            _put(note, json.dumps({"spots": spots, "shots": []}).encode())
+            if tell:
+                await tell(v["sig"])
+            await asyncio.sleep(0)
+        rest = tuple(n for n in inside if n not in good)
+        if rest:
+
+            async def kept(g: dict) -> None:                         # each one is there as soon as it is taken
                 if g["jpeg"] and not g["report"].get("errors"):
                     _put(d / f"{key[1]}-{hashlib.sha256(g['name'].encode()).hexdigest()[:10]}.jpg", g["jpeg"])
                     good.append(g["name"])
-            _put(note, json.dumps({"spots": spots, "shots": good}).encode())
-            if tell:
-                await tell(v["sig"])
+                    _put(note, json.dumps({"spots": spots, "shots": good}).encode())
+                    if tell:
+                        await tell(v["sig"])
+            await take(rest, SAMPLES - 4, 1, kept)
+        _put(note, json.dumps({"spots": spots, "shots": good, "whole": True}).encode())
         _tidy(d, v["sig"])
         return True
     finally:

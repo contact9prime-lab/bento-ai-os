@@ -53,6 +53,8 @@ function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));k
 function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
 
 function kHead(o){
+  // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
+  if(o.pic)return kHeadPic(o);
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
   const top=kEl('div','k-head-top');
@@ -68,6 +70,16 @@ function kHead(o){
   return h;
 }
 
+function kHeadPic(o){
+  const h=kEl('header','k-head k-hero'),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
+  if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
+  w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
+  if(o.sub)w.append(kEl('p','k-sub',o.sub));
+  if(o.facts&&o.facts.length)w.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
+  if(o.actions&&o.actions.length)w.append(kKids(kEl('div','k-acts'),o.actions));
+  p.append(o.pic);h.append(w,p);return h;
+}
 function kTabs(items,active,on){
   const t=kEl('nav','k-tabs');t.setAttribute('role','tablist');
   items.forEach(it=>{
@@ -101,6 +113,7 @@ function kCard(o,...kids){
   kTint(c,o.tint);
   if(o.on){c.type='button';c.onclick=o.on}
   if(o.label)c.setAttribute('aria-label',o.label);
+  if(o.pic){const p=kEl('div','k-pic');p.append(o.pic);c.append(p)}
   if(o.eyebrow)c.append(kEl('div','k-card-e',o.eyebrow));
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');

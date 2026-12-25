@@ -60,6 +60,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
 
 #: never a change: the bridge's tool calls, an app's tool door, and a turn
 SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stage/draw",
+        "/api/box",             # the Goals scene says itself when its picture changed (`box`)
         "/api/office/town")   # the Town's game saves every few seconds and says itself when it ends
 
 #: a last path segment that only reads, checks, previews or drafts

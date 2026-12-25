@@ -162,7 +162,7 @@ function goalList(page){
 }
 function goalCard(g){
   const st=g.standing,n=g.next;
-  const c=kCard({on:()=>goalOpen(g.id),tint:goalTint(g),mark:{icon:'k_flag',tint:goalTint(g)},title:g.title,sub:g.target||'',label:'Open '+g.title,
+  const c=kCard({on:()=>goalOpen(g.id),pic:gbPic('goal:'+g.id),title:g.title,sub:g.target||'',label:'Open '+g.title,
     side:kChip(st.words,st.tone)});
   if(st.progress!=null)c.append(kMeter(st.progress,g.progress_words));
   if(n)c.append(kText('Next: '+n.title+(n.when?', '+n.when:'')));
@@ -252,7 +252,8 @@ function goalOne(page){
   if(g.error)return page.append(kHead({back:{label:'Goals',on:goalBack},title:'Not here'}),kNote(g.error,'warn'));
   const t=goalTint(g),st=g.standing,acts=g.steps.filter(s=>s.kind!=='question');
   const main=kStack();
-  main.append(kHead({back:{label:'Goals',on:goalBack},title:g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,mark:{icon:'k_flag'},
+  const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
+  main.append(kHead({back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit'})]}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));

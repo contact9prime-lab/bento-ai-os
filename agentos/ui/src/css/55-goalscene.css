@@ -29,7 +29,7 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-b.quiet{background:none;color:inherit;padding:0 9px;font-weight:550}.gb-c .gb-b.quiet{color:var(--c);text-shadow:var(--glow)}.gb-b.line{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .gb-new{display:flex;gap:8px;margin-top:14px;max-width:520px;pointer-events:auto!important}.gb-new input{flex:1;min-width:0;height:46px;padding:0 18px;border-radius:99px;border:1px solid #211a1326;background:#fffaf1f2;color:var(--ink);font:450 15px Inter,var(--sans);text-shadow:none}
 .gb-new input:focus{outline:2px solid var(--lac);outline-offset:1px}.gb-new .gb-b{min-height:46px}
-.gb-c .gb-new~*{display:none}
+.gb-c.new{padding:calc(26px*var(--gk)) calc(30px + var(--r,0px)) 0 calc(30px + var(--l,0px))}.gb-c.new .gb-p{font-size:calc(40px*var(--gk))}.gb-c.new .gb-s{font-size:16px;opacity:1;margin-top:8px;white-space:normal}.gb-ph .gb-c.new{padding:14px 14px 0}.gb-ph .gb-c.new .gb-p{font-size:24px}.gb-ph .gb-c.new .gb-s{font-size:14px}
 
 /* the line under the box */
 .gb-foot{position:absolute;left:0;right:0;bottom:155px;padding:0 34px;display:flex;align-items:center;gap:20px;font-size:13.5px;color:#211a13;text-shadow:0 0 10px #fff8;transition:opacity .35s}.night .gb-foot,.gb.night>.gb-foot{color:#fff3df;text-shadow:0 1px 8px #000a}
@@ -64,6 +64,9 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
   body.imm-goals:not(.has-win) #omni-orb{background:#8f2416;box-shadow:none}
 }
 
+/* one compartment, on the page of the thing it stands for */
+.gb-pic{position:absolute;inset:0;overflow:hidden;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
+.gb-pic .gb-pc{inset:0;border:0;--off:#0003}.gb-pic .gb-pm{left:24px;right:24px;top:0;bottom:0;align-content:center}
 /* on a phone, at the top of Home */
 .gb-ph{position:relative;margin:4px 0 18px;border-radius:14px;overflow:hidden;background:#b9ae9b;transition:none}.gb-ph[hidden]{display:none}.gb-ph.night{background:#2a1a10}
 .gb-ph .gb-c.first .gb-p{font-size:20px}.gb-ph .gb-p{font-size:17px}.gb-ph .gb-c{padding:9px calc(5px + var(--r,0px)) 0 calc(9px + var(--l,0px))}.gb-ph .gb-n{font-size:11.5px}.gb-ph .gb-s{font-size:12px}.gb-ph .gb-c.slim .gb-p{font-size:15.5px}

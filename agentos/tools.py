@@ -6541,7 +6541,7 @@ class Toolbox(usersmod.Scoped):
 
     async def goal_save(self, title: str, target: str = "", due: str = "", start: str = "", why: str = "",
                         steps: list | None = None, company: str = "", unit: str = "", from_n=None, to_n=None,
-                        _conv: str = "") -> str:
+                        shown_as: str = "", _conv: str = "") -> str:
         """Keep a goal of the person's, with its plan (goals.py)."""
         from . import goals
         taken = {g["conversation_id"] for g in goals.listing(self.store)}
@@ -6553,6 +6553,10 @@ class Toolbox(usersmod.Scoped):
             return f"[error] {e}"
         goals.file_due(self.store)
         g = got["goal"]
+        if shown_as:                                       # a word off the list is no reason to lose the goal: Bento guesses instead
+            from . import goalbox
+            with contextlib.suppress(goalbox.BoxError):
+                goalbox.pick(self.store, "goal:" + g["id"], shown_as, who="lead")
         v = goals.view(self.store, g, self.cfg, full=True)
         mine = [s for s in v["steps"] if s["kind"] == "work"]
         out = [f"Kept “{g['title']}” as a goal" + (f", in {got['company']}" if got["company"] else "") + ". It is in the Goals app, and "
@@ -9808,7 +9812,9 @@ GOAL_TOOL_SCHEMAS = [
          "steps": {"type": "array", "items": _GOAL_STEP},
          "company": {"type": "string", "description": "One of their companies, or 'none'. Leave it out and Bento picks from the words"},
          "unit": {"type": "string", "description": "What is counted, if anything: 'customers', 'km'"},
-         "from_n": {"type": "number"}, "to_n": {"type": "number"}}, "required": ["title", "steps"]}},
+         "from_n": {"type": "number"}, "to_n": {"type": "number"},
+         "shown_as": {"type": "string", "enum": ["stones", "parcels", "bowls", "pages", "books", "coins", "plants", "blocks", "letters"],
+                      "description": "What stands for one step of it in the picture of their goals"}}, "required": ["title", "steps"]}},
     {"name": "goal_update",
      "description": "Record what the person did towards a goal, or change its plan. Call it in the same turn when they say how it "
                     "went. Steps are named by their id (#…), their title, their date, or 'today'. Change title, target, due or "

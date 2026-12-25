@@ -46,7 +46,7 @@ function gbStop(){
 }
 /* something Home shows changed: the box may stand differently */
 function gbNews(ms){
-  if(!GB.on&&!GB.ph)return;
+  if(!GB.on&&!GB.ph&&!gbPics().length)return;
   clearTimeout(GB.t);GB.t=setTimeout(()=>{gbLoad();if(GB.at)gbInside(true)},ms||700);
 }
 async function gbAsk(shape){
@@ -62,13 +62,14 @@ async function gbLoad(){
     GB.d=d;gbDraw(turned||!same);
   }
   if(GB.ph)gbPhoneLoad();
+  if(gbPics().length)gbPicLoad();
 }
 
 /* ---- the room the box has, between the menu bar and the ask bar ---- */
 function gbPad(){
   const mb=document.getElementById('menubar'),bar=document.getElementById('omnibar'),H=GB.el.clientHeight,W=GB.el.clientWidth;
   const top=(mb?mb.getBoundingClientRect().bottom:28)+18,b=bar&&!document.body.classList.contains('has-win')?bar.getBoundingClientRect().top:H-140;
-  const low=Math.max(130,Math.min(H*.42,H-b+62));
+  const low=Math.max(130,Math.min(H*.42,H-b+70));
   return GB.at?[Math.round(top),0,Math.round(low*.5),Math.min(500,Math.round(W*.42))]:[Math.round(top),30,Math.round(low),30];
 }
 
@@ -115,8 +116,8 @@ function gbFit(p,W,H,pad){
 function gbStillUrl(d,shape,shot){return '/api/box/still/'+d.sig+'/'+shape+'/'+(GB.night?'night':'day')+(shot?'?shot='+encodeURIComponent(shot):'')}
 function gbStill(){
   const d=GB.d,p=d.picture||{},box=GB.el.querySelector('.gb-pics');
+  if(!p.whole&&!p.busy&&!p.cant&&!p.failed)gbWant('wide');
   if(!p.ready){
-    if(!p.busy&&!p.cant&&!p.failed)gbWant('wide');
     if(!Object.keys(GB.spots).length){box.textContent='';GB.el.classList.remove('drawn')}
     return;
   }
@@ -159,7 +160,7 @@ function gbWords(){
 /* a point that takes two lines has said enough: what is under it gives way */
 function gbTrim(box){box.querySelectorAll('.gb-c').forEach(e=>{const p=e.querySelector('.gb-p'),s=e.querySelector('.gb-s');if(p&&s&&p.offsetHeight>parseFloat(getComputedStyle(p).lineHeight)*1.5)s.hidden=true})}
 function gbCell(c,q,i){
-  const e=gbEl('div','gb-c '+q.ink+(i===0?' first':'')+(q.w<200?' slim':''));e.dataset.cell=c.ref;Object.assign(e.style,{left:q.x+'px',top:q.y+'px',width:q.w+'px',height:q.h+'px'});e.style.setProperty('--l',Math.max(0,q.l||0)+'px');e.style.setProperty('--r',Math.max(0,q.r||0)+'px');   // the box narrows away from you
+  const e=gbEl('div','gb-c '+q.ink+(i===0?' first':'')+(q.w<200?' slim':'')+(c.kind==='new'?' new':''));e.dataset.cell=c.ref;Object.assign(e.style,{left:q.x+'px',top:q.y+'px',width:q.w+'px',height:q.h+'px'});e.style.setProperty('--l',Math.max(0,q.l||0)+'px');e.style.setProperty('--r',Math.max(0,q.r||0)+'px');   // the box narrows away from you
   if(c.kind==='new'){
     const f=gbEl('form','gb-new'),inp=gbEl('input');inp.placeholder='I want to…';inp.setAttribute('aria-label','What you want to reach');const b=gbEl('button','gb-b red','Plan it');b.type='submit';
     f.onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(v.length<4)return inp.focus();goalStartNew(v);goalMakeDraft()};f.append(inp,b);
@@ -246,7 +247,7 @@ function gbGoal(body,c,g){
   body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line'),gbThing(c)));
 }
 function gbMission(body,c,m){
-  body.append(gbEl('p','gb-lead',[c.said?m.title+'.':'',m.say,m.reach].filter(Boolean).join(' ')));
+  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
   const w=(m.waiting||[])[0];
   if(w)body.append(gbEl('div','gb-now','',gbEl('h2','',w.title),w.body?gbEl('p','',String(w.body).slice(0,240)):null,gbEl('div','gb-bar','',gbBtn('See it and answer',()=>pursuitOpen(c.id),'red'))));
   const rows=[m.doing&&gbRow('Now',m.doing.title,m.doing.sub),m.next&&gbRow('Next',m.next.title,m.next.sub||m.next.why),m.did&&gbRow('Last',m.did.title,m.did.sub||m.did.words)].filter(Boolean);
@@ -284,7 +285,7 @@ async function gbPhoneLoad(){
   GB.phAt=Date.now();let d;try{d=await gbAsk('tall')}catch(e){return}
   const el=GB.ph;if(!el)return;GB.phd=d;GB.night=gbNight();el.classList.toggle('night',GB.night);
   const goals=d.cells.some(c=>c.kind==='goal'||c.kind==='mission');el.hidden=!goals;if(!goals)return;
-  const p=d.picture||{};if(!p.ready&&!p.busy&&!p.cant&&!p.failed){GB.d=GB.d||d;const k=d.sig+'tall'+GB.night;if(GB.phAsk!==k){GB.phAsk=k;fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'tall',night:GB.night})}).catch(()=>{})}}
+  const p=d.picture||{};if(!p.whole&&!p.busy&&!p.cant&&!p.failed){GB.d=GB.d||d;const k=d.sig+'tall'+GB.night;if(GB.phAsk!==k){GB.phAsk=k;fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'tall',night:GB.night})}).catch(()=>{})}}
   gbPhonePaint();
 }
 function gbPhonePaint(){
@@ -301,5 +302,37 @@ function gbPhonePaint(){
   words.append(...d.cells.map((c,i)=>{const e=gbCell({...c,step:null},at[c.ref],i),g=e.querySelector('.gb-go');if(g)g.onclick=()=>c.kind==='goal'?goalOpen(c.id):c.kind==='mission'?pursuitOpen(c.id):c.kind==='work'?workOpen(c.id):openApp('brief');return e}));
   el.replaceChildren(...[im,plain,words].filter(Boolean));gbTrim(words);
 }
+
+/* ---- the same picture on a page: a goal, a mission and the Brief open with their own compartment ----
+   The element is always given and takes itself away when nothing stands for that thing. It never waits: plain
+   counts first, then the finished picture from inside, and the box itself close up until that one is taken. */
+function gbPics(){return [...document.querySelectorAll('.gb-pic')]}
+function gbPic(ref){
+  const e=gbEl('div','gb-pic');e.dataset.ref=ref;e.setAttribute('aria-hidden','true');
+  if(GB.pd&&Date.now()-GB.pd.at<60000)gbPicPaint(e);else{e.hidden=!(GB.pd&&GB.pd.cells.some(c=>c.ref===ref));if(!e.hidden)gbPicPaint(e)}
+  clearTimeout(GB.pt);GB.pt=setTimeout(gbPicLoad,60);return e;
+}
+async function gbPicLoad(){
+  const all=gbPics();if(!all.length)return;
+  let d;try{d=await gbAsk('wide')}catch(err){return}
+  d.at=Date.now();d.night=gbNight();GB.pd=d;const p=d.picture||{},k=d.sig+d.night;
+  if(!p.whole&&!p.busy&&!p.cant&&!p.failed&&GB.pAsk!==k&&d.cells.some(c=>all.some(e=>e.dataset.ref===c.ref))){GB.pAsk=k;
+    fetch('/api/box/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'wide',night:d.night})}).catch(()=>{})}
+  gbPics().forEach(gbPicPaint);
+}
+function gbPicPaint(e){
+  const d=GB.pd,c=d&&d.cells.find(x=>x.ref===e.dataset.ref);e.hidden=!c;if(!c)return;
+  const p=d.picture||{},src='/api/box/still/'+d.sig+'/wide/'+(d.night?'night':'day'),q=(p.spots||{})[c.ref],inside=(p.shots||[]).includes(c.ref);
+  const want=p.ready?(inside?src+'?shot='+encodeURIComponent(c.ref):q?src+'#'+c.ref:''):'';
+  if(want&&e.dataset.src===want)return;
+  if(want){
+    const i=gbEl('img');i.alt='';i.src=want;
+    if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
+    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)};return}
+  if(e.dataset.src)return;                                  // the last picture stays until the new one is there
+  const plain=gbEl('div','gb-pc t-'+c.thing),m=gbEl('div','gb-pm');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));plain.append(m);e.replaceChildren(plain);
+}
+/* what the box says of one goal, for a page's own title: "5 of 21.1 km" */
+function gbSaid(ref){const c=((GB.pd||GB.d||{}).cells||[]).find(x=>x.ref===ref);return c?c.said||'':''}
 // the first paint runs before this file exists (01b applyImmersive), so the scene starts itself
 if(typeof IMMERSIVE!=='undefined'&&IMMERSIVE.on&&immersiveSceneNow()==='goals')setTimeout(gbStart,0);

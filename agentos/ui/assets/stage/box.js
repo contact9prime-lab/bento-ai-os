@@ -7,7 +7,7 @@ const shape = Math.max(.35, Math.min(2.4, room.w / Math.max(1, room.h)));
 const W = tall ? 9.5 : Math.max(12, Math.min(16.5, 8.4 * shape)), D = tall ? Math.max(10, Math.min(17.5, 9.5 / shape)) : 8.4, H = 1.1, t = .2;
 const px = Math.min(room.w / (W + t), room.h / (D + t)), type = tall ? 1 : Math.max(.8, Math.min(1.35, px * W / 1230)), RED = '#8f2416';          // pixels to one unit, so the words get the room they need
 
-B.look({ face: 'warm', accent: '#b8321a', vignette: night ? .6 : .35, ...(night ? { brightness: .56, saturation: .86 } : {}) });
+B.look({ face: 'warm', accent: '#b8321a', vignette: night ? .6 : .35, ...(night ? { brightness: .56, saturation: .86 } : { brightness: 1.3 }) });
 const R = Math.hypot(W, D) * .66;
 if (night) B.light({ from: [-5, 15, 5], color: '#ffdcb0', power: 2.6, soft: .5, sky: '#31415f', skyPower: .5, center: [0, 0, 0], radius: R });
 else B.window({ on: [0, 0, 0], from: [-.80, .46, -.40], radius: Math.max(11, R), wide: 17, high: 13, panes: [3, 3], leaves: true });
@@ -53,7 +53,7 @@ const DRAW = {
     const w = q.x1 - q.x0, z0 = q.z0 + q.head, d = q.z1 - z0, n = c.of, turns = d / w > .95 ? 2.5 : d / w > .6 ? 1.5 : 1, m = Math.min(w, d) * .14, pts = [];
     for (let i = 0; i <= 14; i++) { const u = i / 14, amp = w * .5 - m - w * .12; d / w > .55 ? pts.push(V((q.x0 + q.x1) / 2 - Math.cos(u * Math.PI * turns) * amp * (1 - .12 * u), 0, q.z1 - m * .9 - u * (d - m * 1.7))) : pts.push(V(q.x0 + m + u * (w - m * 2.2), 0, z0 + d * (.56 - .24 * Math.sin(u * Math.PI * 2)))) }
     const road = new T.CatmullRomCurve3(pts), long = road.getLength(), s = Math.min(.27, long / Math.max(1, n) * .5), near = road.getPoints(120);
-    const mounds = []; for (let k = 0; k < 400 && mounds.length < Math.round(Math.min(6, w * d / 5.5)); k++) { const rad = (.36 + .52 * r(seed + k * 2.3)) * Math.min(1, w / 4.2), x = q.x0 + r(seed + k * 7.1) * w, z = z0 + .25 + r(seed + k * 3.7) * (d - .35); if (x - rad * .55 < q.x0 || x + rad * .55 > q.x1 || z + rad * .55 > q.z1 || z - rad < z0) continue; if (n && near.some(p => Math.hypot(p.x - x, p.z - z) < rad + s + .13) || mounds.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + rad + .5)) continue; mounds.push([x, z, rad]) }
+    const mounds = []; for (let k = 0; k < 400 && mounds.length < Math.round(Math.min(6, w * d / 5.5)); k++) { const rad = (.36 + .52 * r(seed + k * 2.3)) * Math.min(1, w / 4.2), x = q.x0 + r(seed + k * 7.1) * w, z = z0 + .25 + r(seed + k * 3.7) * (d - .35); if (x - rad * 1.08 < q.x0 || x + rad * 1.08 > q.x1 || z + rad > q.z1 || z - rad < z0) continue; if (n && near.some(p => Math.hypot(p.x - x, p.z - z) < rad + s + .13) || mounds.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + rad + .5)) continue; mounds.push([x, z, rad]) }
     const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, glsl = `float d=9.;${mounds.map(([x, z, a]) => `d=min(d,length(vec2(p.x-(${(x - cx).toFixed(3)}),p.z-(${(z - cz).toFixed(3)})))-${a.toFixed(3)});`).join('')}
  float a=smoothstep(.95,.55,d),line=mix(sin(p.x*30.+.5*sin(p.z*.9)*2.2),sin(d*30.),a),g=n3(p*90.),calm=smoothstep(${(z0 - cz - .35).toFixed(2)},${(z0 - cz + .15).toFixed(2)},p.z+.12*sin(p.x*1.3));line*=calm;bu=line*.018+g*.004;c=mix(A,B,.62+.5*line*.55+.18*(g-.5)+.2*(1.-calm));ro=.95;`;
     B.mesh(new T.BoxGeometry(w, .14, q.z1 - q.z0), B.custom(glsl, { color: '#cbb999', color2: '#efe4cb', rough: .95 }), { at: [cx, .2, cz] });
@@ -124,13 +124,13 @@ const FACE = {}, sheet = k => FACE[k] = FACE[k] || B.painted(320, 460, (g, w, h)
 const F = [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]].map(([x, z]) => [x * 1.012, H * .4, z * 1.012]);
 B.shot('box', { pos: [0, tall ? 60 : 40, tall ? 12 : 9.5], look: [0, 0, .1], fov: 14, blur: 0, frame: F });
 cells.forEach((c, i) => {
-  const q = rects[i], w = q.x1 - q.x0, d = q.z1 - q.z0, m = Math.max(w, d), said = { shots: [c.ref] };
-  q.head = Math.min(d * .5, (c.acts && !tall ? 160 : 96) * type / px); (DRAW[c.thing] || DRAW.stones)(c, q, 1 + c.tint * 3.1);
+  const q = rects[i], w = q.x1 - q.x0, d = q.z1 - q.z0, m = Math.max(w, d) * (c.thing === 'stones' ? 1 : c.kind === 'mail' ? 1.9 : 1.45), said = { shots: [c.ref] };
+  q.head = Math.min(d * .5, (c.kind === 'new' ? 236 : c.acts && !tall ? 160 : 96) * type / px); (DRAW[c.thing] || DRAW.stones)(c, q, 1 + c.tint * 3.1);
   B.spot(c.ref, [[q.x0, .2, q.z0], [q.x1, .2, q.z0], [q.x0, .2, q.z1], [q.x1, .2, q.z1]]);
   const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, deep = Math.min(1, d / 5);
-  B.shot(c.ref, { pos: [cx - w * .2, 1.25 + m * .19, q.z1 + .25 - d * .06], look: [cx - w * .02, .05, cz - d * .02 + deep * .2], fov: 50, blur: .02, focus: [cx, .3, cz + d * .1], tall: { pos: [cx - w * .06, 2.1 + m * .5, q.z1 + m * .16], look: [cx, 0, cz + d * .04], fov: 46 } });
+  B.shot(c.ref, { pos: [cx - w * .2, 1.25 + m * .19, q.z1 + .25 - d * .06 + (c.thing === 'stones' ? 0 : m * .1)], look: [cx - w * .02, .05, cz - d * .02 + deep * .2], fov: 50, blur: .02, focus: [cx, .3, cz + d * .1], tall: { pos: [cx - w * .06, 2.1 + m * .5, q.z1 + m * .16], look: [cx, 0, cz + d * .04], fov: 46 } });
   // on a road the ends are worth a name; anywhere else the words beside the picture have already said it
-  if (c.thing === 'stones' && c.now && q.last && c.marks) B.label([q.last[0], .5, q.last[1]], c.now, 'now', { ...said, big: true });
-  if (c.thing === 'stones' && c.ends[0] && q.end && c.marks < c.of) B.label([q.end[0], .35, q.end[1]], c.ends[0], c.ends[1], said);
+  if (B.data.names && c.thing === 'stones' && c.now && q.last && c.marks) B.label([q.last[0], .9, q.last[1]], c.now, 'now', { ...said, big: true });
+  if (B.data.names && c.thing === 'stones' && c.ends[0] && q.end && c.marks < c.of) B.label([q.end[0], .35, q.end[1]], c.ends[0], c.ends[1], said);
 });
 B.drawn('the box');

@@ -28,7 +28,10 @@ obvious thing to do, and nothing that's there only to decorate. When in doubt, t
    never on text.
 5. **Words are short.** A title, one line under it, and the rest behind an ⓘ or in the docs.
    Sentence case everywhere. No ALL-CAPS labels.
-6. **It works under a finger.** Every control is 44px tall on a touch screen, rows wrap instead of
+6. **Show the thing.** A page about a goal, a mission or what waits for you opens with a picture of
+   that thing, counted (`gbPic`, the same drawing as the Goals scene). A picture nobody can count or
+   name is decoration, and stays out.
+7. **It works under a finger.** Every control is 44px tall on a touch screen, rows wrap instead of
    squeezing, and a phone gets one column.
 
 ## Tokens
@@ -39,7 +42,7 @@ or dark, plain or immersive.
 
 | | Values |
 |---|---|
-| Type | Title 30 (24 on a phone), section 16, body 14, small 13 and 12. Weights 400, 600 and 650. |
+| Type | Titles and section names are set in Fraunces (`--k-face`): title 36 (28 on a phone), 44 beside a picture, section 21. Everything you read or press is the theme's own type: body 14, small 13 and 12, weights 400, 600 and 650. |
 | Spacing | A 4px grid. 28px page padding (16 on a phone), 24px between sections, 20px inside a card. |
 | Radius | Controls 10, cards 16, a tinted header 20, chips and the segmented control round. |
 | Depth | Cards sit flat with a hairline and a 1px shadow. Only something you can press lifts on hover. |
@@ -52,6 +55,7 @@ or dark, plain or immersive.
 |---|---|---|
 | Root and page | `kRoot`, `kPage` | The scrolling root of an app (class `k`) and its centred column. |
 | Header | `kHead` | The top of a page: an eyebrow, the title, one line, a mark, up to two actions, quiet facts. `tint` gives it a soft wash in the thing's colour. |
+| Header with a picture | `kHeadPic` (through `kHead` with `pic`) | A page about one thing that has a picture: the picture runs to the edge, the words stand beside it at 44px, above it on a phone. The title says what somebody wants to know first ("5 of 21.1 km."), the name goes in the eyebrow. |
 | Tabs | `kTabs` | The parts of one thing. Words with a line under the one you're on, scrolling on a phone. |
 | Stepper | `kStepper` | Where a wizard is: numbered steps, the one you're on lit, done ones can be gone back to. On a phone only the current step keeps its name. |
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |

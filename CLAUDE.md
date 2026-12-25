@@ -640,6 +640,27 @@ outcome `nobody`): a colleague's word count held it for 15 minutes. Not covered:
 outcome based: project, app, goals". The guess is plain code and writes nothing. `plan()` keeps ONE of goal, project and app
 once they answered, none before; the others stay under more steps. What they said is carried into that step's box.
 
+**What you're after is a box you can look into** (`agentos/goalbox.py` what stands where, `ui/assets/stage/box.js` the drawing,
+`01k-goalscene.js`, `55-goalscene.css`, `/api/box*`, `bento goals box`, `kHeadPic`; scene `goals`; `docs/desktop.md#the-goals-scene`,
+`tests/test_goalbox.py`, live run `packaging/dev/goals-scene/run.py --only desk,inside,night,phone,pages,live,press,empty`). Asked for after
+the Stage as "everything else is looking bland, we need to step up the game" and "Goal can be the scene … different to town". Ten rules:
+- **Nothing is counted in goalbox.** The numbers are `goals.view`'s and `pursuit.standing`'s, what waits is Home's. The Brief's title counts
+  what waits without a goal's own steps, as the letters do: "Four things need you" stood beside "Two need you" in the first pictures.
+- **The things are a closed set in three places** (`THINGS`, `DRAW`, `GB_THINGS`, and a plain `.t-` colour); the test compares them. Who
+  picks: the person, else the lead (`shown_as` on `goal_save`), else `guess`. A word off the list never loses the goal.
+- **Past `MARKS` one thing stands for a round number, and it is said**; all of them are done only when it is reached.
+- **The words are the page's, over the picture, and never wait for it.** The drawing reports where each compartment is (`B.spot`), and
+  no word of the person's goes into the frame. Finished pictures carry no names: they are shown small as well.
+- **Three ways, same counts**: live in the Stage's locked frame, finished pictures (`bigshoot`, a phone, a remote browser, no graphics
+  card), plain compartments. A picture belongs to one `sig` and is taken once; a stop half-way carries on from what was taken.
+- **Every button was there already** (`goalStep`, `briefAct`, `goalOpen`, `pursuitOpen`). No new action, no agent tool.
+- **The pictures are never backed up** (`goalbox.PICTURES` in `backup.SKIP_NAMES`), or a standby copied megabytes at every tick.
+- **A page about one thing opens with that thing** (`kHead({pic: gbPic(ref)})`): the point is the title, its name the eyebrow. Titles and
+  section names are Fraunces (`--k-face`); what you work with stays in the theme's type.
+- **A compartment's words are read back while the page is inside one**: they are hidden there, so a check must come out first.
+- Measured with software drawing on four cores: the first picture 20 to 35 s, the six from inside about two minutes, each one shown as it is
+  taken. Not seen here: a real graphics card, where it is live.
+
 **Claude Code moves a long tool call to the background and ends its turn** (`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS`, set to 0 in
 `executors.child_env`). Measured on 2.1.355: about two minutes, and the desk master answered "being drafted now, nothing is
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
