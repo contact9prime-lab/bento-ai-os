@@ -119,6 +119,9 @@ async def gather(store, cfg: dict, conversation_id: str, answer_to: str, agent: 
     scenes = [r["scene"] for r in rows]
     if not scenes:
         raise KeyError("no story")
+    if all(sc.get("kind") == "big" for sc in scenes):
+        raise ValueError("a BIG picture can't be saved as a file yet. For a deck or a document, ask for the same answer as charts and tables.")
+    scenes = [sc for sc in scenes if sc.get("kind") != "big"]
     question = stage.question_of(store, answer_to) if answer_to else ""
     items = stage.still_items(scenes)
     pngs = []

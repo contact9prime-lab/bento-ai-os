@@ -2209,6 +2209,8 @@ CAPABILITY_DOOR_TOOLS = ("find_tools", "find_services", "discover_mcp_servers", 
 # silent. Measured in chat: a forwarded brain says nothing for fifty seconds, and scenes
 # arrive over this door during them.
 STAGE_DOOR_TOOLS = ("show_scene",)
+# offering the BIG picture (big.py): in a chat, never for a board's own refresh, which nobody is watching
+BIG_DOOR_TOOLS = ("show_big",)
 # the plan of what is being made, drawn while it is (works.py)
 WORK_DOOR_TOOLS = ("work_plan",)
 # the story as a file (stagedoc.py): for a chat, never for a board's own refresh, which has nobody to hand a file to
@@ -2242,7 +2244,7 @@ REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", 
 # "set it up as a project" said nothing it had could, because the project tools were never here.
 PARTS_DOOR_TOOLS = tuple(t for f in _parts.FAMILIES.values() for k in ("read", "make", "change") for t in f[k]
                          if t not in TEAM_TOOLS + APPS_DOOR_TOOLS)
-DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + WORK_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
+DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + BIG_DOOR_TOOLS + WORK_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
               + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 

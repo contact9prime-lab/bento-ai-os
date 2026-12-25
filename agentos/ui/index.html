@@ -10971,6 +10971,55 @@ body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 body.immersive #newchat{background:var(--bg2);border:1px solid var(--s-line-2);color:var(--txt);font-weight:600;box-shadow:var(--s-lift)}
 body.immersive #newchat:hover{background:color-mix(in srgb,var(--txt) 5%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent)}
 body.immersive .win .msg.user:not(.from-machine):not(.own-start) .bubble{background:color-mix(in srgb,var(--acc) 9%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt);box-shadow:none}
+/* A BIG answer (24zm-big.js): the offer under the answer, the picture being made, and the picture. The
+   picture is the room: no frame of its own round it, and what stands over it is ink or one quiet glass bar. */
+.bigo{display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);max-width:640px}
+.bigo[hidden]{display:none}.bigo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bigo-t b{font-size:var(--fs-sm);font-weight:600;color:var(--txt)}.bigo-t span{font-size:var(--fs-xs);color:var(--dim);line-height:1.45}
+.bigo-pic{width:112px;height:70px;object-fit:cover;border-radius:9px;flex:none}.bigo-a{display:flex;gap:6px;flex:none}
+.bigo .bigo-yes,.bigo .bigo-no{min-height:36px;padding:0 15px;border-radius:999px;font-size:var(--fs-sm);font-weight:560;cursor:pointer;border:1px solid transparent}
+.bigo .bigo-yes{background:var(--txt);color:var(--bg2)}.bigo .bigo-no{background:none;color:var(--dim);border-color:var(--line)}.bigo button:disabled{opacity:.5;cursor:default}
+body.dev-touch .bigo button,body.phone .bigo button{min-height:44px}
+@media (max-width:620px){.bigo{flex-wrap:wrap}.bigo-t{flex-basis:200px}.bigo-a{flex:1 1 100%}.bigo-a button{flex:1}.bigo.offered .bigo-t{flex-basis:100%}}
+
+.stg.big{display:block;background:#0d0b09}.stg.big .stg-bg{display:none}
+.bigv{position:absolute;inset:0;overflow:hidden;background:#0d0b09;color:#f6efe4;font-family:var(--sans)}
+.bigv-pic,.bigv-frame,.bigv-first{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.bigv-pic{object-fit:contain}.bigv-soft{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:fill;filter:blur(26px) brightness(.92)}
+.bigv-frame{opacity:0;transition:opacity .7s;background:none}.bigv-frame.on{opacity:1}
+.bigv-wait{position:absolute;inset:0;display:grid;place-items:center;color:#f6efe4b8;font-size:var(--fs-sm)}
+.bigv-first{opacity:0;filter:saturate(.85) brightness(.5);transition:opacity 1.2s}.bigv-first.on{opacity:1}
+.bigv.peek .bigv-first{filter:none}.bigv.peek .bigv-q,.bigv.peek .bigv-world,.bigv.peek .bigv-lines,.bigv.peek .bigv-acts span{display:none}
+.bigv-make{position:absolute;left:clamp(20px,5vw,64px);bottom:clamp(20px,6vh,56px);width:min(560px,calc(100% - 40px));max-height:calc(100% - 40px);overflow:auto;scrollbar-width:none}
+.bigv-q{font:440 clamp(28px,4.2vw,46px)/1.06 Fraunces,Georgia,serif;letter-spacing:-.022em;text-wrap:balance}.bigv-world{font-size:15px;line-height:1.55;color:#f6efe4d0;margin:14px 0 18px;max-width:52ch}
+.bigv-lines{list-style:none;margin:0 0 18px;padding:0;font-size:13.5px;line-height:1.7;color:#f6efe494}.bigv-lines li::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6efe466;margin-right:10px;vertical-align:2px}
+.bigv-lines li.now{color:#f6efe4}.bigv-lines li.now::before{background:#ffb56b;animation:bigv-p 1.6s ease-in-out infinite}@keyframes bigv-p{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.bigv-lines li.now::before{animation:none}.bigv-frame,.bigv-first{transition:none}}
+.bigv-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#f6efe4a8}
+.bigv .bigv-b{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #f6efe43d;background:#1a1512c9;color:#f6efe4;font-size:14px;font-weight:560;cursor:pointer}.bigv .bigv-b.main{background:#f6efe4;color:#1a130d;border-color:transparent}.bigv .bigv-b:disabled{opacity:.5}
+.bigv-ui{position:absolute;inset:0;pointer-events:none}.bigv-ui>*,.bigv-ui button{pointer-events:auto}
+.bigv-ctl{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 24px)}
+.bigv-shots{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:999px;background:#14100cb8}
+.bigv .bigv-shots button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:999px;background:none;color:#ffffffc9;font-size:13px;font-weight:520;cursor:pointer;white-space:nowrap}.bigv .bigv-shots button.on{background:#fff;color:#1a130d}
+.bigv-ask{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 20px;border-radius:999px;background:#14100ce0;color:#fff;font-size:15px;min-width:min(500px,calc(100vw - 24px));box-sizing:border-box;max-width:100%;box-shadow:0 10px 34px #0006}.bigv-ask span{flex:1;line-height:1.3}
+.bigv .bigv-ask button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#ffd9a0;color:#1a130d;font-size:14px;font-weight:600;cursor:pointer}
+.bigv-top{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.bigv .bigv-more.on{background:#fff;color:#1a130d}
+.win.fullwin.bigfull>.ttl,.win.fullwin.bigfull .st-top,body.phone .win.bigfull>.ttl,body.phone .win.bigfull .st-top{display:none}
+.win.bigfull .wmain>*:not(.wbody){display:none}.win.fullwin.bigfull{border:0!important;border-radius:0!important;box-shadow:none!important}
+/* on a phone it takes the tabs' room too, while it's in front */
+body.phone .win.bigfull.active{padding:0!important}body.phone .win.bigfull .st-main{padding:0}body.phone:has(.win.bigfull.active) #ptabs{display:none}
+body.phone .win.bigfull .bigv-top{top:calc(var(--safe-t,0px) + 10px);right:10px}body.phone .win.bigfull .stg.big{margin:0;border-radius:0}
+.bigv .bigv-more{width:44px;height:44px;border-radius:50%;border:0;background:#14100c99;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.bigv-about{position:absolute;right:14px;top:14px;bottom:14px;width:min(400px,calc(100% - 28px));box-sizing:border-box;overflow:auto;padding:22px 22px 26px;border-radius:18px;background:var(--bg2);color:var(--txt);box-shadow:0 20px 60px #0008;z-index:2}
+.bigv-about h3{font:480 23px/1.15 Fraunces,Georgia,serif;margin:0 44px 6px 0;letter-spacing:-.01em;color:var(--txt)}.bigv-about h4{font-size:var(--fs-xs);font-weight:600;color:var(--dim);margin:22px 0 6px;text-transform:none;letter-spacing:0}.bigv-dim{color:var(--dim);font-size:var(--fs-sm);line-height:1.5;margin:0}
+.bigv .bigv-x{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--dim);font-size:16px;cursor:pointer}
+.bigv-facts{list-style:none;margin:0;padding:0}.bigv-facts li{padding:9px 0;border-top:1px solid var(--line);font-size:var(--fs-sm);line-height:1.45;display:grid;gap:1px}.bigv-facts li:first-child{border-top:0}.bigv-facts b{font-weight:600;color:var(--txt)}.bigv-facts span{color:var(--dim)}.bigv-facts small,.bigv-facts a{font-size:var(--fs-xs);color:var(--dim)}.bigv-facts a{text-decoration:underline;text-underline-offset:2px;justify-self:start}
+.bigv-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}.bigv .bigv-seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--txt);font-size:var(--fs-sm);cursor:pointer}.bigv .bigv-seg button.on{background:var(--txt);color:var(--bg2);border-color:transparent}
+.bigv-about .bigv-b,.bigv .bigv-about .bigv-b{background:none;color:var(--txt);border-color:var(--line)}.bigv .bigv-about .bigv-b.main{background:var(--txt);color:var(--bg2);margin-top:14px}
+@media (max-width:620px){.bigv-about{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:76%}.bigv-ctl{bottom:14px;width:calc(100% - 24px)}}
+.stg-over{position:absolute;left:14px;top:14px;display:flex;gap:8px;z-index:1}.stg-over button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#14100c99;color:#fff;font-size:13px;cursor:pointer}
+.st-tile .bigo-pic{width:100%;height:130px;margin-bottom:8px}
+@font-face{font-family:Fraunces;font-weight:100 900;font-display:swap;src:url(/assets/stage/fonts/fraunces-latin-wght-normal.woff2) format('woff2')}
 </style>
 </head>
 <body>
@@ -19771,7 +19820,7 @@ function winMenu(e,w){
   showCtxItems(e,items);
 }
 /* true full screen: over the menu bar, dock and everything else */
-function toggleFullWin(w){
+function toggleFullWin(w,quiet){
   w.fs=!w.fs;
   if(w.fs&&!w.prev)w.prev={l:w.el.style.left,t:w.el.style.top,w:w.el.style.width,h:w.el.style.height};
   flipWin(w.el,()=>{
@@ -19779,7 +19828,7 @@ function toggleFullWin(w){
     if(!w.fs&&w.prev){w.el.style.left=w.prev.l;w.el.style.top=w.prev.t;
       w.el.style.width=w.prev.w;w.el.style.height=w.prev.h;w.prev=null}
   });
-  if(w.fs)toast('full screen — Esc or F to exit');
+  if(w.fs&&!quiet)toast('Full screen. Press Esc or F to leave it.');
   focusWin(w);      // focusWin → fullwinSync decides has-fullwin
 }
 /* Ctrl+↓ organises whatever is on this desktop: grid → cascade → back where
@@ -26789,6 +26838,7 @@ function handle(ev){
     /* A schedule saved into an app's data (update_app_data): every open frame of that
        app hears it as an `appdata` event and reloads what it shows. */
     case 'stage': if(typeof stageEvent==='function')stageEvent(ev); break;
+    case 'big': if(typeof bigEvent==='function')bigEvent(ev); break;
     case 'stage_fill': if(typeof stageFill==='function')stageFill(ev); break;
     case 'stage_board': STAGE.lib=null; if(typeof stagePaintIfOpen==='function'){if(WM.wins.get('stage'))stageLoadLib()} break;
     case 'stage_settings': if(ev.settings){STAGE.settings=ev.settings;stagePaintIfOpen()} break;
@@ -27561,6 +27611,7 @@ async function openConv(cid){
     showWorking();
   }
   if(typeof fileChips==='function')fileChips(feed);
+  if(typeof bigAttach==='function')bigAttach(cid);       // what was offered or made BIG
   if(typeof stageAttach==='function')stageAttach(cid);   // each answer's story, after its reply
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
   setRunning(RUNNING.has(cid));
@@ -30142,9 +30193,10 @@ function setTab(body,all){
         +`<button class="endbtn" onclick="openApp('themes')">Gallery</button>`,{f:'theme appearance'}),
       pRow('Answer BIG',pSwitch('s-stage-big',typeof STAGE==='undefined'||STAGE.settings.big!==false)
         +`<button class="endbtn" onclick="openApp('stage')">Stage</button>`,
-        {desc:'Shows answers on the Stage as maps, charts and numbers while they are written.',
-         more:'Off, the agent shows something only when you ask to see it. Every story is kept in the Stage, and you can choose one of your own apps to draw them. In a terminal, bento stage shows them as text.',
+        {desc:'Offers to show an answer when seeing it would tell you more.',
+         more:'Bento answers in words first, then asks. On a yes it makes a picture for that one question, which takes several minutes. Off, it only does that when you ask. Every picture is kept in the Stage. In a terminal, bento stage pictures tells them in words.',
          f:'answer big stage show map chart visual story immersive answers'}),
+      typeof bigSettingsRows==='function'?bigSettingsRows():'',
       pRow('Immersive experience',pSwitch('s-imm',typeof immersiveOn==='function'&&immersiveOn()),
         {desc:'Adds depth, glass and richer colour on top of your theme.',
          more:'On by default and remembered by this browser. Themes → Effects tones it down on a slow machine. The TUI has no wallpaper or glass, so it has no switch.',
@@ -30326,6 +30378,8 @@ function setTab(body,all){
     toast(tw.checked?'agents answer on their own providers':'every agent uses this machine\u2019s brain')};
   const sc=main.querySelector('#s-imm-scene');
   if(sc)sc.onchange=()=>setImmersiveScene(sc.value);
+  const sl=main.querySelector('#s-stage-look');
+  if(sl)sl.onchange=()=>{bigUse(sl.value);toast('\u2713 Saved for this device')};
   if(main.querySelector('#sc-list')){scLoad();scRender()}
   if(main.querySelector('#loc-box'))locRender();
   // autonomy applies on the spot, like the chat header's selector it mirrors
@@ -39983,7 +40037,7 @@ async function pursuitDo(action,text,said,more,pid){
 function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',getting=open&&!(d.approaches||[]).length;
   const tab=PURSUIT.tab||(getting?'study':'did'),st=d.study||{questions:[]};
-  const acts=[on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
+  const acts=[kBtn('See it BIG',()=>bigMission(d.id),{icon:'sparkles'}),on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
     d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.')):null].filter(Boolean);
   const main=kStack(
     kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,
@@ -51829,13 +51883,14 @@ function stageMine(cid){
 
 /* ---------- the live event ---------- */
 function stageEvent(ev){
+  if(ev.scene&&ev.scene.kind==='big')STAGE.held=0;
   const key=ev.conversation_id+':'+(ev.answer_to||'');
   const same=STAGE.cur&&STAGE.cur.cid===ev.conversation_id&&STAGE.cur.answer_to===(ev.answer_to||'');
   if(same){
     if(!STAGE.scenes.some(s=>s.id===ev.id))STAGE.scenes.push({id:ev.id,seq:ev.seq,scene:ev.scene});
     STAGE.scenes.sort((a,b)=>a.seq-b.seq);
   }
-  stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);
+  if(!(ev.scene&&ev.scene.kind==='big'))stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);     // its own card is there (24zm-big.js)
   const app=STAGE.settings.app;
   if(app){stageToApp(app,ev);return}
   if(!stageMine(ev.conversation_id)){if(same)stagePaintIfOpen();return}
@@ -51898,7 +51953,7 @@ function stageSay(sc){
 /* ---------- opening a story ---------- */
 async function stageOpen(cid,answer_to,at){
   try{await stageFetch(cid,answer_to,at);
-    STAGE.tab='now';STAGE.held=Date.now()+15000;
+    STAGE.tab='now';STAGE.held=Date.now()+15000;if(!WM.wins.get('stage'))openApp('stage');if(typeof bigArrive==='function')bigArrive();
     const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
   }catch(e){toast('could not open that story: '+(e.message||e))}
 }
@@ -51936,6 +51991,7 @@ async function stageAttach(cid){
        newest answer: "Weather for Bangalore" below a question about the market. It is
        still in the Stage's library. */
     if(!u)return;
+    if(st.scenes.every(s=>s.scene.kind==='big'))return;                 // its own card is there (24zm-big.js)
     const chip=stageChip(cid,st.answer_to,st.scenes.length);
     if(host&&host.classList.contains('assistant'))host.appendChild(chip);
     else u.after(chip);
@@ -51950,11 +52006,11 @@ async function stageAttach(cid){
    keeps a way back. Asked for as "the look and feel is really horrible, it needs a very
    good immersive experience", with background sound, pictures and videos. */
 var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline',steps:'How it works',
-  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model'};
+  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model',big:'Picture'};
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop()};
   if(!STAGE.lib)stageLoadLib();
   stagePaint(body);
 }
@@ -51970,6 +52026,8 @@ function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
+  // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
+  if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
   body.textContent='';
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
@@ -51980,7 +52038,7 @@ function stagePaint(body){
   cb.onchange=()=>stageSettings({big:cb.checked});
   // on a phone the label is one word, so the whole bar fits one row
   sw.append(cb,sEl('span','stg-long','Answer BIG'),sEl('span','stg-short','BIG'));
-  sw.title='On: answers with numbers, places or a story are shown here without being asked. Off: only when you ask to see something.';
+  sw.title='On: when seeing it would tell you more, Bento offers to show it here. Off: only when you ask.';
   top.append(sw);
   const mu=sEl('button','st-icon'+(stageMusicOn()?' on':''),'♪');mu.append(sEl('span','stg-long',stageMusicOn()?' On':' Off'));
   mu.title='Background music, made on this screen. Tap to play or pause.';mu.setAttribute('aria-label','Background music');mu.setAttribute('aria-pressed',String(stageMusicOn()));
@@ -52024,6 +52082,12 @@ function stageNow(main){
   }
   const n=STAGE.scenes.length,cur=STAGE.scenes[STAGE.at],sc=cur.scene;
   th.style.setProperty('--hue',STAGE_HUE[sc.kind]||250);
+  if(sc.kind==='big'&&typeof bigNow==='function'){
+    bigNow(th,sc);const over=sEl('div','stg-over'),pa=STAGE.cur.parent;
+    if(pa){const b=sEl('button','','\u2196 Back');b.onclick=()=>stageOpen(STAGE.cur.cid,pa.answer_to,(pa.seq||1)-1);over.append(b)}
+    if(n>1){const a=sEl('button','','\u2039'),b=sEl('button','','\u203a');a.setAttribute('aria-label','Previous scene');b.setAttribute('aria-label','Next scene');a.disabled=STAGE.at===0;b.disabled=STAGE.at>=n-1;a.onclick=()=>stageGo(STAGE.at-1);b.onclick=()=>stageGo(STAGE.at+1);over.append(a,b)}
+    if(over.childElementCount)th.append(over);return;
+  }
   // one segment per scene, the current one filling while the story plays
   const prog=sEl('div','stg-prog');
   STAGE.scenes.forEach((s,i)=>{const b=sEl('button',i<STAGE.at?'done':i===STAGE.at?'on'+(STAGE.playing?' run':''):'');
@@ -52284,9 +52348,10 @@ function stageLibrary(main){
   const st=lib.stories||[];
   if(!st.length){main.append(sEl('p','mut st-pad','Nothing yet. Every story an answer shows is kept here, with the chat it came from.'));return}
   const grid=sEl('div','st-grid');
-  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶'};
+  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶',big:'◉'};
   st.forEach(s=>{
     const c=sEl('button','st-tile');
+    if(s.big){const im=document.createElement('img');im.className='bigo-pic';im.alt='';im.loading='lazy';im.src='/api/stage/big/'+encodeURIComponent(s.big)+'/still/wide/0';im.onerror=()=>im.remove();c.append(im)}
     c.append(sEl('div','st-tile-k',(s.kinds||[]).map(k=>KI[k]||'·').join(' ')),
       sEl('div','st-tile-q',s.question||s.chat||'(a story)'),
       sEl('div','st-tile-t',(s.titles||[]).slice(0,3).join(' · ')),
@@ -58669,6 +58734,7 @@ async function xrayLive(cid,msgEl){
 var STAGE_CHAT={el:null,cid:'',open:null,key:'',want:null,counts:{},names:{},lastAt:null};
 
 function stageChatWanted(){
+  if(typeof bigIsFull==='function'&&bigIsFull())return !!BIGV.chat;      // a picture that fills the screen keeps it until asked
   if(STAGE_CHAT.open!==null)return STAGE_CHAT.open;
   let v=null;try{v=localStorage.getItem('stage.chat')}catch(e){}
   // a phone keeps the scene to itself until asked; a desk has the room
@@ -58676,8 +58742,9 @@ function stageChatWanted(){
   return STAGE_CHAT.open;
 }
 function stageChatSet(on,focus){
-  STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}
-  stagePaint();
+  const full=typeof bigIsFull==='function'&&bigIsFull();
+  if(full)BIGV.chat=!!on;else{STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}}
+  if(!(typeof bigChat==='function'&&bigChat(!!on)))stagePaint();
   if(on&&focus)setTimeout(()=>{const i=STAGE_CHAT.el&&STAGE_CHAT.el.querySelector('.cp-in');if(i)i.focus()},60);
 }
 function stageChatPanel(){
@@ -60527,6 +60594,227 @@ function industryDoneDraw(el, host, S){
 function industryTry(text){
   openApp('chat');
   setTimeout(()=>{ const i = document.getElementById('input'); if(i){ i.value = text; i.focus(); i.dispatchEvent(new Event('input')) } }, 250);
+}
+/* ================= A BIG answer on the Stage =================
+   Bento answers in words, then offers to show it. On a yes a place is made for that one question (big.py):
+   directed, gathered, drawn by the AI, looked at and put right. This file is everything outside the picture:
+   the offer under the answer, the waiting with the picture appearing, the frame it stands in, and the
+   finished pictures for a machine that can't draw it live. The picture itself is assets/stage/engine.js in
+   its own locked frame. Design: docs/design/the-stage.md. Story: docs/stage.md.
+
+   Six rules:
+   - The scene is code an AI wrote. It lives in a sandboxed frame with no network and is only listened to
+     here: a message is read field by field, and only from the frame it was sent by.
+   - The finished picture is on screen first. The live one replaces it when it's as good.
+   - A machine that draws slowly shows the finished pictures, and says so with a way to try.
+   - Ready means BIG: it takes the whole screen (`bigArrive`), with the chat one press away. Waiting doesn't.
+   - A repaint of the Stage never restarts the picture (`bigHolds`).
+   - Text nodes only: a question, a direction and a label are somebody's words.
+
+   GUI, phone and SUI: this. TUI: `bento stage pictures`. State is `var`: chat and the Stage call in before
+   this file has run. */
+var BIGV=window.BIGV||{by:{},host:null,id:'',frame:null,shot:0,sig:'',slow:0,live:false,chat:false};
+var BIG_LEVEL={light:['Light','The finished pictures. Works on anything.'],full:['Full','Live: move the camera with a finger or the mouse.'],cinematic:['Cinematic','Live, with the finest light while it moves. For a strong graphics card.']};
+
+/* ---- this device's look ---- */
+function bigDevice(){
+  let d={};try{d=JSON.parse(localStorage.getItem('stage.device')||'{}')}catch(e){}
+  if(!d.id)d={id:Math.random().toString(36).slice(2,12)+'x',level:'auto',t:{}};
+  d.name=(typeof DEVICE!=='undefined'&&DEVICE&&DEVICE.label)||navigator.platform||'This device';return d;
+}
+function bigKeep(patch){
+  const d={...bigDevice(),...patch};try{localStorage.setItem('stage.device',JSON.stringify(d))}catch(e){}
+  fetch('/api/stage/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:d})}).catch(()=>{});return d;
+}
+function bigCard(){                                    // is there a graphics card behind WebGL?
+  if(BIGV.card!=null)return BIGV.card;let ok=false;
+  try{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){const x=g.getExtension('WEBGL_debug_renderer_info'),n=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';ok=!/swiftshader|llvmpipe|software|basic render/i.test(n);const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext()}}catch(e){}
+  return BIGV.card=ok;
+}
+function bigLevel(){
+  const d=bigDevice();if(d.level&&d.level!=='auto')return d.level;
+  if((typeof liteScreen==='function'&&liteScreen())||!bigCard()||(d.t&&d.t.full>140))return 'light';
+  return 'full';
+}
+function bigSettingsRows(){
+  const d=bigDevice();
+  return pRow('Pictures on this device',pSelect('s-stage-look',[['auto','Best for it']].concat(Object.entries(BIG_LEVEL).map(([k,v])=>[k,v[0]])),d.level||'auto'),
+    {desc:'How a BIG answer is drawn here.',more:'Light shows the finished pictures. Full is live, so you can move round in it. Cinematic draws finer light while it moves and uses more power. All three show the same facts.',
+     f:'3d look quality graphics card light full cinematic stage big picture performance battery'});
+}
+
+/* ---- the offer, under the answer ---- */
+async function bigAct(id,act){
+  const r=await fetch('/api/stage/big/'+encodeURIComponent(id)+'/'+act,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);bigNews(d.big);return d.big;
+}
+function bigOfferCard(p){
+  const el=sEl('div','bigo');el.dataset.big=p.id;bigOfferPaint(el,p);return el;
+}
+function bigOfferPaint(el,p){
+  el.textContent='';el.className='bigo '+p.state;if(p.state==='declined'){el.hidden=true;return}el.hidden=false;
+  const press=(b,act)=>{b.onclick=async()=>{el.querySelectorAll('button').forEach(x=>x.disabled=true);try{await bigAct(p.id,act)}catch(e){toast('That didn\u2019t work: '+(e.message||e));bigOfferPaint(el,p)}}};
+  if(p.state!=='offered'&&p.has_first){const im=document.createElement('img');im.alt='';im.src='/api/stage/big/'+p.id+'/still/wide/0?'+(p.tries||0)+(p.ready_at||'');im.className='bigo-pic';el.append(im)}
+  const t=sEl('div','bigo-t'),acts=sEl('div','bigo-a');
+  if(p.state==='offered'){
+    t.append(sEl('b','','Would you like to see it?'),sEl('span','','Bento makes a place for this one question. It takes several minutes and more AI.'));
+    const y=sEl('button','bigo-yes','Show me'),n=sEl('button','bigo-no','Not now');press(y,'start');press(n,'decline');acts.append(y,n);
+  }else if(p.busy){
+    const l=(p.lines||[])[(p.lines||[]).length-1];t.append(sEl('b','',p.words),sEl('span','bigo-line',l?l.text:''));
+    const w=sEl('button','bigo-yes','Watch'),s=sEl('button','bigo-no','Stop');w.onclick=()=>stageOpen(p.conversation_id,p.answer_to,0);press(s,'stop');acts.append(w,s);
+  }else if(p.state==='ready'){
+    t.append(sEl('b','',p.point||p.question),sEl('span','','On the Stage'));const b=sEl('button','bigo-yes','Open it');b.onclick=()=>stageOpen(p.conversation_id,p.answer_to,0);acts.append(b);
+  }else{
+    t.append(sEl('b','',p.state==='stopped'?'It was stopped.':'It couldn\u2019t be drawn.'),sEl('span','',p.error||''));const b=sEl('button','bigo-yes','Try again');press(b,'start');acts.append(b);
+  }
+  el.append(t,acts);
+}
+/* a reopened chat: each offer after the reply to its question */
+async function bigAttach(cid){
+  if(!cid||typeof feed==='undefined'||!feed)return;
+  let d;try{d=await apiJSON('/api/stage/big?conversation='+encodeURIComponent(cid))}catch(e){return}
+  if(currentConv!==cid)return;(d.pictures||[]).forEach(p=>{BIGV.by[p.id]=p;bigPlace(p)});
+}
+function bigPlace(p){
+  if(typeof feed==='undefined'||!feed||currentConv!==p.conversation_id||p.state==='declined')return;
+  const had=feed.querySelector('.bigo[data-big="'+CSS.escape(p.id)+'"]');if(had){bigOfferPaint(had,p);return}
+  const el=bigOfferCard(p),u=p.answer_to&&feed.querySelector('.msg.user[data-mid="'+CSS.escape(p.answer_to)+'"]');let host=u&&u.nextElementSibling;
+  while(host&&!host.classList.contains('assistant')&&!host.classList.contains('user'))host=host.nextElementSibling;
+  if(host&&host.classList.contains('assistant'))host.append(el);
+  else if(u)u.after(el);
+  else if(typeof curBody!=='undefined'&&curBody&&curBody.parentNode)curBody.parentNode.append(el);   // the answer is still being written: under it
+  if(el.isConnected)scrollDown();   // the card came after the chat had gone to its end
+}
+/* news of one picture, wherever it stands */
+function bigNews(p){
+  if(!p||!p.id)return;const was=BIGV.by[p.id];BIGV.by[p.id]=p;bigPlace(p);
+  document.querySelectorAll('.stage-chip').forEach(c=>{if(c.dataset.key===p.conversation_id+':'+(p.answer_to||''))c.remove()});   // the card says it all
+  if(BIGV.id===p.id&&BIGV.host&&BIGV.host.isConnected){
+    if(was&&was.state===p.state&&p.busy)bigMakingPaint(p);
+    else if(was&&was.busy&&p.state==='ready'&&bigInFront()){bigArrive();BIGV.host=null;stagePaint()}   // they waited here: now it's BIG
+    else bigFill(p);
+  }
+  if(was&&was.busy&&p.state==='ready'&&!(BIGV.id===p.id&&BIGV.host&&BIGV.host.isConnected))toast('Your picture is ready: '+(p.point||p.question),{label:'Open it',go:()=>stageOpen(p.conversation_id,p.answer_to,0)});
+}
+function bigEvent(ev){bigNews(ev.big)}
+
+/* ---- on the Stage ---- */
+function bigSig(){const c=STAGE.cur||{};return [c.cid,c.answer_to,STAGE.at,STAGE.tab,typeof stageChatWanted==='function'&&stageChatWanted(),(c.versions||[]).length,STAGE.scenes.length,!!STAGE.settings.big,typeof stageMusicOn==='function'&&stageMusicOn()].join('|')}
+function bigHolds(body){return !!(BIGV.host&&body&&body.contains(BIGV.host)&&BIGV.sig===bigSig())}
+/* a finished picture takes the whole screen; on a phone it has it already */
+function bigReady(){const c=(STAGE.scenes||[])[STAGE.at];const p=c&&c.scene&&c.scene.kind==='big'&&BIGV.by[c.scene.big];return !!(p&&p.state==='ready')||!!(c&&c.scene&&c.scene.kind==='big'&&!p)}
+function bigPhone(){return typeof phoneOn==='function'&&phoneOn()}
+function bigIsFull(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');return !!(w&&(w.fs||bigPhone())&&STAGE.tab==='now'&&bigReady())}
+function bigArrive(){
+  const w=WM.wins.get('stage');if(!w||w.fs||!bigReady()||bigPhone()||document.body.classList.contains('dev-mobile'))return;
+  BIGV.chat=false;if(w.min&&typeof restoreWin==='function')restoreWin(w);toggleFullWin(w,true);   // its own ✕ says how to leave
+}
+function bigInFront(){const w=WM.wins.get('stage');return !!(w&&!w.min&&w.el.classList.contains('active'))}
+function bigLeave(){
+  if(bigPhone())return phoneBack();const w=WM.wins.get('stage');if(w&&w.fs){toggleFullWin(w);bigCtl(BIGV.host.querySelector('.bigv-ui'),BIGV.by[BIGV.id])}}
+/* the chat beside it, put there and taken away without starting the picture again */
+function bigChat(on){
+  const h=BIGV.host,main=h&&h.isConnected&&h.closest('.st-main');if(!main)return false;const had=main.querySelector('.st-chat');
+  if(on&&!had){const p=stageChatPanel();if(!p)return false;main.classList.add('with-chat');main.append(p)}else if(!on&&had){had.remove();main.classList.remove('with-chat')}
+  BIGV.sig=bigSig();const p=BIGV.by[BIGV.id],ui=h.querySelector('.bigv-ui');if(p&&ui)bigCtl(ui,p);const b=document.querySelector('.st-chat-b');if(b)b.classList.toggle('on',on);return true;
+}
+function bigStop(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');if(w)w.el.classList.remove('bigfull');BIGV.host=null;BIGV.frame=null;BIGV.id='';BIGV.live=false}
+/* the whole room, for a scene of kind big. Called by stageNow. */
+function bigNow(th,sc){
+  bigStop();const h=BIGV.host=sEl('div','bigv');BIGV.id=sc.big;BIGV.sig=bigSig();BIGV.shot=0;BIGV.slow=0;th.classList.add('big');th.append(h);
+  const p=BIGV.by[sc.big];if(p)bigFill(p);else h.append(sEl('div','bigv-wait','Opening\u2026'));
+  apiJSON('/api/stage/big/'+encodeURIComponent(sc.big)).then(d=>{const q=BIGV.by[sc.big]=d.big;if(BIGV.host===h&&!(p&&p.state===q.state&&!q.busy))bigFill(q)}).catch(e=>{if(BIGV.host===h){h.textContent='';h.append(sEl('div','bigv-wait','This picture isn\u2019t here any more.'))}});
+}
+function bigFill(p){const h=BIGV.host;if(!h)return;h.textContent='';h.className='bigv '+p.state;BIGV.frame=null;BIGV.live=false;const w=WM.wins.get('stage');if(w)w.el.classList.toggle('bigfull',p.state==='ready');if(p.state==='ready')bigShow(h,p);else bigMaking(h,p)}
+function bigTall(h){return h.clientWidth/Math.max(1,h.clientHeight)<.8}
+
+/* being made: the question, what it's becoming, and the picture as soon as there is one */
+function bigMaking(h,p){
+  const pic=document.createElement('img');pic.className='bigv-first';pic.alt='';const w=sEl('div','bigv-make');
+  w.append(sEl('div','bigv-q',p.question),sEl('p','bigv-world'),sEl('ol','bigv-lines'),sEl('div','bigv-acts'));h.append(pic,w);bigMakingPaint(p);
+}
+function bigMakingPaint(p){
+  const h=BIGV.host,w=h&&h.querySelector('.bigv-make');if(!w)return bigFill(p);
+  w.querySelector('.bigv-world').textContent=p.world||(p.busy?'Working out what it should be\u2026':'');
+  const pic=h.querySelector('.bigv-first'),src=p.has_first?'/api/stage/big/'+p.id+'/still/'+(bigTall(h)?'tall':'wide')+'/0?n='+(p.lines||[]).filter(l=>/^Try /.test(l.text)).length:'';if(src&&!pic.src.endsWith(src)){pic.src=src;pic.classList.add('on')}
+  const ol=w.querySelector('.bigv-lines'),ls=(p.lines||[]).slice(-6);ol.textContent='';ls.forEach((l,i)=>{const li=sEl('li',i===ls.length-1&&p.busy?'now':'',l.text);ol.append(li)});
+  const a=w.querySelector('.bigv-acts');a.textContent='';
+  if(p.busy){
+    if(p.has_first){const on=h.classList.contains('peek'),k=sEl('button','bigv-b main',on?'Back to the words':'Look at it so far');k.onclick=()=>{h.classList.toggle('peek');bigMakingPaint(p)};a.append(k)}
+    const b=sEl('button','bigv-b','Stop');b.onclick=()=>bigAct(p.id,'stop').catch(()=>{});a.append(b,sEl('span','','You can carry on with something else. It says when it\u2019s ready.'))}
+  else{const b=sEl('button','bigv-b main',p.state==='offered'?'Show me':'Try again');b.onclick=()=>{b.disabled=true;bigAct(p.id,'start').catch(e=>{b.disabled=false;toast(String(e.message||e))})};a.append(b);if(p.error)a.append(sEl('span','',p.error))}
+}
+
+/* ready: the finished picture at once, then the live one over it */
+function bigShow(h,p){
+  const soft=document.createElement('img');soft.className='bigv-soft';soft.alt='';h.append(soft);   // a window of another shape gets the whole picture over a soft copy of itself, never a cut one
+  const pic=document.createElement('img');pic.className='bigv-pic';pic.alt=(p.point||p.question)+'. '+(p.facts||[]).slice(0,12).map(f=>f.label+': '+f.value+(f.unit?' '+f.unit:'')).join('. ');h.append(pic);
+  const ui=sEl('div','bigv-ui');h.append(ui);BIGV.ro&&BIGV.ro.disconnect();BIGV.ro=new ResizeObserver(()=>{const t=bigTall(h);if(BIGV.wasTall!==t){BIGV.wasTall=t;bigStill(p)}});BIGV.ro.observe(h);
+  BIGV.wasTall=bigTall(h);bigStill(p);bigCtl(ui,p);
+  if(bigLevel()!=='light')bigLive(h,p);
+}
+function bigStill(p){const h=BIGV.host,pic=h&&h.querySelector('.bigv-pic');if(pic){pic.src='/api/stage/big/'+p.id+'/still/'+(bigTall(h)?'tall':'wide')+'/'+BIGV.shot+'?'+(p.ready_at||'');h.querySelector('.bigv-soft').src=pic.src}}
+function bigCtl(ui,p){
+  ui.textContent='';
+  if(!BIGV.live){                                        // the finished picture has no controls painted in it: these are they
+    const c=sEl('div','bigv-ctl');if((p.shots||[]).length>1){const s=sEl('div','bigv-shots');p.shots.forEach((n,i)=>{const b=sEl('button',i===BIGV.shot?'on':'',n);b.setAttribute('aria-pressed',String(i===BIGV.shot));b.onclick=()=>{BIGV.shot=i;bigStill(p);bigCtl(ui,p)};s.append(b)});c.append(s)}
+    if(p.next){const q=sEl('div','bigv-ask');q.append(sEl('span','',p.next));const b=sEl('button','','Ask');b.onclick=()=>bigAsk(p,p.next);q.append(b);c.append(q)}ui.append(c);
+  }
+  const top=sEl('div','bigv-top'),w=WM.wins.get('stage'),full=!!(w&&w.fs)||bigPhone();ui.append(top);
+  if(full){const c=sEl('button','bigv-more'+(BIGV.chat?' on':''),'\u2726');c.setAttribute('aria-label','Chat about it');c.title='Chat about it';c.setAttribute('aria-pressed',String(!!BIGV.chat));c.onclick=()=>stageChatSet(!BIGV.chat,true);top.append(c)}
+  const m=sEl('button','bigv-more bigv-dots','\u22ef');m.setAttribute('aria-label','About this picture');m.title='What it\u2019s made from, and how it\u2019s drawn here';m.onclick=()=>bigAbout(p);top.append(m);
+  if(full){const x=sEl('button','bigv-more','\u2715');x.setAttribute('aria-label',bigPhone()?'Back':'Leave full screen');x.title=bigPhone()?'Back':'Leave full screen (Esc)';x.onclick=bigLeave;top.append(x)}
+}
+function bigLive(h,p){
+  const f=document.createElement('iframe');f.className='bigv-frame';f.setAttribute('sandbox','allow-scripts');f.title=p.point||p.question;f.referrerPolicy='no-referrer';
+  f.src='/api/stage/big/'+encodeURIComponent(p.id)+'/page?level='+bigLevel()+'&v='+encodeURIComponent(p.ready_at||'');h.insertBefore(f,h.querySelector('.bigv-ui'));BIGV.frame=f;BIGV.slow=0;
+}
+function bigUse(level){bigKeep({level,asked:true});const p=BIGV.by[BIGV.id];if(p&&BIGV.host)bigFill(p)}
+addEventListener('message',e=>{
+  const f=BIGV.frame,m=e.data;if(!f||e.source!==f.contentWindow||!m||typeof m!=='object'||m.big!==1)return;const p=BIGV.by[BIGV.id],h=BIGV.host;if(!p||!h)return;
+  if(m.failed||(m.ready&&Array.isArray(m.errors)&&m.errors.length)){f.remove();BIGV.frame=null;BIGV.live=false;bigCtl(h.querySelector('.bigv-ui'),p);if(typeof pageReport==='function')pageReport('stage picture',String(m.failed||m.errors[0]).slice(0,200));return}
+  if((m.painted||typeof m.pace==='number')&&!BIGV.live){BIGV.live=true;f.classList.add('on');bigCtl(h.querySelector('.bigv-ui'),p)}
+  if(typeof m.pace==='number'&&isFinite(m.pace)){             // frames too slow to be a pleasure: the finished pictures are better
+    BIGV.slow=m.pace>140?BIGV.slow+1:0;const d=bigDevice();if(BIGV.slow>=3&&(d.level||'auto')==='auto'){bigKeep({t:{...(d.t||{}),full:Math.round(m.pace),at:Math.floor(Date.now()/1000)}});f.remove();BIGV.frame=null;BIGV.live=false;bigCtl(h.querySelector('.bigv-ui'),p);
+      toast('Drawing it live is slow here, so you see the finished pictures.',{label:'Live anyway',go:()=>bigUse('full')})}
+  }
+  if(typeof m.shot==='string'){const i=(p.shots||[]).indexOf(m.shot);if(i>=0){BIGV.shot=i;bigStill(p)}}
+  if(typeof m.ask==='string'&&m.ask.trim())bigAsk(p,m.ask.trim().slice(0,300));
+  if(typeof m.tap==='string'&&m.tap.trim())bigTap(p,m.tap.trim().slice(0,120));
+});
+/* the next question, pressed: it's asked in the chat this picture came from */
+async function bigAsk(p,text){
+  if(typeof openConv!=='function'||typeof send!=='function')return;const sw=WM.wins.get('stage');
+  if(!WM.wins.get('chat'))openApp('chat');if(currentConv!==p.conversation_id)await openConv(p.conversation_id);
+  if(typeof input!=='undefined'&&input){input.value=text;send()}
+  if(sw&&typeof stageChatWanted==='function'&&stageChatWanted())focusWin(sw);
+}
+/* a label pressed: what is known about it, with where it came from */
+function bigTap(p,label){
+  const w=label.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2),hit=(p.facts||[]).filter(f=>{const t=(f.label+' '+f.value).toLowerCase();return w.some(x=>t.includes(x))}).slice(0,6);bigAbout(p,label,hit);
+}
+function bigAbout(p,label,hit){
+  const h=BIGV.host;if(!h)return;const old=h.querySelector('.bigv-about');if(old){old.remove();if(!label)return}
+  const s=sEl('div','bigv-about');s.setAttribute('role','dialog');s.setAttribute('aria-label',label||'About this picture');const x=sEl('button','bigv-x','\u2715');x.setAttribute('aria-label','Close');x.onclick=()=>s.remove();s.append(x,sEl('h3','',label||p.point||p.question));
+  const link=u=>/^https:\/\//.test(u||''),facts=(rows)=>{const ul=sEl('ul','bigv-facts');rows.forEach(f=>{const li=sEl('li');li.append(sEl('b','',f.value+(f.unit?' '+f.unit:'')),sEl('span','',f.label+(f.sure==='estimated'?' \u00b7 estimated':f.sure==='guessed'?' \u00b7 a guess':'')));
+    if(link(f.source)){const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener noreferrer';try{a.textContent=new URL(f.source).hostname.replace(/^www\./,'')}catch(e){a.textContent='Source'}li.append(a)}else if(f.source)li.append(sEl('small','',f.source));ul.append(li)});return ul};
+  if(label){if(hit&&hit.length)s.append(facts(hit));const b=sEl('button','bigv-b main','Ask about it');b.onclick=()=>{s.remove();bigAsk(p,'Tell me more about '+label+'.')};s.append(b);h.append(s);x.focus({preventScroll:true});return}
+  s.append(sEl('p','bigv-dim',p.question));if((p.said||[]).length){const ul=sEl('ul','bigv-facts');p.said.forEach(n=>{const li=sEl('li');li.append(sEl('b','',n[0]),sEl('span','',n[1]));ul.append(li)});s.append(ul)}
+  if((p.facts||[]).length)s.append(sEl('h4','','What it shows'),facts(p.facts));
+  if((p.sources||[]).length){s.append(sEl('h4','','What it\u2019s made from'));const ul=sEl('ul','bigv-facts');p.sources.forEach(q=>{const li=sEl('li');li.append(sEl('span','',q.credit||q.name));if(link(q.page)){const a=document.createElement('a');a.href=q.page;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open';li.append(a)}ul.append(li)});s.append(ul)}
+  s.append(sEl('h4','','On this device'));const seg=sEl('div','bigv-seg'),d=bigDevice();[['auto','Best for it']].concat(Object.entries(BIG_LEVEL).map(([k,v])=>[k,v[0]])).forEach(([k,n])=>{const b=sEl('button',(d.level||'auto')===k?'on':'',n);b.onclick=()=>bigUse(k);seg.append(b)});s.append(seg);
+  const again=sEl('button','bigv-b','Draw it again');again.onclick=()=>{s.remove();bigAct(p.id,'start').catch(e=>toast(String(e.message||e)))};s.append(again);
+  if(p.seconds)s.append(sEl('p','bigv-dim','Made in '+Math.max(1,Math.round(p.seconds/60))+' minutes, '+p.tries+' tries.'));h.append(s);x.focus({preventScroll:true});
+}
+
+/* one of your missions as the thing it's building: the picture it has, or a new one */
+async function bigMission(id){
+  try{
+    const d=await apiJSON('/api/stage/big'),mine=(d.pictures||[]).filter(p=>p.mission===id&&(p.state==='ready'||p.busy)).pop();
+    if(mine){BIGV.by[mine.id]=mine;return stageOpen(mine.conversation_id,mine.answer_to,0)}
+    if(typeof osConfirm==='function'&&!await osConfirm('Make a picture of this mission?','Bento draws where it stands as a place you can move round in. It takes several minutes and more AI. After that it follows the mission\u2019s own numbers.',{confirmText:'Make it'}))return;
+    const r=await fetch('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mission:id})}),q=await r.json();if(!r.ok)throw new Error(q.error||r.status);bigNews(q.big);stageOpen(q.big.conversation_id,q.big.answer_to,0);
+  }catch(e){toast('That didn\u2019t work: '+(e.message||e))}
 }
 /* ================= file manager app ================= */
 async function renderFiles(body,w){
