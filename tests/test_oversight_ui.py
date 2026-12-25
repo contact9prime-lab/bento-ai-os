@@ -104,7 +104,9 @@ def test_every_door_oversight_names_goes_somewhere_real():
             continue
         if kind == "app":
             assert a in apps, f"{door}: the page has no app for '{a}'"
-            assert re.search(rf"(?m)^  {apps[a]}:\{{id:'{apps[a]}'", registry), f"{door}: '{apps[a]}' is not an app"
+            at = re.search(rf"\b{apps[a]}:\{{host:'(\w+)'", _js("04-wm.js"))         # folded into another app's tab: openApp still lands there
+            at = at[1] if at else apps[a]
+            assert re.search(rf"(?m)^  {at}:\{{id:'{at}'", registry), f"{door}: '{at}' is not an app"
             if b:
                 assert apps[a] == "permissions" and b in perm, f"{door}: no such tab"
                 assert re.search(rf"\b{perm[b]}:", perm_tabs), f"{door}: Permissions draws no '{perm[b]}' tab"

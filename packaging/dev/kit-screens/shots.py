@@ -190,13 +190,21 @@ def press(p, base, size):
     p.evaluate("()=>{BRIEF.tab='today';BRIEF.i=0;openApp('brief')}")
     p.wait_for_selector("[data-brief=today] [data-item]")
     if size == "phone":
-        p.click("[data-brief] button:has-text('Next')")
-        p.wait_for_timeout(500)
+        for _ in range(8):                  # one card a screen: page to the decision, past the goals' own steps
+            if p.locator("[data-item] button:has-text('Raise it for new customers')").count():
+                break
+            p.click("[data-brief] button:has-text('Next')")
+            p.wait_for_timeout(400)
     p.click("[data-item] button:has-text('Raise it for new customers')")
     ok(until("()=>/You chose: Raise it for new customers/.test(document.querySelector('[data-brief]').textContent)"), "a decision is kept on its card")
     if size == "phone":
         p.evaluate("()=>{BRIEF.i=0;refreshApp('brief')}")
         p.wait_for_timeout(500)
+        for _ in range(8):
+            if p.locator("[data-item]:has-text('Reply to Dana')").count():
+                break
+            p.click("[data-brief] button:has-text('Next')")
+            p.wait_for_timeout(400)
     p.click("[data-item]:has-text('Reply to Dana') button:text-is('Done')")
     ok(until("()=>/handled/.test(document.querySelector('[data-brief] .k-fold:last-of-type summary').textContent)"), "Done moves the item under handled")
     st = {i["title"]: i["state"] for i in http(base, "/api/brief")["items"]}
