@@ -89,6 +89,14 @@ def listing(store, conversation_id: str = "", uid: str = "") -> list[dict]:
     return sorted(out, key=lambda r: r.get("created") or 0)
 
 
+def in_library(store, stories: list) -> list:
+    """The stories without the pictures that were never finished: those are in their chat, with Try again."""
+    def kept(s):
+        r = load(store, s["big"]) if s.get("big") and s.get("scenes") == 1 else None
+        return not r or r["state"] == "ready" or r["state"] in BUSY
+    return [s for s in stories if kept(s)]
+
+
 def view(r: dict) -> dict:
     """What a page gets: everything but the working notes."""
     keep = ("id", "conversation_id", "answer_to", "question", "answer", "state", "point", "world", "next", "shots", "said", "facts",
@@ -295,10 +303,12 @@ class Studio:
         self.last = {"code": code, "worked": worked_out or [], "must": must, "shots": wide["report"].get("shots") or [""], "n": self.n}
         if self.best is None or len(must) <= len(self.best["must"]):
             self.best = self.last
+            whole = not (wide["report"].get("errors") or tall["report"].get("errors"))
             for k, x in (("wide", wide), ("tall", tall)):
-                if x.get("clean") and not shot:                          # what the person sees meanwhile: the place, without its words
+                if x.get("clean") and whole and not shot:                          # what the person sees meanwhile: the place, without its words
                     (self.dir / f"try-{k}.jpg").write_bytes(x["clean"])
-            self.r["first"] = time.time()
+            if whole:                                                    # half a picture isn't one to show
+                self.r["first"] = time.time()
         (self.dir / "tries").mkdir(exist_ok=True)
         (self.dir / "tries" / f"{self.n}.js").write_text(code, encoding="utf-8")
         sheet = self.dir / "tries" / f"{self.n}.jpg"
@@ -403,6 +413,7 @@ def start(cfg: dict, toolbox, bid: str, tell=None) -> dict:
         raise ValueError("no browser here can draw it. Bento needs its own Chromium: bento browser install")
     r = {**r, "state": "directing", "error": "", "lines": [], "started": time.time()}
     r.pop("first", None)
+    r.pop("detail", None)
     save(store, r)
     live = _LIVE[(uid, bid)] = {"task": None, "run": None}
     live["task"] = asyncio.create_task(_make(cfg, toolbox, r, live, tell, uid))
@@ -468,7 +479,8 @@ async def _make(cfg, toolbox, r: dict, live: dict, tell, uid: str) -> None:
                 if not st.best:
                     raise RuntimeError(why or "nothing was drawn")
                 if st.best["must"]:
-                    raise RuntimeError("the best try still had something wrong: " + st.best["must"][0])
+                    r["detail"] = "; ".join(st.best["must"])[:600]
+                    raise RuntimeError(f"Bento tried {st.n} time{'s' if st.n != 1 else ''} and something was still wrong with it, so it wasn't finished.")
                 await say("Taking the finished pictures", "finishing")
                 code = st.best["code"]
                 (d / "scene.js").write_text(code, encoding="utf-8")
@@ -490,8 +502,11 @@ async def _make(cfg, toolbox, r: dict, live: dict, tell, uid: str) -> None:
         r["error"] = "You stopped it."
         await asyncio.shield(say("Stopped", "stopped"))
     except Exception as e:
-        r["error"] = _s(e, 300) or type(e).__name__
-        await say("It couldn't be drawn: " + r["error"], "failed")
+        r["error"] = (_s(e, 300) if isinstance(e, RuntimeError) else "") or "Something went wrong on Bento's side. Try again in a moment."
+        r["detail"] = r.get("detail") or f"{type(e).__name__}: {_s(e, 500)}"
+        with contextlib.suppress(Exception):
+            store.log("stage", f"a BIG picture couldn't be drawn: {r['question'][:80]}", {"why": r["detail"], "id": r["id"]})
+        await say("It couldn't be drawn. " + r["error"], "failed")
     finally:
         _LIVE.pop((uid, bid), None)
 

@@ -462,3 +462,17 @@ def test_a_photograph_is_dated_by_when_it_was_taken_and_its_credit_on_the_pictur
     assert bigsource.taken_in("", "x") == ""
     js = (Path(bigsource.__file__).parent / "ui/assets/stage/engine.js").read_text()
     assert "data.sources[n].short" in js, "the picture shows the short credit; the whole one is in the panel"
+
+
+def test_a_picture_that_never_worked_is_not_shown_and_not_in_the_library(store):
+    broke = studio(store, [{"errors": ["it broke: no surface chrome @ line 54:41"], "labels": [], "words": []}])
+    asyncio.run(broke.scene_try("B.surface('chrome')"))
+    assert broke.best["must"] and not broke.r.get("first"), "half a picture isn't one to show"
+    ids = {}
+    for state in ("ready", "failed", "stopped"):
+        r, _ = big.offer(store, store.cid, f"A {state} one", "", FACTS)
+        big.save(store, {**r, "state": state})
+        ids[state] = r["id"]
+    rows = [{"big": i, "scenes": 1} for i in ids.values()] + [{"scenes": 3}, {"big": ids["failed"], "scenes": 4}]
+    left = big.in_library(store, rows)
+    assert [r.get("big") for r in left] == [ids["ready"], None, ids["failed"]]

@@ -7154,9 +7154,9 @@ async def api_stage_big_still(bid: str, size: str, i: int):
 @app.get("/api/stage/library")
 async def api_stage_library():
     """Every story this person has been shown, and the boards they kept."""
-    from . import stage as stagemod
+    from . import big, stage as stagemod
     store = state["store"]
-    return {"stories": stagemod.library(store), "boards": stagemod.boards(store),
+    return {"stories": big.in_library(store, stagemod.library(store)), "boards": stagemod.boards(store),
             "settings": _stage_view(state["cfg"])}
 
 

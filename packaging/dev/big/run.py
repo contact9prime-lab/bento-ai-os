@@ -230,11 +230,13 @@ def main():
             until(lambda: call(f"/api/stage/big/{ids['bad']['id']}")["big"]["state"] == "failed", 60)
             desk.wait_for_timeout(800)
             desk.screenshot(path=str(OUT / "failed-desk.png"))
-            ok("one that can't be drawn says why", "chrome" in call(f"/api/stage/big/{ids['bad']['id']}")["big"].get("error", ""))
+            bad = call(f"/api/stage/big/{ids['bad']['id']}")["big"]
+            ok("one that can't be drawn says so in plain words", "wasn't finished" in bad.get("error", "") and "chrome" not in bad["error"], bad.get("error", ""))
+            ok("and shows no broken picture", not bad["has_first"] and not desk.query_selector('.bigo.failed img'))
             desk.evaluate("()=>{STAGE.tab='library';openApp('stage');stageLoadLib();stagePaint()}")
             desk.wait_for_timeout(1500)
             desk.screenshot(path=str(OUT / "library-desk.png"))
-            ok("the library shows them", desk.evaluate("()=>document.querySelectorAll('.st-tile img').length") >= 2)
+            ok("the library has the finished ones only", desk.evaluate("()=>[document.querySelectorAll('.st-tile').length,document.querySelectorAll('.st-tile img').length].join()") == "2,2")
             b.close()
         words = subprocess.run([PY, "-m", "agentos", "stage", "pictures", ids["pot"]["id"]], env=env, cwd=TREE, capture_output=True, text=True).stdout
         (OUT / "terminal.txt").write_text(words)
