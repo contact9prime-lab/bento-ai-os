@@ -88,6 +88,24 @@ try:                                                       # two real files, thr
     [print(x[:200]) for x in say if x.startswith("[error")]
 except Exception as e:
     print("maker:", repr(e)[:300])
+# two companies: the open one with its people and a week of work, one kept from an industry pack
+from agentos import company, industries
+co = {"company": {"name": "Paper & Co", "about": "Notebook boxes by post, once a month.", "objective": "Forty boxes a month by March."}, "departments": [
+    {"name": "Sales", "about": "Finds shops and answers them", "color": "sky", "people": [{"name": "maya", "title": "Head of sales", "head": True, "soul": "You find shops that would sell the box."}, {"name": "omar", "title": "Writes to shops", "soul": "You write short, friendly notes."}]},
+    {"name": "Studio", "about": "Designs what goes in the box", "color": "rose", "people": [{"name": "ivy", "title": "Designer", "head": True, "soul": "You design paper things."}, {"name": "quill", "title": "Copy", "soul": "You write the card inside."}, {"name": "tess", "title": "Photos", "soul": "You plan the pictures."}]},
+    {"name": "Money", "about": "Costs, prices and invoices", "color": "lime", "people": [{"name": "noor", "title": "Keeps the books", "head": True, "soul": "You keep the books."}]}]}
+names = [t["name"] for t in __import__("agentos.tools", fromlist=["TOOL_SCHEMAS"]).TOOL_SCHEMAS]
+industries.install(cfg, st, "restaurant", "Corner Kitchen", tools=names)
+company.create(cfg, st, "Paper & Co", co["company"]["about"], co["company"]["objective"])
+print("plan:", company.normalize(co, names)[1] or "whole")
+company.apply(cfg, st, company.normalize(co, names)[0], {"mail": False, "calendar": False}, talk=False)
+config.save_config(cfg)
+def ran(who, task, said, ago, status="ok"):
+    rid = st.fabric_run_start("delegate", who, task, origin_surface="gui")
+    st.db.execute("UPDATE fabric_runs SET status=?, output=?, started_at=?, finished_at=? WHERE id=?", (status, said, time.time() - ago - 240, None if status == "running" else time.time() - ago, rid))
+ran("omar", "Write to the three shops that asked in October", "Three notes sent for your yes. Paper Lane asked for photos.", 7200)
+ran("noor", "What does each box cost since the paper went up?", "774 a box, up from 720. The year box still leaves 2,000.", 90000)
+ran("tess", "Plan six pictures of the winter box", "", -200, "running")
 rnd, now = random.Random(4), time.time()
 for d in range(28):
     for _ in range(rnd.randint(1, 5)):
@@ -112,6 +130,8 @@ SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in (
             "train terminal browser gallery timeline spaces skills themes teamchat stage taskmgr models work about shortcuts control").split()]
 SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
             ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
+SCREENS += [("company-new", "()=>{openApp('settings');placeSettings('companies','New company')();setTimeout(()=>{COSET.adding=true;coSetDraw();setSubShow('New company')},900)}", "settings")]
+SCREENS += [("office-company", "()=>{openApp('office');setTimeout(()=>officeCompany(true),900)}", "office"), ("company-kept", "()=>{openApp('spaces');setTimeout(()=>{COPG.sel=(SPCO.data.companies.find(c=>!c.active&&c.departments_list.length>2)||{}).id;refreshApp('spaces')},900)}", "spaces")]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -204,7 +224,8 @@ def shoot(size):
                                                   "voice": {"tts": False}, "usage": {"skip": True}, "engine": "claude-code", "onboarding": {"seen": ["registry"]}}))
     env = {**os.environ, "AGENTOS_HOME": str(home), "AGENTOS_VAULT_KEYRING": "0", "AGENTOS_NO_ACCOUNT_STEP": "1", "TREE": str(ROOT), "AGENTOS_REGISTRY_BASE": f"http://127.0.0.1:{hub}",
            "AGENTOS_BROWSER_DIR": str(home / "br")}
-    subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT, check=True)
+    if subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT).returncode:
+        sys.exit("the home could not be filled")
     procs = [subprocess.Popen([sys.executable, str(ROOT / "packaging/dev/registry-reel/hub.py"), str(hub)], cwd=ROOT, env=env, stdout=open(out / "hub.log", "w"), stderr=subprocess.STDOUT),
              subprocess.Popen([sys.executable, "-m", "agentos", "serve", "--port", str(port), "--no-browser", "--if-running", "fail"], cwd=ROOT, env=env, stdout=open(out / "server.log", "w"), stderr=subprocess.STDOUT)]
     try:
@@ -214,12 +235,6 @@ def shoot(size):
                 break
             except Exception:                                 # noqa: BLE001
                 time.sleep(.2)
-        try:
-            http(base, "/api/company/apply", {"plan": {"name": "Paper & Co", "about": "Handmade notebooks", "departments": [
-                {"name": "Sales", "people": [{"name": "sam", "title": "Head of sales", "soul": "You sell.", "head": True}]},
-                {"name": "Support", "people": [{"name": "sue", "title": "Support lead", "soul": "You help.", "head": True}]}]}})
-        except Exception as e:                                # noqa: BLE001
-            print("company:", e)
         apps = http(base, "/api/apps")
         apps = apps if isinstance(apps, list) else apps.get("apps", [])
         convs = http(base, "/api/conversations")

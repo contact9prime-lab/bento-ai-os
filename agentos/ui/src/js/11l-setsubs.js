@@ -23,7 +23,7 @@
 var SETSUBS={
   ai:[['In use','In use'],['Providers','Model providers'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
-  companies:[['About','About'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
+  companies:[['About','About'],['Desktop','Its desktop'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Other AI apps','Other AI apps'],['Ledger','The ledger']],
   channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Notifications','Notifications'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],

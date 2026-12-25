@@ -590,10 +590,11 @@ function companyOverviewPaint(el){
     <div class="of-sec">Departments <span class="mut">${d.brain_notes&&(d.brain_notes.memories||d.brain_notes.facts)?`shared memory: ${d.brain_notes.memories} notes, ${d.brain_notes.facts} facts`:''}</span></div>
     ${d.departments.map(x=>`<div class="co-line${x.name===focus?' on':''}" style="--dc:${colors[x.color]||'#888'}">
       <button class="co-lh" data-pick="${esc(x.name)}"><i class="of-sw"></i><b>${esc(x.name)}</b>
-        <span class="mut">${x.people} · head ${esc(x.lead||'-')}</span></button>
-      <div class="co-lk"><span>doing ${x.doing}</span><span>next ${x.next}</span><span>done ${x.done}</span>
+        <span class="mut">${companyN(x.people,'person').replace('persons','people')}${x.lead?', led by '+esc(x.lead):''}</span></button>
+      <div class="co-lk">${[[x.doing,'in hand'],[x.next,'next'],[x.done,'done']].filter(q=>q[0]).map(q=>`<span>${q[0]} ${q[1]}</span>`).join('')||'<span>Nothing in hand</span>'}
         ${x.waiting?`<span class="co-w">⚠ ${x.waiting} waiting</span>`:''}${x.failed?`<span class="co-bad">${x.failed} failed</span>`:''}${
         x.flagged?`<span class="co-fl">⚑ ${x.flagged} flagged</span>`:''}</div>
+      <details class="co-rules"${COMPANY.rules===x.name?' open':''} data-rules="${esc(x.name)}"><summary>Who it reports to, and what it can reach</summary>
       <label class="co-rep mut">Reports to <select data-rep="${esc(x.name)}" aria-label="${esc(x.name)} reports to">
         <option value="">${esc(b.lead||'your agent')}</option>${d.departments.filter(y=>y.name!==x.name).map(y=>
           `<option value="${esc(y.name)}"${x.reports_to===y.name?' selected':''}>${esc(y.name)}</option>`).join('')}</select>
@@ -605,6 +606,7 @@ function companyOverviewPaint(el){
       <label class="co-rep mut"><input type="checkbox" data-code="${esc(x.name)}"${x.code==='all'?' checked':''}
         aria-label="${esc(x.name)} can run code"> Can run code${x.code==='some'?' (some of it)':''}
         ${typeof pInfo==='function'?pInfo('Its people can run Python, for example to analyse data or test a strategy. You’re asked each time.'):''}</label>
+      </details>
       ${companyKitHTML(x)}
       <div class="co-desk mut">${!x.has_desk?'No desk: tasks go to its head in chat.'
         :x.desk_on?'Desk on.':'Desk off, so gated steps ask you.'}
@@ -655,6 +657,7 @@ function companyOverviewPaint(el){
   el.querySelectorAll('[data-rep]').forEach(x=>x.onchange=()=>companyReports(x));
   el.querySelectorAll('[data-hands]').forEach(x=>x.onchange=()=>companyHands(x));
   el.querySelectorAll('[data-code]').forEach(x=>x.onchange=()=>companyCode(x));
+  el.querySelectorAll('[data-rules]').forEach(x=>x.ontoggle=()=>{COMPANY.rules=x.open?x.dataset.rules:COMPANY.rules===x.dataset.rules?'':COMPANY.rules});
   q('.co-perm').onchange=e=>companyPermMode(e.target);
   q('.co-grid').onclick=()=>{openApp('settings');setTimeout(()=>{document.querySelector('.prefs-side button[data-t="agent"]')?.click();
     setTimeout(()=>document.getElementById('s-team-matrix')?.scrollIntoView({block:'start',behavior:'smooth'}),150)},200)};

@@ -93,6 +93,7 @@ or dark, plain or immersive.
 | Long text | `kDoc`, `kDocParts` | Something written in Markdown (a guide, a soul), set to be read: 72 characters to a line, headings in Fraunces, tables that scroll. Text nodes only. `kDocParts` is the list of its parts to put beside it. |
 | Photo | `kPhoto` | A real picture of the thing on its card (`kCard` with `pic`): what an app looks like, what a file holds. One that isn't there takes itself away. Never a stock picture. |
 | App picture | `kAppPic`, `kAppPicNew` | What an app looks like: its mark first, its picture over it once there is one. The server takes it (`apppic.py`). |
+| Team | `kRooms` | A company or a team as a bento box: a compartment for each department in its own colour, its real people sitting in it. The picture at the top of a company's page and on its card. |
 | Inline | `kInline` | A root inside another app's screen (setup's mission step), with no scrolling or background of its own. |
 | Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
 

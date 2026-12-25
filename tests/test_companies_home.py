@@ -37,16 +37,21 @@ def test_people_view_puts_each_person_in_their_department(tmp_path):
     assert company.detail(cfg, s)["look"]["accent"]                  # Settings draws the same band
 
 
-def test_the_spaces_app_manages_companies_and_their_people():
-    js = (JS / "12a-spaces.js").read_text()
-    assert "/api/companies/people" in js
-    assert "agentEdit('${jsq(p.name)}')" in js                       # a tap on a person opens its editor
-    assert "regPublishFrom('company'" in js and "REG.kind='company'" in js   # export and get
-    assert "spcoNew()" in js and "COSET.adding=true" in js
+def test_the_companies_app_manages_companies_and_their_people():
+    page, js = (JS / "12c-companies.js").read_text(), (JS / "12a-spaces.js").read_text()
+    assert "/api/companies/people" in page and "kRooms(" in page      # a company is its departments and the people in them
+    assert "agentEdit(p.name)" in page                               # a tap on a person opens its editor
+    assert "regPublishFrom('company'" in page and "REG.kind='company'" in js   # share and get
+    assert "spcoNew()" in page and "COSET.adding=true" in js
     # placeSettings returns the door; a button must open it, not only make it
-    assert "placeSettings('companies')()" in js
+    assert "placeSettings('companies',sub)()" in page
+    subs = (JS / "11l-setsubs.js").read_text()
+    import re
+    names = set(re.findall(r"\['([^']+)','", subs[subs.index("companies:["):subs.index("network:[")]))
+    for want in re.findall(r"to\('([^']+)'\)", page):
+        assert want in names, want
     settings = (JS / "11k-companies.js").read_text()
-    assert "spcoBand(d)" in settings and "regPublishFrom('company'" in settings
+    assert "coSetBand(box,d)" in settings and "regPublishFrom('company'" in settings
 
 
 def test_an_agents_brain_is_chosen_on_its_card():

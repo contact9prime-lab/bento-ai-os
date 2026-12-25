@@ -36,6 +36,7 @@ KIT_APPS = {
     "26g-studio-home.js": "st-home",
     "06e-push.js": "pn-",
     "14i-docs.js": "doc-",
+    "12c-companies.js": "spco-band",
 }
 
 

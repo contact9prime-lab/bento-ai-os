@@ -62,7 +62,7 @@
 .k .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 30px 26px var(--k-page-pad);min-width:0;justify-content:center}
 .k .k-head-w>.k-back{margin:0 0 auto -8px}.k .k-head-w .k-title{font-size:44px;line-height:1.04}.k .k-head-w .k-title.say{font-size:34px}.k .k-head-w .k-acts{margin-top:8px}.k .k-head-w .k-eyebrow{color:var(--k-mute);font-weight:500;font-size:var(--fs-md)}
 .k .k-card>.k-pic{height:132px;margin:calc(-1*var(--k-pad)) calc(-1*var(--k-pad)) 2px;border-radius:calc(var(--k-r-card) - 1px) calc(var(--k-r-card) - 1px) 0 0}
-.k .k-aside .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-aside .k-head-w{padding-left:24px}
+:is(.k .k-aside,.k.k-inline) .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}:is(.k .k-aside,.k.k-inline) .k-head-w{padding-left:24px}
 @container k (max-width:760px){.k .k-head.k-hero{grid-template-columns:minmax(0,1fr)}.k .k-head.k-hero>.k-pic{height:200px;order:-1}.k .k-head-w{padding:16px var(--k-page-pad) 22px}.k .k-head-w .k-title{font-size:34px}.k .k-head-w .k-title.say{font-size:28px}.k .k-head-w>.k-back{margin-bottom:0}}
 @container k (min-width:761px) and (max-width:1240px){.k .k-aside .k-head-w .k-title{font-size:34px}}
 
@@ -496,3 +496,16 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-apppic{--t:var(--tint,var(--acc));display:grid;place-items:center;width:100%;height:100%;position:relative;background:color-mix(in srgb,var(--t) 4%,var(--k-sunk))}
 .k .k-apppic>.k-photo{position:absolute;inset:0;opacity:0;transition:opacity .3s}.k .k-apppic.on>.k-photo{opacity:1}
 .k .k-card>.k-pic:has(>.k-apppic){height:auto;aspect-ratio:16/10;border-bottom:1px solid var(--k-line)}
+
+/* a team as a bento box (kRooms): the box is ink, its compartments are the departments' own colours */
+.k .k-rooms{--box:color-mix(in srgb,var(--txt) 90%,var(--warn));display:flex;flex-wrap:wrap;gap:7px;width:100%;height:100%;min-height:inherit;padding:9px;background:var(--box);box-sizing:border-box;align-content:stretch}
+.k .k-room{--t:var(--tint,var(--acc));flex:var(--g,2) 1 var(--b,30%);min-width:0;min-height:96px;border-radius:9px;padding:11px 13px 0;display:flex;flex-direction:column;gap:2px;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--t) 13%,var(--bg)),color-mix(in srgb,var(--t) 25%,var(--bg)));box-shadow:inset 0 2px 5px color-mix(in srgb,var(--txt) 14%,transparent)}
+.k .k-room-n{font:500 15px/1.2 var(--k-face);color:color-mix(in srgb,var(--t) 34%,var(--txt));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k .k-room-s{order:1;font-size:var(--fs-xs);color:color-mix(in srgb,var(--t) 26%,var(--txt))}
+.k .k-room-w{order:2;margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 3px}
+.k .k-room-w img{width:46px;height:46px;image-rendering:pixelated;display:block}
+.k .k-room-w img.now{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--t) 80%,transparent))}
+.k .k-room-w span{align-self:center;font-weight:600;font-size:var(--fs-sm);padding:0 4px}
+.k .k-rooms.sm{gap:4px;padding:6px}.k .k-rooms.sm .k-room{min-height:0;padding:7px 8px 0;border-radius:6px}.k .k-rooms.sm .k-room-n{font-size:12px}.k .k-rooms.sm .k-room-w img{width:27px;height:27px}
+.k .k-head.k-hero>.k-pic:has(>.k-rooms){min-height:300px}.k .k-card>.k-pic:has(>.k-rooms){height:150px}
+@container k (max-width:760px){.k .k-head.k-hero>.k-pic:has(>.k-rooms){height:auto;min-height:220px}.k .k-room{flex-basis:40%}.k .k-room-w img{width:38px;height:38px}}

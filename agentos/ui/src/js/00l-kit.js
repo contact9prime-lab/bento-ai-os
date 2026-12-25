@@ -483,6 +483,18 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* A team, seen from above as a bento box: a compartment for each department in its own colour, its people sitting in it.
+   rooms: [{name, tint, people:[{src, busy}], note}]. `small` for a card. */
+function kRooms(rooms,small){
+  const b=kEl('div','k-rooms'+(small?' sm':''));b.setAttribute('aria-hidden','true');
+  const n=rooms.length;b.style.setProperty('--b',n===4?'40%':n<4?'26%':n<7?'28%':'21%');      // two by two, three and two: a box, never one long row
+  rooms.forEach(r=>{const d=kEl('div','k-room'),w=kEl('div','k-room-w'),ps=(r.people||[]).slice(0,small?5:8);kTint(d,r.tint);d.style.setProperty('--g',Math.max(2,ps.length+1));
+    ps.forEach(p=>{const i=kEl('img',p.busy?'now':'');i.src=p.src;i.alt='';i.loading='lazy';w.append(i)});
+    if((r.people||[]).length>ps.length)w.append(kEl('span','','+'+(r.people.length-ps.length)));
+    d.append(kEl('div','k-room-n',r.name),w);if(r.note&&!small)d.append(kEl('div','k-room-s',r.note));b.append(d)});
+  return b;
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){

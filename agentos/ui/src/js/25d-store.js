@@ -60,7 +60,7 @@ async function storeConnectors(){
   const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
   find.querySelector('input').id='disc-q';
   const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
-  const known=kStack(MCP_GROUPS.map((g,gi)=>kSec({title:STORE_GROUP[gi]||g},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
+  const known=kStack([3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
     title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))));
   known.dataset.known='1';known.hidden=!!STORE_DISC.q;
   return [kHead({say:true,title:'Connect what you already use',sub:'Once it’s connected, '+agentName()+' can use it in every chat.',
