@@ -7,7 +7,7 @@ const shape = Math.max(.35, Math.min(2.4, room.w / Math.max(1, room.h)));
 const W = tall ? 9.5 : Math.max(12, Math.min(16.5, 8.4 * shape)), D = tall ? Math.max(10, Math.min(17.5, 9.5 / shape)) : 8.4, H = 1.1, t = .2;
 const px = Math.min(room.w / (W + t), room.h / (D + t)), type = tall ? 1 : Math.max(.8, Math.min(1.35, px * W / 1230)), RED = '#8f2416';          // pixels to one unit, so the words get the room they need
 
-B.look({ face: 'warm', accent: '#b8321a', vignette: night ? .6 : .35, ...(night ? { brightness: .56, saturation: .86 } : { brightness: 1.3 }) });
+B.look({ face: 'warm', accent: '#b8321a', vignette: night ? .6 : .35, ...(night ? { brightness: .56, saturation: .86 } : { brightness: 1.18 }) });
 const R = Math.hypot(W, D) * .66;
 if (night) B.light({ from: [-5, 15, 5], color: '#ffdcb0', power: 2.6, soft: .5, sky: '#31415f', skyPower: .5, center: [0, 0, 0], radius: R });
 else B.window({ on: [0, 0, 0], from: [-.80, .46, -.40], radius: Math.max(11, R), wide: 17, high: 13, panes: [3, 3], leaves: true });

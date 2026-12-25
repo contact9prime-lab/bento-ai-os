@@ -61,7 +61,7 @@ Every goal has a picture that counts: stones on a path, parcels on a table, coin
 goal's own page, stands on its card in the list, and all of them together are the
 [Goals scene](desktop.md#the-goals-scene) on your desktop and the top of Home on your phone.
 
-![A goal's page: 5 of 21.1 km in large type beside its picture, with the next step under it](screenshots/goal-page-desk.png)
+![A goal's page: 5 of 21.1 km in large type beside its picture, with the next step under it](screenshots/goal-page-desk.jpg)
 
 ## Or let Bento work on it by itself
 

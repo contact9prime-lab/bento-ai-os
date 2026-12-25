@@ -106,6 +106,9 @@ MEASURE = """(root) => {
   root=document.querySelector(root);const vis=e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')};
   const out=[];root.querySelectorAll('.gb-c').forEach(c=>{const q=c.getBoundingClientRect();c.querySelectorAll('.gb-n,.gb-p,.gb-s,.gb-b,input').forEach(e=>{if(!vis(e))return;const r=e.getBoundingClientRect();if(r.right>q.right+1||r.bottom>q.bottom+1)out.push((e.textContent||e.placeholder).slice(0,30)+' leaves its compartment')})});
   const ctl=[...root.querySelectorAll('.gb-b,select,input')].filter(vis),hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){const a=ctl[i].getBoundingClientRect(),b=ctl[j].getBoundingClientRect();if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)hit.push(ctl[i].textContent.slice(0,20)+' x '+ctl[j].textContent.slice(0,20))}
+  // plain dots stay under their words and inside their own compartment
+  const words=[...root.querySelectorAll('.gb-c .gb-p,.gb-c .gb-n,.gb-c .gb-s,.gb-c .gb-b')].filter(vis).map(e=>e.getBoundingClientRect());
+  root.querySelectorAll('.gb-plain:not([hidden]) .gb-pc').forEach(c=>{const q=c.getBoundingClientRect();c.querySelectorAll('i').forEach((i,k)=>{const r=i.getBoundingClientRect();if(r.top<q.top||r.bottom>q.bottom+1||words.some(w=>r.left<w.right&&r.right>w.left&&r.top<w.bottom-2&&r.bottom>w.top+2))hit.push('dot '+k+' of '+c.className)})});
   return out.concat(hit)}"""
 
 
@@ -240,6 +243,8 @@ async def phone(b, s):
     await p.wait_for_selector(".gb-ph .gb-c")
     await p.wait_for_timeout(500)
     await p.screenshot(path=str(OUT / "phone-0-before-the-picture.png"))
+    bad = await p.evaluate(MEASURE, ".gb-ph")
+    check(not bad, f"phone: plain compartments hold their words and their dots {bad[:3] or ''}")
     await p.wait_for_function("()=>document.querySelector('.gb-ph img.now')", timeout=60000)
     await p.wait_for_timeout(900)
     await p.screenshot(path=str(OUT / "phone-1-home.png"))
@@ -273,6 +278,25 @@ async def pages(b, s):
         check(not p.errs, f"pages: no errors on a {size} {p.errs[:2] or ''}")
 
 
+async def second(b, s):
+    """Somebody who never chose a scene: the Town in front, their goals on the second desktop, said once."""
+    p = await page(b, s)
+    await p.evaluate("()=>{for(const k of ['immersive.scene','immersive.goals.said','screen.goals'])localStorage.removeItem(k)}")
+    c = await b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    p = await c.new_page()
+    await p.goto(s.base + "/")
+    await p.wait_for_function("()=>typeof GB==='object'&&typeof immersiveSceneNow==='function'", timeout=30000)
+    await p.wait_for_function("()=>localStorage.getItem('screen.goals')==='1'", timeout=30000)
+    check(await p.evaluate("()=>[immersiveSceneNow(),GB.on]") == ["island", False], "second: the Town stays in front")
+    check("shows your goals" in await p.inner_text("body"), "second: it's said once")
+    await p.evaluate("()=>switchDesk(2)")
+    await p.wait_for_selector("#goalscene .gb-c", timeout=20000)
+    check(await p.evaluate("()=>[immersiveSceneNow(),GB.on]") == ["goals", True], "second: the next desktop is the box")
+    await p.evaluate("()=>setImmersiveScene('aurora')")
+    await p.wait_for_timeout(500)
+    check(await p.evaluate("()=>[immersiveSceneNow(),GB.on,document.getElementById('goalscene').hidden]") == ["aurora", False, True], "second: another scene chosen there wins")
+
+
 async def empty(b, s):
     p = await page(b, s)
     await drawn(p)
@@ -284,7 +308,8 @@ async def empty(b, s):
 
 async def main():
     from playwright.async_api import async_playwright
-    jobs = [("desk", desk, 0), ("inside", inside, 0), ("night", night, 0), ("phone", phone, 0), ("live", live, 0), ("pages", pages, 0), ("press", press, 1), ("empty", empty, 2)]
+    jobs = [("desk", desk, 0), ("inside", inside, 0), ("night", night, 3)          # a theme is the account's, so the dark one has a machine of its own
+            , ("phone", phone, 0), ("live", live, 0), ("pages", pages, 0), ("press", press, 1), ("second", second, 1), ("empty", empty, 2)]
     jobs = [j for j in jobs if not ONLY or j[0] in ONLY]
     boxes = {n: await asyncio.to_thread(Bento, int(os.environ.get("GS_PORT", "18961")) + n, n == 2) for n in sorted({j[2] for j in jobs})}
     try:

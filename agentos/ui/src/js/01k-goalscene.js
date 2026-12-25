@@ -158,7 +158,7 @@ function gbWords(){
   if(had){const b=[...box.querySelectorAll('[data-go]')].find(x=>x.dataset.go===had);if(b)b.focus({preventScroll:true})}
 }
 /* a point that takes two lines has said enough: what is under it gives way */
-function gbTrim(box){box.querySelectorAll('.gb-c').forEach(e=>{const p=e.querySelector('.gb-p'),s=e.querySelector('.gb-s');if(p&&s&&p.offsetHeight>parseFloat(getComputedStyle(p).lineHeight)*1.5)s.hidden=true})}
+function gbTrim(box){box.querySelectorAll('.gb-c').forEach(e=>{const p=e.querySelector('.gb-p'),s=e.querySelector('.gb-s');if(p&&s&&p.offsetHeight>parseFloat(getComputedStyle(p).lineHeight)*1.7)s.hidden=true})}
 function gbCell(c,q,i){
   const e=gbEl('div','gb-c '+q.ink+(i===0?' first':'')+(q.w<200?' slim':'')+(c.kind==='new'?' new':''));e.dataset.cell=c.ref;Object.assign(e.style,{left:q.x+'px',top:q.y+'px',width:q.w+'px',height:q.h+'px'});e.style.setProperty('--l',Math.max(0,q.l||0)+'px');e.style.setProperty('--r',Math.max(0,q.r||0)+'px');   // the box narrows away from you
   if(c.kind==='new'){
@@ -178,12 +178,18 @@ function gbStepBar(c){
   else bar.append(gbBtn('I did it',()=>goalStep(c.id,s.id,{action:'done'})),gbBtn('Not today',()=>goalStep(c.id,s.id,{action:'move'}),'quiet'));
   return bar;
 }
+/* the count in plain dots, as large as they fit under the words */
+function gbMarks(c,w,h,head){
+  const m=gbEl('div','gb-pm'),W=w-32,H=h-head-16;let d=20;
+  while(d>4&&Math.ceil(c.of/Math.max(1,Math.floor((W+d*.45)/(d*1.45))))*d*1.45>H)d-=.5;
+  m.style.setProperty('--d',d+'px');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));return m;
+}
 /* with no picture: the same box in plain colours, counted the same */
 function gbPlain(tray,at){
   const box=GB.el.querySelector('.gb-plain');box.hidden=!tray;if(!tray){box.textContent='';return}
   Object.assign(box.style,{left:tray.x+'px',top:tray.y+'px',width:tray.w+'px',height:tray.h+'px'});
   box.replaceChildren(...GB.d.cells.map(c=>{const q=at[c.ref],e=gbEl('div','gb-pc t-'+c.thing);Object.assign(e.style,{left:q.x-tray.x+'px',top:q.y-tray.y+'px',width:q.w+'px',height:q.h+'px'});
-    const m=gbEl('div','gb-pm');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));e.append(m);return e}));
+    e.append(gbMarks(c,q.w,q.h,c.step?150:86));return e}));
 }
 /* one quiet line under the box: what was finished, else the next thing, and the rest of the goals */
 function gbFoot(){
@@ -297,7 +303,7 @@ function gbPhonePaint(){
   if(fit){if(!im||im.dataset.src!==src){im=gbEl('img','gb-img now');im.alt='';im.dataset.src=src;im.src=src}Object.assign(im.style,{width:fit.w+'px',height:fit.h+'px',left:fit.x+'px',top:fit.y+'px'})}else im=null;
   const plain=gbEl('div','gb-plain');plain.hidden=!!fit;
   for(const c of d.cells){const q=fit?fit.spots[c.ref]:null,[a,b,y,e]=c.tall;at[c.ref]=q?{x:q.x*W,y:q.y*H,w:q.w*W,h:q.h*H,l:(q.l||0)*W,r:(q.r||0)*W,ink:q.ink}:{x:6+a*(W-12),y:6+y*(H-12),w:(b-a)*(W-12),h:(e-y)*(H-12),ink:gbInk(c)};
-    if(!fit){const o=at[c.ref],x=gbEl('div','gb-pc t-'+c.thing);Object.assign(x.style,{left:o.x+'px',top:o.y+'px',width:o.w+'px',height:o.h+'px'});const m=gbEl('div','gb-pm');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));x.append(m);plain.append(x)}}
+    if(!fit){const o=at[c.ref],x=gbEl('div','gb-pc t-'+c.thing);Object.assign(x.style,{left:o.x+'px',top:o.y+'px',width:o.w+'px',height:o.h+'px'});x.append(gbMarks(c,o.w,o.h,62));plain.append(x)}}
   const words=gbEl('div','gb-words');
   words.append(...d.cells.map((c,i)=>{const e=gbCell({...c,step:null},at[c.ref],i),g=e.querySelector('.gb-go');if(g)g.onclick=()=>c.kind==='goal'?goalOpen(c.id):c.kind==='mission'?pursuitOpen(c.id):c.kind==='work'?workOpen(c.id):openApp('brief');return e}));
   el.replaceChildren(...[im,plain,words].filter(Boolean));gbTrim(words);
@@ -330,7 +336,7 @@ function gbPicPaint(e){
     if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
     i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)};return}
   if(e.dataset.src)return;                                  // the last picture stays until the new one is there
-  const plain=gbEl('div','gb-pc t-'+c.thing),m=gbEl('div','gb-pm');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));plain.append(m);e.replaceChildren(plain);
+  const plain=gbEl('div','gb-pc t-'+c.thing);plain.append(gbMarks(c,e.clientWidth||320,e.clientHeight||132,16));e.replaceChildren(plain);
 }
 /* what the box says of one goal, for a page's own title: "5 of 21.1 km" */
 function gbSaid(ref){const c=((GB.pd||GB.d||{}).cells||[]).find(x=>x.ref===ref);return c?c.said||'':''}

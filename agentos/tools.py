@@ -9800,36 +9800,35 @@ GOAL_TOOL_SCHEMAS = [
     {"name": "goal_save",
      "description": "Keep something the person wants to reach over time as a goal, with its plan. Each day's step then shows on "
                     "their Home, phone and Brief, one tap records it, and you look at the plan every week. Use it when they say "
-                    "what they want to reach ('I want to run a half marathon in March', 'get 10 customers by June'). It replaces "
+                    "what they want to reach ('get 10 customers by June'). It replaces "
                     "a schedule, a plan file and a memory for that goal: make none of those. Plan the next two weeks in detail "
                     "with dates, then checkpoints and broad steps.",
      "parameters": {"type": "object", "properties": {
-         "title": {"type": "string", "description": "Short, a verb first: 'Run a half marathon'"},
+         "title": {"type": "string", "description": "Short, a verb first"},
          "target": {"type": "string", "description": "The finish, so clear anybody could say whether it was reached"},
-         "due": {"type": "string", "description": "YYYY-MM-DD, when there is a date"},
+         "due": {"type": "string", "description": "YYYY-MM-DD, if any"},
          "start": {"type": "string", "description": "Where they are now"},
          "why": {"type": "string", "description": "Their reason, if they said one"},
          "steps": {"type": "array", "items": _GOAL_STEP},
-         "company": {"type": "string", "description": "One of their companies, or 'none'. Leave it out and Bento picks from the words"},
-         "unit": {"type": "string", "description": "What is counted, if anything: 'customers', 'km'"},
+         "company": {"type": "string", "description": "One of theirs, or 'none'. Left out, Bento picks"},
+         "unit": {"type": "string", "description": "What is counted: 'customers', 'km'"},
          "from_n": {"type": "number"}, "to_n": {"type": "number"},
-         "shown_as": {"type": "string", "enum": ["stones", "parcels", "bowls", "pages", "books", "coins", "plants", "blocks", "letters"],
-                      "description": "What stands for one step of it in the picture of their goals"}}, "required": ["title", "steps"]}},
+         "shown_as": {"type": "string", "enum": ["stones", "parcels", "bowls", "pages", "books", "coins", "plants", "blocks", "letters"]}}, "required": ["title", "steps"]}},
     {"name": "goal_update",
      "description": "Record what the person did towards a goal, or change its plan. Call it in the same turn when they say how it "
                     "went. Steps are named by their id (#…), their title, their date, or 'today'. Change title, target, due or "
                     "state only when they ask.",
      "parameters": {"type": "object", "properties": {
-         "goal": {"type": "string", "description": "Its title or id. Not needed when they keep one, or in its own chat"},
+         "goal": {"type": "string", "description": "Its title or id. Not needed in its own chat"},
          "done": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"},
                   "note": {"type": "string", "description": "What they said about it: '4 km, felt fine'"}}}},
          "move": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "due": {"type": "string"},
                   "note": {"type": "string"}}}},
          "skip": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "note": {"type": "string"}}}},
          "answer": {"type": "array", "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}},
-                    "description": "Answers they gave to open questions or checkpoints ('yes', 'not yet, 9 km')"},
+                    "description": "What they answered to a question or checkpoint"},
          "add": {"type": "array", "items": _GOAL_STEP}, "ask": {"type": "string", "description": "One question to them"},
-         "progress": {"type": "number", "description": "The number now, for a goal that counts something"},
+         "progress": {"type": "number", "description": "The number now"},
          "note": {"type": "string"}, "title": {"type": "string"}, "target": {"type": "string"}, "due": {"type": "string"},
          "state": {"type": "string", "enum": ["active", "paused", "reached", "dropped"]}}, "required": []}},
     {"name": "goal_status",

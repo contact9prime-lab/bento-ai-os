@@ -58,8 +58,9 @@ def test_a_small_machines_own_screen_draws_only_the_light_scenes():
     got = _scenes({"small": True, "remote_client": False})
     assert got["lite"] is True
     for scene, drawn in got["out"].items():
+        # Goals has no live drawing there: bigLevel is light, and a finished picture or plain compartments stand still
         # Devices is words and numbers, refreshed every few seconds: a Pi can draw it
-        assert drawn == (scene if scene in ("aurora", "office", "devices", "plain") else "aurora"), (scene, drawn)
+        assert drawn == (scene if scene in ("aurora", "office", "devices", "goals", "plain") else "aurora"), (scene, drawn)
 
 
 def test_a_phone_looking_at_the_pi_keeps_every_scene():
