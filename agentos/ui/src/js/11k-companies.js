@@ -116,14 +116,15 @@ function coSetDraw(){
   const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
   let themes={};try{themes=allThemes()}catch(e){}
   const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const left=d&&!d.scene?Object.keys(d.scenes||{}).sort().map(n=>(IMMERSIVE_NAMES[d.scenes[n]]||d.scenes[n])+' on desktop '+n).join(', '):'';
   const coWorld=d?(d.world||((COSET.list||[]).find(c=>c.id===d.id)||{}).world||''):'';
   const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
       <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
-      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
-        {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('',left?'As you left it':'Whatever the desktop shows',d.scene||'')}${left?opt('desktop','Whatever this browser uses',''):''}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
+        {desc:d.scene?'It opens on this scene, on every desktop.':left?left+'.':'It has no scene of its own.',more:'With two or more companies, a scene or theme you pick while one is open is kept for it. '+'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
       ${d.scene==='world'&&(COSET.worlds||[]).length?pRow('World',`<select id="co-s-world" aria-label="World for ${esc(d.name)}">${opt('','Whichever this browser last opened',coWorld)}${COSET.worlds.map(w=>opt(w.id,w.name+(w.builtin?'':' (yours)'),coWorld)).join('')}</select>`,
         {desc:coWorld?'It opens this world.':'It opens the world this browser showed last.',more:'A world you built, or a scene you got from the registry, shows here once it is in the World’s list.',f:'company world scene registry lantern canal'}):''}
-      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
+      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].label||themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
         {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
       <div class="ghint">The folders ${esc(d.name)}’s departments and missions may read and write. Your own agent keeps your account’s folders.</div>
@@ -271,7 +272,7 @@ async function coSetDesktop(fields,ctl){
 }
 async function coSetOpen(id,ctl){
   try{const j=await coSetCall('/api/companies/active','PUT',{id},ctl);
-    toast(`✓ ${j.company.name} is open`);COSET.sel=id;
+    COSET.sel=id;
     if(typeof officeLoad==='function')officeLoad();await coSetPaint()}
   catch(e){toast('could not open it: '+(e.message||e),{kind:'err'})}
 }

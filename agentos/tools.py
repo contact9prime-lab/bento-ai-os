@@ -2675,7 +2675,7 @@ class Toolbox(usersmod.Scoped):
                                        conversation_id=_conv)
         except ValueError as e:
             return f"[error] {e}"
-        await self._company_moved()
+        await self._company_moved(_surface or "chat")
         return ("[opened] " + companymod.opened_words(self.cfg, self.store, row)
                 + " You are working for this company now: carry on with what was asked, and "
                   "hand real work to its departments with department_task.")
@@ -2706,7 +2706,7 @@ class Toolbox(usersmod.Scoped):
             cfgmod.save_config(self.cfg)
             row = made["company"]
             companymod._conv_follows(self.store, _conv, row.get("space_id") or "")
-            await self._company_moved()
+            await self._company_moved(_surface or "chat")
             return (f"[started] {row['name']} is a new company from the {ind.PACKS[industry]['label']} pack, "
                     f"and it is open: {row['people']} people in {row['departments']} departments and "
                     f"{row['missions']} missions, all switched off. Tell the person what it does, that a "
@@ -2717,7 +2717,7 @@ class Toolbox(usersmod.Scoped):
                                         surface=_surface or "gui", conversation_id=_conv)
         except ValueError as e:
             return f"[error] {e}"
-        await self._company_moved()
+        await self._company_moved(_surface or "chat")
         return (f"[started] {row['name']} is a new company and it is open. It has no "
                 f"departments or people yet: tell the person they can set them up in the "
                 f"Office, under Company (it drafts them from a line about the business). "
@@ -2746,8 +2746,15 @@ class Toolbox(usersmod.Scoped):
                 + (f" Not given (not a tool a company person may have): {', '.join(got['dropped'])}." if got["dropped"] else "")
                 + f" Hand the work over now with department_task to {got['department']}.")
 
-    async def _company_moved(self) -> None:
+    async def _company_moved(self, by: str = "chat") -> None:
+        """The screens repaint, and the desktop changes when another company came to the front (01l-companybox.js)."""
         if self.broadcast:
+            from . import company as companymod
+            came = companymod.take_opened(self.cfg, by if by not in ("", "gui", "chat") else "chat")
+            if came:
+                with contextlib.suppress(Exception):            # theirs alone: another account's desktop never changes
+                    mine = getattr(self, "broadcast_user", None)
+                    await (mine(came, usersmod.current() or "") if mine else self.broadcast(came))
             for t in ("office", "agents", "avatars", "fabric_defs", "spaces_update", "company"):
                 with contextlib.suppress(Exception):
                     await self.broadcast({"type": t})

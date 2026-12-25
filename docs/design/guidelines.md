@@ -92,7 +92,7 @@ or dark, plain or immersive.
 | Figures | `kFigures` | Who a page is about, standing in its header: whole characters from the one painter, each with a name. |
 | A number in a sentence | `kSpell` | "Two things", "14 things": words up to twelve. |
 | Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
-| Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
+| Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. Moving it into a repaint would send it to its top, so `kAside` calls `kChatBack`; call it yourself when you place the panel another way. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |

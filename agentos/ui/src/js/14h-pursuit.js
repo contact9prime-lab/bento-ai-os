@@ -49,7 +49,7 @@ function pursuitCard(p){
   c.dataset.pursuit=p.id;return c;
 }
 function pursuitList(){
-  const rows=(PURSUIT.d||{}).pursuits||[],of=(PURSUIT.d||{}).offer;
+  const rows=pursuitRows().rows,of=(PURSUIT.d||{}).offer;
   if(!rows.length&&!of)return null;
   return kSec({title:'Working on a goal',sub:'Each one decides its own next step, sleeps and wakes, and asks you before anything goes out.'},
     of?pursuitOffer(of):null,rows.length?kGrid(300,...rows.map(pursuitCard)):null);
@@ -174,7 +174,7 @@ function pursuitPage(d){
   const main=kStack(
     kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
       facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
-      actions:acts,box,track:pursuitTrack(d)}),
+      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box,track:pursuitTrack(d)}),
     d.goal?d.goal.tied?null:
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
     d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already

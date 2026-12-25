@@ -327,11 +327,20 @@ function kChat(w,cid,title,height,placeholder){
   box.append(p);
   if(typeof initCopilot==='function')initCopilot(w,p);
   const i=p.querySelector('.cp-in');if(i&&placeholder)i.placeholder=placeholder;
+  box._tops=new Map();box.addEventListener('scroll',e=>{if(box.isConnected)box._tops.set(e.target,e.target.scrollTop)},true);
   return box;
+}
+/* The panel is moved into each repaint of its page, and a browser puts a moved element back at its top. Reported as
+   "I am not able to scroll the chat to the bottom, it takes me to the top again". So its place is put back, before
+   anything new is written into it: read as a scroll up, it would also have stopped following the conversation. */
+function kChatBack(box){
+  if(!box||!box._tops)return;
+  const put=()=>{if(box.isConnected)box._tops.forEach((t,n)=>{if(Math.abs(n.scrollTop-t)>1)n.scrollTop=t})};
+  queueMicrotask(put);requestAnimationFrame(put);
 }
 /* main content with something kept beside it (a chat): two columns on a wide page, one under the
    other on a narrow one */
-function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');return kKids(a,[main,aside])}
+function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');kChatBack(aside);return kKids(a,[main,aside])}
 
 /* something you can open to read more: one line, and what is under it. `open` starts it open */
 function kFold(label,o,...kids){

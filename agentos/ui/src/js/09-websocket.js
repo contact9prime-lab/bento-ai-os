@@ -858,7 +858,10 @@ function handle(ev){
     case 'whatsapp_chats': if(typeof waPanel==='function')waPanel(); if(typeof chanAuthPaint==='function')chanAuthPaint(); break;
     case 'knowledge_update': refreshApp('memory'); refreshApp('kg'); refreshApp('profile'); break;
     case 'assets_update': refreshApp('gallery'); refreshApp('timeline'); break;
-    case 'spaces_update': loadSpaces(true).then(paintSpaceChip); refreshApp('spaces'); if(typeof deskCompaniesLoad==='function')deskCompaniesLoad(); break;
+    // another company is open: the desktop changes with it (01l-companybox.js)
+    case 'company_open': if(typeof companyArrives==='function')companyArrives(ev); break;
+    case 'spaces_update': if(ev.name&&ev.surface==='gui'&&typeof spaceArrives==='function')spaceArrives(ev.name);
+      loadSpaces(true).then(paintSpaceChip); refreshApp('spaces'); if(typeof deskCompaniesLoad==='function')deskCompaniesLoad(); break;
     case 'fabric_event':
       // a flow moved: its mark lights on the dial (heartbeats are not movement)
       if(typeof movementPulse==='function'&&ev.event!=='heartbeat')movementPulse('flow',ev.flow||ev.agent||ev.event,ev);

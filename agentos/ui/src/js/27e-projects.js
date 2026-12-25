@@ -73,12 +73,13 @@ function projPaint(){
 
 /* ---- the list ---------------------------------------------------------------------------- */
 function projList(page){
-  const d=PROJ.d,rows=d.projects||[];
+  const d=PROJ.d,see=coScope('projects',d.projects||[],p=>(p.company||{}).name||'',null,projPaint),rows=see.rows;
   const make=kBtn('New project',()=>projStartNew(),{kind:rows.length?'':'primary',icon:'plus'}),top=rows[0];
   if(top)page.append(kHead({say:true,eyebrow:rows.length===1?'Projects':'Projects \u00b7 newest: '+(top.title||top.name),title:rows.length===1?projStands(top):kNumWord(rows.length)+' things in the making.',
     sub:rows.length===1?(top.brief||{}).goal||top.line||'':'Each has its own team, knowledge and files.',pic:projPic(top),
     actions:[kBtn('Carry on with '+(top.title||top.name),()=>projOpen(top.name),{kind:'primary'}),make]}));
   else page.append(kHead({say:true,eyebrow:'Projects',title:'What do you want to make?',sub:'It gets a team that works on it, a place for its files and a memory of its own.'}));
+  if(see.bar)page.append(see.bar);
   if(!rows.length){
     page.append(kSec({title:'Pick one to start from',sub:'You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
   }else if(rows.length>1){
@@ -448,7 +449,7 @@ function projChatBox(p,height){
     PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
   }
   PROJ.chatEl.style.setProperty('--h',height+'px');
-  return PROJ.chatEl;
+  kChatBack(PROJ.chatEl);return PROJ.chatEl;
 }
 
 function projOverview(page,p){

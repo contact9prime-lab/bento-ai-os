@@ -81,7 +81,7 @@ async function deskCompanySync(n){
     const j=await r.json().catch(()=>({}));
     if(!r.ok)return toast(`Desktop ${n} could not open ${c.name}: ${j.error||'the server refused'}`,{kind:'err'});
     DESKCO.list=(j.companies||[]).filter(x=>x.id);DESKCO.at=Date.now();
-    toast(`Desktop ${n} · ${c.name}`);deskBtnPaint();
+    deskBtnPaint();
   }catch(e){toast(`Desktop ${n} could not open ${c.name}`,{kind:'err'})}
 }
 function deskAdd(){
@@ -156,7 +156,7 @@ function deskMenu(){
       // the open company may keep this scene as its own: it then shows wherever that company is open
       const co=typeof COLOOK!=='undefined'&&COLOOK&&COLOOK.name?COLOOK:null;
       if(co){
-        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
+        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!(co.scene);
         cb.onchange=async()=>{cb.disabled=true;
           // the World scene is kept with the world it shows now
           const keep={scene:cb.checked?now:''};
@@ -165,8 +165,8 @@ function deskMenu(){
           if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
           paint()};
         lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
-        m.append(lab,el('p','dkm-note',companyScene()?`${co.name} opens on ${IMMERSIVE_NAMES[companyScene()]||companyScene()} on every desktop and screen of yours.`
-          :'Each company can open on a scene of its own.'));
+        m.append(lab,el('p','dkm-note',co.scene?`${co.name} opens on ${IMMERSIVE_NAMES[co.scene]||co.scene} on every desktop and screen of yours.`
+          :co.many?`What you pick here is kept for ${co.name}, and comes back with it.`:'Each company can open on a scene of its own.'));
       }
     }
     if(DESKCO.list.length>1){

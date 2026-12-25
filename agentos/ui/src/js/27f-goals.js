@@ -142,7 +142,7 @@ function goalQuestionCard(g,q,named){
 function goalToday(max,o){
   if(typeof GOALS==='undefined'||!GOALS||!GOALS.d)return null;
   const out=[];
-  (GOALS.d.due||[]).forEach(g=>{
+  (GOALS.d.due||[]).filter(g=>!(o&&o.of)||o.of.some(x=>x.id===g.id)).forEach(g=>{
     if(g.next&&g.next.due_now&&g.next.kind!=='work')out.push(goalStepCard(g,true));
     if(!(o&&o.stepsOnly))(g.questions||[]).slice(0,1).forEach(q=>out.push(goalQuestionCard(g,q,true)))});
   return out.length?out.slice(0,max||3):null;
@@ -150,11 +150,14 @@ function goalToday(max,o){
 
 /* ---- the list ---------------------------------------------------------------------------- */
 function goalList(page){
-  const rows=GOALS.d.goals||[],on=rows.filter(g=>g.state==='active'),off=rows.filter(g=>g.state!=='active');
-  if(!rows.length)return goalFirst(page);
-  const today=goalToday(4);
+  if(!(GOALS.d.goals||[]).length)return goalFirst(page);
+  const see=coScope('goals',GOALS.d.goals,g=>g.company_name||'',g=>g.questions.length||(g.next&&g.next.due_now&&g.next.kind!=='work'),goalPaint);
+  const rows=see.rows,on=rows.filter(g=>g.state==='active'),off=rows.filter(g=>g.state!=='active');
+  const today=goalToday(4,{of:rows});
   page.append(kHead({title:'Goals',sub:'What you want to reach, and the next thing to do about it.',
     actions:[kBtn('New goal',()=>goalStartNew(),{kind:today?'':'primary',icon:'plus'})]}));
+  if(see.bar)page.append(see.bar);
+  if(!rows.length)page.append(kEmpty({icon:'k_flag',title:COLOOK.name+' has no goal yet',body:'Say what it should reach, and Bento plans it.',action:kBtn('New goal',()=>goalStartNew(),{kind:'primary'})}));
   if(today)page.append(kSec({title:'Today'},kGrid(380,...today)));
   if(on.length)page.append(kSec({title:'Your goals'},kGrid(380,...on.map(goalCard))));
   if(off.length)page.append(kSec({title:'Paused and finished'},kList(off.map(g=>({lead:kMark(g.state==='reached'?'check':'k_flag',goalTint(g),'sm'),
@@ -255,7 +258,7 @@ function goalOne(page){
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit'})]}));
+    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit'}),coSwitch(g.company_name||'')].filter(Boolean)}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),

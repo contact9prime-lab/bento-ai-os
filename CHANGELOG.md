@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.124.0 — 2026-12-25
+
+**Changing company changes the desktop**
+
+- **Each company has its own look.** Its scenes and its theme come back as you left them. The first time you open one, it gets a look none of your others has, and you can keep the one you had.
+- **You see it happen.** Your desktop shrinks into a bento box, turns into the other company's beside the people who run it, and grows back to fill the screen. Click or press Esc to skip.
+- **When the chat changes it, it says so**: "Loading Clay Room…", and "from Telegram" when it was your phone. Opening another space says which one is loading.
+- **The windows follow too.** Missions, Goals and Projects show the company you're in, with All companies one press away. A page about another company goes back to its list, and anything waiting for you elsewhere is still named.
+- **A goal's chat stays where you scrolled it.** It used to jump to the top each time the page redrew, and stopped following new messages.
+- Buttons are readable in the Field, Claymorphism and Bento (grid) themes.
+
 ## 0.123.0 — 2026-12-25
 
 **Missions that say what they're doing, and stop asking about every calculation**

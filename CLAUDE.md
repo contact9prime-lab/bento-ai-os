@@ -6604,6 +6604,25 @@ Easy to get wrong: the set in policy.py that holds `brief_item`, `finish` and `n
 safe tools. Putting a writing tool there was made twice in this work and caught by a test each time.
 Not built: an app or a person reading a mission's rows, and a mission's tables travelling in a shared agent bundle.
 
+**Changing company changes the desktop, and you see it happen** (`01l-companybox.js`, `59-companybox.css`, `company.first_look`/
+`_note_opened`/`take_opened`, event `company_open`, `desktop` `scenes`/`kept`; `docs/company.md`, `tests/test_company_switch.py`, live
+`packaging/dev/company-look/box.py`). Asked for as "the change of the company should change the look and feel with animation in the desktop …
+if the chat changes that then say loading company". Eight rules:
+- **One event for every door**: whoever switches calls `_company_changed`/`_company_moved`, and `take_opened` answers once per change, with who
+  asked (`by`). There and back says nothing. It goes to that account only.
+- **`scenes` is one per desktop, as picked; `scene` is one for all of them.** With two companies a pick is the open company's (`companyKeeps`);
+  with one it is the browser's, as before. `kept` means it has had its first look and is never given another.
+- **The first look is one no other company of theirs wears** (`FIRST_SCENES`/`FIRST_THEMES`, whose contrast the test reads); the one being left
+  keeps the person's own.
+- **The picture never moves, only its frame does** (`clip-path`). It is the scene's own canvas (`cbShot`: a 3D one is rendered once more, or it is
+  empty), so it lines up with the desktop under it. The look is put on under the lid, and it opens once the scene has drawn (`cbSceneReady`).
+- **It holds nobody up**: `CB_MAX`, a click or Esc opens it, typing still reaches the chat, and approvals, dialogs and toasts sit above it.
+- **Kept pictures are the scene only**, small, five at most, in that browser under that account. No windows, no words.
+- Not per company: a wallpaper the person made or chose, and the windows.
+- **The windows follow** (`01m-companyscope.js`, `coScope`, `companyWindows`): Missions, Goals and Projects list the open company's rows and those
+  of none; what waits in another company is named, never hidden. A new list with a company on its rows goes through `coScope`.
+- **A chat panel moved into a repaint goes to its top** (`kChatBack` puts it back). It read as "I can't scroll the chat to the bottom".
+
 **A company owns a scene and a theme, and people are added to it from anywhere** (`company.SCENES`/`desktop_of`/
 `set_desktop`/`_put_company`, `add_person`/`remove_person`/`where_is`/`WorksElsewhere`/`_desk_roster`,
 `/api/companies/desktop`, `/api/companies/person`, `/api/companies/person/remove`, `COLOOK`/`companyScene`/
