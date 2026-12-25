@@ -988,6 +988,11 @@ class TelegramBridge(usersmod.Scoped):
         if offer and offer.get("sealed"):
             # Auto in the sandbox (policy.sealed_offer): one button, and it is this chat's
             row.insert(1, {"text": "🔒 Auto in sandbox", "callback_data": f"ap:{aid}:2"})
+        elif offer and (offer.get("script") or offer.get("mission")):
+            # a kept script (scripts.py): the yes is for the script until it changes. In a mission that works by
+            # itself (pursuitfree.py): one yes for its calculations until it ends
+            row = [{"text": "✅ Approve this script" if offer.get("script") else "✅ Don’t ask in this mission", "callback_data": f"ap:{aid}:2"},
+                   {"text": "Only this once", "callback_data": f"ap:{aid}:1"}, row[1]]
         elif offer:
             row.insert(1, {"text": "⏱ 1 hour", "callback_data": f"ap:{aid}:3"})
             row.insert(2, {"text": "♾ Always", "callback_data": f"ap:{aid}:2"})

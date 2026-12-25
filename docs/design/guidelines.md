@@ -80,6 +80,11 @@ or dark, plain or immersive.
 | To do | `kTodo` | A plan of two to five steps inside a card, with "You" on the ones only the person can do. |
 | Waiting for you | `kAsk` | One thing only the person can answer: what it is, a line about it, the answers beside it. Never more than what is really waiting. |
 | Course | `kCourse` | A number on its way to a goal: the number large, the band it was expected in, the line of what happened, and the same numbers as a list. |
+| What it's doing now | `kNow`, `kTrack` | The first thing on a page about something that works by itself. A few words say the state (Working, Waiting for your yes, It has a question for you, Asleep until 14:20), the tone and the icon say it before they're read, and what the person has to answer is inside it. `kTrack` under it is the round it goes through, with the part it's at lit. `small` for the same words on another page. |
+| Steps as they happen | `kTrail`, `kClock`, `kTick`, `kLasts` | Each step of a piece of work, oldest first: who, what, on what, what came of it, how long. The one being done turns and counts. Older ones fold into one line. The page counts the time, so nothing is drawn again for a second hand. |
+| What it's thinking | `kThoughts` | One look at a time, newest first: what it saw, what it weighed up with the chosen one marked, why, what it expected and what happened. The last two are open. |
+| Asking about it | `kTalk` | A question and its answer, over and over, beside the box that asks the next one. |
+| Somebody else's card | `kHold` | A card another part of Bento draws (an approval), placed on this page so there is one of it. |
 | Loop | `kLoop` | Something that goes round: each part with where it stands, the one it is at lit. Pressing a part opens what it did there. Where there is little room every part keeps its name and one line says how the lit one stands. |
 | Log | `kLog` | What happened, newest first, with why under a line that opens. With a `lead` (a face or a mark) before the words, `pic` for a picture of what was made, and `more` as a function for what is only worked out when it's opened. |
 | Day by day | `kDays`, `kDayName` | Something told by the day: the day beside what happened in it, above it on a phone. |

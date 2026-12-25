@@ -131,7 +131,7 @@ def test_delete_removes_it(tmp_path):
 
 def test_the_automation_tools_are_registered_and_dispatchable():
     names = {t["name"] for t in AUTOMATION_TOOL_SCHEMAS}
-    assert names == {"list_automations", "run_automation", "save_automation", "run_python"}
+    assert names == {"list_automations", "run_automation", "save_automation", "run_python", "save_script", "run_script", "list_scripts"}
     registered = {t["name"] for t in TOOL_SCHEMAS}
     for n in names:
         assert n in registered, f"{n} missing from TOOL_SCHEMAS"

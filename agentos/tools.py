@@ -534,7 +534,7 @@ BUILTIN_THEMES = ["agentos", "ubuntu", "ubuntu-light", "dracula", "nord",
 # runs inside OpenClaw's own process, so this confirmation is the LAST point at
 # which this OS can refuse anything about it.
 # What request_capability can ask for: one closed set, each an ability and its one tool.
-ABILITIES = {"run_code": ("run_python", "run Python code, asked each time")}
+ABILITIES = {"run_code": ("run_python", "run Python code, asked each time, or once for a script it keeps")}
 ABILITY_WORDS = {"run_code": "run_code", "code": "run_code", "python": "run_code",
                  "run_python": "run_code", "run_code_(python)": "run_code"}
 
@@ -608,7 +608,7 @@ HOST_TOOLS = {
 # Asked of a PERSON every time a specialist calls them, at every autonomy level, unless
 # somebody wrote an explicit grant (the card's "remember" is one). A department that can
 # run code was the owner's choice on exactly those terms (company.set_code).
-ASK_FROM_SPECIALISTS = {"run_python", "run_tests"}
+ASK_FROM_SPECIALISTS = {"run_python", "run_script", "run_tests"}
 
 
 # Tools that change nothing outside this OS's own records, named one by one. risk_of
@@ -632,6 +632,8 @@ def run_folder(cfg: dict) -> str:
 
 
 SAFE_TOOLS = {
+    # scripts.py: writes one file in the workspace's scripts folder and runs nothing. Running it asks.
+    "save_script", "list_scripts",
     # a project's own state (projects.py): reads only
     "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
     # its brief, its goal, its team and what it knows: all undone on its page, held after untrusted content
@@ -977,7 +979,7 @@ def _root_not_theirs(cfg: dict, root: str) -> bool:
 # A person said yes to this one step knowing there are no walls (agent.py sets it around the call).
 _jail_waived = contextvars.ContextVar("jail_waived", default=False)
 # The tools that run code on this machine, and so need a jail or a person's yes.
-JAILED_TOOLS = ("run_command", "run_python", "terminal_send")
+JAILED_TOOLS = ("run_command", "run_python", "run_script", "terminal_send")
 # A company agent's code runs inside its company's folders (company.py). The agent loop sets this
 # around the call from the principal it is running as, never from the model's arguments:
 # {"name": company, "rw": [real paths], "ro": [real paths]}.
@@ -986,7 +988,7 @@ company_jail = contextvars.ContextVar("company_jail", default=None)
 # untrusted reading, in this chat, runs with NO network and can write only in its sandbox folder.
 # The agent loop sets it around a call the gate decided with rule "sealed", never from arguments.
 sealed_run = contextvars.ContextVar("sealed_run", default=False)
-SEALABLE = ("run_command", "run_python")
+SEALABLE = ("run_command", "run_python", "run_script")
 
 
 def sealed_gap(cfg: dict) -> str:
@@ -2259,8 +2261,8 @@ class Toolbox(usersmod.Scoped):
     async def company_edit(self, **kw) -> str:
         return await _parts.company_edit(self, **kw)
 
-    async def mission_status(self, mission: str = "") -> str:
-        return await _parts.mission_status(self, mission)
+    async def mission_status(self, mission: str = "", part: str = "") -> str:
+        return await _parts.mission_status(self, mission, part)
 
     async def schedule_list(self) -> str:
         return await _parts.schedule_list(self)
@@ -4927,6 +4929,12 @@ class Toolbox(usersmod.Scoped):
                            "public registry, npm and GitHub for any service you name.")
         except Exception:
             kind = None
+        with contextlib.suppress(Exception):
+            from . import scripts as _scripts
+            kept = [s for s in _scripts.find(self.store, need, 5)]
+            if kept:
+                out.append("\nScripts already kept here (run_script; an approved one doesn't ask again):")
+                out += [f"- {s['heading']}: {_scripts.line(s)}" for s in kept]
         if names:
             out.append("\nReady now (they are offered to you from your next step):")
             out += [f"- {n}: {(by_name[n].get('description') or '')[:200]}" for n in names]
@@ -5917,6 +5925,8 @@ class Toolbox(usersmod.Scoped):
             # Code, so it can do anything a shell can. It runs through the shell's jail,
             # but the jail is not an approval: this is the same question run_command asks.
             return "risky", "Runs Python code on this machine."
+        if name == "run_script":
+            return "risky", "Runs a script your agents keep. Your yes is for the script as it is now."
         if name == "delete_skill":
             return "risky", f"Deletes the skill '{args.get('name', '?')}'."
         if name == "delete_asset":
@@ -6865,7 +6875,8 @@ class Toolbox(usersmod.Scoped):
             lines.append("custom: " + ", ".join(custom))
         return "\n".join(lines)
 
-    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "") -> str:
+    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "",
+                         _argv: str = "", _alone: bool = False) -> str:
         """Run a Python snippet and return its output.
 
         Goes through run_command rather than around it, so the sandbox jail, the
@@ -6880,7 +6891,7 @@ class Toolbox(usersmod.Scoped):
         if cj is not None:
             # a company's agent stays in its company's folders, sealed or not (_company_run
             # takes the network away when sealed)
-            return await self._company_python(cj, code, folder)
+            return await self._company_python(cj, code, folder, _argv, _alone)
         from . import edgecode
         enabled, root = sandbox_conf(self.cfg)
         jailed = enabled or usersmod.enabled() or sealed
@@ -6902,24 +6913,82 @@ class Toolbox(usersmod.Scoped):
                 return f"[error] there is no folder '{folder}' in the workspace"
             cwd = str(d)
         path = os.path.join(base, f".agentos-run-{uuid.uuid4().hex[:8]}.py")
+        tail = f" {_argv}" if _argv else ""
+        iso = " -I" if _alone else ""        # a kept script: no file beside it, and no setting, can change what it does
         try:
             with open(path, "w") as fh:
                 fh.write(code)
             py = jail_python(sys.executable) if jailed else sys.executable
             if hub:
-                out = await self.run_command(edgecode.local_command(py, path, cwd))
+                out = await self.run_command(edgecode.local_command(py, path, cwd) + tail)
             else:
                 lead = f"cd {shlex.quote(cwd)} && " if cwd else ""
-                out = await self.run_command(f"{lead}{shlex.quote(py)} {shlex.quote(path)}")
+                out = await self.run_command(f"{lead}{shlex.quote(py)}{iso} {shlex.quote(path)}{tail}")
         finally:
             with contextlib.suppress(OSError):
                 os.unlink(path)
         why = edgecode.stopped_by_limit(out) if hub and where != "here" else ""
         if why:
+            if _argv:       # the hub is handed code only, so the inputs go in as the code's own first line
+                code = f"import sys; sys.argv = ['script', *{shlex.split(_argv)!r}]\n" + code
             return await edgecode.offload(self.cfg, code, Path(base), folder, why)
         return out or "(no output)"
 
-    async def _company_python(self, cj: dict, code: str, folder: str) -> str:
+    # -- scripts: code kept once and run again (scripts.py) --------------------
+
+    async def save_script(self, name: str, code: str, heading: str = "", about: str = "", inputs=None,
+                          _by: str = "", _conv: str = "", _space: str = "", _taint=None) -> str:
+        """Keep a piece of Python as a named file under a heading. It runs nothing."""
+        from . import scripts
+        if isinstance(inputs, str):
+            with contextlib.suppress(ValueError):
+                inputs = json.loads(inputs)
+        got = scripts.save(self.cfg, self.store, name, heading, code, about, inputs, by=_by, conversation_id=_conv,
+                           space_id=_space, tainted=bool(_taint))
+        if not got["ok"]:
+            return f"[error] not saved: {got['error']}."
+        row = got["row"]
+        st = scripts.state(self.cfg, self.store, row)
+        out = [f"[saved] {scripts.path_of(self.cfg, row)} ({row['heading']})", f"Run it with run_script: {scripts.line(row)}"]
+        if got["left"]:
+            out.append("Left out, not usable as input names: " + ", ".join(got["left"]))
+        out.append("It's the version already approved." if st["state"] == "approved" else
+                   "It changed, so the person is asked about it once more when it runs." if got["changed"] else
+                   "The person reads it and says yes when it first runs, then it runs without asking until it changes.")
+        others = sorted({r["heading"] for r in scripts.rows(self.store)} - {row["heading"]})
+        if others and got["new"]:
+            out.append("Other headings: " + ", ".join(others[:12]))
+        return "\n".join(out)
+
+    async def list_scripts(self, about: str = "") -> str:
+        """The scripts kept here, by heading, with their inputs and whether each is approved."""
+        from . import scripts
+        rs = scripts.find(self.store, about, limit=60)
+        if not rs:
+            return ("no script here is about that. " if about else "no scripts are kept yet. ") + \
+                "Keep one with save_script when code will run more than once."
+        out, h = [], None
+        for r in sorted(rs, key=lambda r: (r["heading"].lower(), r["name"])):
+            if r["heading"] != h:
+                h = r["heading"]
+                out.append(h)
+            out.append(f"- {scripts.line(r)}  [{scripts.state(self.cfg, self.store, r)['words'].lower()}]")
+        return "\n".join(out)
+
+    async def run_script(self, name: str, inputs=None, folder: str = "", timeout: int = 120, _sha: str = "",
+                         _values=None) -> str:
+        """Run a kept script with these inputs: the bytes the gate decided on, or nothing."""
+        from . import scripts
+        c = scripts.call(self.cfg, self.store, {"name": name, "inputs": inputs})
+        if c.get("error"):
+            return f"[error] {c['error']}."
+        if c["sha"] != _sha or c["values"] != _values:
+            return "[error] the script changed while this was being decided. Run it again, and the person is asked about the new one."
+        out = await self.run_python(c["text"], timeout=timeout, folder=folder, _argv=scripts.argv(c["values"]), _alone=True)
+        scripts.ran(self.store, c["name"], not out.startswith(("[error]", "[exit code", "[denied]")))
+        return out
+
+    async def _company_python(self, cj: dict, code: str, folder: str, _argv: str = "", _alone: bool = False) -> str:
         """run_python for a company agent: the script sits in the throwaway folder the jail is
         built on, and `folder` is one of the company's own (a full path, or one relative to its
         first folder). It never goes to a hub: the hub does not know this company's folders."""
@@ -6938,7 +7007,8 @@ class Toolbox(usersmod.Scoped):
                 fh.write(code)
             py = jail_python(sys.executable)
             lead = f"cd {shlex.quote(cwd)} && " if cwd else ""
-            out = await self._company_run(cj, f"{lead}{shlex.quote(py)} {shlex.quote(path)}", cwd, scratch)
+            out = await self._company_run(cj, f"{lead}{shlex.quote(py)}{' -I' if _alone else ''} {shlex.quote(path)}"
+                                          + (f" {_argv}" if _argv else ""), cwd, scratch)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
         return out or "(no output)"
@@ -7668,7 +7738,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -8220,11 +8290,9 @@ TOOL_SCHEMAS = [
     {
         "name": "create_app",
         "description": "Create or update a UI tool/app inside Bento itself: it gets a desktop icon and opens "
-                       "in a window. Pass self-contained HTML/CSS/JS (a fragment is fine; it is wrapped in a "
-                       "dark-themed page). The app runs in an iframe on the same origin, so its JS can call the "
-                       "ENTIRE Bento REST API — GET /api/registry lists every endpoint, tool and realtime "
-                       "event it may use (e.g. /api/system, /api/tasks, /api/memories, POST /api/chat {text}, "
-                       "POST /api/tool {name,args}, the /ws websocket). Use this when the user asks for a new "
+                       "in a window. Pass self-contained HTML/CSS/JS (a fragment is fine). The page is sandboxed: its JS "
+                       "reaches Bento only through appTool(name, args), appData.get/set, appLLM and appAgent, each "
+                       "allowed by the person's consent. Use this when the user asks for a new "
                        "tool, widget, dashboard, or UI enhancement. In a chat: " + _registry_first(),
         "parameters": {
             "type": "object",
@@ -8234,9 +8302,9 @@ TOOL_SCHEMAS = [
                 # to leave it empty, so listing it under `required` made the documented
                 # correct call the one that crashed — "Toolbox.create_app() missing 1
                 # required positional argument: 'icon'", after the app had been written.
-                "icon": {"type": "string", "description": "optional — leave it out and the OS renders a clean monogram tile (the user dislikes emoji icons)"},
+                "icon": {"type": "string", "description": "leave out"},
                 "description": {"type": "string", "description": "One line: what the app does (shown in the launcher and Store)."},
-                "html": {"type": "string", "description": "The complete self-contained HTML/CSS/JS for the app (fragment or full document)."},
+                "html": {"type": "string", "description": "the whole app"},
                 "permissions": {"type": "string", "description":
                     "JSON list of {action, resource, reason, required} declaring every capability "
                     "the app uses at runtime (appTool/appData/api calls) — e.g. "
@@ -8324,12 +8392,9 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "add_mcp_server",
-        "description": "Add or remove an MCP server (an external tool 'channel') so you gain new tools. "
-                       "For a stdio server pass `command` (e.g. 'npx') and `args` (e.g. '-y @playwright/mcp@latest'); "
-                       "for an HTTP server pass `url` and, if it needs auth, `bearer_token` "
-                       "(sent as 'Authorization: Bearer …'). Optional `env` = 'KEY=value,KEY2=value2' for stdio API keys. "
-                       "OAuth remote servers work via the mcp-remote bridge: command 'npx', args '-y mcp-remote <url>'. "
-                       "Set action='remove' to delete one. Common: playwright (browser), filesystem, git, github, notion, linear.",
+        "description": "Add or remove an MCP server, for new tools. stdio: `command` ('npx') and `args` ('-y @playwright/mcp@latest'), "
+                       "`env` = 'KEY=value,KEY2=value2'. HTTP: `url`, and `bearer_token` if it needs one. "
+                       "action='remove' deletes one.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -8347,12 +8412,8 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "discover_mcp_servers",
-        "description": "Search the public MCP registry (registry.modelcontextprotocol.io) for servers that "
-                       "provide a capability — the App Store's discovery engine. Use when the user needs an "
-                       "integration you don't have (a service, API, data source). Returns candidates with "
-                       "what each needs (API keys etc.). NEVER install from the results without asking: "
-                       "present them and ask the user 'discovered X — would you like to build around it and "
-                       "add it to your MCP Registry?'.",
+        "description": "Search the public MCP registry for servers that bring a capability you don't have (a service, "
+                       "an API, a data source), with what each needs. Present what you found and ask before adding one.",
         "parameters": {
             "type": "object",
             "properties": {"query": {"type": "string", "description": "The capability or service to search for, e.g. 'github', 'weather', 'postgres'."}},
@@ -8627,16 +8688,11 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "create_flow",
-        "description": "Define a FLOW: a standing mission carried out by a master orchestrator that picks "
-                       "agents from a roster while it runs. Use this when "
-                       "the user describes something recurring or multi-specialist — 'every morning…', "
-                       "'whenever X happens, have someone…'. Saving the same name again edits it. "
-                       "The flow is ALWAYS created disabled and you cannot enable it: its definition is a set "
-                       "of standing permissions, so enabling it is the user's decision. Say what it would "
-                       "grant and point them at Missions, where they turn it on. Anything that "
-                       "should keep happening on its own — watch a folder, every morning, when mail "
-                       "arrives — belongs HERE, never in a cron job, launchd agent or background script "
-                       "this OS cannot see or stop.",
+        "description": "Define a mission (a flow): standing work an orchestrator carries out by handing it to agents on "
+                       "a roster. Use it for anything recurring or that several people do ('every morning', 'when "
+                       "mail arrives', 'watch a folder'), never a cron job, launchd agent or background script this OS can't see. "
+                       "Saving the same name edits it. It is ALWAYS created switched off and you can't enable it: say "
+                       "what it would be allowed to do and point them at Missions, where they turn it on.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -8965,15 +9021,10 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "set_avatar",
-        "description": "Look at or restyle a character — every agent on this machine (you, the "
-                       "user, and each specialist) has a small pixel-art character shown in the Crew "
-                       "scene, beside messages in Chat and Logs, and on Missions cards. Call with just "
-                       "`who` to hear how they look now and every option. Changes pick from a fixed "
-                       "set: skin, hair colour, hair style, shirt colour, outfit (shirt, blazer — the lead's, "
-                       "yours by default — or hoodie), pants, glasses, blush — or reroll for a new look in "
-                       "the same colour and outfit. Asked to design someone from a description "
-                       "(\"make yourself look like a calm librarian\"), YOU are the designer: pick "
-                       "the fields that fit and set them in one call.",
+        "description": "Look at or restyle a character: you, the user and every specialist has one, drawn from a fixed set "
+                       "(skin, hair, shirt colour, outfit, pants, glasses, blush). Call with just `who` to hear how they look "
+                       "and every option, or `reroll` for a new look. Asked to design someone from a description, YOU are "
+                       "the designer: pick the fields in one call.",
         "parameters": {"type": "object", "properties": {
             "who": {"type": "string", "description": "'me' for the user, 'yourself' for you, or a specialist's name."},
             "skin": {"type": "string"}, "hair": {"type": "string"}, "style": {"type": "string"},
@@ -9394,34 +9445,55 @@ TOOL_SCHEMAS.extend(WORKSPACE_TOOL_SCHEMAS)
 AUTOMATION_TOOL_SCHEMAS = [
     {
         "name": "run_python",
-        "description": "Run a Python snippet on this machine and get its stdout/stderr back. Use for "
-                       "real computation, data wrangling, file work or API calls where a shell "
-                       "one-liner would be awkward. It runs with the same interpreter Bento uses, "
-                       "inside the same sandbox jail and permission gate as run_command, so treat it "
-                       "as a real program on the user's computer. Print what you want to see — the "
-                       "return value is the process output.",
+        "description": "Run a Python snippet on this machine and get back what it prints, inside the same sandbox and "
+                       "permissions as run_command. For something done once: the person is usually asked each time. "
+                       "Code that will run again goes in save_script, which they approve once.",
         "parameters": {
             "type": "object",
             "properties": {
                 "code": {"type": "string", "description": "the Python source to execute; print() what you need back"},
                 "timeout": {"type": "integer", "description": "seconds before it is killed (default 120)"},
-                "folder": {"type": "string", "description": "a folder of the workspace to run in (relative); "
-                           "its files are in the current directory, and what the code writes there stays there"},
+                "folder": {"type": "string", "description": "a folder of the workspace to run in"},
                 "where": {"type": "string", "enum": ["auto", "here", "hub"],
-                          "description": "only on a machine set up by a hub: 'auto' (default) runs here and hands "
-                                         "it to the hub if it runs out of time or memory; 'hub' sends heavy work "
-                                         "straight there (only the code and `folder` go, it runs sandboxed with "
-                                         "no network); 'here' never hands it over"},
+                          "description": "only on a machine a hub set up: 'auto' hands it to the hub if it runs out of time or "
+                                         "memory; 'hub' sends it straight there, with no network"},
             },
             "required": ["code"],
         },
     },
     {
+        "name": "save_script",
+        "description": "Keep Python as a named script to run again with run_script. The person says yes to the script "
+                       "once, and it runs without asking until it changes. Every value that could differ (a symbol, "
+                       "a date, a folder) is an input, read with argparse as --name, never written in the code. "
+                       "Look at list_scripts first. It can't import files beside it.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "e.g. price-history"},
+            "heading": {"type": "string", "description": "its subject, e.g. Money"},
+            "about": {"type": "string", "description": "one line: what it does and prints"},
+            "code": {"type": "string"},
+            "inputs": {"type": "array", "items": {"type": "object", "properties": {
+                "name": {"type": "string"}, "about": {"type": "string"},
+                "kind": {"type": "string", "enum": ["text", "number", "whole number", "yes or no", "file"]},
+                "default": {"type": "string"}}, "required": ["name"]}}},
+            "required": ["name", "heading", "about", "code"]},
+    },
+    {
+        "name": "run_script",
+        "description": "Run a kept script with its inputs. An approved one doesn't ask.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string"}, "inputs": {"type": "object", "additionalProperties": True},
+            "folder": {"type": "string"}, "timeout": {"type": "integer"}}, "required": ["name"]},
+    },
+    {
+        "name": "list_scripts",
+        "description": "The kept scripts by heading, with their inputs. Look before writing code.",
+        "parameters": {"type": "object", "properties": {"about": {"type": "string"}}},
+    },
+    {
         "name": "list_automations",
-        "description": "List the user's saved automations and what each one does. Call this before "
-                       "run_automation when you are not sure of the exact name, and before "
-                       "save_automation when the user says 'add X to my morning routine' — you edit "
-                       "an automation by saving its existing name with the full new step list.",
+        "description": "The person's saved automations and their steps. Look before run_automation or before "
+                       "changing one: you edit by saving its name with the full new list.",
         "parameters": {"type": "object", "properties": {}},
     },
     {

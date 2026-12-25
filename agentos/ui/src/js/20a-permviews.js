@@ -29,7 +29,7 @@ async function renderPermissions(body,w){
     get('/api/quarantine?history=1',null),get('/api/audit/summary?since='+day,null),get('/api/audit?effect=ask&limit=40',{entries:[]}),get('/api/audit?effect=deny&limit=40',{entries:[]}),loadConfig()]);
   PERM.failed=!g;
   if(g)PERM.grants=g.grants||[];if(o)PERM.opts=o;if(a)PERM.apps=a.apps||[];
-  PERM.appr=ap||{remembered:[],asked:[]};PERM.held=(q&&q.held)||[];PERM.qhistory=((q&&q.history)||[]).filter(r=>r.released_at);PERM.sum=sum;
+  PERM.appr=ap||{remembered:[],asked:[]};PERM.names=(ap&&ap.missions)||{};PERM.held=(q&&q.held)||[];PERM.qhistory=((q&&q.history)||[]).filter(r=>r.released_at);PERM.sum=sum;
   PERM.lately=[...(ask.entries||[]),...(deny.entries||[])].filter(r=>!String(r.action||'').startsWith('grant.')).sort((x,y)=>(y.ts||0)-(x.ts||0));
   if(PERM.tab==='ledger')await audLoad();
   if(PERM.tab==='flow')await pfLoad();

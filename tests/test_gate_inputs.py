@@ -662,7 +662,7 @@ NOT_MACHINE = {
     "list_spaces", "list_themes", "list_windows", "llm_generate", "mail_read", "mail_search", "mail_send", "manage_window",
     "new_company", "add_to_company", "notify", "open_app", "open_company", "open_registry", "openclaw_report", "pin_widget", "pool_task", "port_openclaw_plugin", "read_app_data",
     "read_file", "read_skill", "read_source", "recall", "remember", "request_capability", "run_automation", "run_command",
-    "run_flow", "run_python", "save_asset", "save_automation", "save_report", "save_skill", "schedule_task", "screen_face",
+    "run_flow", "run_python", "run_script", "save_script", "list_scripts", "save_asset", "save_automation", "save_report", "save_skill", "schedule_task", "screen_face",
     "search_docs", "search_files", "set_agent_brain", "set_avatar", "set_brightness", "set_office", "set_wallpaper",
     "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "file_source", "system_control", "system_info", "take_screenshot", "telegram_send", "terminal_read", "terminal_send",
     "terminal_sessions", "timeline", "train_autopilot", "train_datasets", "train_job", "train_model", "update_app_data",

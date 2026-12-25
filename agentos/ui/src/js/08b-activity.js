@@ -29,7 +29,7 @@ var ACT_VERB = {
   list_dir:'listing', search_files:'searching', fetch_url:'fetching',
   llm_generate:'asking another model', delegate:'delegating',
   create_app:'building the app', develop_agentos:'changing Bento',
-  read_source:'reading its own source', run_python:'running Python',
+  read_source:'reading its own source', run_python:'running Python', run_script:'running a script', save_script:'keeping a script',
   generate_image:'generating an image', generate_wallpaper:'painting a wallpaper',
   take_screenshot:'looking at the screen', remember:'remembering',
   recall:'searching its memory', kg_query:'searching what it knows',

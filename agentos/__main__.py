@@ -5159,6 +5159,63 @@ def _browser_cli(args):
         raise SystemExit(1)
 
 
+def _said(q: str) -> str:
+    try:
+        return input(q).strip()
+    except (EOFError, KeyboardInterrupt):
+        return ""
+
+
+def _scripts_cli(args):
+    """`bento scripts` — code your agents keep and run again (agentos/scripts.py). Works on the
+    account's own files, with the server down too. Approving here is a person at the keyboard."""
+    from . import scripts as sc
+    cfg, store = _open_store(getattr(args, "user", ""))
+    act, name = args.action, " ".join(args.name or []).strip()
+    rows = sc.rows(store)
+    if act == "list":
+        if not rows:
+            print("  No scripts yet. An agent keeps one when the same code will run again.")
+            return
+        h = None
+        for r in rows:
+            if r["heading"] != h:
+                h = r["heading"]
+                print(f"  {h}")
+            st = sc.state(cfg, store, r)
+            print(f"      {sc.line(r)}\n          {st['words']} · run {r['runs'] or 0} time{'' if r['runs'] == 1 else 's'}")
+        print(f"\n  In {sc.root(cfg)}\n  bento scripts show NAME   ·   approve NAME   ·   take-back NAME   ·   remove NAME")
+        return
+    r = sc.get(store, name)
+    if not r:
+        raise SystemExit("✗ there is no script called that. See them with: bento scripts")
+    if act == "show":
+        st = sc.state(cfg, store, r)
+        print(f"  {sc.line(r)}\n  {st['words']} · {sc.path_of(cfg, r)}")
+        if st["does"]:
+            print("  Read from its text, it " + sc._and(st["does"]) + ". That is a reading, not a check.")
+        ch = sc.changes(r, st.get("text", ""))
+        if ch:
+            print("\n  What changed since you approved it:\n" + "\n".join("    " + x for x in ch.splitlines()))
+        print("\n" + st.get("text", ""))
+    elif act == "approve":
+        st = sc.state(cfg, store, r)
+        print(st.get("text", ""))
+        if (_said(f"  Any of your agents may run {r['name']} exactly as above until it changes. yes? ") or "").lower() not in ("y", "yes"):
+            raise SystemExit("  Nothing changed.")
+        got = sc.approve(cfg, store, r["name"], via="a terminal")
+        if not got["ok"]:
+            raise SystemExit("✗ " + got["error"])
+        print("✓ approved until it changes")
+    elif act == "take-back":
+        print("✓ it asks you again from now on" if sc.take_back(store, r["name"]) else "  It wasn't approved.")
+    else:
+        if (_said(f"  Remove {r['name']} and its file? yes? ") or "").lower() not in ("y", "yes"):
+            raise SystemExit("  Nothing changed.")
+        sc.remove(cfg, store, r["name"])
+        print("✓ removed")
+
+
 def _recordings_cli(args):
     """`bento recordings` — browser tasks done once and kept (agentos/recordings.py). Listing,
     showing and removing read the account's own files, so they work with the server down. A
@@ -5591,6 +5648,36 @@ def _mission_cli(args):
             pm.seen(store, p["id"])
             return
         words, now = " ".join(rest[1:]).strip(), time.time()
+        if act == "look":                                           # one part of its mind (pursuitmind.py)
+            from . import pursuitmind as mind
+            which = rest[1] if len(rest) > 1 else "now"
+            if which not in mind.PARTS:
+                fail("which part? " + ", ".join(f"{k} ({v})" for k, v in mind.PARTS.items()))
+            print("  " + mind.part(cfg, store, p, which, now).replace("\n", "\n  "))
+            return
+        if act == "ask":                                            # answered from its record by the AI, with nothing in its hands
+            from . import executors as execmod
+            from . import pursuitmind as mind
+            q = words or fail("ask what?  bento mission ask " + p["flow"] + " \"why did you stop buying?\"")
+            text, _w, why = asyncio.run(execmod.ask_brain(cfg, mind.ANSWER, mind.answer_prompt(cfg, store, p, q, now), timeout=150))
+            if why or not text.strip():
+                fail(why or "it gave no answer")
+            mind.talked(store, p["id"], q, text, now)
+            print("  " + text.strip().replace("\n", "\n  "))
+            return
+        if act in ("free", "ask-each"):                             # its calculations: one yes for the mission, or a question each time
+            from . import pursuitfree
+            gap = pursuitfree.gap(cfg)
+            if act == "ask-each":
+                pursuitfree.off(store, p["flow"])
+            else:
+                print("  " + pursuitfree.covers(not gap))
+                if not args.yes and input("  Say yes to that? [y/N] ").strip().lower() not in ("y", "yes"):
+                    return
+                pursuitfree.on(store, p["flow"], bool(gap), "the terminal")
+            note(p, "works without asking, inside its limits" if act == "free" else "asks before each calculation")
+            print("✓ " + ("It works inside its limits without asking." if act == "free" else "It asks you before each calculation."))
+            return
 
         def belief():
             """The numbered belief, as `show` lists them."""
@@ -15345,6 +15432,10 @@ def main():
     p_brw.add_argument("value", nargs="?", default="", help="auto: on or off")
     p_brw.add_argument("--yes", action="store_true", help="don't ask before the download or the remove")
     p_brw.add_argument("--force", action="store_true", help="update: fetch it again even when it is the newest")
+    p_scr = verb("scripts", help="code your agents keep and run again: list, show, approve, take-back, remove")
+    p_scr.add_argument("action", nargs="?", default="list", choices=["list", "show", "approve", "take-back", "remove"])
+    p_scr.add_argument("name", nargs="*")
+    p_scr.add_argument("--user", default="", help="whose scripts, on a machine with accounts")
     p_recs = verb("recordings", help="flows: steps kept to replay with no AI (new, list, show, run, step, plan, remove)")
     p_recs.add_argument("action", nargs="?", default="list", choices=["list", "show", "run", "remove", "step", "unstep", "new", "plan"])
     p_recs.add_argument("name", nargs="*", help="the recording's name")
@@ -15380,9 +15471,10 @@ def main():
     p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
                        choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
-                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete"])
+                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete",
+                                "look", "ask", "free", "ask-each"])
     p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
-                                               "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id")
+                                               "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id. look NAME thinking, research, data, knows or ran; ask NAME a question")
     p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
     p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")
     p_mis.add_argument("--measure", default="", help="start: how progress is counted")
@@ -15836,6 +15928,8 @@ def main():
         _suggest_cli(args)
     elif args.cmd == "browser":
         _browser_cli(args)
+    elif args.cmd == "scripts":
+        _scripts_cli(args)
     elif args.cmd == "recordings":
         _recordings_cli(args)
     elif args.cmd == "notify":

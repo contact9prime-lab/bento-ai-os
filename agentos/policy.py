@@ -27,6 +27,7 @@ PDP runs, so they act as global rules for every principal — grants are the
 principal-scoped superset layered on top.
 """
 
+import contextlib
 import fnmatch
 import json
 import os
@@ -91,7 +92,7 @@ STAGES = (
 _STAGE_OF_RULE = {
     "integrity-hold": "held", "paused": "paused", "hard-block": "hard", "audit-unavailable": "hard", "ethics": "ethics",
     "builtin-deny": "builtin", "reach": "reach", "company-folders": "folders", "channel-read-only": "channel",
-    "taint": "taint", "sealed": "taint", "quarantined": "rate", "steered": "rate",
+    "taint": "taint", "sealed": "taint", "mission-free": "taint", "quarantined": "rate", "steered": "rate",
     "message-off": "team", "message-flow": "team", "department-same": "team",
     "swarm": "default", "democracy": "default", "io-gate": "rules", "device-ungranted": "default",
     "person": "person", "not-offered": "builtin",
@@ -195,10 +196,13 @@ _NO_PROJECT = [("project.preview", "*"), ("project.create", "*"), ("project.writ
 # And starting a project, or changing what one is for and who is on it, is the person's own
 # agent's to ask: a specialist or a mission works on a project, it never makes or re-briefs one.
 _NO_PROJECT_WRITE = [("project.create", "*"), ("project.write", "*")]
+# The scripts the team keeps (scripts.py): the person's agent, their specialists and missions run
+# them. An app has run_python under its own consent; nobody from outside runs one.
+_NO_SCRIPT = [("script.run", "*"), ("script.write", "*")]
 BUILTIN_DENY = {
-    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
+    "app": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
     "subagent": [("tool.use", p) for p in _SELF_MOD] + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_COMPANY + _NO_PROJECT_WRITE,
-    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
+    "workflow": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
     # A flow's master orchestrator is the one principal in the OS that exists to invoke
     # other agents, so the blanket agent.invoke deny above would defeat its purpose. It
     # is still barred from rewriting the OS, and delegation is not free: `_default` gives
@@ -212,20 +216,20 @@ BUILTIN_DENY = {
     # when its key is minted, revoked with it — and `_default` denies a peer
     # everything ungranted, so these rows are belt on top of braces: even a
     # hand-written grant must never let a peer near the OS or another agent.
-    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
+    "peer": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
     # A linked team's agent (another machine over mTLS, or another account here). Its
     # whole legitimate reach is asking one of YOUR agents a question — agent.message,
     # granted cell by cell — and `_default` refuses everything else before any model
     # default. These rows are belt on top of braces, as for a peer.
-    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
+    "team": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
     # A machine of this machine's community (pool.py): on a leader, a member that thinks
     # with the leader's brain (model.use, granted at admission); on a member, the
     # community handing it work (pool.work, granted at joining). `_default` refuses a
     # pool principal everything else; these rows are the belt on top, as for a peer.
     # An AI app outside Bento holding a key (bentomcp.py). Its own reach is `bento.read` and
     # `bento.change`, part by part; what it asks for runs as the person's agent after their yes.
-    "client": [("tool.use", "*"), ("model.use", "*"), ("agent.invoke", "*"), ("agent.share", "*")] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
-    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT,
+    "client": [("tool.use", "*"), ("model.use", "*"), ("agent.invoke", "*"), ("agent.share", "*")] + _NO_OUTSIDER + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
+    "pool": [("tool.use", p) for p in _SELF_MOD] + _NO_OUTSIDER + [("agent.invoke", "*")] + _DEFINE + _NO_HUDDLE + _NO_MESSAGE + _NO_CAPABILITY + _NO_COMPANY + _NO_TRAIN + _NO_RECORDING + _NO_PROJECT + _NO_SCRIPT,
 }
 
 # tool name -> (action, resource template); anything unlisted is plain tool.use
@@ -314,7 +318,7 @@ def _and(xs: list[str]) -> str:
 
 # What a remembered command may never do unasked: a script it runs that reads as one of these
 # is asked again, whatever the remember said (approvalcard.does, the same reading the card shows).
-SEALABLE_TOOLS = ("run_command", "run_python")
+SEALABLE_TOOLS = ("run_command", "run_python", "run_script")
 # How much a chat asks its person (docs/design/blocks.md). The account's own default is the
 # autonomy setting read as a mode, and each chat may choose its own. Only a chat has a mode:
 # a mission or a flow on its own runs on what was agreed when it was set up.
@@ -371,18 +375,20 @@ def sealed_offer(principal, ctx: dict) -> dict | None:
             "label": "Auto in the sandbox", "note": SEALED_WORDS}
 
 
-def code_reads_as(name: str, args: dict, base: str = "") -> list[str]:
+def code_reads_as(name: str, args: dict, base: str = "", stops=None) -> list[str]:
     """What a code step reads as doing that a person must see (DESTRUCTIVE): the command and the
     script it runs, or the Python itself. A reading, not a check."""
     from . import approvalcard
     args = args or {}
     if name == "run_python":
         text = str(args.get("code") or "")
+    elif name == "run_script":
+        text = str(args.get("_text") or "")
     else:
         cmd = str(args.get("command") or "")
         script = approvalcard.script_of(cmd, str(args.get("cwd") or base or ""))
         text = cmd + "\n" + (script["text"] if script else "")
-    return [w for w in approvalcard.does(text) if w in DESTRUCTIVE]
+    return [w for w in approvalcard.does(text) if w in (stops or DESTRUCTIVE)]
 
 
 def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> list[str]:
@@ -591,6 +597,11 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
     if name == "replay_recording":
         # the recording that will run, found by the loop from the name (never the model's id)
         return "recording.replay", f"recording:{args.get('_rec') or '*'}"
+    if name == "run_script":
+        # the file's own bytes, hashed by the loop when it asks (scripts.call), never the caller's word
+        return "script.run", str(args.get("_res") or "script:?")
+    if name == "save_script":
+        return "script.write", f"script:{str(args.get('name') or '*')[:60]}"
     if name == "save_recording":
         return "recording.write", "recording:*"
     if name in ("flow_add_step", "flow_add_browser_steps"):
@@ -836,6 +847,12 @@ def write_remembered(store, offer: dict, scope: str, via: str = "an approval") -
     scope = remember_scope(scope) or "always"
     if offer.get("sealed"):
         scope = "chat"               # Auto in the sandbox is this chat's, whatever button sent it
+    if offer.get("script"):
+        scope = "always"             # until the script changes: the grant names these bytes (scripts.py)
+    if offer.get("mission"):
+        from . import pursuitfree    # one yes for this mission, until it ends or is taken back there
+        pursuitfree.on(store, str(offer["flow"]), bool(offer.get("open")), via)
+        return next((g["id"] for g in pursuitfree.rows(store, str(offer["flow"]))), "")
     conv = str(offer.get("conversation_id") or "")
     if scope == "chat" and not conv:
         scope = "hour"               # nothing to scope to (an app, a schedule): an hour
@@ -931,7 +948,7 @@ TAINT_WATCH = {"mission_tell", "goal_save", "goal_update", "project_edit", "comp
 PARANOID_FREE = {
     "browser_open", "browser_read", "browser_scroll", "browser_screenshot", "browser_tabs",
     "browser_wait_for_person", "browser_sign_in", "browser_sites",
-    "list_recordings", "mission_xray", "terminal_sessions", "terminal_read",
+    "list_scripts", "list_recordings", "mission_xray", "terminal_sessions", "terminal_read",
     "app_windows", "app_window_look",
     "read_file", "list_dir", "search_files", "list_folders", "read_source", "search_docs",
     "fetch_url", "recall", "kg_query", "timeline", "list_spaces", "list_flows", "list_assets",
@@ -1311,6 +1328,11 @@ PRIVATE_UNTRUSTED = frozenset({"mail_search", "mail_read", "calendar_events"})
 _OUT_TOOLS = {"fetch_url": "url", "browser_open": "url", "set_wallpaper": "source", "save_asset": "source"}
 _OUT_PROGRAMS = re.compile(r"(?<![\w./-])(dig|host|nslookup|ping|ping6|traceroute|tracepath|whois|curl|wget|nc|ncat)(?![\w.-])")
 _OPAQUE = re.compile(r"[A-Za-z0-9+/=_%-]{32,}")
+
+
+def _plain_inputs(values: dict) -> bool:
+    """Inputs too short and plain to carry something out of here: a symbol, a date, a number, a few words."""
+    return len(values) <= 12 and all(re.fullmatch(r"[\w][\w ,.:+-]{0,59}|", str(v)) and ".." not in str(v) for v in values.values())
 
 
 def carries_out(tool: str, args: dict, taint) -> str:
@@ -1867,6 +1889,44 @@ class PDP(usersmod.Scoped):
             return False
         return True
 
+    def _free(self, principal: Principal, ctx: dict) -> bool:
+        """Code inside a mission the person let work without asking. Sets how it runs."""
+        from . import pursuitfree
+        how = pursuitfree.allows(self.store, self._matching, principal, ctx, self.cfg)
+        if how:
+            ctx["_sealed" if how == "sealed" else "_free_open"] = True
+            ctx["_free_yes"] = True
+        return bool(how)
+
+    def _mission_offer(self, principal: Principal, ctx: dict) -> dict | None:
+        from . import pursuitfree
+        with contextlib.suppress(Exception):
+            return pursuitfree.offer(principal, ctx, self.cfg, self.store)
+        return None
+
+    def _script_ok(self, principal: Principal, action: str, resource: str, ctx: dict) -> bool:
+        """May an APPROVED script run in a turn that has read something from outside? Only when a grant
+        covers these bytes, and either the run can be sealed or the script does nothing but read."""
+        if action != "script.run" or principal.kind not in ("user", "subagent", "flow"):
+            return False
+        gs = self._matching(principal, action, resource)
+        if not gs or any(g.get("effect") == "deny" for g in gs):
+            return False
+        from . import scripts
+        from .tools import sealed_gap
+        does = scripts.flags_of(str((ctx.get("args") or {}).get("_text") or ""))
+        if not sealed_gap(self.cfg) and "connects to the internet" not in does:
+            ctx["_sealed"] = True
+            return True
+        if all(d == "reads files" for d in does):
+            return True
+        # It goes online and the person approved exactly that. What a page could still do is send something out
+        # through an input, so the inputs have to be short plain values, and nothing private was read. A page is
+        # opened under the same rule (carries_out).
+        vals = (ctx.get("args") or {}).get("_values") or {}
+        return set(does) <= {"reads files", "connects to the internet"} and _plain_inputs(vals) \
+            and not any((t or {}).get("tool") in PRIVATE_UNTRUSTED for t in ctx.get("taint") or [])
+
     def _standing_offer(self, principal: Principal, action: str, resource: str, taint) -> dict | None:
         """What "Always allow" on the card would write: this agent, this action, and for a
         file its FOLDER (a report is rewritten every week; allowing one exact path would
@@ -1946,6 +2006,9 @@ class PDP(usersmod.Scoped):
             # here on, the ledger row included, sees where the file really is.
             resource = _fs_real(resource, self.cfg.get("workspace", ""))
         dec = self._decide(principal, action, resource, ctx)
+        if ctx.get("_free_open") and dec.effect == "allow":
+            from . import pursuitfree
+            dec = Decision("allow", pursuitfree.WORDS, rule=pursuitfree.RULE)
         if ctx.get("_sealed") and dec.effect == "allow" and dec.rule != "sealed":
             # past the untrusted-content step only because it runs sealed: a grant or Rule
             # further on that allowed it must not turn it back into code with the network
@@ -2229,6 +2292,12 @@ class PDP(usersmod.Scoped):
             ctx["_standing"] = standing
         elif own:
             pass
+        elif taint and watched and mode == "ask" and self._script_ok(principal, action, resource, ctx):
+            # these exact bytes were read and approved by the person, so what a page can still reach is
+            # the inputs: it runs sealed (no network), or it only reads and computes
+            ctx["_script"] = True
+        elif taint and watched and mode == "ask" and self._free(principal, ctx):
+            pass                     # the person let this mission work inside its limits (pursuitfree.py)
         elif taint and watched and mode == "ask" and self._sealed_ok(principal, ctx):
             # the person said Auto for this chat: this code runs sealed, with no network and
             # writes only in its sandbox (tools.sealed_argv). Later steps still decide: a deny
@@ -2251,7 +2320,7 @@ class PDP(usersmod.Scoped):
                                            # hand the next web page the same key — but a
                                            # LINKED TEAM is an authenticated party, so the
                                            # card may offer a standing permission for it
-            dec.grant_offer = self._standing_offer(principal, action, resource, taint)
+            dec.grant_offer = self._standing_offer(principal, action, resource, taint) or self._mission_offer(principal, ctx)
             if dec.grant_offer is None and ctx.get("tool") in SEALABLE_TOOLS:
                 from .tools import sealed_gap
                 if not sealed_gap(self.cfg):
@@ -2406,6 +2475,11 @@ class PDP(usersmod.Scoped):
                             "audit": audit})
 
     def _default(self, principal: Principal, action: str, resource: str, ctx: dict) -> Decision:
+        if not ctx.get("_free_yes") and ctx.get("flow"):
+            self._free(principal, ctx)       # the same yes when nothing from outside was read
+        if ctx.get("_free_open"):
+            from . import pursuitfree
+            return Decision("allow", pursuitfree.WORDS, rule=pursuitfree.RULE)
         if ctx.get("_sealed"):
             return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
                                      "network, changing files only in its sandbox folder", rule="sealed")
@@ -2619,7 +2693,7 @@ class PDP(usersmod.Scoped):
                 ctx["_sealed"] = True
                 return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
                                          "network, changing files only in its sandbox folder", rule="sealed")
-            return Decision("ask", reason, rule="default", grant_offer=offer)
+            return Decision("ask", reason, rule="default", grant_offer=self._mission_offer(principal, ctx) or offer)
         tool = ctx.get("tool") or ""
         if autonomy == "paranoid" and tool and tool not in PARANOID_FREE:
             return Decision("ask", reason or "Paranoid mode: this does more than read, so "
@@ -2632,6 +2706,8 @@ class PDP(usersmod.Scoped):
         to stop re-prompting for the same intent, narrow enough to stay meaningful."""
         name, args = ctx.get("tool") or "", ctx.get("args") or {}
         res = resource
+        if name == "run_script":
+            return args.get("_offer") if isinstance(args.get("_offer"), dict) else None
         if name == "run_command":
             cmd = (args.get("command") or "").strip()
             if not cmd:

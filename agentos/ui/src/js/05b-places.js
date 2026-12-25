@@ -37,7 +37,7 @@ var APP_WORDS={
   profile:['about me','what it knows','knowledge','memory','memories'],
   telegram:['bot'],
   teamchat:['messages','linked team','people'],
-  files:['documents','folder','workspace','downloads','deck','pptx'],
+  files:['scripts','python','saved code','documents','folder','workspace','downloads','deck','pptx'],
   chat:['conversation','conversations','talk','ask'],
   store:['install','marketplace','extensions'],
   studio:['build an app','make an app','editor'],

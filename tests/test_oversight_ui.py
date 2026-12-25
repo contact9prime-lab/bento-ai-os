@@ -216,7 +216,7 @@ def _draw(expr: str, d: dict, extra: dict | None = None) -> dict:
       const every=n=>n instanceof Node?[n,...n.kids.flatMap(every)]:Array.isArray(n)?n.flatMap(every):[];
       const text=n=>every(n).filter(e=>e.own).map(e=>e.own).join('\\n');
     """ + expr
-    r = subprocess.run([node, "-e", prog, json.dumps(d), json.dumps(extra or {})], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([node, "-", json.dumps(d), json.dumps(extra or {})], input="process.argv.splice(1,1);" + prog, capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr[-900:]
     return json.loads(r.stdout)
 

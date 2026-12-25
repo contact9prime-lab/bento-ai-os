@@ -82,6 +82,20 @@ CREATE TABLE IF NOT EXISTS stage_scenes (
 CREATE INDEX IF NOT EXISTS idx_stage_conv ON stage_scenes(conversation_id, created_at);
 -- A specialist built for one job (create_subagent temporary=true): kept only if the
 -- person says Keep; swept a day after it was made otherwise.
+CREATE TABLE IF NOT EXISTS scripts (    -- code your agents keep and run again (scripts.py)
+    name TEXT PRIMARY KEY,
+    heading TEXT NOT NULL,
+    about TEXT DEFAULT '',
+    inputs TEXT DEFAULT '[]',
+    sha TEXT DEFAULT '',             -- of the file as it was last saved here
+    made_by TEXT DEFAULT '',
+    conversation_id TEXT DEFAULT '',
+    space_id TEXT DEFAULT '',
+    created_at REAL, updated_at REAL,
+    tainted INTEGER DEFAULT 0,       -- written after reading something from outside, not approved yet
+    approved_sha TEXT DEFAULT '', approved_text TEXT DEFAULT '', approved_at REAL,
+    runs INTEGER DEFAULT 0, last_run REAL, last_ok INTEGER
+);
 CREATE TABLE IF NOT EXISTS temp_agents (
     name TEXT PRIMARY KEY,
     conversation_id TEXT,

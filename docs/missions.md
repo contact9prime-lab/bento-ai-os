@@ -23,7 +23,7 @@ section.
 Some things have no list of steps you could write down: fill a class, find ten customers, get a name
 known. Say what you want to reach and Bento works on it day after day.
 
-![A mission working on a goal: how it stands in one sentence, an invitation waiting for a yes, the number against what was expected, what it did, is doing and does next, and what it believes](screenshots/mission-goal.png)
+![A mission's page: it says it is working, on what and for how long, with each thing the agent on it did listed underneath](screenshots/mission-now-working.png)
 
 **Start one** in any of these ways:
 
@@ -56,8 +56,7 @@ asking, and its limits for a day.
    opens it, on a phone too.
 5. It sleeps for as long as makes sense, and wakes to decide again. **What wakes it** says what does.
 
-The strip on its page is that loop: **Goal, Measure, Limits, Prepare, What's next, Act, Sleep, Look back**,
-with the part it's at lit. Press one to see what it did there.
+The line under the banner is that round: **Study, Think, Work, Look back, Sleep**, with the part it's at lit.
 
 ![What it studied before it acted: each question with where it looked and what it found](screenshots/mission-goal-study.png)
 
@@ -69,15 +68,44 @@ a connected service or a switch in the room is kept exactly as it was going to b
 it in full. Your yes does that exact thing, once. A no is remembered. It's on the Brief and on your phone
 too, and it is dropped after three days, because by then the world it was written for has moved.
 
-**What the page shows.** One sentence on how it stands. What waits for you. The number, against a band of
-what an even pace would give. What it just did, is doing and does next. What it believes, each with how
-sure it is and why. While a step runs, **This minute** says who is on what and what came back. Under
-**What it did** is every decision; open one for what it expected, what happened and what it chose not to
-do, or show only the decisions, the results, what it changed its mind about, or what came from you.
+### What it's doing now
 
-![Every decision, newest first, with what it expected and what it didn't choose](screenshots/mission-goal-log.png)
+The top of its page says it in a few words, and so do your phone and the terminal:
 
-![The mission on a phone: how it stands, the invitation waiting for a yes, and the number under it](screenshots/mission-goal-phone.png)
+| It says | It means |
+|---|---|
+| **Working** | Somebody is on a step. Each thing they do is listed under it as it happens: what, on what, what came back and how long it took. |
+| **Studying**, **Thinking**, **Looking back** | It's finding out what it must know, choosing a step, or comparing what happened with what it expected. |
+| **Waiting for your yes** | It can't go on without you. What it wants to do is right there, with the buttons. |
+| **It has a question for you** | Tap an answer or write your own. It carries on with other work meanwhile, and says when. |
+| **Asleep until 14:20** | Nothing is running. It says why it sleeps, what it does next and what wakes it sooner. |
+
+![Waiting for your yes: the calculation it wants to run, with the answers in the banner](screenshots/mission-now-yes.png)
+
+Under that are its parts:
+
+- **What it thinks.** Every time it looked: what it saw, what it weighed up with the reason against each one, what it chose
+  and why, what it expected and what happened. What it means to do next is on top.
+- **Research.** Each question it asked itself, what it found, and links to where.
+- **Its data.** The records it keeps, the numbers it read, the files it made and how the number moved.
+- **What it knows.** What it believes and how sure it is, what its results taught it, and what's in Bento's memory for it.
+- **What it ran.** Every step with what was used and how long it took. **Show** opens each single thing it did.
+- **Goal and limits.** The finish, what it may do and what it may use up.
+
+![What it thinks: what it saw, the three things it weighed up, why it chose one and what came of it](screenshots/mission-thinks.png)
+
+![The same on a phone: waiting for a yes, working, a question, and every step it ran](screenshots/mission-now-phone.png)
+
+### Ask it anything
+
+Beside all of that is a box. *"Why not 26?"*, *"What did you find out?"*, *"What are you least sure of?"* It answers from what it did,
+found and thinks, and says when its record doesn't tell. Asking changes nothing; **Tell it** and **Change direction** do.
+
+The same question works everywhere else: ask your agent in Chat, on Telegram or WhatsApp, ask from
+[another AI app you connected](integrations.md), or `bento mission ask pottery "why not 26?"`.
+
+What the mission asks **you** comes to your phone too, with its answers as buttons on Telegram. A question that can wait doesn't
+come at night, between 22:00 and 8:00.
 
 **Steer it**, at any time:
 
@@ -88,7 +116,7 @@ do, or show only the decisions, the results, what it changed its mind about, or 
 | **Next** | *Do it now*, *Change it* or *Not this*. What you choose is what it does. |
 | **Stop this step** | Drops the step being done, and anything it had ready to send. |
 | **Change direction** | Say it in your words. It says back what it understood: what stops, what starts, what comes next and what that does to the goal. Nothing changes until you say yes. |
-| **Goal and ways** | Every way it has worked, with what came of it. *Go back to this* brings one back. |
+| **Goal and limits** | Every way it has worked, with what came of it. *Go back to this* brings one back. |
 | **How often it asks you** | Before every step, when it wants to change direction (how it starts), or never. What leaves this computer always asks. |
 
 ![A change of direction, said back before anything changes: what it stops, what it starts and what comes next](screenshots/mission-goal-turn.png)
@@ -106,7 +134,7 @@ agent: *"tell the pottery mission to stop the ads"*.
 | Minutes between looks | 5 | |
 
 Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
-starting limit is some five steps a day. Raise or lower it under **Goal and ways**.
+starting limit is some five steps a day. Raise or lower it under **Goal and limits**.
 
 ### It asks before it starts
 
@@ -139,13 +167,28 @@ the others'. What comes out is one brief:
 
 **Nothing new is made before you say yes.** Say no and it works with the people and tools it has. Want it another
 way? Write to it, and it thinks again. When the brief needs nothing new, it's used at once and you can read it
-under **Goal and ways**.
+under **Goal and limits**.
 
 ![The brief on a phone: how it would be done, how likely it is, and what a yes adds](screenshots/mission-brief-phone.png)
 
 A yes to the brief never covers spending, posting or sending. Those ask as always, unless you
 [allow a kind](#let-it-act-without-asking-inside-limits-you-set). It can cover calculations: on a machine with a
 sandbox they run sealed, with no network and nothing but the mission's work in reach. That ends when the mission does.
+
+### It works without asking, inside its limits
+
+You agree on the limits once, when it starts: how often it looks, how much AI it may use, how many messages. Inside them Claude Code,
+Codex, Antigravity or Bento's own agent gets on with it. Its calculations run without a question each time.
+
+- **Where the sandbox works** this is on from the start. A calculation has no internet and can change files only in the sandbox's folder.
+- **Where it can't start** (some computers have none) the start screen has a tick for it, off until you tick it, because the
+  calculations then run with your own access. Code that reads as deleting, installing, going online or touching keys still asks.
+- A card that does come has **Don't ask again in this mission** on it, on your phone as well.
+- **Goal and limits** → *Working without asking* turns it off again. It ends when the mission does.
+
+What leaves this computer isn't part of it. A message, a post or an order still asks, or keeps to what you allow next.
+
+A script it means to use again is [kept as a file](files.md#scripts-your-agents-keep), and your yes to that covers it until it changes.
 
 ### Let it act without asking, inside limits you set
 
@@ -168,7 +211,7 @@ did. Anything else is kept for you as before, with the reason: *"This is 31.50, 
 - It holds after the mission has read web pages too, for exactly that kind and amount.
 - Email, switches in the room and anything the [ethics check](security.md) wants typed always ask. A rule in
   Permissions that refuses something still refuses it.
-- **Take it back** under **Goal and ways**, at any time.
+- **Take it back** under **Goal and limits**, at any time.
 
 ![An order that would pass the day's limit: it waits, and says which limit it would pass](screenshots/mission-allow-over.png)
 
@@ -190,7 +233,7 @@ would have paid.
 
 ### The services it may use
 
-Tick the connected services a mission may use when you start it, or later under **Goal and ways**. That lets
+Tick the connected services a mission may use when you start it, or later under **Goal and limits**. That lets
 its agents look things up there by themselves. It isn't a permission to change anything: that asks, or keeps
 to what you allowed.
 
@@ -215,12 +258,15 @@ sends it twice. A stretch when the computer was off is not held against a step.
 - Looking things up on the web needs an agent app as your brain (Claude Code, Codex or Antigravity). Without
   one it says which questions it couldn't answer.
 - When a goal looks out of reach it says so, and why. It keeps going unless you tell it otherwise.
-- Its team, permissions and runs are an ordinary mission's, under **Goal and ways**.
+- Its team, permissions and runs are an ordinary mission's, under **Goal and limits**.
 
 ```
 bento mission start "Fill my Thursday class: 40 students by the end of February"
 bento mission                                # each one, and what waits for you
 bento mission show pottery --why             # what it did, why, and what it expected
+bento mission look pottery thinking          # or now, research, data, knows, ran
+bento mission ask pottery "why did you stop the ads?"
+bento mission free pottery                   # calculations without asking; ask-each puts the question back
 bento mission yes 7cc52a3923                 # or no, or answer ID "ten at most"
 bento mission say pottery "weekday evenings only"
 bento mission redirect pottery "sell whole evenings to companies"   # it says back what it understood

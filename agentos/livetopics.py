@@ -41,7 +41,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/office": ("company",),
     "/api/memories": ("knowledge",), "/api/kg": ("knowledge",), "/api/soul": ("knowledge",),
     "/api/knowledge": ("knowledge",),
-    "/api/files": ("files",), "/api/assets": ("files",),
+    "/api/files": ("files",), "/api/scripts": ("files",), "/api/assets": ("files",),
     "/api/brief": ("brief", "goals"), "/api/self": ("brief",),
     "/api/train": ("train",),
     "/api/goals": ("goals", "brief"),
@@ -91,7 +91,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "set_office": ("company",), "new_company": ("company", "agents", "missions"), "add_to_company": ("company", "agents"),
     "open_company": ("company", "agents", "missions"),
     "show_scene": ("stage",), "show_big": ("stage",),
-    "write_file": ("files",), "save_report": ("files",), "make_document": ("files",), "make_deck": ("files",), "make_sheet": ("files",), "make_page": ("files",),
+    "write_file": ("files",), "save_script": ("files",), "save_report": ("files",), "make_document": ("files",), "make_deck": ("files",), "make_sheet": ("files",), "make_page": ("files",),
 }
 
 #: how long changes are gathered into one message

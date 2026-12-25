@@ -197,6 +197,8 @@ def test_sealed_code_is_that_missions_and_ends_with_it(w, monkeypatch):
     pdp = policy.PDP(w.cfg, w.store)
     who, code = policy.Principal("subagent", "backtester"), {"code": "print(sum(range(9)))"}
     ask = lambda flow, c=code: pdp.decide_tool(who, "run_python", c, "risky", base_risk="risky", surface="task", taint=[{"tool": "fetch_url", "source": "x"}], flow=flow)  # noqa: E731
+    from agentos import pursuitfree
+    pursuitfree.off(w.store, p["flow"])                              # the wider yes has its own test (test_pursuit_free.py)
     assert ask(p["flow"]).effect == "ask"
     pm.answer(w.store, pm.asks(w.store, p["id"])[0]["id"], True, now=w.t)
     p = look(w, p)

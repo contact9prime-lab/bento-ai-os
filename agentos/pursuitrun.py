@@ -29,7 +29,7 @@ import contextlib
 import json
 import time
 
-from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
+from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -529,7 +529,7 @@ class Engine:
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
                  + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
                  + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
-                 + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                 + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} {free.brief(self.cfg, self.store, p['flow'])}Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen. When the step is to order, send, post or switch something, CALL that tool yourself with the exact "
                    "values: Bento keeps that exact call and asks the person, or does it when they allowed it. Asking for it in words does nothing. A question for the person goes in your answer as "
                    "a line starting QUESTION:. Finish everything else and say what is waiting.")

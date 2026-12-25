@@ -84,6 +84,7 @@ UNTRUSTED_TOOLS = {
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
                   "find_tools", "find_services",   # when its answer lists a server from the open registry
+                  "mission_status",                # a mission's record holds what the pages it read said
                   "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
@@ -106,6 +107,8 @@ def _untrusted_source(name: str, args: dict) -> str:
         return f"MCP server ({name[4:].split('_')[0]})"
     if name.startswith("ocp_"):
         return f"OpenClaw plugin ({name[4:].split('_')[0]})"
+    if name == "run_script":
+        return f"what the script {str(args.get('name') or '')[:60]} fetched"
     if name in ("run_command", "run_python", "terminal_send"):
         from .tools import FETCHES, shell_fetches
         if name == "run_python":
@@ -141,6 +144,15 @@ def _browser_site() -> str:
         return ""
 
 
+def shown_args(name: str, args: dict) -> dict:
+    """A call's arguments as a screen, a log and the ledger show them: a kept script's text and hash are
+    the gate's, and a page has its name and inputs."""
+    if name == "run_script":
+        from .scripts import public
+        return public(args)
+    return args
+
+
 def is_untrusted(name: str, args: dict | None = None) -> bool:
     """Is this tool's output somebody else's words? A shell command counts when it
     fetches from outside (curl, wget, a URL, git clone): its output is a web page as
@@ -155,6 +167,10 @@ def is_untrusted(name: str, args: dict | None = None) -> bool:
     if name == "run_python" and args:
         from .tools import FETCHES, shell_fetches
         code = str(args.get("code") or "")
+        return bool(FETCHES.search(code) or shell_fetches(code))
+    if name == "run_script" and args:
+        from .tools import FETCHES, shell_fetches
+        code = str(args.get("_text") or "")
         return bool(FETCHES.search(code) or shell_fetches(code))
     if name == "terminal_send" and args:
         # a line typed into a shared terminal is a shell command like any other
@@ -227,6 +243,9 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
             except Exception:
                 pass
         user_mems = pinned + picked
+    # which scripts are kept, under which heading (scripts.py): looked at before code is written again
+    from . import scripts as _scripts
+    mem_text += _scripts.note(store, space_id)
     if space_id:
         # The agent has to know which space it is in, or it cannot decide where
         # to file what it learns, and "save this" becomes ambiguous.
@@ -1427,6 +1446,18 @@ class Agent:
             # which surface moves and which chat goes with it: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if not str(k).startswith("_")},
                     "_surface": self.surface or "gui", "_conv": self.conversation_id or ""}
+        if name in ("run_script", "save_script"):
+            args = {k: v for k, v in args.items() if not str(k).startswith("_")}
+            from . import scripts as _scripts
+            if name == "run_script":
+                # WHAT would run: the file's own bytes and its inputs, read here, so the gate decides, the
+                # card shows and the tool runs the same thing (scripts.py). Never the model's word for it.
+                args.update(_scripts.gate(self.cfg, self.toolbox.store, args, self.conversation_id or "",
+                                          (self.principal.kind, self.principal.id)))
+            else:
+                args.update({"_by": self.principal.id or self.cfg.get("agent_name") or "your agent",
+                             "_conv": self.conversation_id or "", "_space": self.space_id or "",
+                             "_taint": bool(self.taint)})
         if name == "replay_recording":
             # WHICH recording: looked up here from the name, so the gate decides the one that
             # runs and the card shows its real steps (a model that could name an id could have
@@ -1612,10 +1643,25 @@ class Agent:
         # The sandbox is on and cannot start here: code runs only on a person's yes, each time, with
         # no remember and whatever a grant or the autonomy says. tools.run_command refuses without it.
         jail_gap = tools_mod.jail_gap(self.cfg) if name in tools_mod.JAILED_TOOLS and dec.effect != "deny" else ""
-        if jail_gap:
+        # ...except a script whose exact bytes a person read and approved: that yes is the one asked for here
+        kept = bool(name == "run_script" and dec.effect == "allow" and self.toolbox.pdp
+                    and (self.toolbox.pdp.grant_row(dec.rule) or {}).get("action") == "script.run") \
+            or dec.rule == "mission-free"           # a mission let work without the sandbox (pursuitfree.py)
+        if name == "run_script" and args.get("_err") and dec.effect != "deny":
+            dec.effect, dec.grant_offer, jail_gap = "allow", None, ""      # nothing would run: the tool says why
+        if jail_gap and not kept:
             dec.effect = "ask"
-            dec.grant_offer = None
+            dec.grant_offer = dec.grant_offer if (dec.grant_offer or {}).get("mission") else None
             must_person = jail_gap
+            if name == "run_script":
+                dec.grant_offer = args.get("_offer") or None
+        if dec.effect == "ask" and dec.rule != "ethics" and self._was_offered("save_script"):
+            # the same code with other values, and a person was asked about it before: it is sent back to be
+            # kept as a script, which they approve once, rather than put in front of them again
+            from . import scripts as _scripts
+            from . import users as _um
+            if _scripts.again(_um.current() or "", name, args):
+                dec.effect, dec.reason = "deny", _scripts.SAVE_FIRST
 
         approved = None
         _started = time.time()
@@ -1627,9 +1673,9 @@ class Agent:
             held = pursuit.held(self.toolbox.store, self.flow, name, args, base, (self.principal.kind, self.principal.id),
                                 getattr(self, "run_id", ""), self.taint, typed=dec.rule == "ethics")
         if dec.effect == "deny":
-            output = f"[denied] {dec.reason or reason}"
+            output = dec.reason if dec.reason.startswith("[not run]") else f"[denied] {dec.reason or reason}"
         elif held:
-            await self.emit({"type": "tool_start", "call_id": call_id, "name": name, "args": args,
+            await self.emit({"type": "tool_start", "call_id": call_id, "name": name, "args": shown_args(name, args),
                              "detail": tool_detail(name, args), "pending_approval": False})
             # allowed in advance by the person, inside its amounts: the same code that carries out a
             # yes on a card does it now, through the whole gate again (server._pursuit_do)
@@ -1638,7 +1684,7 @@ class Agent:
             why = dec.reason or reason
             fab = getattr(self.toolbox, "fabric", None)
             await self.emit({"type": "tool_start", "call_id": call_id, "name": name,
-                             "args": args, "detail": tool_detail(name, args),
+                             "args": shown_args(name, args), "detail": tool_detail(name, args),
                              "pending_approval": True})
             from .policy import _ASKED, _CALL, _NEEDS_PERSON, _SAID
             tok = _NEEDS_PERSON.set(must_person) if must_person else None
@@ -1678,6 +1724,9 @@ class Agent:
                           f"grant or the autonomy level does not answer it. Tell the user what you "
                           f"wanted to do, why, and what it would remove.")
             elif approved:
+                if name == "run_script":
+                    from . import scripts as _scripts
+                    _scripts.approved(self.toolbox.store, args)
                 await self._checkpoint(name, args)
                 tok_jail = tools_mod._jail_waived.set(True) if jail_gap else None
                 try:
@@ -1715,15 +1764,18 @@ class Agent:
                           "and why.")
         else:
             await self.emit({"type": "tool_start", "call_id": call_id, "name": name,
-                             "args": args, "detail": tool_detail(name, args),
+                             "args": shown_args(name, args), "detail": tool_detail(name, args),
                              "pending_approval": False})
             await self._checkpoint(name, args)
             # Auto in this chat (policy._sealed_ok): the code runs with no network and writes only
             # in its sandbox, decided by the gate's rule, never by what the model sent
             seal = tools_mod.sealed_run.set(True) if dec.rule == "sealed" and name in tools_mod.SEALABLE else None
+            tok_jail = tools_mod._jail_waived.set(True) if jail_gap and kept else None
             try:
                 output = await self._execute(name, args)
             finally:
+                if tok_jail is not None:
+                    tools_mod._jail_waived.reset(tok_jail)
                 if seal is not None:
                     tools_mod.sealed_run.reset(seal)
             if seal is not None and isinstance(output, str):
@@ -1777,7 +1829,7 @@ class Agent:
                 outcome=("held" if held else "denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
                 detail="" if ok else output[:400],
                 duration_ms=int((time.time() - _started) * 1000))
-        self.toolbox.store.log("tool", name, {"args": args, "ok": ok, "level": level,
+        self.toolbox.store.log("tool", name, {"args": shown_args(name, args), "ok": ok, "level": level,
                                               "principal": self.principal.label,
                                               "decision": dec.rule},
                                conversation_id=self.conversation_id,

@@ -14651,7 +14651,7 @@ async def api_approvals(limit: int = 80):
         ref = str(g.get("source_ref") or "")
         if g.get("revoked_at") or g.get("source") == "definition":
             continue
-        if ref.startswith("conv:") or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
+        if ref.startswith(("conv:", "script:", "mission:")) or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
             g = dict(g)
             g["expired"] = bool(g.get("expires_at")) and g["expires_at"] < time.time()
             g["kept"] = not g.get("expires_at") and not ref.startswith("conv:")
@@ -14666,7 +14666,10 @@ async def api_approvals(limit: int = 80):
                       "reason": r.get("reason") or "", "conversation_id": r.get("conversation_id") or "",
                       "answer": ("allowed" if out == "ok" else "waiting" if not out
                                  else "not done" if out in ("denied", "error") else out)})
-    return {"remembered": remembered, "asked": asked}
+    from . import pursuit as _pm
+    _pm.ensure(store)
+    names = {x["flow"]: x["title"] for x in store.db.execute("SELECT flow, title FROM pursuits")}
+    return {"remembered": remembered, "asked": asked, "missions": names}
 
 
 @app.put("/api/grants/{gid}")
@@ -27208,6 +27211,7 @@ async def _pursuits_tick(uid: str) -> None:
             _pursuit_task(_pursuit_do(uid, a["id"]))
         for p in due[:max(0, PURSUITS_AT_ONCE - len(e.live))]:
             _pursuit_task(_pursuit_look(uid, e, p["id"]))
+        await _pursuit_phones(uid)                                   # one asked at night, or before a restart
     except Exception as ex:                                          # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"missions: {type(ex).__name__}: {ex}"[:300])
@@ -27295,10 +27299,49 @@ async def _pursuit_look(uid: str, e, pid: str) -> None:
             new = [a for a in pm.asks(store, pid) if a["id"] not in had]
             if new:
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+                await _pursuit_phones(uid)
             if p and p["state"] != before and p["state"] in ("reached", "ended"):
                 briefmod.add(store, p["flow"], "", "done" if p["state"] == "reached" else "fyi", f"{p['title']}: {p['state']}", body=p["end_why"],
                              key="missionend:" + pid, source={"type": "mission", "ref": "", "mission": pid, "place": "mission:" + pid}, space_id=p["space_id"])
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+
+
+#: A question that can wait isn't sent to a phone at night. What the work can't go on without is.
+PURSUIT_DAY = (8, 22)
+
+
+async def _pursuit_phones(uid: str) -> int:
+    """What a mission asks reaches the person's phones when it asks, with the Brief's own buttons, once each.
+    An approval card already goes there by itself (request_approval)."""
+    pm, store, n = _pursuit(), state["store"], 0
+    phones = _approval_phones("")
+    if not phones:
+        return 0
+    hour = time.localtime().tm_hour
+    for p in pm.listing(store, "active"):
+        for a in pm.asks(store, p["id"]):
+            if a["told"] or (a["kind"] != "action" and not PURSUIT_DAY[0] <= hour < PURSUIT_DAY[1]):
+                continue
+            store.db.execute("UPDATE pursuit_asks SET told=1 WHERE id=?", (a["id"],))
+            store.db.commit()
+            if time.time() - a["at"] > 86400:
+                continue
+            v = pm.ask_view(p, a, time.time())
+            item = next((dict(x) for x in store.db.execute("SELECT id, options FROM brief_items WHERE key=? ORDER BY created_at DESC LIMIT 1", ("mission:" + a["id"],))), None)
+            opts = json.loads(item["options"] or "[]") if item else []
+            if any(len(f"br:{item['id']}:decide:{o}".encode()) > 64 for o in opts):          # Telegram cuts a button's answer there: words instead
+                opts = []
+            choices = [str(c) for c in (a["args"].get("choices") or [])][:4]
+            words = f"\U0001F3F3\uFE0F {p['title']}\n\n{v['title']}" + (f"\n{v['sub']}" if v.get("sub") else "") + (f"\nFor example: {'; '.join(choices)}" if choices and not opts else "")
+            for channel, key in phones:
+                with contextlib.suppress(Exception):
+                    if channel == "telegram":
+                        rows = [[{"text": o[:30], "callback_data": f"br:{item['id']}:decide:{o}"[:64]}] for o in opts] if item else []
+                        await state["telegram"].send_brief(words + "\n\n" + ("Tap an answer, or say it in your own words." if rows else "Answer here in your own words, or ask me anything about it."), rows, int(key))
+                    else:
+                        await state["whatsapp"].send(words + "\n\nAnswer here in your own words, or ask me anything about it.", key)
+            n += 1
+    return n
 
 
 async def _pursuit_turn(uid: str, e, pid: str) -> None:
@@ -27420,7 +27463,20 @@ def _pursuit_live(p: dict) -> dict | None:
 
 
 def _pursuit_view(p: dict, full: bool = False) -> dict:
-    return _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p))
+    return _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p), cards=_pursuit_cards(p))
+
+
+def _pursuit_cards(p: dict) -> list[dict]:
+    """The approval cards open for this mission's runs, oldest first: its step waits on them."""
+    uid = usersmod.current() if usersmod.enabled() else ""
+    out = []
+    for aid, e in (state.get("pending_approvals") or {}).items():
+        if e.get("flow") == p["flow"] and (e.get("uid") or "") == uid:
+            c = e.get("card") or {}
+            run = state["store"].fabric_run(e.get("run_id") or "") or {}
+            out.append({"id": aid, "name": e.get("name") or "", "goal": c.get("goal") if not c.get("said") else _pursuit().tool_words(e.get("name") or ""), "who": (run.get("ref") if run.get("parent_run") else "") or "Bento",
+                        "at": e.get("asked_at") or 0})
+    return sorted(out, key=lambda x: x["at"])
 
 
 def _pursuit_or_404(pid: str):
@@ -27488,6 +27544,35 @@ async def api_pursuit(pid: str):
     return _pursuit_view(p, full=True) if p else JSONResponse(_NO_PURSUIT, status_code=404)
 
 
+@app.get("/api/pursuits/{pid}/mind")
+async def api_pursuit_mind(pid: str, part: str = "thinking", step: str = ""):
+    """What it thinks, studied, keeps, knows and ran (pursuitmind.py), one part at a time."""
+    from . import pursuitmind as mind
+    p, store, cfg, now = _pursuit_or_404(pid), state["store"], state["cfg"], time.time()
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    read = {"thinking": lambda: {"thoughts": mind.thoughts(store, p, now, 40)}, "research": lambda: mind.research(cfg, store, p), "data": lambda: mind.data(cfg, store, p),
+            "knows": lambda: mind.knows(cfg, store, p), "ran": lambda: {"steps": mind.ran(cfg, store, p, now, step)}}.get(part)
+    return {"part": part, **read()} if read else JSONResponse({"error": "thinking, research, data, knows or ran"}, status_code=400)
+
+
+@app.post("/api/pursuits/{pid}/ask")
+async def api_pursuit_ask(pid: str, body: dict):
+    """A question about it, answered from its own record by the AI with no tools. It changes nothing."""
+    from . import pursuitmind as mind, teamlink
+    p, store = _pursuit_or_404(pid), state["store"]
+    q = teamlink.plain((body or {}).get("text"), 900, newlines=True).strip()
+    if not p or len(q) < 2:
+        return JSONResponse(_NO_PURSUIT if not p else {"error": "write what you want to know"}, status_code=404 if not p else 400)
+    text, _who, why = await execmod.ask_fenced(
+        state["cfg"], state["toolbox"], [{"role": "system", "content": mind.ANSWER}, {"role": "user", "content": mind.answer_prompt(state["cfg"], store, p, q, time.time(), _pursuit_live(p), _pursuit_cards(p))}],
+        principal=Principal("system", f"mission-{p['flow']}"), surface="gui", timeout=150)
+    if why or not (text or "").strip():
+        return JSONResponse({"error": why or "it gave no answer. Try again."}, status_code=502)
+    mind.talked(store, p["id"], q, text, time.time())
+    return {"q": q, "a": _pursuit().para(text, 4000)}
+
+
 @app.post("/api/pursuits/{pid}/seen")
 async def api_pursuit_seen(pid: str):
     p = _pursuit_or_404(pid)
@@ -27547,10 +27632,18 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "disallow":
             if not pursuitallow.off(store, p["id"], str(b.get("id") or ""), now=now):
                 raise pm.PursuitError("that isn't allowed any more already")
+        elif act in ("free", "ask"):
+            # its calculations: one yes for the mission, or a question each time (pursuitfree.py)
+            from . import pursuitfree
+            if act == "free":
+                pursuitfree.on(store, p["flow"], bool(pursuitfree.gap(state["cfg"])))
+            else:
+                pursuitfree.off(store, p["flow"])
+            pm.note(store, p["id"], "you", "You let it work without asking, inside its limits." if act == "free" else "You asked to be asked before each calculation.", now)
         elif act == "floor":
             pursuitallow.set_floor(store, p["id"], str(b.get("read") or ""), str(b.get("path") or ""), b.get("low"), now)
         else:
-            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow or floor")
+            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free or ask")
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, act)
@@ -27746,6 +27839,67 @@ async def _project_fire(owner: str, rule: dict, ev: dict) -> None:
             await _start_flow(flow, pm.trigger_text(ev.get("project", ""), ev),
                               origin={"surface": "repo", "ref": f"{ev.get('project')}/{ev.get('event')}"},
                               trigger_id=rule["id"], tainted=True)
+
+
+# ---- scripts your agents keep (scripts.py). A person looks, approves, takes the yes back and removes;
+# no agent tool does any of the last three.
+def _script_view(row: dict, full: bool = False) -> dict:
+    from . import scripts as sc
+    st = sc.state(state["cfg"], state["store"], row)
+    out = {k: row.get(k) for k in ("name", "heading", "about", "inputs", "made_by", "conversation_id", "created_at",
+                                   "updated_at", "runs", "last_run", "last_ok")}
+    out.update({"path": str(sc.path_of(state["cfg"], row)), **{k: st.get(k) for k in ("state", "words", "does", "bound", "lines")}})
+    if full:
+        out.update({"text": st.get("text", ""), "changed": sc.changes(row, st.get("text", ""))})
+    return out
+
+
+@app.get("/api/scripts")
+async def api_scripts():
+    from . import scripts as sc
+    return {"scripts": [_script_view(r) for r in sc.rows(state["store"])], "folder": str(sc.root(state["cfg"]))}
+
+
+@app.get("/api/scripts/{name}")
+async def api_script(name: str):
+    from . import scripts as sc
+    r = sc.get(state["store"], name)
+    return _script_view(r, True) if r else JSONResponse({"error": "there is no such script"}, status_code=404)
+
+
+@app.post("/api/scripts/{name}/{act}")
+async def api_script_act(name: str, act: str, request: Request):
+    """approve, or take-back: the person's, from the page."""
+    from . import scripts as sc
+    store = state["store"]
+    r = sc.get(store, name)
+    if not r or act not in ("approve", "take-back"):
+        return JSONResponse({"error": "there is no such script"}, status_code=404)
+    if act == "approve":
+        # the version that was on the screen: one that changed since is shown again first
+        try:
+            b = await request.json() or {}
+        except ValueError:
+            b = {}
+        now = sc.state(state["cfg"], store, r)
+        if str(b.get("text") or "") != now.get("text"):
+            return JSONResponse({"error": "it changed while you were reading. Here is the new one."}, status_code=409)
+        got = sc.approve(state["cfg"], store, r["name"])
+        if not got["ok"]:
+            return JSONResponse({"error": got["error"]}, status_code=409)
+    else:
+        sc.take_back(store, r["name"])
+    await state["broadcast_user"]({"type": "grants"}, usersmod.current() or "")
+    return _script_view(sc.get(store, name), True)
+
+
+@app.delete("/api/scripts/{name}")
+async def api_script_delete(name: str):
+    from . import scripts as sc
+    ok = sc.remove(state["cfg"], state["store"], name)
+    if ok:
+        _ledger("script.delete", f"script:{name[:60]}", "removed by you")
+    return {"ok": ok}
 
 
 @app.get("/api/recordings")

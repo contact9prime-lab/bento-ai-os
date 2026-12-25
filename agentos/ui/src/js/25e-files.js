@@ -26,10 +26,10 @@ function fileRow(e,w,body){
 async function renderFiles(body,w){
   w.path=w.path||'';w.place=w.place||'';
   const keep=kKeep(body),old=body.querySelector('[data-files]'),top=old&&old.dataset.files===w.place+'/'+w.path?old.scrollTop:0,home=!w.path&&!w.place;
-  let d,lately=[],all=[];
+  let d,lately=[],all=[],kept=[];
   try{
-    const [r,l]=await Promise.all([fetch('/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'')),home?apiJSON('/api/files/recent?limit=100').catch(()=>({})):{}]);
-    d=await r.json();all=l.files||[];lately=all.slice(0,8);
+    const [r,l,sc]=await Promise.all([fetch('/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'')),home?apiJSON('/api/files/recent?limit=100').catch(()=>({})):{},home?apiJSON('/api/scripts').catch(()=>({})):{}]);
+    d=await r.json();all=l.files||[];kept=sc.scripts||[];lately=all.slice(0,8);
     if(!r.ok&&w.place){w.place='';w.path='';return renderFiles(body,w)}      // a share taken away while this window was open
   }catch(e){return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'folder',title:'Your files couldn\u2019t be read',body:'The server didn\u2019t answer.',action:kBtn('Try again',()=>renderFiles(body,w))}))))}
   w.path=d.path||'';
@@ -40,7 +40,7 @@ async function renderFiles(body,w){
   const where=segs.length||w.place?kLinks('',[[here.label,''],...segs.map((s,i)=>[s,segs.slice(0,i+1).join('/')])].map(([t,p])=>kInLink(t,()=>again(p)))):null;
   const list=d.error?kNote(d.error,'warn'):d.entries.length?kList(d.entries.map(e=>fileRow(e,w,body))):kEmpty({icon:'folder',title:'Nothing in here yet',body:'What you or '+agentName()+' save in this folder shows here.'});
   const pick=places.length>1?kTabs(places.map(p=>({id:p.root||'-',label:p.label})),w.place||'-',id=>again('',id==='-'?'':id)):null;
-  rest.append(...[home&&lately.length?kSec({title:'Lately'},kGrid(230,lately.map(fileCard))):null,
+  rest.append(...[home&&lately.length?kSec({title:'Lately'},kGrid(230,lately.map(fileCard))):null,home?scriptsSec(kept):null,
     kSec({title:home?'Folders':segs[segs.length-1]||here.label,sub:here.mode==='ro'?'You can read these. Changing them is off.':''},where,list)].filter(Boolean));
   const root=kRoot(kPage({},home?kHead({say:true,title:lately.length?(week>99?'A hundred files or more made or changed this week.':week?kNumWord(week)+(week===1?' file':' files')+' made or changed this week.':'Everything you\u2019ve kept.'):'Your files will be here.',
       sub:'Your workspace, and what '+agentName()+' and your agents make in it.'}):null,pick,find,hits,rest));

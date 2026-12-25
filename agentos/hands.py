@@ -51,7 +51,7 @@ GROUPS = {
     "Files": ["read_file", "write_file", "list_dir", "search_files", "list_folders", "share_folder",
               "save_report"],
     "Web": ["fetch_url"],
-    "Shell & code": ["run_command", "run_python", "run_tests", "run_evals"],
+    "Shell & code": ["run_command", "run_python", "save_script", "run_script", "list_scripts", "run_tests", "run_evals"],
     "Git": ["git_status", "git_log", "git_diff", "git_init", "git_commit", "git_branch",
             "git_remote_set", "git_push", "git_pull", "git_clone", "export_app_to_git"],
     "Memory": ["remember", "remember_way", "recall", "forget", "kg_add", "kg_query", "timeline"],
@@ -75,7 +75,7 @@ GROUPS = {
 
 #: The tools a shell-shaped reach comes from: said out loud in the editor, because a
 #: profile's folders bound the FILE tools and not a command line.
-SHELL_TOOLS = ("run_command", "run_python", "run_tests")
+SHELL_TOOLS = ("run_command", "run_python", "run_script", "run_tests")
 
 READ_ONLY_TOOLS = ["read_file", "list_dir", "search_files", "list_folders", "fetch_url", "recall",
                    "kg_query", "timeline", "list_assets", "get_asset", "system_info", "search_docs",
@@ -121,6 +121,8 @@ def normalize(spec: dict | None) -> dict:
     `*` (anywhere the machine allows), `@workspace`, or a full path (`~` allowed)."""
     s = dict(spec or {})
     tools = [str(t).strip() for t in (s.get("tools") if s.get("tools") is not None else ["*"]) if str(t).strip()]
+    if "run_python" in tools:            # may run code: may keep it and run it again (scripts.py), each run still decided
+        tools += [t for t in ("save_script", "run_script", "list_scripts") if t not in tools]
     folders = []
     for f in (s.get("folders") if s.get("folders") is not None else [{"path": "*", "mode": "rw"}]):
         f = f if isinstance(f, dict) else {"path": str(f), "mode": "rw"}

@@ -84,7 +84,7 @@ async def walk(b, book, env):
 
     async def settled(n=60):
         return await until("it settles", lambda: one()["doing"]["title"] == "Sleeping", n)
-    money = lambda: next((a for a in one()["waiting"] if a.get("risk") == "money"), None)          # noqa: E731
+    money = lambda: next((a for a in sorted(one()["waiting"], key=lambda a: -a.get("at", 0)) if a.get("risk") == "money"), None)          # noqa: E731
 
     d = call("POST", "/api/pursuits/draft", {"text": "Turn my 100 dollars into 500 by trading shares, by yourself"})
     check(d["services"] == ["broker"] and "money" in d["risks"], "the draft names the broker and says money")
@@ -138,9 +138,10 @@ async def walk(b, book, env):
     check(any("below 90" in x for x in one()["wakes"]), f"it says what would wake it early: {one()['wakes']}")
     await both("pursuitTab('plan');setTimeout(()=>[...document.querySelectorAll('.k-card')].find(c=>c.textContent.startsWith('What it may do'))?.scrollIntoView(),900)", 2200)
     await shot("may")
-    await both("pursuitTab('did')")
+    await both("pursuitTab('ran')")
     await shot("done")
-    call("POST", f"/api/pursuits/{pid}/do", {"action": "wake"})
+    if not money():
+        call("POST", f"/api/pursuits/{pid}/do", {"action": "wake"})
     a = await until("over the day's limit it asks", money, 60)
     check("45 a day" in a.get("sub", "") and len(orders()) == 2, "and says which limit: " + a.get("sub", "")[:120].replace("\n", " "))
     await settled()
@@ -154,7 +155,7 @@ async def walk(b, book, env):
     from_db = "from agentos.memory import Store;s=Store();s.db.execute('UPDATE pursuit_reads SET at=at-3600');s.db.commit()"
     subprocess.run([PY, "-c", from_db], cwd=TREE, env=env, check=True)          # an hour passes since it was read
     call("POST", f"/api/pursuits/{pid}/do", {"action": "wake"})
-    a = await until("at the stop it asks instead", money, 60)
+    a = await until("at the stop it asks instead", lambda: next((x for x in one()["waiting"] if "your stop" in x.get("sub", "")), None), 60)
     check("at your stop of 80" in a.get("sub", "") and "quity" in a.get("sub", "") and not one()["allows"] and len(orders()) == 3, "and every money yes is taken back: " + a.get("sub", "")[:140].replace("\n", " "))
     await settled()
     await both(f"pursuitOpen('{pid}')", 2200)

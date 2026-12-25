@@ -2168,7 +2168,8 @@ async def install(note=None) -> tuple[bool, str]:
 # the lead builds a specialist for it (the person approves it the first time it works) or
 # asks the person for the ability. Reported as "Aria has a lot of other agents to build the
 # tool but it isn't using that" and a Research memo that stopped at "no shell or Python".
-TEAM_TOOLS = ("delegate", "huddle", "department_task", "create_flow", "list_flows", "schedule_task",
+TEAM_TOOLS = ("run_script", "list_scripts", "save_script",      # code kept once and approved once (scripts.py)
+              "delegate", "huddle", "department_task", "create_flow", "list_flows", "schedule_task",
               "create_subagent", "request_capability", "linked_teams",
               # the work asked for is another company's, or no company's: the lead offers to
               # open that one or start one, and the person answers on a card (company.others_note)
@@ -3285,6 +3286,16 @@ def _why(event: dict, run: Run) -> str:
     return f"the executor stopped: {subtype or 'no reason given'}"
 
 
+def code_words(code: str) -> str:
+    """What a piece of Python is, in a few words: its first comment, else its size and the files it names."""
+    lines = [x.strip() for x in code.splitlines() if x.strip()]
+    said = next((x.lstrip("# ").strip() for x in lines[:4] if x.startswith("#") and not x.startswith("#!")), "")
+    if said:
+        return said[:90]
+    files = list(dict.fromkeys(re.findall(r"""['"]([\w./-]{1,60}\.[A-Za-z]{2,5})['"]""", code)))[:2]
+    return f"{len(lines)} line{'s' if len(lines) != 1 else ''}" + (", with " + " and ".join(Path(f).name for f in files) if files else "")
+
+
 def tool_detail(name: str, args: dict) -> str:
     """What a delegated tool call is actually doing, in a few words.
 
@@ -3319,6 +3330,14 @@ def tool_detail(name: str, args: dict) -> str:
     if name in ("Bash", "run_command"):
         cmd = s("description") or s("command", "CommandLine")
         return cmd[:90] + ("…" if len(cmd) > 90 else "")
+    if name in ("mission_db_query", "mission_db_run"):
+        named = list(dict.fromkeys(re.findall(r"(?i)\b(?:from|into|update|join)\s+[\"`]?(\w+)", str(args.get("sql") or args.get("query") or ""))))
+        return ", ".join(x.replace("_", " ") for x in named[:3])
+    if name == "run_python":
+        return code_words(str(args.get("code") or ""))
+    if name == "run_script":
+        given = args.get("inputs") if isinstance(args.get("inputs"), dict) else {}
+        return s("name", "script") + (" with " + ", ".join(f"{k} {str(v)[:24]}" for k, v in list(given.items())[:3]) if given else "")
     if name in ("Glob", "Grep", "search_files"):
         pat = s("pattern", "query")
         where = s("path", "glob")
