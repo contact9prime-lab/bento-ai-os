@@ -8302,9 +8302,9 @@ TOOL_SCHEMAS = [
                 # to leave it empty, so listing it under `required` made the documented
                 # correct call the one that crashed — "Toolbox.create_app() missing 1
                 # required positional argument: 'icon'", after the app had been written.
-                "icon": {"type": "string", "description": "optional — leave it out and the OS renders a clean monogram tile (the user dislikes emoji icons)"},
+                "icon": {"type": "string", "description": "leave out"},
                 "description": {"type": "string", "description": "One line: what the app does (shown in the launcher and Store)."},
-                "html": {"type": "string", "description": "The complete self-contained HTML/CSS/JS for the app (fragment or full document)."},
+                "html": {"type": "string", "description": "the whole app"},
                 "permissions": {"type": "string", "description":
                     "JSON list of {action, resource, reason, required} declaring every capability "
                     "the app uses at runtime (appTool/appData/api calls) — e.g. "
@@ -8415,12 +8415,8 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "discover_mcp_servers",
-        "description": "Search the public MCP registry (registry.modelcontextprotocol.io) for servers that "
-                       "provide a capability — the App Store's discovery engine. Use when the user needs an "
-                       "integration you don't have (a service, API, data source). Returns candidates with "
-                       "what each needs (API keys etc.). NEVER install from the results without asking: "
-                       "present them and ask the user 'discovered X — would you like to build around it and "
-                       "add it to your MCP Registry?'.",
+        "description": "Search the public MCP registry for servers that bring a capability you don't have (a service, "
+                       "an API, a data source), with what each needs. Present what you found and ask before adding one.",
         "parameters": {
             "type": "object",
             "properties": {"query": {"type": "string", "description": "The capability or service to search for, e.g. 'github', 'weather', 'postgres'."}},
@@ -8695,16 +8691,11 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "create_flow",
-        "description": "Define a FLOW: a standing mission carried out by a master orchestrator that picks "
-                       "agents from a roster while it runs. Use this when "
-                       "the user describes something recurring or multi-specialist — 'every morning…', "
-                       "'whenever X happens, have someone…'. Saving the same name again edits it. "
-                       "The flow is ALWAYS created disabled and you cannot enable it: its definition is a set "
-                       "of standing permissions, so enabling it is the user's decision. Say what it would "
-                       "grant and point them at Missions, where they turn it on. Anything that "
-                       "should keep happening on its own — watch a folder, every morning, when mail "
-                       "arrives — belongs HERE, never in a cron job, launchd agent or background script "
-                       "this OS cannot see or stop.",
+        "description": "Define a mission (a flow): standing work an orchestrator carries out by handing it to agents on "
+                       "a roster. Use it for anything recurring or that several people do ('every morning', 'when "
+                       "mail arrives', 'watch a folder'), never a cron job or a background script this OS can't see. "
+                       "Saving the same name edits it. It is ALWAYS created switched off and you can't enable it: say "
+                       "what it would be allowed to do and point them at Missions, where they turn it on.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -9462,25 +9453,18 @@ TOOL_SCHEMAS.extend(WORKSPACE_TOOL_SCHEMAS)
 AUTOMATION_TOOL_SCHEMAS = [
     {
         "name": "run_python",
-        "description": "Run a Python snippet on this machine and get its stdout/stderr back. Use for "
-                       "real computation, data wrangling, file work or API calls where a shell "
-                       "one-liner would be awkward. It runs with the same interpreter Bento uses, "
-                       "inside the same sandbox jail and permission gate as run_command, so treat it "
-                       "as a real program on the user's computer. Print what you want to see — the "
-                       "return value is the process output. For something done once: the person is usually asked "
-                       "each time. Code that will run again goes in save_script, which they approve once.",
+        "description": "Run a Python snippet on this machine and get back what it prints, inside the same sandbox and "
+                       "permissions as run_command. For something done once: the person is usually asked each time. "
+                       "Code that will run again goes in save_script, which they approve once.",
         "parameters": {
             "type": "object",
             "properties": {
                 "code": {"type": "string", "description": "the Python source to execute; print() what you need back"},
                 "timeout": {"type": "integer", "description": "seconds before it is killed (default 120)"},
-                "folder": {"type": "string", "description": "a folder of the workspace to run in (relative); "
-                           "its files are in the current directory, and what the code writes there stays there"},
+                "folder": {"type": "string", "description": "a folder of the workspace to run in"},
                 "where": {"type": "string", "enum": ["auto", "here", "hub"],
-                          "description": "only on a machine set up by a hub: 'auto' (default) runs here and hands "
-                                         "it to the hub if it runs out of time or memory; 'hub' sends heavy work "
-                                         "straight there (only the code and `folder` go, it runs sandboxed with "
-                                         "no network); 'here' never hands it over"},
+                          "description": "only on a machine a hub set up: 'auto' hands it to the hub if it runs out of time or "
+                                         "memory; 'hub' sends it straight there, with no network"},
             },
             "required": ["code"],
         },
@@ -9516,10 +9500,8 @@ AUTOMATION_TOOL_SCHEMAS = [
     },
     {
         "name": "list_automations",
-        "description": "List the user's saved automations and what each one does. Call this before "
-                       "run_automation when you are not sure of the exact name, and before "
-                       "save_automation when the user says 'add X to my morning routine' — you edit "
-                       "an automation by saving its existing name with the full new step list.",
+        "description": "The person's saved automations and their steps. Look before run_automation or before "
+                       "changing one: you edit by saving its name with the full new list.",
         "parameters": {"type": "object", "properties": {}},
     },
     {
