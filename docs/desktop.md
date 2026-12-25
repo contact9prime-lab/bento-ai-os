@@ -945,13 +945,13 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **App Studio** | build and refine apps by describing them |
 | **Task Manager** | live CPU / memory / disk, processes, open windows |
 | **Model Manager** | manage local Ollama models and view GPU usage |
-| **Profile** | what the agent knows about you. Tabs: Overview, **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
+| **Profile** | what the agent knows about you. Tabs: Overview (what it knows as sentences you can put right, how it connects, and who it is), **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
 | **Skills** | reusable procedures; install from git or a URL |
 | **MCP Servers** | connect external tool servers |
 | **Telegram** | control the agent from your phone |
 | **Permissions** | what your agents may do and what they did. Tabs: the policy map, grants, review, **Quarantine**, **Rules** (always-allow / always-deny) and the **Ledger** (every decision) |
-| **Logs** | everything the system did. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
-| **Token Analytics** | tokens in, out and in all, and money, by LLM and by account; an admin sets the shared LLMs and daily quotas |
+| **Logs** | everything the system did, in words, by the day, with what went wrong one press away. A line opens to its steps and to the rows as they were written. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
+| **Token Analytics** | what the AI cost, day by day, by LLM and by account, in money and in tokens; an admin sets the shared LLMs and daily quotas |
 | **Missions** | what the machine does for you. Tabs: **Missions** (your missions and your agent's schedules), **Flows**, **History** and **Shortcuts** (named sequences and hot corners) |
 | **Personalize** | wallpapers and gallery |
 | **Snapshots** | restore points for the whole system |

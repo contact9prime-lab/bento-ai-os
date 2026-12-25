@@ -91,6 +91,39 @@ for d in range(28):
 st.db.commit()
 '''
 
+# what a few days of work leave in the diary and on the timeline: a turn and its steps, two agents at once, a yes, two failures, pictures made
+SEED += r'''
+def L(ago, kind, msg, meta=None, cid=""):
+    st.log(kind, msg, meta or {}, conversation_id=cid)
+    st.db.execute("UPDATE logs SET created_at=? WHERE rowid=(SELECT max(rowid) FROM logs)", (now - ago * 60,))
+def T(ago, tool, who="user", ok=True, **a):
+    L(ago, "tool", tool, {"args": a, "ok": ok, "level": "safe", "principal": who, "decision": "default"}, c)
+R = "subagent:researcher"
+day0 = min(180.0, (now - time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))) / 60 - 30)   # inside today, whatever the hour
+F = max(.05, day0 / 180)
+for off, f in ((0, F), (1440 + 60, 1.0), (4 * 1440 + 200, 1.0)):
+    q = lambda m: off + m * f                                                                     # noqa: E731
+    L(q(150), "turn", "What do the two shops near us charge for a monthly notebook box?", {"conversation_id": c, "model": "claude-code", "steps": 6, "in": 41200, "out": 1310}, c)
+    T(q(149), "recall", query="notebook box price"); T(q(148), "read_file", path="prices.csv"); T(q(147), "delegate", subagent="researcher", task="Find what Paper Lane and Inkwell charge")
+    T(q(146), "fetch_url", R, url="https://paperlane.example/boxes"); T(q(145), "fetch_url", R, url="https://inkwell.example/prices"); T(q(144), "fetch_url", R, ok=off == 0, url="https://inkwell.example/subscribe")
+    L(q(143), "policy", "ask: subagent:researcher → fs.write fs:notes/rivals.md", {"principal": R, "action": "fs.write", "resource": "fs:notes/rivals.md", "effect": "ask", "rule": "default", "reason": "Writes to notes/rivals.md.", "tool": "write_file", "approved": True, "surface": "gui"}, c)
+    T(q(142), "write_file", R, path="notes/rivals.md"); T(q(140), "show_scene", kind="table"); T(q(139), "remember", content="Paper Lane charges 950")
+    L(q(130), "memory", "auto-extracted: 2 user, 1 session, 3 facts", {"conversation_id": c, "model": "claude-code"}, c)
+    L(q(90), "telegram", "→ sent: Good morning Asha. Two things need you today.")
+    if off != 1500:
+        L(q(60), "error", "knowledge extraction failed: ConnectError: [Errno 111] Connection refused")
+        L(q(30), "error", "flow 'price-watch': delivery to telegram failed: the bot isn't paired")
+    L(q(20), "mcp", "MCP 'supabase' connected (5 tools)")
+for ago, kind, ref, status, ask in ((200 * F, "subagent", "researcher", "ok", "Find what Paper Lane and Inkwell charge for a monthly notebook box, with the page each price was on."), (90 * F, "flow", "price-watch", "ok", "Read the three pages and say what changed since last time."),
+        (1500, "subagent", "writer", "ok", "Write the June newsletter from the notes, under 200 words."), (1560, "subagent", "validator", "error", "Check the totals in prices.csv."), (3000, "flow", "morning-brief", "ok", "Mail, calendar and what waits, in one page."), (5900, "subagent", "writer", "ok", "Shorten the product page.")):
+    rid = st.fabric_run_start(kind, ref, ask); st.fabric_run_finish(rid, status, output="Done.", steps=4)
+    st.db.execute("UPDATE timeline_events SET ts=? WHERE ref_id=?", (now - ago * 60, rid))
+for f, title, ago in (("shelf", "The shelf, for the shop page", 70 * F), ("evening", "Evening light on the box", 3100)):
+    aid = st.asset_add(f + "0" * 58, str(work / f"photos/{f}.png"), "image", "image/png", 900, title=title)
+    st.db.execute("UPDATE timeline_events SET ts=? WHERE ref_id=?", (now - ago * 60, aid))
+st.db.commit()
+'''
+
 
 def http(base, path, body=None, method=None):
     r = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(), method=method or ("GET" if body is None else "POST"),
@@ -107,6 +140,9 @@ SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in (
             "train terminal browser gallery timeline spaces skills themes teamchat stage taskmgr models work about shortcuts control").split()]
 SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
             ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
+SCREENS += [("logs-wrong", "()=>{openApp('logs');const w=winsOf('logs')[0];w.kind='error';refreshApp('logs')}", "logs"), ("logs-open", "()=>{openApp('logs');setTimeout(()=>[...document.querySelectorAll('[data-logs] .k-log summary')].slice(3,5).forEach(x=>x.click()),700)}", "logs"),
+            ("tokens-month", "()=>{USAGE.days=30;openApp('tokens');refreshApp('tokens')}", "tokens"), ("profile-soul-edit", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile');setTimeout(()=>[...document.querySelectorAll('[data-profile] .k-btn')].find(b=>b.textContent==='Edit').click(),500)}", "profile"),
+            ("profile-correct", "()=>{SOULED.on=false;PROFILE_TAB='overview';openApp('profile');refreshApp('profile');setTimeout(()=>document.querySelectorAll('[data-mem]')[1].click(),800)}", "profile")]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];

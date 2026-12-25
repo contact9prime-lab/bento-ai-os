@@ -76,7 +76,8 @@ These environment variables are picked up automatically if set: `ANTHROPIC_API_K
 
 Every call to a model is counted where it is made, in the account that made it: a chat's rounds,
 a specialist's, a mission's, a summary, an app's AI. **Token Analytics** shows tokens in, out and in
-all, and money, for each LLM, today or over 7 or 30 days.
+all, and money, for each LLM, today or over 7 or 30 days, with a bar for each day. A day is a whole
+day on this machine's clock.
 
 - **Money is the provider's own figure where it sends one.** OpenRouter states the bill for each
   call, and so does an agent CLI like Claude Code. Everything else is estimated from the price list,

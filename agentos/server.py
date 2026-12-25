@@ -17150,8 +17150,10 @@ async def api_activate_space(body: dict):
 @app.get("/api/timeline")
 async def api_timeline(space: str = "", kind: str = "", since: float = 0.0,
                        limit: int = 200):
-    return {"events": state["store"].timeline(space=space, kind=kind, since=since,
-                                              limit=min(int(limit), 1000))}
+    ev = state["store"].timeline(space=space, kind=kind, since=since, limit=min(int(limit), 1000))
+    runs = [e["ref_id"] for e in ev if e["ref_table"] == "fabric_runs"]
+    asked = state["store"].fabric_asked(runs)          # what a finished run was asked, so its line can say it
+    return {"events": [{**e, "about": asked[e["ref_id"]]} if asked.get(e["ref_id"]) else e for e in ev]}
 
 
 # ---------------------------------------------------------------------------
@@ -29781,9 +29783,7 @@ async def api_usage_llms(days: float = 1.0, everyone: bool = False):
     out = {"days": days, "llms": usagemod.by_llm(state["store"], state["cfg"], days, me),
            "admin": _usage_admin()}
     out["words"] = usagemod.words(out["llms"], days)
-    out["daily"] = [{"day": r["bucket"], "in": r["tin"] or 0, "out": r["tout"] or 0, "usd": round(r["cost"] or 0, 4)}
-                    for r in sorted(usagemod.report(state["store"], state["cfg"], days=14, group="day")["rows"],
-                                    key=lambda r: r["bucket"])]
+    out["daily"] = usagemod.daily(state["store"], max(14, int(days)))
     if out["admin"]:
         out["sharing"] = usagemod.sharing(state["cfg"])
         out["accounts"] = _usage_accounts()

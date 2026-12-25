@@ -3165,6 +3165,16 @@ class Store:
         row = self.db.execute("SELECT * FROM fabric_runs WHERE id=?", (rid,)).fetchone()
         return dict(row) if row else None
 
+    def fabric_asked(self, rids: list, chars: int = 400) -> dict:
+        """What each of these runs was asked, the start of it: the Timeline's line about a run."""
+        out = {}
+        for i in range(0, len(rids), 400):
+            part = rids[i:i + 400]
+            out.update({r["id"]: r["said"] for r in self.db.execute(
+                f"SELECT id, substr(input, 1, ?) said FROM fabric_runs WHERE id IN ({','.join('?' * len(part))})",
+                (chars, *part)).fetchall()})
+        return out
+
     def fabric_run_status(self, rid: str, status: str, fault: str | None = None):
         """Change a run's status without finishing it: `parked` while it waits for a
         person, `running` again when it resumes. A parked run is not over, so it gets no

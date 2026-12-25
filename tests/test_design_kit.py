@@ -36,6 +36,12 @@ KIT_APPS = {
     "26g-studio-home.js": "st-home",
     "06e-push.js": "pn-",
     "14i-docs.js": "doc-",
+    # Profile's own tabs, Logs, the Timeline and Token Analytics
+    "12-memory-profile.js": "mem-",
+    "17-soul-kg.js": "mind-kept",
+    "12b-timeline.js": "tlmark",
+    "16c-logs.js": "loglist",
+    "19c-usage.js": "usg-",
 }
 
 

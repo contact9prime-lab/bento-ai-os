@@ -1,4 +1,4 @@
-/* ================= spaces & timeline =================
+/* ================= spaces =================
    A space is a thing the user is working on. Everything it groups — conversations,
    memory, facts, assets, runs — is visible from inside it ALONGSIDE what is true
    everywhere; never instead of it. That is why the global scope is labelled
@@ -6,8 +6,6 @@
 
    `var`, not `let` — see the note at the top of 25a-gallery.js. */
 var SPACES={list:[],active:{},loaded:false};
-var tlKind='';
-var tlSince=168;
 
 function activeSpace(){return (SPACES.active||{}).gui||''}
 function spaceById(id){return (SPACES.list||[]).find(s=>s.id===id)||null}
@@ -324,40 +322,3 @@ async function spaceDispose(id,contents){
        :contents==='global'?'moved to the shared scope':'deleted');
   refreshApp('spaces');
 }
-
-/* ---- the Timeline app ---------------------------------------------------
-   Milestones, not messages. A timeline containing every message IS the message
-   list, and there is already one of those. */
-async function renderTimeline(body,w){
-  const qs=new URLSearchParams();
-  if(activeSpace())qs.set('space',activeSpace());
-  if(tlKind)qs.set('kind',tlKind);
-  if(tlSince)qs.set('since',String(Math.floor(Date.now()/1000-tlSince*3600)));
-  const d=await fetch('/api/timeline?'+qs).then(r=>r.json()).catch(()=>({events:[]}));
-  const KINDS=['','run','asset','memory','app_version','conversation','task','space'];
-  const MARK={run:'▸',asset:'◧',memory:'◈',app_version:'⌾',conversation:'❯',task:'⏱',space:'▣'};
-  const RANGE=[[24,'Today'],[168,'Week'],[720,'Month'],[0,'All']];
-  const pb=panelShell(body,{
-    title:'Timeline',
-    sub:activeSpace()?esc(spaceName(activeSpace())):'everywhere',
-    actions:`<span class="seg">${RANGE.map(([h,l])=>
-        `<button class="${tlSince===h?'on':''}" onclick="tlRange(${h})">${l}</button>`).join('')}</span>
-      <select onchange="tlSetKind(this.value)" style="flex:0 0 auto">
-        ${KINDS.map(k=>`<option value="${k}" ${k===tlKind?'selected':''}>${k?k.replace(/_/g,' '):'everything'}</option>`).join('')}
-      </select>`,
-  });
-  const ev=d.events||[];
-  let day='',out='';
-  ev.forEach(e=>{
-    const dt=new Date(e.ts*1000),dd=dt.toLocaleDateString();
-    if(dd!==day){day=dd;out+=`<div class="ptitle" style="margin-top:12px">${esc(dd)}</div>`}
-    out+=`<div class="item"><span class="tlmark">${MARK[e.kind]||'•'}</span>
-      <div class="grow">${esc(e.title||e.kind)}
-        <div class="sub">${dt.toLocaleTimeString()} · ${esc(e.kind.replace(/_/g,' '))}</div></div></div>`;
-  });
-  pb.innerHTML=out||emptyBox('Nothing yet in this period',
-    'The timeline records milestones — runs that finished, assets produced, memory learned, apps changed — not every message.');
-  if(w)winTick(w,()=>refreshApp('timeline'),15000,{key:'timeline',now:false});
-}
-function tlSetKind(k){tlKind=k;refreshApp('timeline')}
-function tlRange(h){tlSince=h;refreshApp('timeline')}

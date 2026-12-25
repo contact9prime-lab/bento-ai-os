@@ -81,7 +81,11 @@ or dark, plain or immersive.
 | Waiting for you | `kAsk` | One thing only the person can answer: what it is, a line about it, the answers beside it. Never more than what is really waiting. |
 | Course | `kCourse` | A number on its way to a goal: the number large, the band it was expected in, the line of what happened, and the same numbers as a list. |
 | Loop | `kLoop` | Something that goes round: each part with where it stands, the one it is at lit. Pressing a part opens what it did there. Where there is little room every part keeps its name and one line says how the lit one stands. |
-| Log | `kLog` | What happened, newest first, with why under a line that opens. |
+| Log | `kLog` | What happened, newest first, with why under a line that opens. With a `lead` (a face or a mark) before the words, `pic` for a picture of what was made, and `more` as a function for what is only worked out when it's opened. |
+| Day by day | `kDays`, `kDayName` | Something told by the day: the day beside what happened in it, above it on a phone. |
+| Bars | `kBars` | One measure over days: thin bars in the accent, the largest one named, a line that reads out the one you point at, and the same numbers as a list. Never two measures on one drawing. |
+| Figures | `kFigures` | Who a page is about, standing in its header: whole characters from the one painter, each with a name. |
+| A number in a sentence | `kSpell` | "Two things", "14 things": words up to twelve. |
 | Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
@@ -109,7 +113,7 @@ for an element no builder covers (a plain wrapper).
 ## Which apps are on the kit
 
 Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
-Store, App Studio's start page and Docs. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Store, App Studio's start page, Docs, Profile, Logs, the Timeline and Token Analytics. `KIT_APPS` in `tests/test_design_kit.py` is the list.
 
 Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
 write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws

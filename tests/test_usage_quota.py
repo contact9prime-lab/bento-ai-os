@@ -273,3 +273,30 @@ def test_the_agent_can_answer_what_was_spent(home, brain):
     assert "OpenAI: 1 calls" in out and "estimated" in out
     assert "usage_report" in toolsmod.SAFE_TOOLS
     assert any(s["name"] == "usage_report" for s in toolsmod.TOOL_SCHEMAS)
+
+
+def test_the_days_drawn_add_up_to_the_total_said(home):
+    """Token Analytics' title is the sum and its bars are the days: both count whole days on this
+    machine's clock, so the first day isn't cut in half in one of them."""
+    import time
+    st = usersmod.store_for("")
+    st.db.execute("DELETE FROM usage")
+    start = usage.day_start()
+    for at in (start + 1, start - 6 * 86400 + 60, start - 6 * 86400 - 60):    # today, the seventh day's first minute, the day before it
+        usage.record(st, {}, "openai/x", {"input": 100, "output": 10}, cost_usd=0.5)
+        st.db.execute("UPDATE usage SET ts=? WHERE rowid=(SELECT max(rowid) FROM usage)", (at,))
+    st.db.commit()
+    days = usage.daily(st, 7)
+    assert len(days) == 7 and days[-1]["day"] == time.strftime("%Y-%m-%d")
+    assert [d["calls"] for d in days] == [1, 0, 0, 0, 0, 0, 1]
+    llms = usage.by_llm(st, {}, 7)
+    assert sum(x["calls"] for x in llms) == sum(d["calls"] for d in days) == 2
+    assert round(sum(x["usd"] for x in llms), 4) == round(sum(d["usd"] for d in days), 4) == 1.0
+
+
+def test_the_timeline_says_what_a_run_was_asked(home):
+    st = usersmod.store_for("")
+    rid = st.fabric_run_start("subagent", "researcher", "Find what two shops charge. " + "x" * 900)
+    st.fabric_run_finish(rid, "ok", output="Done.")
+    said = st.fabric_asked([rid, "gone"])
+    assert said[rid].startswith("Find what two shops charge.") and len(said[rid]) == 400 and "gone" not in said

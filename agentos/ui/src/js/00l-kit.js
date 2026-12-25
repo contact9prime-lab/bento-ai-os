@@ -472,6 +472,43 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* a small number as a word, for a sentence: "two things", "14 things" */
+function kSpell(n){return ['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||Number(n).toLocaleString()}
+/* the day a moment (in seconds) was on, as somebody would say it */
+function kDayName(ts){const d=new Date(ts*1000),n=new Date(),off=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return off===0?'Today':off===1?'Yesterday':d.toLocaleDateString(undefined,off>1&&off<7?{weekday:'long'}:{weekday:'short',day:'numeric',month:'long'})}
+/* something told day by day: {title, sub, kids}, the day beside what happened in it (above it on a phone) */
+function kDays(days){
+  return kKids(kEl('div','k-days'),days.map(d=>{const s=kEl('section','k-day'),h=kEl('div','k-day-h');
+    h.append(kEl('h2','k-sec-t',d.title));if(d.sub)h.append(kEl('p','k-sec-s',d.sub));
+    return kKids(s,[h,kKids(kEl('div','k-day-b'),d.kids)])}));
+}
+/* one measure over a row of days (or any even steps): thin bars in one colour, a line that reads out the one
+   you point at, the largest named, and the same numbers as a list. items: [{label, n, words}], `label` under
+   the bar where there is room, `words` the whole of it; o: {fmt, say, height} */
+function kBars(items,o){
+  o=o||{};
+  const f=o.fmt||(x=>x.toLocaleString()),max=Math.max(...items.map(x=>x.n),0),w=kEl('div','k-bars'),read=kEl('p','k-bars-r',o.say||''),p=kEl('div','k-bars-p');
+  let step=1;if(max>0){const e=Math.pow(10,Math.floor(Math.log10(max/3)));step=[1,2,2.5,5,10].map(x=>x*e).find(x=>x*3>=max*.999)||e*10}
+  const top=max>0?step*Math.ceil(max/step-.001):1,best=items.findIndex(x=>x.n===max&&max>0),every=items.length<=7?1:Math.ceil(items.length/5);
+  if(o.height)p.style.setProperty('--h',o.height+'px');
+  if(max>0)for(let t=step;t<=top*1.001;t+=step){const g=kEl('span','k-bars-g',f(t));g.style.setProperty('--v',t/top*100+'%');p.append(g)}
+  const row=kEl('div','k-bars-c');
+  items.forEach((x,i)=>{
+    const b=kEl('div','k-bars-i'),bar=kEl('i');b.tabIndex=0;b.title=x.words;b.setAttribute('role','img');b.setAttribute('aria-label',x.words);
+    b.style.setProperty('--v',x.n/top*100+'%');if(x.n>0)b.append(bar);
+    if(i===best)bar.append(kEl('b','',f(x.n)));
+    if((items.length-1-i)%every===0)b.append(kEl('span','',x.label));
+    b.onpointerenter=b.onfocus=()=>{read.textContent=x.words};b.onpointerleave=b.onblur=()=>{read.textContent=o.say||''};
+    row.append(b)});
+  p.append(row);
+  return kKids(w,[read,p,kFold('The numbers',{},kLines(items.slice().reverse().map(x=>x.words)))]);
+}
+/* who a page is about, standing: whole characters from the one painter, each with a name. For kHead's `pic` */
+function kFigures(who){
+  return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -504,6 +541,9 @@ function kGallery(){
     kCourse({n:19,to:40,from:12,unit:'students',start:0,now:26*86400,end:'28 Feb',points:[[0,12],[7,13],[13,15],[19,16],[26,19]].map(([d,n])=>({at:d*86400,n})),
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
     kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
+    kBars([420,0,380,610,905,300,540].map((n,i)=>({label:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i],n,words:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]+': '+n+' steps'})),{say:'Point at a day to read it.'}),
+    kDays([{title:'Today',sub:'Two things',kids:[kLog([{when:'14:20',lead:kMark('k_book','#6d5bd0','sm'),text:'Learned that Dana reorders in June.',more:['From a chat.']},{when:'09:05',lead:kMark('image','#0284c7','sm'),text:'Made a picture of the shelf.'}])]},
+      {title:'Yesterday',sub:'One thing',kids:[kLog([{when:'18:40',lead:kMark('k_flag','#16a34a','sm'),text:'The weekly report ran.'}])]}]),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
@@ -559,11 +599,24 @@ function kAsk(o,acts){
   const a=kEl('div','k-ask'+(o.tall?' tall':'')),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
   a.append(t,kKids(kEl('div','k-bar'),acts));return a;
 }
-/* what happened, newest first: {when, text, tone, more}. A row with `more` opens */
+/* what happened, newest first: {when, text, tone, more}. A row with `more` opens; `more` may be a function,
+   asked for what is under the line the first time it is opened. `lead` is a face or a small mark before the
+   words, `pic` a picture of what was made, `open`/`onOpen` for a list that is drawn again while it is read */
 function kLog(rows){
   const l=kEl('ol','k-log');
-  rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
-    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));if(r.act)d.append(r.act);li.append(d)}else{const d=kEl('div','',r.text);if(r.act)d.append(r.act);li.append(d)}l.append(li)});
+  rows.forEach(r=>{const li=kEl('li',(r.tone||'')+(r.lead?' lead':''));li.append(kEl('span','k-log-w',r.when));
+    if(r.lead)li.append(r.lead);
+    const late=typeof r.more==='function';let d;
+    if(late||(r.more||[]).length){
+      d=kEl('details');d.append(kEl('summary','',r.text));
+      const fill=()=>{if(!d.fill){d.fill=1;d.append(kLines([].concat(late?r.more():r.more)))}};
+      if(!late||r.open)fill();
+      if(r.open)d.open=true;
+      d.ontoggle=()=>{if(d.open)fill();if(r.onOpen)r.onOpen(d.open)};
+    }else d=kEl('div','',r.text);
+    if(r.act)d.append(r.act);
+    if(r.pic){const p=kEl('div','k-pic');p.append(r.pic);d=kKids(kEl('div'),[d,p])}
+    li.append(d);l.append(li)});
   return l;
 }
 /* a number on its way somewhere: how it stands in large type, and beside it what was expected (a
