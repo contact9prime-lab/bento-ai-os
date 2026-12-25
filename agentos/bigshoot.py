@@ -76,8 +76,8 @@ class Eye:
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args, stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=256 * 1024 * 1024,
             env=cdpbrowser.throwaway_env())
-        self.cdp = cdpbrowser.CDP(self.proc)
-        await cdpbrowser.started(self.cdp)
+        self.cdp = cdp = cdpbrowser.CDP(self.proc)
+        await cdpbrowser.started(cdp)        # a first start can take longer than one command may
 
     async def __aexit__(self, *_):
         if self.proc is not None and self.proc.returncode is None:
