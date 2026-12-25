@@ -19,6 +19,7 @@
   --k-ink:var(--txt);
   --k-mute:color-mix(in srgb,var(--txt) 62%,var(--bg2));
   --k-faint:color-mix(in srgb,var(--txt) 45%,var(--bg2));
+  --k-face:Fraunces,Georgia,serif;   /* what a page has to say first is set in this; everything you work with stays in the theme's */
   --k-ctl:36px;          /* a control's height; 44px under a finger */
   --k-r-ctl:10px; --k-r-card:16px; --k-r-hero:20px;
   --k-gap:var(--sp-5);   /* between sections */
@@ -43,15 +44,27 @@
 .k .k-head-top{display:flex;align-items:flex-start;gap:16px}
 .k .k-head-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .k .k-eyebrow{font-size:var(--fs-sm);font-weight:600;color:color-mix(in srgb,var(--tint,var(--acc)) 72%,var(--txt))}
-.k .k-title{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-title{font:450 36px/1.12 var(--k-face);letter-spacing:-.022em;text-wrap:balance;color:var(--k-ink);overflow-wrap:anywhere}
 .k .k-sub{font-size:var(--fs-lg);color:var(--k-mute);max-width:64ch}
 .k .k-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
 .k .k-facts{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
 .k .k-head>.k-back{align-self:flex-start;margin-left:-8px}
 @container k (max-width:620px){
   .k .k-head-top{flex-wrap:wrap}.k .k-acts{width:100%}.k .k-acts>.k-btn.primary{flex:1 0 auto}
-  .k .k-title{font-size:24px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
+  .k .k-title{font-size:28px}.k .k-sub{font-size:var(--fs-base)}.k .k-head.tinted{padding:18px}
 }
+
+/* a page about one thing opens with that thing: its picture runs to the edge, the words stand beside it */
+.k .k-pic{position:relative;overflow:hidden;background:var(--k-sunk)}.k .k-pic:has(>[hidden]){display:none}
+.k .k-head.k-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0;min-height:300px;margin:0 calc(-1*var(--k-page-pad));background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-bottom:1px solid var(--k-line)}
+.k .k-head.k-hero:has(>.k-pic>[hidden]){grid-template-columns:minmax(0,1fr);min-height:0}
+.k .k-head.k-hero:first-child{margin-top:calc(-1*var(--k-page-pad))}
+.k .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 30px 26px var(--k-page-pad);min-width:0;justify-content:center}
+.k .k-head-w>.k-back{margin:0 0 auto -8px}.k .k-head-w .k-title{font-size:44px;line-height:1.04}.k .k-head-w .k-title.say{font-size:34px}.k .k-head-w .k-acts{margin-top:8px}.k .k-head-w .k-eyebrow{color:var(--k-mute);font-weight:500;font-size:var(--fs-md)}
+.k .k-card>.k-pic{height:132px;margin:calc(-1*var(--k-pad)) calc(-1*var(--k-pad)) 2px;border-radius:calc(var(--k-r-card) - 1px) calc(var(--k-r-card) - 1px) 0 0}
+.k .k-aside .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-aside .k-head-w{padding-left:24px}
+@container k (max-width:760px){.k .k-head.k-hero{grid-template-columns:minmax(0,1fr)}.k .k-head.k-hero>.k-pic{height:200px;order:-1}.k .k-head-w{padding:16px var(--k-page-pad) 22px}.k .k-head-w .k-title{font-size:34px}.k .k-head-w .k-title.say{font-size:28px}.k .k-head-w>.k-back{margin-bottom:0}}
+@container k (min-width:761px) and (max-width:1240px){.k .k-aside .k-head-w .k-title{font-size:34px}}
 
 /* ---- mark: a rounded tile in the thing's colour, with one icon ---- */
 .k .k-mark{--t:var(--tint,var(--acc));width:44px;height:44px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;color:#fff;
@@ -118,7 +131,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-sec-h{display:flex;align-items:flex-end;gap:12px}
 .k .k-sec-h>div:first-child{flex:1;min-width:0}
 @container k (max-width:620px){.k .k-sec-h{flex-wrap:wrap}.k .k-sec-h>div:first-child{flex:1 1 220px}}   /* two buttons beside it left the words a third of a phone */
-.k .k-sec-t{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--k-ink)}
+.k .k-sec-t{font:470 21px/1.25 var(--k-face);letter-spacing:-.014em;color:var(--k-ink)}
 .k .k-sec-s{font-size:var(--fs-md);color:var(--k-mute);margin-top:2px}
 
 /* ---- card ---- */
@@ -452,5 +465,5 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 @container k (max-width:760px){.k .k-course{grid-template-columns:minmax(0,1fr)}}
 
 /* ---- a title that is a whole sentence ---- */
-.k .k-title.say{font-size:24px;line-height:1.25}
+.k .k-title.say{font-size:30px;line-height:1.18}
 .k .k-bar>input.k-in{flex:1 1 170px;width:auto;min-width:0}

@@ -5396,6 +5396,17 @@ def _goals_cli(args):
             for v in rows:
                 line(v)
             return
+        if act == "box":                                    # the Goals scene, in words; with a goal and a thing, what stands for it
+            from . import goalbox, home as homemod
+            if rest:
+                try:
+                    if len(rest) < 2:
+                        fail("say the goal, then one of: " + ", ".join(goalbox.THINGS))
+                    goalbox.pick(store, "goal:" + goal(" ".join(rest[:-1]))["id"], rest[-1])
+                except goalbox.BoxError as e:
+                    fail(str(e))
+            print(goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, []))))
+            return
         if act == "plan":
             from . import executors as execmod
             said = " ".join(rest).strip() or fail("say what you want to reach")
@@ -15358,8 +15369,8 @@ def main():
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
                         choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer",
-                                 "progress", "start", "tie", "pause", "carry-on", "reached", "drop", "delete"])
-    p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number")
+                                 "progress", "start", "tie", "pause", "carry-on", "reached", "drop", "delete", "box"])
+    p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number; box: the goal, then what stands for it")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")
     p_goal.add_argument("--target", default="", help="add: how you'll know it's reached")
     p_goal.add_argument("--step", action="append", help="add: a step, with @2027-01-31 after it for its day (repeat it)")

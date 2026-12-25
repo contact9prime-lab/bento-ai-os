@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.121.0 — 2026-12-25
+
+**What you're after, as a box you can look into**
+
+- **A new scene: Goals.** A lacquer bento box on your desktop with a compartment for each goal and mission. What lies in it is your count: stepping stones for a half marathon, parcels for customers, coins for money saved. Letters are what waits for you. The Town still shows your agents at work.
+- **Press a compartment and you go inside**: how far you are, today's step with its buttons, what Bento needs to know, and what comes next.
+- **You choose what stands for a goal**, from nine things. Until you do, Bento picks from your words.
+- **The same picture opens the pages.** A goal, a mission and your Brief now start with the one thing to know in large type, beside their picture. Goals in the list have theirs too, and it's the first thing on your phone's Home.
+- **It works on every machine.** Drawn live with a graphics card, as finished pictures without one, in plain colours on a very small one. The counts are the same. There's a lamplit version for the evening.
+- Titles across the apps are set in a warmer, larger type.
+- Once you keep a goal, your second desktop shows the box until you give it another scene. `bento goals box` prints it in a terminal.
+
 ## 0.120.0 — 2026-12-25
 
 **Would you like to see it?**

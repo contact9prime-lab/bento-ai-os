@@ -38,7 +38,7 @@ ACCOUNT_ROUTES = (
     "/api/store", "/api/subagents", "/api/suggestions", "/api/tasks", "/api/team", "/api/telegram",
     "/api/terminal", "/api/themes", "/api/train", "/api/timetravel", "/api/tool", "/api/users/login",
     "/api/users/logout", "/api/wallpaper", "/api/wallpapers", "/api/whatsapp", "/api/widgets",
-    "/api/world", "/api/work", "/api/next",
+    "/api/world", "/api/work", "/api/next", "/api/box",
     # read and written per person after cfg_for's deep copy: a price set here goes nowhere else,
     # and the price card on an unpriced model must stay answerable by whoever is using it
     "/api/pricing",

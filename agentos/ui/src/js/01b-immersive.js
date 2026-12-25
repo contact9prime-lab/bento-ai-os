@@ -36,7 +36,7 @@ function immersiveOn(){return IMMERSIVE.on}
    stays the person's (IMMERSIVE.scene); only what this screen draws changes, and
    `bento profile full` lifts it. PLATFORM is a `let` in a later file and arrives later
    still, so until it does the last answer this browser heard is used (screen.lite). */
-var LITE_SCENES={aurora:1,office:1,devices:1,plain:1};
+var LITE_SCENES={aurora:1,office:1,devices:1,plain:1,goals:1};
 function liteScreen(){
   let p=null;try{p=PLATFORM}catch(e){}
   if(p&&typeof p.small==='boolean')return p.small&&!p.remote_client;
@@ -54,7 +54,7 @@ function zeroScreen(){
    the Devices scene (01h-devscene.js), and on a browser that never chose, desktop 1 does and
    desktop 2 is the Town. Desktop 1's choice is still `immersive.scene`, as before desktops had
    scenes; the others are `immersive.scene.d<n>`. curDesk and DESKS are `let`s in a later file. */
-var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub',plain:'Plain'};
+var IMMERSIVE_NAMES={aurora:'Aurora',movement:'Movement',crew:'Crew',office:'Office',hq:'Office HQ',world:'World',mind:'Mind',island:'Town',devices:'Devices',apps:'App Hub',goals:'Goals',plain:'Plain'};
 function deskNow(){try{return curDesk}catch(e){try{return +localStorage.getItem('curDesk')||1}catch(e2){return 1}}}
 function deskCount(){try{return DESKS}catch(e){try{return +localStorage.getItem('desks')||2}catch(e2){return 2}}}
 function deviceHub(){
@@ -124,7 +124,19 @@ function immersiveSceneOf(n){
     if(!IMMERSIVE.chosen)return n===1?'devices':n===2?'island':IMMERSIVE.scene;
     if(n===2&&IMMERSIVE.scene!=='devices')return 'devices';
   }
+  // with a goal kept, the second desktop shows it: the Town is who works, this is what for
+  else if(n===2&&goalDesk()&&IMMERSIVE.scene!=='goals'&&!zeroScreen())return 'goals';
   return IMMERSIVE.scene;
+}
+/* Is there a goal in the box? The last answer heard decides the first paint, as for the other flags. */
+function goalDesk(){try{return localStorage.getItem('screen.goals')==='1'}catch(e){return false}}
+function goalDeskSet(on){
+  const was=goalDesk(),scene=immersiveSceneNow();if(on===was)return;
+  try{localStorage.setItem('screen.goals',on?'1':'0')}catch(e){return}
+  if(IMMERSIVE.on)immersiveDeskChanged(scene);if(typeof buildPager==='function')buildPager();
+  if(!on||!IMMERSIVE.on)return;
+  try{if(localStorage.getItem('immersive.goals.said'))return;localStorage.setItem('immersive.goals.said','1')}catch(e){return}
+  const n=deskShowing('goals');if(n&&n!==deskNow()&&typeof toast==='function'&&!(typeof phoneOn==='function'&&phoneOn()))toast(`Desktop ${n} shows your goals, as a box you can look into.`,{label:'Go there',go:()=>switchDesk(n),ms:12000});
 }
 /* The first desktop that shows a scene, or 0. */
 function deskShowing(scene){for(let i=1;i<=deskCount();i++)if(immersiveSceneOf(i)===scene)return i;return 0}
@@ -185,6 +197,7 @@ function applyImmersive(){
   document.body.classList.toggle('imm-mind',IMMERSIVE.on&&scene==='mind');
   document.body.classList.toggle('imm-devices',IMMERSIVE.on&&scene==='devices');
   document.body.classList.toggle('imm-apps',IMMERSIVE.on&&scene==='apps');
+  document.body.classList.toggle('imm-goals',IMMERSIVE.on&&scene==='goals');
   // Plain: your wallpaper, the search bar and the widgets you pin, nothing else (07-widgets.js)
   document.body.classList.toggle('imm-plain',IMMERSIVE.on&&scene==='plain');
   if(typeof plainHint==='function')plainHint();
@@ -213,6 +226,8 @@ function applyImmersive(){
   if(typeof MIND!=='undefined'){if(IMMERSIVE.on&&scene==='mind')mindStart();else mindStop()}
   // the Devices scene (01h): the floor, live, with its alarms
   if(typeof DEVSCENE!=='undefined'){if(IMMERSIVE.on&&scene==='devices')devSceneStart();else devSceneStop()}
+  // the Goals scene (01k): what you're after, counted, in a box
+  if(typeof gbStart==='function'&&typeof GB!=='undefined'&&GB){if(IMMERSIVE.on&&scene==='goals')gbStart();else gbStop()}
   // the App Hub (01i): your apps and your widgets, as the desktop
   if(typeof APPHUB!=='undefined'){if(IMMERSIVE.on&&scene==='apps')appHubStart();else appHubStop()}
 }
@@ -222,7 +237,7 @@ function applyImmersive(){
    this value comes out of localStorage, which outlives any release that renames a
    scene, and a desktop that fails to paint because of a stale string is not a
    trade worth making. */
-var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps','plain'];
+var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps','goals','plain'];
 /* The scene of the desktop in front. A browser choosing for the first time keeps what every other
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){

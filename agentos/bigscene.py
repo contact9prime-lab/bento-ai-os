@@ -95,8 +95,8 @@ try{await start({T,GLTF,scene,data:J.data,kit,mode:J.mode})}catch(e){const m=Str
 
 
 def document(code: str, facts: list, sources: dict, folder: Path | None = None, mode: str = "live",
-             level: str = "full", dpr: float = 0, title: str = "") -> str:
-    """The whole thing as one page that needs nothing from anywhere."""
+             level: str = "full", dpr: float = 0, title: str = "", more: dict | None = None) -> str:
+    """The whole thing as one page that needs nothing from anywhere. `more` is Bento's own (goalbox.page)."""
     p = _parts()
     assets: dict[str, str] = {}
     for s in (sources or {}).values():
@@ -111,7 +111,7 @@ def document(code: str, facts: list, sources: dict, folder: Path | None = None, 
     body = f"export default async function scene(B){{const T=B.T;{{let {shadow};{{\n{code}\n}}}}}}"
     d = {"js": js, "scene": body, "mode": mode,
          "data": {"facts": facts or [], "sources": sources or {}, "assets": assets, "fonts": p["fonts"], "level": level,
-                  "world": p["world"] if "B.map" in code else "null", **({"dpr": dpr} if dpr else {})}}
+                  "world": p["world"] if "B.map" in code else "null", **({"dpr": dpr} if dpr else {}), **(more or {})}}
     from html import escape
     return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,"
             f"initial-scale=1,viewport-fit=cover\"><title>{escape(title or 'Stage')}</title></head><body>"

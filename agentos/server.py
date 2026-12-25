@@ -26667,6 +26667,87 @@ async def api_home():
     return await asyncio.to_thread(_home_view)
 
 
+# ---- The Goals scene: each thing the person is after, in a compartment of its own (goalbox.py) ----
+
+def _box_view() -> dict:
+    from . import goalbox
+    h = _home_view()
+    return goalbox.view(state["store"], state["cfg"], h["waiting"] + [{}] * h["waiting_more"], h["working"])
+
+
+def _box_shape(shape: str) -> str:
+    return "tall" if shape == "tall" else "wide"
+
+
+@app.get("/api/box")
+async def api_box(shape: str = "wide", night: bool = False):
+    """What stands in the box, in words and counts, and whether this state of it has its picture."""
+    from . import goalbox
+    v = await asyncio.to_thread(_box_view)
+    s, store = _box_shape(shape), state["store"]
+    return {**v, "picture": {**goalbox.ready(store, v["sig"], s, night), "busy": goalbox.busy(store, v["sig"], s, night),
+                             "cant": goalbox.can_draw(state["cfg"])}}
+
+
+@app.post("/api/box/draw")
+async def api_box_draw(body: dict = None):
+    """Take the finished picture of the box as it stands: for a screen that can't draw it live."""
+    from . import goalbox
+    b, cfg, store, uid = body or {}, state["cfg"], state["store"], usersmod.current()
+    shape, night = _box_shape(str(b.get("shape") or "")), bool(b.get("night"))
+    why = goalbox.can_draw(cfg)
+    if why:
+        return JSONResponse({"error": why}, status_code=409)
+    v = await asyncio.to_thread(_box_view)
+
+    async def tell(sig):
+        await state["broadcast_user"]({"type": "box", "sig": sig}, uid)
+
+    async def go():
+        try:
+            await goalbox.draw(cfg, store, v, shape, night, tell)
+        except Exception as e:                                       # noqa: BLE001
+            store.log("error", f"the picture of your goals couldn't be made: {e}"[:300])
+            await tell("")
+    if goalbox.busy(store, v["sig"], shape, night) or goalbox.ready(store, v["sig"], shape, night)["ready"]:
+        return {"sig": v["sig"], "started": False}
+    state["box_jobs"] = state.get("box_jobs") or set()
+    task = asyncio.create_task(go())
+    state["box_jobs"].add(task)
+    task.add_done_callback(state["box_jobs"].discard)
+    return {"sig": v["sig"], "started": True}
+
+
+@app.get("/api/box/page")
+async def api_box_page(night: bool = False, pad: str = "", level: str = "full"):
+    """The box drawn live, in the Stage's locked frame: Bento's own drawing, with the same policy as one an AI wrote."""
+    from . import bigscene, goalbox
+    v = await asyncio.to_thread(_box_view)
+    room = [int(x) for x in pad.split(",") if x.strip().isdigit()][:4]
+    html = await asyncio.to_thread(goalbox.page, v, night, room, "live", level if level in ("full", "cinematic") else "full")
+    return HTMLResponse(html, headers={"Content-Security-Policy": bigscene.CSP, "Cache-Control": "no-store"})
+
+
+@app.get("/api/box/still/{sig}/{shape}/{when}")
+async def api_box_still(sig: str, shape: str, when: str, shot: str = ""):
+    from . import goalbox
+    f = goalbox.picture(state["store"], sig, shape, when == "night", shot)
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
+
+
+@app.put("/api/box/thing")
+async def api_box_thing(body: dict):
+    """What stands for one goal or mission. '' lets Bento choose again."""
+    from . import goalbox
+    b = body or {}
+    try:
+        thing = goalbox.pick(state["store"], b.get("ref"), b.get("thing"))
+    except goalbox.BoxError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    await state["broadcast_user"]({"type": "box", "sig": ""}, usersmod.current())
+    return {"ok": True, "thing": thing}
+
+
 @app.get("/api/work/{wid}")
 async def api_work(wid: str, request: Request):
     """One piece of work: its plan, what is happening in it, and what it made."""

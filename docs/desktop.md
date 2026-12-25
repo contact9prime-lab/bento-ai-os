@@ -291,6 +291,40 @@ Pin any app to the desktop as a **live tile**:
 Because widgets are full apps, they can poll on a schedule, call the OS, run tools, and update in
 real time.
 
+### The Goals scene
+
+**Goals** shows what you're after as a bento box seen from above. Each goal and each mission has a
+compartment, and what lies in it is your count: twenty-one stepping stones for a half marathon, five
+of them walked. The Town shows your agents at work. This shows what the work is for.
+
+![The Goals scene by day: a red lacquer box with six compartments. Stepping stones for a half marathon with today's step and an I did it button, two of ten parcels for customers, coins for a kiln, two sealed letters waiting, three empty places for swimming lessons and nineteen of forty bowls](screenshots/goals-scene-desk.jpg)
+
+- **Read it, or press it.** Each compartment says the one thing to know, and today's step has its
+  buttons right there. Press a compartment and you go inside: how far you are, today's step, what
+  Bento needs to know and what comes next. Esc comes back out.
+- **Letters are what waits for you**, from your Brief and anything that needs your yes. You can
+  answer them there.
+- **You choose what stands for a goal.** Inside it, *Shown as*: stepping stones, parcels, bowls,
+  pages, books, coins, plants, wooden blocks or letters. Bento picks from your words until you do.
+- **One thing may stand for several.** 3,000 euros is thirty coins, and the compartment says each is 100.
+- **Up to six compartments.** The one with a step for today comes first, and the line underneath says
+  how many more there are.
+- **With no goal yet**, the box asks what you want to reach.
+
+![Inside the half marathon: 5 of 21.1 km, today's step and what comes next beside a close view of the stones in raked sand](screenshots/goals-scene-inside-desk.jpg)
+
+![The same box in the evening, lit by a lamp](screenshots/goals-scene-night-desk.jpg)
+
+![On a phone, the box is the first thing on Home](screenshots/goals-scene-phone.jpg)
+
+Choose it like any scene: the name of the scene in the menu bar, or **Settings → Appearance**. Once you
+keep a goal, your second desktop shows it by itself, until you give that desktop another scene.
+
+A machine with a graphics card draws it live. Anywhere else Bento takes a finished picture whenever a
+number changes, which takes a moment, and until then the same compartments stand in plain colours with
+the same counts. A very small machine always shows the plain ones. In a terminal: `bento goals box`, and
+`bento goals box "half marathon" coins` changes what stands for a goal.
+
 ### The Plain scene
 
 **Plain** is the simplest scene: your wallpaper, the search bar, and the widgets you pin. Choose it
