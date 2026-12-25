@@ -138,7 +138,7 @@ async def walk(b, book, env):
     check(any("below 90" in x for x in one()["wakes"]), f"it says what would wake it early: {one()['wakes']}")
     await both("pursuitTab('plan');setTimeout(()=>[...document.querySelectorAll('.k-card')].find(c=>c.textContent.startsWith('What it may do'))?.scrollIntoView(),900)", 2200)
     await shot("may")
-    await both("pursuitTab('did')")
+    await both("pursuitTab('ran')")
     await shot("done")
     call("POST", f"/api/pursuits/{pid}/do", {"action": "wake"})
     a = await until("over the day's limit it asks", money, 60)

@@ -14651,7 +14651,7 @@ async def api_approvals(limit: int = 80):
         ref = str(g.get("source_ref") or "")
         if g.get("revoked_at") or g.get("source") == "definition":
             continue
-        if ref.startswith("conv:") or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
+        if ref.startswith(("conv:", "script:", "mission:")) or ref == "card" or _CARD_NOTE.match(str(g.get("note") or "")):
             g = dict(g)
             g["expired"] = bool(g.get("expires_at")) and g["expires_at"] < time.time()
             g["kept"] = not g.get("expires_at") and not ref.startswith("conv:")

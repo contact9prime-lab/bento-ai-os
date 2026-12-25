@@ -92,6 +92,8 @@ def test_the_step_in_hand_is_shown_as_it_happens(world):
     assert hand["what"] == "Handed this to analyst" and hand["detail"] == "Compare the prices"
     assert read["came"] == "9 rows" and read["took"] == "3 s" and not read["going"]
     assert run["going"] and run["asks"] and run["took"] == ""                          # the page counts it, so nothing is drawn again for a second hand
+    pm.step_set(store, s["id"], state="judged")
+    assert mind.steps_now(store, pm.get(store, p["id"]), time.time())["id"] == ""      # no step yet: what its people are doing while it studies
     # one the run never closed isn't "running" for good
     store.db.execute("UPDATE fabric_runs SET status='error'")
     store.db.commit()

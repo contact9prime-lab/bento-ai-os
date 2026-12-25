@@ -97,6 +97,18 @@ def _runs(store, rid: str) -> dict[str, dict]:
         "OR parent_run IN (SELECT id FROM fabric_runs WHERE parent_run=?)", (rid,) * 3)}
 
 
+def _came(tool: str, d: dict) -> str:
+    came = pm.came_words(d)
+    if d.get("ok") is False:
+        return came
+    if tool == "list_dir":
+        return ""
+    if tool.startswith("mission_db"):
+        n = re.search(r'"(count|changed|rows)":\s*(\d+)', came)
+        return "" if not n else "Nothing there yet." if n[2] == "0" else f"{n[2]} row{'s' if n[2] != '1' else ''}"
+    return came
+
+
 def rows_of(store, s: dict, now: float, limit: int = ROWS) -> list[dict]:
     """A step's own steps, oldest first: who, what, on what, what came of it, how long. From the runs' events."""
     if not s or not s.get("run_id"):
@@ -120,7 +132,7 @@ def rows_of(store, s: dict, now: float, limit: int = ROWS) -> list[dict]:
             x = next((x for x in out[::-1] if x["who"] == who and x["tool"] == tool and x["going"] and x["call"] == (d.get("call") or "")), None)
             if not x:
                 out.append(x := {"who": who, "agent": "", "what": pm.tool_words(tool), "detail": pm.plain(d.get("detail"), 200), "at": e["ts"], "tool": tool, "call": "", "asks": False})
-            x.update(going=False, end=e["ts"], ok=d.get("ok") is not False, came="" if tool == "list_dir" and d.get("ok") is not False else pm.came_words(d))
+            x.update(going=False, end=e["ts"], ok=d.get("ok") is not False, came=_came(tool, d))
         else:
             out.append({"who": who, "agent": "", "what": pm.tool_words(tool), "detail": pm.plain(d.get("detail"), 200), "came": "", "ok": True, "going": True, "at": e["ts"], "end": 0,
                         "tool": tool, "call": d.get("call") or "", "asks": bool(d.get("asks"))})
@@ -134,8 +146,11 @@ def rows_of(store, s: dict, now: float, limit: int = ROWS) -> list[dict]:
 def steps_now(store, p: dict, now: float) -> dict | None:
     """The step in hand: what it is for, who has it, and each thing they did, as it happens."""
     s = _doing(store, p["id"])
-    if not s:
-        return None
+    if not s:                                                 # studying: its people are finding things out here, and no step has begun
+        r = store.db.execute("SELECT id, started_at FROM fabric_runs WHERE kind='flow' AND ref=? AND status='running' ORDER BY started_at DESC LIMIT 1", (p["flow"],)).fetchone()
+        if not r or p["state"] != "active":
+            return None
+        s = {"id": "", "title": "Finding out from what's here", "why": "", "expect": {}, "started_at": r["started_at"], "run_id": r["id"]}
     rows = rows_of(store, s, now, 40)
     return {"id": s["id"], "title": s["title"], "why": s["why"], "expect": pm.expect_words(s["expect"]), "since": s["started_at"],
             "who": next((x["who"] for x in rows[::-1] if x["who"] != "Bento"), "Bento"), "rows": rows}

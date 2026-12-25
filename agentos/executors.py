@@ -3330,6 +3330,9 @@ def tool_detail(name: str, args: dict) -> str:
     if name in ("Bash", "run_command"):
         cmd = s("description") or s("command", "CommandLine")
         return cmd[:90] + ("…" if len(cmd) > 90 else "")
+    if name in ("mission_db_query", "mission_db_run"):
+        named = list(dict.fromkeys(re.findall(r"(?i)\b(?:from|into|update|join)\s+[\"`]?(\w+)", str(args.get("sql") or args.get("query") or ""))))
+        return ", ".join(x.replace("_", " ") for x in named[:3])
     if name == "run_python":
         return code_words(str(args.get("code") or ""))
     if name == "run_script":

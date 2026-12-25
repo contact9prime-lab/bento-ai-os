@@ -170,10 +170,10 @@ function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
   const tab=PURSUIT.tab||(s.state==='studying'?'research':'thinking'),box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
-    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'})].filter(Boolean);
+    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'})].filter(Boolean);
   const main=kStack(
     kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
-      facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since?'New since you looked: '+d.since:''].filter(Boolean),
+      facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
       actions:acts,box,track:pursuitTrack(d)}),
     d.goal?d.goal.tied?null:
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
@@ -207,13 +207,18 @@ function pursuitMind(part,step){
 function pursuitWith(part,step,draw){const v=pursuitMind(part,step);return !v?kText('Looking\u2026'):v.error?kNote(v.error,'warn'):draw(v)}
 
 /* ---- the step in hand, as it happens ---- */
-function pursuitTrail(rows,keep){
-  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep});
+function pursuitTrail(rows,keep,newest){
+  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep,newest});
 }
 function pursuitSteps(d){
   const s=d.step,at=d.status.state;
-  if(s)return kCard({title:s.title,eyebrow:'The step it\u2019s on',sub:[s.expect?'It works towards '+s.expect+'.':'',s.who&&s.who!=='Bento'?s.who[0].toUpperCase()+s.who.slice(1)+' has it.':''].filter(Boolean).join(' ')},
-    s.rows.length?pursuitTrail(s.rows,7):kText('It has just been handed out. Each thing they do shows here.'));
+  const hand=s?kCard({title:s.title,eyebrow:s.id?'The step it\u2019s on':'This minute',sub:[s.expect?'It expects: '+s.expect+'.':'',s.who&&s.who!=='Bento'?s.who[0].toUpperCase()+s.who.slice(1)+' has it.':''].filter(Boolean).join(' ')},
+    s.rows.length?pursuitTrail(s.rows,7,true):kText('It has just been handed out. Each thing they do shows here.')):null;
+  if(s&&s.id)return hand;
+  const qs=(d.study||{}).questions||[];
+  if(at==='studying'&&qs.length)return kStack(kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
+    came:q.state==='none'?'Nothing found.':q.answer?q.answer.replace(/\s+/g,' ').slice(0,180):'',state:q.state==='doing'?'going':q.state==='none'?'bad':q.state==='done'?'ok':'todo'})),{keep:8})),hand);
+  if(hand)return hand;
   if(at==='studying'||!d.did&&!d.next)return null;
   return kGrid(240,d.did?kCard({eyebrow:'Just did',title:d.did.title,body:d.did.sub},kBar({},pursuitFile(d.did),kBtn('Every step of it',()=>{PURSUIT.ran=d.did.id;pursuitTab('ran')},{kind:'quiet',size:'sm'}))):null,
     d.next?kCard({eyebrow:d.next.yours?'Next, chosen by you':'Next',title:d.next.title,body:d.next.sub},pursuitNextActs(d)):null,
@@ -433,7 +438,7 @@ async function pursuitRead(s){
   kSheet({title:s.title,sub:s.file.split('/').slice(-3).join('/'),wide:true,actions:[kBtn('Download',()=>fileDownload(s.file))]},kWords(t,true));
 }
 function pursuitCourse(d){
-  if(d.now_n==null&&d.to_n==null)return null;
+  if(d.now_n==null)return null;                                  // nothing counted yet: no empty chart
   const s=d.standing,r=x=>Math.round(x*10)/10;
   return kCourse({n:d.now_n,unit:d.unit,to:d.to_n,from:d.from_n,start:d.created_at,now:d.at,points:d.points,band:d.course||[],end:d.due?pursuitDay(d.due):'',
     words:[d.now_n==null?'Not counted yet.':(d.unit||'')+' now.'+(s.low!=null?' Expected '+(r(s.low)===r(s.high)?r(s.low):Math.floor(s.low)+' to '+Math.ceil(s.high))+' by today.':''),[d.now_src,d.now_ago].filter(Boolean).join(', ')]});

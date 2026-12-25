@@ -58,7 +58,7 @@ async def shoot(pw, size, ids):
     await shot("goal-list", "openApp('goals');GOALS.view='list';winRoom(goalWin().el?goalWin():openApp('goals'),1240);goalLoad()", 2500)
     await shot("goal-working", f"goalOpen('{ids['tied']}')", 2500)
     text = await p.inner_text("#gr")
-    check("Bento is working on it" in text and "Look back" in text and "Paused" not in text.split("What Bento")[0], f"{size}: the goal's page has the loop, and the goal is on")
+    check("Bento works on it" in text and "Look back" in text and "Paused" not in text.split("What Bento")[0], f"{size}: the goal's page has the loop, and the goal is on")
     await shot("goal-road", f"[...{root}.querySelectorAll('h2')].find(x=>x.textContent==='The road there').scrollIntoView()")
     await shot("goal-offer", f"goalOpen('{ids['sat']}')", 2300)
     if size == "phone":
@@ -94,7 +94,7 @@ async def use(pw, home, start, stop):
     await until("Start on the goal's page puts Bento to work", lambda: goal()["mission"])
     print(f"       {time.time() - t0:.1f} s from opening the goal to a mission on it")
     check(goal()["state"] == "active" and goal()["mission"]["to_n"] == 40, "use: the goal is still on, with the same finish")
-    await k.get_by_text("Bento is working on it").wait_for()
+    await k.get_by_text("Bento works on it").wait_for()
     await until("it studied and took the first step of the goal's own plan", lambda: step("Work out what a Saturday costs")["state"] == "doing" or step("Work out")["state"] == "done")
     await until("what it learned added a step to the plan", lambda: any(s["title"].startswith("Compare who came") for s in goal()["steps"]))
     await until("a step that would go out waits on the goal's page", lambda: any(a["kind"] == "action" for a in goal()["mission"]["waiting"]))

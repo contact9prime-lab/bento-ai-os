@@ -732,18 +732,20 @@ function kTrack(parts){
   const l=kEl('ol','k-track');l.setAttribute('aria-label','Where it is');
   parts.forEach(p=>{const li=kEl('li',p.state||'',p.label);if(p.state==='now')li.setAttribute('aria-current','step');l.append(li)});return l;
 }
-/* the steps of a piece of work as it happens, oldest first: {face, who, what, detail, came, state: going|ok|bad|wait, since, took}.
+/* the steps of a piece of work as it happens, oldest first (`newest` turns it round, for one being watched): {face, who, what, detail, came, state: going|ok|bad|wait|todo, since, took}.
    Only the last few show; the ones before are one tap away */
 function kTrail(rows,o){
   o=o||{};const l=kEl('ol','k-trail'),keep=o.keep||8,older=rows.length>keep?rows.slice(0,-keep):[];
   const line=r=>{const li=kEl('li',r.state||'ok'),d=kEl('span','k-trail-d'),t=kEl('div','k-trail-t'),h=kEl('div','k-trail-h');
-    if(r.state==='bad'||r.state==='wait')d.append(kIc(r.state==='bad'?'x':'k_alert',12));else if(r.state!=='going')d.append(kIc('check',12));
+    if(r.state==='bad'||r.state==='wait')d.append(kIc(r.state==='bad'?'x':'k_alert',12));else if(!['going','todo'].includes(r.state))d.append(kIc('check',12));
     h.append(kEl('b','',r.what));if(r.who)h.append(kEl('span','',r.who));
     if(r.detail)t.append(h,kEl('div','k-trail-s',r.detail));else t.append(h);
     if(r.came)t.append(kEl('div','k-trail-c',r.came));
     li.append(d,t,r.since?kClock(r.since):kEl('span','k-clock',r.took||''));return li};
-  if(older.length){const li=kEl('li','more'),d=kFold(kCount(older.length,'earlier step','earlier steps'),{},kKids(kEl('ol','k-trail'),older.map(line)));li.append(d);l.append(li)}
-  rows.slice(-keep).forEach(r=>l.append(line(r)));return l;
+  const before=()=>{if(!older.length)return;const li=kEl('li','k-trail-more');li.append(kFold(kCount(older.length,'earlier step','earlier steps'),{},kKids(kEl('ol','k-trail'),older.map(line))));l.append(li)};
+  if(o.newest){rows.slice(-keep).reverse().forEach(r=>l.append(line(r)));before()}
+  else{before();rows.slice(-keep).forEach(r=>l.append(line(r)))}
+  return l;
 }
 /* what somebody has been thinking, look by look, newest first: {when, title, chip, parts:[[label, words]], opts:[{title, why, on}], more: a node, open} */
 function kThoughts(items){

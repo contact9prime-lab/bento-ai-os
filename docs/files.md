@@ -109,6 +109,32 @@ about.
 **Gallery** is a wall of the pictures, videos and sounds your agent made or you added. Tap one to see it large, what was
 asked for, and to open or delete it.
 
+## Scripts your agents keep
+
+When an agent will run the same calculation again, it saves it as a file instead of writing it fresh each time: a name, a heading,
+one line on what it's for, and the values that change as inputs. They're in `scripts/<heading>/` in your workspace, and **Files**
+shows them with what each needs and whether you've said yes.
+
+![Scripts in Files: each under its heading, with what it does, when it ran and whether you approved it](screenshots/files-scripts.png)
+
+- **You say yes to the script, once.** The card shows the code, its inputs and what it reads as doing. After that any of your agents and
+  missions may run it, with other inputs, without a question.
+- **Your yes is for exactly that text.** When anything in the file changes, whoever changed it, you're asked again and the card shows
+  what's different.
+- A script that deletes, installs, starts other programs or touches keys is approved only for the inputs on the card, because another
+  value could do something else.
+- Every agent is told which scripts there are, so it uses one instead of writing it again. Sending the same code with other numbers is
+  turned back with a request to save it.
+- What a script does is read from its text. It's a reading, not a check, so read a script you don't know.
+
+Press one to read it, approve it, take your yes back or remove it. The yes is also in **Permissions**, with everything else you said yes to. In a terminal:
+
+```
+bento scripts                     # every script, under its heading
+bento scripts show price-test     # its text, and what changed since you approved it
+bento scripts approve price-test  # or take-back, remove
+```
+
 ## Where files live
 
 Everything your agents make goes in **your workspace**, the folder the Files app shows. That

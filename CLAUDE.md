@@ -684,7 +684,7 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
 - **Limits are the person's**: routes and the CLI only, no tool. Said once a day when hit, never once a minute.
 - **The server makes the engine with no store and lends it one each tick** (`_PURSUITS[uid]`). Reading the store in `__init__` crashed the
   tick after a restart with a step cut in half, and a yes waited two minutes. Only the live run found it.
-- **The page shows one question at a time** (`pursuitAsks`; everything else that waits is always shown), and an out-of-reach goal is
+- **The page shows one question at a time** (`pursuitAsks`; everything else that waits is always shown, and what it stands still on is in the banner), and an out-of-reach goal is
   said once, in its question. Three open questions had pushed what it did, does and does next off the first screen.
 - **Offered, not waited for**: `pursuit.line` goes before `goals.line` in both leads' context; a job of one sitting is neither. With real
   Claude Code: "sort these 24 notes" was simply done in 21 s, "ten customers by 31 March" became a mission in 9.8 s with one card.
@@ -772,6 +772,39 @@ aligned", after a mission about shares sat beside a goal with an eleven-step pla
 - **`mend` turns goals the older handover paused back on**, at `Engine.boot`.
 - **A tool the orchestrator misnames an argument of answers in words** (`_RunToolbox.execute`). It raised, so the run died with its work half done; the
   scripted study had been failing that way with every check green. Read `fabric_runs.fault` after a live run, not only the page.
+
+**Its page says what it is doing first, and any part of its mind can be read or asked about** (`agentos/pursuitmind.py`, `view`'s `status`/`step`/`talk`,
+`/api/pursuits/{pid}/mind|ask`, `mission_status(part=)`, `_pursuit_cards`/`_pursuit_phones`, `kNow`/`kTrail`/`kThoughts`/`kTalk`, `bento mission look|ask`;
+`docs/missions.md#what-its-doing-now`, `tests/test_pursuit_mind.py`, live `packaging/dev/missions-alone/inside.py` with a stand-in Telegram). Asked for as "it doesn't say
+properly what is happening … is it waiting or executing or does it have a question or does it need approval … where is the observability", then "everything should be questioned
+through telegram, chats and mcp". Ten rules:
+- **`status` is one answer in a few words** for the page, the goal's page, the terminal and the lead. An open approval card of its run comes first: the step stands still on it.
+- **What the person must answer is inside the banner**: the same approval card every face shows (`buildApprovalBox`, made once and MOVED into each repaint), its float taken away.
+- **Steps are read from `fabric_events`** (`rows_of`), study runs included; `live_rows` reads the same. A row says who, what, on what, what came back, how long. `tool_detail` says what a
+  calculation is (its first comment, else its size and files).
+- **The page counts seconds itself** (`kClock`, `kTick`): the server sends when it began, or every poll would redraw the page under a reader.
+- **What it saw is kept with each decision** (`data.saw`); `going` alone was overwritten at every look.
+- **A question is answered from its record with no tools** (`ask_fenced`, `ANSWER`), fenced, and kept as a `talk` line, which is never in the log or counted as news. It changes nothing.
+- **`mission_status` carries taint** (`TAINT_CARRIERS`) once the mission read the web: its record holds other people's words.
+- **What it asks goes to the owner's phones once** (`pursuit_asks.told`, marked before sending), answers as buttons when they fit Telegram's 64 bytes. One that can wait isn't sent at night (`PURSUIT_DAY`).
+- **An f-string in a list that is multiplied by False is still worked out**: `[f"{t['x']}"] * bool(...)` raised in `part` and Telegram got a KeyError. Use a comprehension.
+- Never "Asleep until now": a look that is due says Waking up.
+
+**A mission works without asking inside its limits, and a script is approved once** (`agentos/pursuitfree.py`, grant `mission.free` on `flow:<flow>`, rule `mission-free`; `agentos/scripts.py`, grant
+`script.run` on `script:<name>@<sha>`, tools `save_script|run_script|list_scripts`, `/api/scripts*`, 25g-scripts.js, `bento scripts`, `bento mission free|ask-each`;
+`docs/missions.md#it-works-without-asking-inside-its-limits`, `docs/files.md#scripts-your-agents-keep`, `tests/test_pursuit_free.py`, `tests/test_scripts.py`). Reported as "the agents are running the
+python code directly and asking the users to accept again and again … take approval on the script unless the script is changed" and "in claude code, agy or codex we should only put the limits on
+the mission". Measured with `inside.py`: three cards for three calculations before, none for seven steps after. Nine rules:
+- **It covers code and nothing that leaves this computer.** `pursuit.held` still keeps a message, an order or a post, and a yes in advance (pursuitallow.py) is the only way past.
+- **Sealed where the sandbox works**, on from the start. Where it can't start (`gap`) it is `#open`: off until the person ticks it, because the code runs with their access, and code that reads as
+  one of `STOPS` still asks. Both are readings of the text, and are said to be.
+- **One grant, for that flow**, written by a person (start screen, its page, a card, the terminal) and revoked when the mission ends or is deleted. No agent tool writes one.
+- **A script's yes is for the exact bytes**: the loop reads the file when it asks and the tool runs only bytes with that hash. A changed script asks again and the card shows what changed.
+- **Inputs are data** (`--name value`, `python -I`). A script in `BOUND` is approved for the inputs on its card.
+- **The same code with other values is sent back to be saved** (`shape`, `again`) before a person is asked a second time.
+- An approved script that goes online runs after a web page was read only when its inputs are short plain values and no private mail or calendar was read (`_script_ok`).
+- Every agent hears which scripts there are (`note`), in both leads' context and a specialist's.
+- Both yeses are in Permissions with the rest (`/api/approvals` reads `script:` and `mission:` refs).
 
 ## Home, work you can watch, and what's next
 

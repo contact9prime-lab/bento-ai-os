@@ -167,6 +167,14 @@ company.create(cfg, store, "Clay Room", "Pottery classes in the evening", "Fill 
 store.save_subagent({{"name": "analyst", "soul": "Counts and compares what worked.", "tools": ["list_dir", "read_file", "run_python", "mcp_outbox_read_replies", "recall", "save_report"], "builtin": 0, "model": ""}})
 company.add_person(cfg, store, cfg["company"]["id"], "analyst", "Numbers")
 c.save_config(cfg)
+from agentos import scripts
+CODE = {{"price-test": "# What each price brought in, evening by evening\nimport argparse, csv\na = argparse.ArgumentParser(); a.add_argument('--file'); a.add_argument('--cost', type=float)\ng = a.parse_args()\nrows = list(csv.DictReader(open(g.file)))\nfor p in sorted({{r['price'] for r in rows}}):\n    got = [int(r['came']) for r in rows if r['price'] == p]\n    print(p, sum(got) / len(got) * float(p) - g.cost)\n",
+        "class-list-check": "# Names that are on the list twice\nimport argparse, csv, collections\na = argparse.ArgumentParser(); a.add_argument('--file')\ng = a.parse_args()\nprint([n for n, c in collections.Counter(r['evening'] for r in csv.DictReader(open(g.file))).items() if c > 1])\n"}}
+for n, h, w, i in (("price-test", "Prices", "What an evening makes at each price", [{{"name": "file", "kind": "file", "about": "the class list"}}, {{"name": "cost", "kind": "number", "about": "what an evening costs"}}]),
+                   ("class-list-check", "Class list", "Finds names that are on the list twice", [{{"name": "file", "kind": "file", "about": "the class list"}}])):
+    got = scripts.save(cfg, store, n, h, CODE[n], w, i, by="analyst")
+    assert got["ok"], got
+scripts.approve(cfg, store, "price-test", via="Files")
 store.tg_upsert_chat({CHAT}, 'Ada', '', 'private')
 store.tg_set_allowed({CHAT}, 1, by='the run')
 '''
@@ -280,6 +288,13 @@ async def main():
                 await d.wait_for_timeout(3400)
                 for p, z in ((d, "desk"), (m, "phone")):
                     await p.screenshot(path=str(OUT / f"{part}-{z}.png"))
+            for name, js in (("files", "openApp('files');setTimeout(()=>{const h=[...document.querySelectorAll('h2')].find(x=>/cripts/.test(x.textContent));if(h)h.scrollIntoView()},1500)"), ("script", "scriptOpen('price-test')"),
+                             ("approvals", "document.querySelectorAll('.k-scrim').forEach(x=>x.remove());openApp('policies');PERM.tab='approvals';refreshApp('permissions')")):
+                for p, z in ((d, "desk"), (m, "phone")):
+                    await p.evaluate("()=>{" + js + "}")
+                await d.wait_for_timeout(2800)
+                for p, z in ((d, "desk"), (m, "phone")):
+                    await p.screenshot(path=str(OUT / f"{name}-{z}.png"))
             check(not (d.errs + m.errs), f"no errors on the page {(d.errs + m.errs)[:2] or ''}")
             await b.close()
         cli = lambda *a: subprocess.run([PY, "-m", "agentos", "mission", *a], cwd=TREE, env=env, capture_output=True, text=True).stdout   # noqa: E731

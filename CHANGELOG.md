@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.123.0 — 2026-12-25
+
+**Missions that say what they're doing, and stop asking about every calculation**
+
+- **The top of a mission's page says it in a few words**: Working, Waiting for your yes, It has a question for you, Asleep until 14:20. What it needs from you is right there, with the buttons.
+- **Every step is listed as it happens**: who, what, on what, what came back and how long it took.
+- **You can see what it thinks.** Each time it looked: what it saw, what it weighed up and why it left the others, what it expected and what happened. Its research with links, its records and files, what it knows, and everything it ran have a tab each.
+- **Ask it anything**, on its page, in Chat, on Telegram or WhatsApp, in a terminal, or from another AI app you connected. It answers from its own record.
+- **What it asks you comes to your phone**, with the answers as buttons on Telegram.
+- **It works without asking, inside its limits.** One yes covers a mission's calculations, on Claude Code, Codex, Antigravity or Bento's own agent. In a test with seven steps it was a question for each calculation before, and none after. Messages, posts and orders still ask.
+- **Scripts are kept as files.** An agent that will run the same code again saves it with a name, a heading and inputs. Your yes covers that script, for any of your agents, until its text changes. They're in Files, and `bento scripts` lists them.
+- The main button on an approval card is readable in the light theme.
+
 ## 0.122.0 — 2026-12-25
 
 **Every screen opens with the thing it's about**
