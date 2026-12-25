@@ -8392,12 +8392,9 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "add_mcp_server",
-        "description": "Add or remove an MCP server (an external tool 'channel') so you gain new tools. "
-                       "For a stdio server pass `command` (e.g. 'npx') and `args` (e.g. '-y @playwright/mcp@latest'); "
-                       "for an HTTP server pass `url` and, if it needs auth, `bearer_token` "
-                       "(sent as 'Authorization: Bearer …'). Optional `env` = 'KEY=value,KEY2=value2' for stdio API keys. "
-                       "OAuth remote servers work via the mcp-remote bridge: command 'npx', args '-y mcp-remote <url>'. "
-                       "Set action='remove' to delete one. Common: playwright (browser), filesystem, git, github, notion, linear.",
+        "description": "Add or remove an MCP server, for new tools. stdio: `command` ('npx') and `args` ('-y @playwright/mcp@latest'), "
+                       "`env` = 'KEY=value,KEY2=value2'. HTTP: `url`, and `bearer_token` if it needs one. "
+                       "action='remove' deletes one.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -9024,15 +9021,10 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "set_avatar",
-        "description": "Look at or restyle a character — every agent on this machine (you, the "
-                       "user, and each specialist) has a small pixel-art character shown in the Crew "
-                       "scene, beside messages in Chat and Logs, and on Missions cards. Call with just "
-                       "`who` to hear how they look now and every option. Changes pick from a fixed "
-                       "set: skin, hair colour, hair style, shirt colour, outfit (shirt, blazer — the lead's, "
-                       "yours by default — or hoodie), pants, glasses, blush — or reroll for a new look in "
-                       "the same colour and outfit. Asked to design someone from a description "
-                       "(\"make yourself look like a calm librarian\"), YOU are the designer: pick "
-                       "the fields that fit and set them in one call.",
+        "description": "Look at or restyle a character: you, the user and every specialist has one, drawn from a fixed set "
+                       "(skin, hair, shirt colour, outfit, pants, glasses, blush). Call with just `who` to hear how they look "
+                       "and every option, or `reroll` for a new look. Asked to design someone from a description, YOU are "
+                       "the designer: pick the fields in one call.",
         "parameters": {"type": "object", "properties": {
             "who": {"type": "string", "description": "'me' for the user, 'yourself' for you, or a specialist's name."},
             "skin": {"type": "string"}, "hair": {"type": "string"}, "style": {"type": "string"},
