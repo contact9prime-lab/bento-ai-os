@@ -822,6 +822,7 @@ function handle(ev){
     case 'update_done': updateDone(ev); break;
     case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.app_id)homeMade(ev);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
+    case 'box': if(typeof gbNews==='function')gbNews(60);break;   // the picture of your goals is ready, or what stands for one changed
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
     case 'accounts':
       // a sign-in came back (in another tab, or from a phone): the card and the

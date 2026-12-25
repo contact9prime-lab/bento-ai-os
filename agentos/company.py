@@ -2837,10 +2837,10 @@ def _has_company(co: dict, office: dict) -> bool:
 # GUI and SUI are the same page, so both follow. TUI: a terminal draws no scene; `bento company
 # look` reads and sets it there. A phone layout and a small machine's own screen draw the
 # scenes they can afford, as for any scene (immersiveSceneNow).
-SCENES = ("aurora", "movement", "crew", "office", "hq", "world", "mind", "island", "devices", "apps", "plain")
+SCENES = ("aurora", "movement", "crew", "office", "hq", "world", "mind", "island", "devices", "apps", "goals", "plain")
 SCENE_NAMES = {"aurora": "Aurora", "movement": "Movement", "crew": "Crew", "office": "Office",
                "hq": "Office HQ", "world": "World", "mind": "Mind", "island": "Town",
-               "devices": "Devices", "apps": "App Hub", "plain": "Plain"}
+               "devices": "Devices", "apps": "App Hub", "goals": "Goals", "plain": "Plain"}
 _THEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
 _WORLD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")      # a World's id (world._slug)
 

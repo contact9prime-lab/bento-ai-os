@@ -102,7 +102,7 @@ export async function start({ T, GLTF, scene, data, kit, mode = 'live' }) {
   }
 
   /* ---- what the scene says ---- */
-  const words = {}, labels = [], shots = [], ticks = [], hooks = [], used = new Set(), drawn = [], measured = [], logs = [], photos = { n: 0, on: { value: 1 } }; let face = 'warm', accent = '#ffd9a0', ink = 'auto', clear = 'none', exposure = 0, key = 1, keyed = false;
+  const words = {}, spots = [], labels = [], shots = [], ticks = [], hooks = [], used = new Set(), drawn = [], measured = [], logs = [], photos = { n: 0, on: { value: 1 } }; let face = 'warm', accent = '#ffd9a0', ink = 'auto', clear = 'none', exposure = 0, key = 1, keyed = false;
   const num = (v, d) => Number.isFinite(+v) ? +v : d, fact = id => { const f = (data.facts || []).find(f => f.id === id); if (!f) throw new Error(`there is no fact "${id}"; the facts are ${(data.facts || []).map(f => f.id).join(', ')}`); return f.text ? f : Object.assign(f, { text: f.value + (f.unit ? (/^[%°]/.test(f.unit) ? '' : ' ') + f.unit : ''), toString() { return this.text } }) };
   const src = (n, kind) => { const s = (data.sources || {})[n]; if (!s || kind && s.kind !== kind) throw new Error(`there is no ${kind || 'source'} "${n}"; there are ${Object.keys(data.sources || {}).filter(k => !kind || data.sources[k].kind === kind).join(', ') || 'none'}`); used.add(n); return s };
   const url = p => { const a = (data.assets || {})[p]; if (!a) throw new Error('missing asset ' + p); return a };
@@ -116,6 +116,8 @@ export async function start({ T, GLTF, scene, data, kit, mode = 'live' }) {
     words(o) { Object.assign(words, o); if (o.clear) clear = o.clear },
     label(at, text, sub, o = {}) { labels.push({ at: V3(T, at), text: String(text), sub: sub ? String(sub) : '', ...o }) },
     shot(name, o) { shots.push({ name: String(name), pos: V3(T, o.pos), look: V3(T, o.look), fov: num(o.fov, 32), blur: num(o.blur, 0), focus: o.focus == null ? null : typeof o.focus === 'number' ? o.focus : V3(T, o.focus), frame: (o.frame || []).map(p => V3(T, p)), only: o.only || null, enter: o.enter || null, tall: o.tall ? { ...o.tall, pos: o.tall.pos && V3(T, o.tall.pos), look: o.tall.look && V3(T, o.tall.look), frame: o.tall.frame && o.tall.frame.map(p => V3(T, p)) } : null }) },
+    /* a place on the picture the page outside lays its own words over (the Goals scene); data: what it handed in */
+    data: data.box || null, get room() { const p = data.pad || [0, 0, 0, 0]; return { w: W - p[1] - p[3], h: H - p[0] - p[2] } }, spot(name, corners) { spots.push({ name: String(name), at: corners.map(p => V3(T, p)) }) },
     log(...a) { if (logs.length < 60) logs.push(a.map(x => typeof x === 'string' ? x : JSON.stringify(x, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)).join(' ').slice(0, 1500)) },
     /* a number that was measured here, on the real map: it may be shown */
     measured(...n) { for (const v of n) if (Number.isFinite(v)) measured.push(v); return n[0] }, mood(k) { if (!keyed) key = k },
@@ -150,10 +152,10 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
     dom.shade = el('div', 'shade'); dom.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ui.append(dom.svg); dom.tags = labels.map(l => { const b = el('button', 'n' + (l.big ? ' big' : '')); b.type = 'button'; b.append(l.text); if (l.sub) el('small', '', l.sub, b); b.onclick = () => post({ tap: l.text }); return b });
     const w = dom.words = el('div', 'w' + (words.side === 'right' ? ' right' : '') + (words.notes && words.notes.length && !tall ? ' slim' : '')); if (words.kicker) el('div', 'k', words.kicker, w); if (words.title) el('h1', '', words.title, w); if (words.text) el('p', '', words.text, w);
     dom.notes = null; if (words.notes && words.notes.length) { const n = dom.notes = el('div', 'notes', null, w); for (const q of words.notes.slice(0, 5)) { const d = el('div', '', null, n); el('b', '', q.title, d); d.append(String(q.text || '')) } }
-    dom.shots = null; if (shots.length > 1) { const s = dom.shots = el('div', 'shots'); shots.forEach((q, i) => { const b = el('button', i === at ? 'on' : '', q.name, s); b.type = 'button'; b.onclick = () => go(i) }) }
+    dom.shots = null; if (shots.length > 1 && !data.quiet) { const s = dom.shots = el('div', 'shots'); shots.forEach((q, i) => { const b = el('button', i === at ? 'on' : '', q.name, s); b.type = 'button'; b.onclick = () => go(i) }) }
     dom.bar = null; if (words.ask) { const b = dom.bar = el('div', 'bar'); el('span', '', words.ask, b); const g = el('button', '', words.button || 'Ask', b); g.type = 'button'; g.onclick = () => post({ ask: words.ask }) }
     const cr = [...used].map(n => n === 'world' ? 'Coasts: Natural Earth' : data.sources[n].kind === 'photo' ? 'Photographs: ' + (data.sources[n].short || data.sources[n].credit) : data.sources[n].short || data.sources[n].credit).filter(Boolean); // the whole of it is behind ⋯
-    dom.src = el('div', 'src', [...new Set(cr)].join('. ') + (cr.length ? '. ' : '') + (drawn.length ? (drawn.length > 1 ? drawn.slice(0, -1).join(', ') + ' and ' + drawn[drawn.length - 1] : drawn[0]).replace(/^./, m => m.toUpperCase()) + (drawn.length > 1 || /s$/.test(drawn[0]) ? ' are' : ' is') + ' drawn.' : ''));
+    dom.src = el('div', 'src', [...new Set(cr)].join('. ') + (cr.length ? '. ' : '') + (drawn.length ? (drawn.length > 1 ? drawn.slice(0, -1).join(', ') + ' and ' + drawn[drawn.length - 1] : drawn[0]).replace(/^./, m => m.toUpperCase()) + (drawn.length > 1 || /s$/.test(drawn[0]) ? ' are' : ' is') + ' drawn.' : '')); if (data.quiet) dom.src.style.display = 'none';
     place();
   }
   const R = e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height } };
@@ -166,6 +168,7 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
     }
     const w = dom.words, b = { x: w.offsetLeft, y: w.offsetTop, w: w.offsetWidth, h: tall && dom.notes ? [...w.children].filter(c => c !== dom.notes).reduce((a, c) => Math.max(a, c.offsetTop + c.offsetHeight), 0) : w.offsetHeight }; dom.head = b;
     dom.safe = tall ? { l: 14, r: W - 14, t: b.y + b.h + 12, b: y - 6 } : { l: clear === 'left' ? b.x + b.w + 28 : 30, r: clear === 'right' ? b.x - 28 : W - 30, t: clear === 'top' ? b.y + b.h + 14 : 24, b: y - 8 };
+    if (data.pad) { const p = data.pad; dom.safe = { l: p[3], r: W - p[1], t: p[0], b: H - p[2] } }
   }
 
   /* ---- the camera: a shot is fitted to the screen it is on, by what must be seen ---- */
@@ -178,6 +181,7 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
       if ((fov > (tall ? 62 : 58) || behind) && k < 13) { pos.sub(look).multiplyScalar(1.12).add(look); continue }
       ox = ((a + b) / 2 * f + W / 2 - (sf.l + sf.r) / 2) / W; oy = (H / 2 - (d + e) / 2 * f - (sf.t + sf.b) / 2) / H; break
     } else if (tall) fov = Math.min(66, 2 * Math.atan(Math.tan(q.fov * Math.PI / 360) * 1.45) * 180 / Math.PI);
+    if (!pts.length && data.pad) { const sf = dom.safe; ox = (W / 2 - (sf.l + sf.r) / 2) / W; oy = (H / 2 - (sf.t + sf.b) / 2) / H }
     const D = pos.distanceTo(look), focus = q.focus == null ? D : typeof q.focus === 'number' ? q.focus : q.focus.clone().sub(pos).dot(look.clone().sub(pos).normalize());
     return { pos, look, fov, ox, oy, ap: q.blur, focus };
   }
@@ -219,12 +223,19 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
     }
   }
 
+  /* where each named spot is on this picture, and whether dark or light words can be read on it */
+  function spotted() {
+    if (!spots.length) return {}; const o = turned(view), c = new T.PerspectiveCamera(o.fov, W / H, .1, 1e4), out = {}; c.position.copy(o.pos); c.lookAt(o.look); c.setViewOffset(W, H, o.ox * W, o.oy * H, W, H); c.updateMatrixWorld();
+    for (const s of spots) { let a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (const p of s.at) { const v = p.clone().project(c), x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; a = Math.min(a, x); b = Math.max(b, x); d = Math.min(d, y); e = Math.max(e, y) } const [L, R] = [s.at[0], s.at[1] || s.at[0]].map(p => (p.clone().project(c).x + 1) / 2 * W), u = grid ? under({ x: a, y: d, w: b - a, h: (e - d) * .34 }) : { m: .7 }; out[s.name] = { x: +(a / W).toFixed(4), y: +(d / H).toFixed(4), w: +((b - a) / W).toFixed(4), h: +((e - d) / H).toFixed(4), l: +((L - a) / W).toFixed(4), r: +((b - R) / W).toFixed(4), ink: u.m > .46 ? 'dark' : 'light' } }
+    return out;
+  }
+
   /* ---- running ---- */
   let from = null, t0 = 0, dur = 0, moving = 0, dirty = true, busy = false, want = 1, target = still ? 0 : level === 'cinematic' ? 96 : 48, slow = [];
   const dpr = () => Math.min(data.dpr || devicePixelRatio || 1, 2);
   function resize() { W = innerWidth; H = innerHeight; const was = tall; tall = W / H < .8; if (was !== tall && !still) { } build(); view = frameOf(shots[at]); dirty = true }
   async function go(i, instant) { at = (i + shots.length) % shots.length; if (dom.shots) [...dom.shots.children].forEach((b, k) => { b.classList.toggle('on', k === at); if (k === at) b.scrollIntoView({ inline: 'center', block: 'nearest' }) }); const to = frameOf(shots[at]); if (calm() && !still) { from0 = S.look.ex.value; to0 = seen(to) } if (shots[at].enter) await bad(() => shots[at].enter()); from = view; off = { yaw: 0, pitch: 0, zoom: 1 }; if (instant || !from) { view = to; from = null } else { t0 = performance.now(); dur = 1700; from.to = to } dirty = true; post({ shot: shots[at].name }) }
-  const report = () => ({ errors: [...new Set(errors)].slice(0, 8), shot: shots[at].name, shots: shots.map(s => s.name), size: [W, H], notes: (words.notes || []).map(n => [String(n.title || ''), String(n.text || '')]), words: [words.kicker, words.title, words.text, words.ask, words.button, ...(words.notes || []).flatMap(n => [n.title, n.text]), ...labels.flatMap(l => [l.text, l.sub]), ...shots.map(s => s.name)].filter(Boolean).map(String), title: words.title || '', labels: placed, head: dom.head, safe: dom.safe, measured, logs, used: [...used], drawn, light: (() => { look2(); const a = [...grid].sort((p, q) => p - q); return { mean: +(a.reduce((p, q) => p + q, 0) / a.length).toFixed(3), lo: +a[Math.floor(a.length * .05)].toFixed(3), hi: +a[Math.floor(a.length * .95)].toFixed(3) } })(), triangles: (() => { let n = 0; world.traverse(o => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || { count: 0 }).count) / 3 * (o.count || 1) }); return Math.round(n) })(), samples: S.n });
+  const report = () => ({ errors: [...new Set(errors)].slice(0, 8), shot: shots[at].name, shots: shots.map(s => s.name), size: [W, H], notes: (words.notes || []).map(n => [String(n.title || ''), String(n.text || '')]), words: [words.kicker, words.title, words.text, words.ask, words.button, ...(words.notes || []).flatMap(n => [n.title, n.text]), ...labels.flatMap(l => [l.text, l.sub]), ...shots.map(s => s.name)].filter(Boolean).map(String), title: words.title || '', labels: placed, spots: spotted(), head: dom.head, safe: dom.safe, measured, logs, used: [...used], drawn, light: (() => { look2(); const a = [...grid].sort((p, q) => p - q); return { mean: +(a.reduce((p, q) => p + q, 0) / a.length).toFixed(3), lo: +a[Math.floor(a.length * .05)].toFixed(3), hi: +a[Math.floor(a.length * .95)].toFixed(3) } })(), triangles: (() => { let n = 0; world.traverse(o => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || { count: 0 }).count) / 3 * (o.count || 1) }); return Math.round(n) })(), samples: S.n });
 
   // the type first: a line that wraps after the layout was worked out puts the bar over the shots
   await Promise.all([FACES[face], 'Inter'].flatMap(n => ['440 20px ', '560 14px '].map(w => document.fonts.load(w + n).catch(() => 0))));
@@ -245,7 +256,7 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
       const a = performance.now(); clock += dt; for (const f of ticks) bad(() => f(clock, dt)); fit(want); S.reset(); paint(true); if (level === 'cinematic') { paint(true); paint(true) } if (!metered || now - (loop.m || 0) > 400) { expose(); loop.m = now } S.show(); S.r.getContext().finish(); if (!grid || now - (loop.g || 0) > 300) { tint(); loop.g = now } tags(); dirty = false; loop.done = 0;
       if (slow.length < 24) { slow.push(performance.now() - a); if (slow.length === 24) { const s = [...slow].sort((p, q) => p - q)[12]; post({ pace: +s.toFixed(1) }) } }
     } else if (!loop.done || S.n < target) {
-      if (!loop.done) { fit(dpr()); S.reset(); loop.done = 1; loop.x = 0 } const a = performance.now(); do { paint(false) } while (performance.now() - a < 12 && S.n < target); if (S.n === 4 || S.n === target) expose(); if (S.n > 3) S.show(); if (S.n === 5 || S.n >= target) { tint(); tags() } if (S.n >= target) post({ painted: S.n });
+      if (!loop.done) { fit(dpr()); S.reset(); loop.done = 1; loop.x = 0 } const a = performance.now(); do { paint(false) } while (performance.now() - a < 12 && S.n < target); if (S.n === 4 || S.n === target) expose(); if (S.n > 3) S.show(); if (S.n === 5 || S.n >= target) { tint(); tags() } if (spots.length && (S.n === 5 || S.n >= target)) post({ spots: spotted(), shot: shots[at].name }); if (S.n >= target) post({ painted: S.n });
     }
   }
   const touch = () => { moving = performance.now() + 160; dirty = true; alive = performance.now() + 2500 };
@@ -253,7 +264,7 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
   cv.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size > 1) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) off.zoom = Math.max(.35, Math.min(1.9, off.zoom * pin / d)); pin = d } else { off.yaw = Math.max(-1.1, Math.min(1.1, off.yaw - dx * .0042)); off.pitch = Math.max(-.5, Math.min(.45, off.pitch - dy * .0032)) } touch() });
   cv.addEventListener('wheel', e => { e.preventDefault(); off.zoom = Math.max(.35, Math.min(1.9, off.zoom * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .0016))); touch() }, { passive: false }); cv.addEventListener('dblclick', () => go(at));
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1) }); addEventListener('resize', resize);
-  addEventListener('message', e => { if (e.source !== parent) return; const m = e.data || {}; if (m.shot != null) go(typeof m.shot === 'number' ? m.shot : Math.max(0, shots.findIndex(s => s.name === m.shot))); if (m.pause != null) paused = !!m.pause; if (m.words != null) ui.classList.toggle('words-off', !m.words) });
+  addEventListener('message', e => { if (e.source !== parent) return; const m = e.data || {}; if (Array.isArray(m.pad)) { data.pad = m.pad.slice(0, 4).map(v => num(v, 0)); place(); if (m.shot == null) go(at) } if (m.shot != null) go(typeof m.shot === 'number' ? m.shot : Math.max(0, shots.findIndex(s => s.name === m.shot))); if (m.pause != null) paused = !!m.pause; if (m.words != null) ui.classList.toggle('words-off', !m.words) });
   // it opens with a slow push in, unless motion is unwelcome
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const to = view; from = { ...to, pos: to.pos.clone().sub(to.look).multiplyScalar(1.16).add(to.look), focus: to.focus * 1.16, to }; view = from; t0 = performance.now() + 60; dur = 2600 }
   requestAnimationFrame(loop); post({ ready: 1, shots: shots.map(s => s.name), errors });

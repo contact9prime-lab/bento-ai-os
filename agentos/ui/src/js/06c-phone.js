@@ -315,6 +315,7 @@ function phoneHomePaint(){
   box.dataset.h=html+goal;box.innerHTML=html;
   const gb=box.querySelector('.ph-goal'),ge=(!board&&typeof goalHome==='function')?goalHome(2):null;
   if(board)homeBoardInto(gb,3);else if(ge)gb.append(ge);else gb.remove();
+  if(gb.isConnected&&typeof gbPhone==='function'){gb.hidden=false;gb.prepend(gbPhone());gbPhonePaint()}   // your goals as a box, over the cards
   phoneTilesWire(box);phoneOpenWire(box);phoneInstallWire(box);
   box.querySelector('.ph-bell').onclick=async()=>{if(typeof openNotifPanel==='function'){await openNotifPanel();phoneGuard()}};
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{

@@ -42,7 +42,7 @@ function buildPager(){
     a.onclick=()=>deskAdd();p.appendChild(a)}
   deskBtnPaint();
 }
-var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',plain:'□',aurora:'✦',movement:'◷',crew:'☺',office:'▤',hq:'▤',world:'❀',mind:'✺'};
+var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',goals:'⚑',plain:'□',aurora:'✦',movement:'◷',crew:'☺',office:'▤',hq:'▤',world:'❀',mind:'✺'};
 /* ---- what a desktop shows, chosen on the desktop ----
    Asked for as "every desktop I add, I can change the scene of the desktop: Town, Device, App Hub
    (with widgets). That option should be available on the desktop itself. Also I should be able to
@@ -53,7 +53,7 @@ var DESK_SCENE_GLYPH={island:'⌂',devices:'▦',apps:'⊞',plain:'□',aurora:'
    browser's). The open company is the account's, so another browser signed in as you moves too.
    TUI: not applicable, a terminal has no desktops or scenes; `bento company open` switches
    companies there. SUI: a page control inside the menu-bar band, whose height it never changes. */
-var DESK_MAIN_SCENES=['island','devices','apps','plain'];
+var DESK_MAIN_SCENES=['island','goals','devices','apps','plain'];
 var DESKCO={list:[],at:0};
 function deskCompanyOf(n){try{return localStorage.getItem('desk.company.d'+n)||''}catch(e){return ''}}
 function deskCompanyName(id){const c=DESKCO.list.find(x=>x.id===id);return c?c.name:''}

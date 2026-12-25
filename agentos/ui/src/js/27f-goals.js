@@ -49,7 +49,7 @@ async function renderGoals(body,w){
 async function goalsList(fresh){
   if(typeof GOALS==='undefined'||!GOALS)return null;
   if(!fresh&&GOALS.d&&Date.now()-GOALS.at<15000)return GOALS.d;
-  if(!GOALS.wait)GOALS.wait=goalApi('/api/goals').then(d=>{GOALS.d=d;GOALS.at=Date.now();return d}).catch(()=>GOALS.d).finally(()=>{GOALS.wait=null});
+  if(!GOALS.wait)GOALS.wait=goalApi('/api/goals').then(d=>{GOALS.d=d;GOALS.at=Date.now();if(typeof goalDeskSet==='function')goalDeskSet((d.goals||[]).some(g=>g.state==='active'));return d}).catch(()=>GOALS.d).finally(()=>{GOALS.wait=null});
   return GOALS.wait;
 }
 async function goalLoad(){
