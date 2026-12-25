@@ -1998,7 +1998,8 @@ decrypted by machine key". Seven rules:
   `KeyError` until a restart. Found by a real run (a mission's page and its agents' tool calls failed together, 20 s in).
   Measured: 0.5 µs a query. A subclass or a new way to open one must keep `cursor()` returning `_Cur`.
 - **Only a NEW database makes a key.** An existing encrypted file whose key is gone stays unreadable, never
-  re-keyed (the vault's rule).
+  re-keyed (the vault's rule). It is made once under `away._MAKING`: two threads on a new home each made one, and a
+  database locked with the loser's never opened again (907 of 1,200 in a stress run, and one red build).
 - **Converting happens at the server's own start, before any Store opens** (`migrate.everyone(encrypt=True)` in
   `startup`; plain `bento migrate` never converts, because during an update the old server still holds the file,
   and a file replaced under a process loses its writes). `encrypt_file` refuses a file something holds, checks the
