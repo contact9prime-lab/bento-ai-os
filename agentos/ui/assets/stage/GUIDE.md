@@ -50,4 +50,5 @@ Axes: y is up, z comes towards you. Sizes are yours to choose, except a place is
 2. Need to know where something is or how big a scan is? scene_ask runs a few lines and gives back what you B.log(…): `const c=await B.place('x');B.log(c.near([0,0,0],120))`. It takes no picture and costs no try.
 3. Write the whole scene and call scene_try. Look at the photograph the way a stranger would, for two seconds. What did you see first? Is it the finding?
 4. Fix the biggest thing first: composition and size, then light, then materials, then words. Fill the frame: a subject lost in empty floor is the commonest failure. Then the phone.
-5. Try at least three times. When there's nothing left that must be fixed and you'd sign it, call scene_done.
+5. Every shot goes out, on a screen and on a phone, so look at the others too: `scene_try` with `shot` names one. Before you may sign, you're shown them all.
+6. Try at least three times. When there's nothing left that must be fixed and you'd sign it, call scene_done.

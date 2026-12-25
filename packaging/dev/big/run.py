@@ -116,6 +116,7 @@ def main():
 
             def ctx(phone):
                 c = b.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1440, "height": 900}, device_scale_factor=2 if phone else 1, has_touch=phone, is_mobile=phone, reduced_motion="reduce")
+                c.set_default_timeout(120000)
                 p = c.new_page()
                 p.on("pageerror", lambda e: FINDINGS.append(f"page error: {e}"))
                 p.goto(BASE)

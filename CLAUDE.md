@@ -1559,7 +1559,7 @@ records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and t
 `ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento
 stage pictures`; `docs/stage.md`, design `docs/design/the-stage.md`, `tests/test_big.py`, live `packaging/dev/big/run.py` (every screen, only the AI
 scripted) and `real.py` (one question with real Claude Code)). Two earlier Stages were rejected ("too stiff", "it doesn't look very good still") because every
-subject was put into one look. Part B1 of the brief; B2 to B6 are in the design. Twelve rules:
+subject was put into one look. Part B1 of the brief; B2 to B6 are in the design. Fourteen rules:
 - **Words first, then an offer** (`stage.OFFER_LINE`, the card under the answer). Nothing is spent before the person's yes, except when they already
   said show me. A phone channel, a board's refresh and a schedule keep `show_scene` (`note(offer=False)`).
 - **There is no template.** The AI decides the subject, the light and the eye, then writes the scene. The engine is ours: light, camera, labels, checks.
@@ -1570,6 +1570,9 @@ subject was put into one look. Part B1 of the brief; B2 to B6 are in the design.
 - **Every number is traced** (`check`): a fact, one measured on the real map (`B.measured`), or a sum of facts (`work_out`, ast only). `scene_done` refuses
   while anything must be fixed. What is drawn is said on the picture.
 - **Real first.** A photograph, a map or a scan beats a drawing; OpenStreetMap is ODbL, so it is fetched and credited, never bundled.
+- **A photograph is shown as it was taken** (`B.asTaken` undoes the film curve, and the light meter looks past it): lit with the scene, an Apollo boulder burned to white.
+  An archive wants two to four words (`bigsource.shorter`): six exact ones found nothing where two find a hundred. The artist sees its photographs before it draws (`scene_ask` with no code).
+- **Every view is seen before it's signed** (`Studio._walk`): the first is judged hardest, and the others went out crowded.
 - **It has to look at its own picture.** `mcpbridge.open_session(pictures=True)` hands the photograph to a CLI's model. At least three tries, `TRIES` at most.
 - **Failures are lessons for the engine**: read `tries/N.txt` after a live run. A scene threw on purpose to read the map (now `scene_ask`), and one used
   `color2` for `B`; every stumble the engine prevents is a minute saved.

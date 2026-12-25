@@ -242,7 +242,7 @@ class Eye:
         self.seen.append(size)
         return [{"name": n or "The week", "jpeg": b"\xff\xd8", "report": {**r, "shots": ["The week"]}} for n in (["The week"] if shots == "all" else shots)]
 
-    async def sheet(self, jpegs, wide=0):
+    async def sheet(self, jpegs, wide=0, wrap=False):
         return b"\xff\xd8"
 
 
@@ -269,6 +269,30 @@ def test_a_scene_is_done_only_when_nothing_is_wrong_and_it_was_looked_at():
         st = Store(Path(t) / "agentos.db")
         st.cid = st.create_conversation("Shop")
         asyncio.run(go(studio(st, [rep(words=["77 kg"]), rep()])))
+
+
+def test_every_view_is_seen_before_it_is_signed(tmp_path):
+    """The first view is judged hardest and the others go out too."""
+    st = Store(tmp_path / "agentos.db")
+    st.cid = st.create_conversation("Shop")
+    s = studio(st, [rep()])
+    bad = {"on": True}
+
+    async def shoot(html, size=None, shots=("",), samples=0, dpr=1, bare=False, clean=False):
+        names = ["The table", "The bin"] if shots == "all" else ["The table"]
+        return [{"name": n, "jpeg": b"x", "report": {**(rep(words=["77 kg"]) if n == "The bin" and bad["on"] else rep()), "shots": ["The table", "The bin"]}} for n in names]
+    s.eye.shoot = shoot
+
+    async def go():
+        for _ in range(big.MIN_TRIES):
+            await s.scene_try(SCENE)
+        out = json.loads(await s.scene_done("x"))
+        assert "“The bin”, wide:" in out["text"] and out["__image__"].endswith("-views.jpg") and not s.done
+        assert (await s.scene_done("x")).startswith("[error] not yet, in the other views")
+        bad["on"] = False
+        await s.scene_try(SCENE)
+        assert "sign every one" in json.loads(await s.scene_done("x"))["text"] and (await s.scene_done("x")).startswith("[done]")
+    asyncio.run(go())
 
 
 def test_a_missions_number_is_never_typed_into_its_scene():

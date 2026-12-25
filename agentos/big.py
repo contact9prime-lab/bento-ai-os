@@ -271,6 +271,7 @@ class Studio:
         self.best: dict | None = None
         self.last: dict | None = None
         self.n, self.asked, self.done = 0, 0, False
+        self.walked, self.walks, self.must = 0, 0, []
 
     def html(self, code: str, mode: str, level: str = "full") -> str:
         return bigscene.document(code, self.r["facts"], self.r.get("sources") or {}, self.dir / "src", mode, level, title=self.r["question"])
@@ -334,6 +335,27 @@ class Studio:
         bad = [e for e in r.get("errors") or [] if "no shot" not in e]
         return "\n".join((r.get("logs") or []) + [f"[error] {e}" for e in bad])[:14000] or "Nothing was logged. Use B.log(…)."
 
+    async def _walk(self) -> str:
+        """Every view on both screens, before it may be signed: the first one is judged hardest, and the others go out too."""
+        from . import bigshoot
+        self.walks, self.walked = self.walks + 1, self.n
+        html = self.html(self.last["code"], "still")
+        wide, tall = await self.eye.shoot(html, bigshoot.WIDE, "all", 5), await self.eye.shoot(html, bigshoot.TALL, "all", 4)
+        self.must = []
+        for where, rows in (("wide", wide), ("phone", tall)):
+            for x in rows:
+                for m in bigscene.check(x["report"], self.r["facts"], self.r["question"], self.r.get("answer", ""), self.last["worked"])["must"]:
+                    line = f"“{x['name']}”, {where}: {m}"
+                    if line not in self.must:
+                        self.must.append(line)
+        path = self.dir / "tries" / f"{self.n}-views.jpg"
+        path.write_bytes(await self.eye.sheet([x["jpeg"] for x in wide + tall], wrap=True))
+        await self.tell("Looking at every view, on a screen and on a phone")
+        return json.dumps({"__image__": str(path), "text": "Every view, wide and then on a phone: " + ", ".join(x["name"] for x in wide) + ".\n\n"
+                           + ("MUST be fixed:\n- " + "\n- ".join(self.must[:12]) + "\n\n" if self.must else "")
+                           + "All of these go out, not only the first. Is one of them weaker than the rest: a dull angle, a wrong colour, crowded or cut labels, an empty half? Fix it with scene_try "
+                             "(name that shot), then call scene_done. If you'd sign every one of them, call scene_done again now."})
+
     async def scene_done(self, why: str = "") -> str:
         if not self.last:
             return "[error] try a scene first"
@@ -341,7 +363,11 @@ class Studio:
             return "[error] not yet:\n- " + "\n- ".join(self.last["must"])
         if self.n < MIN_TRIES:
             return f"[error] that was try {self.n}. Look at the picture again and make it better: try at least {MIN_TRIES} times."
-        self.done, self.r["said"] = True, _s(why, 300)
+        if self.walked != self.n and self.walks < 3 and self.n < TRIES and len(self.last["shots"]) > 1:
+            return await self._walk()
+        if self.must and self.walked == self.n and self.n < TRIES:
+            return "[error] not yet, in the other views:\n- " + "\n- ".join(self.must)
+        self.done, self.r["why"] = True, _s(why, 300)
         if not self.last["must"]:
             self.best = self.last
         return "[done] Thank you. That one is kept. Say nothing more."

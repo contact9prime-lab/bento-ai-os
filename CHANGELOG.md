@@ -2,10 +2,6 @@
 
 ## 0.120.0 — 2026-12-25
 
-No release notes were written for this one; the commits since 0.119.0 are what changed (`bento update` lists them).
-
-## 0.120.0 — 2026-12-25
-
 **Would you like to see it?**
 
 - **BIG answers.** Bento answers in words, then offers to show you. Say yes and it makes a picture you can move round in, for that one question: a roll of lampredotto on a counter above the real Florence, Everest standing in the deepest trench in the sea, sunrise over a valley on the Moon. There's no template. The AI decides what it should be and draws it.

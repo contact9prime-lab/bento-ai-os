@@ -447,7 +447,7 @@ Ask something and you get the answer in words first. When seeing it would tell y
 answer asks: **Would you like to see it?** Say yes, or ask with "show me BIG", and Bento makes a picture you
 can move round in, for that one question.
 
-![A question about Florence, answered in words, with the offer under it](screenshots/big-offer.png)
+![A question answered in words, with the offer under it](screenshots/big-offer.png)
 
 No two look alike, because there is no template. The AI decides what the subject should be, in what light, seen
 from where, and then draws it:
@@ -465,7 +465,8 @@ Those three were made by Claude Code from those sentences and nothing else.
 1. It decides what the thing is and where it stands, and looks up what the answer needs.
 2. It gathers what's real: the map of the place, photographs, scanned objects, your own figures. Real comes
    first, and only what has no picture is drawn.
-3. It draws, photographs its own work, looks at it, and puts right what's weak. At least three times.
+3. It draws, photographs its own work, looks at it, and puts right what's weak. At least three times, and it
+   looks at every view on a screen and on a phone before it's done.
 4. The picture fills your screen. Until then you can watch it take shape or get on with something else.
 
 It takes about ten to fifteen minutes and more AI than an ordinary answer. Bento stops at $8 of AI for one picture;
@@ -489,6 +490,8 @@ one for each shot. Choose under ⋯, or in Settings → Appearance: Light, Full 
 
 **A mission as a picture.** On a mission that works on a goal by itself, press **See it BIG**. The picture is
 made from the mission's own numbers and follows them after that.
+
+![A mission to sort 4,000 photographs: a heap of 1,240 prints on an attic table, the rest filed in a tray, one stopped halfway](screenshots/big-mission.jpg)
 
 In a terminal, `bento stage pictures` lists them and `bento stage pictures ID` tells one in words, with its
 facts and sources.
