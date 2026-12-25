@@ -12,7 +12,7 @@ It also holds the two stops. You can hold one thing, or pause every agent.
 
 Open it from the dock or the app wall, or run `bento oversight` in a terminal.
 
-![Oversight's overview: two things need you now, the counts by level, Pause every agent, and Protection rows each with a mark, a word and a sentence](screenshots/oversight-overview.png)
+![Oversight opens on how things stand: two things need you now, each with what to do about it, then what is worth a look, with Pause every agent at the top](screenshots/oversight-overview.png)
 
 ## What is working
 
@@ -25,8 +25,9 @@ Four groups, read from each part's own status every time you look.
 | Doors | Remote access, the firewall, the ports Bento listens on, accounts, a hosted agent share, webhooks |
 | Services | The brain, Bento's version, schedules, Telegram, WhatsApp, tool servers |
 
-Each row has a mark and a word, so the state never depends on colour. A row that needs something says what,
-and has a button to the place that fixes it.
+The page opens with how things stand in a sentence, then what needs you, each thing with the step that fixes it. Under
+that, **Everything Bento watches** is one line for each group: what needs a look by name, then what is fine. Press a
+group to read every part of it, each with its state in a word and a door to the place that changes it.
 
 A row only says what was measured. The disk row reads `not encrypted` or `encrypted` from the operating
 system. When it can't tell, it says it can't tell.
@@ -209,7 +210,7 @@ anything, how many steps it took in seven days, how many were refused, and when 
 Under the table, **Works with nobody there** lists standing arrangements: secrets a mission may use while
 you're signed out, sites you're signed in to in Bento's browser, folders shared with you, and tool servers.
 
-![Who can reach what: your agent, then each specialist with its rules by family, its tools that change things, when it was last used and how often it was refused, with Hold and Open](screenshots/oversight-access.png)
+![Who can do what: your agent, then each specialist with what it can do in words and when it was last used](screenshots/oversight-access.png)
 
 ## Findings
 
@@ -234,11 +235,11 @@ Findings are plain rules over the records. No model writes them.
 Each finding says what it is about and what to do. You can:
 
 - **Fix it.** The button goes to the place that changes it, or holds or releases the thing.
-- **Acknowledge it**, with a note. It stays on the list and stops counting. You can take that back.
+- **It's fine**, with a note. It stops counting and stays listed at the end of the page. **Bring it back** undoes that.
 
-![Findings: an app with a permission for anything and the same app refused 30 times in ten minutes, each with what to do, Hold it and Acknowledge](screenshots/oversight-findings.png)
+![A finding answered with It's fine: a note for whoever reads it next, and it stops counting](screenshots/oversight-findings.png)
 
-![What the gate decided: allowed, asked and refused today and this week, fourteen days as stacked bars with a legend in words, who asked the most and what was refused most](screenshots/oversight-activity.png)
+![Activity: decisions today and how many were refused, fourteen days as thin bars with a legend in words, who asked the most and what was refused most](screenshots/oversight-activity.png)
 
 ## Hold one thing
 
@@ -263,7 +264,7 @@ you. It is off unless you switch it on.
 
 The desktop shows a pill that says agents are paused, with who paused them and why, until you resume.
 
-![Every agent on this machine is paused: the banner with the reason and Resume, and the Agents row reading Warning](screenshots/oversight-paused.png)
+![Every agent on this machine is paused: the title says so, with the reason, and Resume is the one bright button](screenshots/oversight-paused.png)
 
 On a machine with accounts, an admin can pause the whole machine. Anyone can pause their own agents.
 
@@ -284,11 +285,11 @@ up, or none. A finding is announced once.
 Reports are files in your own home (`oversight/`, the newest 60). A report holds no secret. It names keys by
 what they are for, never by value.
 
-![A kept report opened on what changed since the one a week before: seven new findings, each with its level in a word](screenshots/oversight-report.png)
+![A kept report opened on what changed since the one before it](screenshots/oversight-report.png)
 
-On a phone the same five places are a row of tabs, and every button is a full fingertip.
+On a phone the same six pages are a row of tabs, and every button is a full fingertip.
 
-<img src="screenshots/oversight-overview-phone.png" alt="The overview on a 390px phone: the headline, the counts wrapped onto two rows, Pause every agent as a full-width button, then Protection" width="30%"> <img src="screenshots/oversight-access-phone.png" alt="Who can reach what on a phone: the filter, kind chips that scroll, and one card per agent with a full-width Open" width="30%"> <img src="screenshots/oversight-findings-phone.png" alt="Findings on a phone: each finding a card with its level, what it is about and its buttons stacked" width="30%">
+<img src="screenshots/oversight-overview-phone.png" alt="The first page on a 390px phone: two things need you now, each a card with its buttons" width="30%"> <img src="screenshots/oversight-access-phone.png" alt="Who can do what on a 390px phone, one under the other" width="30%"> <img src="screenshots/oversight-findings-phone.png" alt="What needs you on a 390px phone" width="30%">
 
 ## For a log collector
 

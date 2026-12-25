@@ -1,168 +1,101 @@
-/* ================= Permissions → Flow: how a request is decided =================
-   The gate (policy.PDP._decide) takes the same steps every time and stops at the first
-   one that decides. The other tabs list rules; this one draws the steps in order, so a
-   person can see WHERE something was allowed, asked or refused:
-   - the steps, each with how many of the last day's decisions it made (from the Ledger)
-   - Try it: a pretend call traced through them (/api/policy/trace, nothing runs or is
-     recorded), lighting the steps it passed and the one that decided
+/* ================= Permissions: how a request is decided =================
+   The gate (policy.PDP._decide) takes the same steps every time and stops at the first one that answers. This
+   page draws them in order, so somebody can see WHERE a thing was allowed, asked or refused:
+   - the steps, each with how many of the last day's decisions it made
+   - Try a request: a pretend one, traced through the steps (/api/policy/trace, nothing runs or is recorded)
    - the latest decisions, each one tap from its own path.
-   The steps come from the server (policy.STAGES), never a second list on the page.
-   TUI: `bento grants why <who> <tool> [detail]`, and `bento audit` names the step.
-   SUI: the same page. `var` state: the bundle's TDZ rule. */
+   The steps and their words come from the server (policy.STAGES), never a second list on the page.
+   TUI: `bento grants why <who> <tool> [detail]`. SUI: the same page. `var` state: the bundle's TDZ rule. */
 var PF={stages:null,recent:[],counts:{},trace:null,pick:null,
   who:'user:',tool:'run_command',detail:'',surface:'gui',web:false,busy:false};
 
-async function permFlow(box){
-  box.innerHTML='<p class="mut">Reading the gate…</p>';
+async function pfStages(){if(!PF.stages)try{PF.stages=(await apiJSON('/api/policy/stages')).stages||null}catch(e){}}
+async function pfLoad(){
   const since=Math.floor(Date.now()/1000-24*3600);
-  const [st,au]=await Promise.all([
-    PF.stages?Promise.resolve({stages:PF.stages}):fetch('/api/policy/stages').then(r=>r.json()).catch(()=>({stages:[]})),
-    fetch('/api/audit?limit=400&since='+since).then(r=>r.json()).catch(()=>({entries:[]}))]);
-  PF.stages=st.stages||[];
+  const [au]=await Promise.all([apiJSON('/api/audit?limit=400&since='+since).catch(()=>({entries:[]})),pfStages()]);
   const rows=(au.entries||[]).filter(a=>a.stage);
-  PF.recent=rows.slice(0,12);
+  PF.recent=rows.slice(0,8);
   if(PF.pick&&!PF.recent.some(x=>x.id===PF.pick.id))PF.recent.unshift(PF.pick);
   PF.counts={};rows.forEach(a=>{PF.counts[a.stage]=(PF.counts[a.stage]||0)+1});
-  pfPaint(box);
 }
+function pfStage(k){return ((PF.stages||[]).find(s=>s.key===k)||{}).label||k}
+function pfWord(e){return {allow:'Allowed',ask:'Asks you',deny:'Refused'}[e]||e}
+function pfTone(e){return e==='deny'?'err':e==='ask'?'warn':'ok'}
 
-/* What a lit path shows: a trace, or a ledger row picked from the list. */
-function pfPath(){
-  if(PF.trace)return {stage:PF.trace.stage,effect:PF.trace.effect};
-  if(PF.pick)return {stage:PF.pick.stage,effect:PF.pick.effect};
-  return null;
+function permFlow(){
+  if(!(PF.stages||[]).length)return [kHead({title:'How a request is decided.'}),kText('The steps couldn’t be read. Bento may be starting up.'),kBar({},kBtn('Try again',()=>refreshApp('permissions')))];
+  const path=PF.trace||PF.pick,at=path?PF.stages.findIndex(s=>s.key===path.stage):-1;
+  const steps=kGate(PF.stages.map((s,i)=>({title:s.label,sub:s.about,state:at<0?'':i<at?'done':i===at?'now':'off',tone:i===at?pfTone(path.effect):'',
+    side:i===at?pfWord(path.effect):at<0&&PF.counts[s.key]?String(PF.counts[s.key]):'',hint:i===at?'':'Decided here in the last day'})));
+  const side=kStack(path?pfWhy():null,pfTry(),
+    kSec({title:'The latest decisions',sub:'Press one to see its path.'},PF.recent.length?kList(PF.recent.map(a=>kRow({title:pmWho(a.principal_kind,a.principal_id)+': '+pmDoes(a),sub:pfWord(a.effect)+' at “'+pfStage(a.stage)+'”, '+pmWhen(a.ts||0),
+      noChev:true,on:()=>{PF.trace=null;PF.pick=PF.pick&&PF.pick.id===a.id?null:a;permPaint();pfShow()}}))):kText('Nothing was decided in the last day.')));
+  return [kHead({title:'How a request is decided.',sub:'Every request goes down these steps, in this order, and stops at the first one that has an answer.'}),kAside(steps,side,440)];
 }
-function pfEffWord(e){return {allow:'Allowed',ask:'Asks you',deny:'Refused'}[e]||e}
-function pfEffCls(e){return e==='deny'?'pf-deny':e==='ask'?'pf-ask':'pf-allow'}
+/* the answer may be above what was pressed, or under the steps on a narrow page: bring it into view */
+function pfShow(){const d=permBox('[data-pf-why]');if(d)d.scrollIntoView({block:d.closest('.k').clientWidth<1000?'center':'nearest'})}
 
-function pfPaint(box){
-  box=box||$('#perm-body');if(!box)return;
-  const path=pfPath();
-  const at=path?PF.stages.findIndex(s=>s.key===path.stage):-1;
-  const steps=PF.stages.map((s,i)=>{
-    const state=at<0?'':i<at?' passed':i===at?' decided '+pfEffCls(path.effect):' skipped';
-    const n=PF.counts[s.key]||0;
-    return `<div class="pf-step${state}" data-k="${esc(s.key)}">
-      <div class="pf-num">${i<at?'✓':i+1}</div>
-      <div class="pf-txt"><b>${esc(s.label)}</b><span>${esc(s.about)}</span></div>
-      ${i===at?`<span class="pf-out ${pfEffCls(path.effect)}">${esc(pfEffWord(path.effect))}</span>`
-        :n?`<span class="pf-n" title="decisions made at this step in the last 24 hours">${n}</span>`:''}
-    </div>`}).join('<div class="pf-arrow" aria-hidden="true"></div>');
-  const ps=[{kind:'user',id:'',label:(typeof agentName==='function'?agentName():'Your agent')+' (your agent)'},
-    ...(PERM.opts.principals||[]).map(p=>({kind:p.kind,id:p.id,label:p.label+' · '+(p.kind==='subagent'?'specialist':p.kind)}))];
+function pfTry(){
+  const ps=[{kind:'user',id:'',label:agentName()},...(PERM.opts.principals||[])];
   const tools=((PERM.opts.resources||{})['tool.use']||[]).map(r=>r.label);
   if(tools.length&&!tools.includes(PF.tool))PF.tool=tools[0];
-  const opt=(v,l,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(l)}</option>`;
-  const recent=PF.recent.map((a,i)=>{
-      const who=a.principal_id?a.principal_id:(a.principal_kind==='user'?'your agent':a.principal_kind);
-      const st=(PF.stages.find(s=>s.key===a.stage)||{}).label||a.stage;
-      return `<button class="pf-row${PF.pick&&PF.pick.id===a.id?' on':''}" data-i="${i}">
-        <span class="audpill ${a.effect==='deny'?'audden':a.effect==='ask'?'audask':'audok'}">${esc(a.effect)}</span>
-        <span class="pf-rw"><b>${esc(who)}</b> ${esc(a.action)} <code>${esc(String(a.resource||'').slice(0,60))}</code></span>
-        <span class="pf-at">at ${esc(st)}</span></button>`}).join('')
-      ||'<p class="mut">Nothing decided in the last day yet.</p>';
-  box.innerHTML=`<p class="mut pf-lead">Every request goes down these steps in order and stops at the first one that decides. Try one, or tap a recent decision to see its path.</p>
-  <div class="pf">
-    <div class="pf-left">
-      <div class="pf-h">The steps <span class="mut">· decided in the last day</span></div>
-      <div class="pf-steps">${steps}</div>
-      <div class="pf-ends"><span class="pf-out pf-allow">Allowed</span><span class="pf-out pf-ask">Asks you</span><span class="pf-out pf-deny">Refused</span></div>
-    </div>
-    <div class="pf-right">
-      <div class="pf-try">
-        <div class="pf-h">Try a request</div>
-        <label>Who<select id="pf-who">${ps.map(p=>opt(p.kind+':'+p.id,p.label,PF.who===p.kind+':'+p.id)).join('')}</select></label>
-        <div class="pf-pair"><label>Does<select id="pf-tool">${tools.map(t=>opt(t,t,PF.tool===t)).join('')}</select></label>
-          <label>Via<select id="pf-surf">${PERM_SURFACES.map(s=>opt(s,s,PF.surface===s)).join('')}</select></label></div>
-        <label>On<input id="pf-detail" placeholder="a command, file or address (optional)" value="${esc(PF.detail)}"></label>
-        <div class="pf-pair"><label class="pf-chk"><input type="checkbox" id="pf-web" ${PF.web?'checked':''}> after reading a web page</label>
-          <button class="save" id="pf-go" ${PF.busy?'disabled':''}>Trace it</button></div>
-      </div>
-      <div id="pf-why">${pfWhy()}</div>
-      <div class="pf-h" style="margin-top:14px">Latest decisions</div>
-      <div class="pf-recent">${recent}</div>
-    </div>
-  </div>`;
-  const g=id=>box.querySelector(id);
-  g('#pf-who').onchange=e=>{PF.who=e.target.value};
-  g('#pf-tool').onchange=e=>{PF.tool=e.target.value};
-  g('#pf-detail').oninput=e=>{PF.detail=e.target.value};
-  g('#pf-detail').onkeydown=e=>{if(e.key==='Enter')pfTrace()};
-  g('#pf-surf').onchange=e=>{PF.surface=e.target.value};
-  g('#pf-web').onchange=e=>{PF.web=e.target.checked};
-  g('#pf-go').onclick=pfTrace;
-  box.querySelectorAll('.pf-row').forEach(b=>b.onclick=()=>{
-    const a=PF.recent[+b.dataset.i];PF.trace=null;PF.pick=PF.pick&&PF.pick.id===a.id?null:a;pfPaint(box)});
+  const say=t=>pmToolPick(t)+(pmToolPick(t).toLowerCase()===t.replace(/_/g,' ')?'':' ('+t+')');
+  const opts=tools.map(t=>({value:t,label:say(t)})).sort((a,b)=>a.label.localeCompare(b.label));
+  return kCard({title:'Try a request',sub:'Nothing runs and nothing is written down.'},
+    kField('Who',kSelect(ps.map(p=>({value:p.kind+':'+p.id,label:(p.label||p.id)+', '+(PM_KIND[p.kind]||p.kind).toLowerCase()})),PF.who,v=>{PF.who=v})),
+    kField('Wants to',kSelect(opts,PF.tool,v=>{PF.tool=v})),
+    kField('On what',kInput({value:PF.detail,placeholder:'A command, a file or an address',on:v=>{PF.detail=v},enter:pfTrace})),
+    kField('Coming from',kSelect(PERM_SURFACES.map(s=>({value:s,label:PERM_SURF_WORDS[s]})),PF.surface,v=>{PF.surface=v})),
+    kCheck('It has just read a page from outside',PF.web,on=>{PF.web=on}),
+    kBar({},kBtn('See what happens',pfTrace,{kind:'primary',disabled:PF.busy})));
 }
 
-/* The sentence under the steps: what decided it, and the door to change it. */
+/* what decided it, why, and the door to change it */
 function pfWhy(){
-  const t=PF.trace,a=PF.pick;
-  if(!t&&!a)return '';
-  const eff=t?t.effect:a.effect,stage=t?t.stage:a.stage;
-  const label=(PF.stages.find(s=>s.key===stage)||{}).label||stage;
-  const reason=(t?t.reason:a.reason)||{allow:'Nothing stopped it.',ask:'A person is asked first.',deny:'It was refused.'}[eff]||'';
-  const what=t?`${esc(t.action)} <code>${esc(t.resource)}</code> · risk ${esc(t.risk)}${t.autonomy?' · autonomy '+esc(t.autonomy):''}`
-    :`${esc(a.action)} <code>${esc((a.said||{}).resource||a.resource)}</code> · from ${esc((a.said||{}).where||a.surface||'Bento itself')} · ${new Date(a.ts*1000).toLocaleString()}`;
-  let doors='';
-  const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:'');
-  if(gid){
-    const g=t&&t.grant;
-    doors=`<div class="pf-rule">Decided by a rule${g?`: <b>${esc(g.effect)}</b> ${esc(g.action)} <code>${esc(g.resource)}</code> <span class="badge">${esc(g.source||'user')}</span>`:''}
-      <button class="endbtn" onclick="permRevoke('${jsq(gid)}')">Remove this rule</button></div>`;
-  }else if(stage==='default'){
-    doors=`<div class="pf-rule">No rule covers this yet.
-      <button class="endbtn" onclick="pfAttach('allow')">Always allow it</button>
-      <button class="endbtn" onclick="pfAttach('deny')">Always refuse it</button></div>`;
-  }else if(stage==='reach'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('executors')()">Change its hands</button></div>`;
-  }else if(stage==='folders'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="openApp('office');setTimeout(()=>officeCompany(true),300)">The company's folders</button></div>`;
-  }else if(stage==='ethics'){
-    doors=`<div class="pf-rule">No rule or autonomy level reaches past this step.
-      <button class="endbtn" onclick="placeSettings('permissions','Ethics')()">Ethics settings</button></div>`;
-  }else if(stage==='channel'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('channels')()">Channel settings</button></div>`;
-  }else if(stage==='rate'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="PERM.tab='quarantine';refreshApp('permissions')">Open Quarantine</button></div>`;
-  }else if(stage==='team'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('agent')()">Who may ask whom</button></div>`;
-  }
-  return `<div class="pf-why ${pfEffCls(eff)}">
-    <div class="pf-verdict"><b>${esc(pfEffWord(eff))}</b> at <b>${esc(label)}</b></div>
-    <div class="pf-what">${what}</div>
-    <div class="pf-reason">${esc(reason)}</div>${doors}</div>`;
+  const t=PF.trace,a=PF.pick,x=t||a,eff=x.effect,stage=x.stage,said=(a&&a.said)||{};
+  const who=t?pmWho(PF.who.split(':')[0],PF.who.split(':').slice(1).join(':')):pmWho(a.principal_kind,a.principal_id);
+  const reason=(t?t.reason:said.reason||a.reason)||{allow:'Nothing stopped it.',ask:'You’re asked first.',deny:'It was refused.'}[eff]||'';
+  const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:''),g=(t&&t.grant)||PERM.grants.find(r=>r.id===gid);
+  const door=(label,on)=>kBtn(label,on,{size:'sm'});
+  const acts=gid?[g&&g.action?door('Open the rule',()=>pmRuleSheet(PERM.grants.find(r=>r.id===gid)||g)):null,door('Take the rule back',()=>permRevoke(gid))]
+    :({default:()=>[door('Always allow it',()=>pfAttach('allow')),door('Always refuse it',()=>pfAttach('deny'))],
+      reach:()=>[door('Change what it can reach',()=>placeSettings('executors')())],
+      folders:()=>[door('The company’s folders',()=>{openApp('office');setTimeout(()=>officeCompany(true),300)})],
+      ethics:()=>[door('Ethics settings',()=>placeSettings('permissions','Ethics')())],
+      channel:()=>[door('Channel settings',()=>placeSettings('channels')())],
+      rate:()=>[door('See what’s in quarantine',()=>permTab('quarantine'))],
+      paused:()=>[door('Open Oversight',()=>openApp('oversight'))],
+      team:()=>[door('Who may ask whom',()=>placeSettings('agent')())]}[stage]||(()=>[]))();
+  const c=kCard({title:pfWord(eff)+' at “'+pfStage(stage)+'”',sub:who+' wanted to '+pmDoes(t?{action:t.action,resource:t.resource}:a)+(a?', '+pmWhen(a.ts||0):''),
+      side:kChip(pfWord(eff),pfTone(eff)),body:reason.charAt(0).toUpperCase()+reason.slice(1)},
+    g&&g.action?kText('The rule: '+pmLine(g)+'. '+pmFrom(g)+'.'):null,stage==='ethics'?kText('No rule and no setting for how much they ask reaches past this step.'):null,
+    kBar({},acts),
+    kFold('Exactly what was asked',{},kCode((x.action||'')+'\n'+(x.resource||'')),kText(t?'Risk: '+t.risk+(t.autonomy?', asks: '+t.autonomy:''):'Came from '+(said.where||a.surface||'Bento itself')+(a.rule?', rule '+a.rule:'')+'.')));
+  c.dataset.pfWhy='1';return c;
 }
 
 async function pfTrace(){
   if(PF.busy)return;PF.busy=true;
   const [kind,...rest]=PF.who.split(':');
   try{
-    const r=await fetch('/api/policy/trace',{method:'POST',headers:{'Content-Type':'application/json'},
+    PF.trace=await apiJSON('/api/policy/trace',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({principal_kind:kind,principal_id:rest.join(':'),tool:PF.tool,
         detail:PF.detail,surface:PF.surface,after_web:PF.web})});
-    const j=await r.json();
-    if(j.error)toast(j.error);else{PF.trace=j;PF.pick=null}
-  }catch(e){toast('could not reach the server')}
-  PF.busy=false;pfPaint();
+    PF.pick=null;
+  }catch(e){toast(e.message||String(e),{kind:'err'})}
+  PF.busy=false;permPaint();pfShow();
 }
 
-/* "Always allow / refuse it": the Attach tab with who and the exact resource filled in. */
-function pfAttach(effect){
+/* Always allow or refuse it: for your own agent the rule is written here; for anybody else the page that
+   writes a rule opens, filled in, because a rule for one of them is worth reading first */
+async function pfAttach(effect){
   const t=PF.trace,a=PF.pick;
-  const kind=t?PF.who.split(':')[0]:a.principal_kind;
-  const id=t?PF.who.split(':').slice(1).join(':'):(a.principal_id||'');
+  const kind=t?PF.who.split(':')[0]:a.principal_kind,id=t?PF.who.split(':').slice(1).join(':'):(a.principal_id||'');
   const action=t?t.action:a.action,res=t?t.resource:a.resource;
   if(kind==='user'&&!id){
-    // the main agent is not in the Attach list; write the rule directly
-    fetch('/api/grants',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({principal_kind:'user',principal_id:'',action,resource:res,effect,
-        note:'written from the Flow tab'})}).then(()=>{toast(effect==='deny'?'refused from now on':'allowed from now on');
-        PF.trace=null;PF.pick=null;refreshApp('permissions')});
-    return;
+    if(!await osConfirm((effect==='deny'?'Always refuse this?':'Always allow this?'),agentName()+' '+pmLine({action,resource:res,effect})+'.',{confirmText:effect==='deny'?'Always refuse':'Always allow'}))return;
+    PF.trace=null;PF.pick=null;
+    return permSend('/api/grants','POST',{principal_kind:'user',principal_id:'',action,resource:res,effect,note:'written from how a request is decided'},effect==='deny'?'Refused from now on':'✓ Allowed from now on');
   }
-  const p=(PERM.opts.principals||[]).find(x=>x.kind===kind&&x.id===id)||{kind,id,label:id||kind};
-  PERM.att={p,action,res:new Set(),effect,surf:new Set()};
-  PERM.tab='attach';refreshApp('permissions');
-  setTimeout(()=>{const c=$('#att-custom');if(c)c.value=res},50);
+  PERM.att={who:kind+':'+id,action,effect,custom:res};permTab('attach');
 }

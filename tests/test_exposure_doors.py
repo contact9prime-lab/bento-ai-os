@@ -87,6 +87,6 @@ def test_the_terminal_and_the_page_offer_it():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     js = (root / "agentos/ui/src/js/27c-oversight.js").read_text()
-    assert 'data-ov="door"' in js and "/api/oversight/exposure" in js
+    assert "ovDoorMove(p.fix)" in js and "/api/oversight/exposure" in js
     main = (root / "agentos/__main__.py").read_text()
     assert 'if act == "doors":' in main

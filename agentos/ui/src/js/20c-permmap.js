@@ -1,28 +1,27 @@
-/* ================= Permissions → Policy map: who reaches what =================
-   A map in two columns: on the left who has rules (your agent, specialists, missions,
-   apps, linked teams), on the right what those rules reach (tools, files, the web,
-   agents…), and one line per pair, green when it only allows, red when it only refuses,
-   amber when it does both. Tap either end and the other lines step back, and the rules
-   behind it are listed under the map in plain words, with the switches to change them.
-   Everyone with no rules is one line: they ask first for everything, so there is
-   nothing to draw.
-   It reads the same grants as All grants (PERM.grants via permPrincipals), never a
-   copy. Phone: no lines (a 390px screen has no room for two columns), the lists and
-   the rules stay. TUI: `bento grants list`. `var` state: the bundle's TDZ rule. */
+/* ================= Permissions: a rule in words, and who may do what =================
+   One rule is one sentence wherever it is shown. pmSay is the exact one the consent screen reads out (it
+   keeps a tool's own name). pmLine is the plainer one these pages use: "may open a web page", "may change
+   files in the notes folder". The exact action and resource are always one tap away, on the rule's sheet.
+   The map: on the left who has rules, on the right what they reach, a line for each pair. It reads the
+   grants the other pages read (permPrincipals), never a copy.
+   GUI and SUI: this. Phone: the same two lists with no lines between. TUI: `bento grants list`. */
 var PM_AREAS=[
-  ['Everything','✱',a=>a==='*'],
-  ['Tools','⚒',a=>a==='tool.use'||a==='legacy policy'],
-  ['Files','▤',a=>a.startsWith('fs.')],
-  ['Web','◎',a=>a.startsWith('net.')||a.startsWith('browser.')],
-  ['Agents','◈',a=>a.startsWith('agent.')||a.startsWith('team.')||a.startsWith('pool.')],
-  ['Memory','◉',a=>a.startsWith('memory.')||a.startsWith('kg.')],
-  ['Connections','⧉',a=>a.startsWith('mcp.')||a.startsWith('skill.')||a.startsWith('plugin.')],
-  ['Mail & calendar','✉',a=>a.startsWith('mail.')||a.startsWith('calendar.')],
-  ['Models','✦',a=>a.startsWith('model.')],
-  ['App data','▢',a=>a.startsWith('app.data')],
+  ['Everything','sparkles',a=>a==='*'],
+  ['Tools','sliders',a=>a==='tool.use'||a==='legacy policy'||a.startsWith('code.')||a==='net.connect'],
+  ['Files','folder',a=>a.startsWith('fs.')||a==='file.send'],
+  ['Web','globe',a=>a.startsWith('net.')||a.startsWith('browser.')||a.startsWith('recording.')],
+  ['Agents','team',a=>a.startsWith('agent.')||a.startsWith('team.')||a.startsWith('pool.')],
+  ['Memory','k_book',a=>a.startsWith('memory.')||a.startsWith('kg.')],
+  ['Connected services','k_puzzle',a=>a.startsWith('mcp.')||a.startsWith('skill.')||a.startsWith('plugin.')],
+  ['Mail and calendar','accounts',a=>a.startsWith('mail.')||a.startsWith('calendar.')],
+  ['AI models','zap',a=>a.startsWith('model.')||a.startsWith('speech.')],
+  ['Missions and projects','k_target',a=>/^(flow|project|company|schedule|goal|bento|space)\./.test(a)],
+  ['Devices','k_server',a=>a.startsWith('device.')],
+  ['An app’s own data','grid',a=>a.startsWith('app.')],
 ];
 function pmArea(action){const a=PM_AREAS.find(x=>x[2](action||''));return a?a[0]:'Other'}
-var PM_GROUPS=[['user','Your agent'],['subagent','Specialists'],['flow','Missions'],['app','Apps'],['team','Linked teams']];
+var PM_GROUPS=[['user','Your agent'],['app','Apps'],['flow','Missions'],['subagent','Specialists'],['team','Linked teams']];
+var PM_KIND={user:'Your agent',subagent:'Specialist',flow:'Mission',app:'App',team:'Linked team',client:'Connected AI app',peer:'Shared key',pool:'Community'};
 
 /* An old command pattern ("run_command git *", "mcp_memory_*") as words. */
 function pmPattern(m){
@@ -32,7 +31,7 @@ function pmPattern(m){
   if(tool==='run_command')return rest&&rest!=='*'?'run '+tidy(rest):'run any command';
   return 'use '+tidy(tool)+(rest&&rest!=='*'?' with '+tidy(rest):'');
 }
-/* One rule in a sentence: "may run git status…", "may not write files in /etc". */
+/* One rule in a sentence, as the consent screen says it: "may run git status…", "may not write files in /etc". */
 function pmSay(g){
   const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site):/,'');
   const glob=x=>x.replace(/\*$/,'…')||'anything';
@@ -64,157 +63,96 @@ function pmSay(g){
     :a+' '+r;
   return (g.effect==='deny'?'may not ':'may ')+what;
 }
-function pmSource(g){
-  const s=g.source||'user',ref=String(g.source_ref||'');
-  if(ref.startsWith('conv:'))return 'remembered in a chat';
-  if(s==='definition'&&ref.startsWith('flow:'))return 'mission '+ref.slice(5);
-  return ({user:'you',manifest:'its manifest',matrix:'team matrix',legacy:'old full access',
-    definition:'its definition',remembered:'remembered',pass:'guest pass','Rules tab':'a pattern'})[s]||s;
-}
-function pmWhoLabel(p){
-  if(p.kind==='user')return (typeof agentName==='function'?agentName():'Your agent');
-  if(p.kind==='team')return String(p.id||'').replace(/\/\*$/,'')||'a linked team';
-  return p.label&&!/^(flow|subagent|app) "/.test(p.label)?p.label:(p.id||p.kind);
-}
-function pmTone(gs){const d=gs.filter(g=>g.effect==='deny').length;return d===gs.length?'deny':d?'mixed':'allow'}
 
-function permMap(box){
-  const q=PERM.q.toLowerCase();
-  const all=permPrincipals().map(p=>({...p,name:pmWhoLabel(p)}));
-  const ruled=all.filter(p=>p.grants.length&&(!q||p.name.toLowerCase().includes(q)||p.kind.includes(q)));
-  const idle=all.filter(p=>!p.grants.length);
-  PERM._mapPs=ruled;
-  // (who, area) → rules: the lines
-  const pairs={},areas={};
-  ruled.forEach((p,i)=>p.grants.forEach(g=>{const ar=pmArea(g.action);
-    (pairs[i+'|'+ar]=pairs[i+'|'+ar]||[]).push(g);(areas[ar]=areas[ar]||[]).push(g)}));
-  const areaList=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>areas[a]);
-  const sel=PERM.sel||'';
-  if(sel.startsWith('who:')&&!ruled.some(p=>'who:'+p.kind+':'+p.id===sel))PERM.sel=null;
-  const pending=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length;
-  const full=ruled.filter(p=>p.grants.some(g=>g.action==='*'&&(g.resource||'*')==='*'&&g.effect!=='deny'));
-  const icon=a=>(PM_AREAS.find(x=>x[0]===a)||[0,'•'])[1];
-  const groups=PM_GROUPS.map(([k,l])=>[l,ruled.map((p,i)=>[p,i]).filter(([p])=>p.kind===k)])
-    .concat([['Others',ruled.map((p,i)=>[p,i]).filter(([p])=>!PM_GROUPS.some(g=>g[0]===p.kind))]])
-    .filter(g=>g[1].length);
-  box.innerHTML=`<p class="mut pm-lead">Who has rules, and what they reach. Tap a name or a place to see its rules in plain words.</p>
-    ${full.length?`<div class="pm-note pm-bad">${full.map(p=>esc(p.name)).join(', ')} ${full.length===1?'has':'have'} full access to everything.</div>`:''}
-    ${pending?`<div class="pm-note">${pending} app${pending===1?' is':'s are'} waiting for you to review ${pending===1?'its':'their'} permissions. <button class="endbtn" onclick="PERM.tab='review';refreshApp('permissions')">Review</button></div>`:''}
-    <div class="pm-map" id="pm-map">
-      <div class="pm-col pm-who">${groups.map(([l,ps])=>`<div class="pm-grp">${esc(l)}</div>`+ps.map(([p,i])=>{
-        const k='who:'+p.kind+':'+p.id;
-        return `<button class="pm-node${sel===k?' on':''}" data-who="${i}">
-          <span class="pm-av" style="background:${tileBg(p.id||p.kind)}">${esc((p.name[0]||'?').toUpperCase())}</span>
-          <span class="pm-nm">${esc(p.name)}</span><span class="pm-ct">${p.grants.length}</span></button>`}).join('')).join('')
-        ||'<p class="mut">Nobody has rules yet.</p>'}
-        ${idle.length&&!q?`<div class="pm-idle" title="${esc(idle.map(p=>pmWhoLabel(p)).join(', '))}">${idle.length} more with no rules: they ask you first for everything.</div>`:''}
-      </div>
-      <svg class="pm-lines" id="pm-lines" aria-hidden="true"></svg>
-      <div class="pm-col pm-what">${areaList.map(a=>{
-        const gs=areas[a],d=gs.filter(g=>g.effect==='deny').length;
-        return `<button class="pm-node pm-area${sel==='area:'+a?' on':''}" data-area="${esc(a)}">
-          <span class="pm-ic">${icon(a)}</span><span class="pm-nm">${esc(a)}</span>
-          <span class="pm-ct">${gs.length-d?`<i class="ok">${gs.length-d}</i>`:''}${d?`<i class="no">${d}</i>`:''}</span></button>`}).join('')}
-        <div class="pm-legend"><span><i class="pm-sw allow"></i>allows</span><span><i class="pm-sw deny"></i>refuses</span><span><i class="pm-sw mixed"></i>both</span></div>
-        <div id="pm-detail"></div>
-      </div>
-    </div>`;
-  box.querySelectorAll('.pm-node[data-who]').forEach(b=>b.onclick=()=>{
-    const p=PERM._mapPs[+b.dataset.who],k='who:'+p.kind+':'+p.id;PERM._pmAll=false;PERM.sel=PERM.sel===k?null:k;permMap(box);pmShowDetail()});
-  box.querySelectorAll('.pm-node[data-area]').forEach(b=>b.onclick=()=>{
-    const k='area:'+b.dataset.area;PERM._pmAll=false;PERM.sel=PERM.sel===k?null:k;permMap(box);pmShowDetail()});
-  PERM._pairs=pairs;
-  pmDetail();
-  pmLines();
-  pmShowDetail();
-  // the lines follow the layout: a window resized, a font that arrived late
-  try{if(PERM._ro)PERM._ro.disconnect();PERM._ro=new ResizeObserver(()=>pmLines());PERM._ro.observe($('#pm-map'))}catch(e){}
-  // the places column is sticky, so its end of every line moves as the names scroll
-  const sc=box.closest('#perm-body')||box;
-  try{if(PERM._ro2)PERM._ro2.disconnect();PERM._ro2=new ResizeObserver(()=>pmShowDetail());PERM._ro2.observe(sc)}catch(e){}
-  if(!sc._pmScroll){let raf=0;sc._pmScroll=()=>{if(raf||PERM.tab!=='map')return;raf=requestAnimationFrame(()=>{raf=0;pmLines();pmShowDetail()})};
-    sc.addEventListener('scroll',sc._pmScroll,{passive:true})}
+/* the tools people meet most, in words. The rest are the phrases an approval card uses (PERM.opts.words) */
+var PM_TOOLS={run_command:'run any command',read_file:'read files',list_dir:'look through folders',search_files:'search your files',recall:'look things up in memory',remember:'remember things',forget:'forget things',
+  notify:'send you a notice',llm_generate:'use your AI',telegram_send:'message you on Telegram',whatsapp_send:'message you on WhatsApp',generate_image:'make a picture',save_report:'save a report',
+  kg_query:'look things up in the knowledge graph',kg_add:'add to the knowledge graph',brief_item:'put something in your Brief',fetch_url:'open web pages',read_app_data:'read an app’s data',update_app_data:'change an app’s data'};
+var PM_ACTS={'memory.read':'look things up in memory','memory.write':'remember things','kg.read':'read the knowledge graph','kg.write':'add to the knowledge graph','mail.read':'read your mail','calendar.read':'read your calendar',
+  'flow.read':'read your missions','flow.write':'make or change missions','flow.enable':'switch a mission on','agent.huddle':'call the team together','agent.write':'change an agent','agent.read':'read who your agents are','company.read':'read your company',
+  'company.write':'change your company','company.people':'add people to your company','project.read':'read your projects','project.create':'start a project','project.write':'change a project','schedule.write':'change a schedule','goal.write':'change your goals',
+  'mcp.install':'connect a new service','skill.install':'install a skill','plugin.install':'install a plugin','plugin.enable':'switch a plugin on','capability.grant':'give an agent a new ability','media.read':'look at your pictures','media.generate':'make pictures and videos','space.write':'change your spaces','avatar.write':'change how an agent looks',
+  'model.train':'train a model','recording.write':'keep browser steps as a recording','flow.run':'run a mission'};
+function pmTool(name){
+  if(PM_TOOLS[name])return PM_TOOLS[name];
+  const w=((typeof PERM!=='undefined'&&PERM.opts&&PERM.opts.words)||{})[name];
+  return w?w.charAt(0).toLowerCase()+w.slice(1):'use the tool “'+name.replace(/_/g,' ')+'”';
 }
-/* The rules sit in the sticky column under the places, so they are in view wherever the
-   names are scrolled; their own box scrolls, sized to what is left of the window. */
-function pmShowDetail(){
-  const d=$('#pm-detail'),sc=$('#perm-body');if(!d||!sc)return;
-  if(document.body.classList.contains('dev-mobile')){d.style.maxHeight='';
-    if(d.firstElementChild)d.scrollIntoView({block:'nearest',behavior:'smooth'});return}
-  const top=d.getBoundingClientRect().top-sc.getBoundingClientRect().top;
-  d.style.maxHeight=Math.max(220,sc.clientHeight-Math.max(0,top)-20)+'px';
+/* a tool as a choice in a list: its phrase, or its plain name when nobody has written one */
+function pmToolPick(name){const w=pmTool(name),t=w.startsWith('use the tool “')?name.replace(/_/g,' '):w;return t.charAt(0).toUpperCase()+t.slice(1)}
+/* a path as somebody would say it: what is in their own workspace needs no path at all */
+function pmFiles(v,any){
+  const ws=String((typeof cfg!=='undefined'&&cfg&&cfg.workspace)||'').replace(/\/+$/,'');
+  if(!v||v==='*')return any?'files anywhere it can reach':'any file';
+  const glob=v.endsWith('*'),p=v.replace(/\*$/,'').replace(/\/+$/,'');
+  const mine=ws&&(p===ws||p.startsWith(ws+'/'))?p.slice(ws.length+1):p.startsWith('/')||p.startsWith('~')?null:p;
+  if(mine===null)return glob?'files in '+p:p;
+  if(!mine)return 'files in your workspace';
+  return glob?'files in the '+mine+' folder':mine;
 }
-
-function pmLines(){
-  const svg=$('#pm-lines'),map=$('#pm-map');if(!svg||!map)return;
-  const mr=map.getBoundingClientRect(),sr=svg.getBoundingClientRect();
-  if(!sr.width){svg.innerHTML='';return}
-  svg.setAttribute('viewBox',`0 0 ${sr.width} ${sr.height}`);
-  const sel=PERM.sel||'';
-  const who={},area={};
-  map.querySelectorAll('.pm-node[data-who]').forEach(n=>{const r=n.getBoundingClientRect();who[n.dataset.who]=r.top+r.height/2-sr.top});
-  map.querySelectorAll('.pm-node[data-area]').forEach(n=>{const r=n.getBoundingClientRect();area[n.dataset.area]=r.top+r.height/2-sr.top});
-  const w=sr.width,out=[];
-  Object.entries(PERM._pairs||{}).forEach(([k,gs])=>{
-    const [i,a]=k.split('|');if(who[i]==null||area[a]==null)return;
-    const p=PERM._mapPs[+i],me=sel==='who:'+p.kind+':'+p.id||sel==='area:'+a;
-    const cls='pm-ln '+pmTone(gs)+(sel?(me?' hi':' lo'):'');
-    const y1=who[i],y2=area[a],sw=Math.min(1.2+Math.log2(gs.length+1),5);
-    out.push(`<path class="${cls}" stroke-width="${sw.toFixed(1)}" d="M0,${y1.toFixed(1)} C${w*.5},${y1.toFixed(1)} ${w*.5},${y2.toFixed(1)} ${w},${y2.toFixed(1)}"><title>${esc(pmWhoLabel(p))} → ${esc(a)}: ${gs.length} rule${gs.length===1?'':'s'}</title></path>`);
-  });
-  // the highlighted lines last, so they are drawn over the faded ones
-  out.sort((x,y)=>(x.includes(' hi')?1:0)-(y.includes(' hi')?1:0));
-  svg.innerHTML=out.join('');
-}
-
-/* Under the map: the selected end's rules, each a sentence with its switches. */
-function pmDetail(){
-  const el=$('#pm-detail');if(!el)return;
-  const sel=PERM.sel||'';
-  if(!sel){el.innerHTML='<p class="mut pm-empty">Tap a name or a place to see its rules.</p>';return}
-  const row=pmRuleRow;
-  const CAP=40;
-  const block=(title,gs,whoOf)=>{
-    const more=gs.length>CAP&&!PERM._pmAll;
-    return `<div class="pm-sec"><div class="pm-sech">${esc(title)} <span class="mut">${gs.length}</span></div>
-      ${(more?gs.slice(0,CAP):gs).map(g=>row(g,whoOf&&whoOf(g))).join('')}
-      ${more?`<button class="endbtn" onclick="PERM._pmAll=true;pmDetail()">Show all ${gs.length}</button>`:''}</div>`};
-  if(sel.startsWith('who:')){
-    const p=PERM._mapPs.find(p=>'who:'+p.kind+':'+p.id===sel);if(!p){el.innerHTML='';return}
-    const by={};p.grants.forEach(g=>{const a=pmArea(g.action);(by[a]=by[a]||[]).push(g)});
-    const order=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>by[a]);
-    const traceable=p.kind==='user'||p.kind==='subagent'||p.kind==='app';
-    el.innerHTML=`<div class="pm-card">
-      <div class="pm-cardh"><b>${esc(pmWhoLabel(p))}</b> <span class="mut">${esc({user:'your agent',subagent:'specialist',flow:'mission',app:'app',team:'linked team'}[p.kind]||p.kind)} · ${p.grants.length} rule${p.grants.length===1?'':'s'}</span>
-        <span class="pm-acts">${traceable?`<button class="endbtn" onclick="pmTrace()">Trace a request</button>`:''}
-        ${p.kind!=='user'&&p.kind!=='flow'&&p.kind!=='team'?`<button class="endbtn" onclick="pmAdd()">＋ Add a rule</button>`:''}</span></div>
-      <p class="mut pm-hint">Anything not listed here goes to the default: ${p.kind==='user'?'your autonomy setting decides, or you are asked':'you are asked first'}.</p>
-      ${order.map(a=>block(a,by[a])).join('')}</div>`;
-  }else{
-    const a=sel.slice(5),gs=[];
-    PERM._mapPs.forEach(p=>p.grants.forEach(g=>{if(pmArea(g.action)===a)gs.push([p,g])}));
-    el.innerHTML=`<div class="pm-card"><div class="pm-cardh"><b>${esc(a)}</b> <span class="mut">who has a rule here · ${gs.length}</span></div>
-      ${block('Rules',gs.map(x=>x[1]),g=>{const x=gs.find(y=>y[1]===g);return x?pmWhoLabel(x[0]):''})}</div>`;
+/* the plain half of a rule: what it's about, with no "may" in front */
+function pmDoes(g){
+  const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site|browser|device|project|recording|conn|flow|company):/,'');
+  const all=!v||v==='*',at=v.replace(/\*$/,'').replace(/\/$/,'');
+  const agent=x=>x==='main'||x==='lead'?'your agent':x.startsWith('flow/')?'the mission '+x.slice(5):x.replace(/^subagent\//,'')||'anybody';
+  if(a==='*')return all?'do anything':'do anything with '+at;
+  if(a==='tool.use'){
+    const i=v.search(/\s/),name=(i<0?v:v.slice(0,i)).replace(/\*$/,''),rest=i<0?'':v.slice(i+1).trim();
+    if(!name)return 'use any tool';
+    if(name==='run_command')return rest&&rest!=='*'?'run '+rest.replace(/\*$/,'…'):'run any command';
+    return pmTool(name)+(rest&&rest!=='*'?': '+rest.replace(/\*$/,'…'):'');
   }
+  if(a==='fs.read')return 'read '+pmFiles(v,1);
+  if(a==='fs.write')return 'change '+pmFiles(v,1);
+  if(a==='net.fetch')return all?'open any web address':'open '+at.replace(/^https?:\/\//,'').replace(/\/$/,'');
+  if(a==='net.connect')return 'connect to '+(all?'anywhere':v.replace(/^\*\./,'').replace(/:\*?$/,''));
+  if(a==='agent.invoke')return at==='main'?'start your agent':at.startsWith('flow/')?'start '+agent(at):'hand work to '+agent(at);
+  if(a==='agent.message')return 'ask '+agent(at);
+  if(a==='mcp.use'){const [s,...t]=v.split('/'),n=t.join('/').replace(/\*$/,'');return !n?'use everything in '+(s||'any connected service'):n.replace(/_/g,' ')+' in '+s}
+  if(a==='skill.use')return all?'use any skill':'use the skill '+at;
+  if(a==='model.use')return all?'use any AI model':'use the model '+at;
+  if(a==='mail.send')return all?'send mail':'send mail to '+at;
+  if(a==='browser.read')return 'read '+(all?'any site':at)+' in your browser';
+  if(a==='browser.act')return 'click and type on '+(all?'any site':at);
+  if(a==='browser.commit')return 'press a button that sends or posts on '+(all?'any site':at);
+  if(a==='project.preview')return 'open pull requests for '+(all?'any project':at);
+  if(a==='recording.replay')return 'replay '+(all?'any recording':'a recording');
+  if(a==='device.get')return 'read '+(all?'any device':at);
+  if(a==='device.set')return 'switch '+(all?'any device':at);
+  if(PM_ACTS[a])return PM_ACTS[a];
+  const said=pmSay({...g,effect:'allow'}).slice(4);
+  return said===a+' '+r?a.replace(/[._]/g,' ')+(all?'':' ('+at+')'):said;
 }
-/* One rule as a row: the switch, the sentence, where it came from, remove. Shared by
-   the map and the Rules tab so a rule reads the same wherever it is shown; the raw
-   action and resource are the tooltip, for whoever needs them. */
-function pmRuleRow(g,whoName){
-  const ro=g.readonly||String(g.id||'').startsWith('legacy:');
-  const dead=!!g.revoked_at;
-  const deny=g.effect==='deny';
-  const tech=(g.action||'')+' · '+(g.resource||'')+(g.note?' — '+g.note:'');
-  return `<div class="pm-rule ${deny?'deny':'allow'}${dead?' dead':''}" title="${esc(tech)}">
-    ${ro||dead?`<span class="pm-eff">${deny?'✕':'✓'}</span>`
-      :`<button class="pm-eff" title="switch to ${deny?'allow':'refuse'}" aria-label="switch to ${deny?'allow':'refuse'}" onclick="permToggle('${jsq(g.id)}','${jsq(deny?'allow':'deny')}')">${deny?'✕':'✓'}</button>`}
-    <div class="pm-say">${whoName?`<b>${esc(whoName)}</b> `:''}${esc(pmSay(g))}
-      <span class="pm-src">${esc(pmSource(g))}${g.created_at?` · <span title="${esc(new Date(g.created_at*1000).toLocaleString())}">${deny?'set':'approved'} ${esc(pmWhen(g.created_at))}</span>`:''}</span>${permLasts(g)}${dead?`<span class="badge" title="${esc(new Date(g.revoked_at*1000).toLocaleString())}">removed ${esc(pmWhen(g.revoked_at))}</span>`:''}</div>
-    ${dead?'':ro?`<button class="pm-x" title="Edit in Patterns" aria-label="Edit in Patterns" onclick="PERM.tab='rules';refreshApp('permissions')">↗</button>`
-      :`${g.surfaces&&g.surfaces!=='*'?permSurfBadge(g):''}<button class="pm-x" title="Remove this rule" aria-label="Remove this rule" onclick="permRevoke('${jsq(g.id)}')">✕</button>`}
-  </div>`;
+function pmLine(g){return (g.effect==='deny'?'may not ':'may ')+pmDoes(g)}
+/* where a rule came from, as the line under it */
+function pmFrom(g){
+  const s=g.source||'user',ref=String(g.source_ref||''),deny=g.effect==='deny';
+  const how=ref.startsWith('conv:')?'You said '+(deny?'no':'yes')+' in a chat':ref==='card'||/^allowed (for|until)/.test(g.note||'')?'You said '+(deny?'no':'yes')+' on a card'
+    :s==='definition'&&ref.startsWith('flow:')?'From the mission '+ref.slice(5)
+    :({user:deny?'You wrote this':'You allowed it',manifest:'You approved it with the app',matrix:'Who may ask whom',legacy:'From before apps had to ask',definition:'From its definition',pass:'A guest pass',project:'From a project','Rules tab':'A word pattern'})[s]||'From '+s;
+  return how+(g.created_at?', '+pmWhen(g.created_at):'');
 }
-/* "today 20:41", "yesterday 09:12", "18 Oct", "3 Mar 2025": when a rule was made. */
+function pmWhoLabel(p){return pmWho(p.kind,p.id)}
+/* anybody the gate knows, by the name you know them by */
+function pmWho(kind,id){
+  id=String(id||'');
+  if(kind==='user'||!kind)return typeof agentName==='function'?agentName():'Your agent';
+  if(kind==='app'){const a=((typeof PERM!=='undefined'&&PERM.apps)||[]).find(x=>x.id===id);return a?a.name:id||'an app'}
+  if(kind==='subagent')return id||'a specialist';
+  if(kind==='flow')return id.replace(/-master$/,'')||'a mission';
+  if(kind==='team')return id.replace(/\/\*$/,'')||'a linked team';
+  if(kind==='system')return 'Bento';
+  const t=typeof permPrincipalLabel==='function'?permPrincipalLabel(kind,id):id;
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function pmFace(kind,id,big){
+  const off=typeof AVATARS!=='undefined'&&AVATARS.off;
+  if((kind==='user'||!kind)&&!off)return kFace(avatarSrc('@agent'),big);
+  if(kind==='subagent'&&id&&!off)return kFace(avatarSrc(id),big);
+  if(kind==='app'){const a=(PERM.apps||[]).find(x=>x.id===id);if(a)return kAppMark(a.icon,a.name,a.id,big?44:30)}
+  return kMark({flow:'k_target',team:'team',app:'grid',system:'shield'}[kind]||'agent',null,big?'':'sm');
+}
+/* "today 20:41", "yesterday 09:12", "18 Oct", "3 Mar 2025" */
 function pmWhen(ts){
   const t=new Date(ts*1000),now=new Date();
   const hm=t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -222,14 +160,82 @@ function pmWhen(ts){
   if(new Date(now-864e5).toDateString()===t.toDateString())return 'yesterday '+hm;
   return t.toLocaleDateString([],t.getFullYear()===now.getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'});
 }
-function pmSelP(){return PERM._mapPs.find(p=>'who:'+p.kind+':'+p.id===PERM.sel)}
-function pmTrace(){
-  const p=pmSelP();if(!p)return;
-  PF.who=p.kind+':'+(p.kind==='user'?'':p.id);PF.trace=null;PF.pick=null;
-  PERM.tab='flow';refreshApp('permissions');
+
+/* ---- who may do what ---- */
+function pmTone(gs){const d=gs.filter(g=>g.effect==='deny').length;return d===gs.length?'deny':d?'both':'allow'}
+var PM_CAP=12;
+function permMap(){
+  const all=permPrincipals(),ruled=all.filter(p=>p.grants.length),idle=all.filter(p=>!p.grants.length);
+  const rank=p=>PM_GROUPS.findIndex(g=>g[0]===p.kind);
+  // people whose only rules are "may ask a colleague" come last: on a machine with a company they are most of the list
+  const only=p=>p.grants.every(g=>g.action==='agent.message')?1:0;
+  ruled.sort((a,b)=>only(a)-only(b)||(rank(a)<0?9:rank(a))-(rank(b)<0?9:rank(b)));
+  const key=p=>'who:'+p.kind+':'+p.id,pick=x=>{PERM.sel=x;PERM.pmAll=false;permPaint();const d=permBox('[data-perm-detail]');if(d&&d.closest('.k').clientWidth<1000)d.scrollIntoView({block:'start'})};
+  if(!ruled.length)return [kHead({title:'Nobody has a rule yet.',sub:'So everybody asks you first. Say yes on an approval card and pick Remember, and the rule is listed here.'}),permRulesBar()];
+  const areas={},links=[];
+  ruled.forEach(p=>{const by={};p.grants.forEach(g=>{const a=pmArea(g.action);(by[a]=by[a]||[]).push(g);(areas[a]=areas[a]||[]).push([p,g])});
+    Object.entries(by).forEach(([a,gs])=>links.push({a:key(p),b:'area:'+a,tone:pmTone(gs),n:gs.length,title:pmWhoLabel(p)+', '+a+': '+kCount(gs.length,'rule','rules')}))});
+  if(!ruled.some(p=>key(p)===PERM.sel)&&!areas[String(PERM.sel||'').replace(/^area:/,'')])PERM.sel=key(ruled[0]);
+  const at=ruled.findIndex(p=>key(p)===PERM.sel),show=PERM.pmMore||at>=PM_CAP?ruled:ruled.slice(0,PM_CAP);
+  const order=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>areas[a]);
+  const reach=kReach({label:'Who may do what',value:PERM.sel,on:pick,
+    left:show.map(p=>({id:key(p),label:pmWhoLabel(p),lead:pmFace(p.kind,p.id),n:p.grants.length})),
+    right:order.map(a=>({id:'area:'+a,label:a,icon:(PM_AREAS.find(x=>x[0]===a)||[0,'more'])[1],n:areas[a].length})),
+    links:links.filter(l=>show.some(p=>key(p)===l.a))});
+  const main=kStack(reach,ruled.length>show.length?kBar({},kBtn('Show all '+ruled.length,()=>{PERM.pmMore=true;permPaint()},{size:'sm'})):null,
+    idle.length?kText(kCount(idle.length,'other has','others have')+' no rules at all, so '+(idle.length===1?'it asks':'they ask')+' you first: '+idle.slice(0,12).map(pmWhoLabel).join(', ')+(idle.length>12?' and more':'')+'.'):null);
+  const d=pmDetail(ruled,areas,key);d.dataset.permDetail='1';
+  return [kHead({title:kCount(ruled.length,'agent or app has a rule of its own.','agents and apps have rules of their own.'),sub:'Pick somebody, or a kind of thing, to read what they may do.'}),permRulesBar(),kAside(main,d,420)];
 }
-function pmAdd(){
-  const p=pmSelP();if(!p)return;
-  PERM.att={p,action:'tool.use',res:new Set(),effect:'allow',surf:new Set()};
-  PERM.tab='attach';refreshApp('permissions');
+/* the one you picked, in words */
+function pmDetail(ruled,areas,key){
+  const cap=30,rows=(gs,named)=>{const more=gs.length>cap&&!PERM.pmAll;
+    return kStack(kList((more?gs.slice(0,cap):gs).map(g=>pmRuleRow(g,named))),more?kBar({},kBtn('Show all '+gs.length,()=>{PERM.pmAll=true;permPaint()},{size:'sm'})):null)};
+  const p=ruled.find(x=>key(x)===PERM.sel);
+  if(!p){const a=PERM.sel.slice(5);
+    return kStack(kSec({title:a,sub:kCount(areas[a].length,'rule','rules')+' about this'}),rows(areas[a].map(x=>x[1]),true))}
+  const talk=p.grants.filter(g=>g.action==='agent.message'),rest=p.grants.filter(g=>g.action!=='agent.message');
+  const no=rest.filter(g=>g.effect==='deny'),yes=rest.filter(g=>g.effect!=='deny');
+  const add=p.kind!=='flow'&&p.kind!=='team'?kBtn('Add a rule',()=>pmAdd(p),{size:'sm',icon:'plus'}):null;
+  const tryIt=['user','subagent','app'].includes(p.kind)?kBtn('Try a request',()=>pmTrace(p),{size:'sm',kind:'quiet'}):null;
+  return kStack(kCard({mark:pmFace(p.kind,p.id,1),title:pmWhoLabel(p),sub:PM_KIND[p.kind]||p.kind,
+      body:p.kind==='app'?'It asks you first for nearly everything else.':'Anything else goes by how much your agents ask you.'},add||tryIt?kBar({},add,tryIt):null),
+    yes.length?kSec({title:'May, without asking'},rows(yes)):null,no.length?kSec({title:'May not'},rows(no)):null,
+    talk.length?kFold(talk.some(g=>g.effect!=='deny')?'Colleagues it may ask ('+talk.length+')':'Colleagues it may not ask ('+talk.length+')',{open:!rest.length},rows(talk)):null);
 }
+/* which ways in a limited rule counts from, said the shorter way round */
+function pmWays(surfaces){
+  const on=surfaces.split(','),say=l=>l.map(s=>(PERM_SURF_WORDS[s]||s).replace(/^(The|Apps|Schedules|Webhooks)/,w=>w.toLowerCase())).join(', '),off=PERM_SURFACES.filter(s=>!on.includes(s));
+  return off.length&&off.length<on.length?'Not from '+say(off):'Only from '+say(on);
+}
+/* One rule: a sentence and where it came from. Pressing it opens the rule, with everything there is to know
+   about it and what can be changed. `take` puts Take back on the row itself. */
+function pmRuleRow(g,named,take){
+  const ro=g.readonly||String(g.id||'').startsWith('legacy:'),dead=!!g.revoked_at,line=pmLine(g),last=permLasts(g);
+  const say=named?pmWho(g.principal_kind,g.principal_id)+' '+line:line.charAt(0).toUpperCase()+line.slice(1);
+  const meta=[last&&!dead?kChip(last):null,dead?kChip('Taken back '+pmWhen(g.revoked_at)):null,g.surfaces&&g.surfaces!=='*'&&!dead?kChip(pmWays(g.surfaces)):null,
+    take&&!ro&&!dead?kBtn('Take back',()=>permRevoke(g.id),{size:'sm'}):null,
+    take&&!dead?kBtn('More',()=>pmRuleSheet(g),{size:'sm',kind:'quiet'}):null].filter(Boolean);
+  const r=kRow({lead:named?pmFace(g.principal_kind,g.principal_id):null,title:say,sub:pmFrom(g),meta,on:take?null:()=>pmRuleSheet(g)});
+  r.dataset.rule=g.id||'';return r;
+}
+function pmRuleSheet(g){
+  const ro=g.readonly||String(g.id||'').startsWith('legacy:'),dead=!!g.revoked_at,deny=g.effect==='deny',line=pmLine(g),last=permLasts(g);
+  let sh;const go=fn=>()=>{sh.close();fn()};
+  const exact=kFold('Exactly what the rule says',{},kCode((g.effect||'allow')+'  '+(g.action||'')+'\n'+(g.resource||'*')),g.note?kText(g.note):null);
+  const kids=[kText(pmFrom(g)+'.'+(last?' '+(last==='In one chat'?'It counts in one chat only.':last==='Ended'?'It has ended.':'It lasts '+last.toLowerCase()+'.'):dead?'':' It lasts until you take it back.'))];
+  if(dead)kids.push(kNote('You took this back '+pmWhen(g.revoked_at)+'.'));
+  if(ro)kids.push(kText('This is one of your word patterns. Change it there.'));
+  if(!ro&&!dead){
+    const cur=!g.surfaces||g.surfaces==='*'?new Set(PERM_SURFACES):new Set(g.surfaces.split(',')),save=kBtn('Save where it counts',go(()=>permSurfaces(g.id,PERM_SURFACES.every(x=>cur.has(x))?'*':[...cur].join(','))),{size:'sm'});
+    save.disabled=true;
+    kids.push(kFold('Where the request may come from',{open:cur.size!==PERM_SURFACES.length},kText('Coming from anywhere else, the same step is refused and written down.'),
+      kBar({},PERM_SURFACES.map(s=>kCheck(PERM_SURF_WORDS[s],cur.has(s),on=>{on?cur.add(s):cur.delete(s);save.disabled=!cur.size}))),kBar({},save)));
+  }
+  kids.push(exact);
+  const acts=ro?[kBtn('Open the word patterns',go(()=>permTab('rules')))]:dead?[]:[!last||last==='Ended'||!/^(conv:|card$)/.test(String(g.source_ref||''))?null:kBtn('Keep for good',go(()=>permKeep(g.id))),
+    kBtn(deny?'Allow it instead':'Refuse it instead',go(()=>permToggle(g.id,deny?'allow':'deny'))),kBtn('Take it back',go(()=>permRevoke(g.id)),{kind:'danger'})];
+  sh=kSheet({title:pmWho(g.principal_kind,g.principal_id)+' '+line,actions:acts.filter(Boolean)},kids);
+}
+function pmTrace(p){PF.who=p.kind+':'+(p.kind==='user'?'':p.id);PF.trace=null;PF.pick=null;permTab('flow')}
+function pmAdd(p){PERM.att={who:p.kind+':'+p.id};permTab('attach')}

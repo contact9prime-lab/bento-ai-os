@@ -140,11 +140,12 @@ def test_a_settings_row_wraps_instead_of_crushing_its_label():
     assert ".prow .pl{flex:1 1 240px" in src
 
 
-def test_a_stat_tile_colour_does_not_paint_a_band_across_it():
-    """.audok and friends are badge recipes — a tint behind an inline pill. On .val,
-    which is a block, the tint became a coloured bar through the middle of the tile."""
-    src = css("09a-gallery-spaces.css")
-    assert ".val.audok,.val.audden,.val.audask{background:none}" in src
+def test_the_ledger_has_no_tiles_to_paint_a_band_across():
+    """.audok and friends tinted a stat tile into a coloured bar. The ledger counts in words on
+    the kit now, so neither the tiles nor their colours are left to come back."""
+    ledger = (ROOT / "js" / "19a-audit.js").read_text()
+    assert "audok" not in css("09a-gallery-spaces.css") and "audok" not in ledger
+    assert "decisions " in ledger and "kHead(" in ledger
 
 
 def test_the_summary_grid_does_not_orphan_a_fourth_tile():
