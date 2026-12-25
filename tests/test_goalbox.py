@@ -170,6 +170,17 @@ def test_the_things_are_one_closed_set_in_all_three_places():
         assert f".gb-pc.t-{t}" in css, f"{t} has a plain compartment"
 
 
+def test_a_page_never_shows_an_empty_place_before_its_picture():
+    """The Brief opened on a blank navy block: its letters were drawn as outlines of a colour nobody could see,
+    a done mark used a colour only the scene has, and a slow picture left its place bare."""
+    css = (UI / "src/css/55-goalscene.css").read_text()
+    assert re.search(r"\.gb-pic\{--lac:", css), "a page is outside .gb, where the box's red is set"
+    assert not re.search(r"\.gb-pic \.gb-pc\{[^}]*--off", css), "the light marks on a dark ground keep their own colour"
+    assert "c.kind==='mail'?'on'" in SCENE, "a letter that waits is there"
+    paint = SCENE.split("function gbPicPaint(e){")[1].split("\nfunction ")[0]
+    assert paint.index("gbPicPlain(e,c)") < paint.index("gbEl('img')")
+
+
 # ---- the picture ----------------------------------------------------------------------------------
 
 def test_the_page_is_bentos_own_locked_page_and_carries_no_words_of_the_persons(w):

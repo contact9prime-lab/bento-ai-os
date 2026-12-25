@@ -178,11 +178,11 @@ function gbStepBar(c){
   else bar.append(gbBtn('I did it',()=>goalStep(c.id,s.id,{action:'done'})),gbBtn('Not today',()=>goalStep(c.id,s.id,{action:'move'}),'quiet'));
   return bar;
 }
-/* the count in plain dots, as large as they fit under the words */
-function gbMarks(c,w,h,head){
-  const m=gbEl('div','gb-pm'),W=w-32,H=h-head-16;let d=20;
-  while(d>4&&Math.ceil(c.of/Math.max(1,Math.floor((W+d*.45)/(d*1.45))))*d*1.45>H)d-=.5;
-  m.style.setProperty('--d',d+'px');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks?'on':''));return m;
+/* the count in plain dots, as large as they fit under the words. A letter that waits is there, so it is never an empty outline */
+function gbMarks(c,w,h,head,most){
+  const m=gbEl('div','gb-pm'),W=w-32,H=h-head-16,wide=most&&c.thing==='letters'?1.5:1;let d=most||20;
+  while(d>4&&Math.ceil(c.of/Math.max(1,Math.floor((W+d*.45)/(d*(wide+.45)))))*d*1.45>H)d-=.5;
+  m.style.setProperty('--d',d+'px');for(let k=0;k<c.of;k++)m.append(gbEl('i',k<c.marks||c.kind==='mail'?'on':''));return m;
 }
 /* with no picture: the same box in plain colours, counted the same */
 function gbPlain(tray,at){
@@ -331,12 +331,17 @@ function gbPicPaint(e){
   const p=d.picture||{},src='/api/box/still/'+d.sig+'/wide/'+(d.night?'night':'day'),q=(p.spots||{})[c.ref],inside=(p.shots||[]).includes(c.ref);
   const want=p.ready?(inside?src+'?shot='+encodeURIComponent(c.ref):q?src+'#'+c.ref:''):'';
   if(want&&e.dataset.src===want)return;
+  // the plain count stands there until a picture has arrived, and the last picture until the next one has
+  if(!e.dataset.src)gbPicPlain(e,c);
   if(want){
     const i=gbEl('img');i.alt='';i.src=want;
     if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
-    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)};return}
-  if(e.dataset.src)return;                                  // the last picture stays until the new one is there
-  const plain=gbEl('div','gb-pc t-'+c.thing);plain.append(gbMarks(c,e.clientWidth||320,e.clientHeight||132,16));e.replaceChildren(plain);
+    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)}}
+}
+function gbPicPlain(e,c){
+  // sized from the place it was given, which it has only once it is on the page
+  if(!e.clientWidth){if(!e._later)e._later=requestAnimationFrame(()=>{e._later=0;if(e.isConnected&&e.clientWidth&&!e.dataset.src)gbPicPaint(e)})}
+  else{const plain=gbEl('div','gb-pc t-'+c.thing);plain.append(gbMarks(c,e.clientWidth*.84,e.clientHeight,28,Math.min(64,e.clientHeight*.34)));e.replaceChildren(plain)}
 }
 /* what the box says of one goal, for a page's own title: "5 of 21.1 km" */
 function gbSaid(ref){const c=((GB.pd||GB.d||{}).cells||[]).find(x=>x.ref===ref);return c?c.said||'':''}

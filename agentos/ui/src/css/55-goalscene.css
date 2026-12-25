@@ -66,7 +66,8 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 
 /* one compartment, on the page of the thing it stands for */
 .gb-pic{position:absolute;inset:0;overflow:hidden;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
-.gb-pic .gb-pc{inset:0;border:0;--off:#0003}.gb-pic .gb-pm{top:0;bottom:0;align-content:center}
+.gb-pic{--lac:#8f2416}.gb-pic .gb-pc{inset:0;border:0}.gb-pic .gb-pm{top:0;bottom:0;left:8%;right:8%;align-content:center;justify-content:center}
+.gb-pic .t-letters .gb-pm i{width:calc(var(--d)*1.5);background:linear-gradient(to bottom right,#0000 49%,#0003 50%,#0000 52%) left/50% 62% no-repeat,linear-gradient(to bottom left,#0000 49%,#0003 50%,#0000 52%) right/50% 62% no-repeat,var(--on);box-shadow:0 6px 16px #0005}
 /* on a phone, at the top of Home */
 .gb-ph{position:relative;margin:4px 0 18px;border-radius:14px;overflow:hidden;background:#b9ae9b;transition:none}.gb-ph[hidden]{display:none}.gb-ph.night{background:#2a1a10}
 .gb-ph .gb-c.first .gb-p{font-size:20px}.gb-ph .gb-p{font-size:17px}.gb-ph .gb-c{padding:9px calc(5px + var(--r,0px)) 0 calc(9px + var(--l,0px))}.gb-ph .gb-n{font-size:11.5px}.gb-ph .gb-s{font-size:12px}.gb-ph .gb-c.slim .gb-p{font-size:15.5px}

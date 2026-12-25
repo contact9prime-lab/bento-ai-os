@@ -259,7 +259,21 @@ async def phone(b, s):
 
 async def pages(b, s):
     """The pages of the same things: they open with the point and that picture."""
+    # before any picture is there: the same count in plain marks, seen, inside its place and in the middle of it
+    seen = """()=>{const out=[];document.querySelectorAll('.win .gb-pic:not([hidden])').forEach(e=>{const q=e.getBoundingClientRect(),m=[...e.querySelectorAll('.gb-pm i')];if(!m.length)return out.push('nothing drawn for '+e.dataset.ref);
+      const r=m.map(x=>x.getBoundingClientRect()),l=Math.min(...r.map(x=>x.left))-q.left,g=q.right-Math.max(...r.map(x=>x.right));if(l<4||g<4||r.some(x=>x.top<q.top||x.bottom>q.bottom))out.push('marks leave '+e.dataset.ref);if(m.length<4&&Math.abs(l-g)>12)out.push('marks sit to one side in '+e.dataset.ref);
+      m.filter(x=>x.classList.contains('on')).forEach(x=>{const c=getComputedStyle(x);if(c.backgroundColor==='rgba(0, 0, 0, 0)'&&!out.includes('a done mark cannot be seen in '+e.dataset.ref))out.push('a done mark cannot be seen in '+e.dataset.ref)})});return out}"""
     for size in ("desk", "phone"):
+        p = await page(b, s, size)
+        await p.route("**/api/box/still/**", lambda r: r.abort())
+        for name, js in (("goals", "openApp('goals');goalBack()"), ("brief", "openApp('brief')")):
+            await p.evaluate("()=>{[...WM.wins.values()].forEach(w=>closeWin(w));" + js + "}")
+            await p.wait_for_selector(".win .gb-pic .gb-pm i")
+            await p.wait_for_timeout(700)
+            await p.screenshot(path=str(OUT / f"page-{name}-{size}-0-before.png"))
+            bad = await p.evaluate(seen)
+            check(not bad, f"pages: {name} before its picture, on a {size} {bad[:3] or ''}")
+        await p.context.close()
         p = await page(b, s, size)
         for _ in range(200):
             if len(s.call("GET", "/api/box")["picture"]["shots"]) >= 6:
