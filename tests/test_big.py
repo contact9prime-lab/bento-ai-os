@@ -451,3 +451,14 @@ def test_it_sees_its_photographs_before_it_draws(tmp_path):
 def test_a_sum_may_be_rounded():
     assert bigscene.work_out("Math.round(40-35.9)", {40.0, 35.9}) == (4.0, "") and bigscene.work_out("ceil(7/3)", {7.0, 3.0})[0] == 3
     assert "only numbers" in bigscene.work_out("pow(2,3)", {2.0, 3.0})[1] and "isn't one of the facts" in bigscene.work_out("round(5)", {4.0})[1]
+
+
+def test_a_photograph_is_dated_by_when_it_was_taken_and_its_credit_on_the_picture_is_short():
+    """NASA's date for Apollo 11's bootprint is 2009, the day it was put online."""
+    from agentos import bigsource
+    assert bigsource.taken_in("1972-12-13", "Apollo 17 boulder") == "1972"
+    assert bigsource.taken_in("2009-09-24", "Apollo 11 bootprint on the lunar surface") == ""
+    assert bigsource.taken_in("2021-02-18", "Perseverance landed on 18 February 2021") == "2021"
+    assert bigsource.taken_in("", "x") == ""
+    js = (Path(bigsource.__file__).parent / "ui/assets/stage/engine.js").read_text()
+    assert "data.sources[n].short" in js, "the picture shows the short credit; the whole one is in the panel"

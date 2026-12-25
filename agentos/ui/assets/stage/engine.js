@@ -152,7 +152,8 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
     dom.notes = null; if (words.notes && words.notes.length) { const n = dom.notes = el('div', 'notes', null, w); for (const q of words.notes.slice(0, 5)) { const d = el('div', '', null, n); el('b', '', q.title, d); d.append(String(q.text || '')) } }
     dom.shots = null; if (shots.length > 1) { const s = dom.shots = el('div', 'shots'); shots.forEach((q, i) => { const b = el('button', i === at ? 'on' : '', q.name, s); b.type = 'button'; b.onclick = () => go(i) }) }
     dom.bar = null; if (words.ask) { const b = dom.bar = el('div', 'bar'); el('span', '', words.ask, b); const g = el('button', '', words.button || 'Ask', b); g.type = 'button'; g.onclick = () => post({ ask: words.ask }) }
-    const cr = [...used].map(n => n === 'world' ? 'Coasts: Natural Earth' : data.sources[n].credit).filter(Boolean); dom.src = el('div', 'src', [...new Set(cr)].join('. ') + (cr.length ? '. ' : '') + (drawn.length ? (drawn.length > 1 ? drawn.slice(0, -1).join(', ') + ' and ' + drawn[drawn.length - 1] : drawn[0]).replace(/^./, m => m.toUpperCase()) + (drawn.length > 1 || /s$/.test(drawn[0]) ? ' are' : ' is') + ' drawn.' : ''));
+    const cr = [...used].map(n => n === 'world' ? 'Coasts: Natural Earth' : data.sources[n].kind === 'photo' ? 'Photographs: ' + (data.sources[n].short || data.sources[n].credit) : data.sources[n].short || data.sources[n].credit).filter(Boolean); // the whole of it is behind ⋯
+    dom.src = el('div', 'src', [...new Set(cr)].join('. ') + (cr.length ? '. ' : '') + (drawn.length ? (drawn.length > 1 ? drawn.slice(0, -1).join(', ') + ' and ' + drawn[drawn.length - 1] : drawn[0]).replace(/^./, m => m.toUpperCase()) + (drawn.length > 1 || /s$/.test(drawn[0]) ? ' are' : ' is') + ' drawn.' : ''));
     place();
   }
   const R = e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height } };

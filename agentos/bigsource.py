@@ -332,6 +332,13 @@ def shorter(words: str) -> list[str]:
     return [q for i, q in enumerate(out) if q and q not in out[:i] and (i == 0 or len(q) > 4)][:7]
 
 
+def taken_in(day: str, text: str) -> str:
+    """The year a photograph was taken, or nothing. The archive's date is sometimes the day it was put online (Apollo 11's
+    bootprint is dated 2009), so a recent one is only believed when the archive's own words say that year too."""
+    y = (day or "")[:4]
+    return y if y.isdigit() and (int(y) < 2000 or y in text) else ""
+
+
 async def nasa(words: str, n: int = 1, get=None, seen: set | None = None) -> list[dict]:
     """[{bytes, ext, title, about, credit, page}], the sharp ones first. `seen` keeps two searches from bringing the same picture."""
     owned, seen = None, seen if seen is not None else set()
@@ -355,8 +362,9 @@ async def nasa(words: str, n: int = 1, get=None, seen: set | None = None) -> lis
                     if best and jpeg_size(best)[0] >= 1600:
                         break
                 if best:
+                    who = "NASA" + (f"/{p['by']}" if p["by"] and "nasa" not in p["by"].lower() else "")
                     row = {"bytes": best, "ext": ".jpg", "title": p["title"], "about": p["about"],
-                           "credit": f"{p['title']}, {p['day'][:4]}: NASA" + (f"/{p['by']}" if p["by"] and "nasa" not in p["by"].lower() else ""),
+                           "credit": ", ".join(x for x in (p["title"], taken_in(p["day"], p["title"] + " " + p["about"])) if x) + ": " + who, "short": who,
                            "page": f"https://images.nasa.gov/details/{nid}"}
                     (out if jpeg_size(best)[0] >= 1100 else spare).append(row)
             if len(out) >= n:
@@ -382,7 +390,7 @@ async def commons(words: str, contact: str, seen: set | None = None) -> dict | N
     ext = ".jpg" if img[:2] == b"\xff\xd8" else ".png" if img[:4] == b"\x89PNG" else ""
     if st != 200 or not ext:
         return None
-    return {"bytes": img, "ext": ext, "title": got["title"], "about": "", "page": got["page"], "credit": f"{got['title']}: {got['credit']}, {got['licence']}"}
+    return {"bytes": img, "ext": ext, "title": got["title"], "about": "", "page": got["page"], "credit": f"{got['title']}: {got['credit']}, {got['licence']}", "short": f"{got['credit']}, {got['licence']}"}
 
 
 # --- gathering ----------------------------------------------------------------------------------------
@@ -432,7 +440,7 @@ async def gather(wants: list[dict], folder: Path, models: Path, contact: str = "
             seen.add(got["page"])
             f = f"{n}{got['ext']}"
             (folder / f).write_bytes(got["bytes"])
-            sources[n] = {"kind": "photo", "file": f, "files": [f], "credit": got["credit"][:200], "page": got["page"], "title": got["title"]}
+            sources[n] = {"kind": "photo", "file": f, "files": [f], "credit": got["credit"][:200], "short": got["short"][:90], "page": got["page"], "title": got["title"]}
             w0, h0 = jpeg_size(got["bytes"])
             notes[n] = f"photograph, {w0} wide by {h0} high: “{got['title']}”. {got['about']}"
         else:
@@ -450,7 +458,7 @@ async def gather(wants: list[dict], folder: Path, models: Path, contact: str = "
                     (dst / rel).write_bytes(f.read_bytes())
                     files.append(f"{meta['id']}/{rel.as_posix()}")
             sources[n] = {"kind": "model", "file": f"{meta['id']}/{meta['file']}", "base": meta["id"] + "/", "files": files,
-                          "credit": f"{meta['name']}: {meta['credit']}, Poly Haven, CC0", "page": meta["source"], "title": meta["name"]}
+                          "credit": f"{meta['name']}: {meta['credit']}, Poly Haven, CC0", "short": f"{meta['name']}: Poly Haven", "page": meta["source"], "title": meta["name"]}
             notes[n] = f"3D scan of a real {meta['name']} from Poly Haven"
         if tell:
             tell(n)
