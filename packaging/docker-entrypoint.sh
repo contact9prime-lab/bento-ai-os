@@ -66,7 +66,7 @@ elif [ -n "$already" ]; then
   say "remote access already configured on this volume"
 else
   echo >&2
-  echo "AgentOS will not listen on a published port without a passphrase." >&2
+  echo "Bento will not listen on a published port without a passphrase." >&2
   echo "The agent has a real shell, so an open port here is an open shell." >&2
   echo >&2
   echo "  docker run -d -p 8321:8321 -v bento-data:/data \\" >&2
@@ -94,7 +94,7 @@ fi
 HOST=0.0.0.0
 [ -n "${AGENTOS_LOOPBACK:-}" ] && HOST=127.0.0.1
 
-say "starting AgentOS on ${HOST}:${PORT}"
+say "starting Bento on ${HOST}:${PORT}"
 # exec, so signals reach the server and `docker stop` is a clean shutdown rather
 # than a ten-second wait and a kill.
 if [ -n "$PY" ]; then

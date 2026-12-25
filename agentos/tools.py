@@ -4196,7 +4196,7 @@ class Toolbox(usersmod.Scoped):
         if self.broadcast:
             await self.broadcast({"type": "apps"})
         done = (f"app '{name}' ({icon}) saved with id {aid} — it now has a desktop icon and opens in a window. "
-                f"It can call the AgentOS REST API (e.g. GET /api/tasks, /api/system, POST /api/chat).")
+                f"It can call the Bento REST API (e.g. GET /api/tasks, /api/system, POST /api/chat).")
         if review:
             done += ("\nThis version asks for something it didn't before (a tool or an MCP server), so its "
                      "permissions wait for the person in App Studio → Permissions. Tell them; the new calls "
@@ -4239,7 +4239,7 @@ class Toolbox(usersmod.Scoped):
         """Read a file from AgentOS's OWN source tree (to understand/extend the OS itself)."""
         p = self._repo_path(path)
         if p is None:
-            return "[error] path escapes the AgentOS source tree"
+            return "[error] path escapes the Bento source tree"
         if not p.exists():
             # help the model discover the layout
             root = self._repo_root()
@@ -4281,7 +4281,7 @@ class Toolbox(usersmod.Scoped):
             return deny
         p = self._repo_path(path)
         if p is None:
-            return "[error] path escapes the AgentOS source tree"
+            return "[error] path escapes the Bento source tree"
         rel = p.relative_to(self._repo_root()).as_posix()
         # `p` is resolved, so a link inside the tree cannot name one file and write another
         existing = ""
@@ -4303,9 +4303,9 @@ class Toolbox(usersmod.Scoped):
         prev = p.read_text(errors="replace") if p.exists() else ""
         (p.parent / (p.name + ".bak")).write_text(prev) if prev else None  # keep a backup
         p.write_text(content)
-        self.store.log("system", f"AgentOS source modified: {path}"
+        self.store.log("system", f"Bento source modified: {path}"
                        + (" (restarting)" if restart else ""))
-        msg = f"wrote {len(content)} chars to AgentOS source at {path} (snapshot {snap} saved first)"
+        msg = f"wrote {len(content)} chars to Bento source at {path} (snapshot {snap} saved first)"
         if restart:
             # test gate: a self-modification that breaks the suite must not go live —
             # the AST check above only catches parse errors, not broken behavior
@@ -4315,7 +4315,7 @@ class Toolbox(usersmod.Scoped):
                         "Fix it (or restore the snapshot) before restarting.\n" + tests[:1500])
             from . import desktop as desktopmod
             desktopmod.restart_service()
-            msg += " — tests passed; restarting AgentOS now (reconnect in a few seconds)"
+            msg += " — tests passed; restarting Bento now (reconnect in a few seconds)"
         else:
             msg += ". Call again with restart=true (or use restart_agentos) to load the change."
         return msg
@@ -4443,8 +4443,8 @@ class Toolbox(usersmod.Scoped):
                     "source. Fix the failures (or revert via snapshot) first.\n" + tests[:1500])
         from . import desktop as desktopmod
         desktopmod.restart_service()
-        self.store.log("system", "AgentOS restart requested by agent (tests passed)")
-        return "tests passed — restarting AgentOS; the UI will reconnect in a few seconds"
+        self.store.log("system", "Bento restart requested by agent (tests passed)")
+        return "tests passed — restarting Bento; the UI will reconnect in a few seconds"
 
     async def manage_models(self, action: str = "list", name: str = "") -> str:
         """Manage local Ollama models. action: 'list' (installed + GPU), 'pull' (download `name`),
@@ -5203,7 +5203,7 @@ class Toolbox(usersmod.Scoped):
         for h in docs:
             name = Path(h["path"]).name
             out.append(f"— {name} (score {h['score']})\n{h['snippet']}")
-        return ("Passages from the AgentOS manual. Cite the file you used, e.g. “see "
+        return ("Passages from the Bento manual. Cite the file you used, e.g. “see "
                 "security.md”:\n\n" + "\n\n".join(out))
 
     async def create_subagent(self, name: str, soul: str, tools: list | None = None,
@@ -5822,7 +5822,7 @@ class Toolbox(usersmod.Scoped):
         if name == "configure_agentos":
             return "risky", "Changes this agent's name, default model, step limit or memory settings."
         if name == "update_agentos":
-            return "risky", "Installs a new version of AgentOS itself."
+            return "risky", "Installs a new version of Bento itself."
         if name == "share_folder":
             return "risky", "Opens a folder outside the workspace to the agent and the Terminal."
         if name == "set_engine":
@@ -5834,7 +5834,7 @@ class Toolbox(usersmod.Scoped):
         if name == "create_theme_shell":
             return "risky", "Draws a page the agent wrote over the whole desktop."
         if name == "create_app":
-            return "risky", "Installs a UI app (HTML/JS) onto the AgentOS desktop."
+            return "risky", "Installs a UI app (HTML/JS) onto the Bento desktop."
         if name in ("develop_agentos", "restart_agentos"):
             return "risky", "Changes or restarts this OS's own code, which then runs with all its authority."
         if name == "pin_widget":
@@ -6114,7 +6114,7 @@ class Toolbox(usersmod.Scoped):
                 got.append(out.decode(errors="replace").strip())
             if all(got):
                 return ["-c", f"user.name={got[0]}", "-c", f"user.email={got[1]}"]
-        return ["-c", "user.name=AgentOS", "-c", "user.email=agentos@localhost"]
+        return ["-c", "user.name=Bento", "-c", "user.email=agentos@localhost"]
 
     async def git_branch(self, path: str, name: str = "", checkout: bool = True) -> str:
         repo, err = self._git_repo(path, write=bool(name))
@@ -6211,7 +6211,7 @@ class Toolbox(usersmod.Scoped):
             name = os.path.basename(repo)
             status, data = await self._github_api("POST", "/user/repos",
                                                   {"name": name, "private": bool(private),
-                                                   "description": f"Shipped from AgentOS"})
+                                                   "description": f"Shipped from Bento"})
             if status == 0:
                 return f"[error] {data['message']}"
             if status not in (200, 201):
@@ -6268,14 +6268,14 @@ class Toolbox(usersmod.Scoped):
         (proj / "manifest.json").write_text(json.dumps(manifest, indent=2))
         (proj / "README.md").write_text(
             f"# {rec['name']}\n\n{rec.get('description', '')}\n\n"
-            f"Built with the AgentOS App Studio. `index.html` is a self-contained app;\n"
-            f"open it in a browser, or import it into an AgentOS desktop via the Store.\n")
+            f"Built with the Bento App Studio. `index.html` is a self-contained app;\n"
+            f"open it in a browser, or import it into a Bento desktop via the Store.\n")
         code, out = await self._git(str(proj), "rev-parse", "--git-dir")
         if code != 0:
             init_out = await self.git_init(str(proj))
             if init_out.startswith("[error]"):
                 return init_out
-        commit_out = await self.git_commit(str(proj), f"Export {rec['name']} from AgentOS")
+        commit_out = await self.git_commit(str(proj), f"Export {rec['name']} from Bento")
         result = f"exported to {proj}\n{commit_out}"
         if push:
             push_out = await self.git_push(str(proj), create_github_repo=True, private=private)
@@ -7191,7 +7191,7 @@ class Toolbox(usersmod.Scoped):
     async def list_notifications(self, limit: int = 20, unread_only: bool = False) -> str:
         """Read the desktop notification center (DE mode): what apps notified the user."""
         if self.notifd is None:
-            return ("[error] not supported on this platform: AgentOS is not the "
+            return ("[error] not supported on this platform: Bento is not the "
                     "notification daemon here (hosted mode — the host desktop shows them)")
         items = self.notifd.recent(limit=int(limit), unread_only=bool(unread_only))
         if not items:
@@ -7772,7 +7772,7 @@ GIT_TOOL_SCHEMAS = [
     },
     {
         "name": "export_app_to_git",
-        "description": "Ship an AgentOS app: write its source to workspace/projects/<name> with "
+        "description": "Ship a Bento app: write its source to workspace/projects/<name> with "
                        "README + manifest, commit it, and optionally create a GitHub repo and push. "
                        "Use when the user wants to publish/export/version an app they built.",
         "parameters": {"type": "object", "properties": {
@@ -8050,7 +8050,7 @@ TOOL_SCHEMAS = [
     {
         "name": "generate_wallpaper",
         "description": "Generate a desktop wallpaper with AI from a text prompt and apply it to the "
-                       "AgentOS desktop. Describe the scene richly (style, colors, mood).",
+                       "Bento desktop. Describe the scene richly (style, colors, mood).",
         "parameters": {
             "type": "object",
             "properties": {"prompt": {"type": "string", "description": "Image description, e.g. 'dark cyberpunk city at dusk, teal neon, cinematic'"}},
@@ -8059,7 +8059,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "set_wallpaper",
-        "description": "Set the AgentOS desktop wallpaper from a local image file or image URL. "
+        "description": "Set the Bento desktop wallpaper from a local image file or image URL. "
                        "Empty source resets to the default background.",
         "parameters": {
             "type": "object",
@@ -8145,7 +8145,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "update_agentos",
-        "description": ("Check whether a newer AgentOS is published, and optionally install "
+        "description": ("Check whether a newer Bento is published, and optionally install "
                         "it. Checking changes nothing; installing verifies against the test "
                         "suite and rolls back on failure. Admin only."),
         "parameters": {"type": "object", "properties": {
@@ -8219,10 +8219,10 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "create_app",
-        "description": "Create or update a UI tool/app inside AgentOS itself: it gets a desktop icon and opens "
+        "description": "Create or update a UI tool/app inside Bento itself: it gets a desktop icon and opens "
                        "in a window. Pass self-contained HTML/CSS/JS (a fragment is fine; it is wrapped in a "
                        "dark-themed page). The app runs in an iframe on the same origin, so its JS can call the "
-                       "ENTIRE AgentOS REST API — GET /api/registry lists every endpoint, tool and realtime "
+                       "ENTIRE Bento REST API — GET /api/registry lists every endpoint, tool and realtime "
                        "event it may use (e.g. /api/system, /api/tasks, /api/memories, POST /api/chat {text}, "
                        "POST /api/tool {name,args}, the /ws websocket). Use this when the user asks for a new "
                        "tool, widget, dashboard, or UI enhancement. In a chat: " + _registry_first(),
@@ -8254,14 +8254,14 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "read_source",
-        "description": "Read a file from AgentOS's OWN source code (the operating system you run on). "
+        "description": "Read a file from Bento's OWN source code (the operating system you run on). "
                        "Pass a path relative to the repo root, e.g. 'agentos/server.py'. A wrong path "
                        "returns the list of source files so you can find your way.",
         "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
     },
     {
         "name": "develop_agentos",
-        "description": "Modify or EXTEND AgentOS itself by writing a file into its own source tree "
+        "description": "Modify or EXTEND Bento itself by writing a file into its own source tree "
                        "(e.g. add a WhatsApp integration module). An admin says yes every time, and its "
                        "security modules, tests of them and the page can't be written from here at all. "
                        "Python files are syntax-checked before writing and the previous version is backed up. "
@@ -8279,7 +8279,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "restart_agentos",
-        "description": "Restart the AgentOS service to load source changes made with develop_agentos.",
+        "description": "Restart the Bento service to load source changes made with develop_agentos.",
         "parameters": {"type": "object", "properties": {}},
     },
     {
@@ -8586,7 +8586,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "search_docs",
-        "description": "Search AgentOS's OWN manual (the Docs app) and get back the passages that "
+        "description": "Search Bento's OWN manual (the Docs app) and get back the passages that "
                        "match, with the file each came from. Use it before answering any question "
                        "about how THIS system works — permissions, grants, flows, channels, "
                        "executors, the session UI, configuration — instead of answering from "
@@ -8667,7 +8667,7 @@ TOOL_SCHEMAS = [
         "name": "install_openclaw_plugin",
         "description": "Install an OpenClaw plugin. It is ALWAYS installed DISABLED and you "
                        "cannot enable it: a plugin is third-party code running beside the agent, "
-                       "so enabling it is the user's decision. The reply gives AgentOS's own scan "
+                       "so enabling it is the user's decision. The reply gives Bento's own scan "
                        "of the plugin's declarations and what enabling would let it reach — relay "
                        "that, then point the user at Settings \u2192 OpenClaw plugins. Sources "
                        "OpenClaw does not trust (npm, git, a local path) are refused here and need "
@@ -8829,12 +8829,12 @@ TOOL_SCHEMAS.extend(GIT_TOOL_SCHEMAS)
 TEST_TOOL_SCHEMAS = [
     {
         "name": "run_tests",
-        "description": "Test pillar: run the pytest suite — AgentOS's own tests by default, or a "
+        "description": "Test pillar: run the pytest suite — Bento's own tests by default, or a "
                        "project directory's. Returns pass/fail with the failure tail. Run this "
                        "after changing code and ALWAYS before restart_agentos.",
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string",
-                     "description": "Project directory with tests (default: the AgentOS source)."}},
+                     "description": "Project directory with tests (default: the Bento source)."}},
             "required": []},
     },
     {
@@ -8928,8 +8928,8 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "control_desktop",
-        "description": "Drive the AgentOS desktop shell (the browser UI): open_app / close_app / "
-                       "focus_app act on an AgentOS app window by name; switch_desktop changes the "
+        "description": "Drive the Bento desktop shell (the browser UI): open_app / close_app / "
+                       "focus_app act on a Bento app window by name; switch_desktop changes the "
                        "virtual desktop; apply_theme applies a theme by id (see list_themes); "
                        "list_open_apps lists what the shell has open. For NATIVE app windows use "
                        "manage_window instead.",
@@ -9137,7 +9137,7 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "list_notifications",
-        "description": "Read the desktop notification center (AgentOS-as-DE): what apps notified "
+        "description": "Read the desktop notification center (Bento-as-DE): what apps notified "
                        "the user, newest first, with unread state and DND. Use it to answer 'did "
                        "anything happen?', summarize pings, or decide whether to interrupt.",
         "parameters": {"type": "object", "properties": {
@@ -9396,7 +9396,7 @@ AUTOMATION_TOOL_SCHEMAS = [
         "name": "run_python",
         "description": "Run a Python snippet on this machine and get its stdout/stderr back. Use for "
                        "real computation, data wrangling, file work or API calls where a shell "
-                       "one-liner would be awkward. It runs with the same interpreter AgentOS uses, "
+                       "one-liner would be awkward. It runs with the same interpreter Bento uses, "
                        "inside the same sandbox jail and permission gate as run_command, so treat it "
                        "as a real program on the user's computer. Print what you want to see — the "
                        "return value is the process output.",

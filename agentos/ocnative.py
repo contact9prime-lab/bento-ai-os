@@ -49,12 +49,12 @@ from __future__ import annotations
 MAPPING: tuple[dict, ...] = (
     {"from": "contracts.tools", "to": "mcp",
      "what": "the tools it gives the agent",
-     "how": "an MCP server AgentOS runs, whose tools arrive as mcp_<server>_<tool> "
+     "how": "an MCP server Bento runs, whose tools arrive as mcp_<server>_<tool> "
             "and are gated per call by the PDP — the same door every other MCP tool uses"},
     {"from": "mcpServers", "to": "mcp",
      "what": "MCP servers it contributes",
      "how": "these port ACROSS UNCHANGED — an MCP server is an MCP server, and "
-            "AgentOS already runs and gates them. Usually the cheapest win in a port"},
+            "Bento already runs and gates them. Usually the cheapest win in a port"},
     {"from": "cliCommands", "to": "flow",
      "what": "commands it adds",
      "how": "a flow with a mission, runnable by name from chat, the CLI or a trigger"},
@@ -73,7 +73,7 @@ MAPPING: tuple[dict, ...] = (
     # No equivalent. These rows exist to be reported, not to be satisfied.
     {"from": "contracts.trustedToolPolicies", "to": None,
      "what": "host-trusted pre-tool policies",
-     "how": "AgentOS's PDP IS that tier and is not delegable to a plugin. If you want "
+     "how": "Bento's PDP IS that tier and is not delegable to a plugin. If you want "
             "a budget or guardrail rule, write it as a grant or a deny policy"},
     {"from": "contracts.agentToolResultMiddleware", "to": None,
      "what": "rewriting tool results before the model sees them",
@@ -81,14 +81,14 @@ MAPPING: tuple[dict, ...] = (
             "agent is told happened"},
     {"from": "providers", "to": None,
      "what": "model providers it owns",
-     "how": "AgentOS has its own provider list — add the provider there instead"},
+     "how": "Bento has its own provider list — add the provider there instead"},
     {"from": "channels", "to": None,
      "what": "messaging channels it owns",
-     "how": "a channel must be one AgentOS owns end to end (see CLAUDE.md); a ported "
+     "how": "a channel must be one Bento owns end to end (see CLAUDE.md); a ported "
             "one would be the carrier tier this OS deliberately removed"},
     {"from": "kind: memory | context-engine", "to": None,
      "what": "taking over memory or the context engine",
-     "how": "AgentOS's memory is its own; there is no slot to hand over"},
+     "how": "Bento's memory is its own; there is no slot to hand over"},
 )
 
 BY_SOURCE = {m["from"]: m for m in MAPPING}
@@ -138,7 +138,7 @@ _PORT_POSITION = {
     "copyleft": (
         False,
         "Strong copyleft. If the port ends up a derivative of that source, its "
-        "terms would attach to what AgentOS writes — which, for AGPL, can extend "
+        "terms would attach to what Bento writes — which, for AGPL, can extend "
         "to software you only ever run as a service."),
     "proprietary": (
         False,
@@ -195,7 +195,7 @@ def licence_position(lic: dict, action: str = "port") -> dict:
                 f"the names of its tools, MCP servers, events and settings — and writes "
                 f"new code to do that job; it does not copy its source. Whether the "
                 f"result is a derivative work is a judgement about your situation that "
-                f"AgentOS cannot make for you. Continue?"),
+                f"Bento cannot make for you. Continue?"),
     }
 
 
@@ -233,9 +233,9 @@ def compatibility(manifest: dict, hosted: bool = False,
 
     if not hosted:
         # The gateway bargain. One gap, and it is the whole of it.
-        gap("high", "AgentOS cannot refuse what this plugin does",
+        gap("high", "Bento cannot refuse what this plugin does",
             "left in OpenClaw's gateway it runs in OpenClaw's process, so its calls "
-            "never reach this OS's permission engine. AgentOS can decide whether it is "
+            "never reach this OS's permission engine. Bento can decide whether it is "
             "installed and enabled, and nothing finer.",
             "build it natively instead, and every call goes through the PDP")
     else:
@@ -284,7 +284,7 @@ def _headline(verdict: str, gaps: list[dict], port: dict) -> str:
         return "Nothing about this plugin is a problem on this machine."
     n = len(gaps)
     carried = sum(len(v) for v in port.values())
-    tail = (f" AgentOS could rebuild {carried} of the things it declares out of its own "
+    tail = (f" Bento could rebuild {carried} of the things it declares out of its own "
             f"parts instead." if carried else "")
     return (f"{n} thing{'s' if n != 1 else ''} about this plugin "
             f"{'will not work' if verdict == 'partial' else 'need care'} here.{tail}")
@@ -333,7 +333,7 @@ def brief(pid: str, manifest: dict, source: str = "") -> dict:
             "target": "mcp", "items": port["mcp"],
             "do": (f"The plugin contributes {len(port['mcp'])} MCP server(s): "
                    f"{', '.join(port['mcp'])}. These port across unchanged — add them "
-                   f"to AgentOS's own MCP config, where their tools are already gated "
+                   f"to Bento's own MCP config, where their tools are already gated "
                    f"per call. Copy the command/args from the plugin's manifest; never "
                    f"copy a secret, ask for it."),
             "verify": "the server connects and its tools appear in the agent's tool list",
@@ -360,7 +360,7 @@ def brief(pid: str, manifest: dict, source: str = "") -> dict:
             "do": (f"Write {'a flow' if len(flows) == 1 else 'flows'} named "
                    f"{', '.join(flows)} with a clear mission"
                    + (f", started by {', '.join(port['events'])} — use the matching "
-                      f"AgentOS trigger (cron / message / webhook / os_event) only where the "
+                      f"Bento trigger (cron / message / webhook / os_event) only where the "
                       f"event is genuinely event-driven." if port["events"] else ".")),
             "verify": "the flow exists, is disabled, and every trigger can fire on this machine",
         })
@@ -381,7 +381,7 @@ def brief(pid: str, manifest: dict, source: str = "") -> dict:
         # same failure the compatibility shim's `discrepancy()` exists to catch.
         unportable.append({
             "what": f"it wants to run inside the turn ({', '.join(port['in_turn_hooks'])})",
-            "why": "AgentOS has no hook point inside a turn for third-party code to sit in, "
+            "why": "Bento has no hook point inside a turn for third-party code to sit in, "
                    "so there is nothing to port this onto — a flow trigger fires around a "
                    "turn, not within one",
         })
@@ -564,12 +564,12 @@ _IMPLICATIONS = (
      "that was formatting or redaction, it has to move into the tool itself"),
     ("model providers",
      "the models it offered are not available under this name — add the provider in "
-     "Settings → AI providers, where AgentOS manages its keys and its budget"),
+     "Settings → AI providers, where Bento manages its keys and its budget"),
     ("messaging channels",
-     "conversations will not arrive over that channel. AgentOS carries Telegram and "
+     "conversations will not arrive over that channel. Bento carries Telegram and "
      "WhatsApp itself; anything else is not reachable this way"),
     ("memory or the context engine",
-     "it no longer decides what is remembered. AgentOS's own memory and spaces take "
+     "it no longer decides what is remembered. Bento's own memory and spaces take "
      "that over, which is what makes memory visible in the Memory app and scoped by "
      "space"),
     ("inside the turn",

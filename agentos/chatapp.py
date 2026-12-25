@@ -28,7 +28,7 @@ from pathlib import Path
 BRIEF = ""
 
 #: Said to a turn whose envelope can't write files, so an app build is answered with the fix.
-READ_ONLY_NOTE = ("\n\nIf this turn asks you to build or change an AgentOS app: you can't here, because "
+READ_ONLY_NOTE = ("\n\nIf this turn asks you to build or change a Bento app: you can't here, because "
                   "Settings → Executors gives you no Write or Edit tool. Say so in one line and how to "
                   "fix it (tick Write and Edit in Settings → Executors, or build it in App Studio). Do not "
                   "write the app any other way, through a terminal or a helper agent: it would not reach "

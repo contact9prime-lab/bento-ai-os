@@ -1,6 +1,6 @@
 # The Desktop
 
-AgentOS is a full desktop environment, not a chat box. This guide covers the shell — windows, the
+Bento is a full desktop environment, not a chat box. This guide covers the shell — windows, the
 taskbar, virtual desktops, widgets, themes, shortcuts — and the catalog of built-in apps.
 
 ---
@@ -16,7 +16,7 @@ z-ordering. Double-click a title bar to maximize. The **taskbar** at the bottom 
 
 ### Windows sleep when you stop looking at them
 On a native desktop every app is its own process, and a window you cannot see costs you nothing.
-AgentOS apps are all live DOM in a single browser tab, so nothing about being minimized used to
+Bento apps are all live DOM in a single browser tab, so nothing about being minimized used to
 stop an app's poller from firing — ten open apps meant ten pollers, ten requests and ten
 re-renders competing for one main thread. That is the "it gets slow once several apps are loaded"
 a native desktop doesn't have.
@@ -40,7 +40,7 @@ explained rather than mysterious.
 ### The app deck & system apps
 Apps live in bento groups on the deck above the prompt bar. Alongside your groups, a **System
 apps** group lists the applications installed on the machine itself, with their real icons — in
-every run mode, whether AgentOS *is* your session or a window inside someone else's. Click one to
+every run mode, whether Bento *is* your session or a window inside someone else's. Click one to
 launch it on the host; right-click for *Show all applications*, or to hide the group.
 
 ### Arranging it: drag a tile, drag a group, hide what you never open
@@ -265,14 +265,14 @@ terminal it's `bento wifi`.
 
 ### Power & session
 The **⏻ button** at the right of the menu bar carries real session controls — lock screen,
-restart AgentOS, suspend, log out, restart and power off the machine (via
+restart Bento, suspend, log out, restart and power off the machine (via
 `loginctl`/`systemctl` on Linux, `pmset`/System Events on macOS; each destructive action asks
 you to confirm). Apps can never reach these controls; the agent's shell keeps hard-blocking
 `shutdown`/`reboot` commands.
 
-Booting straight into AgentOS is no longer just a direction — AgentOS installs as a real
+Booting straight into Bento is no longer just a direction — Bento installs as a real
 **Wayland login session** (and optionally boots the machine directly into it). See
-**[AgentOS as your desktop environment](desktop-environment.md)** for the session, the
+**[Bento as your desktop environment](desktop-environment.md)** for the session, the
 System Settings app (wifi, bluetooth, displays, sound, power), notifications, and the
 lock screen.
 
@@ -348,7 +348,7 @@ Open **Settings → Appearance** and pick a theme; the entire interface recolors
 - **Nova** (modern, dark): deep ink, an electric indigo-to-violet accent carried
   into buttons and highlights as a gradient, white text on the accent, the Geist typeface,
   softer and larger corners, and its own wallpaper
-- **AgentOS** (teal)
+- **Bento** (teal)
 - **Ember** (dark — warm orange accent)
 - **Ember** (light)
 - **Dracula**
@@ -705,7 +705,7 @@ A step is one of:
 
 | Kind | What it does |
 |---|---|
-| `app` | open an AgentOS app |
+| `app` | open a Bento app |
 | `action` | a desktop action — overview, show desktop, app deck, tile windows, voice, … |
 | `theme` | apply a theme |
 | `wallpaper` | set a built-in wallpaper |
@@ -813,7 +813,7 @@ you pick one.
 <img src="screenshots/chat-drawer-phone.png" alt="Chat's list of conversations open as a drawer on a 390px phone" width="300">
 
 The classification is on the **viewport**, not the user agent, so a narrow browser window on a
-laptop gets the phone layout too — which is what you want when AgentOS is docked beside an editor.
+laptop gets the phone layout too — which is what you want when Bento is docked beside an editor.
 Touch is tracked separately (`body.dev-touch`), so a touchscreen laptop gets larger hit targets at
 desktop widths and hover-only affordances such as dock tooltips stand down.
 
@@ -841,14 +841,14 @@ that just moved are dismissed rather than left pointing at nothing.
 ---
 
 ### Wallpaper
-AgentOS ships five wallpapers, one per design-language theme. They're **SVG**: a few KB each,
+Bento ships five wallpapers, one per design-language theme. They're **SVG**: a few KB each,
 sharp from a phone to a 4K panel, and drawn with gradients rather than blur filters so they cost
 almost nothing to rasterise on a slow GPU. They're part of this repository, under the same MIT
 licence as the rest of it — no third-party assets, no attribution to track.
 
 Pick a theme and its wallpaper follows automatically. In **Personalize** you can also:
 - **Pin a built-in** — use one wallpaper regardless of the theme (*Follow the theme* undoes it).
-- **Use your system wallpaper** — adopts the host desktop background so AgentOS matches your system.
+- **Use your system wallpaper** — adopts the host desktop background so Bento matches your system.
 - **Generate a wallpaper** with AI from a text description (saved to a local gallery you can pick
   from later).
 - **Reset** to the built-in background.

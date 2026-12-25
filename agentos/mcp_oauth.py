@@ -595,7 +595,7 @@ def provider_for(name: str, url: str, scope: str = ""):
 
     meta = OAuthClientMetadata(
         redirect_uris=[back],
-        client_name="AgentOS",
+        client_name="Bento Box AI",
         grant_types=["authorization_code", "refresh_token"],
         response_types=["code"],
         token_endpoint_auth_method="none",   # a desktop app keeps no client secret

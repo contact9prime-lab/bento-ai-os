@@ -1,6 +1,6 @@
 # The permission framework: one gate for the whole control plane
 
-Every capability in AgentOS — tools, MCP servers, skills, models, app data, agent
+Every capability in Bento — tools, MCP servers, skills, models, app data, agent
 invocation — now flows through a single policy decision point (PDP). The PDP knows
 **who** is asking (a principal), checks **persisted consent** (grants), and answers
 `allow`, `deny`, or `ask`. It is the single source of gate of the control plane:

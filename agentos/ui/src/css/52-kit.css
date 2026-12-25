@@ -467,3 +467,27 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* ---- a title that is a whole sentence ---- */
 .k .k-title.say{font-size:30px;line-height:1.18}
 .k .k-bar>input.k-in{flex:1 1 170px;width:auto;min-width:0}
+
+/* ---- a long text set to be read (kDoc): a guide, a soul ---- */
+.k .k-doc{max-width:72ch;font-size:15.5px;line-height:1.68;overflow-wrap:anywhere}
+.k .k-doc>*{margin:0 0 .95em}.k .k-doc>:last-child{margin-bottom:0}
+.k .k-doc h1{font:450 34px/1.14 var(--k-face);letter-spacing:-.02em;margin:0 0 .5em;text-wrap:balance}
+.k .k-doc h2{font:500 24px/1.22 var(--k-face);letter-spacing:-.012em;margin:1.7em 0 .5em;scroll-margin-top:18px;text-wrap:balance}
+.k .k-doc h3{font-size:16px;line-height:1.35;font-weight:650;margin:1.5em 0 .4em}.k .k-doc h4{font-size:15px;font-weight:650;margin:1.2em 0 .3em;color:var(--k-mute)}
+.k .k-doc>:first-child{margin-top:0}
+.k .k-doc :is(ul,ol){margin:0 0 .95em;padding-left:1.35em}.k .k-doc li{margin:.28em 0}.k .k-doc li>:is(ul,ol){margin:.28em 0}.k .k-doc li::marker{color:var(--k-faint)}
+.k .k-doc code{font-family:var(--mono);font-size:.86em;padding:.1em .35em;border-radius:5px;background:var(--k-tone)}
+.k .k-doc .k-code{white-space:pre;overflow-x:auto;line-height:1.55}
+.k .k-doc blockquote{padding:2px 0 2px 18px;border-left:2px solid var(--k-line-strong);color:var(--k-mute)}.k .k-doc blockquote>*{margin:0 0 .6em}
+.k .k-doc figure{margin:1.5em 0}.k .k-doc figure img{display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--k-line)}
+.k .k-doc figcaption{margin-top:9px;font-size:var(--fs-md);line-height:1.5;color:var(--k-mute)}
+.k .k-doc .k-in-link{display:inline;min-height:0;font-weight:inherit}.k .k-doc .k-link{font-weight:inherit}
+.k .k-doc-table{overflow-x:auto}.k .k-doc table{border-collapse:collapse;width:100%;font-size:var(--fs-md);line-height:1.5}
+.k .k-doc :is(th,td){text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--k-line);overflow-wrap:normal;min-width:7ch}.k .k-doc th{font-weight:650}
+.k .k-doc-parts{max-height:calc(100vh - 170px);overflow:auto}.k .k-doc-parts .k-eyebrow{padding:0 12px 6px}.k .k-doc-parts .k-nav-i{min-height:34px;padding:5px 12px}.k .k-doc-parts .k-nav-i b{font-weight:500;white-space:normal;color:var(--k-mute)}
+@container k (max-width:1000px){.k .k-doc-parts{display:none}}
+@container k (max-width:620px){.k .k-doc{font-size:15px}.k .k-doc h1{font-size:28px}.k .k-doc h2{font-size:21px}}
+/* a real picture of the thing on its card */
+.k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
+.k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

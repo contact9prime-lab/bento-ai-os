@@ -1,6 +1,6 @@
 # Integrations
 
-AgentOS connects to your phone, to external tool servers, and to the host desktop.
+Bento connects to your phone, to external tool servers, and to the host desktop.
 
 ---
 
@@ -9,7 +9,7 @@ AgentOS connects to your phone, to external tool servers, and to the host deskto
 Control the agent from anywhere. Setup:
 
 1. On Telegram, message **@BotFather** → `/newbot` → copy the bot token.
-2. Open the **Telegram** app in AgentOS, paste the token, and enable the bridge.
+2. Open the **Telegram** app in Bento, paste the token, and enable the bridge.
 3. Send **any** message to your new bot. The **first private chat** to do so becomes the owner;
    everyone else is listed and can be enabled or disabled per chat.
 
@@ -57,7 +57,7 @@ it. A quick answer gets no steps. `/steps off` turns it off for this channel.
 
 ![What Telegram shows while Finance works](screenshots/telegram-steps.png)
 
-The commands appear as Telegram's **Menu** button and `/` autocomplete — AgentOS registers them
+The commands appear as Telegram's **Menu** button and `/` autocomplete — Bento registers them
 itself (`setMyCommands`) when the bridge starts and again when a chat becomes the owner, so there
 is nothing to type into BotFather and no hand-kept copy to go stale. The menu is scoped: the
 owner's chat sees the console, every other enabled chat sees only `/help`, `/status`, `/clear` and the
@@ -233,7 +233,7 @@ Only an admin can do this: the Claude Code on the machine is signed in as its ow
 
 ## MCP tool servers ("channels")
 
-The **Model Context Protocol** lets AgentOS connect to external tool servers, giving the agent new
+The **Model Context Protocol** lets Bento connect to external tool servers, giving the agent new
 abilities. Add them from the **MCP Servers** app or the Store's **Channels** tab — the
 catalog covers the most renowned servers, one click each, and prompts for whatever credential the
 service needs. You can also add a custom `stdio` (command) or `http` (URL) server.
@@ -257,7 +257,7 @@ servers — and turns any result into a working integration:
 
 
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
-   registry API is slow (15-25s per request), so AgentOS syncs the whole catalog into a local
+   registry API is slow (15-25s per request), so Bento syncs the whole catalog into a local
    index in the background (`~/.agentos/mcp_index.json`, refreshed daily) and searches it
    locally in milliseconds. Until that copy is complete, a search also asks the registry
    online, so a half-downloaded copy never hides a server. The curated catalogue (below) is
@@ -288,7 +288,7 @@ chose to publish there, and most of the well-known ones did not. Searching it fo
 Canvas-LMS courseware, with no official server among them. Their servers are real and
 running; they are announced on the vendor's own domain instead.
 
-So AgentOS ships a short curated list (`agentos/mcp_catalog.py`) of servers it knows exist,
+So Bento ships a short curated list (`agentos/mcp_catalog.py`) of servers it knows exist,
 merged **ahead of** registry results in the Connectors search and shown as its own section in the MCP
 Servers app. Every entry was probed live before being added, and
 `packaging/dev/probe-catalog.sh` re-checks them all on demand.
@@ -384,7 +384,7 @@ bento mcp disconnect canva     # forget the tokens and the registration
 - **http servers** authenticate with **request headers**, typically
   `"headers": {"Authorization": "Bearer <token>"}`.
 - **Curated OAuth servers** (Canva, Higgsfield, Notion, Linear, Figma, Replicate, fal, Supermetrics)
-  authenticate **natively** — AgentOS speaks OAuth 2.1 itself (`agentos/mcp_oauth.py`):
+  authenticate **natively** — Bento speaks OAuth 2.1 itself (`agentos/mcp_oauth.py`):
   it discovers the authorisation server from the `401`, registers itself dynamically,
   runs the code+PKCE exchange and refreshes the token when it expires. No Node, no
   subprocess, no bridge. Tokens live under the account's own home in `oauth/`, one file per
@@ -598,15 +598,15 @@ their real icons. Click one to launch it on the host desktop. The agent can do t
 
 ### Running windows in the taskbar
 
-AgentOS's taskbar shows the **native windows open on your desktop** (Firefox, editors, file managers,
+Bento's taskbar shows the **native windows open on your desktop** (Firefox, editors, file managers,
 etc.) next to its own windows. Click one to **switch to it** (raise/focus), or right-click to close
-it — so AgentOS acts as a real shell over your running apps. The agent can do it too:
+it — so Bento acts as a real shell over your running apps. The agent can do it too:
 *"switch to Firefox," "what windows are open?"* (`list_windows`, `focus_window`).
 
 > **Requirement:** this needs an **X11 session** with `wmctrl` installed
 > (`sudo apt install wmctrl`). Under a **Wayland** session the list stays empty and the taskbar shows
 > nothing, because Wayland restricts window control for security — log into an X11 session (e.g. the
-> Xfce/X11 option at the login screen) to enable switching and closing native windows from AgentOS.
+> Xfce/X11 option at the login screen) to enable switching and closing native windows from Bento.
 
 ---
 

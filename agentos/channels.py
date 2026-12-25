@@ -123,13 +123,13 @@ class Channel:
 CATALOGUE: list[Channel] = [
     Channel(
         id="gui", title="This window", gate="gui", builtin=True,
-        what="AgentOS in a browser window on this machine: Chat, the prompt bar, "
+        what="Bento in a browser window on this machine: Chat, the prompt bar, "
              "and the agent panel in every app.",
         reach="Whoever is signed in to this computer.",
     ),
     Channel(
         id="sui", title="The session", gate="gui", builtin=True,
-        what="AgentOS as the desktop itself, when you log in to it as your session.",
+        what="Bento as the desktop itself, when you log in to it as your session.",
         reach="Whoever logs in to this machine.",
         note="It follows the browser window's permissions. It's the same page and "
              "the same conversation, drawn as the desktop instead of inside one.",
@@ -152,7 +152,7 @@ CATALOGUE: list[Channel] = [
     ),
     Channel(
         id="api", title="API", gate="api", builtin=True,
-        what="Programs talking to AgentOS over HTTP: scripts, other machines, "
+        what="Programs talking to Bento over HTTP: scripts, other machines, "
              "anything holding a token.",
         # Served whenever AgentOS is running, so there is no switch here; what
         # controls it is who holds a token, which lives in the Tokens app.

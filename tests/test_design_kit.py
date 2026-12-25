@@ -35,6 +35,7 @@ KIT_APPS = {
     "25d-store.js": "sthead",
     "26g-studio-home.js": "st-home",
     "06e-push.js": "pn-",
+    "14i-docs.js": "doc-",
 }
 
 
@@ -53,7 +54,7 @@ def builders():
 
 def test_every_builder_is_in_the_guidelines():
     guide = GUIDE.read_text()
-    internal = {"kKids", "kTint"}
+    internal = {"kKids", "kTint", "kDocPlain", "kDocWords", "kDocPic"}
     missing = sorted(b for b in builders() - internal if f"`{b}`" not in guide
                      and b not in ("kSecret", "kText", "kSep", "kCount", "kLink"))
     assert not missing, f"builders not in docs/design/guidelines.md: {missing}"

@@ -125,7 +125,7 @@ def _yes(prompt: str, default: bool = True) -> bool:
 def _header() -> dict:
     d = osdetect.detect(refresh=True)
     print()
-    print(f"{_c('acc')}{_c('b')}▲ AgentOS installer{_c('r')}")
+    print(f"{_c('acc')}{_c('b')}▲ Bento installer{_c('r')}")
     _rule()
     print(f"   {_c('dim')}Detected{_c('r')}  {osdetect.describe()}")
     if d["os"] == "linux" and not d["manager"]:
@@ -250,7 +250,7 @@ def _offer_session(d: dict) -> None:
     _rule()
     if not d["session_capable"]:
         print(f" {_c('dim')}The login session is Linux-only, so there is nothing to add "
-              f"here. AgentOS itself runs on this machine as an app window "
+              f"here. Bento itself runs on this machine as an app window "
               f"— `agentos serve`.{_c('r')}")
         return
 
@@ -268,7 +268,7 @@ def _offer_session(d: dict) -> None:
         pass
 
     if installed:
-        print(f" {_c('ok')}✓{_c('r')} AgentOS is already a login session on this machine.")
+        print(f" {_c('ok')}✓{_c('r')} Bento is already a login session on this machine.")
         stale = False
         try:
             stale = session.config_is_stale()
@@ -282,8 +282,8 @@ def _offer_session(d: dict) -> None:
                 print(f"   {_c('ok' if changed else 'dim')}{msg}{_c('r')}")
         return
 
-    print(f" {_c('b')}Make AgentOS a login session?{_c('r')}")
-    print(_wrap("Adds AgentOS to the list at your login screen, alongside whatever "
+    print(f" {_c('b')}Make Bento a login session?{_c('r')}")
+    print(_wrap("Adds Bento to the list at your login screen, alongside whatever "
                 "you use now. Nothing is replaced and nothing is removed — you pick "
                 "it, or don't, at every login.", 3))
     if not _yes("   Add it?", False):
@@ -317,7 +317,7 @@ def _summary(d: dict, manual: list[str]) -> None:
             print(f" {_c('warn')}Still missing for the session:{_c('r')} "
                   f"{', '.join(r['title'] for r in still)}")
         else:
-            print(f" {_c('ok')}Everything required for the AgentOS session is present.{_c('r')}")
+            print(f" {_c('ok')}Everything required for the Bento session is present.{_c('r')}")
     if manual:
         print()
         print(f" {_c('b')}Run these as root to finish:{_c('r')}")
@@ -372,9 +372,9 @@ def run(session_only: bool = False, assume_yes: bool = False,
     if not groups:
         groups = components.GROUPS
 
-    what = "the AgentOS session" if session_only else "this machine"
+    what = "the Bento session" if session_only else "this machine"
     print(f"{_c('dim')}"
-          + _wrap(f"Components for {what}. Nothing below is bundled with AgentOS — "
+          + _wrap(f"Components for {what}. Nothing below is bundled with Bento — "
                   f"each is your distribution's own package, with its licence shown, "
                   f"and installs only if you say so.", 1)
           + f"{_c('r')}")

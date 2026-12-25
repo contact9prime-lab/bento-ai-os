@@ -5,7 +5,7 @@ tools, same permission prompts as at the desk — a reply on your phone continue
 thread you started this morning.
 
 This brings a conversation **in**, to your agent — the only kind of channel
-AgentOS offers. (An earlier build also listed platforms "carried" by the Hermes
+Bento offers. (An earlier build also listed platforms "carried" by the Hermes
 gateway, which could deliver out but were answered by a different agent; that tier
 was removed.)
 
@@ -32,10 +32,10 @@ yesterday.
 > **It is unofficial.** It emulates a linked WhatsApp Web device using
 > [Baileys](https://github.com/WhiskeySockets/Baileys) (MIT). WhatsApp does not
 > support this and **has banned accounts for automating on it**. Prefer a spare
-> number. AgentOS says this on the install card too — nothing downloads before
+> number. Bento says this on the install card too — nothing downloads before
 > you have read it.
 
-It needs **Node.js**; the bridge is a small Node program that ships with AgentOS
+It needs **Node.js**; the bridge is a small Node program that ships with Bento
 (`agentos/wa_bridge/`) and fetches its own dependencies on request, because there
 is no maintained Python client for the protocol. Install it from the
 WhatsApp card, or:
@@ -172,7 +172,7 @@ This is WhatsApp's rule, not ours, and it is the one thing that will surprise yo
 > message. Only a pre-approved template is allowed.
 
 So a scheduled 08:00 briefing **cannot** reach a chat that has been silent since
-Sunday. AgentOS does not paper over this:
+Sunday. Bento does not paper over this:
 
 - The card says whether the window is open right now.
 - `whatsapp_send` refuses with that sentence and the fix — say anything to the

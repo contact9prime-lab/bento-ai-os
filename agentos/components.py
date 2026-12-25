@@ -64,9 +64,9 @@ CATALOG: dict[str, dict] = {
         "method": "system", "licence": "MIT",
         "group": "required", "for_session": True,
         "title": "Compositor engine (sway)",
-        "unlocks": "The Wayland compositor AgentOS drives when it IS the desktop, "
+        "unlocks": "The Wayland compositor Bento drives when it IS the desktop, "
                    "the wallpaper layer, and a terminal to fall back to. Without "
-                   "this there is no AgentOS session to log into at all.",
+                   "this there is no Bento session to log into at all.",
         "detect": lambda: bool(shutil.which("sway")),
     },
     "session-ui": {
@@ -86,7 +86,7 @@ CATALOG: dict[str, dict] = {
         "licence": "MIT (gtk-layer-shell), LGPL-2.1+ (GTK, WebKitGTK)",
         "group": "required", "for_session": True,
         "title": "Native desktop surface (session UI)",
-        "unlocks": "Draws the AgentOS desktop as a real Wayland layer-shell "
+        "unlocks": "Draws the Bento desktop as a real Wayland layer-shell "
                    "surface instead of a browser window, so application windows "
                    "stack above it normally and the menu bar and dock cannot be "
                    "covered. Without it the session falls back to a Chromium "
@@ -98,7 +98,7 @@ CATALOG: dict[str, dict] = {
         "method": "snap", "licence": "BSD-3-Clause and others",
         "group": "required", "for_session": True,
         "title": "Desktop shell renderer (fallback)",
-        "unlocks": "Draws the AgentOS desktop when the native surface above is "
+        "unlocks": "Draws the Bento desktop when the native surface above is "
                    "unavailable. Any chromium-family browser works; this is the "
                    "open-source one.",
         "detect": lambda: _has_renderer(),
@@ -110,7 +110,7 @@ CATALOG: dict[str, dict] = {
         "method": "system", "licence": "MIT",
         "group": "recommended", "for_session": True,
         "title": "Screen lock",
-        "unlocks": "Locking and idle timeout in the AgentOS session.",
+        "unlocks": "Locking and idle timeout in the Bento session.",
         "detect": lambda: bool(shutil.which("swaylock")),
     },
     "grim": {
@@ -118,7 +118,7 @@ CATALOG: dict[str, dict] = {
         "method": "system", "licence": "MIT",
         "group": "recommended", "for_session": True,
         "title": "Screenshots",
-        "unlocks": "Screen and region capture in the AgentOS session.",
+        "unlocks": "Screen and region capture in the Bento session.",
         "detect": lambda: bool(shutil.which("grim")),
     },
     "portals": {
@@ -137,7 +137,7 @@ CATALOG: dict[str, dict] = {
         "method": "system", "licence": "GPL-3.0+",
         "group": "recommended", "for_session": True,
         "title": "Clipboard bridge",
-        "unlocks": "Copy and paste between AgentOS and native Wayland apps.",
+        "unlocks": "Copy and paste between Bento and native Wayland apps.",
         "detect": lambda: bool(shutil.which("wl-copy")),
     },
     "network-manager": {
@@ -166,8 +166,8 @@ CATALOG: dict[str, dict] = {
         "group": "optional", "for_session": True,
         "title": "Interactive remote control",
         "unlocks": "Use native apps from another device — a real VNC server for "
-                   "the AgentOS compositor, streaming the screen and sending your "
-                   "clicks and keys back. AgentOS starts it on loopback only, "
+                   "the Bento compositor, streaming the screen and sending your "
+                   "clicks and keys back. Bento starts it on loopback only, "
                    "because wayvnc ships with no password.",
         "detect": lambda: bool(shutil.which("wayvnc")),
     },
@@ -177,7 +177,7 @@ CATALOG: dict[str, dict] = {
         "group": "optional", "for_session": True,
         "title": "Remote Desktop in a browser",
         "unlocks": "Use the real screen — native apps included — from a phone or "
-                   "any browser, with no VNC app to install. AgentOS relays it "
+                   "any browser, with no VNC app to install. Bento relays it "
                    "over its own authenticated connection, so the VNC port stays "
                    "on 127.0.0.1 and nothing new is exposed to the network.",
         "detect": lambda: _novnc_present(),
@@ -193,7 +193,7 @@ CATALOG: dict[str, dict] = {
         "group": "optional", "for_session": False,
         "title": "Media processing (ffmpeg)",
         "unlocks": "Measuring, thumbnailing, trimming, joining and re-framing video "
-                   "and audio on this machine. Without it AgentOS can still receive, "
+                   "and audio on this machine. Without it Bento can still receive, "
                    "keep and play media that a service generated — it just cannot "
                    "look inside it or cut it locally. On RHEL/Fedora this package "
                    "comes from RPM Fusion, which has to be enabled first.",
@@ -371,7 +371,7 @@ CATALOG: dict[str, dict] = {
         "group": "recommended", "for_session": False,
         "title": "Ollama (local models)",
         "unlocks": "Running models on this machine — private, free, no API key. "
-                   "AgentOS uses it for chat, embeddings and app building. "
+                   "Bento uses it for chat, embeddings and app building. "
                    "Installs the official Ollama service (llama.cpp underneath).",
         "argv": lambda: ["sh", "-c", "curl -fsSL https://ollama.com/install.sh | sh"],
         "detect": lambda: bool(shutil.which("ollama")),
@@ -405,7 +405,7 @@ CATALOG: dict[str, dict] = {
         "title": "Claude Code (engine)",
         "unlocks": "Answer with Anthropic's Claude Code instead of the built-in "
                    "agent — in chat, in App Studio and in flows. It signs in with "
-                   "your Claude subscription; AgentOS never passes it an API key.",
+                   "your Claude subscription; Bento never passes it an API key.",
         "argv": lambda: _claude_code_argv(),
         "detect": lambda: _executor_installed("claude-code"),
         "why_unavailable": lambda: (
@@ -418,7 +418,7 @@ CATALOG: dict[str, dict] = {
         "title": "Hermes (engine)",
         "unlocks": "Answer with Nous Research's self-hosted assistant instead of "
                    "the built-in agent. It brings its own model configuration and "
-                   "its own credentials, in ~/.hermes — AgentOS neither reads nor "
+                   "its own credentials, in ~/.hermes — Bento neither reads nor "
                    "writes them. Clones the repository and builds its own "
                    "virtualenv (a few minutes, one-time).",
         "argv": lambda: _hermes_argv(),
@@ -435,7 +435,7 @@ CATALOG: dict[str, dict] = {
         "title": "Antigravity CLI (engine)",
         "unlocks": "Answer with Google's Antigravity CLI instead of the built-in agent — in "
                    "chat, from the prompt bar and on your phone. It signs in with your "
-                   "Google account (run `agy` once); AgentOS never passes it a key.",
+                   "Google account (run `agy` once); Bento never passes it a key.",
         "argv": lambda: _antigravity_cli_argv(),
         "detect": lambda: _executor_installed("antigravity-cli"),
         "why_unavailable": lambda: (
@@ -452,12 +452,12 @@ CATALOG: dict[str, dict] = {
         "title": "Codex CLI (engine)",
         "unlocks": "Answer with OpenAI's Codex CLI instead of the built-in agent — in "
                    "chat, from the prompt bar and on your phone. It signs in with your "
-                   "ChatGPT account (run `codex login` once); AgentOS never passes it a key.",
+                   "ChatGPT account (run `codex login` once); Bento never passes it a key.",
         "argv": lambda: _npm_user_argv("@openai/codex"),
         "detect": lambda: _executor_installed("codex"),
         "why_unavailable": lambda: (
             "" if _npm() else
-            "Node.js (with npm) is not installed. AgentOS will not install a language "
+            "Node.js (with npm) is not installed. Bento will not install a language "
             "runtime for you — on Debian/Ubuntu: sudo apt install nodejs npm"),
     },
     "whatsapp-bridge": {
@@ -476,14 +476,14 @@ CATALOG: dict[str, dict] = {
         "detect": lambda: _wa_bridge_installed(),
         "why_unavailable": lambda: (
             "" if _wa_bridge_npm() else
-            "Node.js (with npm) is not installed. AgentOS will not install a "
+            "Node.js (with npm) is not installed. Bento will not install a "
             "language runtime for you — on Debian/Ubuntu: sudo apt install nodejs npm"),
     },
     "plymouth-theme": {
-        "packages": {}, "method": "script", "licence": "MIT (AgentOS)",
+        "packages": {}, "method": "script", "licence": "MIT (Bento)",
         "group": "optional", "for_session": True,
         "title": "Branded boot splash",
-        "unlocks": "The AgentOS mark from the first frame of boot — no distro "
+        "unlocks": "The Bento mark from the first frame of boot — no distro "
                    "splash between power-on and the desktop. Rebuilds the "
                    "initramfs (takes a minute).",
         "detect": lambda: _plymouth_theme_installed(),
@@ -828,7 +828,7 @@ def unavailable_reason(comp: dict) -> str:
     if comp["method"] == "snap" and not shutil.which("snap") and not packages_for(comp):
         return "needs snapd, which is not installed"
     if not d["family"]:
-        return d["why"] or f"AgentOS has no package name for {d['pretty']}"
+        return d["why"] or f"Bento has no package name for {d['pretty']}"
     if not packages_for(comp):
         return f"no {d['family']}-family package name is known for this component"
     if not d["manager"]:

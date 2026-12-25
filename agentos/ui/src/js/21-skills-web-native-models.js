@@ -167,7 +167,7 @@ async function naStore(open){
   box.innerHTML=`<div class="provbox" style="margin:12px 12px 0">
       <div class="ptitle">Get applications</div>
       <p class="mut" style="margin-top:6px">Installs with this machine's own package
-        manager. Nothing is downloaded by AgentOS, and you see the command first.</p>
+        manager. Nothing is downloaded by Bento, and you see the command first.</p>
       <div class="row" style="margin-top:8px">
         <input id="nas-q" placeholder="e.g. gimp, inkscape, vlc, libreoffice" style="flex:1">
         <button class="pact" style="flex:0 0 90px" id="nas-go">Search</button></div>

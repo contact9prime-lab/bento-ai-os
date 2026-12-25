@@ -90,6 +90,8 @@ or dark, plain or immersive.
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
 | Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
 | Words | `kWords`, `kInLink`, `kLinks` | Text somebody wrote, kept as they wrote it, a link inside a sentence that opens what the sentence names, and a card's "For …" line. |
+| Long text | `kDoc`, `kDocParts` | Something written in Markdown (a guide, a soul), set to be read: 72 characters to a line, headings in Fraunces, tables that scroll. Text nodes only. `kDocParts` is the list of its parts to put beside it. |
+| Photo | `kPhoto` | A real picture of the thing on its card (`kCard` with `pic`): what an app looks like, what a file holds. One that isn't there takes itself away. Never a stock picture. |
 | Inline | `kInline` | A root inside another app's screen (setup's mission step), with no scrolling or background of its own. |
 | Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
 
@@ -107,7 +109,7 @@ for an element no builder covers (a plain wrapper).
 ## Which apps are on the kit
 
 Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
-Store and App Studio's start page. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Store, App Studio's start page and Docs. `KIT_APPS` in `tests/test_design_kit.py` is the list.
 
 Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
 write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws

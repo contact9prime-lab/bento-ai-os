@@ -1,10 +1,10 @@
 # Remote access
 
-Reach your AgentOS desktop from your phone, a tablet, or another machine — the whole desktop, laid
+Reach your Bento desktop from your phone, a tablet, or another machine — the whole desktop, laid
 out for whatever screen you opened it on.
 
 It is **off until you turn it on**, and it will not turn on without a passphrase. That is not
-caution for its own sake: AgentOS gives whoever is looking at it a real shell on your machine, so
+caution for its own sake: Bento gives whoever is looking at it a real shell on your machine, so
 serving it to the network is the same decision as handing someone your terminal.
 
 ---
@@ -22,7 +22,7 @@ agentos remote                       # show the current state and addresses
 agentos remote --off                 # back to loopback only
 ```
 
-Restart AgentOS afterwards — the bind address is chosen when the server starts.
+Restart Bento afterwards — the bind address is chosen when the server starts.
 
 ### A passphrase, or an account — not both
 
@@ -147,7 +147,7 @@ There are **two different things** on the host machine:
 
 | | Where it lives | Does it reach your phone? |
 |---|---|---|
-| The AgentOS **shell** — windows, dock, deck, apps, chat | an HTML page served over HTTP | **Yes.** This is what remote access sends |
+| The Bento **shell** — windows, dock, deck, apps, chat | an HTML page served over HTTP | **Yes.** This is what remote access sends |
 | **Native apps** — LibreOffice, a browser, a terminal | windows the compositor paints on the host's physical display | **No.** They were never in the page |
 
 So launching a system app from your phone really does start it — **on the machine
@@ -155,7 +155,7 @@ at home**, on that machine's monitor. Your phone gets the taskbar entry, because
 the compositor tells the server and the server tells the page. It does not get the
 pixels, because those pixels are on a screen in another room.
 
-AgentOS says so now rather than looking broken: a launch from a remote client
+Bento says so now rather than looking broken: a launch from a remote client
 answers with *"opened on <host>"* and an explanation, not a bare tick.
 
 **What you can still do from anywhere:** every window verb goes through the
@@ -174,22 +174,22 @@ it. That is a picture, not a video, and you cannot click on it — but it answer
 
 
 Seeing is not using. To click and type inside a native app you need pixels streamed *and* input
-sent back. AgentOS does that **through its own authenticated connection**, which is what makes it
+sent back. Bento does that **through its own authenticated connection**, which is what makes it
 safe and what makes it work from a phone with nothing installed on the phone:
 
 ```
-phone browser ──HTTP──> AgentOS ──loopback──> wayvnc ──> the real screen
+phone browser ──HTTP──> Bento ──loopback──> wayvnc ──> the real screen
                passphrase +      127.0.0.1:5900
                signed session
 ```
 
 Turn it on at the machine (**Host Screen → Take control → Start**, or the **Remote Desktop** app),
 then open `/remote-desktop` on the phone — you are already signed in. The client is
-[noVNC](https://novnc.com) (MPL-2.0), a distribution package AgentOS serves rather than bundles;
+[noVNC](https://novnc.com) (MPL-2.0), a distribution package Bento serves rather than bundles;
 install it from **System Settings → Components** if it is missing.
 
 The VNC port **never leaves `127.0.0.1`**, exactly as before. That is the whole point: wayvnc has no
-password of its own, so instead of exposing it, AgentOS is the thing you authenticate to — the same
+password of its own, so instead of exposing it, Bento is the thing you authenticate to — the same
 passphrase, PBKDF2, signed cookie and backoff as the rest of this page. Nothing new is opened to the
 network; the client just moved into the browser.
 
@@ -202,12 +202,12 @@ it works added to the home screen.
 Seeing is not using. To click and type inside a native app you need pixels
 streamed *and* input sent back — remote-desktop work, which
 [`wayvnc`](https://github.com/any1/wayvnc) (ISC) does properly for wlroots. So
-AgentOS starts it rather than reinventing it: **Host Screen → Take control**
+Bento starts it rather than reinventing it: **Host Screen → Take control**
 offers *Install wayvnc…* if it is missing, then Start/Stop, and shows the address.
 
 **It binds `127.0.0.1` only, always.** wayvnc ships with security type "None" — no
 password — so putting it on the network would hand the whole machine to anyone
-who can reach port 5900, undoing every other lock here. AgentOS will not do that
+who can reach port 5900, undoing every other lock here. Bento will not do that
 on your behalf. Reach it the way you reach anything else on that machine:
 
 ```bash
@@ -219,7 +219,7 @@ tunnel command with a copy button. If you want it exposed directly, configure
 wayvnc's own authentication and run it yourself — that is a deliberate choice,
 not a checkbox here.
 
-It stops when you stop it, and when AgentOS shuts down — an orphaned VNC server
+It stops when you stop it, and when Bento shuts down — an orphaned VNC server
 is an unauthenticated door left open.
 
 | | Host Screen | Remote Desktop | A native VNC client |
@@ -229,7 +229,7 @@ is an unauthenticated door left open.
 | Works from a phone | yes | **yes, in the browser** | only with a VNC app |
 | Needs installing on the machine | no | wayvnc + novnc, one click each | wayvnc |
 | Needs installing on the phone | no | **nothing** | a VNC client |
-| How it is protected | AgentOS's passphrase | **AgentOS's passphrase** | your SSH tunnel or VPN |
+| How it is protected | Bento's passphrase | **Bento's passphrase** | your SSH tunnel or VPN |
 | VNC port exposed | n/a | no — loopback only | no — loopback only |
 
 ---
@@ -240,7 +240,7 @@ is an unauthenticated door left open.
 |---|---|
 | **Off by default** | `remote.enabled` starts false, and `enabled` without a passphrase is not a reachable state — the config is re-checked on every load, so hand-editing `config.json` cannot open it. |
 | **Refuses to bind** | `agentos serve --host 0.0.0.0` exits with an error unless remote access is properly on. The flag alone is not consent. |
-| **Loopback is trusted, for a person** | Using AgentOS on the machine it runs on is unchanged, signed in or not. The kernel decides the source address, so a LAN client cannot forge it. A request naming a host this machine doesn't answer to, one carrying a proxy's headers, and a process Bento started are not given that trust, as below. |
+| **Loopback is trusted, for a person** | Using Bento on the machine it runs on is unchanged, signed in or not. The kernel decides the source address, so a LAN client cannot forge it. A request naming a host this machine doesn't answer to, one carrying a proxy's headers, and a process Bento started are not given that trust, as below. |
 | **Everything else needs a session** | Passphrase → PBKDF2-SHA256 (210k rounds) → an HMAC-signed cookie. The passphrase itself is never stored. |
 | **Websockets too** | `/ws` and `/ws/terminal` are gated by hand, because they bypass HTTP middleware — and the terminal one is literally a shell. |
 | **Backoff** | Five wrong guesses from one address and it starts waiting, doubling up to an hour. Every attempt is written to the Logs app. |
@@ -258,12 +258,12 @@ no accounts and no roles. Sign out every device ends all of its sessions, and ch
 It also speaks **plain HTTP**. On your own network that is a reasonable trade; on the open internet
 it is not — the passphrase would cross the wire in the clear, and so would everything else.
 
-**Do not port-forward AgentOS to the internet.** If you want it from outside your home:
+**Do not port-forward Bento to the internet.** If you want it from outside your home:
 
 - **Tailscale / WireGuard** — the machine joins your private network and nothing is exposed
   publicly. This is the recommended answer, and it needs no changes here.
 - **A reverse proxy you trust** (Caddy, nginx, Cloudflare Tunnel) terminating TLS and adding its
-  own authentication in front. Keep the AgentOS passphrase on as well — defence in depth.
+  own authentication in front. Keep the Bento passphrase on as well — defence in depth.
 
 ### Which names it answers to
 

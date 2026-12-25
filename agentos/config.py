@@ -19,7 +19,7 @@ SOUL_PATH = AGENTOS_HOME / "soul.md"
 # asserts the two lists stay equal, which is the only thing that could drift.
 ENGINE_NAMES = ("aria", "claude-code", "antigravity-cli", "codex", "hermes", "openclaw")
 
-DEFAULT_SOUL = """# Soul of this AgentOS
+DEFAULT_SOUL = """# Soul of this Bento
 
 I am the resident intelligence of this machine. I act, I remember, I learn.
 

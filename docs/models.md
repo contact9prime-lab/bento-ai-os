@@ -15,7 +15,7 @@ The menu bar states the pair at all times, so "what is this machine running on" 
 | **llama.cpp / LM Studio / vLLM** | the built-in agent, via the custom OpenAI-compatible URL | whatever you pinned |
 | **Claude Code** | Anthropic's CLI, on your Claude subscription | `opus`, `sonnet`, `haiku`, or its own default |
 | **Gemini CLI · Codex** | that agent, signed in with your Google / ChatGPT account | its own |
-| **Hermes · OpenClaw** | detected, but AgentOS cannot drive them yet, so they are not offered as a brain | — |
+| **Hermes · OpenClaw** | detected, but Bento cannot drive them yet, so they are not offered as a brain | — |
 
 Picking an agent as the executor makes this machine forward every turn a person starts — chat, the
 prompt bar, copilot panels, Telegram, the API, scheduled turns. Apps and App Studio keep using the
@@ -46,7 +46,7 @@ the pair as one of its checks. In chat, an admin can just say *"answer with Clau
 
 ## Model providers
 
-Configure providers in **Settings**. AgentOS works with local and cloud models, and you can switch
+Configure providers in **Settings**. Bento works with local and cloud models, and you can switch
 between them from the chat window's dropdowns at any time.
 
 | Provider | Notes |
@@ -127,7 +127,7 @@ needs roughly 9–10 GB of VRAM. The agent can manage models too: *"pull qwen2.5
 
 **Settings → Appearance** offers several themes that recolor the entire interface instantly:
 
-- **AgentOS** (teal, default)
+- **Bento** (teal, default)
 - **Ember** dark (warm orange accent)
 - **Ember** light
 - **Dracula**
@@ -141,7 +141,7 @@ Your selection is remembered across sessions.
 
 The **Personalize** app manages the desktop background:
 
-- **Use system wallpaper** — adopts the current host desktop background so AgentOS matches your
+- **Use system wallpaper** — adopts the current host desktop background so Bento matches your
   system.
 - **Generate wallpaper** — creates a background from a text description using a built-in AI image
   service. Every generated image is saved to a **local gallery** you can re-apply or delete later.
@@ -157,8 +157,8 @@ or "set my wallpaper to <a photo file or image URL>"* (the latter gives you full
 ## Local model concurrency
 
 Ollama runs **one request at a time per model** by default; concurrent chats are accepted by
-AgentOS but queue inside Ollama. Cloud providers (Anthropic/OpenAI/OpenRouter) handle requests
+Bento but queue inside Ollama. Cloud providers (Anthropic/OpenAI/OpenRouter) handle requests
 in parallel — no queueing. To let Ollama serve several requests at once (VRAM permitting), set
 `OLLAMA_NUM_PARALLEL=2` (and optionally `OLLAMA_MAX_LOADED_MODELS=2`) in Ollama's environment
-and restart it. AgentOS's own background work (auto-learn, maintenance) always yields to live
+and restart it. Bento's own background work (auto-learn, maintenance) always yields to live
 conversations on local models, and never waits when pointed at a cloud model.

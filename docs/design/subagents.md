@@ -8,7 +8,7 @@ docker, remote nodes) remain design — see [Roadmap](../roadmap.md), Pillar E.*
 
 ## 1. The idea
 
-Today AgentOS is one agent on one machine. The next step is a **fabric**: a parent AgentOS
+Today Bento is one agent on one machine. The next step is a **fabric**: a parent Bento
 that can delegate work to **subagents** running in progressively stronger isolation —
 j
 ```
@@ -18,7 +18,7 @@ parent AOS ──delegate──▶ persona      (same process, restricted tools)
            ──delegate──▶ remote AOS   (another machine, mTLS)               L3
 ```
 
-One mental model everywhere: **a subagent is an AgentOS turn executed elsewhere.** The same
+One mental model everywhere: **a subagent is a Bento turn executed elsewhere.** The same
 task envelope, the same result envelope, the same audit trail — only the isolation level and
 transport change. L0 runs in-process; L1–L3 all speak the same wire protocol over mTLS.
 
@@ -160,7 +160,7 @@ on first boot (researcher / writer / validator + two workflows).
 | L2 | `docker` | container, throwaway fs, egress policy | HTTPS + mTLS to container | untrusted skills, scraping, code execution |
 | L3 | `node:<id>` | another machine entirely | HTTPS + mTLS over LAN/tailnet | GPU box, office server, always-on pi |
 
-**L1–L3 are the same thing** — a headless AgentOS exposing `/api/fabric/*` — differing only
+**L1–L3 are the same thing** — a headless Bento exposing `/api/fabric/*` — differing only
 in how they are started and where the certificate lives. L2 is L1 wrapped in
 `docker run --rm -v task-workspace:/work agentos:worker`. L3 is L1 that someone enrolled
 from another machine.

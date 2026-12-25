@@ -162,7 +162,7 @@ def _is_shell_node(node: dict, app: str, title: str, port: int) -> bool:
     cmd = _cmdline(node.get("pid") or 0)
     if cmd and (f"127.0.0.1:{port}" in cmd or "agentos/boot.html" in cmd):
         return True
-    return "agentos" in (app or "").lower() or (title or "").strip() == "AgentOS"
+    return "agentos" in (app or "").lower() or (title or "").strip() in ("AgentOS", "Bento Box AI")
 
 
 # What may go into a sway command or a config line. Sway splits on `;` and a config on a

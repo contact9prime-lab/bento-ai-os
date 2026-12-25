@@ -1,6 +1,6 @@
 # Building Apps
 
-AgentOS can build tools *into itself*. You describe an app in plain language and the agent builds a
+Bento can build tools *into itself*. You describe an app in plain language and the agent builds a
 working, self-contained app that gets a desktop icon and opens in a window. Apps can store their own
 data and call the operating system.
 
@@ -361,7 +361,7 @@ place, so a tool kept in a setting is still asked for. When an agent's edit make
 something new, its permissions go back to you for review, as after a hand save.
 
 > Build quality tracks the model. A tool-capable model (a `qwen` model, or a cloud model) produces
-> noticeably better apps. If a build produces nothing, AgentOS automatically retries with a
+> noticeably better apps. If a build produces nothing, Bento automatically retries with a
 > tool-capable model when one is available.
 
 ---

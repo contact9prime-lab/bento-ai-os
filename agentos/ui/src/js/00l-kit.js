@@ -134,7 +134,8 @@ function kCard(o,...kids){
 function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProperty('--min',min+'px');return kKids(g,kids)}
 function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
 function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
-function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')),kids)}
+/* fill: a field and its button on one line at every width, the field taking what is left */
+function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')+(o.fill?' fill':'')),kids)}
 
 function kRow(o){
   const r=kEl(o.on?'button':'div','k-row');
@@ -396,6 +397,80 @@ function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='b
 function kLinks(word,links){return kKids(kEl('div','k-links',word),links)}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
 function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
+
+/* a long text somebody wrote in Markdown (a guide, a soul), set to be read. Text nodes only: anything it says in
+   HTML is shown as the words inside it. o.on(address) opens a link inside the app; o.pic(address) says where a
+   picture is, and one that isn't there is left out with its caption. kDocParts() is the list for "On this page". */
+function kDoc(src,o){
+  o=o||{};
+  const root=kEl('article','k-doc'),L=kDocPlain(src).split('\n');let i=0,n=0;
+  const special=l=>/^\s*(#{1,4}\s|```|>|\|.*\||([-*+]|\d+[.)])\s+|!\[)/.test(l)||/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l);
+  while(i<L.length){
+    const l=L[i];let m;
+    if(!l.trim()){i++;continue}
+    if((m=l.match(/^\s*```/))){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;root.append(kEl('pre','k-code',c.join('\n')));continue}
+    if((m=l.match(/^\s*(#{1,4})\s+(.*?)\s*#*$/))){const h=kDocWords(kEl('h'+m[1].length),m[2],o);h.id='kd-'+(n++);root.append(h);i++;continue}
+    if(/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l)){root.append(kEl('hr','k-sep'));i++;continue}
+    if((m=l.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)[^)]*\)\s*$/))){const f=kDocPic(m[2],m[1],o);if(f)root.append(f);i++;continue}
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(L[i++].trim().slice(1,-1).split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|')));
+      const t=kEl('table'),head=rows[1]&&rows[1].every(c=>/^:?-+:?$/.test(c));
+      rows.forEach((r,k)=>{if(head&&k===1)return;const tr=kEl('tr');r.forEach(c=>tr.append(kDocWords(kEl(head&&!k?'th':'td'),c,o)));t.append(tr)});
+      const w=kEl('div','k-doc-table');w.append(t);root.append(w);continue}
+    if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(L[i++].replace(/^\s*> ?/,''));const b=kEl('blockquote');b.append(...kDoc(q.join('\n'),o).childNodes);root.append(b);continue}
+    if(/^\s*([-*+]|\d+[.)])\s+/.test(l)){
+      const at=[];                                        // the lists open now, by how far each is indented
+      while(i<L.length&&L[i].trim()){
+        const x=L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if(x){const d=x[1].length;while(at.length&&at[at.length-1].d>d)at.pop();
+          if(!at.length||at[at.length-1].d<d){const e=kEl(/\d/.test(x[2])?'ol':'ul');if(/\d/.test(x[2]))e.start=parseInt(x[2],10);(at.length&&at[at.length-1].li||root).append(e);at.push({d,e,li:null})}
+          const li=kEl('li');li._t=x[3];at[at.length-1].e.append(li);at[at.length-1].li=li;i++;continue}
+        if(special(L[i])&&!/^\s{2,}/.test(L[i]))break;
+        const li=at.length&&at[at.length-1].li;if(!li)break;li._t+=' '+L[i].trim();i++}
+      root.querySelectorAll('li').forEach(li=>{if(li._t===undefined)return;const kids=[...li.childNodes];kDocWords(li,li._t,o);li.append(...kids);delete li._t});
+      continue}
+    const p=[l.trim()];i++;while(i<L.length&&L[i].trim()&&!special(L[i]))p.push(L[i++].trim());
+    root.append(kDocWords(kEl('p'),p.join(' '),o));
+  }
+  return root;
+}
+/* the little HTML the guides carry, as the Markdown it stands for: a link, a picture, a line break */
+function kDocPlain(s){
+  const keep=[];s=String(s||'').replace(/```[\s\S]*?(```|$)|`[^`\n]+`/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+  s=s.replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>/gi,'\n').replace(/&nbsp;/g,' ')
+    .replace(/<img\b[^>]*>/gi,m=>{const g=k=>(m.match(new RegExp('\\b'+k+'\\s*=\\s*"([^"]*)"','i'))||[])[1]||'';return '\n\n!['+g('alt').replace(/[\[\]]/g,'')+']('+g('src')+')\n\n'})
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,(m,h,t)=>'['+t.trim()+']('+h+')')
+    .replace(/<\/?(p|sub|sup|div|picture|source|details|summary|kbd|b|i|em|strong|table|tr|td|th|tbody|thead|span|center|h[1-6])\b[^>]*>/gi,'');
+  return s.replace(/\u0001(\d+)\u0001/g,(m,k)=>keep[+k]);
+}
+function kDocWords(e,text,o){
+  const rx=/`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)[^)]*\)|\[((?:[^\[\]]|\[[^\]]*\])+)\]\(([^)\s]+)[^)]*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*([^*\n]+)\*(?![\w*])|(https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g;
+  let at=0,m;
+  while((m=rx.exec(text))){
+    if(m.index>at)e.append(text.slice(at,m.index));at=rx.lastIndex;
+    if(m[1]!==undefined)e.append(kEl('code','',m[1]));
+    else if(m[3]!==undefined){const f=kDocPic(m[3],m[2],o);if(f)e.append(f)}
+    else if(m[5]!==undefined||m[8]!==undefined){const h=m[5]||m[8],out=/^https?:\/\//i.test(h);
+      if(out){const a=kLink('',h);if(m[4])kDocWords(a,m[4],{});else a.textContent=h;e.append(a)}
+      else if(o.on){const b=kInLink('',()=>o.on(h));kDocWords(b,m[4],{});e.append(b)}
+      else kDocWords(e,m[4],{})}
+    else e.append(kDocWords(kEl(m[6]!==undefined?'strong':'em'),m[6]!==undefined?m[6]:m[7],o));
+  }
+  if(at<text.length)e.append(text.slice(at));return e;
+}
+function kDocPic(addr,alt,o){
+  const src=o&&o.pic&&o.pic(addr);if(!src)return null;
+  const f=kEl('figure'),i=kEl('img');i.alt=alt||'';i.loading='lazy';i.onerror=()=>f.remove();i.src=src;f.append(i);if(alt)f.append(kEl('figcaption','',alt));return f;
+}
+/* where the parts of a kDoc are, to go to: its second-level headings */
+function kDocParts(doc){
+  const hs=[...doc.querySelectorAll('h2')];if(hs.length<3)return null;
+  const n=kEl('nav','k-nav k-doc-parts');n.setAttribute('aria-label','On this page');n.append(kEl('div','k-eyebrow','On this page'));
+  hs.forEach(h=>{const b=kEl('button','k-nav-i');b.type='button';b.append(kEl('b','',h.textContent));b.onclick=()=>h.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});n.append(b)});
+  return n;
+}
+/* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
+function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */

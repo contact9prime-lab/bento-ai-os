@@ -41,7 +41,7 @@ screen, *Your office*.
 
 Run it once in a terminal to sign in: `gemini`, or `codex login`. A turn that waits three minutes
 with no output is stopped with that same sentence. If it is not installed, **Settings → AI
-providers** offers the npm command and shows its licence. It needs Node.js, which AgentOS does
+providers** offers the npm command and shows its licence. It needs Node.js, which Bento does
 not install for you.
 
 ### An app build returns nothing
@@ -54,7 +54,7 @@ apps install instantly without a model.
 The page on disk is newer than the server answering it: the update landed, but the
 server has not restarted into it. The desktop says *An update is installed but not
 running yet* with **Restart now**; press it, or run `bento service restart`. A pane that
-cannot load names this cause in a sentence ("this AgentOS server is running older code
+cannot load names this cause in a sentence ("this Bento server is running older code
 than this page") rather than waiting forever, and Settings → Agents keeps its
 **＋ New agent** button even then.
 
@@ -106,12 +106,12 @@ without their tool simply don't appear.
 
 ### Can't manage or alt-tab native windows
 
-Wayland deliberately stops one application from controlling another's windows, so when AgentOS
+Wayland deliberately stops one application from controlling another's windows, so when Bento
 runs **hosted** on a Wayland desktop (stock Ubuntu), native window management is off — the
 taskbar explains this. Two ways to get it:
 
-- **Log into the AgentOS session** ([AgentOS as your desktop environment](desktop-environment.md)) —
-  there AgentOS *is* the compositor and manages windows natively. This is the full answer.
+- **Log into the Bento session** ([Bento as your desktop environment](desktop-environment.md)) —
+  there Bento *is* the compositor and manages windows natively. This is the full answer.
 - On an **X11 session**, install `wmctrl` (and `xdotool` for computer-use) — the older path
   still works.
 
@@ -136,7 +136,7 @@ Python version, rebuild it there: `./packaging/build-deb.sh`.
 Installers before this fix wrote the `bento` shim into `~/.local/bin` but never added
 that directory to your shell's PATH — the installer's own check asked the PATH it had
 just widened for itself, so it always concluded the directory was already there. It
-printed `✓ AgentOS is installed` and then advice you could not follow.
+printed `✓ Bento is installed` and then advice you could not follow.
 
 It bites hardest on Linux, because a graphical terminal tab is a **non-login** shell:
 it reads `~/.bashrc` and never `~/.profile`, and the stock Ubuntu/Debian `~/.local/bin`
@@ -153,15 +153,15 @@ bento --help
 
 Fish uses different syntax: `fish_add_path ~/.local/bin`.
 
-Until then, AgentOS still runs from its checkout:
+Until then, Bento still runs from its checkout:
 `cd ~/.local/src/agentic-os && uv run bento …`
 
-### "AgentOS is already running" when you run `bento`
+### "Bento is already running" when you run `bento`
 
 Since this fix, `bento` checks first and asks rather than refusing:
 
 ```
-▲ AgentOS is already running.
+▲ Bento is already running.
     http://127.0.0.1:8321   (a systemd user service, pid 1841)
 
   [o] open it in a browser                        (default)
@@ -179,15 +179,15 @@ two schedulers (every standing job fires twice), two Telegram/WhatsApp pollers o
 account. For a genuinely separate instance, give it a separate home:
 `AGENTOS_HOME=~/.agentos-test bento serve --port 8322`.
 
-If the holder does not identify itself as AgentOS, Bento will not offer to stop it —
+If the holder does not identify itself as Bento, Bento will not offer to stop it —
 it may be an unrelated program on that port. `bento doctor` says what it can.
 
 ### "cannot listen on … " — a port the kernel refuses
 
 ```
-✗ AgentOS cannot listen on 127.0.0.1:80.
+✗ Bento cannot listen on 127.0.0.1:80.
   The OS refused to let this process bind port 80.
-  Ports below 1024 are privileged, and AgentOS runs as you, not as root.
+  Ports below 1024 are privileged, and Bento runs as you, not as root.
 ```
 
 On Linux, allow it once (survives reboot):
@@ -197,7 +197,7 @@ echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/50-agento
 sudo sysctl --system
 ```
 
-…or redirect the port and leave AgentOS unprivileged, or put nginx/caddy in front.
+…or redirect the port and leave Bento unprivileged, or put nginx/caddy in front.
 Running the server as root is not advised — the agent has a real shell.
 
 This is checked by binding, never by the port number, because the usual rule of thumb
@@ -207,12 +207,12 @@ wildcard would work, the message says so.
 
 ### `uv: not found` from cron, systemd or a desktop launcher
 
-The shim runs AgentOS through `uv`. Older shims called it by bare name, so they only
+The shim runs Bento through `uv`. Older shims called it by bare name, so they only
 worked where PATH already had it — an interactive shell — and failed from anything
 with a minimal environment. Re-run the installer: the shim now bakes in the absolute
 path to `uv` and falls back to a PATH lookup if that ever moves.
 
-### AgentOS didn't open at login
+### Bento didn't open at login
 
 Ensure autostart is enabled (`agentos autostart`), then **log out and back in** — the autostart entry
 runs at session start. The background server is separate and is managed by

@@ -50,7 +50,7 @@ a run that already took a step is never retried. An agent CLI switched off in AI
 skipped like a provider that is off.
 
 This holds when your agent runs on another installed agent too. With Claude Code as the
-machine's brain, a specialist pinned to OpenAI still answers on OpenAI, through AgentOS's own
+machine's brain, a specialist pinned to OpenAI still answers on OpenAI, through Bento's own
 loop and permission gate. Unpinned specialists run where the machine's brain runs.
 
 An agent can also be pinned to an installed agent CLI: Claude Code, Gemini CLI or Codex
@@ -114,7 +114,7 @@ What you see:
 ### What keeps it honest
 
 - **Agents never call each other.** A specialist may not start another agent (that is what keeps
-  the tree of agents two deep), and a huddle does not need it to. AgentOS moderates: every turn
+  the tree of agents two deep), and a huddle does not need it to. Bento moderates: every turn
   is an ordinary run of that agent, with the transcript so far in its task. Each turn appears
   in Observability, gets its own budget and model, and every tool call passes the same gate and
   lands in the same ledger as any other.
@@ -253,7 +253,7 @@ per voter. A machine that had it now asks you first.
   answer. No fresh copy of the researcher is started, because a copy would know nothing. How
   many times a colleague may ask back is a limit (default 2, 0 turns it off).
 - **A real cycle is refused.** In A → B → C, if C asks A, A is not C's asker; it is waiting on B.
-  AgentOS records who is in the conversation, and the model cannot edit that record.
+  Bento records who is in the conversation, and the model cannot edit that record.
 - **Limits are settings.** Settings → Agents → Limits, or `bento team limits
   hops=3 budget=20`:
 

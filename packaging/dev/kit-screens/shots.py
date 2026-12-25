@@ -45,6 +45,50 @@ c = st.create_conversation("Prices for the notebook box")
 st.add_message(c, "user", "What should the notebook box cost?")
 st.add_message(c, "assistant", "**900 rupees a month** works.\n\n- Paper and binding: 310\n- Packing and delivery: 140\n- The shop keeps 30 percent: 270\n\nThat leaves 180 for you on each box.\n\n| Price | You keep |\n|---|---|\n| 800 | 110 |\n| 900 | 180 |\n| 1,000 | 250 |")
 st.create_conversation("Holiday reading list"); st.create_conversation("Kitchen quotes")
+# what a few weeks of use leaves behind: goals, a project, things it knows, files, runs and what they cost
+import datetime as dt, random, zlib, struct
+from agentos import fabric, goals, pursuit, projects, usage
+fabric.seed_builtins(cfg, st)
+on = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+g = goals.create(cfg, st, "Run a half marathon", target="21.1 km without walking", due=on(80), unit="km", from_n=0, to_n=21.1, company="none",
+                 plan=[{"title": "Run 3 km, easy", "due": on(-2)}, {"title": "Run 4 km, easy", "due": on(0)}, {"title": "Long run, 7 km", "due": on(3)}])["goal"]
+goals.set_progress(st, g["id"], 5)
+c2 = goals.create(cfg, st, "Ten paying customers", target="Ten people paying each month", due=on(98), unit="customers", from_n=0, to_n=10, company="none",
+                  plan=[{"title": "Write to twenty people who asked", "due": on(2)}])["goal"]
+goals.set_progress(st, c2["id"], 2)
+m = pursuit.create(cfg, st, {"title": "Fill the pottery class", "target": "40 people booked", "unit": "places", "from_n": 0, "to_n": 40, "due": on(37), "company": "none"})
+pursuit.set_state(st, m["id"], "paused"); st.db.execute("UPDATE pursuits SET now_n=19 WHERE id=?", (m["id"],))
+goals.file_due(st)
+projects.create(cfg, st, {"name": "Tea shop site", "kind": "landing", "brief": "A one page site for a tea shop in Pune, with a waitlist."})
+for x in ("Sells handmade notebooks under the name Paper & Co.", "Prefers short answers with the number first.", "Lives in Pune and works from home on Fridays.",
+          "Ships every Thursday; the courier comes at four.", "Is training for a first half marathon.", "Doesn't want calls before ten."):
+    st.add_memory(x, source="auto")
+for a, r, b, ta, tb in (("Paper & Co", "sells", "Notebook box", "company", "product"), ("Dana", "buys from", "Paper & Co", "person", "company"), ("Notebook box", "costs", "900 rupees", "product", "price"),
+                        ("Asha", "prints for", "Paper & Co", "person", "company"), ("Dana", "runs", "Corner Shop", "person", "company"), ("Corner Shop", "is in", "Pune", "company", "place"), ("Asha", "is in", "Mumbai", "person", "place")):
+    st.kg_add(a, r, b, ta, tb, source="ui")
+work = Path(cfg["workspace"]); (work / "notes").mkdir(parents=True, exist_ok=True); (work / "photos").mkdir(exist_ok=True)
+(work / "notes/courier.md").write_text("# Courier\n\nPick up is **Thursday at four**. Labels go on the short side.\n")
+(work / "prices.csv").write_text("box,price,cost\nsmall,600,410\nmonthly,900,720\nyear,9900,7800\n")
+def png(path, w, h, f):
+    raw = b"".join(b"\0" + b"".join(bytes(f(x / w, y / h)) for x in range(w)) for y in range(h)); ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b""))
+png(work / "photos/shelf.png", 240, 160, lambda x, y: (150 + int(60 * y), 96 + int(40 * y), 60) if (x * 9) % 1 < .8 and y > .25 else (238, 228, 208))
+png(work / "photos/evening.png", 240, 160, lambda x, y: (250 - int(90 * y), 170 - int(90 * y), 110 + int(30 * x)))
+try:                                                       # two real files, through the tool an agent uses
+    import asyncio
+    from agentos.tools import Toolbox
+    tb = Toolbox(cfg, st)
+    say = [asyncio.run(tb.make_document(title="Proposal for Corner Shop", body="## What we send\n\nForty notebook boxes, packed by Thursday.\n\n## What it costs\n\n| Box | Each |\n|---|---|\n| Monthly | 900 |\n| Year | 9,900 |", by="Paper & Co")),
+           asyncio.run(tb.make_deck(title="Paper & Co, spring", slides=[{"title": "Forty boxes a month", "points": ["Two shops reorder", "The year box sells best in March"]}]))]
+    [print(x[:200]) for x in say if x.startswith("[error")]
+except Exception as e:
+    print("maker:", repr(e)[:300])
+rnd, now = random.Random(4), time.time()
+for d in range(28):
+    for _ in range(rnd.randint(1, 5)):
+        usage.record(st, cfg, rnd.choice(["claude-code/opus", "claude-code/opus", "google/gemini-flash", "ollama/qwen3:8b"]), {"input": rnd.randint(2000, 26000), "output": rnd.randint(200, 2600)}, surface=rnd.choice(["gui", "task", "telegram"]), cost_usd=round(rnd.random() * .3, 4))
+        st.db.execute("UPDATE usage SET ts=? WHERE rowid=(SELECT max(rowid) FROM usage)", (now - d * 86400 - rnd.randint(0, 30000),))
+st.db.commit()
 '''
 
 
@@ -59,6 +103,10 @@ SCREENS = [("store-" + t, f"()=>{{STORE_TAB='{t}';openApp('store');refreshApp('s
            ("apps", "discover", "registry", "extensions", "skills", "import", "build")]
 SCREENS += [("studio-home", "()=>{openApp('studio');studioGoHome()}", "studio"), ("studio-app", "()=>{openApp('studio');studioSelect(APPS_ONE)}", "studio")]
 SCREENS += [("chat", "()=>{openApp('chat');openConv(CHAT_ONE)}", "chat"), ("chat-new", "()=>{openApp('chat');newChat()}", "chat")]
+SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in ("goals jobs projects profile files office permissions devices tokens logs docs mcp oversight "
+            "train terminal browser gallery timeline spaces skills themes teamchat stage taskmgr models work about shortcuts control").split()]
+SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
+            ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -179,7 +227,7 @@ def shoot(size):
             p.set_default_timeout(6000)
             errs = []
             p.on("pageerror", lambda e: errs.append(str(e)[:160]))
-            p.add_init_script("try{localStorage.setItem('immersive.scene','plain');localStorage.setItem('immersive.town','1')}catch(e){}")
+            p.add_init_script("try{localStorage.setItem('immersive.scene','plain');localStorage.setItem('immersive.town','1');localStorage.setItem('immersive.goals.said','1')}catch(e){}")
             p.goto(base)
             p.wait_for_function("() => typeof openApp === 'function' && typeof WM !== 'undefined'")
             p.wait_for_timeout(1500)

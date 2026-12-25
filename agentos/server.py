@@ -87,7 +87,7 @@ from . import constcmp
 
 UI_DIR = Path(__file__).parent / "ui"
 
-app = FastAPI(title="AgentOS")
+app = FastAPI(title="Bento Box AI")
 
 class _State(dict):
     """The server's globals, with two keys that answer per USER.
@@ -707,7 +707,7 @@ async def startup():
                     state["store"].log("system", f"session config: {how}")
                     await broadcast({"type": "toast",
                                      "text": "Compositor settings updated for this "
-                                             "version of AgentOS"})
+                                             "version of Bento"})
             except Exception:
                 pass
         if _rm.resolve(cfg)[0] == _rm.DE and not state.get("notifd"):
@@ -755,7 +755,7 @@ async def startup():
     # asked for. Opening the MCP Store (or any search) syncs it on the spot —
     # see `ensure_index`, which every search path already calls.
     mcp_storemod.ensure_index(store, only_refresh=True, cfg=cfg)
-    store.log("system", "AgentOS started")
+    store.log("system", "Bento started")
     # the databases this start encrypted, or why one was left plain: once, in the diary
     with contextlib.suppress(Exception):
         from . import dbcrypt as _dbc
@@ -3072,7 +3072,7 @@ async def api_locale_apply(body: dict):
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "env": env, "written": str(wrote),
             "message": ("locale applied to this session" if applied
-                        else "saved — it applies to the AgentOS session at next login")}
+                        else "saved — it applies to the Bento session at next login")}
 
 
 @app.get("/api/nightlight")
@@ -3138,7 +3138,7 @@ async def api_nightlight_set(body: dict):
     return {"ok": True, "nightlight": nl,
             "message": "night light on" if (nl.get("enabled") and applied)
                        else ("night light off" if not nl.get("enabled")
-                             else "saved — it applies in the AgentOS session")}
+                             else "saved — it applies in the Bento session")}
 
 
 @app.get("/api/input")
@@ -3174,7 +3174,7 @@ async def api_input_set(body: dict):
     applied = sessionmod.apply_dropins()
     return {"ok": True, "written": str(path),
             "message": "applied to this session" if applied
-                       else "saved — it applies when you next log into AgentOS"}
+                       else "saved — it applies when you next log into Bento"}
 
 
 @app.post("/api/shell/action")
@@ -4270,7 +4270,7 @@ async def remote_desktop_page(request: Request):
         return HTMLResponse(
             "<body style='background:#0b0d10;color:#e6ebf2;font:15px system-ui;padding:34px'>"
             "<h2>Remote Desktop needs the noVNC client</h2>"
-            "<p>It is a distribution package — AgentOS does not bundle it. Install it from "
+            "<p>It is a distribution package — Bento does not bundle it. Install it from "
             "<b>System Settings &rarr; Components</b>, or run:</p>"
             "<pre style='background:#151920;padding:12px;border-radius:8px'>sudo apt install novnc</pre>"
             "</body>", status_code=503, headers=NO_STORE)
@@ -4299,7 +4299,7 @@ async def api_screen_control_status():
         "novnc": have["novnc"],
         "novnc_component": "novnc",
         "web_url": "/remote-desktop" if have["novnc"] else "",
-        "note": ("wayvnc has no password of its own, so AgentOS only ever binds it to "
+        "note": ("wayvnc has no password of its own, so Bento only ever binds it to "
                  "127.0.0.1. Reach it through an SSH tunnel or your VPN."),
         "tunnel": f"ssh -L {VNC_PORT}:127.0.0.1:{VNC_PORT} {os.environ.get('USER') or 'you'}@{socket.gethostname()}",
     }
@@ -4323,7 +4323,7 @@ async def api_screen_control(body: dict):
     if action != "start":
         return JSONResponse({"error": "action must be start or stop"}, status_code=400)
     if _rm.mode() != "de":
-        return JSONResponse({"error": "interactive control needs the AgentOS Wayland session"},
+        return JSONResponse({"error": "interactive control needs the Bento Wayland session"},
                             status_code=503)
     if not _sh.which("wayvnc"):
         return JSONResponse({"error": "wayvnc is not installed", "component": "wayvnc"},
@@ -5798,7 +5798,7 @@ async def api_executors(refresh: bool = False):
     return {"executors": [{
         "id": "claude_code", "title": "Claude Code",
         "what": "Files, shell, code and research inside a directory you choose. "
-                "It has no screen or keyboard. AgentOS keeps the desktop.",
+                "It has no screen or keyboard. Bento keeps the desktop.",
         "enabled": bool(conf.get("enabled")),
         "config": {"workspace": env.workspace, "tools": list(env.tools),
                    "model": env.model, "budget_usd": env.budget_usd,
@@ -5974,7 +5974,7 @@ async def api_put_config(patch: dict):
             _ledger("executor.write", "executor:envelope",
                     f"tools: {', '.join(ex.get('tools') or []) or 'none'}; "
                     f"folder: {ex.get('workspace') or 'default'}; "
-                    f"may edit AgentOS: {bool(ex.get('allow_source'))}; "
+                    f"may edit Bento: {bool(ex.get('allow_source'))}; "
                     f"shell with no jail: {bool(ex.get('unjailed_ok'))}; "
                     f"shell for other accounts: {bool(ex.get('shell_for_accounts'))}")
     if isinstance(patch.get("shortcuts"), dict):
@@ -7530,7 +7530,7 @@ async def api_signin_callback(provider: str, request: Request):
     label = (signinmod.PROVIDERS.get(provider) or {}).get("label", provider)
     if not pend or pend["provider"] != provider:
         msg, detail, ok = "Nothing was waiting", (
-            f"AgentOS is not currently signing in with {label}. The attempt may have timed "
+            f"Bento is not currently signing in with {label}. The attempt may have timed "
             "out — press Sign in again in Settings → Accounts."), False
     else:
         with usersmod.as_user(pend["uid"]):
@@ -7542,7 +7542,7 @@ async def api_signin_callback(provider: str, request: Request):
                                                f"({', '.join(res.get('uses') or [])})")
                 ok = True
                 msg = f"Signed in with {label}"
-                detail = (f"AgentOS can now read {' and '.join(u for u in res['uses'] if u != 'send') or 'nothing'}"
+                detail = (f"Bento can now read {' and '.join(u for u in res['uses'] if u != 'send') or 'nothing'}"
                           f"{' and send' if 'send' in res['uses'] else ''} for {res.get('email') or 'you'}. "
                           "You can close this tab.")
                 if not res.get("refresh"):
@@ -7986,7 +7986,7 @@ async def api_telegram_chat_delete(chat_id: int):
 
 @app.post("/api/telegram/test")
 async def api_telegram_test():
-    result = await state["telegram"].send("▲ Test message from AgentOS — the bridge works.")
+    result = await state["telegram"].send("▲ Test message from Bento — the bridge works.")
     return {"result": result}
 
 
@@ -8107,7 +8107,7 @@ async def api_whatsapp_unlink(request: Request):
 @app.post("/api/whatsapp/test")
 async def api_whatsapp_test():
     return {"result": await state["whatsapp"].send(
-        "▲ Test message from AgentOS — the bridge works.")}
+        "▲ Test message from Bento — the bridge works.")}
 
 
 @app.get(whatsappmod.webhook_path())
@@ -8640,15 +8640,15 @@ async def api_mcp_oauth_callback(name: str, code: str = "", state_: str = "",
     name, err = html_mod.escape(str(name)), html_mod.escape(str(err))
     if not ok:
         msg, detail = "Nothing was waiting", (
-            f"AgentOS is not currently signing in to '{name}'. The attempt may have "
+            f"Bento is not currently signing in to '{name}'. The attempt may have "
             "timed out — press Connect again in the Store.")
     elif err:
         msg, detail = "Sign-in refused", f"{name} reported: {err}"
     else:
         msg, detail = "Connected", (
-            f"AgentOS is signed in to {name}. You can close this tab — the server "
+            f"Bento is signed in to {name}. You can close this tab — the server "
             "appears in the Store and its tools are available to the agent.")
-    body = f"""<!doctype html><meta charset=utf-8><title>{msg} — AgentOS</title>
+    body = f"""<!doctype html><meta charset=utf-8><title>{msg} — Bento</title>
 <body style="background:#0e1116;color:#e6ebf2;font:15px/1.6 system-ui,sans-serif;
 display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="max-width:30rem;padding:2rem;text-align:center">
@@ -9144,7 +9144,7 @@ window.appCopilot.mount = (opts) => {
     const a=document.createElement('div'); a.className='acp-a acp-w'; a.textContent='thinking…'; feed.appendChild(a);
     feed.scrollTop=feed.scrollHeight;
     hist.push({role:'user', content:q});
-    const sys = (opts.system||'You are the embedded agent of the "'+window.APP_ID+'" app on AgentOS. Be brief; prefer doing over explaining.');
+    const sys = (opts.system||'You are the embedded agent of the "'+window.APP_ID+'" app on Bento. Be brief; prefer doing over explaining.');
     let out;
     if(opts.act === false){
       out = await window.appChat([{role:'system',content:sys}].concat(hist.slice(-12)));
@@ -11266,7 +11266,7 @@ def _extract_html_from_steps(steps: list) -> str:
 
 
 BUILDER_PERSONA = """=== APP BUILDER MODE ===
-You are the AgentOS App Builder — a senior product designer + front-end engineer who ships polished,
+You are the Bento App Builder — a senior product designer + front-end engineer who ships polished,
 genuinely useful desktop apps. Your ONE job this turn: produce a COMPLETE, working, good-looking app by
 calling `create_app(name, icon, description, html)`. If you truly cannot call the tool, output the whole
 app as a single ```html fenced block instead. NEVER reply with only a description, a stub, or a TODO.
@@ -11451,7 +11451,7 @@ PROCESS — work like a product team in one turn:
 # is held to the same bar as an App Studio one. Before this, a chat build was told only
 # "one self-contained HTML file" and got none of the design kit, the runtime or the rules.
 APP_CRAFT = BUILDER_PERSONA[BUILDER_PERSONA.index("BUILD QUALITY"):BUILDER_PERSONA.index("PROCESS — work like")]
-APP_BRIEF = ("# Building an AgentOS app\n\nYou are writing ONE self-contained HTML file: the app. AgentOS "
+APP_BRIEF = ("# Building a Bento app\n\nYou are writing ONE self-contained HTML file: the app. Bento "
              "wraps it in a page that already has the design kit (CSS) and the app runtime (appData, "
              "appLLM, appToast, appConfirm …) injected, so use them rather than writing your own. "
              "Wherever this says create_app, it means the file you were given.\n\n" + APP_CRAFT)
@@ -13531,7 +13531,7 @@ async def shell_command(action: str, args: dict | None = None, timeout: float = 
     uid = usersmod.current() or ""
     owners = state.get("client_uids") or {}
     if not any(owners.get(ws, "") == uid for ws in state.get("clients") or ()):
-        return False, ("no desktop shell is connected (open the AgentOS UI in a "
+        return False, ("no desktop shell is connected (open the Bento UI in a "
                        "browser) — shell actions need a live shell")
     cid = uuid.uuid4().hex[:16]
     fut = asyncio.get_event_loop().create_future()
@@ -16290,7 +16290,7 @@ async def api_wallpaper_system():
     import sys as _sys
     from . import runmode as _rm
     if _rm.resolve(state.get("cfg"))[0] == _rm.DE:
-        return JSONResponse({"error": "AgentOS is the desktop here — its wallpaper IS "
+        return JSONResponse({"error": "Bento is the desktop here — its wallpaper IS "
                                       "the system wallpaper. Pick one in Personalize."},
                             status_code=409)
     try:
@@ -17773,11 +17773,15 @@ def _user_docs_dir() -> Path | None:
 
 @app.get("/api/docs")
 async def api_docs():
-    from . import localeinfo
-    out = []
+    from . import localeinfo, manual
+    out, front = [], {}
+    # This machine's own language first among the translations: on a machine set to
+    # Japanese, the Japanese overview is the one entry in that group worth seeing first.
+    mine = localeinfo.doc_language(cfg=state["cfg"])
     for base in (_docs_dir(), _user_docs_dir()):
         if not base:
             continue
+        front = front or manual.about(base)
         for p in sorted(base.glob("**/*.md")):
             rel = str(p.relative_to(base))
             if any(d["file"] == rel for d in out):
@@ -17787,38 +17791,34 @@ async def api_docs():
             except Exception:
                 first = rel
             title = first.lstrip("# ").strip()
-            # The overview, translated. Titled by the LANGUAGE rather than by its
-            # own heading: `docs/` ships inside the wheel and this route globs it,
-            # so without this the list gained eleven entries all called "Bento Box
-            # AI — …" in scripts most readers cannot tell apart. The name is in the
-            # language's own script, because that is what somebody looking for
-            # their language scans for.
+            # The overview, translated: titled by the LANGUAGE, in its own script, because that is
+            # what somebody looking for their language scans for. By its heading there would be
+            # eleven entries called "Bento Box AI" that most readers can't tell apart.
             code = rel[len("i18n/README."):-len(".md")] if rel.startswith("i18n/README.") else ""
             if code in localeinfo.DOC_LANGUAGES:
                 title = f"README — {localeinfo.DOC_LANGUAGES[code]}"
-            out.append({"file": rel, "title": title, "lang": code})
-    order = ["README.md", "getting-started.md", "installation.md", "lifecycle.md",
-             "desktop.md", "agent.md", "building-apps.md", "training.md", "git.md",
-             "tui.md", "security.md", "users.md", "whatsapp.md", "integrations.md",
-             "models.md", "configuration.md",
-             "api-reference.md", "architecture.md", "roadmap.md"]
-    # This machine's own language first among the translations — on a machine set
-    # to Japanese, the Japanese overview is the one entry in that group worth
-    # putting where it will be seen. Everything untranslated keeps its order.
-    mine = localeinfo.doc_language(cfg=state["cfg"])
-    out.sort(key=lambda d: (order.index(d["file"]) if d["file"] in order else 99,
-                            0 if d.get("lang") and d["lang"] == mine else 1,
-                            d["file"]))
+            short, words = front.get(rel, ("", ""))
+            own = base == _user_docs_dir()
+            out.append({"file": rel, "title": title, "lang": code, "short": short or title, "about": words,
+                        "group": "Your connectors" if own else "" if rel == "README.md" else manual.group_of(rel)})
+    out.sort(key=lambda d: (d["file"] != "README.md", manual.order_of(d["file"])[:2],
+                            0 if d.get("lang") and d["lang"] == mine else 1, d["file"]))
     return {"docs": out}
 
 
 @app.get("/api/docs/{name:path}")
 async def api_doc(name: str):
+    from . import manual
     for base in (_docs_dir(), _user_docs_dir()):
         if not base:
             continue
+        if Path(name).suffix.lower() in manual.PICTURES:
+            got = manual.picture(base, name)
+            if got:
+                return FileResponse(got[0], media_type=got[1], headers={"X-Content-Type-Options": "nosniff"})
+            continue
         p = (base / name).resolve()
-        if str(p).startswith(str(base.resolve())) and p.suffix == ".md" and p.is_file():
+        if p.is_relative_to(base.resolve()) and p.suffix == ".md" and p.is_file():
             return {"file": name, "content": p.read_text()}
     return JSONResponse({"error": "not found"}, status_code=404)
 
@@ -18643,7 +18643,7 @@ SAY_FALLBACK = {
     "wallpaper": "Let's make this place yours. Pick a wallpaper to start with — "
                  "I can generate a custom one for you later.",
     "voice": "One more thing — should I speak my replies out loud, or keep things quiet?",
-    "done": "That's everything — welcome to AgentOS. Let's get to work.",
+    "done": "That's everything — welcome to Bento. Let's get to work.",
 }
 
 _SAY_ASKS = {
@@ -18658,14 +18658,14 @@ _SAY_ASKS = {
     "autostart": "Ask whether you should keep running in the background at login — for "
                  "scheduled jobs and alerts — even when the window is closed. The yes/no "
                  "choices are buttons — do not list them.",
-    "de_here": "Tell the user, briefly and warmly, that AgentOS is their desktop session now, "
+    "de_here": "Tell the user, briefly and warmly, that Bento is their desktop session now, "
                "so you are always present — nothing to install or start.",
     "wallpaper": "Invite the user to pick a starting wallpaper for their new desktop, and "
                  "mention you can generate a custom one later. The presets are shown as "
                  "buttons — do not describe them.",
     "voice": "Ask whether the user would like you to speak your replies out loud "
              "(text-to-speech). The yes/no choices are buttons — do not list them.",
-    "done": "The setup just finished. Welcome the user to AgentOS in one warm sentence.",
+    "done": "The setup just finished. Welcome the user to Bento in one warm sentence.",
 }
 
 
@@ -18696,7 +18696,7 @@ async def api_setup_say(body: dict):
             yield canned
             return
         sys_p = (f"You are {name}, the user's brand-new personal AI agent, speaking during "
-                 "AgentOS first-run setup. Reply with EXACTLY the line to show the user: at "
+                 "Bento first-run setup. Reply with EXACTLY the line to show the user: at "
                  "most 2 short sentences, warm and confident, plain text only — no markdown, "
                  "no quotes, no emoji, no stage directions.")
         agen = providers.chat(cfg, model,
@@ -23843,7 +23843,7 @@ async def _team_visit(label: str, fresh: bool = False) -> dict:
         # an older Bento on the other side does not know the op: said as that
         err = teamlink.plain(got.get("error") or "no answer", 200, newlines=False)
         if "unknown request" in err:
-            err = f"{label} runs an older AgentOS that cannot show its office yet"
+            err = f"{label} runs an older Bento that cannot show its office yet"
         return {"ok": False, "error": err, "status": 502}
     out = {"ok": True, "label": label, "kind": lk.get("kind"), **teamlink.clean_office(got),
            "identity": _team_peer_identity(lk)}
@@ -29072,7 +29072,7 @@ async def _run_chat(cid: str, data: dict):
             # but cannot be driven is refused in a sentence, never run as another.
             ex_title = execmod.EXECUTORS_BY_ID.get(model, {}).get("title", model)
             if not execmod.drives(model):
-                raise RuntimeError(f"{ex_title} is installed, but AgentOS cannot run a turn on "
+                raise RuntimeError(f"{ex_title} is installed, but Bento cannot run a turn on "
                                    f"it yet — choose another brain in Settings → AI providers")
             avail = execmod.available() if model == "claude-code" else {
                 "available": execmod.probe(model).get("installed"),

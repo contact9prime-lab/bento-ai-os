@@ -333,7 +333,7 @@ in while you're still talking.
 
 ![With nothing that can understand speech](screenshots/kiosk-deaf.png)
 
-### When AgentOS is the whole session
+### When Bento is the whole session
 
 In the session mode, the screen is drawn by WebKitGTK. It used to refuse every microphone
 request, because nothing answered WebKit's permission question, so voice input never

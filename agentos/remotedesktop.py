@@ -102,7 +102,7 @@ def page(ws_path: str = "/ws/vnc", title: str = "") -> str:
     host = title or "this machine"
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<title>AgentOS — Remote Desktop</title>
+<title>Bento — Remote Desktop</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -216,7 +216,7 @@ function connect() {{
     fail('The remote desktop disconnected.',
          e.detail && e.detail.clean
            ? 'The service was stopped on the machine. Turn Remote Desktop back on in System Settings, then reload.'
-           : 'Connection lost. Check that AgentOS is still running, then reload this page.');
+           : 'Connection lost. Check that Bento is still running, then reload this page.');
   }});
   rfb.addEventListener('securityfailure',
     () => fail('The remote desktop refused the connection.'));

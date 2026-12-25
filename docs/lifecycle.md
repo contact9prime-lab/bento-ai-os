@@ -1,6 +1,6 @@
 # The Lifecycle — Train · Test · Operate · Build · Ship · Manage
 
-AgentOS is not a chat box: it is an operating system for the things you and your agent make
+Bento is not a chat box: it is an operating system for the things you and your agent make
 together. Everything you make moves through six lifecycle pillars, and every pillar lives
 *inside* the OS. **Mission Control** (◎ on the desktop) shows all six on one screen, live,
 with deep links into each surface.
@@ -76,7 +76,7 @@ Mission Control surfaces the 24-hour pulse (turns, errors, running work).
 **App Studio** turns a sentence into an installed desktop app, with versions and rollback.
 Builds stream honest progress (including failed tool calls), survive page reloads, always end
 in an explicit done/error, and validate completeness before install. The agent can also modify
-AgentOS's own source (`develop_agentos`) behind an admin's yes + snapshot + syntax check + test
+Bento's own source (`develop_agentos`) behind an admin's yes + snapshot + syntax check + test
 gate. The security modules are refused even with that yes: you change those from your own terminal.
 
 ## Ship

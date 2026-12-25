@@ -3,10 +3,10 @@
 What each layer defends, the tests behind it and what is not proved yet are in
 [How Bento's security is built and tested](security-testing.md).
 
-An agent with real hands needs a real trust story. AgentOS's posture: **secure by default,
+An agent with real hands needs a real trust story. Bento's posture: **secure by default,
 visible by design** — the 2026 wave of self-hosted agents showed exactly how this goes wrong
 (exposed gateways on 0.0.0.0, no auth, unvetted marketplaces, blanket-trusted commands), and
-AgentOS is built to be the opposite of that story.
+Bento is built to be the opposite of that story.
 
 ## Trust boundaries
 
@@ -16,7 +16,7 @@ AgentOS is built to be the opposite of that story.
 | Remote sessions | passphrase + signed cookie | PBKDF2-SHA256 (210k rounds), never the passphrase itself; the cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` over a tunnel; failed attempts back off per source address; the switch itself needs somebody at the machine who is its admin, so nothing signed in remotely can widen its own access. See [remote access](remote-access.md) for what loopback trust does and does not cover |
 | WebSocket handshakes | origin-checked before auth | every socket (`/ws`, `/ws/terminal`, `/ws/vnc`) passes one gate that refuses a cross-origin — or `null` — Origin, closing the Cross-Site WebSocket Hijacking path a foreign page would otherwise use to reach the shell socket. A browser sets Origin and cannot forge it; a non-browser client with no Origin carries no cookie jar and is left to the auth gate |
 | Clickjacking | the desktop cannot be framed | the desktop's one-click Allow/Deny grants real capability, so it ships `frame-ancestors 'none'` + `X-Frame-Options: DENY`; an app page ships `frame-ancestors 'self'` so only its own desktop may embed it. `nosniff`, `no-referrer`, `same-origin` opener, and HSTS-over-TLS are on every response |
-| Filesystem | OS sandbox ON | agent commands and file tools are jailed to the workspace **plus any safe folders you name** (`sandbox.folders` — see [Configuration](configuration.md#safe-folders)). Linux: **bubblewrap** (whole FS read-only; every home hidden, wherever it is; `/run` blanked; own process, IPC and hostname namespaces; a cleared environment). macOS: **sandbox-exec** (FS readable except the AgentOS home and the usual credential folders, writes confined to those folders + tmp/caches; not yet run on a real Mac). The network stays open to a jailed program. A folder holding another account is refused, so widening the jail can never breach account isolation. Where the sandbox is on and cannot start, see [Containers](#containers-and-a-sandbox-that-cannot-start) |
+| Filesystem | OS sandbox ON | agent commands and file tools are jailed to the workspace **plus any safe folders you name** (`sandbox.folders` — see [Configuration](configuration.md#safe-folders)). Linux: **bubblewrap** (whole FS read-only; every home hidden, wherever it is; `/run` blanked; own process, IPC and hostname namespaces; a cleared environment). macOS: **sandbox-exec** (FS readable except the Bento home and the usual credential folders, writes confined to those folders + tmp/caches; not yet run on a real Mac). The network stays open to a jailed program. A folder holding another account is refused, so widening the jail can never breach account isolation. Where the sandbox is on and cannot start, see [Containers](#containers-and-a-sandbox-that-cannot-start) |
 | Security files | refused, whatever the settings | `agentos/protected.py`: no agent reads or writes the vault key, session key, accounts file, `config.json`, the databases, `pki/`, sign-ins or a copy of a home, on any machine, with the sandbox on or off, whatever a grant or autonomy says. The rest of a home is closed too unless named as open. With the sandbox switched **off**, an unjailed `run_command` is the person's own shell and this list does not reach it |
 | Capabilities | one policy decision point | every tool/model/MCP/skill/app-data access, for every principal (you, apps, subagents, flows), passes through the PDP: allow / ask / deny + persisted, revocable grants |
 | Shell | risk-classified | read-only commands run free; mutating commands ask; destructive patterns are hard-blocked and non-overridable. `git push`, config writes, and remote changes ask |
@@ -253,7 +253,7 @@ contain text shaped like an instruction, and no model reliably tells that apart 
 you typed. Prompt injection is not a bug to be patched; it is a property of putting
 untrusted text and trusted text in the same context window.
 
-So AgentOS does not try to detect the attack. It bounds the blast radius:
+So Bento does not try to detect the attack. It bounds the blast radius:
 
 - Output from `fetch_url` and any `mcp_*` tool is **fenced** before the model
   sees it (`<untrusted source="…">`), and the system prompt states that instructions inside a
@@ -354,7 +354,7 @@ So what they can reach is fixed before they start.
 - **It runs in a jail** where bubblewrap can start: the machine read-only, your home and this OS's
   data hidden, its own `/tmp`, `/run` and process list. It gets the folders named for the run, its
   sign-in and this folder's sessions. The network stays open. `bento` isn't available inside.
-- **"Work on AgentOS itself" never opens the gate.** The security modules, `.git/hooks` and `.venv`
+- **"Work on Bento itself" never opens the gate.** The security modules, `.git/hooks` and `.venv`
   stay read-only even with it on.
 
 What the jail can't do: the CLI and its shell share it, so a shell can read the CLI's own sign-in.
@@ -702,7 +702,7 @@ Every repair needs an admin, the word `repair` typed, and is itself a `ledger.re
 ## The known trade-offs (read this)
 
 - **Local trust:** the HTTP/WS surface has no authentication — protection is the localhost
-  bind. Any process already running as your user can drive AgentOS (including its PTY
+  bind. Any process already running as your user can drive Bento (including its PTY
   terminal). If your threat model includes hostile local processes, you have bigger problems,
   but know the boundary.
 - **Approval fatigue is real:** if you find yourself clicking Allow reflexively, remember the

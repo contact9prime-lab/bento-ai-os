@@ -146,8 +146,8 @@ def detect(refresh: bool = False) -> dict:
         info["pretty"] = f"macOS {platform.mac_ver()[0]}".strip()
         info["family"] = "macos"
         info["manager"] = "brew" if shutil.which("brew") else ""
-        info["why"] = ("The AgentOS login session is a Wayland session and exists only on "
-                       "Linux. AgentOS itself runs here as an app window.")
+        info["why"] = ("The Bento login session is a Wayland session and exists only on "
+                       "Linux. Bento itself runs here as an app window.")
         _CACHE[:] = [info]
         return info
 
@@ -155,8 +155,8 @@ def detect(refresh: bool = False) -> dict:
         info["pretty"] = f"Windows {platform.release()}".strip()
         info["family"] = "windows"
         info["manager"] = "winget" if shutil.which("winget") else ""
-        info["why"] = ("The AgentOS login session is a Wayland session and exists only on "
-                       "Linux. AgentOS itself runs here as an app window.")
+        info["why"] = ("The Bento login session is a Wayland session and exists only on "
+                       "Linux. Bento itself runs here as an app window.")
         _CACHE[:] = [info]
         return info
 
@@ -168,7 +168,7 @@ def detect(refresh: bool = False) -> dict:
     info["family"] = _family(rel)
 
     if not info["family"]:
-        info["why"] = (f"AgentOS does not know how {info['pretty']} installs packages, so it "
+        info["why"] = (f"Bento does not know how {info['pretty']} installs packages, so it "
                        f"will not guess at a command. Install the listed packages with your "
                        f"own package manager and everything else works normally.")
     else:
@@ -183,7 +183,7 @@ def detect(refresh: bool = False) -> dict:
             # claiming apt exists because the distro is Debian would produce a
             # command that fails at the worst moment.
             info["why"] = (f"{info['pretty']} is a {info['family']}-family system but "
-                           f"'{binary}' is not on PATH, so AgentOS cannot install packages "
+                           f"'{binary}' is not on PATH, so Bento cannot install packages "
                            f"for you here.")
 
     info["session_capable"] = info["os"] == "linux"

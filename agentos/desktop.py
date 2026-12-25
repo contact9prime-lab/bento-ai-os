@@ -151,7 +151,7 @@ def app_mode():
     port = _port()
     started_here = False
     if not _server_up(port):
-        print("▲ starting AgentOS server…")
+        print("▲ starting Bento server…")
         _start_server_thread(port)
         started_here = True
     url = f"http://127.0.0.1:{port}"
@@ -179,7 +179,7 @@ def app_mode():
     try:
         import webview  # pywebview, optional
         window_kwargs = dict(width=1500, height=900, background_color="#0b0d10")
-        webview.create_window("AgentOS", url, **window_kwargs)
+        webview.create_window("Bento Box AI", url, **window_kwargs)
         webview.start()
         return
     except ImportError:
@@ -287,7 +287,7 @@ def send_notification(title: str, message: str = "") -> bool:
                 "[Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
                 f"$t.GetElementsByTagName('text').Item(0).AppendChild($t.CreateTextNode({pq(title)}))>$null;"
                 f"$t.GetElementsByTagName('text').Item(1).AppendChild($t.CreateTextNode({pq(message)}))>$null;"
-                "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('AgentOS')"
+                "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Bento')"
                 ".Show([Windows.UI.Notifications.ToastNotification]::new($t))"
             )
             subprocess.Popen(["powershell", "-NoProfile", "-Command", ps],
@@ -325,10 +325,10 @@ def restart_service() -> str:
         ok, _ = _run(["launchctl", "kickstart", "-k",
                       f"gui/{os.getuid()}/{MAC_SERVER_LABEL}"])
         if ok:
-            return "restarting the AgentOS LaunchAgent"
+            return "restarting the Bento LaunchAgent"
     elif how == "systemd":
         _run(["systemctl", "--user", "restart", f"{APP_ID}.service"])
-        return "restarting the AgentOS systemd service"
+        return "restarting the Bento systemd service"
     # not running under a service manager (dev run, `bento serve` in a terminal,
     # Windows) — re-exec this process after the HTTP response has flushed.
     #
@@ -355,7 +355,7 @@ def restart_service() -> str:
         time.sleep(1.0)
         os.execv(sys.executable, argv)
     threading.Thread(target=_reexec, daemon=True).start()
-    return "restarting the AgentOS process"
+    return "restarting the Bento process"
 
 
 # --- service control ------------------------------------------------------------------
@@ -701,7 +701,7 @@ def service_runs() -> dict:
 def _write_unit(python: str, port: int) -> None:
     SERVICE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SERVICE_FILE.write_text(f"""[Unit]
-Description=AgentOS server (your machine, with a brain)
+Description=Bento server (your machine, with a brain)
 After=network-online.target
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -1030,7 +1030,7 @@ def service_logs(lines: int = 60, follow: bool = False) -> tuple[bool, str]:
     if not log_path.exists():
         hint = ""
         if mgr == "launchagent":
-            hint = ("\n  This LaunchAgent predates AgentOS logging to a file. "
+            hint = ("\n  This LaunchAgent predates Bento logging to a file. "
                     "Re-run `bento service install` to add it,\n"
                     "  or read the system log:  log show --predicate "
                     f"'process == \"python\"' --last 10m")
@@ -1113,7 +1113,7 @@ def _install_mac(autostart: bool, open_at_login: bool):
     (MAC_APP_BUNDLE / "Contents/Info.plist").write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>AgentOS</string>
+  <key>CFBundleName</key><string>Bento</string>
   <key>CFBundleIdentifier</key><string>com.{APP_ID}.app</string>
   <key>CFBundleExecutable</key><string>AgentOS</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -1163,7 +1163,7 @@ exec "{python}" -m agentos app
     if open_at_login:
         enable_login_app(True)
 
-    print("\n▲ AgentOS installed. It will start automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will start automatically at login, or run `agentos app`.")
 
 
 def _install_windows(autostart: bool, open_at_login: bool):
@@ -1174,7 +1174,7 @@ def _install_windows(autostart: bool, open_at_login: bool):
     WIN_STARTMENU_DIR.mkdir(parents=True, exist_ok=True)
     ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{WIN_SHORTCUT}');"
           f"$s.TargetPath='{python}';$s.Arguments='-m agentos app';"
-          f"$s.Description='AgentOS — your machine, with a brain';$s.Save()")
+          f"$s.Description='Bento — your machine, with a brain';$s.Save()")
     ok, out = _run(["powershell", "-NoProfile", "-Command", ps])
     print(f"✓ start menu     {WIN_SHORTCUT}" if ok else f"! shortcut failed: {out}")
 
@@ -1188,7 +1188,7 @@ def _install_windows(autostart: bool, open_at_login: bool):
     if open_at_login:
         enable_login_app(True)
 
-    print("\n▲ AgentOS installed. It will start automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will start automatically at login, or run `agentos app`.")
 
 
 def _install_linux(autostart: bool, open_at_login: bool):
@@ -1201,7 +1201,7 @@ def _install_linux(autostart: bool, open_at_login: bool):
     DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
     DESKTOP_FILE.write_text(f"""[Desktop Entry]
 Type=Application
-Name=AgentOS
+Name=Bento
 GenericName=Agentic OS
 Comment=Your machine, with a brain
 Exec={python} -m agentos app
@@ -1261,7 +1261,7 @@ Keywords=agent;ai;assistant;
         if shutil.which(cmd[0]):
             _run(cmd)
 
-    print("\n▲ AgentOS installed. It will open automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will open automatically at login, or run `agentos app`.")
 
 
 def install(autostart: bool = True, open_at_login: bool = True):
@@ -1290,7 +1290,7 @@ def enable_login_app(on: bool = True):
 </dict></plist>
 """)
             _mac_load_agent(MAC_APP_PLIST)
-            print(f"✓ autostart      {MAC_APP_PLIST} — AgentOS opens at login")
+            print(f"✓ autostart      {MAC_APP_PLIST} — Bento opens at login")
         else:
             if MAC_APP_PLIST.exists():
                 _run(["launchctl", "bootout", f"gui/{os.getuid()}", str(MAC_APP_PLIST)])
@@ -1305,7 +1305,7 @@ def enable_login_app(on: bool = True):
             WIN_STARTUP_DIR.mkdir(parents=True, exist_ok=True)
             WIN_APP_VBS.write_text(
                 f'CreateObject("WScript.Shell").Run """{python}"" -m agentos app", 0, False\n')
-            print(f"✓ autostart      {WIN_APP_VBS} — AgentOS opens at login")
+            print(f"✓ autostart      {WIN_APP_VBS} — Bento opens at login")
         else:
             if WIN_APP_VBS.exists():
                 WIN_APP_VBS.unlink()
@@ -1318,15 +1318,15 @@ def enable_login_app(on: bool = True):
         AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
         AUTOSTART_FILE.write_text(f"""[Desktop Entry]
 Type=Application
-Name=AgentOS
-Comment=Open AgentOS at login
+Name=Bento
+Comment=Open Bento at login
 Exec={python} -m agentos app
 Icon={APP_ID}
 Terminal=false
 X-GNOME-Autostart-enabled=true
 X-GNOME-Autostart-Delay=2
 """)
-        print(f"✓ autostart      {AUTOSTART_FILE} — AgentOS opens at login")
+        print(f"✓ autostart      {AUTOSTART_FILE} — Bento opens at login")
     else:
         if AUTOSTART_FILE.exists():
             AUTOSTART_FILE.unlink()
@@ -1401,4 +1401,4 @@ def uninstall():
                 f.unlink()
                 print(f"✓ removed {f}")
         _run(["systemctl", "--user", "daemon-reload"])
-    print("▲ AgentOS uninstalled (config and data in ~/.agentos are untouched).")
+    print("▲ Bento uninstalled (config and data in ~/.agentos are untouched).")

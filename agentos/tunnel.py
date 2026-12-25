@@ -138,7 +138,7 @@ async def providers() -> list[dict]:
     ts = await tailscale_state()
     out.append({
         "id": "tailscale", "title": "Tailscale",
-        "what": "A private network between your own devices. AgentOS appears at an "
+        "what": "A private network between your own devices. Bento appears at an "
                 "HTTPS address only your devices can reach.",
         "available": bool(ts.get("running")),
         "reason": ts.get("reason", ""),

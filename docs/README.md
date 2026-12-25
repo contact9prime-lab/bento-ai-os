@@ -1,4 +1,4 @@
-# AgentOS Documentation
+# The Bento manual
 
 <p align="right"><sub>
 The overview is translated by AI (not yet proofread — the English README is the reference) —
@@ -32,9 +32,9 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Getting Started](getting-started.md) | First launch, choosing a model, autonomy, your first tasks |
 | [The Lifecycle](lifecycle.md) | **Train · Test · Operate · Build · Ship · Manage** — the six pillars and Mission Control |
 | [The Desktop](desktop.md) | Windows, the dock, the prompt bar and the places it finds inside apps, virtual desktops, widgets, themes and the immersive look, characters, keyboard shortcuts, the app catalog |
-| [The session UI (SUI)](session-ui.md) | AgentOS **as** your Linux desktop: the layer-shell surface, native window management, installing applications, and what to install |
-| [AgentOS as your DE](desktop-environment.md) | The AgentOS **login session** — boot into AgentOS, run modes, System Settings, notifications, lock screen, licences |
-| [Licensing & trademarks](licensing.md) | What AgentOS ships and what it only *asks for*; why it redistributes no distribution; where the Ubuntu/Canonical trademark line sits |
+| [The session UI (SUI)](session-ui.md) | Bento **as** your Linux desktop: the layer-shell surface, native window management, installing applications, and what to install |
+| [Bento as your DE](desktop-environment.md) | The Bento **login session** — boot into Bento, run modes, System Settings, notifications, lock screen, licences |
+| [Licensing & trademarks](licensing.md) | What Bento ships and what it only *asks for*; why it redistributes no distribution; where the Ubuntu/Canonical trademark line sits |
 | [The living desktop](experience.md) | Motion & design tokens, window management, the agent's hands, proactivity, the agent-led first run |
 | [The Agent](agent.md) | How the agent works, the full tool set, autonomy levels, policies, memory, soul, skills |
 | [Files your agents make](files.md) | Documents, decks and spreadsheets made for you, with their pages in Chat; open one, get it on your phone, or find it in the Office's filing cabinet |
@@ -74,9 +74,11 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Chat](chat.md) | Edit, Try again (also on another brain) and versions, attaching files, connecting a tool ranked best first, the / commands and what an answer used |
 | [Spaces, Gallery, Timeline, Audit](spaces.md) | Scoping memory and facts to a project, keeping what media servers return, the milestone timeline, and the structured access ledger |
 | [Building Apps](building-apps.md) | App Studio, the Store, app data stores, letting apps call the OS |
+| [The Bento Registry](registry.md) | Apps, agents, companies and scenes people share: browse freely, publish signed in, everything checked on your machine |
+| [Users](users.md) | An account for each person, with their own memory, files, keys and agents, and what an admin can and can't see |
 | [Training Models](training.md) | Make a small language model of your own: examples from the Hub or a teacher, a LoRA fine-tune, a check, Ollama |
 | [Git & Shipping](git.md) | The git toolset, GitHub setup, exporting apps to repos |
-| [The TUI](tui.md) | AgentOS in a terminal — over SSH or without a browser |
+| [The TUI](tui.md) | Bento in a terminal — over SSH or without a browser |
 | [WhatsApp](whatsapp.md) | Your agent on WhatsApp — the Cloud API setup, the webhook, and Meta's 24-hour window |
 | [Remote access](remote-access.md) | Reach the desktop from your phone — the opt-in switch, the lock, and what it is not |
 | [Security](security.md) | Threat model, trust boundaries, `agentos doctor`, incident recovery |
@@ -85,7 +87,8 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Bento knows itself](self-aware.md) | What it can do on this machine, the answers that fell short, a nightly self-check, and suggestions that wait for your yes |
 | [Oversight](oversight.md) | What is working, who can reach what, findings, a hold for one thing, a pause for everything, and reports |
 | [Integrations](integrations.md) | Telegram, MCP tool servers, native desktop apps, system control, files & reports |
-| [OpenClaw plugins](openclaw-plugins.md) | Extending OpenClaw from AgentOS — the scan, the consent screen, real permissions, and quarantine |
+| [OpenClaw plugins](openclaw-plugins.md) | Extending OpenClaw from Bento — the scan, the consent screen, real permissions, and quarantine |
+| [Share an app from your own repository](app-registry.md) | Publish an app with nobody hosting it: a file in your repository, found by topic, checked where it lands |
 | [Agent sharing](agent-sharing.md) | Share your agent as one file, fork somebody else's — no data, no credentials, nothing enabled |
 | [Models & Appearance](models.md) | Providers, the Ollama Model Manager, wallpapers & themes |
 | [Configuration](configuration.md) | `config.json`, the sandbox, Settings, environment variables |

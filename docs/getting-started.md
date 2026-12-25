@@ -270,7 +270,7 @@ See [The Desktop](desktop.md) for everything.
 bento install
 ```
 
-Adds a menu entry, starts AgentOS at boot, and opens it automatically at login. Log out and back in
+Adds a menu entry, starts Bento at boot, and opens it automatically at login. Log out and back in
 to see it come up on its own. See [Installation](installation.md).
 
 ---

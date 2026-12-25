@@ -150,7 +150,7 @@ def problem() -> str:
     """
     if available():
         return ""
-    return ("OpenClaw is not installed here. AgentOS uses the `openclaw` CLI if it is on "
+    return ("OpenClaw is not installed here. Bento uses the `openclaw` CLI if it is on "
             "your PATH and deliberately does not install it for you — install it yourself "
             "and this surface comes to life.")
 
@@ -765,7 +765,7 @@ def declared_grants(pid: str, manifest: dict, surfaces: str = "*") -> list[dict]
                      "surfaces": surfaces, "note": note[:300]})
 
     add("plugin.run", ref,
-        f"the OpenClaw plugin '{pid}' is enabled. Revoke this and AgentOS disables it.")
+        f"the OpenClaw plugin '{pid}' is enabled. Revoke this and Bento disables it.")
     for t in _nonempty(contracts.get("tools")):
         add("tool.use", f"tool:{t}", f"a tool the '{pid}' plugin owns")
     for name in sorted((m.get("mcpServers") or {}) if isinstance(m.get("mcpServers"), dict) else {}):

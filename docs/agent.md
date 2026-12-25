@@ -1,6 +1,6 @@
 # The Agent
 
-The agent is the intelligence at the center of AgentOS. It plans, uses tools to take real actions,
+The agent is the intelligence at the center of Bento. It plans, uses tools to take real actions,
 observes the results, and continues until the task is done — with your approval on anything risky.
 
 By default the agent is named **Aria** (change it in Settings).
@@ -140,7 +140,7 @@ Everything the agent can do is a tool. The built-in tools:
 - `telegram_send` — message your paired Telegram chat
 
 **Self-extension**
-- `read_source`, `develop_agentos`, `restart_agentos` — read and modify AgentOS's own source code (an admin says yes every time, and the gate's own modules, tests of them and the page can't be written this way at all)
+- `read_source`, `develop_agentos`, `restart_agentos` — read and modify Bento's own source code (an admin says yes every time, and the gate's own modules, tests of them and the page can't be written this way at all)
 - `snapshot_os` — save a restore point of the whole system
 
 Plus every tool from any connected **MCP server**, which appears as `mcp_<server>_<tool>`.
@@ -154,7 +154,7 @@ There are ~90 built-in tools and their JSON schemas are ~11,600 tokens. Sent on 
 against a model configured at `ollama_num_ctx: 24576`, that is 47% of the context window gone
 before the system prompt or a word of your conversation.
 
-That is the argument for narrowing the list, and AgentOS can do it — but **it ships off**,
+That is the argument for narrowing the list, and Bento can do it — but **it ships off**,
 because the argument lost to the measurement. `agentos eval` on this machine's local model,
 same cases, only the setting different:
 
@@ -210,7 +210,7 @@ filling the gap from memory.
 
 ## Safety
 
-AgentOS is designed to give the agent real power without letting it surprise you.
+Bento is designed to give the agent real power without letting it surprise you.
 
 ### Autonomy levels
 | Level | Behavior |

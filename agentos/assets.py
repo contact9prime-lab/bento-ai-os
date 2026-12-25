@@ -139,7 +139,7 @@ def capability() -> dict:
     return {
         "ffmpeg": False, "path": "", "probe": False, "thumbnails": False,
         "component": "ffmpeg",
-        "why": ("ffmpeg is not installed, so AgentOS can receive and play media but "
+        "why": ("ffmpeg is not installed, so Bento can receive and play media but "
                 "cannot measure, thumbnail or cut it on this machine."),
     }
 

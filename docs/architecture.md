@@ -1,6 +1,6 @@
 # Architecture
 
-AgentOS is a Python backend that serves a single-file desktop environment to the browser, plus a set
+Bento is a Python backend that serves a single-file desktop environment to the browser, plus a set
 of modules that give the agent its capabilities. There is no build step for the UI.
 
 ---

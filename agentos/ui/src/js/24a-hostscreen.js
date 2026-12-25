@@ -121,7 +121,7 @@ async function hsControl(){
          <p class="mut" style="margin-top:8px">${esc(d.note)}</p>
          <button class="endbtn" style="margin-top:10px" onclick="hsControlSet('stop')">Stop remote control</button>`
       : `<p class="mut" style="margin-top:6px">Installed and ready. Start it to control the machine from
-           another device — everything on that screen, not just the AgentOS shell.</p>
+           another device — everything on that screen, not just the Bento shell.</p>
          <p class="mut">${esc(d.note)}</p>
          ${d.novnc?'<p class="mut">The browser client is installed, so a phone needs nothing at all.</p>'
                   :'<p class="mut">Install <b>noVNC</b> too and it works from a phone browser with no VNC app.</p>'}
@@ -155,11 +155,11 @@ async function renderRemoteDesk(body,w){
     body.innerHTML=`<div class="pad"><div class="provbox">
       <div class="ptitle">Remote Desktop</div>
       <p class="mut" style="margin-top:6px">Use this machine's real screen — native apps
-        included — from your phone or another computer, in a browser. AgentOS relays it over
+        included — from your phone or another computer, in a browser. Bento relays it over
         the same passphrase-protected connection as the desktop, so the VNC port never leaves
         <code>127.0.0.1</code>.</p>
       ${missing?`<p class="mut" style="margin-top:8px">Needs <b>${esc(missing)}</b>, a distribution
-          package AgentOS does not bundle.</p>
+          package Bento does not bundle.</p>
         <button class="pact" style="margin-top:10px" onclick="installComponent('${jsq(missing)}')">Install ${esc(missing)}…</button>`
        :`<p class="mut" style="margin-top:8px">Everything is installed — the service is just off.</p>
          <button class="pact" style="margin-top:10px" onclick="hsControlSet('start').then(()=>refreshApp('remotedesk'))">Turn Remote Desktop on</button>`}

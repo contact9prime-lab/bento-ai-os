@@ -1,4 +1,4 @@
-# AgentOS — Product Vision & Roadmap
+# Bento — Product Vision & Roadmap
 
 *Why this exists, what makes it different, and what to build next. (July 2026)*
 
@@ -11,7 +11,7 @@ wave of "Claude in your terminal" wrappers — is **chat-first**: a bot you mess
 bolted on. They live in a message thread. Everything they know, do, and produce is trapped in
 scrollback.
 
-AgentOS's bet is different: **the agent doesn't live in a chat window — it lives in an
+Bento's bet is different: **the agent doesn't live in a chat window — it lives in an
 operating system it builds around you.** The OS metaphor is not skin; it is the product:
 
 | OS concept | What it does for the agent |
@@ -24,27 +24,27 @@ operating system it builds around you.** The OS metaphor is not skin; it is the 
 | Snapshots | restore points that make self-modification safe |
 | The store | an ecosystem: everything above is shareable and installable |
 
-**One-line pitch:** *Chat-first assistants answer you. AgentOS builds you an operating
+**One-line pitch:** *Chat-first assistants answer you. Bento builds you an operating
 system — apps, automations, memory, and a knowledge graph that compound the longer you use it.*
 
 ---
 
 ## Why chat-first assistants can't easily follow
 
-1. **No visual surface.** Their output medium is text in a thread. AgentOS renders live apps,
+1. **No visual surface.** Their output medium is text in a thread. Bento renders live apps,
    graphs, dashboards, and a desktop the agent itself restyles (`create_theme`,
    `create_app`, `pin_widget`).
 2. **Flat memory.** Markdown-file memory with no structure, no scoping, no lifecycle.
-   AgentOS scopes memory on two axes — user/session *and* which space (project) it belongs
+   Bento scopes memory on two axes — user/session *and* which space (project) it belongs
    to — with automatic extraction after every turn, semantic recall, contradiction
    supersede, session rollup, and a deduplicated knowledge graph whose assertions carry
    the scope while entities stay shared. All visible and editable in the UI (◈ Memory,
    Graph, Profile, Spaces, Timeline).
 3. **Trust came last.** The OpenClaw wave normalized agents on personal machines — and also
    normalized exposed gateways, unvetted community skills, and prompt-injection horror
-   stories. AgentOS ships autonomy levels, approval gates, allow/deny policies, a bubblewrap
+   stories. Bento ships autonomy levels, approval gates, allow/deny policies, a bubblewrap
    sandbox, full audit logs, and snapshots as *first-class product*, not disclaimers.
-4. **A bot, not a place.** Nothing accumulates. In AgentOS, week 4 looks different from
+4. **A bot, not a place.** Nothing accumulates. In Bento, week 4 looks different from
    week 1: more apps, more automations, richer memory. Switching cost grows with use —
    that's the moat.
 
@@ -200,10 +200,10 @@ a media MCP returned was thrown away.
 - ✅ **Gateways removed, not abstracted** *(2026-08-08)* — this slot used to hold two
   items: a **gateway hub** (`openclaw.py` beside `hermes.py` behind one `Gateway`
   interface) and **carriers become channels** (pointing a gateway's agent endpoint at
-  AgentOS so the conversation landed here). Both are dropped, and the Hermes
+  Bento so the conversation landed here). Both are dropped, and the Hermes
   integration with them.
 
-  The reason is worth keeping. Hermes worked as transport and gave AgentOS twelve
+  The reason is worth keeping. Hermes worked as transport and gave Bento twelve
   messaging platforms for free, but we could not evaluate what it gave us: a carried
   channel delivered out only, a reply was answered by a different agent with a
   different memory, and nothing it did reached this OS's grants, ledger or budgets.
@@ -211,7 +211,7 @@ a media MCP returned was thrown away.
   permanent rather than understood. `openclaw.py` was never written, which made this
   a cheap decision to take.
 
-  What replaces it is a bar, not a plan: a channel ships here only when AgentOS owns
+  What replaces it is a bar, not a plan: a channel ships here only when Bento owns
   it end to end. Telegram and the native WhatsApp meet it today; Slack, Signal and
   Discord will be built to it or not offered. Fewer surfaces, each of which means
   what it says.
@@ -292,7 +292,7 @@ look like one OS, not twenty utilities.*
 
 ## The moat, restated
 
-Chat-first agents compete on model quality and skill count — both commoditize. AgentOS
+Chat-first agents compete on model quality and skill count — both commoditize. Bento
 competes on **accumulation**: every conversation leaves behind memory, graph, apps, and
 automations that make the next one better. The desktop makes that accumulation *visible*,
 the trust stack makes it *safe*, and the store makes it *shared*. That's the ecosystem play.

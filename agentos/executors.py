@@ -150,7 +150,7 @@ class Envelope:
         writes = any(t in self.tools for t in ("Write", "Edit", "Bash"))
         where = self.workspace
         if self.allow_source and self.engine != "codex":
-            where += " and AgentOS's own source"
+            where += " and Bento's own source"
         if self.shares:
             n = len(self.shares)
             where += f" and {n} shared folder{'s' if n > 1 else ''}"
@@ -672,7 +672,7 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
 
     if not drives(engine):
         title = EXECUTORS_BY_ID.get(engine, {}).get("title", engine)
-        return (f"[error] {title} is installed, but AgentOS cannot run a turn on it yet — "
+        return (f"[error] {title} is installed, but Bento cannot run a turn on it yet — "
                 f"choose another brain in Settings → AI providers"), None
     env = envelope_from(cfg, workspace_default, engine)
     if tools is not None:
@@ -781,10 +781,10 @@ BRIDGE_CALL_MS = 45 * 60 * 1000
 # The preamble's last line when nothing of this OS reaches the run. When the team door
 # opens, `open_team_door` swaps it for DOOR_LINE: the two together told Claude Code it
 # could not use this OS's tools and then listed them, and it believed the first.
-NO_DOOR_LINE = ("- You cannot use AgentOS's own tools (control_desktop, read_file, "
+NO_DOOR_LINE = ("- You cannot use Bento's own tools (control_desktop, read_file, "
                 "write_file, create_app and the rest). You have only the tools you were "
                 "started with, inside the directories you were given.")
-DOOR_LINE = ("- AgentOS's own tools reach you as mcp__bento__*: your team, its departments, "
+DOOR_LINE = ("- Bento's own tools reach you as mcp__bento__*: your team, its departments, "
              "missions and the person's windows. Use them for what they are for; your own "
              "tools are for the work that is yours to do.")
 
@@ -811,9 +811,9 @@ def context_for(ui_context: str) -> str:
              if not ln.startswith(_LOCAL_TOOLS_HINT)]
     body = "\n".join(lines).strip()
     preamble = (
-        "You are answering inside AgentOS, an agentic desktop OS, as a delegated "
+        "You are answering inside Bento, an agentic desktop OS, as a delegated "
         "executor. Know your limits here:\n"
-        "- You have no screen, no keyboard and no control of the desktop. AgentOS "
+        "- You have no screen, no keyboard and no control of the desktop. Bento "
         "owns those. Do not claim to have clicked, opened or focused anything.\n"
         + NO_DOOR_LINE
     )
@@ -849,7 +849,7 @@ def identity_note(cfg: dict, store=None, company: bool = True, space_id: str = "
                          else _cfgmod.load_soul()).split())[:1500]
     except Exception:
         soul = ""
-    out = f"\n\nWHO YOU ARE: you are {name}, the person's lead agent in AgentOS."
+    out = f"\n\nWHO YOU ARE: you are {name}, the person's lead agent in Bento."
     if soul:
         out += f" Your soul, in the person's words: {soul}"
     try:
@@ -1059,17 +1059,17 @@ def builtin_app_note(app_id: str, allow_source: bool) -> str:
         # to repaint an office was the wrong door entirely.
         return ("\nIMPORTANT: the Office's look (style, name, departments, decor, pet) is a "
                 "setting, not code. You cannot change it from this chat, and it is NOT done "
-                "by editing AgentOS. Tell the person: press ✎ Design → \"Describe it\" in the "
+                "by editing Bento. Tell the person: press ✎ Design → \"Describe it\" in the "
                 "Office (or Settings → Appearance → Office) and type what they want — this "
                 "OS's own designer asks the machine's brain and applies it.")
     if not allow_source:
-        return (f"\nIMPORTANT: \"{app_id}\" is a BUILT-IN part of AgentOS — its window "
+        return (f"\nIMPORTANT: \"{app_id}\" is a BUILT-IN part of Bento — its window "
                 "is the OS's own source code, not a database row and not something "
                 "App Studio can edit. You have NOT been given that source, so you "
                 "cannot change it from here. Say exactly that, and say the switch is "
-                "\"Let it work on AgentOS itself\" in Settings → AI providers → Claude Code. Do not "
+                "\"Let it work on Bento itself\" in Settings → AI providers → Claude Code. Do not "
                 "suggest App Studio for this, and do not look for it in the database.")
-    return (f"\n\"{app_id}\" is a BUILT-IN part of AgentOS and you DO have its source. "
+    return (f"\n\"{app_id}\" is a BUILT-IN part of Bento and you DO have its source. "
             f"Its window is drawn by JavaScript in {source_root()}/agentos/ui/src/js/ "
             f"and styled in {source_root()}/agentos/ui/src/css/ — grep those for "
             f"\"{app_id}\" or for the visible label to find the right file. Edit "
@@ -1106,10 +1106,10 @@ def checkout_app(store, app_id: str, workspace: str) -> dict | None:
     (d / "README.md").write_text(
         f"# {app.get('name', 'App')}\n\n"
         f"{app.get('description', '')}\n\n"
-        "This is an AgentOS application: ONE self-contained HTML document —\n"
+        "This is a Bento application: ONE self-contained HTML document —\n"
         "markup, CSS and JavaScript in a single file, no build step and no\n"
         "external assets.\n\n"
-        "`app.html` is the whole app. Edit it in place. When you finish, AgentOS\n"
+        "`app.html` is the whole app. Edit it in place. When you finish, Bento\n"
         "saves it back as a new version of the app (the previous version stays in\n"
         "the app's history, so a bad edit can be rolled back).\n\n"
         "Do not rename or move this file, and do not add files expecting them to\n"
@@ -1148,12 +1148,12 @@ def new_app_note(co: dict) -> str:
     question answered with a file nobody wanted.
     """
     return (
-        f"\n\nIf — and only if — this turn asks you to build a NEW AgentOS "
+        f"\n\nIf — and only if — this turn asks you to build a NEW Bento "
         f"desktop app, write the complete app to:\n  {co['path']}\n"
         f"One self-contained HTML file: markup, CSS and JavaScript together, no "
         f"build step and no external assets. Give it a short name in its <title> "
         f"(two or three words): that is the name it gets on the desktop and in App "
-        f"Studio. AgentOS installs it as an app when you finish, and says so in the "
+        f"Studio. Bento installs it as an app when you finish, and says so in the "
         f"chat. Leave the file empty for any other kind of request — an empty file "
         f"means 'this was not an app build', and nothing is installed. "
         + _registry_line() + _brief_line(co)
@@ -1171,7 +1171,7 @@ def _brief_line(co: dict) -> str:
     the runtime and the quality bar, the same ones App Studio's builder is held to."""
     b = (co or {}).get("brief")
     return (f" Before writing an app, read {b}: it is the design kit, the app runtime and "
-            f"the quality bar every AgentOS app meets, and what is in it is already in the "
+            f"the quality bar every Bento app meets, and what is in it is already in the "
             f"page around your file." if b else "")
 
 
@@ -1184,10 +1184,10 @@ def chat_app_note(co: dict) -> str:
     saved back, and says it out loud.
     """
     return (
-        f"\n\nEarlier in this chat you built the AgentOS app \"{co['name']}\". Its "
+        f"\n\nEarlier in this chat you built the Bento app \"{co['name']}\". Its "
         f"current version is at:\n  {co['path']}\n"
         f"If this turn asks to change that app, edit THAT file in place (not an "
-        f"earlier copy elsewhere): AgentOS saves it back as a new version when you "
+        f"earlier copy elsewhere): Bento saves it back as a new version when you "
         f"finish, and the old version stays in its history. Leave it untouched for "
         f"anything else. If they want it kept up to date on a clock, it refreshes itself "
         f"while open with setInterval in that file, and while it is closed with a schedule "
@@ -1271,7 +1271,7 @@ def app_checkout_note(co: dict, tools: tuple[str, ...]) -> str:
                 "in Settings → Executors.")
     return (f"\nThe app \"{co['name']}\" is checked out at {co['path']} — that file IS "
             "the app: one self-contained HTML document. Edit it in place with your "
-            "normal file tools and AgentOS saves it back as a new version when you "
+            "normal file tools and Bento saves it back as a new version when you "
             "finish (the old version stays in the app's history). Read it before "
             "changing it, keep it self-contained, and change only what was asked.")
 
@@ -1384,7 +1384,7 @@ def _deliverable(co: dict) -> str:
     return (
         f"You are building this app as a FILE: {co['path']}\n"
         "One self-contained HTML document, all CSS and JS inline, no external assets.\n"
-        "AgentOS installs that file as the app, so the FILE is the deliverable —\n"
+        "Bento installs that file as the app, so the FILE is the deliverable —\n"
         "nothing you print in chat is installed.\n"
     )
 
@@ -1692,7 +1692,7 @@ EXECUTOR_CATALOGUE = (
         "id": "claude-code",
         "title": "Claude Code",
         "what": "Anthropic's coding agent as the engine. It signs in with your "
-                "Claude subscription — AgentOS never passes it an API key.",
+                "Claude subscription — Bento never passes it an API key.",
         "builtin": False,
         "licence": "proprietary (Anthropic)",
         "bins": ("claude",),
@@ -1705,7 +1705,7 @@ EXECUTOR_CATALOGUE = (
         "title": "Antigravity CLI",
         "what": "Google's Antigravity coding agent as the engine. It signs in with "
                 "your Google account (or a Gemini API key you give it yourself) — "
-                "AgentOS never passes it a key.",
+                "Bento never passes it a key.",
         "builtin": False,
         "licence": "proprietary (Google)",
         "bins": ("agy",),
@@ -1721,7 +1721,7 @@ EXECUTOR_CATALOGUE = (
         "id": "codex",
         "title": "Codex CLI",
         "what": "OpenAI's open-source coding agent as the engine. It signs in with "
-                "your ChatGPT account (or an API key you give it yourself) — AgentOS "
+                "your ChatGPT account (or an API key you give it yourself) — Bento "
                 "never passes it a key.",
         "builtin": False,
         "licence": "Apache-2.0",
@@ -1736,7 +1736,7 @@ EXECUTOR_CATALOGUE = (
         "id": "hermes",
         "title": "Hermes",
         "what": "Nous Research's self-hosted assistant as the engine. It brings its "
-                "own model configuration and its own credentials, which AgentOS "
+                "own model configuration and its own credentials, which Bento "
                 "neither reads nor writes.",
         "builtin": False,
         "licence": "MIT",
@@ -1750,7 +1750,7 @@ EXECUTOR_CATALOGUE = (
     {
         "id": "openclaw",
         "title": "OpenClaw",
-        "what": "Used as the engine if you already have it. AgentOS detects the "
+        "what": "Used as the engine if you already have it. Bento detects the "
                 "`openclaw` CLI on your PATH.",
         "builtin": False,
         "licence": "MIT",
@@ -1837,7 +1837,7 @@ def _probe_now(executor_id: str) -> dict:
     if not path:
         why = f"{spec['title']} is not installed on this machine."
         if not spec.get("install_cmd") and not spec.get("repo"):
-            why += (" AgentOS can use it if you install it yourself — it does not "
+            why += (" Bento can use it if you install it yourself — it does not "
                     "ship an installer for it.")
         return {**base, "installed": False, "path": "", "version": "", "why_not": why}
     version = ""
@@ -2019,7 +2019,7 @@ def brains(cfg: dict, models: list[dict], engine: str = "") -> dict:
                        f"{spec['title']} is switched off in AI providers."
                        if r.get("installed") and switched_off(cfg, spec["id"]) else "") or r.get("why_not", "") or (
                 "" if spec["id"] in DRIVEN else
-                f"{spec['title']} is installed, but AgentOS cannot run a turn on it yet."),
+                f"{spec['title']} is installed, but Bento cannot run a turn on it yet."),
             "detail": r.get("version", ""),
             "licence": r.get("licence", spec.get("licence", "")),
             "install_cmd": r.get("install_cmd", spec.get("install_cmd", "")),
@@ -2094,7 +2094,7 @@ def available() -> dict:
                 "install_cmd": INSTALL_CMD,
                 "install_note": ("Installs Anthropic's Claude Code CLI into your own "
                                  "account. It signs in with your Claude subscription — "
-                                 "AgentOS never passes it an API key."),
+                                 "Bento never passes it an API key."),
                 "can_install": bool(shutil.which("npm") or shutil.which("curl"))}
     try:
         out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=10)
@@ -3248,7 +3248,7 @@ def billing() -> dict:
                 "stripped": forced}
     if forced:
         return {"mode": "api", "plan": "",
-                "detail": "No Claude subscription is signed in, and AgentOS does not "
+                "detail": "No Claude subscription is signed in, and Bento does not "
                           "pass API keys to it. Run `claude` once and sign in.",
                 "stripped": forced}
     return {"mode": "none", "plan": "",

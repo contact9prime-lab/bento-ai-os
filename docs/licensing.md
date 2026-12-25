@@ -1,7 +1,7 @@
 # Licensing and trademarks
 
 Two different obligations get confused with each other constantly, and the
-difference decides what AgentOS is allowed to do:
+difference decides what Bento is allowed to do:
 
 - **A licence** governs the *code*. GPL, LGPL, MIT, BSD — these say what you may
   do with the software itself.
@@ -25,16 +25,16 @@ not support and has banned accounts for. The consent card says exactly that,
 recommends a spare number, and nothing downloads before it is read.
 
 It installs into `~/.agentos/whatsapp-bridge` with `npm`, never as a system
-package, so it needs no root and touches nothing outside the user's own AgentOS
+package, so it needs no root and touches nothing outside the user's own Bento
 home. `packaging/audit-licenses.sh` is unaffected: nothing here is a dependency of
-AgentOS, so none of it is redistributed.
+Bento, so none of it is redistributed.
 
-## What AgentOS is
+## What Bento is
 
-AgentOS is MIT (see `LICENSE`). Its own code, its own assets — the mark, the
+Bento is MIT (see `LICENSE`). Its own code, its own assets — the mark, the
 Plymouth theme, the wallpapers — are its own.
 
-## What AgentOS ships
+## What Bento ships
 
 Only permissively licensed dependencies (MIT/Apache/BSD/ISC).
 `packaging/audit-licenses.sh` enforces it and must stay green; a copyleft
@@ -43,15 +43,15 @@ dependency that is genuinely useful becomes an *offer*, never a bundle, through
 `Depends:`/`Recommends:` for such things — apt installs Recommends by default,
 which is bundling with a softer name.
 
-## What AgentOS does NOT ship: the distribution
+## What Bento does NOT ship: the distribution
 
-**AgentOS does not redistribute Ubuntu, or any other distribution.** There is no
+**Bento does not redistribute Ubuntu, or any other distribution.** There is no
 ISO, no image, no remaster. It installs *onto* a distro you already have.
 
 Every distro package it needs — sway, GTK, WebKitGTK, NetworkManager, CUPS,
 including all the GPL ones — is fetched by **your** package manager from **your**
 distro's own archive, at your explicit request, with the licence shown before
-you agree (`agentos installer`, or Settings → Components). AgentOS is not a
+you agree (`agentos installer`, or Settings → Components). Bento is not a
 party to that transfer. This is the single fact that keeps the GPL question
 simple: you cannot be redistributing what you never distributed.
 
@@ -59,14 +59,14 @@ simple: you cannot be redistributing what you never distributed.
 
 | Doing this | Fine? | Why |
 |---|---|---|
-| Saying "AgentOS runs on Ubuntu 24.04+" | Yes | Nominative use — naming a thing to say something true about it |
+| Saying "Bento runs on Ubuntu 24.04+" | Yes | Nominative use — naming a thing to say something true about it |
 | `apt install` instructions that name Ubuntu packages | Yes | Same; it is a factual reference, not branding |
 | Replacing the Ubuntu boot splash on **your own machine** | Yes | Your computer, your theme. Consented, and reversible — see below |
 | Shipping an ISO built from Ubuntu, **carrying Ubuntu marks** | **No** | Redistributing a modified Ubuntu under its brand needs Canonical's permission |
 | Shipping an ISO built from Ubuntu, marks removed | Case by case | The code permits it; the marks must go, and Canonical's [IP policy](https://ubuntu.com/legal/intellectual-property-policy) governs how far "remove the marks" has to reach |
-| Naming a product "Ubuntu AgentOS" | **No** | That is brand use, and it implies endorsement |
+| Naming a product "Ubuntu Bento" | **No** | That is brand use, and it implies endorsement |
 
-The practical rule: **the moment AgentOS starts distributing an image rather than
+The practical rule: **the moment Bento starts distributing an image rather than
 an installer, trademarks stop being somebody else's problem.** Nothing in the
 repository builds an image today, and `tests/test_licensing.py` fails if that
 changes without this document being revisited.
@@ -74,7 +74,7 @@ changes without this document being revisited.
 ## The boot splash, specifically
 
 `agentos/de_assets/plymouth/` replaces the distribution's boot splash — the one
-place AgentOS overwrites distro branding on a machine. It is:
+place Bento overwrites distro branding on a machine. It is:
 
 - **opt-in** — a catalogue component nobody installs by accident;
 - **local** — it changes your machine, and redistributes nothing;
@@ -109,4 +109,4 @@ there is a migration worth running, not before.
 `agentos-desktop` depends on, with version, licence and role, produced by
 `packaging/audit-licenses.sh --write-notices`. It states plainly that those
 packages are installed from the distribution's archive and are not bundled,
-modified or redistributed by AgentOS.
+modified or redistributed by Bento.

@@ -1349,7 +1349,7 @@ class ControlPlane(usersmod.Scoped):
                  space_id: str = "") -> str:
         from . import maker as _maker
         parts = ["=== You are a SUBAGENT ===",
-                 f"You are '{defn['name']}', a specialist subagent of AgentOS. Do ONLY the task "
+                 f"You are '{defn['name']}', a specialist subagent of Bento. Do ONLY the task "
                  "you are given and return the result as your final message. No small talk. "
                  "You cannot ask the user questions — decide and proceed.",
                  "Build on what the OS already knows: the memory sections above are real context "
@@ -4165,11 +4165,11 @@ class ControlPlane(usersmod.Scoped):
             for r in self.store.fabric_runs_with_status("running"):
                 if (r.get("started_at") or 0) < cutoff:
                     self.store.fabric_run_finish(r["id"], "interrupted",
-                                                 fault="AgentOS stopped while this was running")
+                                                 fault="Bento stopped while this was running")
                     out["interrupted"] += 1
             for p in self.store.parked_runs("resuming"):
                 self._stop_parked(p["run_id"], "interrupted",
-                                  "AgentOS stopped while this was carrying on")
+                                  "Bento stopped while this was carrying on")
                 out["interrupted"] += 1
         now = time.time()
         for p in self.store.parked_runs("waiting"):

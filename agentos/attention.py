@@ -21,7 +21,7 @@ import time
 
 from . import knowledge, providers
 
-TRIAGE_PROMPT = """You triage the desktop notification center of AgentOS. Below are the current notifications. Score each one's importance for the user: 0 = noise (can be ignored), 1 = normal, 2 = needs attention. Group related items and write ONE short paragraph (2-3 sentences max) digesting what matters right now — lead with the important things; omit pure noise. If nothing matters, make "digest" an empty string.
+TRIAGE_PROMPT = """You triage the desktop notification center of Bento. Below are the current notifications. Score each one's importance for the user: 0 = noise (can be ignored), 1 = normal, 2 = needs attention. Group related items and write ONE short paragraph (2-3 sentences max) digesting what matters right now — lead with the important things; omit pure noise. If nothing matters, make "digest" an empty string.
 
 Return ONLY a JSON object (no markdown, no commentary):
 {{"importance": {{"<id>": 0|1|2, ...}}, "digest": "<one paragraph or empty>", "top_ids": [<ids of the most important items, max 3>]}}
@@ -35,10 +35,10 @@ BRIEFING_PROMPT = """Compose a 3-sentence "while you were away" briefing from th
 {material}
 === end material ==="""
 
-SUGGEST_PROMPT = """You are the proactivity subsystem of AgentOS. Below are the user's recent chat turns. If — and only if — a clear recurring need shows (the same topic asked repeatedly, a manual chore that could be scheduled, a check they keep running), propose ONE actionable automation. Otherwise propose nothing; silence beats noise.
+SUGGEST_PROMPT = """You are the proactivity subsystem of Bento. Below are the user's recent chat turns. If — and only if — a clear recurring need shows (the same topic asked repeatedly, a manual chore that could be scheduled, a check they keep running), propose ONE actionable automation. Otherwise propose nothing; silence beats noise.
 
 Return ONLY a JSON object:
-{{"suggestion": {{"text": "<one sentence offer to the user, e.g. 'You asked about X three times — want a scheduled digest?'>", "action_prompt": "<the exact prompt AgentOS should run if they accept>"}}}}
+{{"suggestion": {{"text": "<one sentence offer to the user, e.g. 'You asked about X three times — want a scheduled digest?'>", "action_prompt": "<the exact prompt Bento should run if they accept>"}}}}
 or {{}} if nothing is clearly worth suggesting.
 
 Recent turns:
@@ -223,7 +223,7 @@ async def run_briefing(cfg: dict, store, notifd, scheduler, broadcast=None,
     delivered = False
     if notifd is not None and getattr(notifd, "available", False):
         try:
-            notifd.add("AgentOS", 0, "", "While you were away", text, {})
+            notifd.add("Bento", 0, "", "While you were away", text, {})
             delivered = True
         except Exception:
             pass

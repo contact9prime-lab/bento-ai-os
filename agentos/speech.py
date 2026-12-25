@@ -140,7 +140,7 @@ def system_tool() -> tuple[str, str]:
         return "powershell", ""
     if shutil.which("piper"):
         return "", "piper is installed but has no voice model. Set PIPER_MODEL to a .onnx voice."
-    return "", ("This computer has no speech engine AgentOS can use. Install espeak-ng "
+    return "", ("This computer has no speech engine Bento can use. Install espeak-ng "
                 "(System Settings → Components) or piper, or pick another engine.")
 
 

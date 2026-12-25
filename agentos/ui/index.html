@@ -710,29 +710,6 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 .body th{background:var(--bg3);font-weight:600}
 .body blockquote{margin:0 0 12px;padding:7px 12px;border-left:3px solid var(--acc,#5eead4);background:var(--bg2);border-radius:0 var(--r-md) var(--r-md) 0;color:var(--dim)}
 /* ---- Docs app typography ---- */
-.docbody{font-size:var(--fs-md);line-height:1.65;color:var(--txt)}
-.docbody>*{max-width:780px}
-.docbody h1{font-size:var(--fs-2xl);margin:4px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.docbody h2{font-size:var(--fs-lg);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.docbody h3{font-size:var(--fs-base);margin:20px 0 8px}
-.docbody h4{font-size:var(--fs-md);margin:16px 0 6px;color:var(--dim)}
-.docbody p{margin:0 0 10px}
-.docbody ul,.docbody ol{margin:0 0 12px 22px;padding:0}
-.docbody li{margin:3px 0}
-.docbody code{font-family:var(--mono);font-size:.87em;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 5px}
-.docbody pre{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;overflow-x:auto;margin:0 0 14px}
-.docbody pre code{background:none;border:none;padding:0;font-size:var(--fs-sm);line-height:1.55;display:block}
-.docbody table{border-collapse:collapse;margin:0 0 14px;width:100%;max-width:780px;font-size:var(--fs-md)}
-.docbody th,.docbody td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-.docbody th{background:var(--bg3);font-weight:600}
-.docbody tr:nth-child(even) td{background:var(--bg2)}
-.docbody blockquote{margin:0 0 12px;padding:8px 14px;border-left:3px solid var(--acc,#5eead4);background:var(--bg2);border-radius:0 var(--r-md) var(--r-md) 0;color:var(--dim)}
-.docbody hr{border:none;border-top:1px solid var(--line);margin:20px 0}
-.docbody a{color:var(--acc,#5eead4);text-decoration:none}
-.docbody a:hover{text-decoration:underline}
-.doc-nav{flex:0 0 230px;overflow:auto;border-right:1px solid var(--line);padding:10px}
-.doc-nav .item{border-radius:var(--r-md);margin-bottom:2px}
-.doc-nav .item:hover{background:var(--bg3)}
 .body a{color:var(--acc2)}
 .body strong{color:#fff}
 
@@ -904,17 +881,6 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 /* ---- Docs: ask the manual ----
    The box sits above the page rather than in a side panel, because the answer
    and the page it cites are the same subject and should be read together. */
-.doc-ask{display:flex;gap:8px;padding:12px 24px 0;flex:none}
-.doc-ask input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);
-  border-radius:var(--r-md);padding:9px 12px;color:inherit;font-size:var(--fs-md)}
-.doc-ask input:focus{outline:none;border-color:var(--acc)}
-.doc-ask button{flex:none;padding:9px 16px;border-radius:var(--r-md);
-  background:var(--acc);color:#04201c;font-weight:600}
-.doc-ans{display:none;margin:10px 24px 0;padding:12px 14px;flex:none;max-height:38%;overflow:auto;
-  border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:var(--r-md);
-  background:var(--bg2)}
-.doc-ans.on{display:block}
-.doc-ans .mf-user{margin-bottom:8px}
 /* the door on a failed turn: what to do about it, next to what went wrong */
 .errmsg{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .errmsg .err-door{flex:none;padding:5px 12px;border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:600;
@@ -10862,6 +10828,30 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* ---- a title that is a whole sentence ---- */
 .k .k-title.say{font-size:30px;line-height:1.18}
 .k .k-bar>input.k-in{flex:1 1 170px;width:auto;min-width:0}
+
+/* ---- a long text set to be read (kDoc): a guide, a soul ---- */
+.k .k-doc{max-width:72ch;font-size:15.5px;line-height:1.68;overflow-wrap:anywhere}
+.k .k-doc>*{margin:0 0 .95em}.k .k-doc>:last-child{margin-bottom:0}
+.k .k-doc h1{font:450 34px/1.14 var(--k-face);letter-spacing:-.02em;margin:0 0 .5em;text-wrap:balance}
+.k .k-doc h2{font:500 24px/1.22 var(--k-face);letter-spacing:-.012em;margin:1.7em 0 .5em;scroll-margin-top:18px;text-wrap:balance}
+.k .k-doc h3{font-size:16px;line-height:1.35;font-weight:650;margin:1.5em 0 .4em}.k .k-doc h4{font-size:15px;font-weight:650;margin:1.2em 0 .3em;color:var(--k-mute)}
+.k .k-doc>:first-child{margin-top:0}
+.k .k-doc :is(ul,ol){margin:0 0 .95em;padding-left:1.35em}.k .k-doc li{margin:.28em 0}.k .k-doc li>:is(ul,ol){margin:.28em 0}.k .k-doc li::marker{color:var(--k-faint)}
+.k .k-doc code{font-family:var(--mono);font-size:.86em;padding:.1em .35em;border-radius:5px;background:var(--k-tone)}
+.k .k-doc .k-code{white-space:pre;overflow-x:auto;line-height:1.55}
+.k .k-doc blockquote{padding:2px 0 2px 18px;border-left:2px solid var(--k-line-strong);color:var(--k-mute)}.k .k-doc blockquote>*{margin:0 0 .6em}
+.k .k-doc figure{margin:1.5em 0}.k .k-doc figure img{display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--k-line)}
+.k .k-doc figcaption{margin-top:9px;font-size:var(--fs-md);line-height:1.5;color:var(--k-mute)}
+.k .k-doc .k-in-link{display:inline;min-height:0;font-weight:inherit}.k .k-doc .k-link{font-weight:inherit}
+.k .k-doc-table{overflow-x:auto}.k .k-doc table{border-collapse:collapse;width:100%;font-size:var(--fs-md);line-height:1.5}
+.k .k-doc :is(th,td){text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--k-line);overflow-wrap:normal;min-width:7ch}.k .k-doc th{font-weight:650}
+.k .k-doc-parts{max-height:calc(100vh - 170px);overflow:auto}.k .k-doc-parts .k-eyebrow{padding:0 12px 6px}.k .k-doc-parts .k-nav-i{min-height:34px;padding:5px 12px}.k .k-doc-parts .k-nav-i b{font-weight:500;white-space:normal;color:var(--k-mute)}
+@container k (max-width:1000px){.k .k-doc-parts{display:none}}
+@container k (max-width:620px){.k .k-doc{font-size:15px}.k .k-doc h1{font-size:28px}.k .k-doc h2{font-size:21px}}
+/* a real picture of the thing on its card */
+.k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
+.k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -13450,7 +13440,8 @@ function kCard(o,...kids){
 function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProperty('--min',min+'px');return kKids(g,kids)}
 function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
 function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
-function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')),kids)}
+/* fill: a field and its button on one line at every width, the field taking what is left */
+function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')+(o.fill?' fill':'')),kids)}
 
 function kRow(o){
   const r=kEl(o.on?'button':'div','k-row');
@@ -13712,6 +13703,80 @@ function kInLink(text,on,title){const b=kEl('button','k-in-link',text);b.type='b
 function kLinks(word,links){return kKids(kEl('div','k-links',word),links)}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
 function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
+
+/* a long text somebody wrote in Markdown (a guide, a soul), set to be read. Text nodes only: anything it says in
+   HTML is shown as the words inside it. o.on(address) opens a link inside the app; o.pic(address) says where a
+   picture is, and one that isn't there is left out with its caption. kDocParts() is the list for "On this page". */
+function kDoc(src,o){
+  o=o||{};
+  const root=kEl('article','k-doc'),L=kDocPlain(src).split('\n');let i=0,n=0;
+  const special=l=>/^\s*(#{1,4}\s|```|>|\|.*\||([-*+]|\d+[.)])\s+|!\[)/.test(l)||/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l);
+  while(i<L.length){
+    const l=L[i];let m;
+    if(!l.trim()){i++;continue}
+    if((m=l.match(/^\s*```/))){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;root.append(kEl('pre','k-code',c.join('\n')));continue}
+    if((m=l.match(/^\s*(#{1,4})\s+(.*?)\s*#*$/))){const h=kDocWords(kEl('h'+m[1].length),m[2],o);h.id='kd-'+(n++);root.append(h);i++;continue}
+    if(/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l)){root.append(kEl('hr','k-sep'));i++;continue}
+    if((m=l.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)[^)]*\)\s*$/))){const f=kDocPic(m[2],m[1],o);if(f)root.append(f);i++;continue}
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(L[i++].trim().slice(1,-1).split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|')));
+      const t=kEl('table'),head=rows[1]&&rows[1].every(c=>/^:?-+:?$/.test(c));
+      rows.forEach((r,k)=>{if(head&&k===1)return;const tr=kEl('tr');r.forEach(c=>tr.append(kDocWords(kEl(head&&!k?'th':'td'),c,o)));t.append(tr)});
+      const w=kEl('div','k-doc-table');w.append(t);root.append(w);continue}
+    if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(L[i++].replace(/^\s*> ?/,''));const b=kEl('blockquote');b.append(...kDoc(q.join('\n'),o).childNodes);root.append(b);continue}
+    if(/^\s*([-*+]|\d+[.)])\s+/.test(l)){
+      const at=[];                                        // the lists open now, by how far each is indented
+      while(i<L.length&&L[i].trim()){
+        const x=L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if(x){const d=x[1].length;while(at.length&&at[at.length-1].d>d)at.pop();
+          if(!at.length||at[at.length-1].d<d){const e=kEl(/\d/.test(x[2])?'ol':'ul');if(/\d/.test(x[2]))e.start=parseInt(x[2],10);(at.length&&at[at.length-1].li||root).append(e);at.push({d,e,li:null})}
+          const li=kEl('li');li._t=x[3];at[at.length-1].e.append(li);at[at.length-1].li=li;i++;continue}
+        if(special(L[i])&&!/^\s{2,}/.test(L[i]))break;
+        const li=at.length&&at[at.length-1].li;if(!li)break;li._t+=' '+L[i].trim();i++}
+      root.querySelectorAll('li').forEach(li=>{if(li._t===undefined)return;const kids=[...li.childNodes];kDocWords(li,li._t,o);li.append(...kids);delete li._t});
+      continue}
+    const p=[l.trim()];i++;while(i<L.length&&L[i].trim()&&!special(L[i]))p.push(L[i++].trim());
+    root.append(kDocWords(kEl('p'),p.join(' '),o));
+  }
+  return root;
+}
+/* the little HTML the guides carry, as the Markdown it stands for: a link, a picture, a line break */
+function kDocPlain(s){
+  const keep=[];s=String(s||'').replace(/```[\s\S]*?(```|$)|`[^`\n]+`/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+  s=s.replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>/gi,'\n').replace(/&nbsp;/g,' ')
+    .replace(/<img\b[^>]*>/gi,m=>{const g=k=>(m.match(new RegExp('\\b'+k+'\\s*=\\s*"([^"]*)"','i'))||[])[1]||'';return '\n\n!['+g('alt').replace(/[\[\]]/g,'')+']('+g('src')+')\n\n'})
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,(m,h,t)=>'['+t.trim()+']('+h+')')
+    .replace(/<\/?(p|sub|sup|div|picture|source|details|summary|kbd|b|i|em|strong|table|tr|td|th|tbody|thead|span|center|h[1-6])\b[^>]*>/gi,'');
+  return s.replace(/\u0001(\d+)\u0001/g,(m,k)=>keep[+k]);
+}
+function kDocWords(e,text,o){
+  const rx=/`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)[^)]*\)|\[((?:[^\[\]]|\[[^\]]*\])+)\]\(([^)\s]+)[^)]*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*([^*\n]+)\*(?![\w*])|(https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g;
+  let at=0,m;
+  while((m=rx.exec(text))){
+    if(m.index>at)e.append(text.slice(at,m.index));at=rx.lastIndex;
+    if(m[1]!==undefined)e.append(kEl('code','',m[1]));
+    else if(m[3]!==undefined){const f=kDocPic(m[3],m[2],o);if(f)e.append(f)}
+    else if(m[5]!==undefined||m[8]!==undefined){const h=m[5]||m[8],out=/^https?:\/\//i.test(h);
+      if(out){const a=kLink('',h);if(m[4])kDocWords(a,m[4],{});else a.textContent=h;e.append(a)}
+      else if(o.on){const b=kInLink('',()=>o.on(h));kDocWords(b,m[4],{});e.append(b)}
+      else kDocWords(e,m[4],{})}
+    else e.append(kDocWords(kEl(m[6]!==undefined?'strong':'em'),m[6]!==undefined?m[6]:m[7],o));
+  }
+  if(at<text.length)e.append(text.slice(at));return e;
+}
+function kDocPic(addr,alt,o){
+  const src=o&&o.pic&&o.pic(addr);if(!src)return null;
+  const f=kEl('figure'),i=kEl('img');i.alt=alt||'';i.loading='lazy';i.onerror=()=>f.remove();i.src=src;f.append(i);if(alt)f.append(kEl('figcaption','',alt));return f;
+}
+/* where the parts of a kDoc are, to go to: its second-level headings */
+function kDocParts(doc){
+  const hs=[...doc.querySelectorAll('h2')];if(hs.length<3)return null;
+  const n=kEl('nav','k-nav k-doc-parts');n.setAttribute('aria-label','On this page');n.append(kEl('div','k-eyebrow','On this page'));
+  hs.forEach(h=>{const b=kEl('button','k-nav-i');b.type='button';b.append(kEl('b','',h.textContent));b.onclick=()=>h.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});n.append(b)});
+  return n;
+}
+/* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
+function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
@@ -37540,59 +37605,6 @@ async function flwSave(){
   refreshApp('fabric');
 }
 
-/* ================= docs app ================= */
-let docsCur='', DOCS_ASK=null;
-async function renderDocs(body){
-  const d=await fetch('/api/docs').then(r=>r.json());
-  if(!d.docs.length){body.innerHTML='<div class="pad"><p class="mut">No documentation found on this install.</p></div>';return}
-  docsCur=docsCur||d.docs[0].file;
-  const items=d.docs.map(x=>`<div class="item" style="cursor:pointer;${x.file===docsCur?'border-left:3px solid var(--acc,#5eead4)':''}" onclick="docsCur='${jsq(x.file)}';refreshApp('docs')">
-    <div class="grow">${esc(x.title)}</div></div>`).join('');
-  const doc=await fetch('/api/docs/'+docsCur).then(r=>r.json());
-  body.innerHTML=`<div style="display:flex;height:100%;min-height:0">
-    <div class="doc-nav">${items}</div>
-    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-      <div class="doc-ask">
-        <input id="doc-q" placeholder="Ask about this OS — answered from these pages, with the page named">
-        <button id="doc-go">Ask</button>
-      </div>
-      <div id="doc-ans" class="doc-ans"></div>
-      <div style="flex:1;overflow:auto;padding:16px 24px" class="docbody">${md(doc.content||'(not found)')}</div>
-    </div></div>`;
-  // relative .md links navigate inside the Docs app
-  body.querySelectorAll('a.doclink').forEach(a=>a.onclick=e=>{
-    e.preventDefault();docsCur=a.dataset.doc.split('#')[0];refreshApp('docs');
-  });
-  const q=body.querySelector('#doc-q');
-  body.querySelector('#doc-go').onclick=()=>docsAsk(q.value);
-  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();docsAsk(q.value)}});
-}
-/* Ask the manual. Deliberately an AGENT turn with `search_docs`, not a one-shot
-   "stuff the top 5 chunks into a prompt": a real question ("why did my scheduled
-   flow stop delegating?") is answered from two or three pages that no single
-   similarity search returns together, and the agent can search again with better
-   words when the first pass misses. The reply names the page, so the answer is
-   checkable against the thing it came from — which is the whole point of having
-   the manual on disk rather than in a model's memory. */
-function docsAsk(text){
-  text=(text||'').trim(); if(!text)return;
-  const box=$('#doc-ans'); if(!box)return;
-  box.classList.add('on');
-  box.innerHTML=`<div class="mf-user">${esc(text)}</div>`;
-  const q=$('#doc-q'); if(q)q.value='';
-  const sink=miniFeed(box,{scrollEl:box,showThinking:false});
-  agentTurn({text,cid:DOCS_ASK,origin:'copilot:docs',title:'✦ Docs',
-    context:['You are answering a question about AgentOS itself, from inside its Docs app.',
-      `The user is reading ${docsCur}.`,
-      'ALWAYS call search_docs first and answer from what it returns — this build\'s',
-      'behaviour is what the manual says, not what a similar project does. Search again',
-      'with different words if the first pass misses. Name the page you used (e.g.',
-      '"see security.md"). If the manual genuinely does not cover it, say so plainly',
-      'rather than filling the gap from memory. Two or three sentences unless asked for more.'
-    ].join('\n'),
-    sink,onCid:id=>{DOCS_ASK=id}});
-}
-
 /* ================= first-run setup wizard (agent-led) =================
    Steps 1-2 are minimal forms (they must work before any model exists):
    welcome + name, then pick-a-brain. From step 3 on, the NAMED agent takes
@@ -40792,6 +40804,102 @@ function pursuitSide(d,open){
       const c=kCard({on:()=>pursuitBeliefSheet(b),label:'Belief: '+b.text,title:b.text,foot:[kChip(b.label,b.mark==='wrong'?'err':you?'acc':''),b.doubt?kChip('Results disagree','warn'):null].filter(Boolean)},
         you?kText(b.words):kMeter(b.sure/100,b.evidence||'Nothing behind it yet.'));c.dataset.belief=b.id;return c})):kCard({sunk:true},kText('Nothing yet. What it thinks will work, and how sure it is, shows here once it has studied.'))));
 }
+/* ================= Docs: the manual, on the kit =================
+   Two views. The front page is one question ("What would you like to know?") over every guide with one line
+   about it, in the order somebody would want them (agentos/manual.py reads both from docs/README.md). A guide
+   opens set to be read, with the list of its parts beside it.
+
+   It showed the raw HTML of the front page and, on a phone, a list of guides beside a strip of text one word
+   wide. Everything is text nodes now (kDoc), so whatever a file holds is words.
+
+   Faces. GUI and SUI: this window. Phone: the same page in one column. TUI: tab 8 and `bento docs`.
+   `var`: 16-mcp opens a server's own manual by setting docsCur before this file has run. */
+var docsCur=(typeof docsCur==='string'&&docsCur)||'',DOCS_ASK=(typeof DOCS_ASK==='string'&&DOCS_ASK)||null;
+var DOCSV={list:null,q:'',came:''};
+
+async function renderDocs(body){
+  const keep=kKeep(body);
+  if(!DOCSV.list){
+    body.replaceChildren(kRoot(kPage({},kText('Opening the manual…'))));
+    try{DOCSV.list=(await apiJSON('/api/docs')).docs}catch(e){return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'k_book',title:'The manual couldn’t be opened',body:String(e.message||e),action:kBtn('Try again',()=>refreshApp('docs'))}))))}
+  }
+  if(!DOCSV.list.length)return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'k_book',title:'No manual here',body:'This install came without its guides.'}))));
+  if(docsCur)return docsGuide(body);
+  body.replaceChildren(docsFront());if(keep)keep(body);
+}
+function docsGo(file){docsCur=file||'';refreshApp('docs')}
+
+/* ---- the front page ---- */
+function docsFront(){
+  const list=kStack(),ans=kStack(),find=kSearch('How do I send my Brief to my phone?',DOCSV.q,v=>{DOCSV.q=v;paint()}),i=find.querySelector('input');
+  const ask=()=>{const q=i.value.trim();if(q){kUsed(i);docsAsk(q,ans,'')}else i.focus()};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ask()}});
+  const row=d=>kRow({title:d.short,sub:d.about,on:()=>docsGo(d.file)});
+  const paint=()=>{
+    const w=DOCSV.q.trim().toLowerCase().split(/\s+/).filter(x=>x.length>1),all=DOCSV.list.filter(d=>d.group);
+    // words somebody types as a question are for the agent: the list only narrows when it finds something
+    const hit=w.length?all.filter(d=>w.every(x=>(d.title+' '+d.short+' '+d.about+' '+d.file).toLowerCase().includes(x))):[];
+    if(hit.length)return list.replaceChildren(kSec({title:kCount(hit.length,'guide','guides')},kList(hit.map(row))));
+    const groups=[...new Set(all.map(d=>d.group))],more=['More','How it is designed','Other languages'];
+    const main=groups.filter(g=>!more.includes(g)).map(g=>kSec({title:g},kGrid(300,all.filter(d=>d.group===g).map(d=>kCard({title:d.short,body:d.about,on:()=>docsGo(d.file)})))));
+    const rest=groups.filter(g=>more.includes(g)).map(g=>kFold(g,{},kList(all.filter(d=>d.group===g).map(d=>kRow({title:d.lang?d.title.replace(/^README — /,''):d.short,sub:d.about,on:()=>docsGo(d.file)})))));
+    list.replaceChildren(...main,...rest);
+  };
+  paint();
+  const r=kRoot(kPage({},kHead({title:'What would you like to know?',sub:agentName()+' answers from the manual and says which page it read.'}),
+    kBar({fill:true},find,kBtn('Ask',ask,{kind:'primary'})),ans,list));
+  r.dataset.docs='front';return r;
+}
+
+/* ---- one guide ---- */
+async function docsGuide(body){
+  const file=docsCur,old=body.querySelector('[data-docs]');
+  if(!old||old.dataset.docs!==file)body.replaceChildren(kRoot(kPage({},kText('Opening it…'))));
+  let d;try{d=await apiJSON('/api/docs/'+file.split('/').map(encodeURIComponent).join('/'))}catch(e){d=null}
+  if(docsCur!==file)return;
+  const back=kBtn('All guides',()=>docsGo(''),{kind:'quiet',icon:'arrowLeft',size:'sm'}),me=DOCSV.list.find(x=>x.file===file);
+  if(!d){DOCSV.list=null;return body.replaceChildren(kRoot(kPage({},kBar({},back),kEmpty({icon:'k_book',title:'That page isn’t here',body:file}))))}
+  const doc=kDoc(d.content,{on:a=>docsLink(file,a),pic:a=>docsPic(file,a)}),parts=kDocParts(doc),ans=kStack();
+  const q=kInput({placeholder:'Ask about this page',label:'Ask about this page'}),ask=()=>{const t=q.value.trim();if(t){kUsed(q);q.value='';docsAsk(t,ans,file)}};
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ask()}});
+  const same=me?DOCSV.list.filter(x=>x.group===me.group&&x.file!==file).slice(0,4):[];
+  const main=kStack(doc,same.length?kSec({title:'Next to this one'},kGrid(240,same.map(x=>kCard({title:x.short,body:x.about,on:()=>docsGo(x.file)})))):null);
+  main.append(kSec({title:'Not what you were looking for?',sub:agentName()+' has read the whole manual.'},kBar({fill:true},q,kBtn('Ask',ask)),ans));
+  const r=kRoot(kPage({},kBar({},back),parts?kAside(main,parts,260):main));
+  r.dataset.docs=file;body.replaceChildren(r);
+}
+/* an address inside a guide, from where that guide is: "../users.md#locks", "screenshots/a.png" */
+function docsAt(from,addr){
+  const out=from.split('/').slice(0,-1);
+  for(const s of addr.split('#')[0].split('/')){if(s==='..')out.pop();else if(s&&s!=='.')out.push(s)}
+  return out.join('/');
+}
+function docsLink(from,addr){
+  const to=addr.startsWith('#')?from:docsAt(from,addr);
+  if(to===from){const w=addr.slice(1).replace(/-/g,' '),h=[...document.querySelectorAll('[data-docs] h2,[data-docs] h3')].find(x=>x.textContent.toLowerCase().replace(/[^\w ]/g,'').startsWith(w));if(h)h.scrollIntoView({block:'start'});return}
+  if(DOCSV.list.some(d=>d.file===to))return docsGo(to);
+  toast('That file isn’t part of the manual on this machine.',{kind:'info'});
+}
+function docsPic(from,addr){return /^https?:/i.test(addr)||!/\.(png|jpe?g|gif|webp)$/i.test(addr)?'':'/api/docs/'+docsAt(from,addr)}
+
+/* Ask the manual. An AGENT turn with search_docs and never a one-shot over the five closest passages: a real
+   question ("why did my flow stop delegating?") is answered from two or three pages no single search returns
+   together, and the agent can look again with better words. It names the page, so the answer can be checked. */
+function docsAsk(text,box,file){
+  const feed=kEl('div','k-stack'),card=kCard({title:text},feed);
+  box.replaceChildren(card);
+  const sink=miniFeed(feed,{scrollEl:feed,showThinking:false});
+  agentTurn({text,cid:DOCS_ASK,origin:'copilot:docs',title:'✦ Docs',
+    context:['You are answering a question about Bento itself, from inside its Docs app.',
+      file?`The user is reading ${file}.`:'The user is on the front page of the manual.',
+      'ALWAYS call search_docs first and answer from what it returns — this build\'s',
+      'behaviour is what the manual says, not what a similar project does. Search again',
+      'with different words if the first pass misses. Name the page you used (e.g.',
+      '"see security.md"). If the manual genuinely does not cover it, say so plainly',
+      'rather than filling the gap from memory. Two or three sentences unless asked for more.'
+    ].join('\n'),
+    sink,onCid:id=>{DOCS_ASK=id}});
+}
 /* ================= scheduler app ================= */
 /* A schedule set up for an app (tasks.app_id) opens that app in App Studio, where
    the same schedule is listed under it. */
@@ -43795,7 +43903,7 @@ async function naStore(open){
   box.innerHTML=`<div class="provbox" style="margin:12px 12px 0">
       <div class="ptitle">Get applications</div>
       <p class="mut" style="margin-top:6px">Installs with this machine's own package
-        manager. Nothing is downloaded by AgentOS, and you see the command first.</p>
+        manager. Nothing is downloaded by Bento, and you see the command first.</p>
       <div class="row" style="margin-top:8px">
         <input id="nas-q" placeholder="e.g. gimp, inkscape, vlc, libreoffice" style="flex:1">
         <button class="pact" style="flex:0 0 90px" id="nas-go">Search</button></div>
@@ -44620,7 +44728,7 @@ async function sysRemote(el){
         Serve this desktop to your phone or another machine on your network.
         <b>Everything you can do here, whoever signs in can do too</b> — including the
         Terminal and the agent's shell — so it stays off until there is a lock on it.
-        Using AgentOS on this machine is unaffected either way.</p>
+        Using Bento on this machine is unaffected either way.</p>
 
       ${/* Accounts ARE the lock. Offering a second, shared passphrase in front of
             per-person credentials would make "sign in" mean two different things
@@ -44679,8 +44787,8 @@ async function sysRemote(el){
     ${!(TUNNEL.reachable||[]).some(a=>a.via!=='This network')?`
       <div class="rm-offer">
         <b>Only reachable on this network.</b>
-        To open AgentOS from anywhere — a phone on mobile data, a laptop elsewhere —
-        this machine needs an address of its own. AgentOS can set one up.
+        To open Bento from anywhere — a phone on mobile data, a laptop elsewhere —
+        this machine needs an address of its own. Bento can set one up.
       </div>`:''}
     ${(TUNNEL.providers||[]).filter(p=>p.available||p.install).map(p=>`
       <p class="mut" style="margin-top:8px;line-height:1.6">
@@ -45829,7 +45937,7 @@ async function hsControl(){
          <p class="mut" style="margin-top:8px">${esc(d.note)}</p>
          <button class="endbtn" style="margin-top:10px" onclick="hsControlSet('stop')">Stop remote control</button>`
       : `<p class="mut" style="margin-top:6px">Installed and ready. Start it to control the machine from
-           another device — everything on that screen, not just the AgentOS shell.</p>
+           another device — everything on that screen, not just the Bento shell.</p>
          <p class="mut">${esc(d.note)}</p>
          ${d.novnc?'<p class="mut">The browser client is installed, so a phone needs nothing at all.</p>'
                   :'<p class="mut">Install <b>noVNC</b> too and it works from a phone browser with no VNC app.</p>'}
@@ -45863,11 +45971,11 @@ async function renderRemoteDesk(body,w){
     body.innerHTML=`<div class="pad"><div class="provbox">
       <div class="ptitle">Remote Desktop</div>
       <p class="mut" style="margin-top:6px">Use this machine's real screen — native apps
-        included — from your phone or another computer, in a browser. AgentOS relays it over
+        included — from your phone or another computer, in a browser. Bento relays it over
         the same passphrase-protected connection as the desktop, so the VNC port never leaves
         <code>127.0.0.1</code>.</p>
       ${missing?`<p class="mut" style="margin-top:8px">Needs <b>${esc(missing)}</b>, a distribution
-          package AgentOS does not bundle.</p>
+          package Bento does not bundle.</p>
         <button class="pact" style="margin-top:10px" onclick="installComponent('${jsq(missing)}')">Install ${esc(missing)}…</button>`
        :`<p class="mut" style="margin-top:8px">Everything is installed — the service is just off.</p>
          <button class="pact" style="margin-top:10px" onclick="hsControlSet('start').then(()=>refreshApp('remotedesk'))">Turn Remote Desktop on</button>`}
@@ -63607,7 +63715,7 @@ async function studioPerms(){
   const box=$('#st-panel');if(!box)return;
   if(!STUDIO.sel){
     box.innerHTML=`<p class="mut" style="font-size:12px">Built apps run sandboxed with nothing granted by default.
-      When a build finishes, AgentOS reads what the app actually calls — OS tools, the network, the AI model,
+      When a build finishes, Bento reads what the app actually calls — OS tools, the network, the AI model,
       its own data — and asks you to approve exactly that list. You can change it here or in Permissions at any time.</p>`;
     return;
   }
