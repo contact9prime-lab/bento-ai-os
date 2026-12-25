@@ -1,11 +1,39 @@
 # Changelog
 
-## 0.117.1 — 2026-12-24
+## 0.119.1 — 2026-12-25
 
 **A video a day**
 
 - A filming rig for the daily videos (`packaging/dev/reel/daily`). It films the real Town on a throwaway Bento, frame by frame, so a machine with no graphics card gets a smooth 1080x1920 video with captions and music. Nothing in Bento itself changed.
 - A second film, `bored.py`: somebody bored asks for a game, Bento saves it as an app, and it's played to the final boss. The game is `games/get-to-yes.html`.
+
+## 0.119.0 — 2026-12-24
+
+**A mission that asks first, and agrees with you on how**
+
+- **A big goal with no word on how is narrowed down before anybody works on it.** "Turn 200 dollars into 1,000" can go very different ways. Bento reads what your company, your goal and its memory already say, and asks only what's missing: how much you can lose, by when, which account. Up to four questions, with answers to tap, in chat or on the mission's page. Leave one empty and Bento chooses, and says what it chose.
+- **It asks back in chat.** The questions come with the answer to the message that started it, and you can answer there in your own words.
+- **Its people argue over the way.** Once it has studied, up to three of them each propose a way from what was found, then say what's weakest in the others'.
+- **One brief to say yes to.** How it would go about it and what else it weighed, who does what, the new agents and tools it needs, what it writes down as it goes, the rules it holds itself to, when it stops, and how likely it is to work. Nothing new is made before your yes. Say no and it works with what's here, or write to it and it thinks again.
+- **It keeps its own records.** The tables in the brief are the mission's own, and each step reads them before it decides.
+- **Your yes can cover its calculations.** On a machine with a sandbox, an agreed mission runs its tests and sums sealed, with no network, without asking each time. It ends with the mission.
+- A mission can ask you one thing later on too, with answers to tap. Its agents now call the tool for an order or a message themselves, so the exact step is kept for your yes. One had only asked in words, and a yes to that sent nothing.
+- A mission no longer says there are no agents when all of yours work in a company. The company you have open does it.
+- Something you answer on one screen leaves the count on your other screens at once.
+
+## 0.118.0 — 2026-12-24
+
+**Missions that act inside limits you set**
+
+- **Allow this kind.** On anything a mission kept for your yes, say yes to more like it: what must stay the same, what may differ, which part says what it costs, and your limits for one, a day, in all and how many a day. After that a step like it goes out by itself while it fits. Anything else still asks, and says why.
+- **Bento keeps the limits, not the AI.** They're checked just before each one goes. A cost it can't read always asks. Email, switches and anything that needs typed words always ask too.
+- **It practises on paper first.** A mission that could spend or trade writes its orders down and sends nothing, until you say to use real money. Practice results are never mixed with real ones.
+- **A stop on your balance.** Pick a number it has read from a connected service and where spending stops. Bento reads it again before each order, and at the stop it takes every money yes back.
+- **Tick the connected services it may use.** Its agents can look things up there by themselves. Changing something still asks.
+- **It wakes when something happens:** a number crossing a line, a file or a page changing, another mission finishing, or a mail from somebody. Watching uses no AI.
+- **One step can't use up the day.** Past about a third of the day's AI, whoever is working is told to finish with what they have.
+- A mission can save notes in its own folder after reading a web page. It used to wait for your yes each time.
+- `bento mission allow`, `disallow`, `paper`, `real` and `stop-at` do it in a terminal, and `--service` picks what it may use.
 
 ## 0.117.0 — 2026-12-24
 

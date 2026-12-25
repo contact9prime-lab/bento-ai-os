@@ -1,6 +1,6 @@
 # Missions that work by themselves, and the new Stage
 
-The agreed design. Decisions 1 and 2 are still open and matter from A3. Part A comes first, then Part B, each in its own
+The agreed design. All four decisions are answered. Part A comes first, then Part B, each in its own
 pull requests. The first three sections are the ones to read: what you can use after each one, what
 I need you to decide, and what I can't promise.
 
@@ -11,6 +11,7 @@ I need you to decide, and what I can't promise.
 | **A1. It keeps going** | Bento offers it in chat and when a company is set up. Give a mission any goal. It proposes how to measure it, asks for the limits it needs, prepares, picks a step, does it, sleeps and wakes by itself. Every send, spend or trade asks you. It survives a restart. The page has its first view and the timeline, on desktop, phone and terminal. |
 | **A2. You can steer it** | Watch it live, read and correct its beliefs, write to it during a run, change or skip the next step, redirect it, confirm what it understood, and go back to an earlier approach. |
 | **A3. It can act within limits** | Allow a mission to post, spend or trade without asking each time, up to amounts code enforces. Changes in data, messages and finished jobs wake it early. It tries things on paper first. |
+| **A3b. It is clear before it starts** | Say a big goal in one line. Bento asks what only you can say, studies, has your agents argue over ways, and shows one brief: how, who, with what, what it keeps. New people and tools come with your yes to it. |
 | **A4. It learns** | Reviews at three speeds. Guesses become lessons only when tested, by counting or with Train. Every learning is in the company's memory, yours and the knowledge graph. Bento starts to have hunches, and keeps score of them. |
 | **A5. It rethinks** | Brainstorms with several agents, which you can start, join and decide. |
 | **A6. The proof** | A report of four very different goals run over sped-up weeks, with every fix it led to. |
@@ -22,24 +23,25 @@ I need you to decide, and what I can't promise.
 | **B6. It grows** | One living scene per mission, company or project that you can scrub back, lock or undo, and looks shared through the Registry. |
 | **B7. The proof** | A machine, a business and a dataset, before and after, at both sizes, with measured frame rates. |
 
-**Where it stands:** A1 and A2 are built. A2 also brought the studying forward: a mission reads what Bento has,
+**Where it stands:** A1, A2, A3 and A3b are built. A2 also brought the studying forward: a mission reads what Bento has,
 looks up what it must know and writes it down before its first step, at any hour.
 
 A mission is worth using from A1. It judges each step from the start, and stays careful until A3 and A4.
 
-## Four decisions that are yours
+## Four decisions that were yours
 
-**1. May your yes for a mission still count after it has read something from outside?**
+**1. May your yes for a mission still count after it has read something from outside?** *Answered: yes, for that exact kind and amount.*
 Today, once an agent reads a web page, a mail or a connected service, every risky step after it is
 held for you, whatever you allowed. That protects you from instructions hidden in a page. It also
 means a mission that reads a price and then trades would ask every single time, so the permission in
 your brief would do nothing.
 *I suggest a narrow yes.* You allow one named action, on one account or destination, for one mission,
 within its limits. The amounts, account and recipients are checked by code. Everything else still
-asks. This is one added rule in the PDP, and the rest of it stays exactly as it is. If you would
-rather leave the PDP untouched, those steps keep asking and everything else here still works.
+asks. As built it needed no new rule in the PDP for this: the step is kept as one that waits for you, your
+yes in advance answers it, and it goes through the whole gate like any other. The one rule that was added lets
+a mission save notes in its own folder after reading a page.
 
-**2. What if Bento can't read what a step costs?**
+**2. What if Bento can't read what a step costs?** *Answered: it always asks first.*
 Every service names its amounts differently. *I suggest:* you confirm once which field is the amount
 and which reading shows your balance or loss. Until that is set, each of those steps asks you.
 

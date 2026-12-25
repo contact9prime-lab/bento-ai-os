@@ -158,6 +158,7 @@ def _pursuit_words(a: dict) -> dict:
             "unit": pursuit.plain(a.get("unit"), 24), "from_n": pursuit.num(a.get("from_n")), "to_n": pursuit.num(a.get("to_n")),
             "due": pursuit._day(a.get("due")), "hours": pursuit.clean_hours(a.get("hours")), "risks": pursuit.clean_risks(a.get("risks")),
             "limits": pursuit.clean_limits(a.get("limits")), "first": pursuit.plain(a.get("first"), 160), "why": pursuit.plain(a.get("why"), 400),
+            "services": [x for x in a.get("services") or [] if isinstance(x, str)][:10] if isinstance(a.get("services"), list) else [],
             "company": pursuit.plain(a.get("company"), 60)}
 
 
@@ -171,10 +172,23 @@ async def work_on_goal(tb, **a) -> str:
         p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a, tb.cfg, tb.store))
     except pursuit.PursuitError as e:
         return f"[error] {e}"
-    pursuit.soon()
+    qs = []
+    if pursuit.FIRST[0]:
+        with contextlib.suppress(Exception):
+            qs = await pursuit.FIRST[0](p["id"])
+    else:
+        pursuit.soon()
+    if qs:
+        return (f"Kept: “{p['title']}” (mission {p['flow']}). It isn't clear enough to start yet, so nobody works on it until they answer. Ask them these now, all of them, as a short numbered list with "
+                "the choices, in your own friendly words, and nothing else about how it would be done:\n"
+                + "\n".join(f"{i}. {q['title']}" + (f" (it matters because: {q['sub']})" if q["sub"] else "") + (f" Choices: {'; '.join(q['choices'])}." if q["choices"] else "") for i, q in enumerate(qs, 1))
+                + "\nWhen they answer, call mission_tell with this mission and their words. They can also answer on its page in Missions. After that it studies, and shows them one brief: how, who, with what, "
+                "and what it keeps. New people and tools come only with their yes to that.")
     hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
     return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
-            "and does next. It asks them before anything is sent, posted, bought or traded. Say that in two lines; don't do its first step yourself.")
+            "and does next. "
+            + ("Money starts ON PAPER: it practises, and nothing is bought or sold until they press Use real money there; after that each order asks. " if p["paper"] else "It asks them before anything is sent, posted, bought or traded. ")
+            + "Say that in two lines; don't do its first step yourself.")
 
 
 async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str:
@@ -597,14 +611,15 @@ SCHEMAS = [
                     "last runs went.",
      "parameters": _p(mission=_s("its name; left out, all of them"))},
     {"name": "work_on_goal",
-     "description": "Start a mission that works towards a goal BY ITSELF: it studies, plans, does a step, judges it and sleeps until it is reached. "
-                    "For work you and the agents can do, over days. Not for steps the person does (goal_save) or one job on a clock "
-                    "(create_flow). They see one card. Propose the measure; never invent where they start.",
+     "description": "Start a mission that works towards a goal BY ITSELF: it studies, plans, does steps and judges them. "
+                    "For work you and the agents do over days, not the person's own steps (goal_save) or one timed job "
+                    "(create_flow). They see one card. Never invent where they start.",
      "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, clear enough to check", True),
                       measure=_s("how it is counted, and from where", True), unit=_s("what is counted"),
-                      from_n={"type": "number", "description": "now, only if they said it"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
+                      from_n={"type": "number", "description": "now, if they said"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
                       first=_s("its first step"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
-                      hours=_s("when that is open: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"))},
+                      hours=_s("when that is open: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"),
+                      services={"type": "array", "items": {"type": "string"}, "description": "connected ones to use"})},
     {"name": "mission_tell",
      "description": "Pass on what they said about a mission that works by itself. Words alone are heard next; redirect: another way "
                     "(they confirm); knows: a fact; skip: drop the step; yes/no: what it asked about.",
